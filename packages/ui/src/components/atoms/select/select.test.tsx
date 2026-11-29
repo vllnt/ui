@@ -167,7 +167,7 @@ describe("Select", () => {
     expect(screen.getByTestId("separator")).toHaveClass("bg-border");
   });
 
-  it("forwards the content ref and keeps item text from textValue for typeahead labels", () => {
+  it("forwards the content ref and shows the item's own children on the trigger, as Radix did, with a textValue set", () => {
     const ref = { current: null as HTMLDivElement | null };
     render(
       <Select defaultOpen defaultValue="a">
@@ -182,7 +182,7 @@ describe("Select", () => {
       </Select>,
     );
     expect(ref.current).toBe(screen.getByRole("listbox"));
-    expect(screen.getByRole("combobox")).toHaveTextContent("Apple");
+    expect(screen.getByRole("combobox")).toHaveTextContent(/^Apple!$/);
   });
 
   it("closes on Escape and reports it as a boolean", () => {
@@ -379,5 +379,60 @@ describe("Select validity", () => {
     expect(trigger).toHaveAttribute("aria-invalid", "true");
     expect(trigger).toHaveClass("aria-[invalid=true]:border-destructive");
     expect(trigger.className).not.toMatch(/(?:^|\s)text-destructive(?:\s|$)/);
+  });
+});
+
+function FruitOption({ label, value }: { label: string; value: string }) {
+  return (
+    <SelectItem value={value}>
+      <svg data-testid={`icon-${value}`} />
+      {label}
+    </SelectItem>
+  );
+}
+
+describe("Select items inside components of your own", () => {
+  it("shows the rich content of an item such a component renders once it is picked", async () => {
+    render(
+      <Select>
+        <SelectTrigger>
+          <SelectValue placeholder="Pick" />
+        </SelectTrigger>
+        <SelectContent>
+          <FruitOption label="Apple" value="a" />
+          <FruitOption label="Banana" value="b" />
+        </SelectContent>
+      </Select>,
+    );
+    const trigger = screen.getByRole("combobox");
+
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("option", { name: "Banana" }));
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(within(trigger).getByTestId("icon-b")).toBeInTheDocument();
+    expect(within(trigger).queryByTestId("icon-a")).not.toBeInTheDocument();
+    expect(trigger).toHaveTextContent(/^Banana$/);
+  });
+});
+
+describe("Select parts Radix kept", () => {
+  it("marks the scrolling list with data-radix-select-viewport", () => {
+    render(
+      <Select defaultOpen>
+        <SelectTrigger>
+          <SelectValue placeholder="Pick" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="a">Apple</SelectItem>
+        </SelectContent>
+      </Select>,
+    );
+
+    expect(
+      screen.getByRole("listbox").querySelector("[data-radix-select-viewport]"),
+    ).toContainElement(screen.getByRole("option", { name: "Apple" }));
   });
 });

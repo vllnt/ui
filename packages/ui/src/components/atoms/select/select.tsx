@@ -15,6 +15,7 @@ import {
 } from "@ui-sdk/react/select";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
 
+import { createChangeSignal } from "../../../lib/change-signal";
 import type { MaterialProps } from "../../../lib/material";
 import { named } from "../../../lib/named";
 import {
@@ -37,6 +38,20 @@ type PlainClass<Props> = Omit<Props, "className"> & { className?: string };
 
 /** What `SelectContent` takes from Radix; `onFocusOutside` was never part of it. */
 type SelectDismissHandlers = Omit<DismissHandlers, "onFocusOutside">;
+
+/**
+ * What every Radix part took from the HTML props of its element, which the
+ * ui-sdk parts' own types leave out. They go on to the element, as before.
+ */
+type InheritedDivProps = Pick<
+  React.ComponentProps<"div">,
+  "defaultValue" | "onChange" | "onSelect"
+>;
+
+type InheritedButtonProps = Pick<
+  React.ComponentProps<"button">,
+  "defaultValue" | "onChange" | "onSelect" | "value"
+>;
 
 /** Radix reads an empty string as "nothing selected"; ui-sdk reads `null`. */
 const toSelection = (value: string | undefined) =>
@@ -116,13 +131,39 @@ function collectItemContent(
   return found;
 }
 
+/** The content of the items that have been on screen, by value. */
+function createMountedContent() {
+  const contents = new Map<string, React.ReactNode>();
+  const signal = createChangeSignal();
+
+  return {
+    get: (value: string) => contents.get(value),
+    set(value: string, content: React.ReactNode) {
+      if (contents.get(value) !== content) {
+        contents.set(value, content);
+        signal.notify();
+      }
+    },
+    subscribe: signal.subscribe,
+    version: signal.version,
+  };
+}
+
+type ItemContent = {
+  /** What the items in the `Select` you wrote show, read before the list opens. */
+  listed: ReadonlyMap<string, React.ReactNode>;
+  /** What items show once the list has opened, which covers items a component of your own renders. */
+  mounted: ReturnType<typeof createMountedContent>;
+};
+
 /**
  * What each item shows, by value. The list is not mounted while closed, so
  * the trigger reads the items' own children from here, as it did in Radix.
  */
-const ItemContentContext = React.createContext<
-  ReadonlyMap<string, React.ReactNode>
->(new Map());
+const ItemContentContext = React.createContext<ItemContent>({
+  listed: new Map(),
+  mounted: createMountedContent(),
+});
 
 /** Holds the value and the open state. Renders no element. */
 const Select = /* @__PURE__ */ named(
@@ -140,10 +181,15 @@ const Select = /* @__PURE__ */ named(
     const dismiss = useDismissRoot((open) => {
       onOpenChange?.(open);
     });
+    const [mounted] = React.useState(createMountedContent);
+    const content = React.useMemo(
+      () => ({ listed: collectItemContent(children, new Map()), mounted }),
+      [children, mounted],
+    );
 
     return (
       <DismissContext value={dismiss.ref}>
-        <ItemContentContext value={collectItemContent(children, new Map())}>
+        <ItemContentContext value={content}>
           <SelectRoot
             defaultValue={toSelection(defaultValue)}
             onOpenChange={dismiss.handleOpenChange}
@@ -190,7 +236,10 @@ type ValueProps = Omit<
   children?: React.ReactNode;
   /** Shows until the user picks an item. Text or any element. */
   placeholder?: React.ReactNode;
-};
+} & Pick<
+    React.ComponentProps<"span">,
+    "defaultValue" | "onChange" | "onSelect"
+  >;
 
 /**
  * Shows the placeholder until the user picks an item. After that it shows
@@ -201,7 +250,12 @@ const SelectValue = /* @__PURE__ */ named(
   ({ asChild, children, placeholder, ...props }: ValueProps) => {
     const slot = asChildProps({ asChild, children });
     const { children: content, render } = slot;
-    const items = React.use(ItemContentContext);
+    const { listed, mounted } = React.use(ItemContentContext);
+    React.useSyncExternalStore(
+      mounted.subscribe,
+      mounted.version,
+      mounted.version,
+    );
 
     return (
       <SelectValuePart
@@ -217,10 +271,12 @@ const SelectValue = /* @__PURE__ */ named(
             return content;
           }
 
+          if (typeof state.value !== "string") {
+            return state.label;
+          }
+
           return (
-            (typeof state.value === "string"
-              ? items.get(state.value)
-              : undefined) ?? state.label
+            mounted.get(state.value) ?? listed.get(state.value) ?? state.label
           );
         }}
       </SelectValuePart>
@@ -235,7 +291,7 @@ type TriggerProps = Omit<
   asChild?: boolean;
   children?: React.ReactNode;
   ref?: React.Ref<HTMLButtonElement>;
-};
+} & InheritedButtonProps;
 
 const SelectTrigger = /* @__PURE__ */ named(
   "SelectTrigger",
@@ -443,6 +499,7 @@ const SelectContent = /* @__PURE__ */ named(
               popper &&
                 "h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)]",
             )}
+            data-radix-select-viewport=""
             ref={setViewport}
             role="presentation"
           >
@@ -493,14 +550,24 @@ type ItemProps = Omit<
   asChild?: boolean;
   children?: React.ReactNode;
   ref?: React.Ref<HTMLDivElement>;
-  /** The text typing finds, when the children aren't plain text. */
+  /**
+   * The text typing finds, and the name a screen reader reads, when the
+   * children aren't plain text. As in Radix, the trigger still shows the
+   * item's own children, not this text.
+   */
   textValue?: string;
   value: string;
-};
+} & InheritedDivProps;
 
 const SelectItem = /* @__PURE__ */ named(
   "SelectItem",
   ({ asChild, children, className, ref, textValue, ...props }: ItemProps) => {
+    const { mounted } = React.use(ItemContentContext);
+    const { value } = props;
+    const shown = itemContent({ asChild, children });
+    React.useLayoutEffect(() => {
+      mounted.set(value, shown);
+    }, [mounted, shown, value]);
     const slot = fillSlot({ asChild, children }, (content) => (
       <>
         <span className="absolute left-2 flex size-3.5 items-center justify-center">
