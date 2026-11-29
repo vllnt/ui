@@ -27,6 +27,20 @@ function nextShown(
   );
 }
 
+/** Whether a date falls in one of the months the calendar shows now. */
+export function inShownMonths(
+  controller: CalendarController,
+  months: number,
+  date: Date,
+): boolean {
+  const first = fromISODate(`${controller.getMonth()}-01`);
+  const apart =
+    (date.getFullYear() - first.getFullYear()) * 12 +
+    date.getMonth() -
+    first.getMonth();
+  return apart >= 0 && apart < months;
+}
+
 /**
  * Keeps focus off hidden days. A key that would land on one stays where it
  * was, then focus goes to the next shown day the way the key was heading.

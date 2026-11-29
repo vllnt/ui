@@ -78,6 +78,7 @@ export type RuleOptions = Pick<
 
 /** The props that are not rules, left for the calendar's root element. */
 function withoutRules<TProps extends CalendarRuleProps>({
+  captionLayout,
   disabled,
   endMonth,
   excludeDisabled,
@@ -154,11 +155,13 @@ function unavailableDates({ disabled }: CalendarRuleProps) {
 
 /**
  * Turns the rule props into what the calendar root takes and what each day
- * needs, and hands back the props that are not rules.
+ * needs, and hands back the props that are not rules. Focus stays off hidden
+ * days, and off any day `canFocus` refuses.
  */
 export function calendarRules<TProps extends CalendarRuleProps>(
   props: TProps,
   controller: CalendarController,
+  canFocus: (date: Date) => boolean = () => true,
 ) {
   const { bounds, isHidden } = hiddenDays(props);
   const root: RuleOptions = {
@@ -167,7 +170,10 @@ export function calendarRules<TProps extends CalendarRuleProps>(
     disabled: props.disabled === true,
     max: toISODate(earlierOf(bounds.last, props.toDate)),
     min: toISODate(laterOf(bounds.first, props.fromDate)),
-    onFocusedChange: skipHiddenDays(controller, isHidden),
+    onFocusedChange: skipHiddenDays(
+      controller,
+      (date) => isHidden(date) || !canFocus(date),
+    ),
     today: toISODate(props.today),
     unavailable: unavailableDates(props),
   };
