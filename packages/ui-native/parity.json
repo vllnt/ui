@@ -2794,6 +2794,13 @@
       "reason": "Canvas workspace family. Pointer-first canvas: web-only for 0.1.0, revisit with spatial."
     },
     {
+      "name": "vllnt-mark",
+      "level": "atoms",
+      "status": "web-only",
+      "category": "icons",
+      "reason": "The vllnt brand mark as an inline web SVG; a native app uses the mark as an image asset, not a component."
+    },
+    {
       "name": "wallet-card",
       "level": "organisms",
       "status": "later",
