@@ -229,7 +229,7 @@ Release automation can regenerate this file from Conventional Commits with
 
 ### Added
 
-- Total component count: **325** (up from 309).
+- Total component count: **326** (up from 309).
 - **Component family landing pages** - every component family has a standalone,
   SEO-oriented landing at `/families/[category]`, plus a `/families` index. One
   shared template renders a hero with CTAs, per-family SEO sub-groups with
