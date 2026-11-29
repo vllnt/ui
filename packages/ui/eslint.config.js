@@ -122,7 +122,7 @@ export default [
     ? [{ files: a12Allowlist, rules: { 'vllnt/a12-no-status-text-colour': 'off' } }]
     : []),
   {
-    // vaul's Drawer `autoFocus` prop moves focus into the opened sheet (APG
+    // The Drawer's `autoFocus` prop moves focus into the opened sheet (APG
     // modal dialog); the rule targets DOM autofocus on page load.
     files: ['**/drawer/drawer.tsx'],
     rules: {
@@ -191,7 +191,7 @@ export default [
     },
   },
   {
-    // The deprecated JarvisDock aliases stay exported for one release
+    // The deprecated JarvisDock aliases stay exported until 0.6.0
     // (vllnt/ui#682), so the barrel and the alias test have to name them.
     files: ['src/components/index.ts', '**/command-dock/command-dock.test.tsx'],
     rules: {

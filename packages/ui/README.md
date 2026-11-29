@@ -1,6 +1,6 @@
 # @vllnt/ui
 
-React components built on [ui-sdk](https://ui-sdk.dev) behaviors, Tailwind CSS, and CVA. For humans and AI agents.
+React components built on [ui-sdk](https://ui-sdk.dev) behaviors and Tailwind CSS. For humans and AI agents.
 
 See [CHANGELOG.md](./CHANGELOG.md) for release history and [MIGRATION.md](./MIGRATION.md) to upgrade from 0.3.0.
 
@@ -127,7 +127,8 @@ export default {
 
 The preset configures:
 - **Colors**: `primary`, `secondary`, `muted`, `accent`, `destructive`, `background`, `foreground`, `card`, `popover`, `border`, `input`, `ring` — all as `oklch(var(--name) / <alpha-value>)` for theming
-- **Border radius**: `lg`, `md`, `sm` via `--radius` CSS variable
+- **Border radius**: `lg`, `md`, `sm` via `--radius` (0.375rem: 6, 4 and 2 px); `xl`, `2xl` and `3xl` via `--radius-surface` (6 px)
+- **Shadows**: every `shadow-*` step reads `--shadow-raised`, `--shadow-overlay` or `--shadow-floating`, which are empty in the default theme (flat: draw an edge with `border`)
 - **Animations**: `accordion-down`, `accordion-up`, `shimmer`
 - **Font**: `mono` family via `--font-mono` variable
 - **Dark mode**: class-based (`darkMode: ["class"]`)
@@ -198,12 +199,12 @@ All colors are **OKLCH channel** CSS variables (`L C H`), consumed as
 `oklch(var(--name) / <alpha-value>)`. Override them after importing styles:
 
 ```css
-/* Light theme */
+/* Light theme (the default values) */
 :root {
   --background: 1 0 0;
-  --foreground: 0.1445 0 0;
-  --primary: 0.2044 0 0;
-  --primary-foreground: 0.9848 0 0;
+  --foreground: 0 0 0;
+  --primary: 0 0 0;
+  --primary-foreground: 1 0 0;
   --secondary: 0.9703 0 0;
   --secondary-foreground: 0.2044 0 0;
   --muted: 0.9703 0 0;
@@ -215,17 +216,17 @@ All colors are **OKLCH channel** CSS variables (`L C H`), consumed as
   --border: 0.9219 0 0;
   --input: 0.6167 0 0;
   --ring: 0.1445 0 0;
-  --radius: 0.5rem;
+  --radius: 0.375rem;
   --card: 1 0 0;
-  --card-foreground: 0.1445 0 0;
+  --card-foreground: 0 0 0;
   --popover: 1 0 0;
-  --popover-foreground: 0.1445 0 0;
+  --popover-foreground: 0 0 0;
 }
 
 /* Dark theme (applied via class="dark" on html/body) */
 .dark {
   --background: 0 0 0;
-  --foreground: 0.9848 0 0;
+  --foreground: 1 0 0;
   /* ... override other variables */
 }
 ```
@@ -242,7 +243,7 @@ once near the root to restore the saved preset before paint.
 
 ### Product themes
 
-`@vllnt/ui/themes/products.css` adds two full product themes, generated from
+`@vllnt/ui/themes/products.css` adds two product themes, generated from
 `packages/design/tokens.json`. Import it after `styles.css`, set
 `data-theme="maia"` or `data-theme="paas"` on `<html>`, and keep using the
 `dark` class for dark mode:
@@ -251,19 +252,22 @@ once near the root to restore the saved preset before paint.
 <html data-theme="maia" class="dark">
 ```
 
-- `maia` (Ink): no accent; `--primary` is the ink colour (pure black `#000000`
-  in light on purpose, while core keeps `#171717`; white in dark). Core Inter
-  plus JetBrains Mono, weights 400 to 600, tighter type
-  scale and radius. Its Label step is capitals in the design: add `uppercase`
-  where you use it.
-- `paas`: core neutrals and status tones in JetBrains Mono. Dark is the design
-  default; light works too.
+- `maia` (Ink) is the default theme: no accent, and `--primary` is the ink
+  colour (black in light, white in dark). It overrides nothing, so
+  `data-theme="maia"` renders as the core does: flat, monochrome, JetBrains
+  Mono, radius 4 and 6 px. The attribute stays valid.
+- `paas`: the core neutrals and status tones, JetBrains Mono for sans, display
+  and mono with its own fallback stack, and `--opacity-grain` and
+  `--opacity-contact` set to 0. Dark is the design default; light works too.
 
-The package does not ship fonts. Core puts Inter (sans) and JetBrains Mono
-(mono) first, then the system stacks. Load Inter and JetBrains Mono (core, Maia
-and PaaS) in your app, for example with `next/font` or a font `<link>`; without
-them each stack falls back to the system font stack (`system-ui` for core sans
-and Maia, `ui-monospace` for core mono and PaaS).
+A theme cannot set `text-transform`: add `uppercase` where a Label is set in
+capitals.
+
+The package does not ship fonts. The core theme's `--font-sans`,
+`--font-display` and `--font-mono` are one JetBrains Mono stack with system
+monospace fallbacks. Load JetBrains Mono in your app, for example with
+`next/font` or a font `<link>`; without it the stack falls back to the system
+monospace font (`ui-monospace`).
 
 Both define `success`, `warning`, `info`, `diff-added` and `diff-removed` roles
 (the core theme defines them as well). Web `--radius` carries the theme's
@@ -277,7 +281,7 @@ To design and export your own theme, use the visual editor at
 
 All components follow these conventions:
 
-- **`React.forwardRef`** — every component forwards refs
+- **`ref` as a prop** — React 19: components take `ref` like any other prop, with no `forwardRef` wrapper
 - **`React.ComponentPropsWithoutRef`** — extends native HTML element props
 - **`cn()` utility** — joins class values and merges Tailwind classes via `tailwind-merge`
 - **CVA variants** — variant props defined with `cva` from `lib/variants`, which has the API of `class-variance-authority` without the dependency
@@ -289,8 +293,8 @@ All components follow these conventions:
 ```tsx
 import { Button } from "@vllnt/ui";
 
-// Button variants: "default" | "destructive" | "outline" | "secondary" | "ghost" | "link"
-// Button sizes: "default" | "sm" | "lg" | "icon"
+// Button variants: "default" | "destructive" | "outline" | "secondary" | "ghost" | "link" | "unstyled"
+// Button sizes: "default" | "sm" | "lg" | "icon" | "icon-lg"
 <Button variant="outline" size="sm">Small Outline</Button>
 ```
 
@@ -325,7 +329,7 @@ import {
 
 | Component | Import | Notes |
 |-----------|--------|-------|
-| `Button` | `{ Button, buttonVariants }` | Variants: default, destructive, outline, secondary, ghost, link. Sizes: default, sm, lg, icon |
+| `Button` | `{ Button, buttonVariants }` | Variants: default, destructive, outline, secondary, ghost, link, unstyled (no classes of its own). Sizes: default, sm, lg, icon, icon-lg |
 | `Input` | `{ Input }` | Standard text input |
 | `Textarea` | `{ Textarea }` | Multi-line text input |
 | `Checkbox` | `{ Checkbox }` | ui-sdk checkbox |
@@ -366,7 +370,7 @@ import {
 | `HoverCard` | `{ HoverCard, HoverCardTrigger, HoverCardContent }` | ui-sdk hover card |
 | `Toast` | `{ toast, Toaster }` | Toast notifications via ui-sdk toast. Add `<Toaster />` to layout, trigger with `toast()` |
 | `Alert` | `{ Alert, AlertTitle, AlertDescription, alertVariants }` | Static alert banner |
-| `Badge` | `{ Badge, badgeVariants }` | Inline status label. Variants: default, secondary, destructive, outline |
+| `Badge` | `{ Badge, badgeVariants }` | Inline status label. Variants: default, secondary, destructive, outline, soft. Sizes: default, header, inline, sm. Also `tone`, `border` and `dot` |
 | `Skeleton` | `{ Skeleton }` | Loading placeholder |
 | `Spinner` | `{ Spinner, UnicodeSpinner }` | Styled spinner + ASCII-art `UnicodeSpinner` for terminals / code blocks |
 
