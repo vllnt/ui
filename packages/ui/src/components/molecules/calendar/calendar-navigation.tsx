@@ -1,15 +1,24 @@
 "use client";
 
-import { CalendarNext, CalendarPrevious } from "@ui-sdk/react/calendar";
+import {
+  CalendarNext,
+  CalendarPrevious,
+  type CalendarStepState,
+} from "@ui-sdk/react/calendar";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import type * as React from "react";
 
 import { cn } from "../../../lib/utils";
 import { buttonVariants } from "../../atoms/button/button";
 
+import { fromISODate } from "./calendar-dates";
 import type { MonthDisplay } from "./calendar-display";
 import { calendarLayout } from "./calendar-layout";
+import { type CalendarLook, partProps } from "./calendar-look";
 
 type Placement = "after" | "left" | "right";
+
+type Direction = "next" | "previous";
 
 const stepClassName = (placement: Placement) =>
   cn(
@@ -20,54 +29,118 @@ const stepClassName = (placement: Placement) =>
     placement === "right" && "right-1",
   );
 
-type StepProperties = {
-  /** Keep the button off, whatever the months allow. */
-  off: boolean;
+type DisplayProperties = {
+  display: Pick<
+    MonthDisplay,
+    "disableNavigation" | "hideNavigation" | "look" | "navLayout"
+  >;
+};
+
+type StepProperties = DisplayProperties & {
+  direction: Direction;
   placement: Placement;
 };
 
 /** `aria-disabled` when forced, and left to the calendar otherwise. */
 const forced = (off: boolean) => (off ? { "aria-disabled": true } : {});
 
-function PreviousStep({ off, placement }: StepProperties) {
+/** The first month a step turns to, which the calendar's state holds: a month, or a page of months with `pagedNavigation`. */
+const targetMonth = ({ month }: CalendarStepState) =>
+  fromISODate(`${month}-01`);
+
+/** The arrow of a step: the `Chevron` you draw, or the calendar's. */
+function StepChevron({
+  direction,
+  disabled,
+  look,
+}: {
+  direction: Direction;
+  disabled: boolean;
+  look: CalendarLook;
+}) {
+  const Chevron = look.components.Chevron;
+  const orientation = direction === "next" ? "right" : "left";
+  if (Chevron) {
+    return (
+      <Chevron
+        className={look.classNames.chevron}
+        disabled={disabled}
+        orientation={orientation}
+      />
+    );
+  }
+  const Icon = direction === "next" ? ChevronRight : ChevronLeft;
+
+  return <Icon className={cn("size-4", look.classNames.chevron)} />;
+}
+
+/** Previous or Next, named as you named it, else "Go to the Previous Month" or "Go to the Next Month". */
+function Step({ direction, display, placement }: StepProperties) {
+  const { disableNavigation: off, look } = display;
+  const Control = direction === "next" ? CalendarNext : CalendarPrevious;
+  const label =
+    direction === "next" ? look.labels.labelNext : look.labels.labelPrevious;
+  const part = direction === "next" ? "button_next" : "button_previous";
+  const own = partProps(look, part, stepClassName(placement));
+
   return (
-    <CalendarPrevious
-      aria-label="Go to the Previous Month"
-      className={stepClassName(placement)}
+    <Control
+      aria-label={`Go to the ${direction === "next" ? "Next" : "Previous"} Month`}
+      className={own.className}
+      render={(props, state) => (
+        <button
+          {...props}
+          aria-label={
+            label
+              ? label(state.disabled && !off ? undefined : targetMonth(state))
+              : props["aria-label"]
+          }
+          type="button"
+        >
+          <StepChevron
+            direction={direction}
+            disabled={state.disabled}
+            look={look}
+          />
+        </button>
+      )}
+      style={own.style}
       {...forced(off)}
-    >
-      <ChevronLeft className="size-4" />
-    </CalendarPrevious>
+    />
   );
 }
 
-function NextStep({ off, placement }: StepProperties) {
+/** The bar that holds Previous and Next, named as you named it. */
+function Bar({
+  children,
+  className,
+  look,
+}: {
+  children: React.ReactNode;
+  className: string;
+  look: CalendarLook;
+}) {
   return (
-    <CalendarNext
-      aria-label="Go to the Next Month"
-      className={stepClassName(placement)}
-      {...forced(off)}
+    <nav
+      aria-label={look.labels.labelNav?.() ?? "Navigation bar"}
+      {...partProps(look, "nav", className)}
     >
-      <ChevronRight className="size-4" />
-    </CalendarNext>
-  );
-}
-
-/** Previous and Next in a bar above the months, which is where they go without a `navLayout`. */
-export function NavigationBar({ off }: { off: boolean }) {
-  return (
-    <nav aria-label="Navigation bar" className={calendarLayout.nav}>
-      <PreviousStep off={off} placement="left" />
-      <NextStep off={off} placement="right" />
+      {children}
     </nav>
   );
 }
 
-type CaptionNavigationProperties = {
-  display: Pick<
-    MonthDisplay,
-    "disableNavigation" | "hideNavigation" | "navLayout"
-  >;
+/** Previous and Next in a bar above the months, which is where they go without a `navLayout`. */
+export function NavigationBar({ display }: DisplayProperties) {
+  return (
+    <Bar className={calendarLayout.nav} look={display.look}>
+      <Step direction="previous" display={display} placement="left" />
+      <Step direction="next" display={display} placement="right" />
+    </Bar>
+  );
+}
+
+type CaptionNavigationProperties = DisplayProperties & {
   first: boolean;
   last: boolean;
   /** Before the caption or after it. */
@@ -85,22 +158,26 @@ export function CaptionNavigation({
   last,
   side,
 }: CaptionNavigationProperties) {
-  const { disableNavigation: off, hideNavigation, navLayout } = display;
+  const { hideNavigation, look, navLayout } = display;
   if (hideNavigation) {
     return null;
   }
   if (navLayout === "around") {
     if (side === "before") {
-      return first ? <PreviousStep off={off} placement="left" /> : null;
+      return first ? (
+        <Step direction="previous" display={display} placement="left" />
+      ) : null;
     }
-    return last ? <NextStep off={off} placement="right" /> : null;
+    return last ? (
+      <Step direction="next" display={display} placement="right" />
+    ) : null;
   }
   if (navLayout === "after" && side === "after" && last) {
     return (
-      <nav aria-label="Navigation bar" className={calendarLayout.navAfter}>
-        <PreviousStep off={off} placement="after" />
-        <NextStep off={off} placement="after" />
-      </nav>
+      <Bar className={calendarLayout.navAfter} look={look}>
+        <Step direction="previous" display={display} placement="after" />
+        <Step direction="next" display={display} placement="after" />
+      </Bar>
     );
   }
   return null;

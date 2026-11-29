@@ -13,6 +13,7 @@ import {
 import { fromISODate, sameDay, toISODate } from "./calendar-dates";
 import { withoutDisplay } from "./calendar-display";
 import { skipHiddenDays } from "./calendar-focus";
+import { withoutLook } from "./calendar-look";
 import { type Matchers, matchesDate } from "./calendar-matchers";
 import {
   dayModifiers,
@@ -154,6 +155,19 @@ function unavailableDates({ disabled }: CalendarRuleProps) {
     : (isoDate: string) => matchesDate(fromISODate(isoDate), disabled);
 }
 
+/** What every day shares: which days hide, and the modifiers with their class names and styles. */
+function dayOptionsOf(
+  props: CalendarRuleProps,
+  isHidden: (date: Date) => boolean,
+): DayOptions {
+  return {
+    isHidden,
+    modifiers: props.modifiers,
+    modifiersClassNames: props.modifiersClassNames,
+    modifiersStyles: props.modifiersStyles,
+  };
+}
+
 /**
  * Turns the rule props into what the calendar root takes and what each day
  * needs, and hands back the props that are not rules. Focus stays off hidden
@@ -178,11 +192,9 @@ export function calendarRules<TProps extends CalendarRuleProps>(
     today: toISODate(props.today),
     unavailable: unavailableDates(props),
   };
-  const dayOptions: DayOptions = {
-    isHidden,
-    modifiers: props.modifiers,
-    modifiersClassNames: props.modifiersClassNames,
-    modifiersStyles: props.modifiersStyles,
+  return {
+    dayOptions: dayOptionsOf(props, isHidden),
+    rest: withoutLook(withoutDisplay(withoutRules(props))),
+    root,
   };
-  return { dayOptions, rest: withoutDisplay(withoutRules(props)), root };
 }

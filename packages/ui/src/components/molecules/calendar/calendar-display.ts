@@ -12,6 +12,11 @@ import {
   localeWeekStart,
 } from "./calendar-dates";
 import { inShownMonths } from "./calendar-focus";
+import {
+  type CalendarLook,
+  calendarLook,
+  type CalendarLookProps,
+} from "./calendar-look";
 
 /** Where the Previous and Next buttons sit: around the first and last month's caption, or after the last month's caption. */
 export type NavLayout = "after" | "around";
@@ -62,18 +67,23 @@ export type MonthDisplay = {
   disableNavigation: boolean;
   /** The day of January that week 1 holds. */
   firstWeek: 1 | 4;
+  /** Content below the months. */
+  footer?: React.ReactNode;
   hideNavigation: boolean;
   hideWeekdays: boolean;
+  /** What the parts look like and say. */
+  look: CalendarLook;
   navLayout?: NavLayout;
   onWeekNumberClick?: CalendarDisplayProps["onWeekNumberClick"];
   reverseYears: boolean;
   showWeekNumber: boolean;
 };
 
-type DisplayInput = CalendarDisplayProps & {
-  captionLayout?: CaptionLayout;
-  locale?: DateLocale | string;
-};
+type DisplayInput = CalendarDisplayProps &
+  CalendarLookProps & {
+    captionLayout?: CaptionLayout;
+    locale?: DateLocale | string;
+  };
 
 /** Reads what the months look like from the calendar's props. */
 function monthDisplay(props: DisplayInput): MonthDisplay {
@@ -83,8 +93,10 @@ function monthDisplay(props: DisplayInput): MonthDisplay {
     firstWeek: props.ISOWeek
       ? 4
       : (props.firstWeekContainsDate ?? localeFirstWeek(props.locale) ?? 1),
+    footer: props.footer,
     hideNavigation: props.hideNavigation === true,
     hideWeekdays: props.hideWeekdays === true,
+    look: calendarLook(props),
     navLayout: props.navLayout,
     onWeekNumberClick: props.onWeekNumberClick,
     reverseYears: props.reverseYears === true,

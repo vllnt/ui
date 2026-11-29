@@ -14,6 +14,7 @@ import { cn } from "../../../lib/utils";
 import { type DateLocale, localeTag, toISOMonth } from "./calendar-dates";
 import { calendarDisplay, type CalendarDisplayProps } from "./calendar-display";
 import { calendarLayout } from "./calendar-layout";
+import type { CalendarLookProps } from "./calendar-look";
 import { CalendarMonths } from "./calendar-month";
 import { type CalendarRuleProps, calendarRules } from "./calendar-rules";
 
@@ -22,7 +23,8 @@ export type CalendarProps = Omit<
   "children" | "defaultValue" | "hidden" | "onSelect"
 > &
   CalendarRuleProps &
-  CalendarDisplayProps & {
+  CalendarDisplayProps &
+  CalendarLookProps & {
     /** The first month to show, when uncontrolled. Defaults to the selected date's month, else this month. */
     defaultMonth?: Date;
     /** Show six weeks in every month, so the calendar keeps its height. */
@@ -88,10 +90,11 @@ const Calendar = /* @__PURE__ */ named(
       controller,
       shown.canFocus,
     );
+    const { classNames, styles } = shown.display.look;
 
     return (
       <CalendarRoot
-        className={cn(calendarLayout.root, className)}
+        className={cn(calendarLayout.root, classNames.root, className)}
         controller={controller}
         defaultMonth={toISOMonth(defaultMonth)}
         fixedWeeks={fixedWeeks}
@@ -104,6 +107,7 @@ const Calendar = /* @__PURE__ */ named(
         {...root}
         value={root.value ?? null}
         {...rest}
+        style={{ ...styles.root, ...props.style }}
       >
         <CalendarMonths
           dayOptions={dayOptions}
@@ -113,15 +117,6 @@ const Calendar = /* @__PURE__ */ named(
           reverse={props.reverseMonths === true}
           showOutsideDays={showOutsideDays}
         />
-        {props.footer ? (
-          <div
-            aria-live="polite"
-            className={calendarLayout.footer}
-            role="status"
-          >
-            {props.footer}
-          </div>
-        ) : null}
       </CalendarRoot>
     );
   },
