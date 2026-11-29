@@ -221,20 +221,49 @@ describe("SegmentedControl 0.3.0 API", () => {
     );
   });
 
-  it("accepts rovingFocus without leaking it to the DOM", () => {
-    const { container } = renderSegmentedControl({ rovingFocus: false });
-    expect(container.innerHTML.toLowerCase()).not.toContain("rovingfocus");
-  });
+  it.each([true, false])(
+    "moves the tab stop with the arrow keys when rovingFocus is %s",
+    async (rovingFocus) => {
+      const { container } = renderSegmentedControl({
+        defaultValue: "overview",
+        rovingFocus,
+      });
+      const overview = screen.getByRole("radio", { name: "Overview" });
+      const details = screen.getByRole("radio", { name: "Details" });
 
-  it("accepts onChange and onSelect props on the root and an item", () => {
-    const handleSelect = vi.fn();
-    render(
-      <SegmentedControl aria-label="View mode" onChange={vi.fn()}>
-        <SegmentedControlItem onSelect={handleSelect} value="overview">
+      await act(async () => {
+        overview.focus();
+        fireEvent.keyDown(overview, { key: "ArrowRight" });
+      });
+
+      await waitFor(() => {
+        expect(details).toHaveAttribute("tabindex", "0");
+      });
+      expect(overview).toHaveAttribute("tabindex", "-1");
+      expect(container.innerHTML.toLowerCase()).not.toContain("rovingfocus");
+    },
+  );
+
+  it("takes onChange and onSelect without leaking them or warning", () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(vi.fn());
+    const handleValueChange = vi.fn();
+    const { container } = render(
+      <SegmentedControl
+        aria-label="View mode"
+        onChange={vi.fn()}
+        onValueChange={handleValueChange}
+      >
+        <SegmentedControlItem onSelect={vi.fn()} value="overview">
           Overview
         </SegmentedControlItem>
       </SegmentedControl>,
     );
-    expect(screen.getByRole("radio", { name: "Overview" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Overview" }));
+
+    expect(handleValueChange).toHaveBeenCalledWith("overview");
+    expect(container.querySelector("[onchange], [onselect]")).toBeNull();
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
   });
 });

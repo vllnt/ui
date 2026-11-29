@@ -142,20 +142,37 @@ describe("ToggleGroup asChild", () => {
     expect(screen.getByText("B")).toHaveClass("data-[state=on]:bg-accent");
   });
 
-  it("keeps type, value and onChange on an item", () => {
+  it("lets an item submit its form with type submit and write its value", () => {
+    const handleSubmit = vi.fn((event: { preventDefault: () => void }) => {
+      event.preventDefault();
+    });
     render(
+      <form onSubmit={handleSubmit}>
+        <ToggleGroup type="multiple">
+          <ToggleGroupItem aria-label="Bold" type="submit" value="bold" />
+        </ToggleGroup>
+      </form>,
+    );
+    const item = screen.getByRole("button", { name: "Bold" });
+    expect(item).toHaveAttribute("value", "bold");
+
+    fireEvent.click(item);
+
+    expect(handleSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it("takes onChange on an item without leaking it or warning", () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(vi.fn());
+    const { container } = render(
       <ToggleGroup type="multiple">
-        <ToggleGroupItem
-          aria-label="Bold"
-          onChange={vi.fn()}
-          type="submit"
-          value="bold"
-        />
+        <ToggleGroupItem aria-label="Bold" onChange={vi.fn()} value="bold" />
       </ToggleGroup>,
     );
-    expect(screen.getByRole("button", { name: "Bold" })).toHaveAttribute(
-      "type",
-      "submit",
-    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Bold" }));
+
+    expect(container.querySelector("[onchange]")).toBeNull();
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
   });
 });

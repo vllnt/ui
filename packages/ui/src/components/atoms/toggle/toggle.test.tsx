@@ -3,6 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 
 import { Toggle } from "./toggle";
 
+function preventSubmit(event: { preventDefault: () => void }) {
+  event.preventDefault();
+}
+
 describe("Toggle", () => {
   it("applies custom className", () => {
     const { container } = render(<Toggle className="custom-class" />);
@@ -63,21 +67,53 @@ describe("Toggle Radix-compatible state", () => {
 });
 
 describe("Toggle element props", () => {
-  it("keeps type, value and onChange on the button", () => {
-    const handleChange = vi.fn();
+  it("submits its form when type is submit", () => {
+    const handleSubmit = vi.fn(preventSubmit);
     render(
-      <form>
-        <Toggle
-          aria-label="Bold"
-          onChange={handleChange}
-          type="submit"
-          value="bold"
-        />
+      <form onSubmit={handleSubmit}>
+        <Toggle aria-label="Bold" type="submit" value="bold" />
       </form>,
     );
-    const toggle = screen.getByRole("button", { name: "Bold" });
-    expect(toggle).toHaveAttribute("type", "submit");
-    expect(toggle).toHaveAttribute("value", "bold");
+
+    fireEvent.click(screen.getByRole("button", { name: "Bold" }));
+
+    expect(handleSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not submit its form unless type says so", () => {
+    const handleSubmit = vi.fn(preventSubmit);
+    render(
+      <form onSubmit={handleSubmit}>
+        <Toggle aria-label="Bold" value="bold" />
+      </form>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Bold" }));
+
+    expect(handleSubmit).not.toHaveBeenCalled();
+  });
+
+  it("writes its value on the button", () => {
+    render(<Toggle aria-label="Bold" value="bold" />);
+    expect(screen.getByRole("button", { name: "Bold" })).toHaveAttribute(
+      "value",
+      "bold",
+    );
+  });
+
+  it("takes onChange without leaking it or warning", () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(vi.fn());
+    const handleChange = vi.fn();
+    const { container } = render(
+      <Toggle aria-label="Bold" onChange={handleChange} />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Bold" }));
+
+    expect(handleChange).not.toHaveBeenCalled();
+    expect(container.querySelector("[onchange]")).toBeNull();
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
   });
 
   it("renders its single child as the toggle with asChild", () => {
