@@ -483,6 +483,11 @@ Release automation can regenerate this file from Conventional Commits with
 - **Lint rule A12** (`vllnt/a12-no-status-text-colour`) - flags a status colour
   used as text colour in component code. 56 existing files are allowlisted and
   burn down in #604. (#607)
+- **Popper helpers** - `usePopper`, `splitPopperProps`, the `PopperProps`,
+  `PopperAnchorTarget` and `PopperMeasurable` types, `PointerContext` and
+  `guardAnimations` are exported from `@vllnt/ui`. The overlay parts that place
+  their popup with the restored popper props use them, so registry copies of
+  those parts resolve them from the package.
 - **Cross-platform foundation** - added the framework-free `@vllnt/ui-core` token/contract package, an experimental source-only `@vllnt/ui-native` renderer with 171 foundation, form, data, content, AI, learning, motion, utility, control, overlay, and navigation modules, plus a private Expo catalog for Android/iOS Metro validation. The URL-driven registry UI, unified platform-aware catalog and installation page, component pages, search, llms surfaces, JSON-LD, native manifest, and MCP expose truthful Web/Native availability. No supported native npm release exists yet (a manually bootstrapped name-reservation pre-release has no provenance); existing `@vllnt/ui` exports and stable publishing remain unchanged. (#479)
 
 ### Removed

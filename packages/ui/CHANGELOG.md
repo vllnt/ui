@@ -469,6 +469,11 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
 - **Lint rule A12** (`vllnt/a12-no-status-text-colour`) - flags a status colour
   used as text colour in component code. 56 existing files are allowlisted and
   burn down in #604. (#607)
+- **Popper helpers** - `usePopper`, `splitPopperProps`, the `PopperProps`,
+  `PopperAnchorTarget` and `PopperMeasurable` types, `PointerContext` and
+  `guardAnimations` are exported from `@vllnt/ui`. The overlay parts that place
+  their popup with the restored popper props use them, so registry copies of
+  those parts resolve them from the package.
 - Source-only React Native renderer and shared design contracts (`@vllnt/ui-core`, `@vllnt/ui-native`). They are experimental and not published with this release; installing `@vllnt/ui` is unchanged.
 - Localized Native catalog discovery, dependency/capability comparison, and extensible React/React Native source tabs in a single component preview surface.
 
