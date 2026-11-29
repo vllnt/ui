@@ -2012,3 +2012,4 @@ export {
   SiteShellStatic,
   type SiteShellStaticProps,
 } from "./templates/site-shell-static/site-shell-static";
+export { VllntMark, type VllntMarkProps } from "./atoms/vllnt-mark/vllnt-mark";

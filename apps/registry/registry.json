@@ -8863,6 +8863,28 @@
       ]
     },
     {
+      "name": "vllnt-mark",
+      "type": "registry:component",
+      "title": "VLLNT Mark",
+      "description": "The V mark of the vllnt brand as an inline SVG that draws in the current text colour.",
+      "files": [
+        {
+          "path": "registry/default/vllnt-mark/vllnt-mark.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "registryDependencies": [],
+      "dependencies": [
+        "@vllnt/ui@^0.3.0"
+      ],
+      "category": "core",
+      "version": "0.3.0",
+      "stability": "stable",
+      "platforms": [
+        "web"
+      ]
+    },
+    {
       "name": "wallet-card",
       "type": "registry:component",
       "title": "Wallet Card",

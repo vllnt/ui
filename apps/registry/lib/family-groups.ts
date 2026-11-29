@@ -63,9 +63,9 @@ const FAMILY_GROUPS: readonly FamilyGroupSet[] = [
       },
       {
         blurb:
-          "Avatars, typography, links, QR codes, and keyboard hints for presenting content and identity.",
+          "Avatars, typography, links, QR codes, keyboard hints, and the vllnt brand mark for presenting content and identity.",
         heading: "Content & Display",
-        slugs: ["avatar", "typography", "link", "qr-code", "kbd"],
+        slugs: ["avatar", "typography", "link", "qr-code", "kbd", "vllnt-mark"],
       },
       {
         blurb:
