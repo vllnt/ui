@@ -516,6 +516,12 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   `onSelect(selected, triggerDate, modifiers, event)` work as in 0.3.0, a
   `locale` date-fns object is accepted, and `DateRange` has
   `react-day-picker`'s shape again.
+- **Calendar captions, week numbers and navigation** - `Calendar` takes
+  `captionLayout` (`"dropdown"`, `"dropdown-months"`, `"dropdown-years"`) with
+  `reverseYears`, `showWeekNumber` with `ISOWeek`, `firstWeekContainsDate` and
+  `onWeekNumberClick`, `hideWeekdays`, `footer`, `hideNavigation`,
+  `disableNavigation`, `navLayout`, `pagedNavigation`, `reverseMonths`,
+  `onNextClick` and `onPrevClick` again, as in 0.3.0.
 - **Accessibility** - `AlertDialog` focuses Cancel first even when Action
   comes first; `CompletionDialog`'s one-key shortcuts ignore typing in fields
   and modified keys; `Combobox` announces its label and chosen value and marks

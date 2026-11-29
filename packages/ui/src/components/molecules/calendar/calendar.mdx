@@ -65,7 +65,31 @@ const [date, setDate] = useState<Date | undefined>()
 - `startMonth` and `endMonth` (or `fromMonth` and `toMonth`, or `fromYear` and `toYear`) limit the months. Days outside them are hidden. `fromDate` and `toDate` limit the days you can pick.
 - `required` keeps a day selected. `min` and `max` limit how many dates `multiple` mode holds, and how many nights a `range` spans. `excludeDisabled` refuses a range that holds a disabled date.
 - `onSelect(selected, triggerDate, modifiers, event)` also gets the day you pressed, that day's modifiers, and the event. `modifiers.outside` is always `false` there.
-- `locale` takes a language tag or a date-fns locale object (`{ code, options: { weekStartsOn } }`). The calendar reads only those two fields, so it needs no date-fns.
+- `locale` takes a language tag or a date-fns locale object (`{ code, options: { weekStartsOn, firstWeekContainsDate } }`). The calendar reads only those fields, so it needs no date-fns.
+
+## Captions, week numbers and navigation
+
+```tsx
+<Calendar
+  mode="single"
+  selected={date}
+  onSelect={setDate}
+  captionLayout="dropdown"
+  startMonth={new Date(2024, 0)}
+  endMonth={new Date(2028, 11)}
+  showWeekNumber
+  ISOWeek
+  navLayout="around"
+  numberOfMonths={2}
+  footer="Pick a day"
+/>
+```
+
+- `captionLayout` is `"label"` (the default), `"dropdown"`, `"dropdown-months"` or `"dropdown-years"`. The selects list the months and years between the month bounds, and turn the first month shown. Several months show a select in the first month only; the others keep a text label. With a year select and no bounds, the years run from 100 years back to the end of this year. `reverseYears` lists them last to first.
+- `showWeekNumber` adds a column with the number of each week. `ISOWeek` numbers the weeks the ISO way (Monday first, week 1 holds 4 January). `firstWeekContainsDate` (`1` or `4`) sets the day of January that week 1 holds, and defaults to the locale's. `onWeekNumberClick(weekNumber, dates, event)` makes each number a button.
+- `navLayout` is `"around"` (Previous before the first month's caption, Next after the last's) or `"after"` (both after the last month's caption). Without it they sit in a bar above the months. `hideNavigation` removes them, and `disableNavigation` keeps the months where they are.
+- `pagedNavigation` turns all the months shown with Previous and Next. `reverseMonths` shows them last to first. `onNextClick(month)` and `onPrevClick(month)` run when Next or Previous turns the months, and `onMonthChange(month)` runs on every change.
+- `hideWeekdays` hides the row of weekday names. `footer` shows content below the months, which screen readers hear when it changes.
 
 ## Keyboard
 

@@ -181,11 +181,23 @@ replace:
   `excludeDisabled`, `startMonth`/`endMonth`, `fromMonth`/`toMonth`,
   `fromYear`/`toYear`, `fromDate`/`toDate`, `numberOfMonths`,
   `showOutsideDays` and `initialFocus`. Values stay `Date` objects, and
-  `DateRange` has `react-day-picker`'s shape.
+  `DateRange` has `react-day-picker`'s shape. The caption and navigation props
+  work too: `captionLayout` (`"label"`, `"dropdown"`, `"dropdown-months"`,
+  `"dropdown-years"`), `reverseYears`, `showWeekNumber`, `ISOWeek`,
+  `firstWeekContainsDate`, `onWeekNumberClick`, `hideWeekdays`, `footer`,
+  `hideNavigation`, `disableNavigation`, `navLayout`, `pagedNavigation`,
+  `reverseMonths`, `onNextClick` and `onPrevClick`.
   - `CalendarProps` is no longer `react-day-picker`'s props. `classNames`,
     `components`, `formatters` and `labels` are gone. `locale` is a language tag
-    string such as `"fr-FR"`, or a date-fns locale object (only its `code` and
-    `options.weekStartsOn` count).
+    string such as `"fr-FR"`, or a date-fns locale object (only its `code`,
+    `options.weekStartsOn` and `options.firstWeekContainsDate` count).
+  - With a month or year select, only the first of several months shows it, as
+    the select turns the first month. With a year select and no bounds, the
+    years run from 100 years back to the end of this year, as in
+    `react-day-picker`.
+  - With `disableNavigation`, arrow keys stay on the days of the months shown;
+    the days of the neighbouring months that show at the edges are not
+    reachable by key.
   - In `onSelect`, `modifiers.outside` is always `false`.
   - Days are grid cells, not buttons. A disabled day stays focusable and is
     marked `aria-disabled`.
