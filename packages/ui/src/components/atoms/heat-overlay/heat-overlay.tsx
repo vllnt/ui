@@ -73,7 +73,7 @@ export type HeatOverlayProps = {
   labels?: HeatOverlayLabels;
   /** Sample points in render order. */
   points: HeatPoint[];
-} & ComponentPropsWithoutRef<"svg">;
+} & Omit<ComponentPropsWithoutRef<"svg">, "points">;
 
 const clamp01 = (v: number): number => {
   if (v < 0) {
