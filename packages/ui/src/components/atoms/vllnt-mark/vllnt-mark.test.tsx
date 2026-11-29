@@ -69,7 +69,12 @@ describe("VllntMark geometry", () => {
 
   it("is 895.769 by 1000 units, trimmed to the inked columns", () => {
     const { mark } = renderMark();
-    expect(mark).toHaveAttribute("viewBox", "0 0 895.769 1000");
+    expect(mark.getAttribute("viewBox")?.split(" ")).toEqual([
+      "0",
+      "0",
+      "895.769",
+      "1000",
+    ]);
   });
 
   it("takes its colour from the text colour and nothing else", () => {
