@@ -16,7 +16,7 @@ const meta = {
         <HoverCardContent className="w-72">
           <p className="text-sm font-semibold">vllnt</p>
           <p className="text-sm">
-            Accessible React components built on Radix primitives.
+            Accessible React components built on ui-sdk behaviors.
           </p>
         </HoverCardContent>
       </>

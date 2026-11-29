@@ -4,6 +4,10 @@
 // The full default config adds about 4 KB for groups no component uses. A class
 // from a group missing here stays in the output next to a class it should
 // replace; add the group from the tailwind-merge default config.
+//
+// This file copies its groups from the tailwind-merge 2.6.1 default config
+// (MIT, Copyright (c) 2021 Dany Castillo). The licence text is in
+// `THIRD_PARTY_NOTICES.md` at the package root.
 import {
   type Config,
   createTailwindMerge,

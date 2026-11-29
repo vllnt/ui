@@ -7,6 +7,6 @@
     ],
     "aria": ["aria-modal", "aria-labelledby", "aria-describedby"],
     "focusManagement": "auto",
-    "notes": "Built on Radix Dialog: focus trap + restore on close + scroll lock are automatic."
+    "notes": "Built on the ui-sdk dialog: focus trap + restore on close + scroll lock are automatic."
   }
 }
