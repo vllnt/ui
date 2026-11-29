@@ -84,6 +84,7 @@ export {
 } from "./lib/ui-sdk-dismiss";
 export {
   createMenuParts,
+  type InheritedButtonProps,
   MenuContentContext,
   type MenuContentProps,
   type MenuLook,
