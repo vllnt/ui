@@ -99,6 +99,7 @@ export {
 } from "./lib/use-popper";
 export { guardAnimations } from "./lib/web-platform";
 export {
+  type CloseValueProps,
   dialogBox,
   dialogClose,
   type DialogContentOptions,
