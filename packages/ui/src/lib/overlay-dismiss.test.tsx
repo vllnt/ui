@@ -1,6 +1,12 @@
 import * as React from "react";
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -9,6 +15,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogTitle,
+  DialogTrigger,
 } from "../components/atoms/dialog/dialog";
 import {
   Drawer,
@@ -17,6 +24,11 @@ import {
   DrawerDescription,
   DrawerTitle,
 } from "../components/atoms/drawer/drawer";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "../components/atoms/popover/popover";
 import {
   Sheet,
   SheetClose,
@@ -142,7 +154,7 @@ describe.each(CASES)("$name outside handling", (overlay) => {
     expect(names).not.toMatch(/defer/i);
   });
 
-  it("waits for the click after a press outside, whatever deferPointerDownOutside says", async () => {
+  it("closes when a press outside ends, not when it starts, whatever deferPointerDownOutside says", async () => {
     render(overlay.render({ deferPointerDownOutside: false }));
     const panel = overlay.panel();
 
@@ -184,6 +196,43 @@ describe.each(CASES)("$name outside handling", (overlay) => {
   });
 });
 
+describe("PopoverContent deferPointerDownOutside", () => {
+  const popover = (deferPointerDownOutside?: boolean) => (
+    <>
+      <Outside />
+      <Popover defaultOpen>
+        <PopoverTrigger>Toggle</PopoverTrigger>
+        <PopoverContent deferPointerDownOutside={deferPointerDownOutside}>
+          Body
+        </PopoverContent>
+      </Popover>
+    </>
+  );
+
+  it("accepts it without a warning or a DOM attribute", () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => null);
+    render(popover(true));
+
+    expect(error).not.toHaveBeenCalled();
+    const names = screen.getByRole("dialog").getAttributeNames().join(" ");
+    expect(names).not.toMatch(/defer/i);
+  });
+
+  it.each([false, true])(
+    "closes on a press outside, as it did in 0.3.0, with it set to %s",
+    async (value) => {
+      render(popover(value));
+      expect(screen.getByRole("dialog")).toHaveAttribute("data-state", "open");
+
+      fireEvent.pointerDown(document.body);
+
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      });
+    },
+  );
+});
+
 describe("Dialog onInteractOutside", () => {
   it("runs for focus that lands outside, like Radix", () => {
     const onInteractOutside = vi.fn<(event: Event) => void>();
@@ -193,6 +242,79 @@ describe("Dialog onInteractOutside", () => {
 
     expect(onInteractOutside).toHaveBeenCalledTimes(1);
     expect(isOpen(screen.getByRole("dialog"))).toBe(true);
+  });
+});
+
+async function openPanel() {
+  fireEvent.click(screen.getByRole("button", { name: "Open" }));
+  await screen.findByRole("dialog");
+}
+
+describe("focus that leaves a dialog panel", () => {
+  const panelWithButton = (handlers: Handlers) => (
+    <>
+      <Outside />
+      <Dialog>
+        <DialogTrigger>Open</DialogTrigger>
+        <DialogContent {...handlers}>
+          <DialogTitle>Title</DialogTitle>
+          <DialogDescription>Body</DialogDescription>
+          <button type="button">inner</button>
+          <DialogClose>Done</DialogClose>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+
+  it("runs onFocusOutside when focus moves from inside the panel to outside", async () => {
+    const onFocusOutside = vi.fn<(event: Event) => void>();
+    render(panelWithButton({ onFocusOutside }));
+    await openPanel();
+
+    act(() => {
+      screen.getByRole("button", { name: "inner" }).focus();
+    });
+    expect(onFocusOutside).not.toHaveBeenCalled();
+    act(() => {
+      screen.getByRole("button", { name: "outside" }).focus();
+    });
+
+    expect(onFocusOutside).toHaveBeenCalledTimes(1);
+  });
+
+  it("still runs it after the focused element left the page without a blur", async () => {
+    const onFocusOutside = vi.fn<(event: Event) => void>();
+    render(panelWithButton({ onFocusOutside }));
+    await openPanel();
+    const inner = screen.getByRole("button", { name: "inner" });
+    act(() => {
+      inner.focus();
+    });
+
+    inner.remove();
+    act(() => {
+      screen.getByRole("button", { name: "outside" }).focus();
+    });
+
+    expect(onFocusOutside).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not run for the focus that returns to the trigger when the panel closes", async () => {
+    const onFocusOutside = vi.fn<(event: Event) => void>();
+    const onInteractOutside = vi.fn<(event: Event) => void>();
+    render(panelWithButton({ onFocusOutside, onInteractOutside }));
+    await openPanel();
+    act(() => {
+      screen.getByRole("button", { name: "inner" }).focus();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Open" })).toHaveFocus();
+    });
+    expect(onFocusOutside).not.toHaveBeenCalled();
+    expect(onInteractOutside).not.toHaveBeenCalled();
   });
 });
 

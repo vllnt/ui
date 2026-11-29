@@ -51,8 +51,8 @@ const SheetTrigger = /* @__PURE__ */ dialogTrigger(
 const SheetClose = /* @__PURE__ */ dialogClose("SheetClose", SheetClosePart);
 /**
  * Renders its children as they are. `container` picks the element (or
- * fragment) the sheet renders into instead of `document.body`; `null` renders
- * it in place. `forceMount` has no effect here.
+ * fragment) the sheet renders into instead of `document.body`; `null` means
+ * `document.body`. `forceMount` has no effect here.
  */
 const SheetPortal = /* @__PURE__ */ dialogPortal("SheetPortal");
 /**

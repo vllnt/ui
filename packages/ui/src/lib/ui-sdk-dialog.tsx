@@ -79,14 +79,15 @@ type DialogOverlayProps<TBackdrop extends Part> = PartProps<TBackdrop> & {
   material?: Material;
 };
 
-/** Where a dialog renders: an element or a fragment, or `null` for in place. */
+/** Where a dialog renders: an element or a fragment, or `null` for `document.body`. */
 type PortalContainer = DocumentFragment | Element | null;
 
 type DialogPortalProps = {
   children?: React.ReactNode;
   /**
    * Element (or fragment) the overlay and the panel render into, instead of
-   * `document.body`. `null` renders them in place.
+   * `document.body`. `null` means `document.body`, as in Radix: a ref's
+   * `current` is `null` on the first render.
    */
   container?: PortalContainer;
   /** Radix-compatible: accepted, use `forceMount` on the content. */
@@ -204,18 +205,13 @@ function useBodyContainer(): Element | undefined {
   return React.useSyncExternalStore(subscribeNever, documentBody, noBody);
 }
 
-function firstDefined<Value>(
-  ...values: (undefined | Value)[]
-): undefined | Value {
-  return values.find((value) => value !== undefined);
-}
-
 /**
  * The root: holds the open state and runs the content's dismissal callbacks.
  * The overlay and the panel render into `document.body`, as Radix's portal
  * did, so a dialog inside a `<form>` does not nest forms. A `container` on the
- * root or on a `*Portal` picks another target; `container={null}` renders in
- * place.
+ * root or on a `*Portal` picks another target; `container={null}` means
+ * `document.body`. ui-sdk hands that target to every popup inside the panel (a
+ * select, a menu, a popover), so they render into it too, not in place.
  */
 function rootPart(Part: LoosePart) {
   return function RootPart({
@@ -238,7 +234,7 @@ function rootPart(Part: LoosePart) {
       <DismissContext value={dismiss.ref}>
         <PortalRegistryContext value={setPortalled}>
           <Part
-            container={firstDefined(container, portalled, body)}
+            container={container ?? portalled ?? body}
             onOpenChange={dismiss.handleOpenChange}
             {...props}
           />
@@ -433,9 +429,10 @@ type PopupOverlay = "none" | "scrim";
 type DialogContentOptions = AsChildProps &
   PopupFocusHandlers & {
     /**
-     * Radix-compatible, no effect: a dialog always waits for the click that
-     * follows a press outside before it closes, as Radix's dialog did whatever
-     * value you pass.
+     * Radix-compatible, no effect. The Radix of 0.3.0 never read it (the prop
+     * came with a later dismissable layer): a mouse press outside closed the
+     * dialog on press, a touch press on the click. Here the click that ends a
+     * press closes it, whatever value you pass.
      */
     deferPointerDownOutside?: boolean;
     /** Keeps the panel in the page while closed, like Radix's `forceMount`. */

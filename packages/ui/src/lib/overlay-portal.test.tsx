@@ -18,11 +18,40 @@ import {
   DrawerTitle,
 } from "../components/atoms/drawer/drawer";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "../components/atoms/dropdown-menu/dropdown-menu";
+import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "../components/atoms/hover-card/hover-card";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "../components/atoms/popover/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../components/atoms/select/select";
+import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetTitle,
 } from "../components/atoms/sheet/sheet";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "../components/atoms/tooltip/tooltip";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -121,13 +150,32 @@ describe("overlays render into document.body by default", () => {
   );
 
   it.each(DIALOGS)(
-    "%s renders in place with container={null}",
+    "%s renders into document.body with container={null}, as Radix's portal did",
     async (_name, open) => {
       render(<form data-testid="outer">{open(null)}</form>);
 
-      expect(screen.getByTestId("outer")).toContainElement(
-        await screen.findByText("Body"),
-      );
+      const body = await screen.findByText("Body");
+
+      expect(screen.getByTestId("outer")).not.toContainElement(body);
+      expect(body.closest("[popover]")?.parentElement).toBe(document.body);
+    },
+  );
+
+  it.each(DIALOGS)(
+    "%s moves from document.body into a container that was null on the first render",
+    async (_name, open) => {
+      const host = document.createElement("div");
+      document.body.append(host);
+      const view = render(<form>{open(null)}</form>);
+      const body = await screen.findByText("Body");
+      expect(body.closest("[popover]")?.parentElement).toBe(document.body);
+
+      view.rerender(<form>{open(host)}</form>);
+
+      await waitFor(() => {
+        expect(host).toContainElement(screen.getByText("Body"));
+      });
+      host.remove();
     },
   );
 
@@ -191,6 +239,121 @@ describe("DialogPortal container", () => {
   });
 });
 
+type Nested = {
+  find: () => Promise<HTMLElement>;
+  name: string;
+  popup: React.ReactElement;
+};
+
+/**
+ * One popup per kind that can sit in a dialog panel, each open and holding the
+ * text "Nested body" in its content. `Combobox` has no row: it renders in a
+ * `Popover`, which has one, and jsdom closes its popup as it opens (a real
+ * Chromium run covers it).
+ */
+const NESTED: Nested[] = [
+  {
+    find: () => screen.findByRole("option", { name: "Nested body" }),
+    name: "Select",
+    popup: (
+      <Select open>
+        <SelectTrigger>
+          <SelectValue placeholder="Pick" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="a">Nested body</SelectItem>
+        </SelectContent>
+      </Select>
+    ),
+  },
+  {
+    find: () => screen.findByRole("menuitem", { name: "Nested body" }),
+    name: "DropdownMenu",
+    popup: (
+      <DropdownMenu open>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem>Nested body</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    ),
+  },
+  {
+    find: () => screen.findByText("Nested body"),
+    name: "Popover",
+    popup: (
+      <Popover open>
+        <PopoverTrigger>Open</PopoverTrigger>
+        <PopoverContent>Nested body</PopoverContent>
+      </Popover>
+    ),
+  },
+  {
+    find: () => screen.findByRole("tooltip"),
+    name: "Tooltip",
+    popup: (
+      <TooltipProvider>
+        <Tooltip open>
+          <TooltipTrigger>Hint</TooltipTrigger>
+          <TooltipContent>Nested body</TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
+    ),
+  },
+  {
+    find: () => screen.findByText("Nested body"),
+    name: "HoverCard",
+    popup: (
+      <HoverCard open>
+        <HoverCardTrigger>Card</HoverCardTrigger>
+        <HoverCardContent>Nested body</HoverCardContent>
+      </HoverCard>
+    ),
+  },
+];
+
+function dialogWith(popup: React.ReactElement, container?: Container) {
+  return (
+    <Dialog container={container} defaultOpen>
+      <DialogContent>
+        <DialogTitle>Title</DialogTitle>
+        <DialogDescription>Body</DialogDescription>
+        {popup}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+describe("a popup inside a dialog panel", () => {
+  it.each(NESTED)(
+    "$name renders into the dialog's container, document.body by default, not in place",
+    async ({ find, popup }) => {
+      render(dialogWith(popup));
+
+      const nested = await find();
+
+      expect(
+        screen.getByRole("dialog", { name: "Title" }),
+      ).not.toContainElement(nested);
+      expect(nested.closest("[popover]")?.parentElement).toBe(document.body);
+    },
+  );
+
+  it.each(NESTED)(
+    "$name renders into the element given as the dialog's container",
+    async ({ find, popup }) => {
+      const host = document.createElement("div");
+      document.body.append(host);
+      render(dialogWith(popup, host));
+
+      const nested = await find();
+
+      expect(nested.closest("[popover]")?.parentElement).toBe(host);
+      host.remove();
+    },
+  );
+});
+
 /** Whether the page's scroller has `overflow: hidden`, as a modal sets it. */
 function scrollLocked(): boolean {
   return [document.documentElement, document.body].some(
@@ -198,31 +361,64 @@ function scrollLocked(): boolean {
   );
 }
 
-describe("a modal that unmounts while open", () => {
-  it("lifts the scroll lock and the inert page", async () => {
-    const view = render(
-      <>
-        <main>Page</main>
-        <Dialog defaultOpen>
-          <DialogContent>
-            <DialogTitle>Title</DialogTitle>
-            <DialogDescription>Body</DialogDescription>
-          </DialogContent>
-        </Dialog>
-      </>,
-    );
+/** What a modal changes on the page: the scroll lock, the inert page and the scrollbar variable. */
+function pageState(page: HTMLElement) {
+  return {
+    inert: page.inert,
+    scrollbarWidth:
+      document.documentElement.style.getPropertyValue("--scrollbar-width"),
+    scrollLocked: scrollLocked(),
+  };
+}
+
+const MODAL = (
+  <>
+    <main>Page</main>
+    <Dialog defaultOpen>
+      <DialogContent>
+        <DialogTitle>Title</DialogTitle>
+        <DialogDescription>Body</DialogDescription>
+      </DialogContent>
+    </Dialog>
+  </>
+);
+
+describe("the page behind a modal", () => {
+  it("is locked, inert and has no change left once the modal unmounts while open", async () => {
+    const view = render(MODAL);
     await waitFor(() => {
-      expect(scrollLocked()).toBe(true);
+      expect(pageState(view.container)).toMatchObject({
+        inert: true,
+        scrollLocked: true,
+      });
     });
-    expect(view.container).toHaveProperty("inert", true);
 
     view.unmount();
 
-    expect(scrollLocked()).toBe(false);
-    expect(view.container).not.toHaveProperty("inert", true);
-    expect(
-      document.documentElement.style.getPropertyValue("--scrollbar-width"),
-    ).toBe("");
+    expect(pageState(view.container)).toEqual({
+      inert: false,
+      scrollbarWidth: "",
+      scrollLocked: false,
+    });
+  });
+
+  it("gets the same release when the modal closes with Escape", async () => {
+    const view = render(MODAL);
+    await waitFor(() => {
+      expect(pageState(view.container).scrollLocked).toBe(true);
+    });
+
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: "Escape",
+    });
+
+    await waitFor(() => {
+      expect(pageState(view.container)).toEqual({
+        inert: false,
+        scrollbarWidth: "",
+        scrollLocked: false,
+      });
+    });
   });
 });
 

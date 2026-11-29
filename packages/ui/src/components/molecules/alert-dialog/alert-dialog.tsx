@@ -72,7 +72,7 @@ const AlertDialogTrigger = /* @__PURE__ */ dialogTrigger(
 /**
  * Renders its children as they are. `container` picks the element (or
  * fragment) the alert dialog renders into instead of `document.body`; `null`
- * renders it in place. `forceMount` has no effect here.
+ * means `document.body`. `forceMount` has no effect here.
  */
 const AlertDialogPortal = /* @__PURE__ */ dialogPortal("AlertDialogPortal");
 /**

@@ -49,8 +49,8 @@ const DialogTrigger = /* @__PURE__ */ dialogTrigger(
 );
 /**
  * Renders its children as they are. `container` picks the element (or
- * fragment) the dialog renders into instead of `document.body`; `null` renders
- * it in place. `forceMount` has no effect here.
+ * fragment) the dialog renders into instead of `document.body`; `null` means
+ * `document.body`. `forceMount` has no effect here.
  */
 const DialogPortal = /* @__PURE__ */ dialogPortal("DialogPortal");
 const DialogClose = /* @__PURE__ */ dialogClose("DialogClose", DialogClosePart);
