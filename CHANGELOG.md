@@ -28,8 +28,8 @@ Release automation can regenerate this file from Conventional Commits with
   `DateRangePicker` run on ui-sdk's calendar, not `react-day-picker`. The common
   props keep working, but `CalendarProps` is no longer react-day-picker's props
   (`classNames`, `components`, `formatters` and `labels` are gone, and `locale`
-  is a language tag string such as `"fr-FR"`), days are grid cells, and a
-  calendar with a selection opens on the selected month.
+  is a language tag string such as `"fr-FR"` or a date-fns locale object), days
+  are grid cells, and a calendar with a selection opens on the selected month.
 - **Resizable** - `ResizablePanelGroup`, `ResizablePanel` and `ResizableHandle`
   run on ui-sdk's resizable, not `react-resizable-panels`. The imperative panel
   refs are gone, `onResize`, `onCollapse` and `onExpand` are per panel, and
@@ -520,6 +520,15 @@ Release automation can regenerate this file from Conventional Commits with
 
 ### Fixed
 
+- **Calendar matchers and modifiers** - `Calendar` takes `disabled` and
+  `hidden` in every `react-day-picker` form (`true`, a date, a list,
+  `{ from, to }`, `{ before }`, `{ after }`, `{ dayOfWeek }`, a function, or an
+  array of these), and an unknown shape no longer throws. `modifiers`, `modifiersClassNames` and
+  `modifiersStyles`, `startMonth`/`endMonth`, `fromMonth`/`toMonth`,
+  `fromYear`/`toYear`, `required`, `min`/`max`, `excludeDisabled` and
+  `onSelect(selected, triggerDate, modifiers, event)` work as in 0.3.0, a
+  `locale` date-fns object is accepted, and `DateRange` has
+  `react-day-picker`'s shape again.
 - **Accessibility** - `AlertDialog` focuses Cancel first even when Action
   comes first; `CompletionDialog`'s one-key shortcuts ignore typing in fields
   and modified keys; `Combobox` announces its label and chosen value and marks

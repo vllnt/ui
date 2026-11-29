@@ -173,12 +173,20 @@ replace:
 
 - **`Calendar`, `RangeCalendar`, `DatePicker`, `DateRangePicker`** are built
   on ui-sdk's calendar instead of `react-day-picker`. These still work: `mode`,
-  `selected`, `onSelect`, `defaultMonth`, `month`, `onMonthChange`, `disabled`
-  (dates or a function), `fromDate`/`toDate`, `numberOfMonths`,
-  `showOutsideDays` and `initialFocus`. Values stay `Date` objects.
+  `selected`, `onSelect(selected, triggerDate, modifiers, event)`,
+  `defaultMonth`, `month`, `onMonthChange`, `disabled` and `hidden` (every
+  matcher form: a date, a list, `{ from, to }`, `{ before }`, `{ after }`,
+  `{ dayOfWeek }`, a function, or an array of these), `modifiers`,
+  `modifiersClassNames`, `modifiersStyles`, `required`, `min`/`max`,
+  `excludeDisabled`, `startMonth`/`endMonth`, `fromMonth`/`toMonth`,
+  `fromYear`/`toYear`, `fromDate`/`toDate`, `numberOfMonths`,
+  `showOutsideDays` and `initialFocus`. Values stay `Date` objects, and
+  `DateRange` has `react-day-picker`'s shape.
   - `CalendarProps` is no longer `react-day-picker`'s props. `classNames`,
     `components`, `formatters` and `labels` are gone. `locale` is a language tag
-    string such as `"fr-FR"`.
+    string such as `"fr-FR"`, or a date-fns locale object (only its `code` and
+    `options.weekStartsOn` count).
+  - In `onSelect`, `modifiers.outside` is always `false`.
   - Days are grid cells, not buttons. A disabled day stays focusable and is
     marked `aria-disabled`.
   - With a selection and no `defaultMonth`, the calendar opens on the selected
