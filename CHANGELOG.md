@@ -59,6 +59,13 @@ Release automation can regenerate this file from Conventional Commits with
   `#1414149C` (4.51:1 for the foreground), not the first recipe draft's
   `#1C1C1CAF` to `#14141499` (4.34:1).
 
+### Fixed
+
+- **Menus keep their 0.3.0 props** - `DropdownMenu`, `ContextMenu` and `Menubar`
+  checkbox and radio items call `onSelect` again (`event.preventDefault()` keeps
+  the menu open) and take `asChild`, as does the `Menubar` root; `SubTrigger`
+  accepts `textValue`; arrow keys, Home, End and typeahead skip disabled items.
+
 ## [0.4.0] - 2026-11-20
 
 ### Added
