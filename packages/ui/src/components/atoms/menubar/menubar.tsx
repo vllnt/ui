@@ -52,23 +52,24 @@ type BarState = {
 
 const BarContext = React.createContext<BarState>({});
 
-type MenubarProps = NarrowPartProps<
-  React.ComponentProps<typeof MenubarRoot>
-> & {
-  /** Value of the menu that starts open. */
-  defaultValue?: string;
-  /** Radix-compatible: accepted, ui-sdk follows the document direction. */
-  dir?: "ltr" | "rtl";
-  /** Called with the value of the open menu, and `""` once none is open. */
-  onValueChange?: (value: string) => void;
-  ref?: React.Ref<HTMLDivElement>;
-  /** Value of the open menu, `""` for none. Leave out to let the bar decide. */
-  value?: string;
-};
+type MenubarProps = AsChildProps &
+  NarrowPartProps<React.ComponentProps<typeof MenubarRoot>> & {
+    /** Value of the menu that starts open. */
+    defaultValue?: string;
+    /** Radix-compatible: accepted, ui-sdk follows the document direction. */
+    dir?: "ltr" | "rtl";
+    /** Called with the value of the open menu, and `""` once none is open. */
+    onValueChange?: (value: string) => void;
+    ref?: React.Ref<HTMLDivElement>;
+    /** Value of the open menu, `""` for none. Leave out to let the bar decide. */
+    value?: string;
+  };
 
 const Menubar = /* @__PURE__ */ named(
   "Menubar",
   ({
+    asChild,
+    children,
     className,
     defaultValue,
     dir,
@@ -77,6 +78,7 @@ const Menubar = /* @__PURE__ */ named(
     value,
     ...props
   }: MenubarProps) => {
+    const slot = asChildProps({ asChild, children });
     const state = React.useMemo(
       () => ({ defaultValue, onValueChange, value }),
       [defaultValue, onValueChange, value],
@@ -90,8 +92,11 @@ const Menubar = /* @__PURE__ */ named(
             className,
           )}
           modal={modal}
+          render={slot.render}
           {...props}
-        />
+        >
+          {slot.children}
+        </MenubarRoot>
       </BarContext>
     );
   },

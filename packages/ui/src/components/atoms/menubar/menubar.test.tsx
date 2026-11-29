@@ -384,3 +384,121 @@ describe("Menubar accessibility attributes", () => {
     );
   });
 });
+
+describe("Menubar restored from 0.3.0", () => {
+  it("renders the child as the bar with asChild", () => {
+    render(
+      <Menubar asChild>
+        <nav aria-label="Editor">
+          <MenubarMenu value="file">
+            <MenubarTrigger>File</MenubarTrigger>
+            <MenubarContent>
+              <MenubarItem>New tab</MenubarItem>
+            </MenubarContent>
+          </MenubarMenu>
+        </nav>
+      </Menubar>,
+    );
+    const bar = screen.getByRole("menubar");
+    expect(bar.tagName).toBe("NAV");
+    expect(bar).toHaveClass("h-10");
+  });
+
+  it("keeps the menu open when a checkbox onSelect calls preventDefault", () => {
+    const onSelect = vi.fn((event: Event) => {
+      event.preventDefault();
+    });
+    render(
+      <Menubar defaultValue="view">
+        <MenubarMenu value="view">
+          <MenubarTrigger>View</MenubarTrigger>
+          <MenubarContent>
+            <MenubarCheckboxItem onSelect={onSelect}>
+              Sidebar
+            </MenubarCheckboxItem>
+          </MenubarContent>
+        </MenubarMenu>
+      </Menubar>,
+    );
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /Sidebar/ }));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("menuitem", { name: "View" })).toHaveAttribute(
+      "data-state",
+      "open",
+    );
+  });
+
+  it("keeps the menu open when a radio onSelect calls preventDefault", () => {
+    const onSelect = vi.fn((event: Event) => {
+      event.preventDefault();
+    });
+    render(
+      <Menubar defaultValue="view">
+        <MenubarMenu value="view">
+          <MenubarTrigger>View</MenubarTrigger>
+          <MenubarContent>
+            <MenubarRadioGroup value="a">
+              <MenubarRadioItem value="a">Alpha</MenubarRadioItem>
+              <MenubarRadioItem onSelect={onSelect} value="b">
+                Beta
+              </MenubarRadioItem>
+            </MenubarRadioGroup>
+          </MenubarContent>
+        </MenubarMenu>
+      </Menubar>,
+    );
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /Beta/ }));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("menuitem", { name: "View" })).toHaveAttribute(
+      "data-state",
+      "open",
+    );
+  });
+
+  it("renders the child as the item with asChild", () => {
+    render(
+      <Menubar defaultValue="view">
+        <MenubarMenu value="view">
+          <MenubarTrigger>View</MenubarTrigger>
+          <MenubarContent>
+            <MenubarCheckboxItem asChild>
+              <button type="button">Sidebar</button>
+            </MenubarCheckboxItem>
+            <MenubarRadioGroup value="a">
+              <MenubarRadioItem asChild value="a">
+                <button type="button">Alpha</button>
+              </MenubarRadioItem>
+            </MenubarRadioGroup>
+          </MenubarContent>
+        </MenubarMenu>
+      </Menubar>,
+    );
+    expect(
+      screen.getByRole("menuitemcheckbox", { name: /Sidebar/ }).tagName,
+    ).toBe("BUTTON");
+    expect(screen.getByRole("menuitemradio", { name: /Alpha/ }).tagName).toBe(
+      "BUTTON",
+    );
+  });
+
+  it("skips disabled items with the arrow keys", () => {
+    render(
+      <Menubar defaultValue="file">
+        <MenubarMenu value="file">
+          <MenubarTrigger>File</MenubarTrigger>
+          <MenubarContent>
+            <MenubarItem>One</MenubarItem>
+            <MenubarItem disabled>Two</MenubarItem>
+            <MenubarItem>Three</MenubarItem>
+          </MenubarContent>
+        </MenubarMenu>
+      </Menubar>,
+    );
+    const menu = screen.getByRole("menu");
+    fireEvent.keyDown(menu, { key: "Home" });
+    fireEvent.keyDown(menu, { key: "ArrowDown" });
+    expect(screen.getByRole("menuitem", { name: "Three" })).toHaveAttribute(
+      "data-highlighted",
+    );
+  });
+});

@@ -19,6 +19,7 @@ import type { MaterialProps } from "./material";
 import type { AsChildProps, NarrowPartProps } from "./ui-sdk";
 import {
   asChildProps,
+  assignRef,
   checkedState,
   closeAutoFocus,
   type DataAttributes,
@@ -42,6 +43,177 @@ import { cn } from "./utils";
  * atoms, where Tailwind sees them.
  */
 
+/** Radix's `onSelect` on an item. `preventDefault()` keeps the menu open. */
+type SelectHandler = (event: Event) => void;
+
+/**
+ * ui-sdk has no `onSelect` on checkbox and radio items. It reports a change
+ * with the press that caused it, and then closes the menu with that same press.
+ * These records tie `onSelect` to the press, so a `preventDefault()` can keep
+ * the menu open. DOM events and elements key them, so they need no cleanup and
+ * no state per menu.
+ */
+const selections = {
+  /** Presses whose `onSelect` already ran. */
+  handled: new WeakSet<Event>(),
+  /** The `onSelect` of each radio item, by its element. */
+  handlers: new WeakMap<Element, SelectHandler>(),
+  /** Presses whose `onSelect` called `preventDefault()`. */
+  kept: new WeakSet<Event>(),
+};
+
+const MENU_ITEM =
+  '[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]';
+const RADIO_ITEM = '[role="menuitemradio"]';
+const MENU = '[role="menu"]';
+
+/**
+ * Runs `onSelect` for the press that picked an item, with a cancelable event
+ * as Radix passed, and notes whether it asked to keep the menu open.
+ */
+function runSelect(
+  press: Event | undefined,
+  onSelect: SelectHandler | undefined,
+): void {
+  const selection = new Event("menu.itemSelect", {
+    bubbles: true,
+    cancelable: true,
+  });
+  onSelect?.(selection);
+  if (press) {
+    selections.handled.add(press);
+    if (selection.defaultPrevented) {
+      selections.kept.add(press);
+    }
+  }
+}
+
+/**
+ * The radio item a press picked: the one it hit, or the highlighted one when
+ * the press is a key on the menu. Another kind of item picked by the press
+ * means no radio item did.
+ */
+function pickedRadio(press: Event | undefined): Element | null {
+  const target = press?.target;
+  if (!(target instanceof Element)) {
+    return null;
+  }
+  const item = target.closest(MENU_ITEM);
+  if (item) {
+    return item.matches(RADIO_ITEM) ? item : null;
+  }
+
+  return (
+    target.closest(MENU)?.querySelector(`${RADIO_ITEM}[data-highlighted]`) ??
+    null
+  );
+}
+
+/** Runs the `onSelect` of the radio item a press picked. */
+function selectRadio(press: Event | undefined): void {
+  const radio = pickedRadio(press);
+  runSelect(press, radio ? selections.handlers.get(radio) : undefined);
+}
+
+/**
+ * Keeps the menu open when the `onSelect` of the item that closes it called
+ * `preventDefault()`. ui-sdk reports no change when a press lands on the radio
+ * item that already holds the value, so that item's `onSelect` runs here.
+ */
+function keepOpenAfterSelect({
+  cancel,
+  event,
+  reason,
+}: Pick<DismissDetails, "cancel" | "event" | "reason">): void {
+  if (reason !== "item-press" || !event) {
+    return;
+  }
+  if (!selections.handled.has(event)) {
+    selectRadio(event);
+  }
+  if (selections.kept.has(event)) {
+    cancel();
+  }
+}
+
+/**
+ * What typeahead matches. ui-sdk's menu lets typeahead and the arrow keys land
+ * on disabled items, Radix skipped them: an empty label matches nothing.
+ */
+const typeaheadLabel = (disabled: boolean | undefined, textValue?: string) =>
+  disabled ? "" : textValue;
+
+const isEnabled = (item: HTMLElement) =>
+  item.getAttribute("aria-disabled") !== "true";
+
+/** The items a navigation key can move to, nearest first. */
+function reach(
+  key: string,
+  items: HTMLElement[],
+  current: number,
+): HTMLElement[] {
+  switch (key) {
+    case "ArrowDown":
+      return items.slice(current + 1);
+    case "ArrowUp":
+      return items.slice(0, current === -1 ? undefined : current).reverse();
+    case "End":
+    case "PageDown":
+      return [...items].reverse();
+    default:
+      return items;
+  }
+}
+
+const NAVIGATION_KEYS = new Set([
+  "ArrowDown",
+  "ArrowUp",
+  "End",
+  "Home",
+  "PageDown",
+  "PageUp",
+]);
+
+/**
+ * Moves focus past disabled items on the keys that move through the menu.
+ * ui-sdk highlights whatever comes next, disabled or not. A menu without
+ * disabled items stays with ui-sdk.
+ */
+function skipDisabledItems(
+  event: React.KeyboardEvent<HTMLElement>,
+  loop: boolean,
+): void {
+  const { currentTarget: popup, key, target } = event;
+  if (
+    !NAVIGATION_KEYS.has(key) ||
+    !(target instanceof Element) ||
+    target.closest(MENU) !== popup
+  ) {
+    return;
+  }
+  const items = [...popup.querySelectorAll<HTMLElement>(MENU_ITEM)].filter(
+    (item) => item.closest(MENU) === popup,
+  );
+  if (items.every(isEnabled)) {
+    return;
+  }
+  const { activeElement } = document;
+  const focused =
+    activeElement instanceof HTMLElement ? items.indexOf(activeElement) : -1;
+  const current =
+    focused === -1
+      ? items.findIndex((item) => item.hasAttribute("data-highlighted"))
+      : focused;
+  const wraps = loop && (key === "ArrowDown" || key === "ArrowUp");
+  const wrapKey = key === "ArrowDown" ? "Home" : "End";
+  const next =
+    reach(key, items, current).find(isEnabled) ??
+    (wraps ? reach(wrapKey, items, -1).find(isEnabled) : undefined);
+  event.preventDefault();
+  next?.focus({ preventScroll: true });
+  next?.scrollIntoView({ block: "nearest" });
+}
+
 type ContentOptions = { dismiss: DismissHandlers; loop?: boolean };
 
 /** How a menu's content hands what Radix put on the content to its root. */
@@ -56,7 +228,13 @@ const MenuContentContext = React.createContext<
 function useMenuContentOptions(
   onOpenChange?: (open: boolean, details: DismissDetails) => void,
 ) {
-  const { handleOpenChange, ref } = useDismissRoot(onOpenChange);
+  const { handleOpenChange: dismiss, ref } = useDismissRoot(onOpenChange);
+  const handleOpenChange = (open: boolean, details: DismissDetails) => {
+    if (!open) {
+      keepOpenAfterSelect(details);
+    }
+    dismiss(open, details);
+  };
   const [loop, setLoop] = React.useState<boolean>();
   const register = React.useCallback(
     (options: ContentOptions) => {
@@ -208,11 +386,18 @@ const Popup = ({
   onEscapeKeyDown,
   onFocusOutside,
   onInteractOutside,
+  onKeyDown,
   onPointerDownOutside,
   ...props
 }: WithLook<MenuContentProps>) => {
   const slot = asChildProps({ asChild, children });
   const register = React.use(MenuContentContext);
+  const handleKeyDown: React.KeyboardEventHandler<HTMLDivElement> = (event) => {
+    onKeyDown?.(event);
+    if (!event.defaultPrevented) {
+      skipDisabledItems(event, loop);
+    }
+  };
   const renderContent = (
     renderProps: Record<string, unknown>,
     state: { open: boolean },
@@ -246,6 +431,7 @@ const Popup = ({
       data-material={material}
       finalFocus={finalFocus ?? closeAutoFocus(onCloseAutoFocus)}
       keepMounted={forceMount}
+      onKeyDown={handleKeyDown}
       render={renderContent}
       {...props}
     >
@@ -258,6 +444,11 @@ type MenuSubTriggerProps = AsChildProps &
   NarrowPartProps<React.ComponentProps<typeof MenuSubTriggerPart>> & {
     inset?: boolean;
     ref?: React.Ref<HTMLDivElement>;
+    /**
+     * Radix-compatible: accepted. ui-sdk's typeahead reads a sub trigger's
+     * text, so this does not change what typeahead matches.
+     */
+    textValue?: string;
   };
 
 const SubTrigger = ({
@@ -266,6 +457,7 @@ const SubTrigger = ({
   className,
   inset,
   look,
+  textValue: _textValue,
   ...props
 }: WithLook<MenuSubTriggerProps>) => {
   const slot = asChildProps({ asChild, children });
@@ -294,6 +486,7 @@ const Item = ({
   asChild,
   children,
   className,
+  disabled,
   inset,
   look,
   textValue,
@@ -304,7 +497,8 @@ const Item = ({
   return (
     <MenuItemPart
       className={cn(look.item, inset && "pl-8", className)}
-      label={textValue}
+      disabled={disabled}
+      label={typeaheadLabel(disabled, textValue)}
       render={slot.render}
       {...props}
     >
@@ -313,51 +507,119 @@ const Item = ({
   );
 };
 
-type MenuCheckboxItemProps = NarrowPartProps<
-  Omit<
-    React.ComponentProps<typeof MenuCheckboxItemPart>,
-    "checked" | "onSelect" | "value"
-  >
-> & {
-  checked?: "indeterminate" | boolean;
-  ref?: React.Ref<HTMLDivElement>;
-  /** The text typeahead matches, when the children aren't plain text. */
-  textValue?: string;
-};
+/**
+ * What goes inside a checkbox or radio item: its indicator, then the caller's
+ * children. With `asChild` ui-sdk keeps the child element's own children, so
+ * the indicator goes inside the child.
+ */
+function withIndicator(
+  asChild: boolean | undefined,
+  children: React.ReactNode,
+  indicator: React.ReactNode,
+): {
+  children?: React.ReactNode;
+  render?: React.ReactElement<Record<string, unknown>>;
+} {
+  if (
+    asChild &&
+    React.isValidElement<{ children?: React.ReactNode }>(children)
+  ) {
+    return {
+      render: React.cloneElement(
+        children,
+        undefined,
+        indicator,
+        children.props.children,
+      ),
+    };
+  }
+
+  return {
+    children: (
+      <>
+        {indicator}
+        {children}
+      </>
+    ),
+  };
+}
+
+const INDICATOR_BOX =
+  "absolute left-2 flex size-3.5 items-center justify-center";
+
+type MenuCheckboxItemProps = AsChildProps &
+  NarrowPartProps<
+    Omit<
+      React.ComponentProps<typeof MenuCheckboxItemPart>,
+      "checked" | "onSelect" | "value"
+    >
+  > & {
+    checked?: "indeterminate" | boolean;
+    /**
+     * Runs when a user picks the item, before `onCheckedChange`. Calling
+     * `preventDefault()` on its event keeps the menu open.
+     */
+    onSelect?: SelectHandler;
+    ref?: React.Ref<HTMLDivElement>;
+    /** The text typeahead matches, when the children aren't plain text. */
+    textValue?: string;
+  };
 
 const MIXED: DataAttributes = { "aria-checked": "mixed" };
 
+type CheckedChange = NonNullable<
+  React.ComponentProps<typeof MenuCheckboxItemPart>["onCheckedChange"]
+>;
+
 const CheckboxItem = ({
+  asChild,
   checked,
   children,
   className,
   closeOnSelect = true,
+  disabled,
   look,
+  onCheckedChange,
+  onSelect,
   textValue,
   ...props
 }: WithLook<MenuCheckboxItemProps>) => {
   const value = React.useId();
   const indeterminate = checked === "indeterminate";
+  const slot = withIndicator(
+    asChild,
+    children,
+    <span className={INDICATOR_BOX}>
+      <MenuItemIndicator keepMounted={indeterminate}>
+        {look.check}
+      </MenuItemIndicator>
+    </span>,
+  );
+  const handleCheckedChange: CheckedChange = (next, details) => {
+    runSelect(details.event, onSelect);
+    onCheckedChange?.(next, details);
+  };
 
   return (
     <MenuCheckboxItemPart
       checked={indeterminate ? false : checked}
       className={cn(look.checkable, className)}
       closeOnSelect={closeOnSelect}
-      label={textValue}
-      render={withDataAttributes("div", (state: { checked: boolean }) => ({
-        ...checkedState({ ...state, indeterminate }),
-        ...(indeterminate ? MIXED : {}),
-      }))}
+      disabled={disabled}
+      label={typeaheadLabel(disabled, textValue)}
+      onCheckedChange={handleCheckedChange}
+      render={withDataAttributes(
+        "div",
+        (state: { checked: boolean }) => ({
+          ...checkedState({ ...state, indeterminate }),
+          ...(indeterminate ? MIXED : {}),
+        }),
+        slot.render,
+      )}
       value={value}
       {...props}
     >
-      <span className="absolute left-2 flex size-3.5 items-center justify-center">
-        <MenuItemIndicator keepMounted={indeterminate}>
-          {look.check}
-        </MenuItemIndicator>
-      </span>
-      {children}
+      {slot.children}
     </MenuCheckboxItemPart>
   );
 };
@@ -367,45 +629,110 @@ type MenuRadioGroupProps = AsChildProps &
     ref?: React.Ref<HTMLDivElement>;
   };
 
-const RadioGroup = ({ asChild, children, ...props }: MenuRadioGroupProps) => {
+type ValueChange = NonNullable<
+  React.ComponentProps<typeof MenuRadioGroupPart>["onValueChange"]
+>;
+
+const RadioGroup = ({
+  asChild,
+  children,
+  onValueChange,
+  ...props
+}: MenuRadioGroupProps) => {
   const slot = asChildProps({ asChild, children });
+  const handleValueChange: ValueChange = (value, details) => {
+    selectRadio(details.event);
+    onValueChange?.(value, details);
+  };
 
   return (
-    <MenuRadioGroupPart render={slot.render} {...props}>
+    <MenuRadioGroupPart
+      onValueChange={handleValueChange}
+      render={slot.render}
+      {...props}
+    >
       {slot.children}
     </MenuRadioGroupPart>
   );
 };
 
-type MenuRadioItemProps = NarrowPartProps<
-  Omit<React.ComponentProps<typeof MenuRadioItemPart>, "onSelect">
-> & {
-  ref?: React.Ref<HTMLDivElement>;
-  /** The text typeahead matches, when the children aren't plain text. */
-  textValue?: string;
-};
+type MenuRadioItemProps = AsChildProps &
+  NarrowPartProps<
+    Omit<React.ComponentProps<typeof MenuRadioItemPart>, "onSelect">
+  > & {
+    /**
+     * Runs when a user picks the item, before the group's `onValueChange`.
+     * On the item that holds the value already, it runs when the pick closes
+     * the menu, not when `closeOnSelect` is false. Calling `preventDefault()`
+     * on its event keeps the menu open.
+     */
+    onSelect?: SelectHandler;
+    ref?: React.Ref<HTMLDivElement>;
+    /** The text typeahead matches, when the children aren't plain text. */
+    textValue?: string;
+  };
+
+/**
+ * The `ref` of a radio item. It keeps the item's element and `onSelect` where
+ * a press on the item can find them, and still passes the element on.
+ */
+function useSelectRef(
+  onSelect: SelectHandler | undefined,
+  ref: React.Ref<HTMLDivElement> | undefined,
+) {
+  const latest = React.useRef(onSelect);
+  React.useEffect(() => {
+    latest.current = onSelect;
+  });
+
+  return React.useCallback(
+    (element: HTMLDivElement | null) => {
+      if (element) {
+        selections.handlers.set(element, (event) => {
+          latest.current?.(event);
+        });
+      }
+      assignRef(ref, element);
+    },
+    [ref],
+  );
+}
 
 const RadioItem = ({
+  asChild,
   children,
   className,
   closeOnSelect = true,
+  disabled,
   look,
+  onSelect,
+  ref,
   textValue,
   ...props
-}: WithLook<MenuRadioItemProps>) => (
-  <MenuRadioItemPart
-    className={cn(look.checkable, className)}
-    closeOnSelect={closeOnSelect}
-    label={textValue}
-    render={withDataAttributes("div", checkedState)}
-    {...props}
-  >
-    <span className="absolute left-2 flex size-3.5 items-center justify-center">
+}: WithLook<MenuRadioItemProps>) => {
+  const slot = withIndicator(
+    asChild,
+    children,
+    <span className={INDICATOR_BOX}>
       <MenuItemIndicator>{look.radio}</MenuItemIndicator>
-    </span>
-    {children}
-  </MenuRadioItemPart>
-);
+    </span>,
+  );
+  const selectRef = useSelectRef(onSelect, ref);
+
+  return (
+    <MenuRadioItemPart
+      className={cn(look.checkable, className)}
+      closeOnSelect={closeOnSelect}
+      disabled={disabled}
+      label={typeaheadLabel(disabled, textValue)}
+      ref={selectRef}
+      render={withDataAttributes("div", checkedState, slot.render)}
+      {...props}
+    >
+      {slot.children}
+    </MenuRadioItemPart>
+  );
+};
 
 type MenuLabelProps = React.ComponentPropsWithoutRef<"div"> & {
   asChild?: boolean;

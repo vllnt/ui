@@ -324,3 +324,89 @@ describe("ContextMenu accessibility attributes", () => {
     );
   });
 });
+
+describe("ContextMenu onSelect on checkbox and radio items", () => {
+  it("keeps the menu open when a checkbox onSelect calls preventDefault", () => {
+    const onSelect = vi.fn((event: Event) => {
+      event.preventDefault();
+    });
+    render(
+      <ContextMenu defaultOpen>
+        <ContextMenuTrigger>Target</ContextMenuTrigger>
+        <ContextMenuContent>
+          <ContextMenuCheckboxItem onSelect={onSelect}>
+            Grid
+          </ContextMenuCheckboxItem>
+        </ContextMenuContent>
+      </ContextMenu>,
+    );
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /Grid/ }));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Target")).toHaveAttribute("data-state", "open");
+  });
+
+  it("keeps the menu open when a radio onSelect calls preventDefault", () => {
+    const onSelect = vi.fn((event: Event) => {
+      event.preventDefault();
+    });
+    render(
+      <ContextMenu defaultOpen>
+        <ContextMenuTrigger>Target</ContextMenuTrigger>
+        <ContextMenuContent>
+          <ContextMenuRadioGroup value="a">
+            <ContextMenuRadioItem value="a">Alpha</ContextMenuRadioItem>
+            <ContextMenuRadioItem onSelect={onSelect} value="b">
+              Beta
+            </ContextMenuRadioItem>
+          </ContextMenuRadioGroup>
+        </ContextMenuContent>
+      </ContextMenu>,
+    );
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /Beta/ }));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Target")).toHaveAttribute("data-state", "open");
+  });
+
+  it("renders the child as the item with asChild", () => {
+    render(
+      <ContextMenu defaultOpen>
+        <ContextMenuTrigger>Target</ContextMenuTrigger>
+        <ContextMenuContent>
+          <ContextMenuCheckboxItem asChild>
+            <button type="button">Grid</button>
+          </ContextMenuCheckboxItem>
+          <ContextMenuRadioGroup value="a">
+            <ContextMenuRadioItem asChild value="a">
+              <button type="button">Alpha</button>
+            </ContextMenuRadioItem>
+          </ContextMenuRadioGroup>
+        </ContextMenuContent>
+      </ContextMenu>,
+    );
+    expect(screen.getByRole("menuitemcheckbox", { name: /Grid/ }).tagName).toBe(
+      "BUTTON",
+    );
+    expect(screen.getByRole("menuitemradio", { name: /Alpha/ }).tagName).toBe(
+      "BUTTON",
+    );
+  });
+
+  it("skips disabled items with the arrow keys", () => {
+    render(
+      <ContextMenu defaultOpen>
+        <ContextMenuTrigger>Target</ContextMenuTrigger>
+        <ContextMenuContent>
+          <ContextMenuItem>One</ContextMenuItem>
+          <ContextMenuItem disabled>Two</ContextMenuItem>
+          <ContextMenuItem>Three</ContextMenuItem>
+        </ContextMenuContent>
+      </ContextMenu>,
+    );
+    const menu = screen.getByRole("menu");
+    fireEvent.keyDown(menu, { key: "Home" });
+    fireEvent.keyDown(menu, { key: "ArrowDown" });
+    expect(screen.getByRole("menuitem", { name: "Three" })).toHaveAttribute(
+      "data-highlighted",
+    );
+  });
+});
