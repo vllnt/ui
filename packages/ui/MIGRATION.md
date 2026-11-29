@@ -141,10 +141,16 @@ Known differences that remain:
   hover colour while its menu is open. Radix turned pointer events off outside
   the menu.
 - `DropdownMenu`, `ContextMenu` and `Menubar`: `SubTrigger` accepts `textValue`
-  and ignores it, because typeahead reads the trigger's own text (and can still
-  land on a disabled one). Choosing the radio item that already holds the value
-  does not call the group's `onValueChange`, as ui-sdk reports no change. That
-  item's `onSelect` still runs, but not with `closeOnSelect={false}`.
+  and ignores it. The ui-sdk sub trigger has no label prop, so typeahead reads
+  the trigger's own text and can still land on a disabled one. Picking the radio
+  item that already holds the value runs its `onSelect` and the group's
+  `onValueChange`, as Radix did, but not with `closeOnSelect={false}` (a
+  ui-sdk prop Radix had no equivalent for): ui-sdk reports nothing then.
+- `Menubar`: Radix's internal `__scopeMenubar` prop is not accepted. It was
+  never public API.
+- Menu radio groups: Radix typed `defaultValue` as the HTML prop and did
+  nothing with it. A string now selects that item, as ui-sdk does. A number or a
+  list is accepted and ignored.
 - `Slider`: the thumb is a native range input, so it exposes its value through
   the input instead of `aria-valuenow`.
 - `NavigationMenu`: the open viewport is drawn by a fixed-position layer, so

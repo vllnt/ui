@@ -50,7 +50,7 @@ import {
 
 ## Selecting items
 
-`MenubarItem`, `MenubarCheckboxItem` and `MenubarRadioItem` call `onSelect` when the user picks them. Call `event.preventDefault()` in it to keep the menu open. Arrow keys, Home, End and typing skip disabled items. `Menubar` and its items take `asChild`.
+`MenubarItem`, `MenubarCheckboxItem` and `MenubarRadioItem` call `onSelect` when the user picks them. Call `event.preventDefault()` in it to keep the menu open. The event goes to the item, so `event.target` is the item. Picking the radio item that already holds the value still calls the group's `onValueChange`. Arrow keys, Home, End and typing skip disabled items. `Menubar` and its items take `asChild`.
 
 ## API Reference
 
