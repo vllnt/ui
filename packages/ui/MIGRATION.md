@@ -156,7 +156,9 @@ Known differences that remain:
   the tab order, instead of the `disabled` attribute.
 - `Meter` is a client component.
 - Radix-only props that ui-sdk has no counterpart for are accepted and ignored:
-  `dir`, `skipDelayDuration`, and vaul's drawer options except
+  `dir` (on the `DropdownMenu` and `ContextMenu` roots and on `Menubar`: a menu
+  follows the document direction, so `dir="rtl"` on one of them changes
+  nothing), `skipDelayDuration`, and vaul's drawer options except
   `snapToSequentialPoint`. Of those, `onDrag` and `onRelease` never run,
   `closeThreshold`, `fadeFromIndex` and `handleOnly` change nothing, and
   `shouldScaleBackground` no longer scales a `[vaul-drawer-wrapper]` element
@@ -188,13 +190,16 @@ Known differences that remain:
   `Drawer` content and changes nothing. The Radix of 0.3.0 (dismissable layer
   1.1.11) never read it; the prop came in 1.2.1. That layer closed a dialog on
   a mouse press outside as it started, and on the click for a touch press. A
-  dialog here closes on the click that ends any press (see the pointer-up note
-  below). On `Popover` content and `NavigationMenuContent` it is accepted and
-  changes nothing too.
+  dialog here closes when the press ends, on pointer up, for a mouse and a
+  touch press alike (see the note below). On `Popover` content and
+  `NavigationMenuContent` it is accepted and changes nothing too.
 - A close button's `value` (`DialogClose`, `SheetClose`, `DrawerClose`,
   `AlertDialogAction`, `AlertDialogCancel`) is written to the button again, as
   a string: a number becomes its text, a list of strings joins with commas.
-- A press outside a popup dismisses it on pointer up, not pointer down.
+- A press outside a `Dialog`, `Sheet` or `Drawer` closes it when the press
+  ends, on pointer up. A press outside a `Popover`, `Select`,
+  `DropdownMenu` or `HoverCard` closes it on the press itself, on pointer down,
+  as before.
 - `Tooltip`: pressing the trigger closes the tooltip on click, not pointer
   down, so a custom `TooltipTrigger asChild` child must pass `onClick` on to
   its element. A closed tooltip stays in the page, hidden, so it can name its

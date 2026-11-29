@@ -431,8 +431,8 @@ type DialogContentOptions = AsChildProps &
     /**
      * Radix-compatible, no effect. The Radix of 0.3.0 never read it (the prop
      * came with a later dismissable layer): a mouse press outside closed the
-     * dialog on press, a touch press on the click. Here the click that ends a
-     * press closes it, whatever value you pass.
+     * dialog on press, a touch press on the click. Here the end of the press
+     * (pointer up) closes it, whatever value you pass.
      */
     deferPointerDownOutside?: boolean;
     /** Keeps the panel in the page while closed, like Radix's `forceMount`. */

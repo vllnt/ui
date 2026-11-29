@@ -25,10 +25,28 @@ import {
   DrawerTitle,
 } from "../components/atoms/drawer/drawer";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "../components/atoms/dropdown-menu/dropdown-menu";
+import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "../components/atoms/hover-card/hover-card";
+import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "../components/atoms/popover/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../components/atoms/select/select";
 import {
   Sheet,
   SheetClose,
@@ -416,4 +434,79 @@ describe("close value", () => {
       "ok",
     );
   });
+});
+
+type Popup = [
+  name: string,
+  popup: React.ReactElement,
+  /** What the open popup holds. */
+  find: () => HTMLElement | null,
+];
+
+/** Each popup starts open, so a closed one after the press is the press's doing. */
+const POPUPS: Popup[] = [
+  [
+    "Popover",
+    <Popover defaultOpen key="popover">
+      <PopoverTrigger>Open</PopoverTrigger>
+      <PopoverContent>Popup body</PopoverContent>
+    </Popover>,
+    () => screen.queryByText("Popup body"),
+  ],
+  [
+    "Select",
+    <Select defaultOpen key="select">
+      <SelectTrigger aria-label="Pick">
+        <SelectValue placeholder="Pick" />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="alpha">Alpha</SelectItem>
+      </SelectContent>
+    </Select>,
+    () => screen.queryByRole("option", { name: "Alpha" }),
+  ],
+  [
+    "DropdownMenu",
+    <DropdownMenu defaultOpen key="menu">
+      <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+      <DropdownMenuContent>
+        <DropdownMenuItem>Alpha</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>,
+    () => screen.queryByRole("menuitem", { name: "Alpha" }),
+  ],
+  [
+    "HoverCard",
+    <HoverCard defaultOpen key="card">
+      <HoverCardTrigger>Card</HoverCardTrigger>
+      <HoverCardContent>Popup body</HoverCardContent>
+    </HoverCard>,
+    () => screen.queryByText("Popup body"),
+  ],
+];
+
+/** Whether the popup is in the page and not hidden: closed is either gone or hidden. */
+function isShown(find: Popup[2]): boolean {
+  const node = find();
+
+  return node !== null && node.closest("[hidden]") === null;
+}
+
+describe("a press outside a popup", () => {
+  it.each(POPUPS)(
+    "closes the %s on the press itself, before the press ends",
+    async (_, popup, find) => {
+      render(popup);
+      await waitFor(() => {
+        expect(isShown(find)).toBe(true);
+      });
+
+      fireEvent.pointerDown(document.body, { button: 0, pointerType: "mouse" });
+      fireEvent.mouseDown(document.body);
+
+      await waitFor(() => {
+        expect(isShown(find)).toBe(false);
+      });
+    },
+  );
 });
