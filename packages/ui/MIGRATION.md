@@ -145,9 +145,12 @@ Known differences that remain:
 - `Slider` `preserveThumbOrder` and `RadioGroupItem` `checked` are accepted and
   ignored: a range slider's thumbs always stop at their neighbours, and the
   group's `value` decides which item is checked.
-- `asChild` on `Switch`, `Checkbox` and `RadioGroupItem`: the control's own
-  thumb, check mark or dot goes inside your element when that element has no
-  children of its own. Give it children to place them yourself.
+- `asChild` on `Switch`, `Checkbox`, `RadioGroupItem` and `ScrollBar`: the
+  control's own thumb, check mark, dot or scroll thumb goes inside your element
+  when that element has no children of its own. Give it children to place them
+  yourself.
+- `SegmentedControl` `rovingFocus` is accepted and ignored: the arrow keys always
+  move between items.
 - `NavigationMenu`: the open viewport is drawn by a fixed-position layer, so
   text in it can antialias differently (greyscale instead of subpixel).
 - `Rating` with `readOnly`: its radios carry `aria-disabled` and are left out of

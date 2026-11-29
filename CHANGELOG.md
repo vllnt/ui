@@ -547,6 +547,15 @@ Release automation can regenerate this file from Conventional Commits with
   one input per thumb, named `name[]`, not one `20/80` text, and its `ref` may
   be typed for the `span` Radix rendered. `Slider` `preserveThumbOrder` and
   `RadioGroupItem` `checked` are accepted and ignored (see the migration guide).
+- **Primitives take their 0.3.0 props again** - `ScrollArea`, `ScrollBar`,
+  `Separator`, `AspectRatio`, `Avatar`, `AvatarImage`, `AvatarFallback`,
+  `ToggleGroup`, `SegmentedControl` and `NavigationMenu` accept `asChild` and
+  render their single child as the element, the child's own children staying
+  the content (`Separator` passed `asChild` on to a `div` before). `Toggle` and
+  `ToggleGroupItem` write `type` (so `type="submit"` submits again) and `value`
+  to the button, and these parts accept `defaultValue`, `onChange` and
+  `onSelect` again. `SegmentedControl` `rovingFocus` is accepted and ignored,
+  since the arrow keys always rove (see the migration guide).
 - **Toast colours** - toasts take the popover background, border and text
   colours, and a toast's description follows the page's mode, like the popover
   background it sits on, so a `theme` that differs from the page no longer puts
