@@ -82,9 +82,6 @@ export function modifiersStyle(
 ): React.CSSProperties | undefined {
   const matching = activeEntries(active, styles);
   return matching.length > 0
-    ? matching.reduce<React.CSSProperties>(
-        (merged, style) => ({ ...merged, ...style }),
-        {},
-      )
+    ? Object.fromEntries(matching.flatMap((style) => Object.entries(style)))
     : undefined;
 }
