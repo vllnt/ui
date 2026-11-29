@@ -43,10 +43,11 @@ import {
 
 ## Keys and props
 
-- Ctrl+J and Ctrl+N move down, Ctrl+K and Ctrl+P move up (turn them off with `vimBindings={false}`). Home and End jump to the first and last item.
-- Escape clears nothing: with text typed, it closes the dialog or popover around the input (`CommandDialog`, `Combobox`, `ModelSelector`, `SearchDialog`, `MultiSelect`).
-- `CommandItem` and `CommandGroup` take `forceMount` to stay in the list while the search hides everything else. `CommandGroup` takes `value`, `CommandInput` takes `defaultValue`, and `Command` takes `disablePointerSelection` to stop the pointer from moving the highlight.
-- An item without a `value` is named by its text: that text is its `data-value` and what `onValueChange` receives.
+- Ctrl+J and Ctrl+N move down, Ctrl+K and Ctrl+P move up (turn them off with `vimBindings={false}`). Home and End jump to the first and last item, and Alt+Arrow Down or Up jumps to the first item of the next or previous group.
+- Inside a dialog or popover (`CommandDialog`, `Combobox`, `ModelSelector`, `SearchDialog`, `MultiSelect`), one Escape closes it, with text typed or not, unless its `onEscapeKeyDown` calls `preventDefault`. Outside a dialog, Escape clears the typed text.
+- `CommandItem` and `CommandGroup` take `forceMount` to stay in the list while the search hides everything else, and `CommandEmpty` shows while only those items remain. `CommandGroup` takes `value`, `CommandInput` takes `defaultValue` (it starts the search and reaches `onValueChange`), and `Command` takes `disablePointerSelection` to stop the pointer from moving the highlight.
+- An item without a `value` is named by its text: that text is its `data-value` and what `onValueChange` receives. Two such items with the same text stay apart, and each runs its own `onSelect`.
+- An item a search filters out keeps `hidden` and stays in the page, so test for a visible item, not for none in the DOM.
 - `asChild` works on `CommandInput`, `CommandList`, `CommandGroup`, `CommandEmpty` and `CommandSeparator`.
 
 ## API Reference

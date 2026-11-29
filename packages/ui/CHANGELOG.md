@@ -643,16 +643,18 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   as `data-value` and to `onValueChange`, and two such items with the same text
   stay apart: each runs its own `onSelect`. Home and End jump to the first and
   last item, Alt+Arrow jumps to the first item of the next or previous group,
-  items a search hides leave the document, and `CommandEmpty` shows while only
-  `forceMount` items remain. One Escape closes a `CommandDialog`, `Combobox`,
-  `ModelSelector`, `SearchDialog` or `MultiSelect` that holds typed text, and a
-  `Command` outside a dialog clears its text on Escape.
+  and `CommandEmpty` shows while only `forceMount` items remain. One Escape
+  closes a `CommandDialog`, `Combobox`, `ModelSelector`, `SearchDialog` or
+  `MultiSelect`, with text typed or not, and a dialog `onEscapeKeyDown` that
+  calls `preventDefault` keeps it open with its text. A `Command` outside a
+  dialog clears its text on Escape. An item a search hides keeps `hidden` and
+  stays in the page.
 - **Select keeps its 0.3.0 props** - the trigger shows the chosen item's own
   children (an icon and a name) again, for items a component of your own renders
   once the list has opened; `SelectValue` takes an element as `placeholder`,
-  `SelectContent` takes `forceMount` and marks its list with
-  `data-radix-select-viewport`, and `SelectTrigger` and `SelectItem` take
-  `asChild`. The HTML props Radix inherited (`onChange`, `onSelect`,
+  `SelectContent` takes `forceMount` and `onCloseAutoFocus` (accepted and
+  ignored) and marks its list with `data-radix-select-viewport`, and
+  `SelectTrigger` and `SelectItem` take `asChild`. The HTML props Radix inherited (`onChange`, `onSelect`,
   `defaultValue`, and `value` on the trigger) type-check again.
 
 ## [0.3.0] - 2026-06-26

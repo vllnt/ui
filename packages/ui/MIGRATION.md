@@ -172,15 +172,27 @@ Known differences that remain:
 - `Command` ranks results with cmdk's score, but groups keep their written
   order, items outside a group stay where they are, and clearing the search
   restores the written order (cmdk left the last sort in place).
-- `Command`: Alt+Arrow does not jump between groups (ui-sdk has no group jump).
-  A `forceMount` item or group counts as a match, so `CommandEmpty` stays hidden
-  while one is in the list (cmdk showed it). Filtered items carry `hidden`
-  instead of leaving the DOM. Two items without a `value` and with the same text
-  share one identity, as in cmdk.
-- `Select`: the closed trigger reads the chosen item's children from the
-  `Select` you wrote, so an item rendered by a component of your own shows its
-  text on the trigger, not its icon. `SelectTrigger asChild` and
-  `SelectItem asChild` keep the chevron and the check inside your element.
+- `Command`: an item a search filters out keeps `hidden` and stays in the
+  document, where cmdk removed it. The ranking moves the live nodes and reads
+  their written order from them, so mounting them again would lose that order.
+  Test for a visible item (`toBeVisible`, or `:not([hidden])`), not for none in
+  the DOM.
+- `Command`, Escape: in a dialog (`CommandDialog`, `Combobox`, `ModelSelector`,
+  `SearchDialog`, `MultiSelect` or your own `role="dialog"`), one Escape goes to
+  the dialog and closes it, with text typed or not, and `onOpenChange(false)`
+  runs once. The dialog gets a fresh Escape keydown on the document, not the
+  one from the input: its target is the document and it carries no modifier
+  key. A dialog `onEscapeKeyDown` that calls `preventDefault` keeps the dialog
+  open and keeps the typed text. Outside a dialog, Escape clears the typed
+  text, as ui-sdk does.
+- `Select`: the closed trigger shows the chosen item's own children (icon and
+  name). For an item that a component of your own renders, the trigger shows
+  those children once the list has opened at least once; before that it shows
+  the item's text. `SelectItem textValue` feeds typeahead only, as in Radix,
+  and does not change the trigger. `SelectContent` accepts `onCloseAutoFocus`
+  and ignores it: ui-sdk's select has no prop for where focus goes on close.
+  `SelectTrigger asChild` and `SelectItem asChild` keep the chevron and the
+  check inside your element.
 - `onEscapeKeyDown`, `onPointerDownOutside`, `onFocusOutside` and
   `onInteractOutside` get the DOM event (with `detail.originalEvent` on the
   outside ones, as in Radix), and `onFocusOutside` is now accepted on `Dialog`,

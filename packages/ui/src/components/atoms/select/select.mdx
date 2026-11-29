@@ -48,7 +48,7 @@ Set `aria-invalid="true"` on `SelectTrigger`. The trigger takes the destructive 
 
 ## Rich items
 
-The closed trigger shows what the chosen item shows, such as an icon and a name. It reads the items from the `Select` you wrote, so an item inside a component of your own shows its text only. `SelectValue` takes an element as `placeholder`. `SelectContent forceMount` keeps the list in the page while closed.
+The closed trigger shows what the chosen item shows, such as an icon and a name. An item that a component of your own renders shows its icon and name once the list has opened, and its text before that. `SelectItem textValue` feeds typeahead and leaves the trigger as it is. `SelectValue` takes an element as `placeholder`. `SelectContent forceMount` keeps the list in the page while closed, and `SelectContent onCloseAutoFocus` is accepted and ignored.
 
 ## asChild
 
