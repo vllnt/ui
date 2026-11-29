@@ -48,6 +48,8 @@ const {
 type BarState = {
   defaultValue?: string;
   onValueChange?: (value: string) => void;
+  /** A vertical bar opens its menus beside their trigger, not below it. */
+  orientation?: "horizontal" | "vertical";
   value?: string;
 };
 
@@ -76,13 +78,14 @@ const Menubar = /* @__PURE__ */ named(
     dir,
     modal = false,
     onValueChange,
+    orientation,
     value,
     ...props
   }: MenubarProps) => {
     const slot = asChildProps({ asChild, children });
     const state = React.useMemo(
-      () => ({ defaultValue, onValueChange, value }),
-      [defaultValue, onValueChange, value],
+      () => ({ defaultValue, onValueChange, orientation, value }),
+      [defaultValue, onValueChange, orientation, value],
     );
 
     return (
@@ -93,6 +96,7 @@ const Menubar = /* @__PURE__ */ named(
             className,
           )}
           modal={modal}
+          orientation={orientation}
           render={slot.render}
           {...props}
         >
@@ -175,17 +179,23 @@ const MenubarContent = /* @__PURE__ */ named(
     align = "start",
     alignOffset = -4,
     className,
+    side,
     sideOffset = 8,
     ...props
-  }: MenuContentProps) => (
-    <Popup
-      align={align}
-      alignOffset={alignOffset}
-      className={cn("min-w-[12rem]", className)}
-      sideOffset={sideOffset}
-      {...props}
-    />
-  ),
+  }: MenuContentProps) => {
+    const bar = React.use(BarContext);
+
+    return (
+      <Popup
+        align={align}
+        alignOffset={alignOffset}
+        className={cn("min-w-[12rem]", className)}
+        side={side ?? (bar.orientation === "vertical" ? "end" : undefined)}
+        sideOffset={sideOffset}
+        {...props}
+      />
+    );
+  },
 );
 
 const MenubarSubContent = /* @__PURE__ */ named(

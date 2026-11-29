@@ -12,10 +12,11 @@ import {
   MenuSub as MenuSubRoot,
   MenuSubTrigger as MenuSubTriggerPart,
 } from "@ui-sdk/react/menu";
-import { renderElement } from "@ui-sdk/react/primitive";
+import { mergeProps, renderElement } from "@ui-sdk/react/primitive";
 import { Check, ChevronRight, Circle } from "lucide-react";
 
 import type { MaterialProps } from "./material";
+import type { PopperPoint } from "./popper";
 import type { AsChildProps, NarrowPartProps } from "./ui-sdk";
 import {
   asChildProps,
@@ -32,7 +33,9 @@ import {
   type DismissHandlers,
   useDismissRoot,
 } from "./ui-sdk-dismiss";
+import { type PopperProps, splitPopperProps, usePopper } from "./use-popper";
 import { cn } from "./utils";
+import { guardElement } from "./web-platform";
 
 /**
  * Radix menu parts on ui-sdk, shared by the dropdown menu, context menu and
@@ -347,20 +350,35 @@ type MenuRootProps = Omit<
   onOpenChange?: (open: boolean) => void;
 };
 
+/** Whether the content belongs to a submenu, which opens to the side. */
+const SubmenuContext = React.createContext(false);
+
+/**
+ * Where a context menu's last right-click landed. A context menu's content is
+ * placed there when its popper props take over. Submenus clear it: they sit
+ * against their own trigger.
+ */
+const PointerContext = React.createContext<null | {
+  current: null | PopperPoint;
+}>(null);
+
 /** Holds the open state. Renders no element. */
 const Root = ({ dir, modal = true, onOpenChange, ...props }: MenuRootProps) => {
   const options = useMenuContentOptions((open) => {
     onOpenChange?.(open);
   });
+  const pointer = React.useRef<null | PopperPoint>(null);
 
   return (
     <MenuContentContext value={options.register}>
-      <MenuRoot
-        loop={options.loop}
-        modal={modal}
-        onOpenChange={options.handleOpenChange}
-        {...props}
-      />
+      <PointerContext value={pointer}>
+        <MenuRoot
+          loop={options.loop}
+          modal={modal}
+          onOpenChange={options.handleOpenChange}
+          {...props}
+        />
+      </PointerContext>
     </MenuContentContext>
   );
 };
@@ -380,11 +398,15 @@ const Sub = ({ onOpenChange, ...props }: MenuSubProps) => {
 
   return (
     <MenuContentContext value={options.register}>
-      <MenuSubRoot
-        loop={options.loop}
-        onOpenChange={options.handleOpenChange}
-        {...props}
-      />
+      <SubmenuContext value>
+        <PointerContext value={null}>
+          <MenuSubRoot
+            loop={options.loop}
+            onOpenChange={options.handleOpenChange}
+            {...props}
+          />
+        </PointerContext>
+      </SubmenuContext>
     </MenuContentContext>
   );
 };
@@ -418,8 +440,12 @@ const Portal = ({ children }: MenuPortalProps) => children;
 type MenuContentProps = AsChildProps &
   DismissHandlers &
   MaterialProps &
+  PopperProps &
   NarrowPartProps<
-    Omit<React.ComponentProps<typeof MenuContentPart>, "keepMounted">
+    Omit<
+      React.ComponentProps<typeof MenuContentPart>,
+      "collisionPadding" | "keepMounted"
+    >
   > & {
     /** Keeps the content in the page while the menu stays closed. */
     forceMount?: boolean;
@@ -443,12 +469,27 @@ const triggerLabel = (props: Record<string, unknown>): DataAttributes =>
     ? { "aria-labelledby": props.id.replace(/-content$/, "-trigger") }
     : {};
 
+/** Renders the element of a menu popup, with what Radix put on the content. */
+const contentRenderer =
+  (look: MenuLook, render: ReturnType<typeof asChildProps>["render"]) =>
+  (renderProps: Record<string, unknown>, state: { open: boolean }) =>
+    renderElement(
+      "div",
+      {
+        ...renderProps,
+        ...contentState(state),
+        ...(look.labelledByTrigger ? triggerLabel(renderProps) : {}),
+        ref: mergeProps({ ref: renderProps.ref }, { ref: guardElement }).ref,
+      },
+      render,
+      state,
+    );
+
 /** The popup of a menu or submenu, with what Radix put on the content. */
 const Popup = ({
   asChild,
   children,
   className,
-  collisionPadding = 0,
   finalFocus,
   forceMount,
   look,
@@ -460,30 +501,32 @@ const Popup = ({
   onInteractOutside,
   onKeyDown,
   onPointerDownOutside,
+  ref,
   ...props
 }: WithLook<MenuContentProps>) => {
   const slot = asChildProps({ asChild, children });
   const register = React.use(MenuContentContext);
+  const submenu = React.use(SubmenuContext);
+  const pointer = React.use(PointerContext);
+  const { popper: popperProps, rest } = splitPopperProps(props);
+  const { collisionPadding, ref: contentRef } = usePopper(
+    {
+      ...popperProps,
+      align: rest.align ?? "start",
+      alignOffset: rest.alignOffset,
+      anchor: () => pointer?.current,
+      side: rest.side ?? (submenu ? "end" : "bottom"),
+      sideOffset: rest.sideOffset ?? (submenu ? 0 : 4),
+    },
+    0,
+    ref,
+  );
   const handleKeyDown: React.KeyboardEventHandler<HTMLDivElement> = (event) => {
     onKeyDown?.(event);
     if (!event.defaultPrevented) {
       skipDisabledItems(event, loop);
     }
   };
-  const renderContent = (
-    renderProps: Record<string, unknown>,
-    state: { open: boolean },
-  ) =>
-    renderElement(
-      "div",
-      {
-        ...renderProps,
-        ...contentState(state),
-        ...(look.labelledByTrigger ? triggerLabel(renderProps) : {}),
-      },
-      slot.render,
-      state,
-    );
   React.useEffect(() => {
     register?.({
       dismiss: {
@@ -504,8 +547,9 @@ const Popup = ({
       finalFocus={finalFocus ?? closeAutoFocus(onCloseAutoFocus)}
       keepMounted={forceMount}
       onKeyDown={handleKeyDown}
-      render={renderContent}
-      {...props}
+      ref={contentRef}
+      render={contentRenderer(look, slot.render)}
+      {...rest}
     >
       {slot.children}
     </MenuContentPart>
@@ -1000,6 +1044,7 @@ export {
   type MenuSeparatorProps,
   type MenuSubProps,
   type MenuSubTriggerProps,
+  PointerContext,
   useMenuContentOptions,
   type WithLook,
 };
