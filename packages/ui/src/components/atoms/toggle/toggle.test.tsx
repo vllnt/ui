@@ -61,3 +61,34 @@ describe("Toggle Radix-compatible state", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 });
+
+describe("Toggle element props", () => {
+  it("keeps type, value and onChange on the button", () => {
+    const handleChange = vi.fn();
+    render(
+      <form>
+        <Toggle
+          aria-label="Bold"
+          onChange={handleChange}
+          type="submit"
+          value="bold"
+        />
+      </form>,
+    );
+    const toggle = screen.getByRole("button", { name: "Bold" });
+    expect(toggle).toHaveAttribute("type", "submit");
+    expect(toggle).toHaveAttribute("value", "bold");
+  });
+
+  it("renders its single child as the toggle with asChild", () => {
+    render(
+      <Toggle aria-label="Bold" asChild>
+        <a href="#bold">Bold</a>
+      </Toggle>,
+    );
+    const toggle = screen.getByRole("link", { name: "Bold" });
+    expect(toggle.tagName).toBe("A");
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("data-state", "on");
+  });
+});
