@@ -1,7 +1,7 @@
 import * as React from "react";
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import {
   ContextMenu,
@@ -529,6 +529,23 @@ describe("the ref a content part hands to the popper", () => {
       </div>
     );
   }
+
+  it("builds the engine once when the caller passes a new inline ref on every render", () => {
+    const observe = vi.spyOn(MutationObserver.prototype, "observe");
+    /** The engine watches the attributes it writes; each build starts one watch. */
+    const enginesBuilt = (): number =>
+      observe.mock.calls.filter(([, options]) =>
+        options?.attributeFilter?.includes("data-side"),
+      ).length;
+    const view = render(<Panel onRef={() => undefined} tick={0} />);
+    expect(enginesBuilt()).toBe(1);
+
+    view.rerender(<Panel onRef={() => undefined} tick={1} />);
+    view.rerender(<Panel onRef={() => undefined} tick={2} />);
+
+    expect(enginesBuilt()).toBe(1);
+    observe.mockRestore();
+  });
 
   it("keeps a hidden popup's state when the caller passes a new inline ref on every render", async () => {
     const received: (HTMLElement | null)[] = [];
