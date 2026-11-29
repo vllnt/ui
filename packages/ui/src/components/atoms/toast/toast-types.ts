@@ -108,7 +108,7 @@ type ToastRecord = ExternalToast & {
   id: ToastId;
   title?: ToastContent;
   /** Sonner's types list `action` and `normal` too: a callback typed with sonner's `ToastT` needs them to fit. ui-sdk never reports them. */
-  type?: ToastType | "action" | "normal";
+  type?: "action" | "normal" | ToastType;
 };
 
 type PromiseData<TValue> = Omit<ExternalToast, "description"> & {

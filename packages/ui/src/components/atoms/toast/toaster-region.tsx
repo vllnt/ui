@@ -410,26 +410,67 @@ function swipeHandlerFor(
     : undefined;
 }
 
+type LookedView = { look: Look; view: View };
+
+/** The icon a toast shows: its own `icon`, or the one for its type. */
+function iconOf({ icons }: Look, { extras, type }: View): React.ReactNode {
+  if (extras.icon !== undefined) {
+    return extras.icon;
+  }
+  return type !== "default" && icons[type];
+}
+
+function CloseButton({ look, view }: LookedView) {
+  const { extras, slot, toastOptions, type, unstyled } = view;
+  const shown =
+    extras.closeButton ?? toastOptions.closeButton ?? look.closeButton;
+  if (!shown || type === "loading") {
+    return null;
+  }
+  return (
+    <ToastClose
+      aria-label="Close toast"
+      className={cn(!unstyled && CLOSE_CLASS, slot("closeButton"))}
+    >
+      {look.icons.close ?? <XIcon size={12} strokeWidth={1.5} />}
+    </ToastClose>
+  );
+}
+
+function ToastText({ view }: Pick<LookedView, "view">) {
+  const { extras, invert, richColors, slot, toastOptions, unstyled } = view;
+  return (
+    <div
+      className={cn(
+        !unstyled && "flex min-w-0 flex-1 flex-col gap-0.5",
+        slot("content"),
+      )}
+    >
+      <ToastTitle
+        className={cn(!unstyled && "font-medium leading-normal", slot("title"))}
+      />
+      <ToastDescription
+        className={cn(
+          !unstyled && [
+            "font-normal leading-[1.4]",
+            richColors || invert ? "text-inherit" : DESCRIPTION_CLASS,
+          ],
+          toastOptions.descriptionClassName,
+          extras.descriptionClassName,
+          slot("description"),
+        )}
+      />
+    </div>
+  );
+}
+
 function ToastBody({ look, toast, view }: PartProps & { look: Look }) {
-  const { closeButton, icons } = look;
-  const { extras, invert, richColors, slot, toastOptions, type, unstyled } =
-    view;
-  const icon =
-    extras.icon === undefined ? type !== "default" && icons[type] : extras.icon;
-  const showClose =
-    (extras.closeButton ?? toastOptions.closeButton ?? closeButton) &&
-    type !== "loading";
+  const { extras, slot, type, unstyled } = view;
+  const icon = iconOf(look, view);
 
   return (
     <>
-      {showClose ? (
-        <ToastClose
-          aria-label="Close toast"
-          className={cn(!unstyled && CLOSE_CLASS, slot("closeButton"))}
-        >
-          {icons.close ?? <XIcon size={12} strokeWidth={1.5} />}
-        </ToastClose>
-      ) : null}
+      <CloseButton look={look} view={view} />
       {icon ? (
         <IconBox
           className={slot("icon")}
@@ -439,30 +480,7 @@ function ToastBody({ look, toast, view }: PartProps & { look: Look }) {
           unstyled={unstyled}
         />
       ) : null}
-      <div
-        className={cn(
-          !unstyled && "flex min-w-0 flex-1 flex-col gap-0.5",
-          slot("content"),
-        )}
-      >
-        <ToastTitle
-          className={cn(
-            !unstyled && "font-medium leading-normal",
-            slot("title"),
-          )}
-        />
-        <ToastDescription
-          className={cn(
-            !unstyled && [
-              "font-normal leading-[1.4]",
-              richColors || invert ? "text-inherit" : DESCRIPTION_CLASS,
-            ],
-            toastOptions.descriptionClassName,
-            extras.descriptionClassName,
-            slot("description"),
-          )}
-        />
-      </div>
+      <ToastText view={view} />
       <Buttons toast={toast} view={view} />
     </>
   );
