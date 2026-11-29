@@ -15,9 +15,10 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   `0.1.0-beta.7`). Exports, props and class names are unchanged, and the
   Radix-facing DOM is kept for apps that style it: `data-state` with the Radix
   values, the `--radix-*` CSS variables (aliased to ui-sdk's) and
-  `data-radix-scroll-area-viewport`. What can still break an app: popups render
-  in place in the browser top layer, not in a portal at the end of `<body>`; a
-  modal makes the rest of the page `inert` and locks scrolling with
+  `data-radix-scroll-area-viewport`. What can still break an app: popovers,
+  tooltips, hover cards, menus and selects render in place in the browser top
+  layer, not in a portal at the end of `<body>` (dialogs, alert dialogs, sheets
+  and drawers still render into `<body>`); a modal makes the rest of the page `inert` and locks scrolling with
   `overflow: hidden` on `<html>` (there is no `data-scroll-locked` attribute);
   focus enters a popup one animation frame after the press that opens it; and
   `@vllnt/ui` no longer installs any `@radix-ui/*` package, `cmdk` or `vaul`.
@@ -97,9 +98,10 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   container, built on the kit's own focus, Escape and scroll-lock hooks, since a
   ui-sdk dialog always covers the viewport. `asChild`, `onOpenAutoFocus`,
   `onCloseAutoFocus`, `onEscapeKeyDown`, `onPointerDownOutside`,
-  `onInteractOutside`, `forceMount` and `delayDuration` keep working. Popups
-  render in place in the top layer, and the `*Portal` exports stay and render
-  their children.
+  `onInteractOutside`, `forceMount` and `delayDuration` keep working. Popovers,
+  tooltips, hover cards, menus and selects render in place in the top layer, and
+  their `*Portal` exports stay and render their children. The dialog family
+  renders into `<body>`.
 - **Parts carry ui-sdk attributes too** - `data-slot`, `data-open` /
   `data-closed`, `data-checked`, `data-selected`, `data-side`,
   `data-starting-style` and `data-ending-style` appear next to the Radix ones.
@@ -634,6 +636,17 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   `Select`, or toggling a `Collapsible` or `Accordion`, no longer throws in a
   test environment without `getAnimations` or `animate`, so consumer tests need
   no stubs.
+- **Dialogs in a `<form>`** - `Dialog`, `AlertDialog`, `Sheet` and `Drawer`
+  render into `document.body` again, so they no longer nest inside a form. Their
+  `*Portal` takes `container` as an element or a shadow root, and
+  `container={null}` renders in place.
+- **Dialog dismissal and close buttons** - `AlertDialog` takes `onFocusOutside`,
+  every dialog runs `onFocusOutside` and `onInteractOutside` when focus lands
+  outside it (and stays open, as in Radix), `deferPointerDownOutside` is
+  accepted without a warning, and a close button's `value` (a number or a list
+  of strings too) is written to the button again.
+- **`Drawer` `snapToSequentialPoint`** - with it set, a fast swipe moves to the
+  next snap point only, instead of passing over snap points.
 
 ## [0.3.0] - 2026-06-26
 
