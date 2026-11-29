@@ -48,8 +48,8 @@ function containTab(event: KeyboardEvent, container: HTMLElement): void {
  * Keeps keyboard focus inside a custom modal while `enabled` is true: Tab and
  * Shift+Tab cycle through the container's focusable elements, and when the
  * modal closes (or unmounts) focus returns to the element that had it when the
- * modal opened. For Radix dialogs use `useReturnFocus` instead; they already
- * trap focus.
+ * modal opened. For the kit's dialogs use `useReturnFocus` instead; they
+ * already trap focus.
  *
  * The opener is the focused element when the hook becomes enabled, or, when a
  * child took focus during commit (`autoFocus`), the element that handed focus
