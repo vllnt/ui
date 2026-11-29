@@ -17,6 +17,7 @@ import {
 } from "../../../lib/ui-sdk";
 import {
   createMenuParts,
+  type InheritedButtonProps,
   MenuContentContext,
   type MenuContentProps,
   useMenuContentOptions,
@@ -143,6 +144,7 @@ const MenubarMenu = /* @__PURE__ */ named(
 );
 
 type TriggerProps = AsChildProps &
+  InheritedButtonProps &
   NarrowPartProps<React.ComponentProps<typeof MenuTriggerPart>> & {
     ref?: React.Ref<HTMLButtonElement>;
   };

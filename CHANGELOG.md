@@ -636,22 +636,37 @@ Release automation can regenerate this file from Conventional Commits with
   `THIRD_PARTY_NOTICES.md` with the licence texts for the code ported from
   cmdk, tailwindcss-animate, tailwind-merge and class-variance-authority.
 - **Menus keep their 0.3.0 props** - `DropdownMenu`, `ContextMenu` and `Menubar`
-  checkbox and radio items call `onSelect` again (`event.preventDefault()` keeps
-  the menu open) and take `asChild`, as does the `Menubar` root; `SubTrigger`
-  accepts `textValue`; arrow keys, Home, End and typeahead skip disabled items.
+  checkbox and radio items call `onSelect` again, with an event dispatched on the
+  item (`event.preventDefault()` keeps the menu open), and take `asChild`, as
+  does the `Menubar` root. Picking the radio item that already holds the value
+  reports it to `onValueChange` again, and item indicators carry `data-state`
+  again. Arrow keys, Home, End and typeahead skip disabled items. The HTML props
+  Radix inherited from each element (`onChange`, `defaultValue`,
+  `defaultChecked`, `onSelect` on sub triggers and radio groups, `value` on
+  triggers) type-check and reach the element again, and the `ContextMenuTrigger`
+  `ref` is a `HTMLSpanElement` again.
 - **Command keeps its cmdk props** - `CommandEmpty` takes `className`;
   `CommandInput`, `CommandList`, `CommandGroup`, `CommandEmpty` and
   `CommandSeparator` take `asChild`; `CommandGroup` takes `value` and
-  `forceMount`; `CommandItem` takes `forceMount` and `onChange`; `Command` takes
-  `vimBindings` and `disablePointerSelection`; `CommandInput` takes
-  `defaultValue`. An item without a `value` reports its text as `data-value` and
-  to `onValueChange`. Home and End jump to the first and last item, and one
-  Escape closes a `CommandDialog`, `Combobox`, `ModelSelector`, `SearchDialog` or
-  `MultiSelect` that holds typed text.
-- **Select keeps its 0.3.0 props** - the closed trigger shows the chosen item's
-  own children (an icon and a name) again, `SelectValue` takes an element as
-  `placeholder`, `SelectContent` takes `forceMount`, and `SelectTrigger` and
-  `SelectItem` take `asChild`.
+  `forceMount`; `CommandItem` takes `forceMount`; `Command` takes `vimBindings`
+  and `disablePointerSelection`. The HTML props cmdk inherited type-check again:
+  `onChange` and `onSelect` on `Command` and `CommandItem`, `defaultValue` on
+  `CommandInput` and `CommandItem`. A `CommandInput` `defaultValue` starts the
+  search and reaches `onValueChange`. An item without a `value` reports its text
+  as `data-value` and to `onValueChange`, and two such items with the same text
+  stay apart: each runs its own `onSelect`. Home and End jump to the first and
+  last item, Alt+Arrow jumps to the first item of the next or previous group,
+  items a search hides leave the document, and `CommandEmpty` shows while only
+  `forceMount` items remain. One Escape closes a `CommandDialog`, `Combobox`,
+  `ModelSelector`, `SearchDialog` or `MultiSelect` that holds typed text, and a
+  `Command` outside a dialog clears its text on Escape.
+- **Select keeps its 0.3.0 props** - the trigger shows the chosen item's own
+  children (an icon and a name) again, for items a component of your own renders
+  once the list has opened; `SelectValue` takes an element as `placeholder`,
+  `SelectContent` takes `forceMount` and marks its list with
+  `data-radix-select-viewport`, and `SelectTrigger` and `SelectItem` take
+  `asChild`. The HTML props Radix inherited (`onChange`, `onSelect`,
+  `defaultValue`, and `value` on the trigger) type-check again.
 
 ## [0.3.0] - 2026-06-26
 

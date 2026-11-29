@@ -502,3 +502,86 @@ describe("Menubar restored from 0.3.0", () => {
     );
   });
 });
+
+describe("Menubar select event and re-choosing, like Radix", () => {
+  it("dispatches onSelect on the item, before onCheckedChange", () => {
+    const calls: string[] = [];
+    const seen: (EventTarget | null)[] = [];
+    render(
+      <Menubar defaultValue="view">
+        <MenubarMenu value="view">
+          <MenubarTrigger>View</MenubarTrigger>
+          <MenubarContent>
+            <MenubarCheckboxItem
+              onCheckedChange={() => calls.push("checked")}
+              onSelect={(event) => {
+                calls.push("select");
+                seen.push(event.target, event.currentTarget);
+              }}
+            >
+              Sidebar
+            </MenubarCheckboxItem>
+          </MenubarContent>
+        </MenubarMenu>
+      </Menubar>,
+    );
+    const box = screen.getByRole("menuitemcheckbox", { name: /Sidebar/ });
+    fireEvent.click(box);
+    expect(calls).toEqual(["select", "checked"]);
+    expect(seen).toEqual([box, box]);
+  });
+
+  it("reports the chosen radio value again and sets the indicator data-state", () => {
+    const calls: string[] = [];
+    render(
+      <Menubar defaultValue="view">
+        <MenubarMenu value="view">
+          <MenubarTrigger>View</MenubarTrigger>
+          <MenubarContent>
+            <MenubarRadioGroup
+              onValueChange={(value) => calls.push(`change ${value}`)}
+              value="a"
+            >
+              <MenubarRadioItem onSelect={() => calls.push("select")} value="a">
+                Alpha
+              </MenubarRadioItem>
+            </MenubarRadioGroup>
+          </MenubarContent>
+        </MenubarMenu>
+      </Menubar>,
+    );
+    const radio = screen.getByRole("menuitemradio", { name: /Alpha/ });
+    expect(radio.querySelector("span[aria-hidden]")).toHaveAttribute(
+      "data-state",
+      "checked",
+    );
+    fireEvent.click(radio);
+    expect(calls).toEqual(["select", "change a"]);
+  });
+});
+
+describe("Menubar props inherited from the HTML elements, like Radix", () => {
+  it("passes onChange on an item and value on a trigger to the elements", () => {
+    const onChange = vi.fn();
+    render(
+      <Menubar>
+        <MenubarMenu value="file">
+          <MenubarTrigger value="tools">File</MenubarTrigger>
+          <MenubarContent forceMount>
+            <MenubarItem onChange={onChange}>
+              <input aria-label="Rename" />
+            </MenubarItem>
+          </MenubarContent>
+        </MenubarMenu>
+      </Menubar>,
+    );
+    expect(screen.getByRole("menuitem", { name: "File" })).toHaveAttribute(
+      "value",
+      "tools",
+    );
+    fireEvent.change(screen.getByLabelText("Rename", { selector: "input" }), {
+      target: { value: "x" },
+    });
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+});

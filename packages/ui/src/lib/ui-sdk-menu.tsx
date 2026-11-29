@@ -46,6 +46,17 @@ import { cn } from "./utils";
 /** Radix's `onSelect` on an item. `preventDefault()` keeps the menu open. */
 type SelectHandler = (event: Event) => void;
 
+type ValueChange = NonNullable<
+  React.ComponentProps<typeof MenuRadioGroupPart>["onValueChange"]
+>;
+
+/** What a radio item gives a press that picks it. */
+type RadioPick = {
+  /** Reports the item's value to its group, as Radix did on every pick. */
+  choose: (press: Event) => void;
+  select?: SelectHandler;
+};
+
 /**
  * ui-sdk has no `onSelect` on checkbox and radio items. It reports a change
  * with the press that caused it, and then closes the menu with that same press.
@@ -56,30 +67,52 @@ type SelectHandler = (event: Event) => void;
 const selections = {
   /** Presses whose `onSelect` already ran. */
   handled: new WeakSet<Event>(),
-  /** The `onSelect` of each radio item, by its element. */
-  handlers: new WeakMap<Element, SelectHandler>(),
   /** Presses whose `onSelect` called `preventDefault()`. */
   kept: new WeakSet<Event>(),
+  /** What each radio item does when a press picks it, by its element. */
+  picks: new WeakMap<Element, RadioPick>(),
 };
 
 const MENU_ITEM =
   '[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]';
 const RADIO_ITEM = '[role="menuitemradio"]';
 const MENU = '[role="menu"]';
+const ITEM_SELECT = "menu.itemSelect";
 
 /**
- * Runs `onSelect` for the press that picked an item, with a cancelable event
- * as Radix passed, and notes whether it asked to keep the menu open.
+ * The item a press picked: the one it hit, or the highlighted one when the
+ * press is a key on the menu.
+ */
+function pickedItem(press: Event | undefined): Element | null {
+  const target = press?.target;
+  if (!(target instanceof Element)) {
+    return null;
+  }
+
+  return (
+    target.closest(MENU_ITEM) ??
+    target.closest(MENU)?.querySelector(`${MENU_ITEM}[data-highlighted]`) ??
+    null
+  );
+}
+
+/**
+ * Runs `onSelect` for the press that picked `item`. Like Radix, it dispatches a
+ * cancelable event on the item, so `target` and `currentTarget` are the item.
+ * It notes whether the handler asked to keep the menu open.
  */
 function runSelect(
   press: Event | undefined,
   onSelect: SelectHandler | undefined,
+  item: Element | null,
 ): void {
-  const selection = new Event("menu.itemSelect", {
-    bubbles: true,
-    cancelable: true,
-  });
-  onSelect?.(selection);
+  const selection = new Event(ITEM_SELECT, { bubbles: true, cancelable: true });
+  if (onSelect && item) {
+    item.addEventListener(ITEM_SELECT, onSelect, { once: true });
+    item.dispatchEvent(selection);
+  } else {
+    onSelect?.(selection);
+  }
   if (press) {
     selections.handled.add(press);
     if (selection.defaultPrevented) {
@@ -89,36 +122,38 @@ function runSelect(
 }
 
 /**
- * The radio item a press picked: the one it hit, or the highlighted one when
- * the press is a key on the menu. Another kind of item picked by the press
- * means no radio item did.
+ * The radio item a press picked. Another kind of item picked by the press means
+ * no radio item did.
  */
 function pickedRadio(press: Event | undefined): Element | null {
-  const target = press?.target;
-  if (!(target instanceof Element)) {
-    return null;
-  }
-  const item = target.closest(MENU_ITEM);
-  if (item) {
-    return item.matches(RADIO_ITEM) ? item : null;
-  }
+  const item = pickedItem(press);
 
-  return (
-    target.closest(MENU)?.querySelector(`${RADIO_ITEM}[data-highlighted]`) ??
-    null
-  );
+  return item?.matches(RADIO_ITEM) ? item : null;
 }
 
 /** Runs the `onSelect` of the radio item a press picked. */
 function selectRadio(press: Event | undefined): void {
   const radio = pickedRadio(press);
-  runSelect(press, radio ? selections.handlers.get(radio) : undefined);
+  const pick = radio ? selections.picks.get(radio) : undefined;
+  runSelect(press, pick?.select, radio);
+}
+
+/**
+ * A pick on the radio item that already holds the value. ui-sdk reports no
+ * change, so it runs the item's `onSelect` and then its group's
+ * `onValueChange`, as Radix did on every pick.
+ */
+function rechooseRadio(press: Event): void {
+  const radio = pickedRadio(press);
+  const pick = radio ? selections.picks.get(radio) : undefined;
+  runSelect(press, pick?.select, radio);
+  pick?.choose(press);
 }
 
 /**
  * Keeps the menu open when the `onSelect` of the item that closes it called
- * `preventDefault()`. ui-sdk reports no change when a press lands on the radio
- * item that already holds the value, so that item's `onSelect` runs here.
+ * `preventDefault()`. A pick on the chosen radio item reaches here without
+ * running anything yet, so it runs here.
  */
 function keepOpenAfterSelect({
   cancel,
@@ -129,11 +164,30 @@ function keepOpenAfterSelect({
     return;
   }
   if (!selections.handled.has(event)) {
-    selectRadio(event);
+    rechooseRadio(event);
   }
   if (selections.kept.has(event)) {
     cancel();
   }
+}
+
+/** The `cancel` of a pick that has no menu close left to cancel. */
+function cancelNothing(): void {
+  /* the menu close is already decided */
+}
+
+/** What ui-sdk would report for a pick it saw no change in. */
+function rechosenDetails(press: Event): Parameters<ValueChange>[1] {
+  return {
+    cancel: cancelNothing,
+    canceled: false,
+    event:
+      press instanceof MouseEvent || press instanceof KeyboardEvent
+        ? press
+        : undefined,
+    reason: "item-press",
+    source: press instanceof KeyboardEvent ? "keyboard" : "mouse",
+  };
 }
 
 /**
@@ -263,6 +317,24 @@ type MenuLook = {
 };
 
 type WithLook<Props> = Props & { look: MenuLook };
+
+type DivAttributes = React.ComponentPropsWithoutRef<"div">;
+
+/**
+ * Radix typed each part as the props of its HTML element, so consumers could
+ * pass these. ui-sdk's part props leave them out. They reach the element, as
+ * they did.
+ */
+type InheritedDivProps = Pick<
+  DivAttributes,
+  "defaultChecked" | "defaultValue" | "onChange"
+>;
+
+/** The same for the `button` a menu trigger renders. */
+type InheritedButtonProps = Pick<
+  React.ComponentPropsWithoutRef<"button">,
+  "defaultChecked" | "defaultValue" | "onChange" | "onSelect" | "value"
+>;
 
 type MenuRootProps = Omit<
   React.ComponentProps<typeof MenuRoot>,
@@ -441,12 +513,14 @@ const Popup = ({
 };
 
 type MenuSubTriggerProps = AsChildProps &
-  NarrowPartProps<React.ComponentProps<typeof MenuSubTriggerPart>> & {
+  InheritedDivProps &
+  NarrowPartProps<React.ComponentProps<typeof MenuSubTriggerPart>> &
+  Pick<DivAttributes, "onSelect"> & {
     inset?: boolean;
     ref?: React.Ref<HTMLDivElement>;
     /**
-     * Radix-compatible: accepted. ui-sdk's typeahead reads a sub trigger's
-     * text, so this does not change what typeahead matches.
+     * Radix-compatible: accepted. ui-sdk's sub trigger has no label prop and
+     * its typeahead reads the trigger's text, so this changes nothing.
      */
     textValue?: string;
   };
@@ -475,6 +549,7 @@ const SubTrigger = ({
 };
 
 type MenuItemProps = AsChildProps &
+  InheritedDivProps &
   NarrowPartProps<React.ComponentProps<typeof MenuItemPart>> & {
     inset?: boolean;
     ref?: React.Ref<HTMLDivElement>;
@@ -548,6 +623,7 @@ const INDICATOR_BOX =
   "absolute left-2 flex size-3.5 items-center justify-center";
 
 type MenuCheckboxItemProps = AsChildProps &
+  InheritedDivProps &
   NarrowPartProps<
     Omit<
       React.ComponentProps<typeof MenuCheckboxItemPart>,
@@ -590,13 +666,18 @@ const CheckboxItem = ({
     asChild,
     children,
     <span className={INDICATOR_BOX}>
-      <MenuItemIndicator keepMounted={indeterminate}>
+      <MenuItemIndicator
+        keepMounted={indeterminate}
+        render={withDataAttributes("span", (state: { checked: boolean }) =>
+          checkedState({ ...state, indeterminate }),
+        )}
+      >
         {look.check}
       </MenuItemIndicator>
     </span>,
   );
   const handleCheckedChange: CheckedChange = (next, details) => {
-    runSelect(details.event, onSelect);
+    runSelect(details.event, onSelect, pickedItem(details.event));
     onCheckedChange?.(next, details);
   };
 
@@ -625,46 +706,69 @@ const CheckboxItem = ({
 };
 
 type MenuRadioGroupProps = AsChildProps &
-  NarrowPartProps<React.ComponentProps<typeof MenuRadioGroupPart>> & {
+  Pick<DivAttributes, "defaultChecked" | "onChange" | "onSelect"> &
+  NarrowPartProps<
+    Omit<React.ComponentProps<typeof MenuRadioGroupPart>, "defaultValue">
+  > & {
+    /**
+     * The value that starts selected. Radix typed it as the HTML `defaultValue`
+     * and did nothing with it. A string selects that item, as ui-sdk does;
+     * a number or a list selects nothing.
+     */
+    defaultValue?: DivAttributes["defaultValue"] | null;
     ref?: React.Ref<HTMLDivElement>;
   };
 
-type ValueChange = NonNullable<
-  React.ComponentProps<typeof MenuRadioGroupPart>["onValueChange"]
->;
+/** How a radio item reaches its group's `onValueChange`. */
+const RadioGroupContext = React.createContext<null | React.RefObject<
+  undefined | ValueChange
+>>(null);
 
 const RadioGroup = ({
   asChild,
   children,
+  defaultValue,
   onValueChange,
   ...props
 }: MenuRadioGroupProps) => {
   const slot = asChildProps({ asChild, children });
+  const latest = React.useRef(onValueChange);
+  React.useEffect(() => {
+    latest.current = onValueChange;
+  });
   const handleValueChange: ValueChange = (value, details) => {
     selectRadio(details.event);
     onValueChange?.(value, details);
   };
 
   return (
-    <MenuRadioGroupPart
-      onValueChange={handleValueChange}
-      render={slot.render}
-      {...props}
-    >
-      {slot.children}
-    </MenuRadioGroupPart>
+    <RadioGroupContext value={latest}>
+      <MenuRadioGroupPart
+        defaultValue={
+          typeof defaultValue === "string" || defaultValue === null
+            ? defaultValue
+            : undefined
+        }
+        onValueChange={handleValueChange}
+        render={slot.render}
+        {...props}
+      >
+        {slot.children}
+      </MenuRadioGroupPart>
+    </RadioGroupContext>
   );
 };
 
 type MenuRadioItemProps = AsChildProps &
+  InheritedDivProps &
   NarrowPartProps<
     Omit<React.ComponentProps<typeof MenuRadioItemPart>, "onSelect">
   > & {
     /**
      * Runs when a user picks the item, before the group's `onValueChange`.
-     * On the item that holds the value already, it runs when the pick closes
-     * the menu, not when `closeOnSelect` is false. Calling `preventDefault()`
-     * on its event keeps the menu open.
+     * That includes the item that holds the value already, unless
+     * `closeOnSelect` is false. Calling `preventDefault()` on its event keeps
+     * the menu open.
      */
     onSelect?: SelectHandler;
     ref?: React.Ref<HTMLDivElement>;
@@ -673,23 +777,28 @@ type MenuRadioItemProps = AsChildProps &
   };
 
 /**
- * The `ref` of a radio item. It keeps the item's element and `onSelect` where
- * a press on the item can find them, and still passes the element on.
+ * The `ref` of a radio item. It keeps the item's element and what a pick does
+ * where a press on the item can find them, and still passes the element on.
  */
-function useSelectRef(
-  onSelect: SelectHandler | undefined,
+function usePickRef(
+  pick: RadioPick,
   ref: React.Ref<HTMLDivElement> | undefined,
 ) {
-  const latest = React.useRef(onSelect);
+  const latest = React.useRef(pick);
   React.useEffect(() => {
-    latest.current = onSelect;
+    latest.current = pick;
   });
 
   return React.useCallback(
     (element: HTMLDivElement | null) => {
       if (element) {
-        selections.handlers.set(element, (event) => {
-          latest.current?.(event);
+        selections.picks.set(element, {
+          choose: (press) => {
+            latest.current.choose(press);
+          },
+          select: (event) => {
+            latest.current.select?.(event);
+          },
         });
       }
       assignRef(ref, element);
@@ -708,16 +817,28 @@ const RadioItem = ({
   onSelect,
   ref,
   textValue,
+  value,
   ...props
 }: WithLook<MenuRadioItemProps>) => {
+  const group = React.use(RadioGroupContext);
   const slot = withIndicator(
     asChild,
     children,
     <span className={INDICATOR_BOX}>
-      <MenuItemIndicator>{look.radio}</MenuItemIndicator>
+      <MenuItemIndicator render={withDataAttributes("span", checkedState)}>
+        {look.radio}
+      </MenuItemIndicator>
     </span>,
   );
-  const selectRef = useSelectRef(onSelect, ref);
+  const selectRef = usePickRef(
+    {
+      choose: (press) => {
+        group?.current?.(value, rechosenDetails(press));
+      },
+      select: onSelect,
+    },
+    ref,
+  );
 
   return (
     <MenuRadioItemPart
@@ -727,6 +848,7 @@ const RadioItem = ({
       label={typeaheadLabel(disabled, textValue)}
       ref={selectRef}
       render={withDataAttributes("div", checkedState, slot.render)}
+      value={value}
       {...props}
     >
       {slot.children}
@@ -863,6 +985,7 @@ function createMenuParts(
 
 export {
   createMenuParts,
+  type InheritedButtonProps,
   type MenuCheckboxItemProps,
   MenuContentContext,
   type MenuContentProps,
