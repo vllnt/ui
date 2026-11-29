@@ -41,6 +41,14 @@ import {
 
 <Canvas of={Stories.Default} sourceState="shown" />
 
+## Keys and props
+
+- Ctrl+J and Ctrl+N move down, Ctrl+K and Ctrl+P move up (turn them off with `vimBindings={false}`). Home and End jump to the first and last item.
+- Escape clears nothing: with text typed, it closes the dialog or popover around the input (`CommandDialog`, `Combobox`, `ModelSelector`, `SearchDialog`, `MultiSelect`).
+- `CommandItem` and `CommandGroup` take `forceMount` to stay in the list while the search hides everything else. `CommandGroup` takes `value`, `CommandInput` takes `defaultValue`, and `Command` takes `disablePointerSelection` to stop the pointer from moving the highlight.
+- An item without a `value` is named by its text: that text is its `data-value` and what `onValueChange` receives.
+- `asChild` works on `CommandInput`, `CommandList`, `CommandGroup`, `CommandEmpty` and `CommandSeparator`.
+
 ## API Reference
 
 <Controls />

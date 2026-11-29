@@ -639,6 +639,19 @@ Release automation can regenerate this file from Conventional Commits with
   checkbox and radio items call `onSelect` again (`event.preventDefault()` keeps
   the menu open) and take `asChild`, as does the `Menubar` root; `SubTrigger`
   accepts `textValue`; arrow keys, Home, End and typeahead skip disabled items.
+- **Command keeps its cmdk props** - `CommandEmpty` takes `className`;
+  `CommandInput`, `CommandList`, `CommandGroup`, `CommandEmpty` and
+  `CommandSeparator` take `asChild`; `CommandGroup` takes `value` and
+  `forceMount`; `CommandItem` takes `forceMount` and `onChange`; `Command` takes
+  `vimBindings` and `disablePointerSelection`; `CommandInput` takes
+  `defaultValue`. An item without a `value` reports its text as `data-value` and
+  to `onValueChange`. Home and End jump to the first and last item, and one
+  Escape closes a `CommandDialog`, `Combobox`, `ModelSelector`, `SearchDialog` or
+  `MultiSelect` that holds typed text.
+- **Select keeps its 0.3.0 props** - the closed trigger shows the chosen item's
+  own children (an icon and a name) again, `SelectValue` takes an element as
+  `placeholder`, `SelectContent` takes `forceMount`, and `SelectTrigger` and
+  `SelectItem` take `asChild`.
 
 ## [0.3.0] - 2026-06-26
 

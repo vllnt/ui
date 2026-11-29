@@ -166,6 +166,15 @@ Known differences that remain:
 - `Command` ranks results with cmdk's score, but groups keep their written
   order, items outside a group stay where they are, and clearing the search
   restores the written order (cmdk left the last sort in place).
+- `Command`: Alt+Arrow does not jump between groups (ui-sdk has no group jump).
+  A `forceMount` item or group counts as a match, so `CommandEmpty` stays hidden
+  while one is in the list (cmdk showed it). Filtered items carry `hidden`
+  instead of leaving the DOM. Two items without a `value` and with the same text
+  share one identity, as in cmdk.
+- `Select`: the closed trigger reads the chosen item's children from the
+  `Select` you wrote, so an item rendered by a component of your own shows its
+  text on the trigger, not its icon. `SelectTrigger asChild` and
+  `SelectItem asChild` keep the chevron and the check inside your element.
 - `onEscapeKeyDown`, `onPointerDownOutside`, `onFocusOutside` and
   `onInteractOutside` get the DOM event (with `detail.originalEvent` on the
   outside ones, as in Radix), and `onFocusOutside` is now accepted on `Dialog`,

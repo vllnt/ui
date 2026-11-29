@@ -46,6 +46,14 @@ Set `aria-invalid="true"` on `SelectTrigger`. The trigger takes the destructive 
 
 <Canvas of={Stories.Invalid} sourceState="shown" />
 
+## Rich items
+
+The closed trigger shows what the chosen item shows, such as an icon and a name. It reads the items from the `Select` you wrote, so an item inside a component of your own shows its text only. `SelectValue` takes an element as `placeholder`. `SelectContent forceMount` keeps the list in the page while closed.
+
+## asChild
+
+`SelectTrigger asChild` and `SelectItem asChild` render your element in place of the button or the row. The chevron and the check stay inside it.
+
 ## Accessibility
 
 - Keyboard: Enter or Down Arrow opens the menu. Arrows, Home, End and typing move between items and skip disabled ones. Enter selects, Escape closes without a change, and focus returns to the trigger.
