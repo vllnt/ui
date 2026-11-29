@@ -201,3 +201,40 @@ describe("SegmentedControl Radix-compatible behavior", () => {
     expect(handleChange).toHaveBeenLastCalledWith("overview");
   });
 });
+
+describe("SegmentedControl 0.3.0 API", () => {
+  it("renders its single child as the root and keeps its items", () => {
+    render(
+      <SegmentedControl asChild defaultValue="overview">
+        <section aria-label="View mode" data-testid="root">
+          <SegmentedControlItem value="overview">Overview</SegmentedControlItem>
+          <SegmentedControlItem value="details">Details</SegmentedControlItem>
+        </section>
+      </SegmentedControl>,
+    );
+    const root = screen.getByTestId("root");
+    expect(root.tagName).toBe("SECTION");
+    fireEvent.click(screen.getByRole("radio", { name: "Details" }));
+    expect(screen.getByRole("radio", { name: "Details" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+  });
+
+  it("accepts rovingFocus without leaking it to the DOM", () => {
+    const { container } = renderSegmentedControl({ rovingFocus: false });
+    expect(container.innerHTML.toLowerCase()).not.toContain("rovingfocus");
+  });
+
+  it("accepts onChange and onSelect props on the root and an item", () => {
+    const handleSelect = vi.fn();
+    render(
+      <SegmentedControl aria-label="View mode" onChange={vi.fn()}>
+        <SegmentedControlItem onSelect={handleSelect} value="overview">
+          Overview
+        </SegmentedControlItem>
+      </SegmentedControl>,
+    );
+    expect(screen.getByRole("radio", { name: "Overview" })).toBeInTheDocument();
+  });
+});
