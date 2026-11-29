@@ -328,6 +328,13 @@ Release automation can regenerate this file from Conventional Commits with
   `actions` slot for the controls of one site, and its `currentHref` ignores a
   query or fragment on a link. The sources use the flat default theme: no glass,
   no blur and no shadow.
+- **VllntMark** - the V mark of the vllnt brand, an inline SVG atom in the
+  `core` family. `size` is its height in px (20, 24 or 32, default 24), and
+  `title` gives it an accessible name: without `title` it is decorative
+  (`aria-hidden`), and the link around it carries the name. It draws in
+  `currentColor` only, so it follows the theme in light and dark. The site shell
+  parts do not import it: an app passes it in, for example through `brand`. Web
+  only.
 - **Typography foundation primitives** - `Text`, `Heading`, `Display` and
   `Prose` in the `core` family. Font family (`--font-sans` + a new
   `--font-display`), heading/display weight (`--font-weight-heading`,
