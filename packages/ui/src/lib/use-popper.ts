@@ -171,52 +171,216 @@ function viewportOf(view: Window): PopperBox {
   };
 }
 
-function writer(element: HTMLElement) {
+/** What a style or an attribute holds, or `undefined` when it has no value. */
+type Stored = string | undefined;
+
+/** One property of the popup the engine writes: an inline style, or an attribute. */
+type Slot = {
+  /** The value now there. */
+  current: () => Stored;
+  /** Whether the value carries `!important`, which is how the engine writes styles. */
+  important: () => boolean;
+  /** Puts back a value `current` returned earlier. `undefined` removes it. */
+  restore: (value: Stored) => void;
+  set: (value: string) => void;
+};
+
+function styleSlot(element: HTMLElement, name: string): Slot {
   return {
-    attribute(name: string, value: string): void {
-      if (element.getAttribute(name) !== value) {
+    current: () => {
+      const value = element.style.getPropertyValue(name);
+      return value === "" ? undefined : value;
+    },
+    important: () => element.style.getPropertyPriority(name) === "important",
+    restore: (value) => {
+      if (value === undefined) {
+        element.style.removeProperty(name);
+      } else {
+        element.style.setProperty(name, value);
+      }
+    },
+    set: (value) => {
+      element.style.setProperty(name, value, "important");
+    },
+  };
+}
+
+function attributeSlot(element: HTMLElement, name: string): Slot {
+  return {
+    current: () => element.getAttribute(name) ?? undefined,
+    important: () => true,
+    restore: (value) => {
+      if (value === undefined) {
+        element.removeAttribute(name);
+      } else {
         element.setAttribute(name, value);
       }
     },
-    style(name: string, value: string): void {
-      if (
-        element.style.getPropertyValue(name) !== value ||
-        element.style.getPropertyPriority(name) !== "important"
-      ) {
-        element.style.setProperty(name, value, "important");
-      }
-    },
-    unstyle(name: string): void {
-      if (element.style.getPropertyValue(name) !== "") {
-        element.style.removeProperty(name);
-      }
+    set: (value) => {
+      element.setAttribute(name, value);
     },
   };
 }
 
 /**
+ * Writes to the popup and remembers what each property held before. Styles go
+ * in as important, so they win over what ui-sdk writes after. Whatever ui-sdk
+ * wrote last is what `release` puts back, so a popup the engine lets go of is
+ * where ui-sdk left it.
+ */
+function writer(element: HTMLElement) {
+  const written = new Map<
+    string,
+    { before: Stored; mine: string; slot: Slot }
+  >();
+
+  const put = (key: string, slot: Slot, value: string): void => {
+    const known = written.get(key);
+    const current = slot.current();
+    const still =
+      current !== undefined && known?.mine === current && slot.important();
+    if (still && current === value) {
+      return;
+    }
+    written.set(key, {
+      before: still ? known?.before : current,
+      mine: value,
+      slot,
+    });
+    slot.set(value);
+  };
+
+  const release = (key: string): void => {
+    const entry = written.get(key);
+    if (entry) {
+      entry.slot.restore(entry.before);
+      written.delete(key);
+    }
+  };
+
+  return {
+    attribute: (name: string, value: string): void => {
+      put(`attribute:${name}`, attributeSlot(element, name), value);
+    },
+    /** Puts back every property this writer set. */
+    releaseAll: (): void => {
+      [...written.keys()].forEach(release);
+    },
+    style: (name: string, value: string): void => {
+      put(`style:${name}`, styleSlot(element, name), value);
+    },
+    unstyle: (name: string): void => {
+      release(`style:${name}`);
+    },
+  };
+}
+
+/** Whether the element's overflow cuts off what sticks out of it. */
+function cutsOff(style: CSSStyleDeclaration): boolean {
+  return (
+    /auto|clip|hidden|overlay|scroll/.test(
+      `${style.overflow} ${style.overflowX} ${style.overflowY}`,
+    ) &&
+    style.display !== "contents" &&
+    style.display !== "inline"
+  );
+}
+
+/** The ancestors of `node` below `<body>`, nearest first. */
+function ancestorsOf(node: Element): Element[] {
+  const parent = node.parentElement;
+  const { body, documentElement } = node.ownerDocument;
+  return parent && parent !== body && parent !== documentElement
+    ? [parent, ...ancestorsOf(parent)]
+    : [];
+}
+
+/** The box inside `node`'s border that its overflow leaves visible. */
+function visibleInside(node: Element): PopperBox {
+  const { x, y } = node.getBoundingClientRect();
+  return {
+    height: node.clientHeight,
+    width: node.clientWidth,
+    x: x + node.clientLeft,
+    y: y + node.clientTop,
+  };
+}
+
+/** A box, or `undefined` when nothing clips yet. */
+type Visible = PopperBox | undefined;
+
+/** Where the walk up from the anchor stands: what is visible so far, and which ancestors still count. */
+type ClipWalk = {
+  area: Visible;
+  /** Stays `true` from a fixed ancestor on: nothing above it clips the anchor. */
+  done: boolean;
+  /** Stays `true` while the nearest positioned ancestor is the containing block to find. */
+  escaping: boolean;
+};
+
+/**
+ * The part of the page the anchor's `overflow` ancestors leave visible. The
+ * viewport does not count here, because the boundary already holds it. An anchor with
+ * `position: absolute` skips the ancestors that are not positioned: they are
+ * not its containing block, so they do not clip it. A fixed anchor has no
+ * clipping ancestors.
+ */
+function clipOf(anchor: Element, view: Window): PopperBox | undefined {
+  const own = view.getComputedStyle(anchor).position;
+  if (own === "fixed") {
+    return undefined;
+  }
+  return ancestorsOf(anchor).reduce<ClipWalk>(
+    (walk, node) => {
+      const style = view.getComputedStyle(node);
+      if (walk.done || (walk.escaping && style.position === "static")) {
+        return walk;
+      }
+      const inner = cutsOff(style) ? visibleInside(node) : undefined;
+      return {
+        area:
+          inner && walk.area
+            ? intersect(walk.area, inner)
+            : (inner ?? walk.area),
+        done: style.position === "fixed",
+        escaping: style.position === "absolute",
+      };
+    },
+    { area: undefined, done: false, escaping: own === "absolute" },
+  ).area;
+}
+
+/**
  * Places `element` against its anchor and keeps it there, over ui-sdk's own
  * placement: this code overwrites whatever ui-sdk writes to the popup's
- * position right after, before the browser paints. Returns what stops it.
+ * position right after, before the browser paints. `update` places it again
+ * and follows the current `updatePositionStrategy`; `stop` lets go of the popup
+ * and gives back what the engine wrote.
+ *
+ * The popup sits in the frame of the viewport: in the top layer, or fixed in a
+ * portal at the end of `<body>`. Inside a container with a scale or a
+ * transform (a `container` prop pointing at one) it lands offset; ui-sdk
+ * corrects that with a helper it does not export. Leave the popper props at
+ * their defaults in such a container.
  */
 function engage(
   element: HTMLElement,
   read: () => PopperConfig,
-): { apply: () => void; stop: () => void } {
+): { stop: () => void; update: () => void } {
   const write = writer(element);
   let detached = false;
   let trigger: Element | undefined;
 
-  const anchorOf = (config: PopperConfig): PopperBox | undefined => {
+  const targetOf = (config: PopperConfig): PopperAnchorSource => {
     const chosen =
       typeof config.anchor === "function" ? config.anchor() : config.anchor;
     if (chosen) {
-      return boxOf(chosen);
+      return chosen;
     }
     if (!trigger?.isConnected) {
       trigger = triggerOf(element);
     }
-    return boxOf(trigger);
+    return trigger;
   };
 
   const apply = (): void => {
@@ -228,12 +392,14 @@ function engage(
       return;
     }
     const config = read();
-    const anchor = anchorOf(config);
+    const target = targetOf(config);
+    const anchor = boxOf(target);
     if (!anchor) {
       return;
     }
     const view = element.ownerDocument.defaultView ?? window;
-    const boundary = boundariesOf(config).reduce(
+    const boundaries = boundariesOf(config);
+    const boundary = boundaries.reduce(
       (area, node) => intersect(area, node.getBoundingClientRect()),
       viewportOf(view),
     );
@@ -244,6 +410,12 @@ function engage(
       anchor,
       avoidCollisions: config.avoidCollisions !== false,
       boundary,
+      clip:
+        config.hideWhenDetached === true &&
+        boundaries.length === 0 &&
+        isElement(target)
+          ? clipOf(target, view)
+          : undefined,
       hideWhenDetached: config.hideWhenDetached === true,
       padding: config.collisionPadding ?? 0,
       rtl,
@@ -285,26 +457,42 @@ function engage(
       : undefined;
   resize?.observe(element);
   view.addEventListener("resize", apply);
-  view.addEventListener("scroll", apply, { capture: true, passive: true });
-  let frame = 0;
+  const scroll = (event: Event): void => {
+    if (event.target instanceof view.Node && element.contains(event.target)) {
+      return;
+    }
+    apply();
+  };
+  view.addEventListener("scroll", scroll, { capture: true, passive: true });
+  let frame: number | undefined;
   const follow = (): void => {
     apply();
     frame = view.requestAnimationFrame(follow);
   };
-  if (read().updatePositionStrategy === "always") {
-    frame = view.requestAnimationFrame(follow);
-  }
-  apply();
+  const update = (): void => {
+    const always = read().updatePositionStrategy === "always";
+    if (always && frame === undefined) {
+      frame = view.requestAnimationFrame(follow);
+    } else if (!always && frame !== undefined) {
+      view.cancelAnimationFrame(frame);
+      frame = undefined;
+    }
+    apply();
+  };
+  update();
 
   return {
-    apply,
     stop: () => {
       observer.disconnect();
       resize?.disconnect();
       view.removeEventListener("resize", apply);
-      view.removeEventListener("scroll", apply, { capture: true });
-      view.cancelAnimationFrame(frame);
+      view.removeEventListener("scroll", scroll, { capture: true });
+      if (frame !== undefined) {
+        view.cancelAnimationFrame(frame);
+      }
+      write.releaseAll();
     },
+    update,
   };
 }
 
@@ -330,26 +518,39 @@ export function usePopper<TTarget extends HTMLElement>(
   const engaged = isEngaged(config);
   const latest = React.useRef(config);
   const running = React.useRef<ReturnType<typeof engage>>(undefined);
+  const popup = React.useRef<null | TTarget>(null);
+  const empty = React.useRef<null | TTarget>(null);
+  const given = React.useRef(ref);
 
   React.useEffect(() => {
     latest.current = config;
-    running.current?.apply();
+    running.current?.update();
   });
 
-  const place = React.useCallback(
-    (element: HTMLElement | null) => {
+  /**
+   * The caller's ref may be a new function on every render (an inline one), and
+   * the returned ref must not follow it: a new ref would stop and rebuild the
+   * engine each time. So when the caller's ref changes, this effect lets the
+   * old one go (it gets `empty`, which stays `null`) and gives the new one the
+   * popup, as React does for any ref.
+   */
+  React.useLayoutEffect(() => {
+    if (given.current !== ref) {
+      assignRef(given.current, empty.current);
+      given.current = ref;
+      assignRef(ref, popup.current);
+    }
+  }, [ref]);
+
+  const popupRef = React.useCallback(
+    (element: null | TTarget) => {
+      popup.current = element;
+      assignRef(given.current, element);
       running.current?.stop();
       running.current =
         element && engaged ? engage(element, () => latest.current) : undefined;
     },
     [engaged],
-  );
-  const popupRef = React.useCallback(
-    (element: null | TTarget) => {
-      assignRef(ref, element);
-      place(element);
-    },
-    [place, ref],
   );
 
   return {

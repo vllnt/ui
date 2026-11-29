@@ -351,14 +351,14 @@ const SelectContent = /* @__PURE__ */ named(
         alignOffset,
         avoidCollisions: popper ? avoidCollisions : undefined,
         collisionBoundary: popper ? collisionBoundary : undefined,
-        collisionPadding,
+        collisionPadding: popper ? collisionPadding : undefined,
         hideWhenDetached: popper ? hideWhenDetached : undefined,
         side,
         sideOffset,
         sticky: popper ? sticky : undefined,
         updatePositionStrategy: popper ? updatePositionStrategy : undefined,
       },
-      0,
+      !popper && typeof collisionPadding === "number" ? collisionPadding : 0,
       ref,
     );
 

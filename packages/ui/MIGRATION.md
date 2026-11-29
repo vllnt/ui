@@ -162,9 +162,16 @@ Known differences that remain:
   `position="popper"`: `avoidCollisions`, `sticky`, `hideWhenDetached`,
   `collisionBoundary`, `updatePositionStrategy` and a per-side
   `collisionPadding` work again. A popup is placed by ui-sdk until one of them
-  is set to something other than its default. A submenu placed this way lines
-  its top edge up with its trigger, not its first item, and a context menu
-  opened from the keyboard sits at the last pointer position.
+  is set to something other than its default. `hideWhenDetached` hides the
+  popup once its trigger scrolls out of a clipping parent (an `overflow: auto`
+  box), not only out of the viewport. `SelectContent` reads `collisionPadding`
+  with `position="popper"` only. Three gaps remain: a submenu placed this way
+  lines its top edge up with its trigger, not its first item; a context menu
+  opened from the keyboard sits at the last pointer position; and inside a
+  `container` that is scaled or has a transform the popup lands offset, so
+  leave the popper props at their defaults there.
+- A submenu opens on the end side (the left in a right-to-left page), and the
+  menus of a vertical `Menubar` open beside their trigger, as in Radix.
 - `deferPointerDownOutside` is accepted on `Dialog`, `AlertDialog`, `Sheet` and
   `Drawer` content and changes nothing: a dialog always waits for the click that
   follows a press outside, as Radix's `Dialog` did even with it set to `false`.

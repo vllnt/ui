@@ -90,9 +90,14 @@ const Tooltip = /* @__PURE__ */ named(
     const provided = React.use(DelayContext);
     const hoverable = React.use(HoverableContext);
     const dismiss = useDismissRoot(onOpenChange);
-    const [own] = React.useState(() => createTooltipController());
     const closesOnLeave = disableHoverableContent ?? !hoverable;
-    const active = controller ?? (closesOnLeave ? own : undefined);
+    /** A tooltip that closes itself needs a controller, and makes its own when the caller gives none. */
+    const own = React.useMemo(
+      () =>
+        closesOnLeave && !controller ? createTooltipController() : undefined,
+      [closesOnLeave, controller],
+    );
+    const active = controller ?? own;
     const close = React.useMemo(
       () =>
         closesOnLeave && active
