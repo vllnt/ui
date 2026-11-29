@@ -79,6 +79,16 @@ describe("Calendar captionLayout", () => {
     ]);
   });
 
+  it("offers the years from 100 back to the end of this one when nothing bounds them", () => {
+    render(<Calendar captionLayout="dropdown" defaultMonth={NOVEMBER} />);
+    const labels = optionLabels(
+      screen.getByRole("combobox", { name: "Choose the Year" }),
+    );
+    expect(labels).toHaveLength(101);
+    expect(labels.at(0)).toBe("1926");
+    expect(labels.at(-1)).toBe("2026");
+  });
+
   it("lists the years the other way round with reverseYears", () => {
     render(
       <Calendar
