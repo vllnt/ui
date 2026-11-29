@@ -29,9 +29,9 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   is a language tag string such as `"fr-FR"`), days are grid cells, and a
   calendar with a selection opens on the selected month.
 - **Resizable** - `ResizablePanelGroup`, `ResizablePanel` and `ResizableHandle`
-  run on ui-sdk's resizable, not `react-resizable-panels`. The imperative panel
-  refs are gone, `onResize`, `onCollapse` and `onExpand` are per panel, and
-  `onLayoutChange` receives `number[]`.
+  run on ui-sdk's resizable, not `react-resizable-panels`. The props stay, and
+  `collapsedThreshold`, `groupResizeBehavior`, `disableCursor` and
+  `resizeTargetMinimumSize` are accepted and ignored.
 - **toast** - `toast` and `Toaster` run on ui-sdk's toast, not `sonner`. The
   calls stay the same, but `getHistory`, `getToasts`, `unstyled`, `invert`,
   `gap`, `swipeDirections`, `mobileOffset`, `dir`, `toasterId` and per-toast
@@ -536,6 +536,15 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   light-mode grey on a dark toast (2:1). The light `richColors` text colours are
   a little darker, so each reaches 4.5:1 on its background (sonner's reached 3.1
   to 4.4).
+- **Resizable restored** - the props of `react-resizable-panels` work again,
+  without it: a number is pixels (`defaultSize={240}`) and a string without a
+  unit is a percentage, with `em`, `vh` and `vw` too; `defaultLayout`,
+  `onLayoutChange` and `onLayoutChanged` use objects keyed by panel id;
+  `groupRef`, `panelRef`, `elementRef`, panel `onResize` and panel `disabled`
+  work; arrow keys move 5%, F6 cycles the separators, and a double click on a
+  handle resets the panel to its `defaultSize` unless `disableDoubleClick`;
+  handles carry `data-separator`. A number was a percentage in the 0.4.0
+  canaries, so write `"30%"` there.
 - **Tailwind preset** - `@vllnt/ui/tailwind-preset` imported `tailwindcss-animate`,
   so with 0.3.0 it failed to load unless the app installed that plugin. The
   animation utilities are now built in, and no extra package is needed.

@@ -11,11 +11,11 @@ describe("ResizablePanelGroup", () => {
   it("renders panels and a handle with separator role by default", () => {
     const { container } = render(
       <ResizablePanelGroup direction="horizontal">
-        <ResizablePanel defaultSize={50}>
+        <ResizablePanel defaultSize="50%">
           <span>left-pane</span>
         </ResizablePanel>
         <ResizableHandle />
-        <ResizablePanel defaultSize={50}>
+        <ResizablePanel defaultSize="50%">
           <span>right-pane</span>
         </ResizablePanel>
       </ResizablePanelGroup>,
@@ -28,7 +28,7 @@ describe("ResizablePanelGroup", () => {
   it("merges the className prop", () => {
     const { container } = render(
       <ResizablePanelGroup className="extra" direction="vertical">
-        <ResizablePanel defaultSize={100}>
+        <ResizablePanel defaultSize="100%">
           <span>only</span>
         </ResizablePanel>
       </ResizablePanelGroup>,
@@ -41,9 +41,9 @@ describe("ResizablePanelGroup", () => {
     (direction) => {
       const { container } = render(
         <ResizablePanelGroup direction={direction}>
-          <ResizablePanel defaultSize={50}>one</ResizablePanel>
+          <ResizablePanel defaultSize="50%">one</ResizablePanel>
           <ResizableHandle />
-          <ResizablePanel defaultSize={50}>two</ResizablePanel>
+          <ResizablePanel defaultSize="50%">two</ResizablePanel>
         </ResizablePanelGroup>,
       );
       expect(container.firstChild).toHaveAttribute(
@@ -61,7 +61,7 @@ describe("ResizablePanelGroup", () => {
   it("takes orientation as well as direction", () => {
     const { container } = render(
       <ResizablePanelGroup orientation="vertical">
-        <ResizablePanel defaultSize={100}>one</ResizablePanel>
+        <ResizablePanel defaultSize="100%">one</ResizablePanel>
       </ResizablePanelGroup>,
     );
     expect(container.firstChild).toHaveAttribute(
@@ -73,9 +73,9 @@ describe("ResizablePanelGroup", () => {
   it("sizes panels from defaultSize, in percent", () => {
     render(
       <ResizablePanelGroup direction="horizontal">
-        <ResizablePanel defaultSize={30}>one</ResizablePanel>
+        <ResizablePanel defaultSize="30%">one</ResizablePanel>
         <ResizableHandle />
-        <ResizablePanel defaultSize={70}>two</ResizablePanel>
+        <ResizablePanel defaultSize="70%">two</ResizablePanel>
       </ResizablePanelGroup>,
     );
     expect(screen.getByText("one").getAttribute("style")).toContain("30%");
@@ -87,7 +87,7 @@ describe("ResizablePanel", () => {
   it("merges the className prop", () => {
     render(
       <ResizablePanelGroup direction="horizontal">
-        <ResizablePanel className="panel-extra" defaultSize={100}>
+        <ResizablePanel className="panel-extra" defaultSize="100%">
           <span>pane</span>
         </ResizablePanel>
       </ResizablePanelGroup>,
@@ -102,9 +102,9 @@ describe("ResizableHandle", () => {
   const renderHandle = (props = {}) =>
     render(
       <ResizablePanelGroup direction="horizontal">
-        <ResizablePanel defaultSize={50}>one</ResizablePanel>
+        <ResizablePanel defaultSize="50%">one</ResizablePanel>
         <ResizableHandle {...props} />
-        <ResizablePanel defaultSize={50}>two</ResizablePanel>
+        <ResizablePanel defaultSize="50%">two</ResizablePanel>
       </ResizablePanelGroup>,
     );
 

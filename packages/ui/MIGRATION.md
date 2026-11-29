@@ -188,12 +188,19 @@ replace:
   - The pickers load the calendar on first open and show a same-size
     placeholder meanwhile.
 - **`ResizablePanelGroup`, `ResizablePanel`, `ResizableHandle`** are built on
-  ui-sdk's resizable instead of `react-resizable-panels`. These still work:
-  `direction`, `defaultSize`, `minSize`, `maxSize`, `collapsible`, `onResize`
-  and `withHandle`.
-  - `onResize`, `onCollapse` and `onExpand` are per panel.
-  - The imperative panel refs are gone.
-  - `onLayoutChange` receives `number[]`.
+  ui-sdk's resizable instead of `react-resizable-panels`, and take its props:
+  sizes (a number is pixels, a string without a unit is a percentage),
+  `defaultLayout`, `onLayoutChange`, `onLayoutChanged`, `groupRef`, `panelRef`,
+  `elementRef`, `onResize`, `disabled` on a panel, `disableDoubleClick` and
+  `withHandle`. What differs:
+  - `collapsedThreshold`, `groupResizeBehavior`, `disableCursor` and
+    `resizeTargetMinimumSize` are accepted and ignored, because ui-sdk decides
+    them.
+  - Code written against the 0.4.0 canaries that passes a number as a
+    percentage, like `defaultSize={30}`, must pass `"30%"`: a number is pixels
+    again.
+  - ui-sdk's `layout` and `onLayoutCommit` take and give a `number[]`, in panel
+    order.
 - **`toast` and `Toaster`** run on ui-sdk's toast instead of `sonner`. The
   calls stay the same: `toast()`, `.success`, `.error`, `.info`, `.warning`,
   `.loading`, `.promise`, `.custom` and `.dismiss`. The differences are
