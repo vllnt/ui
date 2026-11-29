@@ -549,6 +549,10 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   press opens the editor, but no longer when it mounts with no user gesture
   (a preview, or a page that renders it on load). Browsers block that focus in
   embedded frames and log a `focus-without-user-activation` policy violation.
+- **Tailwind preset from CommonJS** - `@vllnt/ui/tailwind-preset` has a
+  `require` condition now (`dist/tailwind-preset.cjs`, types in `.d.cts`).
+  `require("@vllnt/ui/tailwind-preset")` in a `tailwind.config.js` or `.cjs`
+  failed with `ERR_PACKAGE_PATH_NOT_EXPORTED`. The ESM entry is unchanged.
 - **StepByStep** - `null`, `false` and text children no longer crash the list
   or render an empty step; numbering and the completed count skip them.
 - **Reasoning** - `onOpenChange` fires once per toggle under React StrictMode.
