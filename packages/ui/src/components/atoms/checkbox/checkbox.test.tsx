@@ -144,3 +144,72 @@ describe("Checkbox 0.3.0 API", () => {
     expect(handleChange).toHaveBeenCalledWith(true, expect.anything());
   });
 });
+
+describe("Checkbox clicks inside a form", () => {
+  it("lets an ancestor hear one click and the form one change", async () => {
+    const handleClick = vi.fn();
+    const handleChange = vi.fn();
+    render(
+      <form onChange={handleChange}>
+        <div onClick={handleClick} role="presentation">
+          <Checkbox aria-label="Terms" name="terms" />
+        </div>
+      </form>,
+    );
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Terms" }));
+
+    await waitFor(() => {
+      expect(handleChange).toHaveBeenCalledTimes(1);
+    });
+    expect(handleClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a click the app stops from reaching an ancestor", async () => {
+    const handleClick = vi.fn();
+    const handleChange = vi.fn();
+    render(
+      <form onChange={handleChange}>
+        <div onClick={handleClick} role="presentation">
+          <Checkbox
+            aria-label="Terms"
+            name="terms"
+            onClick={(event) => {
+              event.stopPropagation();
+            }}
+          />
+        </div>
+      </form>,
+    );
+    const box = screen.getByRole("checkbox", { name: "Terms" });
+
+    fireEvent.click(box);
+
+    await waitFor(() => {
+      expect(box).toHaveAttribute("aria-checked", "true");
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(handleClick).not.toHaveBeenCalled();
+    expect(handleChange).not.toHaveBeenCalled();
+  });
+
+  it("leaves the click alone outside a form, as Radix did", async () => {
+    const handleClick = vi.fn();
+    const handleChange = vi.fn();
+    render(
+      <div onChange={handleChange} onClick={handleClick} role="presentation">
+        <Checkbox aria-label="Terms" name="terms" />
+      </div>,
+    );
+    const box = screen.getByRole("checkbox", { name: "Terms" });
+
+    fireEvent.click(box);
+
+    await waitFor(() => {
+      expect(box).toHaveAttribute("aria-checked", "true");
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(handleClick).toHaveBeenCalledTimes(1);
+    expect(handleChange).not.toHaveBeenCalled();
+  });
+});

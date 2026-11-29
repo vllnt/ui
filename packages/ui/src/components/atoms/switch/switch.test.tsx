@@ -168,3 +168,72 @@ describe("Switch as a form control", () => {
     );
   });
 });
+
+describe("Switch clicks inside a form", () => {
+  it("lets an ancestor hear one click and the form one change", async () => {
+    const handleClick = vi.fn();
+    const handleChange = vi.fn();
+    render(
+      <form onChange={handleChange}>
+        <div onClick={handleClick} role="presentation">
+          <Switch aria-label="Wifi" name="wifi" />
+        </div>
+      </form>,
+    );
+
+    fireEvent.click(screen.getByRole("switch", { name: "Wifi" }));
+
+    await waitFor(() => {
+      expect(handleChange).toHaveBeenCalledTimes(1);
+    });
+    expect(handleClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a click the app stops from reaching an ancestor", async () => {
+    const handleClick = vi.fn();
+    const handleChange = vi.fn();
+    render(
+      <form onChange={handleChange}>
+        <div onClick={handleClick} role="presentation">
+          <Switch
+            aria-label="Wifi"
+            name="wifi"
+            onClick={(event) => {
+              event.stopPropagation();
+            }}
+          />
+        </div>
+      </form>,
+    );
+    const toggle = screen.getByRole("switch", { name: "Wifi" });
+
+    fireEvent.click(toggle);
+
+    await waitFor(() => {
+      expect(toggle).toHaveAttribute("aria-checked", "true");
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(handleClick).not.toHaveBeenCalled();
+    expect(handleChange).not.toHaveBeenCalled();
+  });
+
+  it("leaves the click alone outside a form, as Radix did", async () => {
+    const handleClick = vi.fn();
+    const handleChange = vi.fn();
+    render(
+      <div onChange={handleChange} onClick={handleClick} role="presentation">
+        <Switch aria-label="Wifi" name="wifi" />
+      </div>,
+    );
+    const toggle = screen.getByRole("switch", { name: "Wifi" });
+
+    fireEvent.click(toggle);
+
+    await waitFor(() => {
+      expect(toggle).toHaveAttribute("aria-checked", "true");
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(handleClick).toHaveBeenCalledTimes(1);
+    expect(handleChange).not.toHaveBeenCalled();
+  });
+});
