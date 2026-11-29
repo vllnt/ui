@@ -635,6 +635,18 @@ Release automation can regenerate this file from Conventional Commits with
 - **Third-party notices** - the `@vllnt/ui` tarball ships
   `THIRD_PARTY_NOTICES.md` with the licence texts for the code ported from
   cmdk, tailwindcss-animate, tailwind-merge and class-variance-authority.
+- **Overlay positioning restored** - `PopoverContent`, `TooltipContent`,
+  `HoverCardContent`, the menu contents (and their `SubContent`) and
+  `SelectContent` with `position="popper"` place the popup again for
+  `avoidCollisions`, `sticky`, `hideWhenDetached`, `collisionBoundary`,
+  `updatePositionStrategy` and a per-side `collisionPadding`, which ui-sdk
+  ignored. `PopoverAnchor` takes `virtualRef`, and `Tooltip` takes
+  `disableHoverableContent` (also on `TooltipProvider`) and closes when the
+  pointer leaves the trigger.
+- **Overlays in plain jsdom** - opening a `Dialog`, `Sheet`, `Popover`, menu or
+  `Select`, or toggling a `Collapsible` or `Accordion`, no longer throws in a
+  test environment without `getAnimations` or `animate`, so consumer tests need
+  no stubs.
 
 ## [0.3.0] - 2026-06-26
 
