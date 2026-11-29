@@ -238,11 +238,11 @@ export const COMPONENT_SEO: readonly ComponentSeo[] = [
   },
   {
     description:
-      "Build a searchable command palette or ⌘K menu in React with filtering, groups, and full keyboard navigation. Built on cmdk. Install via the shadcn CLI.",
+      "Build a searchable command palette or ⌘K menu in React with filtering, groups, and full keyboard navigation. Built on ui-sdk. Install via the shadcn CLI.",
     faqs: [
       {
         answer:
-          "Command is a command-palette component for React, built on the cmdk library. It pairs a search input with grouped, filterable result lists, items, shortcuts, and an empty state.",
+          "Command is a command-palette component for React, built on the ui-sdk command component. It pairs a search input with grouped, filterable result lists, items, shortcuts, and an empty state.",
         question: "What is Command?",
       },
       {
@@ -260,7 +260,7 @@ export const COMPONENT_SEO: readonly ComponentSeo[] = [
     slug: "command",
     title: "Command — command palette with search in React | VLLNT UI",
     whatItIs:
-      "Command is a command palette built on the ui-sdk command component. It combines a search input, grouped result lists, items, shortcuts, and an empty state, filtering entries as the user types and moving the highlight with arrow keys. Use it for a searchable action menu or a ⌘K launcher that jumps between pages, runs commands, or finds records. CommandDialog wraps the same palette in a Radix dialog so it opens as a centered modal overlay.",
+      "Command is a command palette built on the ui-sdk command component. It combines a search input, grouped result lists, items, shortcuts, and an empty state, filtering entries as the user types and moving the highlight with arrow keys. Use it for a searchable action menu or a ⌘K launcher that jumps between pages, runs commands, or finds records. CommandDialog wraps the same palette in a ui-sdk dialog so it opens as a centered modal overlay.",
   },
   {
     description:

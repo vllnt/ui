@@ -32,7 +32,7 @@ export const PACKAGES = {
     ],
     generated: ["docs", "skills", "llms.txt"],
     summary:
-      "React component library (Radix UI, Tailwind CSS, CVA). Import from `@vllnt/ui`; docs for the installed version are in this folder.",
+      "React component library (ui-sdk behaviors, Tailwind CSS). Import from `@vllnt/ui`; docs for the installed version are in this folder.",
     title: "@vllnt/ui",
   },
   "ui-core": {
