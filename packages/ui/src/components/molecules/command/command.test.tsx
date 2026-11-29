@@ -546,6 +546,14 @@ const highlighted = () =>
     .find((option) => option.getAttribute("aria-selected") === "true")
     ?.textContent;
 
+const press = (key: string, init: KeyboardEventInit = {}) =>
+  fireEvent.keyDown(screen.getByPlaceholderText("Search"), { key, ...init });
+
+const highlightedAs = (name: string) =>
+  waitFor(() => {
+    expect(highlighted()).toBe(name);
+  });
+
 function Palette({ children }: { children: React.ReactNode }) {
   return (
     <Command>
@@ -729,5 +737,369 @@ describe("Command ranking", () => {
       "Keyboard shortcuts",
       "Calculator (offline)",
     ]);
+  });
+});
+
+describe("Command parts restored from 0.3.0", () => {
+  it("merges the className of CommandEmpty over the built-in classes", () => {
+    const { container } = render(
+      <Palette>
+        <CommandEmpty className="custom-empty">Nothing found</CommandEmpty>
+        <CommandItem value="apple">Apple</CommandItem>
+      </Palette>,
+    );
+
+    type("zzz");
+    const empty = container.querySelector("[cmdk-empty]");
+
+    expect(empty).toHaveClass("custom-empty");
+    expect(empty).toHaveClass("text-center");
+  });
+
+  it("renders each part as its child element with asChild", () => {
+    render(
+      <Command>
+        <CommandInput asChild>
+          <input data-testid="own-input" placeholder="Search" />
+        </CommandInput>
+        <CommandList asChild>
+          <section data-testid="own-list">
+            <CommandGroup asChild heading="Fruit">
+              <article data-testid="own-group">
+                <CommandItem value="apple">Apple</CommandItem>
+              </article>
+            </CommandGroup>
+            <CommandSeparator alwaysRender asChild>
+              <hr data-testid="own-separator" />
+            </CommandSeparator>
+          </section>
+        </CommandList>
+        <CommandEmpty asChild>
+          <p data-testid="own-empty">Nothing found</p>
+        </CommandEmpty>
+      </Command>,
+    );
+    const group = screen.getByTestId("own-group");
+
+    expect(screen.getByTestId("own-input").tagName).toBe("INPUT");
+    expect(screen.getByTestId("own-input")).toHaveAttribute("cmdk-input", "");
+    expect(screen.getByRole("combobox")).toBe(screen.getByTestId("own-input"));
+    expect(screen.getByRole("listbox")).toBe(screen.getByTestId("own-list"));
+    expect(screen.getByTestId("own-list").tagName).toBe("SECTION");
+    expect(group.tagName).toBe("ARTICLE");
+    expect(group).toHaveAttribute("cmdk-group", "");
+    expect(group.querySelector("[cmdk-group-heading]")).toHaveTextContent(
+      "Fruit",
+    );
+    expect(group).toContainElement(
+      screen.getByRole("option", { name: "Apple" }),
+    );
+    expect(screen.getByTestId("own-separator").tagName).toBe("HR");
+    expect(screen.getByTestId("own-separator")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    type("zzz");
+    expect(screen.getByTestId("own-empty").tagName).toBe("P");
+  });
+
+  it("keeps an asChild empty state presentational inside the list", () => {
+    render(
+      <Palette>
+        <CommandEmpty asChild>
+          <p data-testid="own-empty">Nothing found</p>
+        </CommandEmpty>
+        <CommandItem value="apple">Apple</CommandItem>
+      </Palette>,
+    );
+
+    type("zzz");
+
+    expect(screen.getByTestId("own-empty")).toHaveAttribute(
+      "role",
+      "presentation",
+    );
+    expect(screen.getByTestId("own-empty")).not.toHaveAttribute("aria-live");
+  });
+
+  it("passes onChange to the item element", () => {
+    const onChange = vi.fn();
+    render(
+      <Palette>
+        <CommandItem onChange={onChange} value="volume">
+          <input aria-label="Volume" />
+        </CommandItem>
+      </Palette>,
+    );
+
+    fireEvent.change(screen.getByLabelText("Volume"), {
+      target: { value: "7" },
+    });
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Command filtering restored from 0.3.0", () => {
+  it("keeps a forceMount item while the search hides the others", () => {
+    render(
+      <Palette>
+        <CommandItem value="apple">Apple</CommandItem>
+        <CommandItem forceMount value="create">
+          Create new
+        </CommandItem>
+      </Palette>,
+    );
+
+    type("zzz");
+
+    expect(names()).toEqual(["Create new"]);
+    type("app");
+    expect(names()).toEqual(["Apple", "Create new"]);
+  });
+
+  it("keeps the group and every item of a forceMount group", () => {
+    const { container } = render(
+      <Palette>
+        <CommandGroup forceMount heading="Actions" value="actions">
+          <CommandItem value="create">Create new</CommandItem>
+        </CommandGroup>
+        <CommandGroup heading="Fruit">
+          <CommandItem value="apple">Apple</CommandItem>
+        </CommandGroup>
+      </Palette>,
+    );
+
+    type("zzz");
+    const groups = [...container.querySelectorAll("[cmdk-group]")];
+
+    expect(names()).toEqual(["Create new"]);
+    expect(groups.map((group) => group.hasAttribute("hidden"))).toEqual([
+      false,
+      true,
+    ]);
+  });
+
+  it("names a group with its value in data-value", () => {
+    const { container } = render(
+      <Palette>
+        <CommandGroup value="fruit">
+          <CommandItem value="apple">Apple</CommandItem>
+        </CommandGroup>
+      </Palette>,
+    );
+
+    expect(container.querySelector("[cmdk-group]")).toHaveAttribute(
+      "data-value",
+      "fruit",
+    );
+  });
+
+  it("starts the search from the defaultValue of the input", () => {
+    render(
+      <Command>
+        <CommandInput defaultValue="app" placeholder="Search" />
+        <CommandList>{appItems(["Apple", "Banana"])}</CommandList>
+      </Command>,
+    );
+
+    expect(screen.getByPlaceholderText("Search")).toHaveValue("app");
+    expect(names()).toEqual(["Apple"]);
+  });
+});
+
+describe("Command values restored from 0.3.0", () => {
+  it("uses the item text as data-value and as the highlight value", async () => {
+    const onValueChange = vi.fn();
+    render(
+      <Command onValueChange={onValueChange}>
+        <CommandInput placeholder="Search" />
+        <CommandList>
+          <CommandItem>Calendar</CommandItem>
+          <CommandItem>Search emoji</CommandItem>
+        </CommandList>
+      </Command>,
+    );
+
+    expect(screen.getByRole("option", { name: "Calendar" })).toHaveAttribute(
+      "data-value",
+      "Calendar",
+    );
+    await highlightedAs("Calendar");
+    fireEvent.keyDown(screen.getByPlaceholderText("Search"), {
+      key: "ArrowDown",
+    });
+
+    expect(onValueChange).toHaveBeenLastCalledWith("Search emoji");
+    expect(
+      onValueChange.mock.calls.every(([value]) =>
+        ["Calendar", "Search emoji"].includes(String(value)),
+      ),
+    ).toBe(true);
+  });
+
+  it("highlights the valueless item whose text equals the controlled value", async () => {
+    render(
+      <Command value="Search emoji">
+        <CommandInput placeholder="Search" />
+        <CommandList>
+          <CommandItem>Calendar</CommandItem>
+          <CommandItem>Search emoji</CommandItem>
+        </CommandList>
+      </Command>,
+    );
+
+    await highlightedAs("Search emoji");
+  });
+
+  it("follows the text of a valueless item when it changes", () => {
+    const { rerender } = render(
+      <Palette>
+        <CommandItem>Calendar</CommandItem>
+      </Palette>,
+    );
+
+    rerender(
+      <Palette>
+        <CommandItem>Agenda</CommandItem>
+      </Palette>,
+    );
+
+    expect(screen.getByRole("option", { name: "Agenda" })).toHaveAttribute(
+      "data-value",
+      "Agenda",
+    );
+  });
+
+  it("keeps two valueless items with the same text", () => {
+    render(
+      <Palette>
+        <CommandItem>Settings</CommandItem>
+        <CommandItem>Settings</CommandItem>
+      </Palette>,
+    );
+
+    expect(names()).toEqual(["Settings", "Settings"]);
+  });
+});
+
+describe("Command keyboard and pointer restored from 0.3.0", () => {
+  const rows = (
+    <>
+      <CommandItem value="one">One</CommandItem>
+      <CommandItem value="two">Two</CommandItem>
+      <CommandItem value="three">Three</CommandItem>
+    </>
+  );
+
+  it("moves the highlight with Ctrl+J/K and Ctrl+N/P", async () => {
+    render(<Palette>{rows}</Palette>);
+
+    await highlightedAs("One");
+    press("j", { ctrlKey: true });
+    expect(highlighted()).toBe("Two");
+    press("n", { ctrlKey: true });
+    expect(highlighted()).toBe("Three");
+    press("k", { ctrlKey: true });
+    expect(highlighted()).toBe("Two");
+    press("p", { ctrlKey: true });
+    expect(highlighted()).toBe("One");
+  });
+
+  it("keeps Ctrl+J from reaching the browser", async () => {
+    render(<Palette>{rows}</Palette>);
+
+    await highlightedAs("One");
+    expect(press("j", { cancelable: true, ctrlKey: true })).toBe(false);
+  });
+
+  it("leaves the keys alone when vimBindings is false", async () => {
+    render(
+      <Command vimBindings={false}>
+        <CommandInput placeholder="Search" />
+        <CommandList>{rows}</CommandList>
+      </Command>,
+    );
+
+    await highlightedAs("One");
+    press("j", { ctrlKey: true });
+
+    expect(highlighted()).toBe("One");
+  });
+
+  it("jumps to the first and last item with Home and End", async () => {
+    render(<Palette>{rows}</Palette>);
+
+    await highlightedAs("One");
+    press("End");
+    expect(highlighted()).toBe("Three");
+    press("Home");
+    expect(highlighted()).toBe("One");
+  });
+
+  it("highlights the item the pointer moves onto", async () => {
+    render(<Palette>{rows}</Palette>);
+
+    await highlightedAs("One");
+    fireEvent.pointerMove(screen.getByRole("option", { name: "Two" }));
+
+    expect(highlighted()).toBe("Two");
+  });
+
+  it("keeps the highlight under the pointer with disablePointerSelection", async () => {
+    const onSelect = vi.fn();
+    render(
+      <Command disablePointerSelection>
+        <CommandInput placeholder="Search" />
+        <CommandList>
+          <CommandItem value="one">One</CommandItem>
+          <CommandItem onSelect={onSelect} value="two">
+            Two
+          </CommandItem>
+        </CommandList>
+      </Command>,
+    );
+    const two = screen.getByRole("option", { name: "Two" });
+
+    await highlightedAs("One");
+    fireEvent.pointerMove(two);
+    expect(highlighted()).toBe("One");
+    fireEvent.click(two);
+    expect(onSelect).toHaveBeenCalledWith("two");
+  });
+});
+
+describe("Command Escape restored from 0.3.0", () => {
+  it("closes a CommandDialog on Escape while the search holds text", () => {
+    const onOpenChange = vi.fn();
+    render(
+      <CommandDialog defaultOpen onOpenChange={onOpenChange}>
+        <CommandInput placeholder="Type a command" />
+        <CommandList>
+          <CommandItem>Profile</CommandItem>
+        </CommandList>
+      </CommandDialog>,
+    );
+    const input = screen.getByPlaceholderText("Type a command");
+
+    fireEvent.change(input, { target: { value: "pro" } });
+    fireEvent.keyDown(input, { key: "Escape" });
+
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it("leaves the search text alone when no dialog is around it", () => {
+    render(
+      <Palette>
+        <CommandItem value="apple">Apple</CommandItem>
+      </Palette>,
+    );
+
+    type("app");
+    fireEvent.keyDown(screen.getByPlaceholderText("Search"), {
+      key: "Escape",
+    });
+
+    expect(screen.getByPlaceholderText("Search")).toHaveValue("app");
   });
 });
