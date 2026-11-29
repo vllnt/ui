@@ -281,19 +281,29 @@ describe("toast()", () => {
     expect(queued()).toHaveLength(0);
   });
 
-  it("hands a numeric id back to the dismiss callbacks as given", () => {
+  it("hands a numeric id back to the dismiss callbacks as given", async () => {
     const onDismiss = vi.fn();
-    toast("Counted", { id: 7, onDismiss });
-    toast.dismiss(7);
-    expect(onDismiss).toHaveBeenCalledWith({ id: 7 });
+    render(<Toaster closeButton theme="light" />);
+    await showToast("Counted", { id: 7, onDismiss });
+    fireEvent.click(screen.getByRole("button", { name: "Close toast" }));
+    await waitFor(() => {
+      expect(onDismiss).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 7 }),
+      );
+    });
   });
 
-  it("calls onDismiss, not onAutoClose, when the toast is dismissed", () => {
+  it("calls onDismiss, not onAutoClose, when a person closes the toast with Escape", async () => {
     const onAutoClose = vi.fn();
     const onDismiss = vi.fn();
-    toast("Bye", { id: "bye", onAutoClose, onDismiss });
-    toast.dismiss("bye");
-    expect(onDismiss).toHaveBeenCalledWith({ id: "bye" });
+    render(<Toaster theme="light" />);
+    await showToast("Bye", { id: "bye", onAutoClose, onDismiss });
+    fireEvent.keyDown(toastElement("Bye"), { key: "Escape" });
+    await waitFor(() => {
+      expect(onDismiss).toHaveBeenCalledWith(
+        expect.objectContaining({ id: "bye" }),
+      );
+    });
     expect(onAutoClose).not.toHaveBeenCalled();
   });
 });
@@ -521,7 +531,9 @@ describe("Toaster", () => {
       onDismiss,
     });
     await waitFor(() => {
-      expect(onAutoClose).toHaveBeenCalledWith({ id: "brief" });
+      expect(onAutoClose).toHaveBeenCalledWith(
+        expect.objectContaining({ id: "brief" }),
+      );
     });
     expect(onDismiss).not.toHaveBeenCalled();
     await waitFor(() => {
@@ -539,7 +551,9 @@ describe("Toaster buttons", () => {
     await waitFor(() => {
       expect(screen.queryByText("Closable")).not.toBeInTheDocument();
     });
-    expect(onDismiss).toHaveBeenCalledWith({ id: "closable" });
+    expect(onDismiss).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "closable" }),
+    );
   });
 
   it("lets one toast opt in or out of the close button, and skips loading toasts", async () => {

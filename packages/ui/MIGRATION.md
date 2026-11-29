@@ -198,12 +198,8 @@ replace:
   calls stay the same: `toast()`, `.success`, `.error`, `.info`, `.warning`,
   `.loading`, `.promise`, `.custom` and `.dismiss`. The differences are
   listed in the "Differences from sonner" table in `toast.mdx`. In short:
-  - `getHistory`, `getToasts`, `unstyled`, `invert`, `gap`,
-    `swipeDirections`, `mobileOffset`, `dir`, `toasterId` and per-toast
-    `position` are gone.
   - `toast.promise` returns `{ id, unwrap }`.
   - Left and right positions are logical (start/end), so they flip in RTL.
-  - The hotkey is fixed at Alt+T.
   - `[data-sonner-*]` selectors no longer match.
   - The stack also expands on keyboard focus.
 - **`Carousel`** runs on ui-sdk's carousel instead of Embla.
