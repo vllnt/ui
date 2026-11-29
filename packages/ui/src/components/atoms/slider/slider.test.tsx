@@ -181,3 +181,173 @@ describe("Slider", () => {
     ).toBeInTheDocument();
   });
 });
+
+/** What the form around `container` would submit. */
+function submitted(container: HTMLElement): FormData {
+  const form = container.querySelector("form");
+  if (!form) {
+    throw new Error("no <form> rendered");
+  }
+  return new FormData(form);
+}
+
+describe("Slider 0.3.0 API", () => {
+  it("renders its single child as the slider with asChild", () => {
+    render(
+      <Slider
+        aria-label="Volume"
+        asChild
+        className="extra"
+        defaultValue={[40]}
+        max={100}
+        step={1}
+      >
+        <section data-testid="root" />
+      </Slider>,
+    );
+    const root = screen.getByTestId("root");
+    expect(root.tagName).toBe("SECTION");
+    expect(root).toHaveClass("extra");
+    expect(screen.getByRole("slider", { name: "Volume" })).toBeInTheDocument();
+  });
+
+  it("posts one input per thumb of a range, named name[]", () => {
+    const { container } = render(
+      <form>
+        <Slider
+          aria-label="Price"
+          defaultValue={[20, 80]}
+          max={100}
+          name="price"
+          step={1}
+        />
+      </form>,
+    );
+    const data = submitted(container);
+    expect(data.getAll("price[]")).toEqual(["20", "80"]);
+    expect([...data.keys()]).toEqual(["price[]", "price[]"]);
+  });
+
+  it("posts a single thumb under name", () => {
+    const { container } = render(
+      <form>
+        <Slider
+          aria-label="Volume"
+          defaultValue={[40]}
+          max={100}
+          name="volume"
+          step={1}
+        />
+      </form>,
+    );
+    expect([...submitted(container).entries()]).toEqual([["volume", "40"]]);
+  });
+
+  it("posts the current values of a controlled range", () => {
+    const { container, rerender } = render(
+      <form>
+        <Slider
+          aria-label="Price"
+          max={100}
+          name="price"
+          step={1}
+          value={[10, 90]}
+        />
+      </form>,
+    );
+    rerender(
+      <form>
+        <Slider
+          aria-label="Price"
+          max={100}
+          name="price"
+          step={1}
+          value={[30, 70]}
+        />
+      </form>,
+    );
+    expect(submitted(container).getAll("price[]")).toEqual(["30", "70"]);
+  });
+
+  it("posts nothing when disabled", () => {
+    const { container } = render(
+      <form>
+        <Slider
+          aria-label="Price"
+          defaultValue={[20, 80]}
+          disabled
+          max={100}
+          name="price"
+          step={1}
+        />
+      </form>,
+    );
+    expect([...submitted(container).keys()]).toEqual([]);
+  });
+
+  it("commits the list when a key is released", () => {
+    const handleCommit = vi.fn();
+    render(
+      <Slider
+        aria-label="Volume"
+        defaultValue={[40]}
+        max={100}
+        onValueCommit={handleCommit}
+        step={1}
+      />,
+    );
+    const thumb = screen.getByRole("slider", { name: "Volume" });
+    fireEvent.keyDown(thumb, { key: "ArrowRight" });
+    expect(handleCommit).not.toHaveBeenCalled();
+    fireEvent.keyUp(thumb, { key: "ArrowRight" });
+    expect(handleCommit).toHaveBeenCalledTimes(1);
+    expect(handleCommit).toHaveBeenCalledWith([41]);
+  });
+
+  it("commits the list when the thumb loses focus after a change", () => {
+    const handleCommit = vi.fn();
+    render(
+      <Slider
+        aria-label="Volume"
+        defaultValue={[40]}
+        max={100}
+        onValueCommit={handleCommit}
+        step={1}
+      />,
+    );
+    const thumb = screen.getByRole("slider", { name: "Volume" });
+    fireEvent.change(thumb, { target: { value: "55" } });
+    fireEvent.focusOut(thumb);
+    expect(handleCommit).toHaveBeenCalledWith([55]);
+  });
+
+  it("takes a ref typed for the span Radix rendered", () => {
+    const ref = { current: null as HTMLSpanElement | null };
+    render(<Slider defaultValue={[40]} max={100} ref={ref} step={1} />);
+    expect(ref.current).toBeInstanceOf(HTMLElement);
+  });
+
+  it("accepts preserveThumbOrder without leaking it to the DOM", () => {
+    const { container } = render(
+      <Slider defaultValue={[20, 80]} max={100} preserveThumbOrder step={1} />,
+    );
+    expect(container.innerHTML.toLowerCase()).not.toContain("preservethumb");
+  });
+
+  it("passes the root's onChange the thumbs' change events", () => {
+    const handleChange = vi.fn();
+    render(
+      <Slider
+        aria-label="Volume"
+        defaultValue={[40]}
+        max={100}
+        onChange={handleChange}
+        step={1}
+      />,
+    );
+    fireEvent.change(screen.getByRole("slider", { name: "Volume" }), {
+      target: { value: "55" },
+    });
+    expect(handleChange).toHaveBeenCalled();
+  });
+});
