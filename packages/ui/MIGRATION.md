@@ -142,6 +142,12 @@ Known differences that remain:
   the menu.
 - `Slider`: the thumb is a native range input, so it exposes its value through
   the input instead of `aria-valuenow`.
+- `Slider` `preserveThumbOrder` and `RadioGroupItem` `checked` are accepted and
+  ignored: a range slider's thumbs always stop at their neighbours, and the
+  group's `value` decides which item is checked.
+- `asChild` on `Switch`, `Checkbox` and `RadioGroupItem`: the control's own
+  thumb, check mark or dot goes inside your element when that element has no
+  children of its own. Give it children to place them yourself.
 - `NavigationMenu`: the open viewport is drawn by a fixed-position layer, so
   text in it can antialias differently (greyscale instead of subpixel).
 - `Rating` with `readOnly`: its radios carry `aria-disabled` and are left out of

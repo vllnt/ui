@@ -523,6 +523,17 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   at its panel, and each panel is a `region` labelled by its trigger. Closed
   panels are `inert`, so screen readers no longer read closed answers and Tab
   skips links inside them. The open and close animation is unchanged.
+- **Form controls take their 0.3.0 props again** - `Label` (so `FormLabel` and
+  `FieldLabel`), `Switch`, `Checkbox`, `RadioGroup`, `RadioGroupItem` and
+  `Slider` accept `asChild` and render their single child as the element; the
+  control's own thumb, check mark or dot goes inside it when the child has none.
+  `Switch` and `Checkbox` take a numeric or list `value` (posted as text), and
+  the parts accept `defaultValue`, `onChange` and `onSelect` again. A disabled
+  `RadioGroup` sets `disabled` on every item, so the disabled styles dim them,
+  and an item with `required` makes its group required. A range `Slider` posts
+  one input per thumb, named `name[]`, not one `20/80` text, and its `ref` may
+  be typed for the `span` Radix rendered. `Slider` `preserveThumbOrder` and
+  `RadioGroupItem` `checked` are accepted and ignored (see the migration guide).
 - **Toast colours** - toasts take the popover background, border and text
   colours, and a toast's description follows the page's mode, like the popover
   background it sits on, so a `theme` that differs from the page no longer puts
