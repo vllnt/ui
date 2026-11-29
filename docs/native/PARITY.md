@@ -16,9 +16,9 @@ The Affordance column below shows what each existing component styles today; the
 | --- | --- | --- |
 | native-0.1.0, built | 172 | A native module exists in `registry.json`. |
 | native-0.1.0, planned (missing) | 0 | Foundation component that 0.1.0 must add; not built yet. |
-| web-only | 88 | Stays web-only, with a concrete reason and the native equivalent when there is one. |
+| web-only | 89 | Stays web-only, with a concrete reason and the native equivalent when there is one. |
 | later | 70 | Native releases after 0.1.0: 0.2.0 (20), 0.3.0 (36), 0.4.0 (12), 0.5.0 (2). |
-| **Web components** | **330** | One entry each. |
+| **Web components** | **331** | One entry each. |
 | Native-only primitives | 3 | `icon`, `stack`, `spacer`: no web component behind them (0 planned, 3 built). |
 
 Foundation set: 41 rows, 40 exist on native, 0 missing, 1 mapped to a native equivalent. Open decisions: 0.
@@ -143,6 +143,14 @@ native-0.1.0 1 · web-only 0 · later 2
 | `kbd` | atoms | later | 0.2.0 | — | Key-cap chip with platform-aware modifier expansion. |
 | `truncated-text` | atoms | native-0.1.0 | — | atoms/truncated-text |  |
 | `typography` | atoms | later | 0.2.0 | — | Semantic HTML text elements (h1-h4, p, lead, muted, blockquote, inline code, list). Text, Heading and Label cover 0.1.0; Blockquote, InlineCode and List have no native equivalent yet and come in 0.2.0. |
+
+### Icons (1)
+
+native-0.1.0 0 · web-only 1 · later 0
+
+| Component | Web | Status | Target | Native / equivalent | Reason and needs |
+| --- | --- | --- | --- | --- | --- |
+| `vllnt-mark` | atoms | web-only | — | — | The vllnt brand mark as an inline web SVG; a native app uses the mark as an image asset, not a component. |
 
 ### Buttons (5)
 
