@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import type * as SdkTooltip from "@ui-sdk/react/tooltip";
+import { createTooltipController } from "@ui-sdk/react/tooltip";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   Tooltip,
@@ -7,6 +9,14 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "./tooltip";
+
+vi.mock("@ui-sdk/react/tooltip", async (importOriginal) => {
+  const actual = await importOriginal<typeof SdkTooltip>();
+  return {
+    ...actual,
+    createTooltipController: vi.fn(actual.createTooltipController),
+  };
+});
 
 describe("Tooltip", () => {
   it("renders the trigger but keeps the content closed by default", () => {
@@ -305,5 +315,60 @@ describe("Tooltip disableHoverableContent", () => {
       </TooltipProvider>,
     );
     expect(open).not.toHaveAttribute("data-state", "closed");
+  });
+});
+
+describe("Tooltip controllers", () => {
+  beforeEach(() => {
+    vi.mocked(createTooltipController).mockClear();
+  });
+
+  const tooltip = (
+    props: React.ComponentProps<typeof Tooltip> = {},
+    label = "Hover me",
+  ) => (
+    <Tooltip {...props}>
+      <TooltipTrigger>{label}</TooltipTrigger>
+      <TooltipContent>Tip</TooltipContent>
+    </Tooltip>
+  );
+
+  it("creates none for tooltips that keep their content hoverable", () => {
+    render(
+      <TooltipProvider>
+        {tooltip({}, "One")}
+        {tooltip({}, "Two")}
+      </TooltipProvider>,
+    );
+
+    expect(createTooltipController).not.toHaveBeenCalled();
+  });
+
+  it("creates one only for each tooltip that closes the moment the pointer leaves", () => {
+    render(
+      <TooltipProvider disableHoverableContent>
+        {tooltip({}, "Closes")}
+        {tooltip({ disableHoverableContent: false }, "Stays")}
+      </TooltipProvider>,
+    );
+
+    expect(createTooltipController).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the controller it made when the tooltip renders again", () => {
+    const view = render(tooltip({ disableHoverableContent: true }));
+
+    view.rerender(tooltip({ disableHoverableContent: true }));
+
+    expect(createTooltipController).toHaveBeenCalledTimes(1);
+  });
+
+  it("creates none for a tooltip that is given a controller", () => {
+    const own = createTooltipController();
+    vi.mocked(createTooltipController).mockClear();
+
+    render(tooltip({ controller: own, disableHoverableContent: true }));
+
+    expect(createTooltipController).not.toHaveBeenCalled();
   });
 });
