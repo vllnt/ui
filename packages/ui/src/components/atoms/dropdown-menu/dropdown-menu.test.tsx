@@ -991,3 +991,253 @@ describe("DropdownMenu keyboard navigation and disabled items", () => {
     expect(item("Banana")).not.toHaveAttribute("data-highlighted");
   });
 });
+
+const indicator = (name: RegExp, role: string) =>
+  screen.getByRole(role, { name }).querySelector("span[aria-hidden]");
+
+describe("DropdownMenu select event and re-choosing, like Radix", () => {
+  it("dispatches a checkbox onSelect on the item, before onCheckedChange", () => {
+    const calls: string[] = [];
+    const seen: (EventTarget | null)[] = [];
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuCheckboxItem
+            onCheckedChange={() => calls.push("change")}
+            onSelect={(event) => {
+              calls.push("select");
+              seen.push(event.target, event.currentTarget);
+            }}
+          >
+            Bold
+          </DropdownMenuCheckboxItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    const box = screen.getByRole("menuitemcheckbox", { name: /Bold/ });
+    fireEvent.click(box);
+    expect(calls).toEqual(["select", "change"]);
+    expect(seen).toEqual([box, box]);
+  });
+
+  it("dispatches a radio onSelect on the item, before onValueChange", () => {
+    const calls: string[] = [];
+    const seen: (EventTarget | null)[] = [];
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuRadioGroup
+            onValueChange={(value) => calls.push(`change ${value}`)}
+            value="a"
+          >
+            <DropdownMenuRadioItem value="a">Alpha</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem
+              onSelect={(event) => {
+                calls.push("select");
+                seen.push(event.target, event.currentTarget);
+              }}
+              value="b"
+            >
+              Beta
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    const radio = screen.getByRole("menuitemradio", { name: /Beta/ });
+    fireEvent.click(radio);
+    expect(calls).toEqual(["select", "change b"]);
+    expect(seen).toEqual([radio, radio]);
+  });
+
+  it("sets the item as the target of a select picked with the keyboard", () => {
+    const seen: (EventTarget | null)[] = [];
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuCheckboxItem
+            onSelect={(event) => seen.push(event.target)}
+          >
+            Bold
+          </DropdownMenuCheckboxItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    const menu = screen.getByRole("menu");
+    const box = screen.getByRole("menuitemcheckbox");
+    fireEvent.keyDown(menu, { key: "ArrowDown" });
+    fireEvent.keyDown(menu, { key: "Enter" });
+    expect(seen).toEqual([box]);
+  });
+
+  it("reports the value again, after onSelect, when the chosen radio item is picked", () => {
+    const calls: string[] = [];
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuRadioGroup
+            onValueChange={(value) => calls.push(`change ${value}`)}
+            value="a"
+          >
+            <DropdownMenuRadioItem
+              onSelect={() => calls.push("select")}
+              value="a"
+            >
+              Alpha
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /Alpha/ }));
+    expect(calls).toEqual(["select", "change a"]);
+    expect(menuTrigger()).toHaveAttribute("data-state", "closed");
+  });
+
+  it("reports the chosen value even when onSelect keeps the menu open", () => {
+    const onValueChange = vi.fn();
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuRadioGroup onValueChange={onValueChange} value="a">
+            <DropdownMenuRadioItem onSelect={keepOpen} value="a">
+              Alpha
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /Alpha/ }));
+    expect(onValueChange.mock.calls[0]?.[0]).toBe("a");
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(menuTrigger()).toHaveAttribute("data-state", "open");
+  });
+
+  it("reports the chosen value again when Enter picks it", () => {
+    const onValueChange = vi.fn();
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuRadioGroup onValueChange={onValueChange} value="a">
+            <DropdownMenuRadioItem value="a">Alpha</DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    const menu = screen.getByRole("menu");
+    fireEvent.keyDown(menu, { key: "ArrowDown" });
+    fireEvent.keyDown(menu, { key: "Enter" });
+    expect(onValueChange.mock.calls[0]?.[0]).toBe("a");
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("puts the Radix data-state on the item indicators", () => {
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuCheckboxItem checked>Bold</DropdownMenuCheckboxItem>
+          <DropdownMenuCheckboxItem checked="indeterminate">
+            Italic
+          </DropdownMenuCheckboxItem>
+          <DropdownMenuRadioGroup value="a">
+            <DropdownMenuRadioItem value="a">Alpha</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="b">Beta</DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    expect(indicator(/Bold/, "menuitemcheckbox")).toHaveAttribute(
+      "data-state",
+      "checked",
+    );
+    expect(indicator(/Italic/, "menuitemcheckbox")).toHaveAttribute(
+      "data-state",
+      "indeterminate",
+    );
+    expect(indicator(/Alpha/, "menuitemradio")).toHaveAttribute(
+      "data-state",
+      "checked",
+    );
+    expect(indicator(/Beta/, "menuitemradio")).toBeNull();
+  });
+});
+
+describe("DropdownMenu props inherited from the HTML elements, like Radix", () => {
+  it("passes onChange on an item to the element, where a child input reports", () => {
+    const onChange = vi.fn();
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem onChange={onChange}>
+            <input aria-label="Rename" />
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    fireEvent.change(screen.getByLabelText("Rename"), {
+      target: { value: "x" },
+    });
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("passes value and onChange on the trigger to the button", () => {
+    const onChange = vi.fn();
+    render(
+      <DropdownMenu>
+        <DropdownMenuTrigger onChange={onChange} value="tools">
+          <input aria-label="Filter" />
+        </DropdownMenuTrigger>
+      </DropdownMenu>,
+    );
+    expect(screen.getByRole("button")).toHaveAttribute("value", "tools");
+    fireEvent.change(screen.getByLabelText("Filter"), {
+      target: { value: "x" },
+    });
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("passes onChange on a sub trigger to the element", () => {
+    const onChange = vi.fn();
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger onChange={onChange}>
+              <input aria-label="Filter" />
+            </DropdownMenuSubTrigger>
+          </DropdownMenuSub>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    fireEvent.change(screen.getByLabelText("Filter"), {
+      target: { value: "x" },
+    });
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("accepts a number as the radio group defaultValue, as Radix typed it", () => {
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuRadioGroup defaultValue={1}>
+            <DropdownMenuRadioItem value="1">One</DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    expect(screen.getByRole("menuitemradio", { name: /One/ })).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
+  });
+});

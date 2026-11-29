@@ -8,6 +8,7 @@ import { named } from "../../../lib/named";
 import type { AsChildProps, NarrowPartProps } from "../../../lib/ui-sdk";
 import {
   asChildProps,
+  assignRef,
   openState,
   withDataAttributes,
 } from "../../../lib/ui-sdk";
@@ -37,7 +38,9 @@ const {
 });
 
 type TriggerProps = AsChildProps &
-  NarrowPartProps<React.ComponentProps<typeof MenuContextTriggerPart>> & {
+  NarrowPartProps<
+    Omit<React.ComponentProps<typeof MenuContextTriggerPart>, "ref">
+  > & {
     ref?: React.Ref<HTMLSpanElement>;
   };
 
@@ -49,11 +52,18 @@ type TriggerProps = AsChildProps &
  */
 const ContextMenuTrigger = /* @__PURE__ */ named(
   "ContextMenuTrigger",
-  ({ asChild, children, ...props }: TriggerProps) => {
+  ({ asChild, children, ref, ...props }: TriggerProps) => {
     const slot = asChildProps({ asChild, children });
+    const handleRef = React.useCallback(
+      (element: HTMLDivElement | null) => {
+        assignRef<HTMLSpanElement>(ref, element);
+      },
+      [ref],
+    );
 
     return (
       <MenuContextTriggerPart
+        ref={handleRef}
         render={withDataAttributes("span", openState, slot.render)}
         {...props}
       >
