@@ -5,6 +5,13 @@ import { Calendar } from "./calendar";
 
 const NOVEMBER = new Date(2026, 10, 1);
 
+/** What `onSelect` also hears after the selection: the pressed day, its modifiers and the event. */
+const pressed = [
+  expect.any(Date),
+  expect.any(Object),
+  expect.any(Event),
+] as const;
+
 /** A day of the month the test shows, by its number, or by its ISO date. */
 const day = (date: number | string) => {
   const isoDate =
@@ -141,7 +148,7 @@ describe("Calendar selection", () => {
       />,
     );
     fireEvent.click(day(5));
-    expect(onSelect).toHaveBeenCalledWith(undefined);
+    expect(onSelect).toHaveBeenCalledWith(undefined, ...pressed);
   });
 
   it("reports every picked day in multiple mode", () => {
@@ -155,10 +162,10 @@ describe("Calendar selection", () => {
       />,
     );
     fireEvent.click(day(12));
-    expect(onSelect).toHaveBeenCalledWith([
-      new Date(2026, 10, 5),
-      new Date(2026, 10, 12),
-    ]);
+    expect(onSelect).toHaveBeenCalledWith(
+      [new Date(2026, 10, 5), new Date(2026, 10, 12)],
+      ...pressed,
+    );
   });
 
   it("reports an open range after the first press, then the full range", () => {
@@ -167,12 +174,15 @@ describe("Calendar selection", () => {
       <Calendar defaultMonth={NOVEMBER} mode="range" onSelect={onSelect} />,
     );
     fireEvent.click(day(10));
-    expect(onSelect).toHaveBeenLastCalledWith({ from: new Date(2026, 10, 10) });
+    expect(onSelect).toHaveBeenLastCalledWith(
+      { from: new Date(2026, 10, 10) },
+      ...pressed,
+    );
     fireEvent.click(day(14));
-    expect(onSelect).toHaveBeenLastCalledWith({
-      from: new Date(2026, 10, 10),
-      to: new Date(2026, 10, 14),
-    });
+    expect(onSelect).toHaveBeenLastCalledWith(
+      { from: new Date(2026, 10, 10), to: new Date(2026, 10, 14) },
+      ...pressed,
+    );
   });
 
   it("orders a range picked backwards", () => {
@@ -182,10 +192,10 @@ describe("Calendar selection", () => {
     );
     fireEvent.click(day(14));
     fireEvent.click(day(10));
-    expect(onSelect).toHaveBeenLastCalledWith({
-      from: new Date(2026, 10, 10),
-      to: new Date(2026, 10, 14),
-    });
+    expect(onSelect).toHaveBeenLastCalledWith(
+      { from: new Date(2026, 10, 10), to: new Date(2026, 10, 14) },
+      ...pressed,
+    );
   });
 
   it("marks the start, middle and end of a selected range", () => {
@@ -212,7 +222,7 @@ describe("Calendar selection", () => {
     fireEvent.click(start);
     onSelect.mockClear();
     press(start, "Escape");
-    expect(onSelect).toHaveBeenCalledWith();
+    expect(onSelect).toHaveBeenCalledWith(undefined, ...pressed);
   });
 
   it("only displays the month without a mode", () => {

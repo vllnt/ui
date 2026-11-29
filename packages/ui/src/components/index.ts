@@ -664,13 +664,25 @@ export {
   type ActivityHeatmapItem,
   type ActivityHeatmapProps,
 } from "./organisms/activity-heatmap/activity-heatmap";
-export {
-  Calendar,
-  type CalendarProps,
-  type DateRange,
-} from "./molecules/calendar/calendar";
+export { Calendar, type CalendarProps } from "./molecules/calendar/calendar";
+export type { DateLocale } from "./molecules/calendar/calendar-dates";
 export { calendarLayout } from "./molecules/calendar/calendar-layout";
 export { LazyCalendar } from "./molecules/calendar/calendar-lazy";
+export type {
+  DateAfter,
+  DateBefore,
+  DateInterval,
+  DateRange,
+  DayOfWeek,
+  Matcher,
+  Matchers,
+} from "./molecules/calendar/calendar-matchers";
+export type {
+  DayModifiers,
+  Modifiers,
+  ModifiersClassNames,
+  ModifiersStyles,
+} from "./molecules/calendar/calendar-modifiers";
 export {
   type ChoroplethColorScale,
   ChoroplethLegend,
