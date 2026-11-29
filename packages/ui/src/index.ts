@@ -67,6 +67,7 @@ export {
   openAutoFocus,
   openState,
   Slot,
+  useChangeRelay,
   useElementRef,
   useLazyElementRef,
   withDataAttributes,
@@ -113,6 +114,7 @@ export {
   type ElementValue,
   elementValueText,
   type OmittedElementProps,
+  withButtonAttributes,
 } from "./lib/html-props";
 export { reselectProps } from "./lib/reselect";
 export {

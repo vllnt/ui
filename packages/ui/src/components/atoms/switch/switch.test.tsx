@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { Switch } from "./switch";
@@ -83,11 +83,88 @@ describe("Switch 0.3.0 API", () => {
     expect(submitted(container).get("wifi")).toBe(text);
   });
 
-  it("accepts the element props ui-sdk leaves out", () => {
-    const handleChange = vi.fn();
+  it("keeps the element props ui-sdk leaves out off the DOM and the console", () => {
+    const warn = vi.spyOn(console, "error").mockImplementation(vi.fn());
     render(
-      <Switch aria-label="Wifi" defaultValue="x" onChange={handleChange} />,
+      <Switch
+        aria-label="Wifi"
+        defaultValue="x"
+        onChange={vi.fn()}
+        onSelect={vi.fn()}
+      />,
     );
-    expect(screen.getByRole("switch", { name: "Wifi" })).toBeInTheDocument();
+    const toggle = screen.getByRole("switch", { name: "Wifi" });
+    expect(toggle).not.toHaveAttribute("defaultvalue");
+    expect(toggle).not.toHaveAttribute("onchange");
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+});
+
+describe("Switch as a form control", () => {
+  it("bubbles a change from its form input, as Radix did", async () => {
+    const changes: string[] = [];
+    render(
+      <form
+        onChange={(event) => {
+          const input = event.target;
+          if (input instanceof HTMLInputElement) {
+            changes.push(`${input.name}:${input.checked}`);
+          }
+        }}
+      >
+        <Switch aria-label="Wifi" name="wifi" />
+      </form>,
+    );
+    const toggle = screen.getByRole("switch", { name: "Wifi" });
+    fireEvent.click(toggle);
+    await waitFor(() => {
+      expect(changes).toEqual(["wifi:true"]);
+    });
+    fireEvent.click(toggle);
+    await waitFor(() => {
+      expect(changes).toEqual(["wifi:true", "wifi:false"]);
+    });
+  });
+
+  it("does not bubble a change when the app flips it through `checked`", async () => {
+    const changes: string[] = [];
+    const { rerender } = render(
+      <form onChange={() => changes.push("change")}>
+        <Switch aria-label="Wifi" checked={false} name="wifi" />
+      </form>,
+    );
+    rerender(
+      <form onChange={() => changes.push("change")}>
+        <Switch aria-label="Wifi" checked name="wifi" />
+      </form>,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(changes).toEqual([]);
+  });
+
+  it("toggles once when its single child is not a form control", async () => {
+    render(
+      <Switch aria-label="Wifi" asChild name="wifi">
+        <span />
+      </Switch>,
+    );
+    const toggle = screen.getByRole("switch", { name: "Wifi" });
+    fireEvent.click(toggle);
+    await Promise.resolve();
+    expect(toggle).toHaveAttribute("data-state", "checked");
+  });
+
+  it.each([
+    [undefined, "on"],
+    ["beta", "beta"],
+    [1, "1"],
+    [["a", "b"], "a,b"],
+  ])("writes the value %j on the button as %j", (value, text) => {
+    render(<Switch aria-label="Wifi" value={value} />);
+    expect(screen.getByRole("switch", { name: "Wifi" })).toHaveAttribute(
+      "value",
+      text,
+    );
   });
 });

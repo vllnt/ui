@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { Checkbox } from "./checkbox";
@@ -60,12 +60,71 @@ describe("Checkbox 0.3.0 API", () => {
     expect(submitted(container).get("terms")).toBe(text);
   });
 
-  it("accepts the element props ui-sdk leaves out", () => {
-    const handleChange = vi.fn();
+  it("keeps the element props ui-sdk leaves out off the DOM and the console", () => {
+    const warn = vi.spyOn(console, "error").mockImplementation(vi.fn());
     render(
-      <Checkbox aria-label="Terms" defaultValue="x" onChange={handleChange} />,
+      <Checkbox
+        aria-label="Terms"
+        defaultValue="x"
+        onChange={vi.fn()}
+        onSelect={vi.fn()}
+      />,
     );
-    expect(screen.getByRole("checkbox", { name: "Terms" })).toBeInTheDocument();
+    const box = screen.getByRole("checkbox", { name: "Terms" });
+    expect(box).not.toHaveAttribute("defaultvalue");
+    expect(box).not.toHaveAttribute("onchange");
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it("bubbles a change from its form input, as Radix did", async () => {
+    const changes: string[] = [];
+    render(
+      <form
+        onChange={(event) => {
+          const input = event.target;
+          if (input instanceof HTMLInputElement) {
+            changes.push(`${input.name}:${input.checked}`);
+          }
+        }}
+      >
+        <Checkbox aria-label="Terms" name="terms" />
+      </form>,
+    );
+    const box = screen.getByRole("checkbox", { name: "Terms" });
+    fireEvent.click(box);
+    await waitFor(() => {
+      expect(changes).toEqual(["terms:true"]);
+    });
+    fireEvent.click(box);
+    await waitFor(() => {
+      expect(changes).toEqual(["terms:true", "terms:false"]);
+    });
+  });
+
+  it("toggles once when its single child is not a form control", async () => {
+    render(
+      <Checkbox aria-label="Terms" asChild name="terms">
+        <span />
+      </Checkbox>,
+    );
+    const box = screen.getByRole("checkbox", { name: "Terms" });
+    fireEvent.click(box);
+    await Promise.resolve();
+    expect(box).toHaveAttribute("data-state", "checked");
+  });
+
+  it.each([
+    [undefined, "on"],
+    ["yes", "yes"],
+    [1, "1"],
+    [["a", "b"], "a,b"],
+  ])("writes the value %j on the button as %j", (value, text) => {
+    render(<Checkbox aria-label="Terms" value={value} />);
+    expect(screen.getByRole("checkbox", { name: "Terms" })).toHaveAttribute(
+      "value",
+      text,
+    );
   });
 
   it("shows the indeterminate state and checks it on press", () => {
