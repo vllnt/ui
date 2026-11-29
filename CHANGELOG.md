@@ -20,7 +20,8 @@ Release automation can regenerate this file from Conventional Commits with
   `data-radix-scroll-area-viewport`. What can still break an app: popovers,
   tooltips, hover cards, menus and selects render in place in the browser top
   layer, not in a portal at the end of `<body>` (dialogs, alert dialogs, sheets
-  and drawers still render into `<body>`); a modal makes the rest of the page `inert` and locks scrolling with
+  and drawers still render into `<body>`, and so do the popups inside them); a
+  modal makes the rest of the page `inert` and locks scrolling with
   `overflow: hidden` on `<html>` (there is no `data-scroll-locked` attribute);
   focus enters a popup one animation frame after the press that opens it; and
   `@vllnt/ui` no longer installs any `@radix-ui/*` package, `cmdk` or `vaul`.
@@ -659,12 +660,20 @@ Release automation can regenerate this file from Conventional Commits with
 - **Dialogs in a `<form>`** - `Dialog`, `AlertDialog`, `Sheet` and `Drawer`
   render into `document.body` again, so they no longer nest inside a form. Their
   `*Portal` takes `container` as an element or a shadow root, and
-  `container={null}` renders in place.
+  `container={null}` means `document.body`, as in Radix. A select, menu or
+  popover inside the dialog renders into the same container.
 - **Dialog dismissal and close buttons** - `AlertDialog` takes `onFocusOutside`,
-  every dialog runs `onFocusOutside` and `onInteractOutside` when focus lands
-  outside it (and stays open, as in Radix), `deferPointerDownOutside` is
-  accepted without a warning, and a close button's `value` (a number or a list
-  of strings too) is written to the button again.
+  every dialog runs `onFocusOutside` and `onInteractOutside` when focus moves
+  outside it (and stays open, as in Radix), but not for the focus that returns
+  to the trigger when it closes. `deferPointerDownOutside` is accepted without a
+  warning and changes nothing, as 0.3.0's Radix never read it. A close
+  button's `value` (a number or a list of strings too) is written to the button
+  again.
+- **Trigger button props** - `DialogTrigger`, `SheetTrigger`, `DrawerTrigger`,
+  `AlertDialogTrigger`, `PopoverTrigger` and `TooltipTrigger` take `value`,
+  `defaultValue` and `onChange` again, as an HTML button does.
+  `NavigationMenuContent` takes `defaultValue`, `onChange`, `onSelect` and
+  `deferPointerDownOutside` (accepted, no effect).
 - **`Drawer` `snapToSequentialPoint`** - with it set, a fast swipe moves to the
   next snap point only, instead of passing over snap points.
 
