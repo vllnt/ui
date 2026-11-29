@@ -619,6 +619,9 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
 - Accessible names, ARIA structure, APG keyboard patterns (tabs, radio groups,
   listbox, tree, dialogs and focus return), reduced motion and hard-coded
   palette contrast across the Web components flagged by the #535 audit. (#543)
+- **Third-party notices** - the tarball ships `THIRD_PARTY_NOTICES.md` with the
+  licence texts for the code ported from cmdk, tailwindcss-animate,
+  tailwind-merge and class-variance-authority.
 
 ## [0.3.0] - 2026-06-26
 

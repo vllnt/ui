@@ -3,6 +3,13 @@ import { type ClassValue, cx } from "./cx";
 export type { ClassArray, ClassDictionary, ClassValue } from "./cx";
 export { cx } from "./cx";
 
+/*
+ * `ConfigSchema`, `StringToBoolean`, `ConfigVariants` and `ConfigVariantsMulti`
+ * mirror the types of class-variance-authority 0.7.1 (Apache-2.0, Copyright
+ * 2022 Joe Bell). The licence text is in `THIRD_PARTY_NOTICES.md` at the
+ * package root.
+ */
+
 export type ClassProperty =
   | { class: ClassValue; className?: never }
   | { class?: never; className: ClassValue }
