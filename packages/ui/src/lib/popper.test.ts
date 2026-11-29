@@ -144,6 +144,54 @@ describe("computePopper", () => {
     ).toBe(true);
   });
 
+  describe("with the area that clips the anchor", () => {
+    const clip = { height: 200, width: 300, x: 0, y: 100 };
+    const scrolledOut = { height: 20, width: 50, x: 50, y: 400 };
+
+    it("hides an anchor that is in the viewport but outside the clip, only with hideWhenDetached", () => {
+      expect(computePopper(input({ anchor: scrolledOut, clip })).hidden).toBe(
+        false,
+      );
+      expect(
+        computePopper(
+          input({ anchor: scrolledOut, clip, hideWhenDetached: true }),
+        ).hidden,
+      ).toBe(true);
+    });
+
+    it("keeps an anchor that shows in the clip, even in part", () => {
+      const half = { height: 20, width: 50, x: 50, y: 290 };
+
+      expect(
+        computePopper(input({ anchor: half, clip, hideWhenDetached: true }))
+          .hidden,
+      ).toBe(false);
+    });
+
+    it("counts the padding against the clip too", () => {
+      const nearEdge = { height: 20, width: 50, x: 50, y: 110 };
+
+      expect(
+        computePopper(
+          input({
+            anchor: nearEdge,
+            clip,
+            hideWhenDetached: true,
+            padding: 30,
+          }),
+        ).hidden,
+      ).toBe(true);
+    });
+
+    it("places the popup the same with or without it", () => {
+      const anchor = { height: 20, width: 50, x: 50, y: 150 };
+
+      expect(computePopper(input({ anchor, clip }))).toEqual(
+        computePopper(input({ anchor })),
+      );
+    });
+  });
+
   it("reports the room left on the chosen side", () => {
     expect(computePopper(input()).available).toEqual({
       height: 800 - (300 + 20 + 4),

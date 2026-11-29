@@ -264,7 +264,7 @@ const Popup = ({
       align: rest.align ?? "start",
       alignOffset: rest.alignOffset,
       anchor: () => pointer?.current,
-      side: rest.side ?? (submenu ? "right" : "bottom"),
+      side: rest.side ?? (submenu ? "end" : "bottom"),
       sideOffset: rest.sideOffset ?? (submenu ? 0 : 4),
     },
     0,

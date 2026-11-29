@@ -31,6 +31,12 @@ export type PopperInput = {
   avoidCollisions: boolean;
   /** The area the popup stays inside, before padding. */
   boundary: PopperBox;
+  /**
+   * The area the anchor's own scrolling or clipping ancestors leave visible.
+   * `hideWhenDetached` is the one option that reads it: the popup still sits
+   * against the anchor wherever that is.
+   */
+  clip?: PopperBox;
   hideWhenDetached: boolean;
   padding: PopperPadding;
   rtl: boolean;
@@ -117,8 +123,8 @@ export function uniformPadding(
 }
 
 /**
- * The overlap of two boxes. Boxes that do not meet give an empty box at the
- * first one's corner, so the popup stays put instead of jumping.
+ * The overlap of two boxes. Boxes that do not meet give a box with no width or
+ * height, at the larger left and the larger top of the two.
  */
 export function intersect(first: PopperBox, second: PopperBox): PopperBox {
   const left = Math.max(first.x, second.x);
@@ -300,11 +306,14 @@ export function computePopper(input: PopperInput): PopperResult {
   const placement = input.avoidCollisions
     ? { ...flipped, point: shift(input, edges, flipped) }
     : flipped;
+  const visible = input.clip
+    ? insideEdges(intersect(input.boundary, input.clip), input.padding)
+    : edges;
 
   return {
     align: input.align,
     available: roomOn(placement.side, input, edges),
-    hidden: input.hideWhenDetached && anchorDetached(input.anchor, edges),
+    hidden: input.hideWhenDetached && anchorDetached(input.anchor, visible),
     side: placement.side,
     transformOrigin: originOn(input, placement),
     x: placement.point.x,
