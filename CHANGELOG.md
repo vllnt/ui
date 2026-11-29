@@ -229,7 +229,7 @@ Release automation can regenerate this file from Conventional Commits with
 
 ### Added
 
-- Total component count: **325** (up from 309).
+- Total component count: **326** (up from 309).
 - **Component family landing pages** - every component family has a standalone,
   SEO-oriented landing at `/families/[category]`, plus a `/families` index. One
   shared template renders a hero with CTAs, per-family SEO sub-groups with
@@ -328,6 +328,13 @@ Release automation can regenerate this file from Conventional Commits with
   `actions` slot for the controls of one site, and its `currentHref` ignores a
   query or fragment on a link. The sources use the flat default theme: no glass,
   no blur and no shadow.
+- **VllntMark** - the V mark of the vllnt brand, an inline SVG atom in the
+  `core` family. `size` is its height in px (20, 24 or 32, default 24), and
+  `title` gives it an accessible name: without `title` it is decorative
+  (`aria-hidden`), and the link around it carries the name. It draws in
+  `currentColor` only, so it follows the theme in light and dark. The site shell
+  parts do not import it: an app passes it in, for example through `brand`. Web
+  only.
 - **Typography foundation primitives** - `Text`, `Heading`, `Display` and
   `Prose` in the `core` family. Font family (`--font-sans` + a new
   `--font-display`), heading/display weight (`--font-weight-heading`,
@@ -567,6 +574,9 @@ Release automation can regenerate this file from Conventional Commits with
   press opens the editor, but no longer when it mounts with no user gesture
   (a preview, or a page that renders it on load). Browsers block that focus in
   embedded frames and log a `focus-without-user-activation` policy violation.
+- **`HeatOverlay` `points` type** - `points` was typed `HeatPoint[] & string`
+  (the SVG `points` attribute leaked into the props), so no call type-checked.
+  It is `HeatPoint[]` now. Rendering is unchanged.
 - **StepByStep** - `null`, `false` and text children no longer crash the list
   or render an empty step; numbering and the completed count skip them.
 - **Reasoning** - `onOpenChange` fires once per toggle under React StrictMode.
