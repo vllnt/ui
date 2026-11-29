@@ -632,9 +632,11 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   `SelectContent` with `position="popper"` place the popup again for
   `avoidCollisions`, `sticky`, `hideWhenDetached`, `collisionBoundary`,
   `updatePositionStrategy` and a per-side `collisionPadding`, which ui-sdk
-  ignored. `PopoverAnchor` takes `virtualRef`, and `Tooltip` takes
-  `disableHoverableContent` (also on `TooltipProvider`) and closes when the
-  pointer leaves the trigger.
+  ignored. `hideWhenDetached` follows the trigger out of a clipping parent,
+  and the popup follows the trigger across a changing `ref`. `PopoverAnchor`
+  takes `virtualRef`, and `Tooltip` takes `disableHoverableContent` (also on
+  `TooltipProvider`) and closes when the pointer leaves the trigger. A submenu
+  and the menus of a vertical `Menubar` open on the end side again.
 - **Overlays in plain jsdom** - opening a `Dialog`, `Sheet`, `Popover`, menu or
   `Select`, or toggling a `Collapsible` or `Accordion`, no longer throws in a
   test environment without `getAnimations` or `animate`, so consumer tests need
