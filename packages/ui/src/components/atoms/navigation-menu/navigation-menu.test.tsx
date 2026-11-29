@@ -285,3 +285,28 @@ describe("NavigationMenu indicator and viewport", () => {
     expect(ref.current).toHaveClass("extra");
   });
 });
+
+describe("NavigationMenu root asChild", () => {
+  it("renders its single child as the root and keeps the child's items", () => {
+    render(
+      <NavigationMenu aria-label="Main" asChild>
+        <nav data-testid="root">
+          <NavigationMenuList>
+            <NavigationMenuItem value="guides">
+              <NavigationMenuTrigger>Guides</NavigationMenuTrigger>
+              <NavigationMenuContent>
+                <NavigationMenuLink href="#install">
+                  Installation
+                </NavigationMenuLink>
+              </NavigationMenuContent>
+            </NavigationMenuItem>
+          </NavigationMenuList>
+        </nav>
+      </NavigationMenu>,
+    );
+    const root = screen.getByRole("navigation", { name: "Main" });
+    expect(root).toBe(screen.getByTestId("root"));
+    fireEvent.click(trigger("Guides"));
+    expect(screen.getByText("Installation")).toBeInTheDocument();
+  });
+});
