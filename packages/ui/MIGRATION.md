@@ -177,8 +177,22 @@ Known differences that remain:
   the tab order, instead of the `disabled` attribute.
 - `Meter` is a client component.
 - Radix-only props that ui-sdk has no counterpart for are accepted and ignored:
-  `avoidCollisions`, `sticky`, `dir`, `skipDelayDuration`, and vaul's drawer
-  options.
+  `dir`, `skipDelayDuration`, and vaul's drawer options.
+- Popper props on `PopoverContent`, `TooltipContent`, `HoverCardContent`, the
+  menu contents (and their `SubContent`) and `SelectContent` with
+  `position="popper"`: `avoidCollisions`, `sticky`, `hideWhenDetached`,
+  `collisionBoundary`, `updatePositionStrategy` and a per-side
+  `collisionPadding` work again. A popup is placed by ui-sdk until one of them
+  is set to something other than its default. `hideWhenDetached` hides the
+  popup once its trigger scrolls out of a clipping parent (an `overflow: auto`
+  box), not only out of the viewport. `SelectContent` reads `collisionPadding`
+  with `position="popper"` only. Three gaps remain: a submenu placed this way
+  lines its top edge up with its trigger, not its first item; a context menu
+  opened from the keyboard sits at the last pointer position; and inside a
+  `container` that is scaled or has a transform the popup lands offset, so
+  leave the popper props at their defaults there.
+- A submenu opens on the end side (the left in a right-to-left page), and the
+  menus of a vertical `Menubar` open beside their trigger, as in Radix.
 - A press outside a popup dismisses it on pointer up, not pointer down.
 - `Tooltip`: pressing the trigger closes the tooltip on click, not pointer
   down, so a custom `TooltipTrigger asChild` child must pass `onClick` on to
