@@ -28,7 +28,6 @@ export default defineConfig({
     ctViteConfig: {
       resolve: {
         alias: {
-          '@': resolve(__dirname, './src'),
           'next/link': resolve(__dirname, './.storybook/next-stubs.ts'),
           'next/navigation': resolve(__dirname, './.storybook/next-stubs.ts'),
           'next-themes': resolve(__dirname, './.storybook/next-themes-stub.ts'),

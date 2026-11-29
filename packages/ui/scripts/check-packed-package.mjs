@@ -110,6 +110,28 @@ function assertAgentDocs(packedDirectory) {
   }
 }
 
+/**
+ * The tarball must carry the licence text of the code the package ports from
+ * other projects, so `THIRD_PARTY_NOTICES.md` has to ship and name each one.
+ */
+function assertThirdPartyNotices(packedDirectory) {
+  const path = join(packedDirectory, "THIRD_PARTY_NOTICES.md");
+  assertFile(path, "THIRD_PARTY_NOTICES.md");
+  const notices = readFileSync(path, "utf8");
+  const missing = [
+    "cmdk",
+    "tailwindcss-animate",
+    "tailwind-merge",
+    "class-variance-authority",
+    "Apache License",
+  ].filter((name) => !notices.includes(name));
+  if (missing.length > 0) {
+    throw new Error(
+      `Packed THIRD_PARTY_NOTICES.md does not mention: ${missing.join(", ")}.`,
+    );
+  }
+}
+
 function assertExportTargets(value, path, packedDirectory) {
   if (typeof value === "string") {
     if (!value.startsWith("./") || value.startsWith("./src/")) {
@@ -485,6 +507,7 @@ try {
 
   assertNoLocalProtocols(manifest);
   assertAgentDocs(packedDirectory);
+  assertThirdPartyNotices(packedDirectory);
 
   for (const field of ["main", "module", "types"]) {
     const target = manifest[field];

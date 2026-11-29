@@ -1,8 +1,117 @@
-# Unreleased: from Radix to ui-sdk
+# Upgrading from 0.3.0 to 0.4.0
 
-The next release builds the interactive components on Vercel's ui-sdk instead
-of Radix, cmdk and vaul. Exports, props and class names stay the same, and the
-Radix-facing DOM is kept (`data-state` values, `--radix-*` CSS variables,
+`@vllnt/ui` 0.4.0 keeps the 0.3.0 API: every one of the 1,343 names the root
+entry exports in 0.3.0 is still exported (0.4.0 adds 215, 1,558 in all). What
+changes is the look (a flat, monochrome default theme, with glass opt-in), the
+engine under the interactive components (Vercel's ui-sdk instead of Radix, cmdk
+and vaul), six components that got a new implementation, a few peer ranges, the
+runtime dependencies and some accessibility behaviour. Work through the steps
+below in order; most apps only need steps 1 to 4.
+
+The full list of changes is in [CHANGELOG.md](./CHANGELOG.md).
+
+## 1. Check your peer dependencies
+
+| Peer          | 0.3.0                | 0.4.0                                       |
+| ------------- | -------------------- | ------------------------------------------- |
+| `react`       | `>=19.0.0`           | `>=19.0.0` (unchanged)                      |
+| `react-dom`   | `>=19.0.0`           | `>=19.0.0` (unchanged)                      |
+| `next`        | `>=14.0.0`, optional | `>=15.0.0`, optional                        |
+| `next-themes` | `>=0.4.0`, optional  | `>=0.4.0`, **required**                     |
+| `tailwindcss` | `>=3.0.0`            | `^3.4.0` (Tailwind v4 is not supported yet) |
+
+```bash
+pnpm add @vllnt/ui@0.4.0 next-themes@latest
+```
+
+The root entry imports `next/link`, `next/image` and `next/navigation`. Apps
+that do not use Next.js alias them (see the README).
+
+## 2. Load the stylesheet
+
+The theme tokens and font variables live in `@vllnt/ui/styles.css`. Import it
+once, as in 0.3.0:
+
+```ts
+import "@vllnt/ui/styles.css";
+```
+
+`styles.css` now defines `--font-sans`, `--font-display` and `--font-mono` on
+`:root`. If your app defines variables with these names, declare yours later in
+the cascade (or on `body`) so they win.
+
+## 3. Check the look: the default theme is flat
+
+No export, prop or class name changes. The values behind the tokens do, so every
+screen looks different. Update visual snapshots, and check these:
+
+1. **Fonts.** `--font-sans` and `--font-mono` are one JetBrains Mono stack with
+   system mono fallbacks. No font file is shipped: load JetBrains Mono yourself,
+   or override both variables.
+2. **Radius.** `--radius` is 0.375rem. `rounded-lg`, `rounded-md` and
+   `rounded-sm` are 6, 4 and 2 px (they were 8, 6 and 4 px). With the preset,
+   `rounded-xl`, `rounded-2xl` and `rounded-3xl` are the surface radius (6 px).
+3. **Shadows.** `--shadow-raised`, `--shadow-overlay` and `--shadow-floating` are
+   empty (`0 0 #0000`). With the preset, every `shadow-*` step reads them, so
+   `shadow-lg` draws nothing in the default theme. Draw a surface edge with
+   `border`; a theme that sets the three tokens brings shadows back.
+4. **Type.** Headings weigh 500. Body is 14 px, h1 20 px, display 28 px.
+5. **Colours.** Light foreground and primary are `#000`; dark are `#fff`. In dark,
+   `--background` and `--card` are `#000`, `--popover` is `#0a0a0a`, `--muted`
+   and `--secondary` `#141414`, `--accent` `#181818` and `--border` `#1e1e1e`.
+   Your own `bg-card` or `bg-popover` panels need a `border` to show their edge.
+6. **Contrast tokens.** In light, `--muted-foreground`, `--destructive` and
+   `--input` are darker; in dark, `--destructive` and `--input` are lighter. Text
+   and control borders reach WCAG AA.
+7. **New roles.** `--sidebar`, `--pill`, `--pill-border`, `--composer-border` and
+   `--status-*` exist in both modes. A theme that does not set them inherits
+   these values.
+8. **Maia theme** (`@vllnt/ui/themes/products.css`) is Ink and is the same as the
+   default: keep or drop `data-theme="maia"`. `paas` keeps the core neutrals with
+   its own JetBrains Mono stack.
+
+### Glass is opt-in
+
+0.3.0 had no glass. In 0.4.0 `:root` and `.dark` hold the solid values of the
+glass tokens, so a part with `material="glass"` draws solid. To get glass, set
+`data-glass="on"` on `<html>` (everywhere) or on one surface. `GlassCard`,
+`GlassPanel`, `GlassProgress` and `LiquidGlass` set it on their own root.
+`material="solid"` and `data-glass="off"` always win, and glass turns solid by
+itself under `prefers-reduced-transparency`, `prefers-contrast: more`,
+`forced-colors: active` and in browsers without `backdrop-filter`.
+
+For your own surfaces, use the classes `vllnt-glass` (bars and panels),
+`vllnt-glass-floating` (floating docks), `vllnt-glass-dense` (surfaces with body
+text, muted text or control borders) or `vllnt-glass-scrim` (veils). Apps that
+tried a 0.4.0 canary replace `vllnt-glass-md` and `vllnt-glass-sm` with these,
+and can drop a `data-glass="off"` they set only to get solid.
+
+## 4. Packages no longer installed
+
+`@vllnt/ui` now installs 12 runtime packages instead of 45. These are gone: the
+23 `@radix-ui/react-*` packages, `cmdk`, `vaul`, `react-day-picker`,
+`react-resizable-panels`, `sonner`, `input-otp`, `embla-carousel-react`,
+`@hookform/resolvers`, `class-variance-authority`, `clsx`, `qrcode` and `zod`.
+Their jobs now go to ui-sdk or to small helpers in the package. If your app
+imports any of them directly, add it to your own `package.json`. In particular,
+`Form` validates any Zod 4 schema you pass, but your app now installs `zod`
+itself.
+
+Two more changes to dependencies:
+
+- The Tailwind preset no longer imports `tailwindcss-animate` (0.3.0 did, so
+  apps installed it). The animation utilities are built in; drop the package
+  unless you use it yourself.
+- `lucide-react` moves from 0.468 to 1.73. It matters only if your app also
+  imports it; pin one version app-wide.
+
+`AspectRatio` is a plain component now and works in Server Components.
+
+## 5. From Radix to ui-sdk
+
+The interactive components are built on Vercel's ui-sdk instead of Radix, cmdk
+and vaul. Exports, props and class names stay the same, and the Radix-facing DOM
+is kept (`data-state` values, `--radix-*` CSS variables,
 `data-radix-scroll-area-viewport`), so most apps change nothing. Check these:
 
 1. **Selectors on portals.** Popups render in place, in the browser top layer,
@@ -16,8 +125,7 @@ Radix-facing DOM is kept (`data-state` values, `--radix-*` CSS variables,
 3. **Focus timing in tests.** Focus enters a popup one animation frame after
    the press that opens it. Wrap focus assertions in `waitFor`.
 4. **Your own Radix imports.** `@vllnt/ui` no longer installs any
-   `@radix-ui/*` package, `cmdk` or `vaul`. If your app imports them directly,
-   add them to your own `package.json`.
+   `@radix-ui/*` package, `cmdk` or `vaul` (see step 4).
 5. **Building your own parts.** Use the exported helpers (`Slot`,
    `asChildProps`, `withDataAttributes`, `openState`, `createMenuParts`, …) the
    same way the kit's components do; see `src/lib/ui-sdk.tsx`.
@@ -34,6 +142,12 @@ Known differences that remain:
   the menu.
 - `Slider`: the thumb is a native range input, so it exposes its value through
   the input instead of `aria-valuenow`.
+- `Slider` `preserveThumbOrder` and `RadioGroupItem` `checked` are accepted and
+  ignored: a range slider's thumbs always stop at their neighbours, and the
+  group's `value` decides which item is checked.
+- `asChild` on `Switch`, `Checkbox` and `RadioGroupItem`: the control's own
+  thumb, check mark or dot goes inside your element when that element has no
+  children of its own. Give it children to place them yourself.
 - `NavigationMenu`: the open viewport is drawn by a fixed-position layer, so
   text in it can antialias differently (greyscale instead of subpixel).
 - `Rating` with `readOnly`: its radios carry `aria-disabled` and are left out of
@@ -58,47 +172,10 @@ Known differences that remain:
   outside ones, as in Radix), and `onFocusOutside` is now accepted on `Dialog`,
   `Sheet` and `Drawer` content too.
 
-## The default theme is flat
+## 6. Breaking changes
 
-No export, prop or class name changes. The values behind the tokens do, so every
-screen looks different. Check these:
-
-1. **Glass is opt-in.** `:root` and `.dark` hold the solid values, so a part
-   with `material="glass"` draws solid. To get glass, set `data-glass="on"` on
-   `<html>` (everywhere) or on one surface. `GlassCard`, `GlassPanel`,
-   `GlassProgress` and `LiquidGlass` set it on their own root. `material="solid"`
-   and `data-glass="off"` still work; an app that set `data-glass="off"` only to
-   get solid can drop it.
-2. **Fonts.** `--font-sans` and `--font-mono` are one JetBrains Mono stack with
-   system mono fallbacks. No font file is shipped: load JetBrains Mono yourself,
-   or override both variables.
-3. **Radius.** `--radius` is 0.375rem. `rounded-lg`, `rounded-md` and
-   `rounded-sm` are 6, 4 and 2 px (they were 8, 6 and 4 px). With the preset,
-   `rounded-xl`, `rounded-2xl` and `rounded-3xl` are the surface radius (6 px).
-4. **Shadows.** `--shadow-raised`, `--shadow-overlay` and `--shadow-floating` are
-   empty (`0 0 #0000`). With the preset, every `shadow-*` step reads them, so
-   `shadow-lg` draws nothing in the default theme. Draw a surface edge with
-   `border`; a theme that sets the three tokens brings shadows back.
-5. **Type.** Headings weigh 500. Body is 14 px, h1 20 px, display 28 px.
-6. **Colours.** Light foreground and primary are `#000`; dark are `#fff`. Dark
-   `--popover` is `#0a0a0a`, `--muted` and `--secondary` `#141414`, `--accent`
-   `#181818` and `--border` `#1e1e1e`. Update visual snapshots.
-7. **New roles.** `--sidebar`, `--pill`, `--pill-border`, `--composer-border` and
-   `--status-*` exist in both modes. A theme that does not set them inherits
-   these values.
-8. **Maia theme** is the same as the default. Keep or drop `data-theme="maia"`.
-
-## Packages no longer installed
-
-`@vllnt/ui` now installs 12 runtime packages instead of 23. These are gone:
-`react-day-picker`, `react-resizable-panels`, `sonner`, `input-otp`,
-`embla-carousel-react`, `tailwindcss-animate`, `@hookform/resolvers`,
-`class-variance-authority`, `clsx`, `qrcode` and `zod`. Their jobs now go to
-ui-sdk or to small helpers in the package. If your app imports any of them
-directly, add it to your own `package.json`. In particular, `Form` validates
-any Zod 4 schema you pass, but your app now installs `zod` itself.
-
-## Breaking changes
+These components were rebuilt on ui-sdk and no longer match the library they
+replace:
 
 - **`Calendar`, `RangeCalendar`, `DatePicker`, `DateRangePicker`** are built
   on ui-sdk's calendar instead of `react-day-picker`. These still work: `mode`,
@@ -108,7 +185,6 @@ any Zod 4 schema you pass, but your app now installs `zod` itself.
   - `CalendarProps` is no longer `react-day-picker`'s props. `classNames`,
     `components`, `formatters` and `labels` are gone. `locale` is a language tag
     string such as `"fr-FR"`.
-  - `focusCalendarDay` is gone; use `initialFocus`.
   - Days are grid cells, not buttons. A disabled day stays focusable and is
     marked `aria-disabled`.
   - With a selection and no `defaultMonth`, the calendar opens on the selected
@@ -154,91 +230,22 @@ any Zod 4 schema you pass, but your app now installs `zod` itself.
   `twMerge`.
 - **`DataTable`**'s filter uses a native `<select>`, styled like our inputs.
 
-# Migrating from 0.3.0 to 0.4.0
+## 7. Rename deprecated names
 
-`@vllnt/ui` 0.4.0 keeps the 0.3.0 API: every one of the 1,343 exports of 0.3.0
-is still exported (0.4.0 adds 115). What changes is the look (glass by default, black dark surfaces,
-stronger contrast), a few peer ranges, some runtime dependencies and some
-accessibility behaviour. Work through the steps below in order; most apps only
-need steps 1 to 3.
+| 0.3.0                             | 0.4.0                               | Removed in |
+| --------------------------------- | ----------------------------------- | ---------- |
+| `JarvisDock`, `JarvisDock*` types | `CommandDock`, `CommandDock*` types | 0.6.0      |
+| `data-jarvis-*` selectors         | `data-command-*`                    | 0.4.0      |
+| `/r/jarvis-dock.json`             | `/r/command-dock.json`              | 0.6.0      |
+| `tone="warn"` / `severity="warn"` | `"warning"`                         | next major |
 
-The full list of changes is in [CHANGELOG.md](./CHANGELOG.md).
-
-## 1. Check your peer dependencies
-
-| Peer          | 0.3.0      | 0.4.0                         |
-| ------------- | ---------- | ----------------------------- |
-| `react`       | `>=19.0.0` | `>=19.0.0` (unchanged)        |
-| `react-dom`   | `>=19.0.0` | `>=19.0.0` (unchanged)        |
-| `next`        | `>=14.0.0`, optional | `>=15.0.0`, optional |
-| `next-themes` | `>=0.4.0`, optional  | `>=0.4.0`, **required** |
-| `tailwindcss` | `>=3.0.0`  | `^3.4.0` (Tailwind v4 is not supported yet) |
-
-```bash
-pnpm add @vllnt/ui@0.4.0 next-themes@latest
-```
-
-The root entry imports `next/link`, `next/image` and `next/navigation`. Apps
-that do not use Next.js alias them (see the README).
-
-## 2. Load the stylesheet
-
-Glass surfaces and the font tokens live in `@vllnt/ui/styles.css`. Import it
-once, as in 0.3.0:
-
-```ts
-import "@vllnt/ui/styles.css";
-```
-
-`styles.css` now defines `--font-sans`, `--font-display` and `--font-mono` on
-`:root`. If your app defines variables with these names, declare yours later in
-the cascade (or on `body`) so they win.
-
-## 3. Decide on glass or solid surfaces
-
-Bars, panels, menus, popovers, dialogs, sheets and docks are glass by default
-(tint, sheen, 20 px blur). To keep the 0.3.0 opaque look:
-
-- for one component, pass `material="solid"`;
-- for the whole app, set `data-glass="off"` on `<html>`.
-
-Glass already turns solid by itself under `prefers-reduced-transparency`,
-`prefers-contrast: more`, `forced-colors: active` and in browsers without
-`backdrop-filter`.
-
-For your own surfaces, use the classes `vllnt-glass` (bars and panels),
-`vllnt-glass-floating` (floating docks), `vllnt-glass-dense` (surfaces with body
-text, muted text or control borders) or `vllnt-glass-scrim` (veils). Apps that
-tried a 0.4.0 canary replace `vllnt-glass-md` and `vllnt-glass-sm` with these.
-
-## 4. Check colours you read from the theme
-
-- **Dark surfaces are black.** In the default dark theme `--background`,
-  `--muted`, `--card` and `--popover` are `#000`. Your own `bg-card` or
-  `bg-popover` panels need a `border` to show their edge, and your own
-  `bg-muted` skeletons, tracks or hover fills disappear in dark: use
-  `bg-secondary`.
-- **Contrast tokens changed.** `--muted-foreground`, `--destructive` and
-  `--input` are darker in light and lighter in dark, so text and control
-  borders reach WCAG AA. Update visual snapshots.
-- **Maia theme** is Ink: black primary in light, white in dark, core sans font.
-
-## 5. Rename deprecated names
-
-| 0.3.0                                   | 0.4.0                                    | Removed in |
-| --------------------------------------- | ---------------------------------------- | ---------- |
-| `JarvisDock`, `JarvisDock*` types       | `CommandDock`, `CommandDock*` types      | 0.6.0      |
-| `data-jarvis-*` selectors               | `data-command-*`                         | 0.4.0      |
-| `/r/jarvis-dock.json`                   | `/r/command-dock.json`                   | 0.6.0      |
-| `tone="warn"` / `severity="warn"`       | `"warning"`                              | next major |
-
-## 6. Review accessibility behaviour you may rely on
+## 8. Review accessibility behaviour you may rely on
 
 These are fixes, but tests or styles that assumed the old behaviour need an
 update:
 
 - `Drawer` moves focus into its content on open (`autoFocus={false}` restores
-  the old behaviour).
+  the 0.3.0 behaviour).
 - `CompletionDialog` traps focus, closes on Escape and returns focus to its
   opener; its shortcuts work only while focus is inside it.
 - `Marquee` and `TickerTape` show a pause button (`pauseControl={false}` hides
@@ -249,18 +256,3 @@ update:
   animation; loaders marked `data-motion="essential"` keep spinning, slower.
 - `TabsContent` is a tab stop only when it holds nothing focusable, and the
   `ScrollArea` viewport only while it scrolls.
-
-## 7. Runtime dependencies that moved a major
-
-`@vllnt/ui` installs these for you. They matter only if your app also imports
-them directly or passes their props through a component:
-
-| Package               | 0.3.0  | 0.4.0  | Where it shows                                   |
-| --------------------- | ------ | ------ | ------------------------------------------------ |
-| `lucide-react`        | 0.468  | 1.73   | icons inside components; pin one version app-wide |
-| `sonner`              | 1.7    | 2.0    | `toast` and `Toaster`                            |
-| `react-day-picker`    | 9      | 10     | props passed through `Calendar`                  |
-| `@hookform/resolvers` | 6      | 7      | `Form` with a Zod `schema`                       |
-
-`@radix-ui/react-aspect-ratio` is no longer installed: `AspectRatio` is a plain
-component and works in Server Components.

@@ -1,0 +1,127 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+import { getChangelogEntries } from "@/lib/changelog";
+
+/**
+ * Guards the changelog structure other code reads.
+ *
+ * The root `CHANGELOG.md` feeds the site (`lib/changelog.ts`: /changelog,
+ * /releases, the feeds), the release job (the awk in `publish.yml`) and the
+ * component-count test. `packages/ui/CHANGELOG.md` ships in the npm tarball. The
+ * two must name the same breaking changes, and the pending release stays under
+ * `## [Unreleased]` until the release cut renames it to `## [x.y.z] - date`.
+ */
+
+const SECTION_ORDER = [
+  "Breaking",
+  "Changed",
+  "Added",
+  "Removed",
+  "Deprecated",
+  "Fixed",
+];
+
+const repoRoot = path.join(process.cwd(), "..", "..");
+
+const FILES = {
+  package: path.join(repoRoot, "packages", "ui", "CHANGELOG.md"),
+  root: path.join(repoRoot, "CHANGELOG.md"),
+} as const;
+
+type FileKey = keyof typeof FILES;
+
+const FILE_KEYS: readonly FileKey[] = ["root", "package"];
+
+function entryBlocks(file: FileKey): readonly string[] {
+  return readFileSync(FILES[file], "utf8")
+    .split(/^(?=## \[)/m)
+    .filter((block) => block.startsWith("## ["));
+}
+
+function sectionTitles(block: string): readonly string[] {
+  return [...block.matchAll(/^### (.+)$/gm)].map((match) => match[1] ?? "");
+}
+
+function breakingSection(block: string): string | undefined {
+  return block
+    .split(/^(?=### )/m)
+    .find((part) => part.startsWith("### Breaking"));
+}
+
+function newestBlockWithBreaking(file: FileKey): string {
+  const block = entryBlocks(file).find((entry) => breakingSection(entry));
+  expect(
+    block,
+    `${file} changelog has no entry with a Breaking section`,
+  ).toBeDefined();
+  return block ?? "";
+}
+
+function breakingBullets(block: string): readonly string[] {
+  const section = breakingSection(block) ?? "";
+  return section.split("\n").filter((line) => line.trim().startsWith("- "));
+}
+
+function breakingLeads(file: FileKey): readonly (string | undefined)[] {
+  return breakingBullets(newestBlockWithBreaking(file)).map(
+    (line) => /^- \*\*(.+?)\*\*/.exec(line.trim())?.[1],
+  );
+}
+
+describe("changelog structure", () => {
+  it.each(FILE_KEYS)(
+    "%s: the newest entry lists its sections in Keep a Changelog order",
+    (file) => {
+      const [newest] = entryBlocks(file);
+      const titles = sectionTitles(newest ?? "");
+      const positions = titles.map((title) => SECTION_ORDER.indexOf(title));
+
+      expect(titles.length).toBeGreaterThan(0);
+      expect(positions).not.toContain(-1);
+      expect(positions).toEqual([...positions].sort((a, b) => a - b));
+      expect(new Set(positions).size).toBe(positions.length);
+    },
+  );
+
+  it("root: the newest breaking entry links the migration guide by absolute URL", () => {
+    const block = newestBlockWithBreaking("root");
+
+    expect(block).toMatch(
+      /\[migration guide\]\(https:\/\/[^)]*MIGRATION\.md\)/i,
+    );
+  });
+
+  it("package: the newest breaking entry links the shipped MIGRATION.md", () => {
+    const block = newestBlockWithBreaking("package");
+
+    expect(block).toContain("](./MIGRATION.md)");
+  });
+
+  it("both changelogs name the same breaking changes", () => {
+    expect(breakingLeads("root")).toEqual(breakingLeads("package"));
+    expect(breakingLeads("root")).not.toContain(undefined);
+  });
+
+  it("the site parser counts one breaking change per flat bullet", async () => {
+    const [newest] = await getChangelogEntries({ type: "breaking" });
+    const section = newest?.sections[0];
+    const bullets = breakingBullets(newestBlockWithBreaking("root"));
+
+    expect(section?.type).toBe("breaking");
+    expect(bullets.length).toBeGreaterThan(0);
+    expect(
+      section?.body.split("\n").filter((line) => line.trim().startsWith("- ")),
+    ).toHaveLength(bullets.length);
+    expect(bullets.every((line) => line.startsWith("- **"))).toBe(true);
+  });
+
+  it("the first component-count line in the root file carries its delta", () => {
+    const changelog = readFileSync(FILES.root, "utf8");
+    const line = /total component count:[^\n]*/i.exec(changelog)?.[0];
+
+    expect(line).toMatch(/\*\*\d+\*\*\s*\(up from\s*\d+\)/i);
+  });
+});

@@ -2,7 +2,7 @@
 
 # @vllnt/ui
 
-**321 accessible React components** built on Vercel's [ui-sdk](https://ui-sdk.dev) behaviors, styled with [Tailwind CSS](https://tailwindcss.com), powered by [CVA](https://cva.style).
+**325 accessible React components** built on Vercel's [ui-sdk](https://ui-sdk.dev) behaviors and styled with [Tailwind CSS](https://tailwindcss.com).
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-blue)](https://www.typescriptlang.org)
@@ -16,9 +16,9 @@
 
 ## Features
 
-- **321 components** — primitives (Button, Input), composites (Command, DataTable, Carousel), and domain families (AI, Financial, Ops, Educational, Billing, Animation, Maps, Canvas, Timelines)
+- **325 components** — primitives (Button, Input), composites (Command, DataTable, Carousel), and domain families (AI, Financial, Ops, Educational, Billing, Animation, Maps, Canvas, Timelines)
 - **Accessible by default** — ui-sdk handles focus, keyboard nav, and ARIA
-- **Tailwind CSS + CVA** — variant-driven styling with full theme override via CSS variables
+- **Tailwind CSS** — variant-driven styling (a built-in `cva` helper, no extra dependency) with full theme override via CSS variables
 - **shadcn-compatible registry** — install individual components with `shadcn add`
 - **TypeScript strict** — fully typed with exported prop interfaces
 - **Tested** — unit tests (Vitest) + visual regression (Playwright CT) + Storybook
@@ -139,7 +139,7 @@ Override CSS variables after importing styles:
 ## Components
 
 <details>
-<summary>All 321 components</summary>
+<summary>All 325 components</summary>
 
 | Category | Components |
 |----------|------------|
