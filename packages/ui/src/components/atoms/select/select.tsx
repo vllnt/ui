@@ -59,10 +59,76 @@ type SelectProps = {
   value?: string;
 };
 
+type SlotProps = {
+  asChild?: boolean;
+  children?: React.ReactNode;
+};
+
+/**
+ * Maps `asChild` onto a ui-sdk part like `asChildProps` does, and passes the
+ * content through `fill`: the child element's own children with `asChild`,
+ * the given children without. Keeps what `fill` adds, such as a chevron.
+ */
+function fillSlot(
+  { asChild, children }: SlotProps,
+  fill: (content: React.ReactNode) => React.ReactNode,
+) {
+  if (asChild && React.isValidElement<SlotProps>(children)) {
+    return {
+      children: undefined,
+      render: React.cloneElement(
+        children,
+        undefined,
+        fill(children.props.children),
+      ),
+    };
+  }
+
+  return { children: fill(children), render: undefined };
+}
+
+/** The children of an item, or of the element it renders with `asChild`. */
+function itemContent({ asChild, children }: SlotProps) {
+  return asChild && React.isValidElement<SlotProps>(children)
+    ? children.props.children
+    : children;
+}
+
+type ItemElementProps = SlotProps & { value?: unknown };
+
+/** Reads the children of every item in `node`, by value, without mounting them. */
+function collectItemContent(
+  node: React.ReactNode,
+  found: Map<string, React.ReactNode>,
+) {
+  React.Children.forEach(node, (child) => {
+    if (!React.isValidElement<ItemElementProps>(child)) {
+      return;
+    }
+    const { props, type } = child;
+    if (typeof props.value === "string" && typeof type !== "string") {
+      found.set(props.value, itemContent(props));
+    } else {
+      collectItemContent(props.children, found);
+    }
+  });
+
+  return found;
+}
+
+/**
+ * What each item shows, by value. The list is not mounted while closed, so
+ * the trigger reads the items' own children from here, as it did in Radix.
+ */
+const ItemContentContext = React.createContext<
+  ReadonlyMap<string, React.ReactNode>
+>(new Map());
+
 /** Holds the value and the open state. Renders no element. */
 const Select = /* @__PURE__ */ named(
   "Select",
   ({
+    children,
     defaultValue,
 
     dir,
@@ -77,15 +143,19 @@ const Select = /* @__PURE__ */ named(
 
     return (
       <DismissContext value={dismiss.ref}>
-        <SelectRoot
-          defaultValue={toSelection(defaultValue)}
-          onOpenChange={dismiss.handleOpenChange}
-          onValueChange={(next) => {
-            onValueChange?.(next ?? "");
-          }}
-          value={toSelection(value)}
-          {...props}
-        />
+        <ItemContentContext value={collectItemContent(children, new Map())}>
+          <SelectRoot
+            defaultValue={toSelection(defaultValue)}
+            onOpenChange={dismiss.handleOpenChange}
+            onValueChange={(next) => {
+              onValueChange?.(next ?? "");
+            }}
+            value={toSelection(value)}
+            {...props}
+          >
+            {children}
+          </SelectRoot>
+        </ItemContentContext>
       </DismissContext>
     );
   },
@@ -114,23 +184,45 @@ const SelectGroup = /* @__PURE__ */ named(
 
 type ValueProps = Omit<
   PlainClass<React.ComponentProps<typeof SelectValuePart>>,
-  "children" | "render"
+  "children" | "placeholder" | "render"
 > & {
   asChild?: boolean;
   children?: React.ReactNode;
+  /** Shows until the user picks an item. Text or any element. */
+  placeholder?: React.ReactNode;
 };
 
+/**
+ * Shows the placeholder until the user picks an item. After that it shows
+ * the children, else the item's own children, else the item's text.
+ */
 const SelectValue = /* @__PURE__ */ named(
   "SelectValue",
   ({ asChild, children, placeholder, ...props }: ValueProps) => {
     const slot = asChildProps({ asChild, children });
     const { children: content, render } = slot;
+    const items = React.use(ItemContentContext);
 
     return (
-      <SelectValuePart placeholder={placeholder} render={render} {...props}>
-        {content === undefined
-          ? undefined
-          : (state) => (state.placeholder ? placeholder : content)}
+      <SelectValuePart
+        placeholder={typeof placeholder === "string" ? placeholder : undefined}
+        render={render}
+        {...props}
+      >
+        {(state) => {
+          if (state.placeholder) {
+            return placeholder;
+          }
+          if (content !== undefined) {
+            return content;
+          }
+
+          return (
+            (typeof state.value === "string"
+              ? items.get(state.value)
+              : undefined) ?? state.label
+          );
+        }}
       </SelectValuePart>
     );
   },
@@ -140,26 +232,35 @@ type TriggerProps = Omit<
   PlainClass<React.ComponentProps<typeof SelectTriggerPart>>,
   "children" | "render"
 > & {
+  asChild?: boolean;
   children?: React.ReactNode;
   ref?: React.Ref<HTMLButtonElement>;
 };
 
 const SelectTrigger = /* @__PURE__ */ named(
   "SelectTrigger",
-  ({ children, className, ref, ...props }: TriggerProps) => (
-    <SelectTriggerPart
-      className={cn(
-        "flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 aria-[invalid=true]:border-destructive disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
-        className,
-      )}
-      ref={ref}
-      render={withDataAttributes("button", openState)}
-      {...props}
-    >
-      {children}
-      <ChevronDown aria-hidden className="size-4 opacity-50" />
-    </SelectTriggerPart>
-  ),
+  ({ asChild, children, className, ref, ...props }: TriggerProps) => {
+    const slot = fillSlot({ asChild, children }, (content) => (
+      <>
+        {content}
+        <ChevronDown aria-hidden className="size-4 opacity-50" />
+      </>
+    ));
+
+    return (
+      <SelectTriggerPart
+        className={cn(
+          "flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 aria-[invalid=true]:border-destructive disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
+          className,
+        )}
+        ref={ref}
+        render={withDataAttributes("button", openState, slot.render)}
+        {...props}
+      >
+        {slot.children}
+      </SelectTriggerPart>
+    );
+  },
 );
 
 /** The scrolling list inside the content, which the scroll buttons watch. */
@@ -280,6 +381,8 @@ type ContentProps = MaterialProps &
   SelectDismissHandlers & {
     asChild?: boolean;
     children?: React.ReactNode;
+    /** Keeps the content mounted while the list stays closed. */
+    forceMount?: boolean;
     /** Radix-compatible: accepted, ui-sdk always returns focus to the trigger. */
     onCloseAutoFocus?: (event: Event) => void;
     position?: "item-aligned" | "popper";
@@ -293,6 +396,7 @@ const SelectContent = /* @__PURE__ */ named(
     children,
     className,
     collisionPadding = 0,
+    forceMount,
     material = "glass",
 
     onCloseAutoFocus,
@@ -325,6 +429,7 @@ const SelectContent = /* @__PURE__ */ named(
         )}
         collisionPadding={collisionPadding}
         data-material={material}
+        keepMounted={forceMount}
         ref={ref}
         render={withDataAttributes("div", openState, slot.render)}
         sideOffset={sideOffset}
@@ -385,35 +490,44 @@ type ItemProps = Omit<
   PlainClass<React.ComponentProps<typeof SelectItemPart>>,
   "children" | "label" | "render" | "value"
 > & {
+  asChild?: boolean;
   children?: React.ReactNode;
   ref?: React.Ref<HTMLDivElement>;
-  /** The text the trigger shows and typing finds, when the children aren't plain text. */
+  /** The text typing finds, when the children aren't plain text. */
   textValue?: string;
   value: string;
 };
 
 const SelectItem = /* @__PURE__ */ named(
   "SelectItem",
-  ({ children, className, ref, textValue, ...props }: ItemProps) => (
-    <SelectItemPart
-      className={cn(
-        "relative flex w-full cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-        className,
-      )}
-      label={textValue}
-      ref={ref}
-      render={withDataAttributes("div", itemState)}
-      {...props}
-    >
-      <span className="absolute left-2 flex size-3.5 items-center justify-center">
-        <SelectItemIndicator>
-          <Check className="size-4" />
-        </SelectItemIndicator>
-      </span>
+  ({ asChild, children, className, ref, textValue, ...props }: ItemProps) => {
+    const slot = fillSlot({ asChild, children }, (content) => (
+      <>
+        <span className="absolute left-2 flex size-3.5 items-center justify-center">
+          <SelectItemIndicator>
+            <Check className="size-4" />
+          </SelectItemIndicator>
+        </span>
 
-      <span>{children}</span>
-    </SelectItemPart>
-  ),
+        <span>{content}</span>
+      </>
+    ));
+
+    return (
+      <SelectItemPart
+        className={cn(
+          "relative flex w-full cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+          className,
+        )}
+        label={textValue}
+        ref={ref}
+        render={withDataAttributes("div", itemState, slot.render)}
+        {...props}
+      >
+        {slot.children}
+      </SelectItemPart>
+    );
+  },
 );
 
 type SeparatorProps = Omit<
