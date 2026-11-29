@@ -266,6 +266,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   press opens the editor, but no longer when it mounts with no user gesture
   (a preview, or a page that renders it on load). Browsers block that focus in
   embedded frames and log a `focus-without-user-activation` policy violation.
+- **Menus keep their 0.3.0 props** - `DropdownMenu`, `ContextMenu` and `Menubar`
+  checkbox and radio items call `onSelect` again (`event.preventDefault()` keeps
+  the menu open) and take `asChild`, as does the `Menubar` root; `SubTrigger`
+  accepts `textValue`; arrow keys, Home, End and typeahead skip disabled items.
 
 ## [0.4.0] - 2026-11-23
 

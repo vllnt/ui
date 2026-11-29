@@ -32,6 +32,11 @@ Known differences that remain:
   events on the rest of the page, so a trigger under the pointer keeps its
   hover colour while its menu is open. Radix turned pointer events off outside
   the menu.
+- `DropdownMenu`, `ContextMenu` and `Menubar`: `SubTrigger` accepts `textValue`
+  and ignores it, because typeahead reads the trigger's own text (and can still
+  land on a disabled one). Choosing the radio item that already holds the value
+  does not call the group's `onValueChange`, as ui-sdk reports no change. That
+  item's `onSelect` still runs, but not with `closeOnSelect={false}`.
 - `Slider`: the thumb is a native range input, so it exposes its value through
   the input instead of `aria-valuenow`.
 - `NavigationMenu`: the open viewport is drawn by a fixed-position layer, so
