@@ -186,11 +186,31 @@ replace:
   `"dropdown-years"`), `reverseYears`, `showWeekNumber`, `ISOWeek`,
   `firstWeekContainsDate`, `onWeekNumberClick`, `hideWeekdays`, `footer`,
   `hideNavigation`, `disableNavigation`, `navLayout`, `pagedNavigation`,
-  `reverseMonths`, `onNextClick` and `onPrevClick`.
-  - `CalendarProps` is no longer `react-day-picker`'s props. `classNames`,
-    `components`, `formatters` and `labels` are gone. `locale` is a language tag
-    string such as `"fr-FR"`, or a date-fns locale object (only its `code`,
-    `options.weekStartsOn` and `options.firstWeekContainsDate` count).
+  `reverseMonths`, `onNextClick` and `onPrevClick`. So do the look props:
+  `classNames`, `styles`, `labels`, `formatters`, `components` and the `onDay*`
+  handlers (`onDayClick`, `onDayFocus`, `onDayBlur`, `onDayKeyDown` and the
+  rest), which `DatePicker` takes in `calendarProps`.
+  - `CalendarProps` is no longer `react-day-picker`'s props. `locale` is a
+    language tag string such as `"fr-FR"`, or a date-fns locale object (only
+    its `code`, `options.weekStartsOn` and `options.firstWeekContainsDate`
+    count).
+  - `components` takes `Chevron`, `Day`, `DayButton`, `Footer` and
+    `WeekNumber`; the other parts of `react-day-picker` have no counterpart.
+    A `DayButton` you draw sits inside the day's cell, which keeps focus and
+    takes the press and the keys, so it is `aria-hidden` and out of the tab
+    order.
+  - `classNames.focused` and `classNames.dropdown_root` (and the same keys of
+    `styles`) are accepted and do nothing: no element stands for
+    `dropdown_root`, and a day does not know it has focus. The
+    `react-day-picker` v8 names (`caption`, `head_cell` and the like) are not
+    typed. `classNames.chevron` styles the icon.
+  - The `onDay*` handlers run on the day's cell, with `(date, modifiers,
+    event)`, after the calendar's own handler.
+  - `labelWeekday` and `formatWeekdayName` get the dates of the month's first
+    week.
+  - These props are accepted and do nothing: `animate`, `broadcastCalendar`,
+    `dateLib`, `noonSafe`, `numerals` (use `formatters`), `resetOnSelect`,
+    `useAdditionalDayOfYearTokens` and `useAdditionalWeekYearTokens`.
   - With a month or year select, only the first of several months shows it, as
     the select turns the first month. With a year select and no bounds, the
     years run from 100 years back to the end of this year, as in

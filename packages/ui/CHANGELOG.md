@@ -25,9 +25,9 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
 - **Dates and Calendar** - `Calendar`, `RangeCalendar`, `DatePicker` and
   `DateRangePicker` run on ui-sdk's calendar, not `react-day-picker`. The common
   props keep working, but `CalendarProps` is no longer react-day-picker's props
-  (`classNames`, `components`, `formatters` and `labels` are gone, and `locale`
-  is a language tag string such as `"fr-FR"` or a date-fns locale object), days
-  are grid cells, and a calendar with a selection opens on the selected month.
+  (`locale` is a language tag string such as `"fr-FR"` or a date-fns locale
+  object, and `components` takes five parts, not every one), days are grid
+  cells, and a calendar with a selection opens on the selected month.
 - **Resizable** - `ResizablePanelGroup`, `ResizablePanel` and `ResizableHandle`
   run on ui-sdk's resizable, not `react-resizable-panels`. The imperative panel
   refs are gone, `onResize`, `onCollapse` and `onExpand` are per panel, and
@@ -524,6 +524,14 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   `onWeekNumberClick`, `hideWeekdays`, `footer`, `hideNavigation`,
   `disableNavigation`, `navLayout`, `pagedNavigation`, `reverseMonths`,
   `onNextClick` and `onPrevClick` again, as in 0.3.0.
+- **Calendar classNames, styles, labels, formatters and components** -
+  `Calendar` takes `classNames` (one key per part and state), `styles`,
+  `labels`, `formatters`, `components` (`Chevron`, `Day`, `DayButton`, `Footer`
+  and `WeekNumber`) and the `onDay*` handlers again, as in 0.3.0, and so do
+  `DatePicker`'s `calendarProps`. `animate`, `broadcastCalendar`, `dateLib`,
+  `noonSafe`, `numerals`, `resetOnSelect`, `useAdditionalDayOfYearTokens` and
+  `useAdditionalWeekYearTokens` are accepted and do nothing. See
+  [MIGRATION.md](./MIGRATION.md).
 - **Accessibility** - `AlertDialog` focuses Cancel first even when Action
   comes first; `CompletionDialog`'s one-key shortcuts ignore typing in fields
   and modified keys; `Combobox` announces its label and chosen value and marks
