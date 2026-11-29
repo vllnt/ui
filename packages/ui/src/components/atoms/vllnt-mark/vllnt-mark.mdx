@@ -1,0 +1,76 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './vllnt-mark.stories'
+
+<Meta of={Stories} />
+
+# VllntMark
+
+The V mark of the vllnt brand, as an inline SVG. It draws in `currentColor`, so it follows the text colour in light and dark. The shades of the letter are opacities of that one colour. There is no raw colour in it.
+
+<Primary />
+
+## Installation
+
+Add it with the shadcn CLI from the component registry: the registry page of this component lists the command (`r/vllnt-mark.json`).
+
+## Import
+
+```tsx
+import { VllntMark } from '@vllnt/ui'
+```
+
+## When to use
+
+- As the brand mark of a vllnt site, next to or inside the link home.
+- Not inside the generic site shell parts (`SiteHeader`, `SiteFooter`, `SiteShell`). They hold no brand: pass the mark in from your app, for example through the `brand` prop.
+
+## Usage
+
+The mark is decorative: the link or button that wraps it carries the name.
+
+```tsx
+<a aria-label="vllnt" href="/">
+  <VllntMark />
+</a>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+## Sizes
+
+`size` is the height of the mark in px: `20`, `24` (the default) or `32`. The width follows from it (the mark is 0.8958 times as wide as it is high), rounded to the hundredth of a px: 17.92, 21.5 and 28.66 px.
+
+<Canvas of={Stories.Sizes} sourceState="shown" />
+
+## Colour
+
+The mark takes the text colour of its parent. Set it with a text colour class on the mark or on a parent, such as `text-foreground` or `text-primary`.
+
+On a dark surface the same mark follows the dark theme without a second asset.
+
+<Canvas of={Stories.OnDark} sourceState="shown" />
+
+## Lockup with text
+
+Put the mark and the text in one link, and name the link with `aria-label`. Write the text in lowercase: the theme font is JetBrains Mono.
+
+```tsx
+<a aria-label="vllnt oss" className="inline-flex items-center gap-2" href="/">
+  <VllntMark />
+  <span>oss</span>
+</a>
+```
+
+<Canvas of={Stories.LockupOss} sourceState="shown" />
+
+## Accessibility
+
+- Without `title` the mark is decorative: `aria-hidden="true"` and `focusable="false"`, with no role. Name the link that wraps it, for example "vllnt" or "vllnt oss".
+- With `title` the mark is an image: `role="img"` and a `<title>` element give it its accessible name. Use it when the mark stands alone with no link or text beside it.
+- An empty `title` counts as no title.
+
+<Canvas of={Stories.WithTitle} sourceState="shown" />
