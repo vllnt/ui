@@ -500,7 +500,7 @@
         "taglines": {
           "headlessUi": "Tailwind Labs primitives — different ecosystem.",
           "nextui": "Component library with its own design language.",
-          "radix": "Accessible primitives. VLLNT UI used them through 0.4; it is now built on ui-sdk.",
+          "radix": "Accessible primitives. VLLNT UI used them through 0.3; it is now built on ui-sdk.",
           "shadcn": "Closest sibling. Same registry format. Different component count and agent surface."
         },
         "title": "VLLNT UI vs the rest"
@@ -594,7 +594,7 @@
           "variantSystem": {
             "attribute": "Variant system",
             "shadcn": "CVA",
-            "vllnt": "CVA"
+            "vllnt": "Built-in cva helper (CVA API, no dependency)"
           },
           "versionStability": {
             "attribute": "version + stability per component",

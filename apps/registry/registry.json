@@ -1173,7 +1173,7 @@
           "type": "boolean",
           "required": false,
           "defaultValue": "false",
-          "description": "If true, the underlying element is the first child (Radix Slot pattern). Use to render a Next.js Link or another routing element while keeping Button styles."
+          "description": "If true, the underlying element is the first child (a ui-sdk `render` element). Use to render a Next.js Link or another routing element while keeping Button styles."
         },
         {
           "name": "disabled",
@@ -2606,7 +2606,7 @@
           "aria-describedby"
         ],
         "focusManagement": "auto",
-        "notes": "Built on Radix Dialog: focus trap + restore on close + scroll lock are automatic."
+        "notes": "Built on the ui-sdk dialog: focus trap + restore on close + scroll lock are automatic."
       },
       "platforms": [
         "web",
