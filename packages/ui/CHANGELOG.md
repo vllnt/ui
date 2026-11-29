@@ -528,9 +528,11 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   as the element. `Switch` and `Checkbox` take a numeric or list `value` (posted
   as text), and `Switch`, `Checkbox` and each `RadioGroupItem` write it on their
   button, as Radix did. The parts accept `defaultValue`, `onChange` and
-  `onSelect` again. A change the user makes in a `RadioGroup`, `Switch` or
-  `Checkbox` bubbles from its form input, so `<form onChange>` and
-  react-hook-form's `register()` on a `RadioGroup` hear it. A disabled
+  `onSelect` again. Inside a form, a change the user makes in a `RadioGroup`,
+  `Switch` or `Checkbox` bubbles from its form input, so `<form onChange>` and
+  react-hook-form's `register()` on a `RadioGroup` hear it, and a parent's
+  `onClick` hears one click, not two (stop it with `onClick` on the control,
+  as with Radix). A disabled
   `RadioGroup` sets `disabled` on every item, so the disabled styles dim them,
   and an item with `required` makes its group required. `Slider` `ref` may be
   typed for the `span` Radix rendered, and its `onValueCommit` fires on every

@@ -156,13 +156,19 @@ Known differences that remain:
   range posted a single `name[]`. Now every value has its own thumb and posts
   one input named `name[]`, in order. A disabled range `Slider` posts nothing;
   0.3.0 posted its values anyway.
-- `onChange` on `RadioGroup`, `Switch` and `Checkbox`: as in 0.3.0, a change the
-  user makes bubbles from the control's form input, so `<form onChange>` and
-  react-hook-form's `register()` on a `RadioGroup` hear it. It does not fire when
-  the app changes `value` or `checked` itself, nor for an `asChild` element
-  that is not a form control (use `onValueChange` or `onCheckedChange`). Like
-  Radix, `onChange` on `Switch` or `Checkbox` themselves stays on the button
-  and never fires; put it on a parent or the form.
+- `onChange` on `RadioGroup`, `Switch` and `Checkbox`: as in 0.3.0, inside a
+  form a change the user makes bubbles from the control's form input, so
+  `<form onChange>` and react-hook-form's `register()` on a `RadioGroup` hear
+  it. Outside a form nothing bubbles. It does not fire when the app changes
+  `value` or `checked` itself, nor for an `asChild` element that is not a form
+  control (use `onValueChange` or `onCheckedChange`). Like Radix, `onChange` on
+  `Switch` or `Checkbox` themselves stays on the button and never fires; put it
+  on a parent or the form.
+- Inside a form, a parent's `onClick` hears one click from a `Switch`,
+  `Checkbox` or `RadioGroupItem`, as in 0.3.0: the control keeps its own click
+  from rising and the form input's click rises in its place, so `event.target`
+  is that input. An `onClick` on the control that calls `stopPropagation` keeps
+  the click from the parent, and its `onChange` with it.
 - `Slider` `onValueCommit` fires on every key step, as in 0.3.0, and once at
   the end of a drag.
 - `NavigationMenu`: the open viewport is drawn by a fixed-position layer, so
