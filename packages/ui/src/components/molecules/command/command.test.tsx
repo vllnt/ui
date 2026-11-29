@@ -9,6 +9,13 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { Dialog, DialogContent, DialogTitle } from "../../atoms/dialog/dialog";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "../../atoms/popover/popover";
+
 import {
   Command,
   CommandDialog,
@@ -1085,10 +1092,11 @@ describe("Command Escape restored from 0.3.0", () => {
     fireEvent.change(input, { target: { value: "pro" } });
     fireEvent.keyDown(input, { key: "Escape" });
 
+    expect(onOpenChange).toHaveBeenCalledTimes(1);
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it("leaves the search text alone when no dialog is around it", () => {
+  it("clears the search text on Escape when no dialog is around it", () => {
     render(
       <Palette>
         <CommandItem value="apple">Apple</CommandItem>
@@ -1100,6 +1108,216 @@ describe("Command Escape restored from 0.3.0", () => {
       key: "Escape",
     });
 
+    expect(screen.getByPlaceholderText("Search")).toHaveValue("");
+  });
+
+  it("keeps the text and the dialog when onEscapeKeyDown prevents the close", () => {
+    const onOpenChange = vi.fn();
+    const onEscapeKeyDown = vi.fn((event: KeyboardEvent) => {
+      event.preventDefault();
+    });
+    render(
+      <Dialog defaultOpen onOpenChange={onOpenChange}>
+        <DialogContent onEscapeKeyDown={onEscapeKeyDown}>
+          <DialogTitle>Palette</DialogTitle>
+          <Palette>
+            <CommandItem>Profile</CommandItem>
+          </Palette>
+        </DialogContent>
+      </Dialog>,
+    );
+    const input = screen.getByPlaceholderText("Search");
+
+    fireEvent.change(input, { target: { value: "pro" } });
+    fireEvent.keyDown(input, { key: "Escape" });
+
+    expect(onEscapeKeyDown).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(input).toHaveValue("pro");
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("closes a popover that holds a Command once, with text typed", () => {
+    const onOpenChange = vi.fn();
+    render(
+      <Popover defaultOpen onOpenChange={onOpenChange}>
+        <PopoverTrigger>Open</PopoverTrigger>
+        <PopoverContent>
+          <Palette>
+            <CommandItem>Profile</CommandItem>
+          </Palette>
+        </PopoverContent>
+      </Popover>,
+    );
+    const input = screen.getByPlaceholderText("Search");
+
+    fireEvent.change(input, { target: { value: "pro" } });
+    fireEvent.keyDown(input, { key: "Escape" });
+
+    expect(onOpenChange).toHaveBeenCalledTimes(1);
+    expect(onOpenChange.mock.calls[0]?.[0]).toBe(false);
+  });
+});
+
+const options = () => screen.getAllByRole("option");
+
+const optionAt = (index: number) => {
+  const option = options()[index];
+  if (!option) {
+    throw new Error(`No option at ${String(index)}`);
+  }
+  return option;
+};
+
+describe("Command items with the same text", () => {
+  it("runs the handler of the item the keyboard or the pointer chose", async () => {
+    const account = vi.fn();
+    const workspace = vi.fn();
+    const onValueChange = vi.fn();
+    render(
+      <Command onValueChange={onValueChange}>
+        <CommandInput placeholder="Search" />
+        <CommandList>
+          <CommandGroup heading="Account">
+            <CommandItem onSelect={account}>Settings</CommandItem>
+          </CommandGroup>
+          <CommandGroup heading="Workspace">
+            <CommandItem onSelect={workspace}>Settings</CommandItem>
+          </CommandGroup>
+        </CommandList>
+      </Command>,
+    );
+
+    await waitFor(() => {
+      expect(options()[0]).toHaveAttribute("aria-selected", "true");
+    });
+    press("ArrowDown");
+    expect(options()[1]).toHaveAttribute("aria-selected", "true");
+    expect(options()[0]).toHaveAttribute("aria-selected", "false");
+    expect(onValueChange).toHaveBeenLastCalledWith("Settings");
+    press("Enter");
+    expect(workspace).toHaveBeenCalledTimes(1);
+    expect(account).not.toHaveBeenCalled();
+
+    fireEvent.click(optionAt(0));
+    expect(account).toHaveBeenCalledTimes(1);
+    expect(workspace).toHaveBeenCalledTimes(1);
+  });
+
+  it("highlights the valueless item named by the defaultValue", async () => {
+    render(
+      <Command defaultValue="Search emoji">
+        <CommandInput placeholder="Search" />
+        <CommandList>
+          <CommandItem>Calendar</CommandItem>
+          <CommandItem>Search emoji</CommandItem>
+        </CommandList>
+      </Command>,
+    );
+
+    await highlightedAs("Search emoji");
+  });
+});
+
+describe("Command empty state like cmdk", () => {
+  it("shows CommandEmpty while only a forceMount item is left", () => {
+    render(
+      <Palette>
+        <CommandEmpty>No results</CommandEmpty>
+        <CommandItem forceMount>Pinned</CommandItem>
+        <CommandItem>Apple</CommandItem>
+      </Palette>,
+    );
+
+    expect(screen.queryByText("No results")).not.toBeInTheDocument();
+    type("zzz");
+    expect(screen.getByText("No results")).toBeInTheDocument();
+    expect(names()).toEqual(["Pinned"]);
+    type("app");
+    expect(screen.queryByText("No results")).not.toBeInTheDocument();
+    expect(names()).toEqual(["Apple", "Pinned"]);
+  });
+});
+
+describe("Command Alt+Arrow", () => {
+  const groups = (
+    <>
+      <CommandGroup heading="One">
+        <CommandItem value="a1">A1</CommandItem>
+        <CommandItem value="a2">A2</CommandItem>
+      </CommandGroup>
+      <CommandGroup heading="Two">
+        <CommandItem disabled value="b0">
+          B0
+        </CommandItem>
+        <CommandItem value="b1">B1</CommandItem>
+      </CommandGroup>
+      <CommandGroup heading="Three">
+        <CommandItem value="c1">C1</CommandItem>
+      </CommandGroup>
+    </>
+  );
+
+  it("jumps to the first item of the next or the previous group", async () => {
+    render(<Palette>{groups}</Palette>);
+
+    await highlightedAs("A1");
+    press("ArrowDown", { altKey: true });
+    expect(highlighted()).toBe("B1");
+    press("ArrowDown", { altKey: true });
+    expect(highlighted()).toBe("C1");
+    press("ArrowUp", { altKey: true });
+    expect(highlighted()).toBe("B1");
+    press("ArrowUp", { altKey: true });
+    expect(highlighted()).toBe("A1");
+  });
+
+  it("moves one item when no group lies beyond", async () => {
+    render(<Palette>{groups}</Palette>);
+
+    await highlightedAs("A1");
+    press("ArrowDown");
+    expect(highlighted()).toBe("A2");
+    press("ArrowUp", { altKey: true });
+    expect(highlighted()).toBe("A1");
+  });
+});
+
+describe("Command props inherited from the HTML elements", () => {
+  it("passes onChange and onSelect on the root to the root element", () => {
+    const onChange = vi.fn();
+    const onSelect = vi.fn();
+    render(
+      <Command onChange={onChange} onSelect={onSelect}>
+        <CommandInput placeholder="Search" />
+        <CommandList>
+          <CommandItem>Apple</CommandItem>
+        </CommandList>
+      </Command>,
+    );
+
+    fireEvent.change(screen.getByPlaceholderText("Search"), {
+      target: { value: "a" },
+    });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    fireEvent.select(screen.getByPlaceholderText("Search"));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+  });
+
+  it("seeds the search from defaultValue and tells onValueChange", () => {
+    const onValueChange = vi.fn();
+    render(
+      <Command>
+        <CommandInput
+          defaultValue="app"
+          onValueChange={onValueChange}
+          placeholder="Search"
+        />
+        <CommandList>{appItems(["Apple", "Banana"])}</CommandList>
+      </Command>,
+    );
+
     expect(screen.getByPlaceholderText("Search")).toHaveValue("app");
+    expect(onValueChange).toHaveBeenCalledWith("app");
   });
 });

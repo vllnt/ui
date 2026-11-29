@@ -10,10 +10,15 @@ import {
   CommandInput as CommandInputPart,
   CommandItem as CommandItemPart,
   CommandList as CommandListPart,
+  createCommandController,
 } from "@ui-sdk/react/command";
 import { renderElement, type RenderProp } from "@ui-sdk/react/primitive";
 import { Search } from "lucide-react";
 
+import {
+  type CommandItems,
+  createCommandItems,
+} from "../../../lib/command-items";
 import { createCommandRanker } from "../../../lib/command-rank";
 import { commandScore } from "../../../lib/command-score";
 import { named } from "../../../lib/named";
@@ -33,9 +38,11 @@ type SearchHandler = (search: string) => void;
 type ItemScore = (value: string, search: string, keywords?: string[]) => number;
 
 type SearchBinding = {
+  /** Sets the search text as typing does, and tells the field's `onValueChange`. */
+  change: SearchHandler;
+  controller: CommandController;
   disablePointerSelection: boolean;
-  /** Keeps `value` in the list while a search hides the other items. Returns the undo. */
-  force: (value: string) => () => void;
+  items: CommandItems;
   label?: string;
   query: string;
   score?: ItemScore;
@@ -49,10 +56,9 @@ const SearchContext = React.createContext<null | SearchBinding>(null);
 /** True inside a `CommandGroup` with `forceMount`: its items stay in the list. */
 const ForceContext = React.createContext(false);
 
-type CommandProps = Omit<
-  React.ComponentProps<"div">,
-  "defaultValue" | "onChange" | "onSelect"
-> & {
+type CommandController = ReturnType<typeof createCommandController>;
+
+type CommandProps = Omit<React.ComponentProps<"div">, "defaultValue"> & {
   asChild?: boolean;
   /** Highlighted item when uncontrolled. */
   defaultValue?: string;
@@ -77,28 +83,6 @@ type CommandProps = Omit<
   vimBindings?: boolean;
 };
 
-/**
- * The values of the items that stay in the list while a search hides the
- * others, and the function an item calls to join them. It returns the undo.
- */
-function useForcedValues() {
-  const [forced, setForced] = React.useState<ReadonlySet<string>>(
-    () => new Set(),
-  );
-  const force = React.useCallback((value: string) => {
-    setForced((current) => new Set(current).add(value));
-    return () => {
-      setForced((current) => {
-        const next = new Set(current);
-        next.delete(value);
-        return next;
-      });
-    };
-  }, []);
-
-  return [forced, force] as const;
-}
-
 type SearchOptions = Pick<
   CommandProps,
   | "disablePointerSelection"
@@ -120,16 +104,23 @@ function useSearch({
   vimBindings = true,
 }: SearchOptions) {
   const [query, setQuery] = React.useState("");
-  const [forced, force] = useForcedValues();
+  const [items] = React.useState(createCommandItems);
+  const [controller] = React.useState(createCommandController);
   const onSearchChangeRef = React.useRef<SearchHandler | undefined>(undefined);
   const setSearchHandler = React.useCallback((handler?: SearchHandler) => {
     onSearchChangeRef.current = handler;
   }, []);
+  const change = React.useCallback((next: string) => {
+    setQuery(next);
+    onSearchChangeRef.current?.(next);
+  }, []);
   const score = shouldFilter ? (filter ?? commandScore) : undefined;
   const binding = React.useMemo(
     () => ({
+      change,
+      controller,
       disablePointerSelection,
-      force,
+      items,
       label,
       query,
       score,
@@ -138,8 +129,10 @@ function useSearch({
       vimBindings,
     }),
     [
+      change,
+      controller,
       disablePointerSelection,
-      force,
+      items,
       label,
       query,
       score,
@@ -149,14 +142,48 @@ function useSearch({
   );
   const rank: React.ComponentProps<typeof CommandRoot>["filter"] = score
     ? (item, search) =>
-        forced.has(item.value) ? 1 : score(item.label, search, item.keywords)
+        items.isForced(item.value)
+          ? 1
+          : score(item.label, search, item.keywords)
     : false;
-  const handleQueryChange = (next: string) => {
-    setQuery(next);
-    onSearchChangeRef.current?.(next);
-  };
 
-  return { binding, handleQueryChange, query, rank };
+  return { binding, rank };
+}
+
+type HighlightOptions = Pick<
+  CommandProps,
+  "defaultValue" | "onValueChange" | "value"
+>;
+
+/**
+ * The highlighted item by name, as cmdk gave it. ui-sdk keys items by an id of
+ * its own, so this turns a name into that key, for `value` and `defaultValue`,
+ * and a key back into its name, for `onValueChange`.
+ */
+function useHighlight(
+  { controller, items }: Pick<SearchBinding, "controller" | "items">,
+  { defaultValue, onValueChange, value }: HighlightOptions,
+) {
+  React.useSyncExternalStore(items.subscribe, items.version, items.version);
+  const seeded = React.useRef(defaultValue === undefined);
+
+  React.useEffect(() => {
+    const key = seeded.current ? undefined : items.keyOf(defaultValue ?? "");
+    if (key !== undefined) {
+      seeded.current = true;
+      controller.setValue(key);
+    }
+  });
+
+  return {
+    onValueChange: (key: null | string) => {
+      const name = key === null ? "" : items.nameOf(key);
+      if (name !== undefined) {
+        onValueChange?.(name);
+      }
+    },
+    value: value === undefined ? undefined : (items.keyOf(value) ?? value),
+  };
 }
 
 /**
@@ -183,13 +210,20 @@ const Command = /* @__PURE__ */ named(
     ...props
   }: CommandProps) => {
     const slot = asChildProps({ asChild, children });
-    const { binding, handleQueryChange, query, rank } = useSearch({
+    const { binding, rank } = useSearch({
       disablePointerSelection,
       filter,
       label,
       shouldFilter,
       vimBindings,
     });
+    const highlight = useHighlight(binding, {
+      defaultValue,
+      onValueChange,
+      value,
+    });
+    const handleQueryChange = binding.change;
+    const handleValueChange = highlight.onValueChange;
 
     return (
       <SearchContext value={binding}>
@@ -200,17 +234,16 @@ const Command = /* @__PURE__ */ named(
             className,
           )}
           cmdk-root=""
+          controller={binding.controller}
           defaultValue={defaultValue}
           filter={rank}
           loop={loop}
           onQueryChange={handleQueryChange}
-          onValueChange={(next) => {
-            onValueChange?.(next ?? "");
-          }}
-          query={query}
+          onValueChange={handleValueChange}
+          query={binding.query}
           ref={ref}
           render={slot.render}
-          value={value}
+          value={highlight.value}
           {...props}
         >
           {slot.children}
@@ -240,13 +273,8 @@ const CommandDialog = /* @__PURE__ */ named(
 );
 
 type CommandInputProps = AsChildProps &
-  Omit<
-    React.ComponentProps<"input">,
-    "className" | "defaultValue" | "onChange" | "value"
-  > & {
+  Omit<React.ComponentProps<"input">, "className" | "onChange" | "value"> & {
     className?: string;
-    /** Search text the field starts with. */
-    defaultValue?: string;
     /** Runs with the search text as the user types. */
     onValueChange?: (search: string) => void;
     /** Search text. Pass it, with `onValueChange`, to control the field. */
@@ -285,6 +313,7 @@ function sendKey(input: HTMLInputElement, { key, metaKey }: Step) {
  * or not, as cmdk left it to them. The ui-sdk command would clear the text
  * first and stop the Escape. The caller keeps it from doing so, and this
  * passes a fresh Escape to the document, where the dialog or popover listens.
+ * The fresh event has the document as its target and carries no modifier.
  */
 function passEscape(input: HTMLInputElement) {
   input.ownerDocument.dispatchEvent(
@@ -294,6 +323,92 @@ function passEscape(input: HTMLInputElement) {
       key: "Escape",
     }),
   );
+}
+
+const GROUP_STEPS: Readonly<Partial<Record<string, -1 | 1>>> = {
+  ArrowDown: 1,
+  ArrowUp: -1,
+};
+
+const groupSelector = "[cmdk-group]";
+
+const enabledItemSelector = "[cmdk-item]:not([aria-disabled='true'])";
+
+/** The group next to `from`, after it or before it with `-1`, skipping what is not a group. */
+function siblingGroup(from: Element, direction: -1 | 1): Element | null {
+  const sibling =
+    direction === 1 ? from.nextElementSibling : from.previousElementSibling;
+  return sibling && !sibling.matches(groupSelector)
+    ? siblingGroup(sibling, direction)
+    : sibling;
+}
+
+/** The first enabled item of the group after `group`, or before it with `-1`. */
+function firstItemBeyond(
+  group: Element | null,
+  direction: -1 | 1,
+): Element | undefined {
+  const next = group ? siblingGroup(group, direction) : null;
+  return next
+    ? (next.querySelector(enabledItemSelector) ??
+        firstItemBeyond(next, direction))
+    : undefined;
+}
+
+/**
+ * Alt+Arrow, as in cmdk: highlights the first item of the next group, or of
+ * the one before it. Without such a group it moves one item, as the bare
+ * arrow does.
+ */
+function stepByGroup(
+  input: HTMLInputElement,
+  search: SearchBinding,
+  direction: -1 | 1,
+) {
+  const { controller, items } = search;
+  const current = items.elementOf(controller.getValue() ?? "");
+  const target = firstItemBeyond(
+    current?.closest(groupSelector) ?? null,
+    direction,
+  );
+  const key = target && items.keyOfElement(target);
+  if (key === undefined) {
+    sendKey(input, {
+      key: direction === 1 ? "ArrowDown" : "ArrowUp",
+      metaKey: false,
+    });
+  } else {
+    controller.setValue(key);
+  }
+}
+
+/**
+ * The keys ui-sdk's command lacks: Home and End, the Vim keys, Alt+Arrow, and
+ * Escape inside a dialog. Each one moves the highlight or hands Escape on.
+ */
+function handleSearchKey(
+  event: React.KeyboardEvent<HTMLInputElement>,
+  search: SearchBinding,
+) {
+  const input = event.currentTarget;
+  const vim = event.ctrlKey && search.vimBindings;
+  const step =
+    (vim ? VIM_STEPS[event.key] : undefined) ?? EDGE_STEPS[event.key];
+  const direction = event.altKey ? GROUP_STEPS[event.key] : undefined;
+  if (step) {
+    event.preventDefault();
+    sendKey(input, step);
+  } else if (direction) {
+    event.preventDefault();
+    stepByGroup(input, search, direction);
+  } else if (
+    event.key === "Escape" &&
+    search.query &&
+    input.closest("[role='dialog']")
+  ) {
+    event.preventDefault();
+    passEscape(input);
+  }
 }
 
 const CommandInput = /* @__PURE__ */ named(
@@ -312,6 +427,7 @@ const CommandInput = /* @__PURE__ */ named(
     const search = React.use(SearchContext);
     const slot = asChildProps({ asChild, children });
     const initial = React.useRef(defaultValue);
+    const change = search?.change;
     const setQuery = search?.setQuery;
     const setSearchHandler = search?.setSearchHandler;
 
@@ -319,10 +435,10 @@ const CommandInput = /* @__PURE__ */ named(
       setSearchHandler?.(onValueChange);
     });
     React.useEffect(() => {
-      if (initial.current) {
-        setQuery?.(initial.current);
+      if (initial.current !== undefined && initial.current !== "") {
+        change?.(String(initial.current));
       }
-    }, [setQuery]);
+    }, [change]);
     React.useEffect(() => {
       if (value !== undefined) {
         setQuery?.(value);
@@ -331,19 +447,8 @@ const CommandInput = /* @__PURE__ */ named(
 
     const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
       onKeyDown?.(event);
-      if (event.defaultPrevented || event.nativeEvent.isComposing) {
-        return;
-      }
-      const input = event.currentTarget;
-      const vim = event.ctrlKey && search?.vimBindings !== false;
-      const step =
-        (vim ? VIM_STEPS[event.key] : undefined) ?? EDGE_STEPS[event.key];
-      if (step) {
-        event.preventDefault();
-        sendKey(input, step);
-      } else if (event.key === "Escape" && search?.query) {
-        event.preventDefault();
-        passEscape(input);
+      if (search && !event.defaultPrevented && !event.nativeEvent.isComposing) {
+        handleSearchKey(event, search);
       }
     };
 
@@ -481,21 +586,31 @@ const presentational =
       state,
     );
 
+const noItems = createCommandItems();
+
 /**
  * Shown when no command matches. Outside `CommandList`, a live region
  * announces the message; inside the list, as with cmdk, the element is
  * presentational. With `asChild`, the child element stands for the empty
- * state and its content is the message.
+ * state and its content is the message. As in cmdk, items kept with
+ * `forceMount` do not count as matches.
  */
 const CommandEmpty = /* @__PURE__ */ named(
   "CommandEmpty",
   ({ asChild, children, className, ref, ...props }: CommandEmptyProps) => {
     const inList = React.use(InListContext);
+    const items = React.use(SearchContext)?.items ?? noItems;
+    const shown = React.useSyncExternalStore(
+      items.subscribe,
+      items.shown,
+      items.shown,
+    );
     const own =
       asChild && React.isValidElement<{ children?: React.ReactNode }>(children)
         ? children
         : undefined;
     const element = own && React.cloneElement(own, { children: undefined });
+    const message = own ? own.props.children : children;
 
     return (
       <CommandEmptyPart
@@ -505,7 +620,12 @@ const CommandEmpty = /* @__PURE__ */ named(
         render={inList ? presentational(element) : element}
         {...props}
       >
-        {own ? own.props.children : children}
+        {(state) => {
+          if (shown !== 0) {
+            return null;
+          }
+          return typeof message === "function" ? message(state) : message;
+        }}
       </CommandEmptyPart>
     );
   },
@@ -627,6 +747,8 @@ type CommandItemProps = Omit<
   AsChildProps & NarrowPartProps<React.ComponentProps<typeof CommandItemPart>>,
   "label" | "onChange" | "onSelect" | "value"
 > & {
+  /** Passed on to the item's element, as cmdk did. It has no effect on a `div`. */
+  defaultValue?: React.ComponentProps<"div">["defaultValue"];
   /** Keeps the item in the list while a search hides the others. */
   forceMount?: boolean;
   /** Extra words the search matches. */
@@ -648,6 +770,20 @@ const textOf = (element: HTMLElement | null): string | undefined => {
   return text === "" ? undefined : text;
 };
 
+/**
+ * False while the search hides the item. ui-sdk marks such an item `hidden`;
+ * it stays in the document, since `createCommandRanker` moves the items
+ * outside React and React could not put a removed item back in its place.
+ */
+const matchesSearch = (
+  search: null | SearchBinding,
+  name: string | undefined,
+  keywords?: string[],
+): boolean =>
+  !search?.score ||
+  name === undefined ||
+  search.score(name, search.query, keywords) > 0;
+
 const CommandItem = /* @__PURE__ */ named(
   "CommandItem",
   ({
@@ -668,17 +804,23 @@ const CommandItem = /* @__PURE__ */ named(
     const [item, itemReference] = useElementRef(ref);
     const [text, setText] = React.useState<string>();
     const slot = asChildProps({ asChild, children });
+    const generated = React.useId();
     const trimmed = value?.trim();
     const name = trimmed ?? text;
-    const force = search?.force;
+    const key = trimmed ?? generated;
     const forced = forceMount ?? inForcedGroup;
+    const matches = matchesSearch(search, name, keywords);
+    const items = search?.items;
 
     React.useLayoutEffect(() => {
-      setText(textOf(item));
+      const shown = textOf(item);
+      if (shown !== undefined) {
+        setText(shown);
+      }
     }, [children, item]);
     React.useLayoutEffect(
-      () => (forced && name !== undefined ? force?.(name) : undefined),
-      [force, forced, name],
+      () => items?.register(key, { element: item, forced, matches, name }),
+      [forced, item, items, key, matches, name],
     );
 
     return (
@@ -705,7 +847,7 @@ const CommandItem = /* @__PURE__ */ named(
         }}
         ref={itemReference}
         render={withDataAttributes("div", itemAttributes, slot.render)}
-        value={name}
+        value={key}
         {...props}
       >
         {slot.children}
