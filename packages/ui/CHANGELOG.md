@@ -515,7 +515,10 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   `fromYear`/`toYear`, `required`, `min`/`max`, `excludeDisabled` and
   `onSelect(selected, triggerDate, modifiers, event)` work as in 0.3.0, a
   `locale` date-fns object is accepted, and `DateRange` has
-  `react-day-picker`'s shape again.
+  `react-day-picker`'s shape again. The helpers the installed `calendar` file
+  imports (`calendarRules`, `dayModifiers`, `modifiersClassName`,
+  `modifiersStyle`, `fromISODate`, `localeTag`, `localeWeekStart`,
+  `toISOMonth`) are exported from `@vllnt/ui`.
 - **Accessibility** - `AlertDialog` focuses Cancel first even when Action
   comes first; `CompletionDialog`'s one-key shortcuts ignore typing in fields
   and modified keys; `Combobox` announces its label and chosen value and marks
