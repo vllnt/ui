@@ -91,12 +91,17 @@ function physicalSide(side: PopperConfig["side"], rtl: boolean): PopperSide {
 const CONTENT_SUFFIX = "-content";
 const TRIGGER_SUFFIX = "-trigger";
 
+/** Whether `value` is an element. A server has no `Element`, and nothing there is one. */
+function isElement(value: unknown): value is Element {
+  return typeof Element !== "undefined" && value instanceof Element;
+}
+
 function boundariesOf(props: PopperProps): Element[] {
   const { collisionBoundary } = props;
   const list = Array.isArray(collisionBoundary)
     ? collisionBoundary
     : [collisionBoundary];
-  return list.filter((boundary) => boundary instanceof Element);
+  return list.filter(isElement);
 }
 
 /** Whether a prop moves the popup's placement away from what ui-sdk does by default. */
