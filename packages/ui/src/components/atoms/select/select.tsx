@@ -30,6 +30,7 @@ import {
   useDismissRoot,
   useRegisterDismissHandlers,
 } from "../../../lib/ui-sdk-dismiss";
+import { type PopperProps, usePopper } from "../../../lib/use-popper";
 import { cn } from "../../../lib/utils";
 
 /** A ui-sdk part's props with a plain string `className`, as Radix had. */
@@ -272,10 +273,40 @@ const SelectScrollDownButton = /* @__PURE__ */ named(
   },
 );
 
+/** The scrolling list of options, with the scroll buttons that watch it. */
+function SelectViewport({
+  children,
+  popper,
+}: {
+  children: React.ReactNode;
+  popper: boolean;
+}) {
+  const [viewport, setViewport] = React.useState<HTMLDivElement | null>(null);
+
+  return (
+    <ViewportContext value={viewport}>
+      <SelectScrollUpButton />
+      <div
+        className={cn(
+          "flex-1 overflow-y-auto overflow-x-hidden p-1",
+          popper &&
+            "h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)]",
+        )}
+        ref={setViewport}
+        role="presentation"
+      >
+        {children}
+      </div>
+      <SelectScrollDownButton />
+    </ViewportContext>
+  );
+}
+
 type ContentProps = MaterialProps &
+  PopperProps &
   Omit<
     PlainClass<React.ComponentProps<typeof SelectContentPart>>,
-    "children" | "render"
+    "children" | "collisionPadding" | "render"
   > &
   SelectDismissHandlers & {
     asChild?: boolean;
@@ -289,10 +320,15 @@ type ContentProps = MaterialProps &
 const SelectContent = /* @__PURE__ */ named(
   "SelectContent",
   ({
+    align = "start",
+    alignOffset,
     asChild,
+    avoidCollisions,
     children,
     className,
-    collisionPadding = 0,
+    collisionBoundary,
+    collisionPadding,
+    hideWhenDetached,
     material = "glass",
 
     onCloseAutoFocus,
@@ -301,12 +337,30 @@ const SelectContent = /* @__PURE__ */ named(
     onPointerDownOutside,
     position = "popper",
     ref,
+    side = "bottom",
     sideOffset = 0,
+    sticky,
+    updatePositionStrategy,
     ...props
   }: ContentProps) => {
     const slot = asChildProps({ asChild, children });
-    const [viewport, setViewport] = React.useState<HTMLDivElement | null>(null);
     const popper = position === "popper";
+    const placement = usePopper(
+      {
+        align,
+        alignOffset,
+        avoidCollisions: popper ? avoidCollisions : undefined,
+        collisionBoundary: popper ? collisionBoundary : undefined,
+        collisionPadding,
+        hideWhenDetached: popper ? hideWhenDetached : undefined,
+        side,
+        sideOffset,
+        sticky: popper ? sticky : undefined,
+        updatePositionStrategy: popper ? updatePositionStrategy : undefined,
+      },
+      0,
+      ref,
+    );
 
     useRegisterDismissHandlers({
       onEscapeKeyDown,
@@ -316,35 +370,24 @@ const SelectContent = /* @__PURE__ */ named(
 
     return (
       <SelectContentPart
+        align={align}
         alignItemWithTrigger={!popper}
+        alignOffset={alignOffset}
         className={cn(
           "vllnt-glass-floating vllnt-glass-dense relative z-50 bg-transparent p-0 flex max-h-96 min-w-[8rem] flex-col overflow-hidden rounded-md border text-popover-foreground vllnt-radix-select motion-safe:data-[state=open]:animate-in motion-safe:data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
           popper &&
             "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
           className,
         )}
-        collisionPadding={collisionPadding}
+        collisionPadding={placement.collisionPadding}
         data-material={material}
-        ref={ref}
+        ref={placement.ref}
         render={withDataAttributes("div", openState, slot.render)}
+        side={side}
         sideOffset={sideOffset}
         {...props}
       >
-        <ViewportContext value={viewport}>
-          <SelectScrollUpButton />
-          <div
-            className={cn(
-              "flex-1 overflow-y-auto overflow-x-hidden p-1",
-              popper &&
-                "h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)]",
-            )}
-            ref={setViewport}
-            role="presentation"
-          >
-            {slot.children}
-          </div>
-          <SelectScrollDownButton />
-        </ViewportContext>
+        <SelectViewport popper={popper}>{slot.children}</SelectViewport>
       </SelectContentPart>
     );
   },

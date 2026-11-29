@@ -3,6 +3,7 @@
 import * as React from "react";
 
 import {
+  createTooltipController,
   Tooltip as TooltipRoot,
   TooltipContent as TooltipContentPart,
   TooltipTrigger as TooltipTriggerPart,
@@ -21,6 +22,7 @@ import {
   useDismissRoot,
   useRegisterDismissHandlers,
 } from "../../../lib/ui-sdk-dismiss";
+import { type PopperProps, usePopper } from "../../../lib/use-popper";
 import { cn } from "../../../lib/utils";
 
 /** A ui-sdk part's props with a plain string `className`, as Radix had. */
@@ -31,11 +33,20 @@ const DEFAULT_DELAY_DURATION = 700;
 
 const DelayContext = React.createContext<number | undefined>(undefined);
 
+/** Whether the provider made the tooltips inside close the moment the pointer leaves their trigger. */
+const HoverableContext = React.createContext(true);
+
+/** Closes the tooltip. Holds a function while its content is not hoverable. */
+const CloseContext = React.createContext<(() => void) | null>(null);
+
 type TooltipProviderProps = {
   children?: React.ReactNode;
   /** Milliseconds the pointer rests on a trigger before its tooltip opens. */
   delayDuration?: number;
-  /** Radix-compatible: accepted for compatibility, ui-sdk groups tooltips itself. */
+  /**
+   * Closes a tooltip as soon as the pointer leaves its trigger, so the pointer
+   * cannot move onto the tooltip. Each `Tooltip` can set its own.
+   */
   disableHoverableContent?: boolean;
   /** Radix-compatible: accepted for compatibility, ui-sdk groups tooltips itself. */
   skipDelayDuration?: number;
@@ -47,29 +58,61 @@ const TooltipProvider = /* @__PURE__ */ named(
   ({
     children,
     delayDuration = DEFAULT_DELAY_DURATION,
+    disableHoverableContent = false,
   }: TooltipProviderProps) => (
-    <DelayContext value={delayDuration}>{children}</DelayContext>
+    <DelayContext value={delayDuration}>
+      <HoverableContext value={!disableHoverableContent}>
+        {children}
+      </HoverableContext>
+    </DelayContext>
   ),
 );
 
 type TooltipProps = React.ComponentProps<typeof TooltipRoot> & {
   /** Milliseconds the pointer rests on the trigger before the tooltip opens. */
   delayDuration?: number;
+  /**
+   * Closes the tooltip as soon as the pointer leaves its trigger, so the
+   * pointer cannot move onto it. Defaults to the provider's.
+   */
+  disableHoverableContent?: boolean;
 };
 
 const Tooltip = /* @__PURE__ */ named(
   "Tooltip",
-  ({ delayDuration, onOpenChange, ...props }: TooltipProps) => {
+  ({
+    controller,
+    delayDuration,
+    disableHoverableContent,
+    onOpenChange,
+    ...props
+  }: TooltipProps) => {
     const provided = React.use(DelayContext);
+    const hoverable = React.use(HoverableContext);
     const dismiss = useDismissRoot(onOpenChange);
+    const [own] = React.useState(() => createTooltipController());
+    const closesOnLeave = disableHoverableContent ?? !hoverable;
+    const active = controller ?? (closesOnLeave ? own : undefined);
+    const close = React.useMemo(
+      () =>
+        closesOnLeave && active
+          ? () => {
+              active.close();
+            }
+          : null,
+      [active, closesOnLeave],
+    );
 
     return (
       <DismissContext value={dismiss.ref}>
-        <TooltipRoot
-          delay={delayDuration ?? provided ?? DEFAULT_DELAY_DURATION}
-          onOpenChange={dismiss.handleOpenChange}
-          {...props}
-        />
+        <CloseContext value={close}>
+          <TooltipRoot
+            controller={active}
+            delay={delayDuration ?? provided ?? DEFAULT_DELAY_DURATION}
+            onOpenChange={dismiss.handleOpenChange}
+            {...props}
+          />
+        </CloseContext>
       </DismissContext>
     );
   },
@@ -89,11 +132,16 @@ const triggerState = (state: { open: boolean }): DataAttributes => ({
 
 const TooltipTrigger = /* @__PURE__ */ named(
   "TooltipTrigger",
-  ({ asChild, children, ...props }: TriggerProps) => {
+  ({ asChild, children, onPointerLeave, ...props }: TriggerProps) => {
     const slot = asChildProps({ asChild, children });
+    const close = React.use(CloseContext);
 
     return (
       <TooltipTriggerPart
+        onPointerLeave={(event) => {
+          onPointerLeave?.(event);
+          close?.();
+        }}
         render={withDataAttributes("button", triggerState, slot.render)}
         {...props}
       >
@@ -116,9 +164,10 @@ const contentState = (state: {
 
 type ContentProps = DismissHandlers &
   MaterialProps &
+  PopperProps &
   Omit<
     PlainClass<React.ComponentProps<typeof TooltipContentPart>>,
-    "render"
+    "collisionPadding" | "render"
   > & {
     asChild?: boolean;
     /**
@@ -132,21 +181,45 @@ type ContentProps = DismissHandlers &
 const TooltipContent = /* @__PURE__ */ named(
   "TooltipContent",
   ({
+    align = "center",
+    alignOffset,
     asChild,
+    avoidCollisions,
     children,
     className,
-    collisionPadding = 0,
+    collisionBoundary,
+    collisionPadding,
     forceMount: _forceMount,
+    hideWhenDetached,
     material = "glass",
     onEscapeKeyDown,
     onFocusOutside,
     onInteractOutside,
     onPointerDownOutside,
     ref,
+    side = "top",
     sideOffset = 4,
+    sticky,
+    updatePositionStrategy,
     ...props
   }: ContentProps) => {
     const slot = asChildProps({ asChild, children });
+    const popper = usePopper(
+      {
+        align,
+        alignOffset,
+        avoidCollisions,
+        collisionBoundary,
+        collisionPadding,
+        hideWhenDetached,
+        side,
+        sideOffset,
+        sticky,
+        updatePositionStrategy,
+      },
+      0,
+      ref,
+    );
     useRegisterDismissHandlers({
       onEscapeKeyDown,
       onFocusOutside,
@@ -156,14 +229,17 @@ const TooltipContent = /* @__PURE__ */ named(
 
     return (
       <TooltipContentPart
+        align={align}
+        alignOffset={alignOffset}
         className={cn(
           "vllnt-glass vllnt-glass-dense z-50 bg-transparent overflow-hidden rounded-md border px-3 py-1.5 text-sm text-popover-foreground animate-in fade-in-0 zoom-in-95 vllnt-radix-tooltip data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
           className,
         )}
-        collisionPadding={collisionPadding}
+        collisionPadding={popper.collisionPadding}
         data-material={material}
-        ref={ref}
+        ref={popper.ref}
         render={withDataAttributes("div", contentState, slot.render)}
+        side={side}
         sideOffset={sideOffset}
         {...props}
       >
