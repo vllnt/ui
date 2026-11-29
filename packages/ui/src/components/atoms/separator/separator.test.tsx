@@ -80,3 +80,20 @@ describe("Separator", () => {
     expect(markup).toContain("border-dashed");
   });
 });
+
+describe("Separator asChild", () => {
+  it("renders its single child as the separator and keeps its props off the DOM", () => {
+    const { container } = render(
+      <Separator asChild className="custom-class" decorative={false}>
+        <hr data-testid="rule" />
+      </Separator>,
+    );
+    const rule = screen.getByTestId("rule");
+    expect(rule.tagName).toBe("HR");
+    expect(rule).toHaveClass("custom-class", "bg-border");
+    expect(rule).toHaveAttribute("role", "separator");
+    expect(rule).toHaveAttribute("data-orientation", "horizontal");
+    expect(container.innerHTML.toLowerCase()).not.toContain("aschild");
+    expect(container.querySelector("div")).toBeNull();
+  });
+});
