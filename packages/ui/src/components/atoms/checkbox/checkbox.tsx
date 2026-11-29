@@ -3,6 +3,7 @@
 import {
   Checkbox as CheckboxPrimitive,
   CheckboxIndicator,
+  type CheckboxState,
 } from "@ui-sdk/react/checkbox";
 import { Check } from "lucide-react";
 import type * as React from "react";
@@ -12,11 +13,13 @@ import {
   type ElementValue,
   elementValueText,
   type OmittedElementProps,
+  withButtonAttributes,
 } from "../../../lib/html-props";
 import { named } from "../../../lib/named";
 import {
   asChildProps,
   checkedState,
+  useChangeRelay,
   withDataAttributes,
 } from "../../../lib/ui-sdk";
 import { cn } from "../../../lib/utils";
@@ -35,7 +38,7 @@ type CheckboxProps = Omit<
     /** Accepted as in 0.3.0; ignored without `asChild`. */
     children?: React.ReactNode;
     ref?: React.Ref<HTMLButtonElement>;
-    /** Posted with the form when checked. A number or a list posts as text. */
+    /** Posted with the form when checked, and written on the button. A number or a list is text. Defaults to `"on"`. */
     value?: ElementValue;
   };
 
@@ -51,6 +54,8 @@ const Checkbox = /* @__PURE__ */ named(
     ...props
   }: CheckboxProps) => {
     const slot = asChildProps({ asChild, children });
+    const text = elementValueText(value);
+    const setControl = useChangeRelay(reference);
 
     return (
       <CheckboxPrimitive
@@ -59,13 +64,16 @@ const Checkbox = /* @__PURE__ */ named(
           "peer size-4 shrink-0 rounded border border-input bg-background ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground data-[state=checked]:border-primary",
           className,
         )}
-        ref={reference}
-        render={withDataAttributes(
-          "button",
-          checkedState,
-          slot.render ?? render,
+        ref={setControl}
+        render={withButtonAttributes<CheckboxState>(
+          { value: text ?? "on" },
+          withDataAttributes<CheckboxState>(
+            "button",
+            checkedState,
+            slot.render ?? render,
+          ),
         )}
-        value={elementValueText(value)}
+        value={text}
         {...props}
       >
         <CheckboxIndicator

@@ -67,6 +67,7 @@ export {
   openAutoFocus,
   openState,
   Slot,
+  useChangeRelay,
   useElementRef,
   useLazyElementRef,
   withDataAttributes,

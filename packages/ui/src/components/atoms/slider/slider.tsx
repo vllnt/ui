@@ -18,8 +18,10 @@ import { named } from "../../../lib/named";
 import { useLazyElementRef } from "../../../lib/ui-sdk";
 import { cn } from "../../../lib/utils";
 
+type PrimitiveProps = React.ComponentProps<typeof SliderPrimitive>;
+
 type SliderProps = Omit<
-  React.ComponentProps<typeof SliderPrimitive>,
+  PrimitiveProps,
   | "children"
   | "controller"
   | "defaultValue"
@@ -31,7 +33,7 @@ type SliderProps = Omit<
   Omit<OmittedElementProps<"div">, "defaultValue"> & {
     /** Renders the single child element as the slider, with the slider's props merged in. */
     asChild?: boolean;
-    /** Read with `asChild`: the element that becomes the slider. */
+    /** Read with `asChild`: the element that becomes the slider. Its own children stay inside it, after the track and thumbs. */
     children?: React.ReactNode;
     defaultValue?: number[];
     /** Runs the way `dir="rtl"` does: the slider reads from the end side. Works on a horizontal slider. */
@@ -59,11 +61,36 @@ type SliderProps = Omit<
 const toList = (value: number | number[]) =>
   Array.isArray(value) ? value : [value];
 
-/** Hands a Radix-style handler the value as a list. */
-const withList =
-  (handler?: (value: number[]) => void) => (next: number | number[]) => {
-    handler?.(toList(next));
+type ChangeDetails = Parameters<
+  NonNullable<PrimitiveProps["onValueChange"]>
+>[1];
+type CommitDetails = Parameters<
+  NonNullable<PrimitiveProps["onValueCommit"]>
+>[1];
+
+/**
+ * Hands the Radix-style handlers the value as a list, and commits a key step
+ * the moment it changes the value, as Radix did. ui-sdk waits for the key to
+ * come up, so this drops its commit of a key step to report each step once.
+ */
+function listHandlers({
+  onValueChange,
+  onValueCommit,
+}: Pick<SliderProps, "onValueChange" | "onValueCommit">) {
+  return {
+    onValueChange(next: number | number[], details: ChangeDetails) {
+      onValueChange?.(toList(next));
+      if (details.reason === "step-key") {
+        onValueCommit?.(toList(next));
+      }
+    },
+    onValueCommit(next: number | number[], details: CommitDetails) {
+      if (details.reason !== "step-key") {
+        onValueCommit?.(toList(next));
+      }
+    },
   };
+}
 
 /** Tells the two thumbs of a range apart. */
 const RANGE_SUFFIXES = ["Minimum", "Maximum"];
@@ -259,26 +286,28 @@ const Slider = /* @__PURE__ */ named(
         form={form}
         min={min}
         name={isRange ? undefined : name}
-        onValueChange={withList(onValueChange)}
-        onValueCommit={withList(onValueCommit)}
+        {...listHandlers({ onValueChange, onValueCommit })}
         ref={setElement}
         render={root.render ?? render}
         value={value}
         {...props}
       >
         {(state) => (
-          <SliderBody
-            ariaDescribedBy={ariaDescribedBy}
-            ariaLabel={ariaLabel}
-            ariaLabelledBy={ariaLabelledBy}
-            baseId={baseId}
-            count={values.length}
-            disabled={state.disabled}
-            form={form}
-            name={name}
-            thumbLabels={thumbLabels}
-            value={state.value}
-          />
+          <>
+            <SliderBody
+              ariaDescribedBy={ariaDescribedBy}
+              ariaLabel={ariaLabel}
+              ariaLabelledBy={ariaLabelledBy}
+              baseId={baseId}
+              count={values.length}
+              disabled={state.disabled}
+              form={form}
+              name={name}
+              thumbLabels={thumbLabels}
+              value={state.value}
+            />
+            {asChild ? root.content : null}
+          </>
         )}
       </SliderPrimitive>
     );

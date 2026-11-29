@@ -19,6 +19,7 @@ import { named } from "../../../lib/named";
 import {
   asChildProps,
   checkedState,
+  useChangeRelay,
   withDataAttributes,
 } from "../../../lib/ui-sdk";
 import { cn } from "../../../lib/utils";
@@ -107,9 +108,13 @@ type RadioGroupItemProps = Omit<
 /**
  * Adds what ui-sdk leaves to the group: it marks an item of a disabled group
  * with `aria-disabled` alone, while the styles (`disabled:opacity-50`) and
- * Radix use the native attribute.
+ * Radix use the native attribute. It also writes the item's `value` on the
+ * button, as Radix did.
  */
-function itemRender(inner?: RenderProp<RadioState>): RenderProp<RadioState> {
+function itemRender(
+  value: string,
+  inner?: RenderProp<RadioState>,
+): RenderProp<RadioState> {
   return (props, state) =>
     renderElement(
       "button",
@@ -117,6 +122,7 @@ function itemRender(inner?: RenderProp<RadioState>): RenderProp<RadioState> {
         ...props,
         ...checkedState(state),
         ...(state.disabled ? { disabled: true } : {}),
+        value,
       },
       inner,
       state,
@@ -133,10 +139,12 @@ const RadioGroupItem = /* @__PURE__ */ named(
     ref,
     render,
     required,
+    value,
     ...props
   }: RadioGroupItemProps) => {
     const slot = asChildProps({ asChild, children });
     const registerRequired = use(ItemRequiredContext);
+    const setControl = useChangeRelay(ref);
 
     useEffect(
       () => (required ? registerRequired?.() : undefined),
@@ -150,8 +158,9 @@ const RadioGroupItem = /* @__PURE__ */ named(
           "aspect-square size-4 rounded-full border border-primary text-primary ring-offset-background focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
           className,
         )}
-        ref={ref}
-        render={itemRender(slot.render ?? render)}
+        ref={setControl}
+        render={itemRender(value, slot.render ?? render)}
+        value={value}
         {...props}
       >
         <RadioIndicator

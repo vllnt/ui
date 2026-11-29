@@ -211,6 +211,67 @@ function useElementRef<T>(
   return [element, callback] as const;
 }
 
+/**
+ * Tells React's `onChange` that a checkbox or radio input changed. React hears
+ * such a change as a `click` and nothing else, and then it needs the value it
+ * tracked to be stale. ui-sdk keeps that value fresh, so write the old state
+ * back through the input, then the new one where React does not look.
+ */
+function relayChange(input: HTMLInputElement) {
+  const setChecked = Object.getOwnPropertyDescriptor(
+    HTMLInputElement.prototype,
+    "checked",
+  )?.set;
+  if (!setChecked) {
+    return;
+  }
+  const { checked } = input;
+  input.checked = !checked;
+  setChecked.call(input, checked);
+  input.dispatchEvent(new Event("click", { bubbles: true }));
+}
+
+/** Elements a form control can label; ui-sdk handles a click on any other one itself. */
+const LABELABLE = "button, input, meter, output, progress, select, textarea";
+
+/**
+ * Makes a change the user makes in a `Switch`, `Checkbox` or `RadioGroupItem`
+ * reach `onChange` on a parent or the form, as it did with Radix. ui-sdk fires
+ * a native `change` on the control's hidden form input, which React's
+ * `onChange` does not hear for a checkbox or radio; this repeats it as the
+ * `click` React does. Attach the returned ref to the control, whose hidden
+ * input is its next sibling, and still pass `ref` on to the caller.
+ *
+ * It skips an `asChild` element that is not a form control: ui-sdk toggles
+ * those on a click on the input, so the repeat would toggle twice.
+ */
+function useChangeRelay<T extends HTMLElement>(
+  ref?: React.Ref<T>,
+): React.RefCallback<T> {
+  return React.useCallback(
+    (control: null | T) => {
+      assignRef(ref, control);
+      const input = control?.matches(LABELABLE)
+        ? control.nextElementSibling
+        : null;
+      if (!(input instanceof HTMLInputElement)) {
+        return () => {
+          assignRef(ref, null);
+        };
+      }
+      const relay = () => {
+        relayChange(input);
+      };
+      input.addEventListener("change", relay);
+      return () => {
+        input.removeEventListener("change", relay);
+        assignRef(ref, null);
+      };
+    },
+    [ref],
+  );
+}
+
 const openState = (state: { open: boolean }): DataAttributes => ({
   "data-state": state.open ? "open" : "closed",
 });
@@ -237,6 +298,7 @@ export {
   openAutoFocus,
   openState,
   Slot,
+  useChangeRelay,
   useElementRef,
   useLazyElementRef,
   withDataAttributes,

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { Slider } from "./slider";
@@ -285,7 +285,7 @@ describe("Slider 0.3.0 API", () => {
     expect([...submitted(container).keys()]).toEqual([]);
   });
 
-  it("commits the list when a key is released", () => {
+  it("commits the list on every key step, as Radix did", () => {
     const handleCommit = vi.fn();
     render(
       <Slider
@@ -298,10 +298,64 @@ describe("Slider 0.3.0 API", () => {
     );
     const thumb = screen.getByRole("slider", { name: "Volume" });
     fireEvent.keyDown(thumb, { key: "ArrowRight" });
-    expect(handleCommit).not.toHaveBeenCalled();
-    fireEvent.keyUp(thumb, { key: "ArrowRight" });
     expect(handleCommit).toHaveBeenCalledTimes(1);
-    expect(handleCommit).toHaveBeenCalledWith([41]);
+    expect(handleCommit).toHaveBeenLastCalledWith([41]);
+    fireEvent.keyDown(thumb, { key: "ArrowRight" });
+    expect(handleCommit).toHaveBeenCalledTimes(2);
+    expect(handleCommit).toHaveBeenLastCalledWith([42]);
+  });
+
+  it("does not commit a key step a second time on key up or blur", () => {
+    const handleCommit = vi.fn();
+    render(
+      <Slider
+        aria-label="Volume"
+        defaultValue={[40]}
+        max={100}
+        onValueCommit={handleCommit}
+        step={1}
+      />,
+    );
+    const thumb = screen.getByRole("slider", { name: "Volume" });
+    fireEvent.keyDown(thumb, { key: "ArrowRight" });
+    fireEvent.keyUp(thumb, { key: "ArrowRight" });
+    fireEvent.focusOut(thumb);
+    expect(handleCommit).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not commit a key press that leaves the value where it was", () => {
+    const handleCommit = vi.fn();
+    render(
+      <Slider
+        aria-label="Volume"
+        defaultValue={[100]}
+        max={100}
+        onValueCommit={handleCommit}
+        step={1}
+      />,
+    );
+    const thumb = screen.getByRole("slider", { name: "Volume" });
+    fireEvent.keyDown(thumb, { key: "ArrowRight" });
+    fireEvent.keyUp(thumb, { key: "ArrowRight" });
+    expect(handleCommit).not.toHaveBeenCalled();
+  });
+
+  it("reports the change before the commit of a key step", () => {
+    const calls: string[] = [];
+    render(
+      <Slider
+        aria-label="Volume"
+        defaultValue={[40]}
+        max={100}
+        onValueChange={() => calls.push("change")}
+        onValueCommit={() => calls.push("commit")}
+        step={1}
+      />,
+    );
+    fireEvent.keyDown(screen.getByRole("slider", { name: "Volume" }), {
+      key: "ArrowRight",
+    });
+    expect(calls).toEqual(["change", "commit"]);
   });
 
   it("commits the list when the thumb loses focus after a change", () => {
@@ -327,11 +381,56 @@ describe("Slider 0.3.0 API", () => {
     expect(ref.current).toBeInstanceOf(HTMLElement);
   });
 
-  it("accepts preserveThumbOrder without leaking it to the DOM", () => {
-    const { container } = render(
-      <Slider defaultValue={[20, 80]} max={100} preserveThumbOrder step={1} />,
+  it.each([true, false])(
+    "keeps a thumb behind its neighbour with preserveThumbOrder={%s}",
+    (preserveThumbOrder) => {
+      const { container } = render(
+        <Slider
+          aria-label="Price"
+          defaultValue={[78, 80]}
+          max={100}
+          preserveThumbOrder={preserveThumbOrder}
+          step={1}
+        />,
+      );
+      const lower = screen.getByRole("slider", { name: "Price Minimum" });
+      const upper = screen.getByRole("slider", { name: "Price Maximum" });
+      Array.from({ length: 5 }, () =>
+        fireEvent.keyDown(lower, { key: "ArrowRight" }),
+      );
+      expect(
+        [lower, upper].map((thumb) => thumb.getAttribute("aria-valuetext")),
+      ).toEqual(["80", "80"]);
+      expect(container.innerHTML.toLowerCase()).not.toContain("preservethumb");
+    },
+  );
+
+  it("ignores children without asChild", () => {
+    render(
+      <Slider aria-label="Volume" defaultValue={[40]} max={100} step={1}>
+        <p>ignored</p>
+      </Slider>,
     );
-    expect(container.innerHTML.toLowerCase()).not.toContain("preservethumb");
+    expect(screen.queryByText("ignored")).toBeNull();
+  });
+
+  it("keeps the child's own children as content with asChild", () => {
+    render(
+      <Slider
+        aria-label="Volume"
+        asChild
+        defaultValue={[40]}
+        max={100}
+        step={1}
+      >
+        <section data-testid="root">
+          <p>Volume help</p>
+        </section>
+      </Slider>,
+    );
+    const root = screen.getByTestId("root");
+    expect(within(root).getByText("Volume help")).toBeInTheDocument();
+    expect(within(root).getByRole("slider")).toBeInTheDocument();
   });
 
   it("passes the root's onChange the thumbs' change events", () => {
