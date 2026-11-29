@@ -11,6 +11,7 @@ import { named } from "./named";
 import {
   type AsChildProps,
   asChildProps,
+  type ButtonValueProps,
   closeAutoFocus,
   type DataAttributes,
   type NarrowPartProps,
@@ -333,7 +334,7 @@ export function dialogRoot<TRoot extends Part>(
 export function dialogTrigger<TTrigger extends Part>(
   displayName: string,
   Trigger: TTrigger,
-): Named<PartProps<TTrigger>, React.JSX.Element> {
+): Named<ButtonValueProps & PartProps<TTrigger>, React.JSX.Element> {
   return named(displayName, triggerPart(loose(Trigger)));
 }
 

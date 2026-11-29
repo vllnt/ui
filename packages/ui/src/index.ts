@@ -60,6 +60,7 @@ export {
   type AsChildProps,
   asChildProps,
   assignRef,
+  type ButtonValueProps,
   checkedState,
   closeAutoFocus,
   type DataAttributes,
