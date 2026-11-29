@@ -419,3 +419,48 @@ describe("Avatar props", () => {
     expect(ref.current).toBe(screen.getByTestId("avatar"));
   });
 });
+
+describe("Avatar asChild", () => {
+  it("renders its single child as the root and keeps the child's content", () => {
+    const { container } = render(
+      <Avatar asChild className="custom-class">
+        <a data-testid="root" href="#me">
+          <AvatarFallback>AL</AvatarFallback>
+        </a>
+      </Avatar>,
+    );
+    const root = screen.getByTestId("root");
+    expect(root.tagName).toBe("A");
+    expect(root).toHaveClass("custom-class", "rounded-full");
+    expect(screen.getByText("AL")).toBeInTheDocument();
+    expect(container.innerHTML.toLowerCase()).not.toContain("aschild");
+  });
+
+  it("renders its single child as the image once it loads", () => {
+    const { container } = render(
+      <Avatar>
+        <AvatarImage alt="Ada" asChild src="/ada.png">
+          <img alt="Ada" data-testid="image" />
+        </AvatarImage>
+        <AvatarFallback>AL</AvatarFallback>
+      </Avatar>,
+    );
+    const image = loadImage(container);
+    expect(image).toBe(screen.getByTestId("image"));
+    expect(image).toHaveAttribute("src", "/ada.png");
+    expect(image).not.toHaveAttribute("aschild");
+  });
+
+  it("renders its single child as the fallback with asChild", () => {
+    render(
+      <Avatar>
+        <AvatarFallback asChild>
+          <b data-testid="fallback">AL</b>
+        </AvatarFallback>
+      </Avatar>,
+    );
+    const fallback = screen.getByTestId("fallback");
+    expect(fallback.tagName).toBe("B");
+    expect(fallback).toHaveTextContent("AL");
+  });
+});
