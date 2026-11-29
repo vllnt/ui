@@ -59,6 +59,12 @@ Release automation can regenerate this file from Conventional Commits with
   `#1414149C` (4.51:1 for the foreground), not the first recipe draft's
   `#1C1C1CAF` to `#14141499` (4.34:1).
 
+### Fixed
+
+- **Third-party notices** - the `@vllnt/ui` tarball ships
+  `THIRD_PARTY_NOTICES.md` with the licence texts for the code ported from
+  cmdk, tailwindcss-animate, tailwind-merge and class-variance-authority.
+
 ## [0.4.0] - 2026-11-20
 
 ### Added

@@ -9,6 +9,9 @@ import type { PluginAPI } from "tailwindcss/types/config";
  * Rule order and declaration order show in the CSS, so the lists below keep the
  * order of the original plugin. The lint sorts the keys of an object literal,
  * so each ordered list is an array or an entries table instead.
+ *
+ * `tailwindcss-animate` is MIT licensed, Copyright (c) 2020 Jamie Kyle. The
+ * licence text is in `THIRD_PARTY_NOTICES.md` at the package root.
  */
 
 type Values = Record<string, string>;
