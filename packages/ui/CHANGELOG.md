@@ -476,6 +476,11 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
 - **Lint rule A12** (`vllnt/a12-no-status-text-colour`) - flags a status colour
   used as text colour in component code. 56 existing files are allowlisted and
   burn down in #604. (#607)
+- **Popper helpers** - `usePopper`, `splitPopperProps`, the `PopperProps`,
+  `PopperAnchorTarget` and `PopperMeasurable` types, `PointerContext` and
+  `guardAnimations` are exported from `@vllnt/ui`. The overlay parts that place
+  their popup with the restored popper props use them, so registry copies of
+  those parts resolve them from the package.
 - Source-only React Native renderer and shared design contracts (`@vllnt/ui-core`, `@vllnt/ui-native`). They are experimental and not published with this release; installing `@vllnt/ui` is unchanged.
 - Localized Native catalog discovery, dependency/capability comparison, and extensible React/React Native source tabs in a single component preview surface.
 
@@ -641,6 +646,20 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
 - **Third-party notices** - the tarball ships `THIRD_PARTY_NOTICES.md` with the
   licence texts for the code ported from cmdk, tailwindcss-animate,
   tailwind-merge and class-variance-authority.
+- **Overlay positioning restored** - `PopoverContent`, `TooltipContent`,
+  `HoverCardContent`, the menu contents (and their `SubContent`) and
+  `SelectContent` with `position="popper"` place the popup again for
+  `avoidCollisions`, `sticky`, `hideWhenDetached`, `collisionBoundary`,
+  `updatePositionStrategy` and a per-side `collisionPadding`, which ui-sdk
+  ignored. `hideWhenDetached` follows the trigger out of a clipping parent,
+  and the popup follows the trigger across a changing `ref`. `PopoverAnchor`
+  takes `virtualRef`, and `Tooltip` takes `disableHoverableContent` (also on
+  `TooltipProvider`) and closes when the pointer leaves the trigger. A submenu
+  and the menus of a vertical `Menubar` open on the end side again.
+- **Overlays in plain jsdom** - opening a `Dialog`, `Sheet`, `Popover`, menu or
+  `Select`, or toggling a `Collapsible` or `Accordion`, no longer throws in a
+  test environment without `getAnimations` or `animate`, so consumer tests need
+  no stubs.
 
 ## [0.3.0] - 2026-06-26
 

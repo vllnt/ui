@@ -37,3 +37,7 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from '@vllnt/ui'
 ## Dismissal
 
 `HoverCardContent` takes `onEscapeKeyDown`, `onPointerDownOutside`, `onInteractOutside` and `onFocusOutside`; call `event.preventDefault()` in one to keep the card open. `forceMount` keeps the content in the page while closed.
+
+## Positioning
+
+`HoverCardContent` takes the Radix popper props `avoidCollisions`, `sticky`, `hideWhenDetached`, `collisionBoundary`, `updatePositionStrategy` and a per-side `collisionPadding` (`{ top, right, bottom, left }`). They work as they did with Radix: ui-sdk places the popup itself until one of them is set to something other than its default.
