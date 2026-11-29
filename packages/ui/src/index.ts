@@ -108,6 +108,12 @@ export {
   useDialogPopup,
 } from "./lib/ui-sdk-dialog";
 export { HIT_AREA_24, HIT_AREA_24_RADIO_CHILD } from "./lib/hit-area";
+export { asChildRoot } from "./lib/as-child-root";
+export {
+  type ElementValue,
+  elementValueText,
+  type OmittedElementProps,
+} from "./lib/html-props";
 export { reselectProps } from "./lib/reselect";
 export {
   type ControllableStateOptions,
