@@ -1,5 +1,8 @@
 "use client";
 
+import { createContext, use, useCallback, useEffect, useState } from "react";
+
+import { renderElement, type RenderProp } from "@ui-sdk/react/primitive";
 import {
   Radio,
   RadioGroup as RadioGroupPrimitive,
@@ -9,57 +12,137 @@ import {
 import { Circle } from "lucide-react";
 import type * as React from "react";
 
+import { asChildRoot } from "../../../lib/as-child-root";
 import { HIT_AREA_24 } from "../../../lib/hit-area";
+import type { OmittedElementProps } from "../../../lib/html-props";
 import { named } from "../../../lib/named";
-import { checkedState, withDataAttributes } from "../../../lib/ui-sdk";
+import {
+  asChildProps,
+  checkedState,
+  withDataAttributes,
+} from "../../../lib/ui-sdk";
 import { cn } from "../../../lib/utils";
 
 type RadioGroupProps = Omit<
   React.ComponentProps<typeof RadioGroupPrimitive>,
-  "defaultValue" | "onValueChange" | "value"
-> & {
-  defaultValue?: string;
-  onValueChange?: (value: string) => void;
-  /** Names the layout for assistive tech and styling. Arrow keys move along both axes. */
-  orientation?: "horizontal" | "vertical";
-  ref?: React.Ref<HTMLDivElement>;
-  value?: string;
-};
+  "children" | "defaultValue" | "onValueChange" | "value"
+> &
+  OmittedElementProps<"div"> & {
+    /** Renders the single child element as the group, with the group's props merged in. */
+    asChild?: boolean;
+    children?: React.ReactNode;
+    defaultValue?: string;
+    onValueChange?: (value: string) => void;
+    /** Names the layout for assistive tech and styling. Arrow keys move along both axes. */
+    orientation?: "horizontal" | "vertical";
+    ref?: React.Ref<HTMLDivElement>;
+    value?: string;
+  };
+
+/** Lets an item with `required` make its group required, as in Radix. */
+const ItemRequiredContext = createContext<(() => () => void) | null>(null);
 
 const RadioGroup = /* @__PURE__ */ named(
   "RadioGroup",
   ({
+    asChild,
+    children,
     className,
     onValueChange,
     orientation,
     ref,
+    render,
+    required,
     ...props
   }: RadioGroupProps) => {
+    const root = asChildRoot(asChild, children);
+    const [requiredItems, setRequiredItems] = useState(0);
+    const registerRequiredItem = useCallback(() => {
+      setRequiredItems((count) => count + 1);
+      return () => {
+        setRequiredItems((count) => count - 1);
+      };
+    }, []);
+
     return (
-      <RadioGroupPrimitive
-        aria-orientation={orientation}
-        className={cn("grid gap-2", className)}
-        data-orientation={orientation}
-        onValueChange={(value) => {
-          onValueChange?.(value ?? "");
-        }}
-        ref={ref}
-        {...props}
-      />
+      <ItemRequiredContext value={registerRequiredItem}>
+        <RadioGroupPrimitive
+          aria-orientation={orientation}
+          className={cn("grid gap-2", className)}
+          data-orientation={orientation}
+          onValueChange={(value) => {
+            onValueChange?.(value ?? "");
+          }}
+          ref={ref}
+          render={root.render ?? render}
+          required={required || requiredItems > 0}
+          {...props}
+        >
+          {root.content}
+        </RadioGroupPrimitive>
+      </ItemRequiredContext>
     );
   },
 );
 
+type RadioGroupItemProps = Omit<
+  React.ComponentProps<typeof Radio>,
+  "children"
+> &
+  Pick<OmittedElementProps<"button">, "onSelect"> & {
+    /**
+     * Renders the single child element as the item, with the item's props
+     * merged in. The dot goes inside it when it has no children of its own.
+     */
+    asChild?: boolean;
+    /** Accepted and ignored: the group's `value` decides the checked item. */
+    checked?: boolean;
+    /** Accepted as in 0.3.0; ignored without `asChild`. */
+    children?: React.ReactNode;
+    ref?: React.Ref<HTMLButtonElement>;
+    /** Makes the whole group required in a form, as the group's own `required` does. */
+    required?: boolean;
+  };
+
+/**
+ * Adds what ui-sdk leaves to the group: it marks an item of a disabled group
+ * with `aria-disabled` alone, while the styles (`disabled:opacity-50`) and
+ * Radix use the native attribute.
+ */
+function itemRender(inner?: RenderProp<RadioState>): RenderProp<RadioState> {
+  return (props, state) =>
+    renderElement(
+      "button",
+      {
+        ...props,
+        ...checkedState(state),
+        ...(state.disabled ? { disabled: true } : {}),
+      },
+      inner,
+      state,
+    );
+}
+
 const RadioGroupItem = /* @__PURE__ */ named(
   "RadioGroupItem",
   ({
+    asChild,
+    checked: _checked,
+    children,
     className,
     ref,
     render,
+    required,
     ...props
-  }: Omit<React.ComponentProps<typeof Radio>, "children"> & {
-    ref?: React.Ref<HTMLButtonElement>;
-  }) => {
+  }: RadioGroupItemProps) => {
+    const slot = asChildProps({ asChild, children });
+    const registerRequired = use(ItemRequiredContext);
+
+    useEffect(
+      () => (required ? registerRequired?.() : undefined),
+      [registerRequired, required],
+    );
+
     return (
       <Radio
         className={cn(
@@ -68,7 +151,7 @@ const RadioGroupItem = /* @__PURE__ */ named(
           className,
         )}
         ref={ref}
-        render={withDataAttributes<RadioState>("button", checkedState, render)}
+        render={itemRender(slot.render ?? render)}
         {...props}
       >
         <RadioIndicator
