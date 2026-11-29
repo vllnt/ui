@@ -1,7 +1,7 @@
 {
   "name": "@vllnt/ui",
   "version": "0.4.0",
-  "description": "React components on Radix UI and Tailwind CSS, for humans and AI agents. Installs from a shadcn registry. MCP server and llms.txt at ui.vllnt.com.",
+  "description": "React components on ui-sdk and Tailwind CSS, for humans and AI agents. Installs from a shadcn registry. MCP server and llms.txt at ui.vllnt.com.",
   "license": "MIT",
   "author": "vllnt",
   "homepage": "https://ui.vllnt.com",
@@ -85,6 +85,7 @@
     "CHANGELOG.md",
     "MIGRATION.md",
     "README.md",
+    "THIRD_PARTY_NOTICES.md",
     "docs",
     "skills",
     "llms.txt"

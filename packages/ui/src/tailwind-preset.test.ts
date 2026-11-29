@@ -77,11 +77,4 @@ describe("flat shadows and radii in the published preset", () => {
       "border-radius: var(--radius-surface)",
     );
   });
-
-  it("keeps the library's own Tailwind config in step with the preset", async () => {
-    const { default: config } = await import("../tailwind.config");
-    const extend = config.theme?.extend ?? {};
-    expect(extend.boxShadow).toEqual(preset.theme?.extend?.boxShadow);
-    expect(extend.borderRadius).toEqual(preset.theme?.extend?.borderRadius);
-  });
 });

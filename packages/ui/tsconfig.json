@@ -2,9 +2,6 @@
   "extends": "@vllnt/typescript/react.json",
   "compilerOptions": {
     "exactOptionalPropertyTypes": false,
-    "paths": {
-      "@/*": ["./src/*"]
-    },
     "types": ["vitest/globals", "@testing-library/jest-dom"]
   },
   "include": ["src", "vitest.config.ts", "playwright-ct.config.ts", "playwright", "scripts", "tailwind.config.ts", "postcss.config.mjs"],
