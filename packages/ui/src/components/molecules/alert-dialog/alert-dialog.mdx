@@ -50,3 +50,7 @@ import {
 
 - `overlay`: `"scrim"` (default) dims the page, `"none"` draws no veil.
 - `onEscapeKeyDown`: call `event.preventDefault()` to keep the dialog open. A press outside never closes an alert dialog.
+- `onFocusOutside`: runs when focus lands outside the dialog. The dialog stays open.
+- `deferPointerDownOutside`: accepted and changes nothing.
+- `AlertDialogPortal` `container`: an element or a shadow root to render into. The dialog renders into `document.body` by default, and `container={null}` renders it in place.
+- `AlertDialogAction` and `AlertDialogCancel` `value`: a string, a number or a list of strings, written to the button as its `value`.

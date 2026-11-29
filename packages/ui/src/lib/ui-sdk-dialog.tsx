@@ -1,6 +1,10 @@
 import * as React from "react";
 
-import type { RenderProp } from "@ui-sdk/react/primitive";
+import {
+  mergeProps,
+  renderElement,
+  type RenderProp,
+} from "@ui-sdk/react/primitive";
 
 import type { Material } from "./material";
 import { named } from "./named";
@@ -19,6 +23,7 @@ import {
   DismissContext,
   type DismissHandlers,
   useDismissRoot,
+  useFocusOutside,
   useRegisterDismissHandlers,
 } from "./ui-sdk-dismiss";
 import { cn } from "./utils";
@@ -73,10 +78,16 @@ type DialogOverlayProps<TBackdrop extends Part> = PartProps<TBackdrop> & {
   material?: Material;
 };
 
+/** Where a dialog renders: an element or a fragment, or `null` for in place. */
+type PortalContainer = DocumentFragment | Element | null;
+
 type DialogPortalProps = {
   children?: React.ReactNode;
-  /** Radix-compatible: accepted, ui-sdk renders dialogs in the top layer. */
-  container?: HTMLElement | null;
+  /**
+   * Element (or fragment) the overlay and the panel render into, instead of
+   * `document.body`. `null` renders them in place.
+   */
+  container?: PortalContainer;
   /** Radix-compatible: accepted, use `forceMount` on the content. */
   forceMount?: true;
 };
@@ -114,13 +125,53 @@ function textPart(Part: LoosePart, base: string) {
   };
 }
 
+/** A close button's `value`, as an HTML button takes it. */
+type CloseValueProps = { value?: number | readonly string[] | string };
+
+/** The `value` as the string a button's attribute holds. */
+function valueText(value: CloseValueProps["value"]): string | undefined {
+  if (typeof value === "number") {
+    return String(value);
+  }
+  return typeof value === "string" || value === undefined
+    ? value
+    : value.join(",");
+}
+
+/**
+ * A `render` that writes `value` on the close button. ui-sdk keeps a close
+ * button's `value` as what the dialog closes with and leaves the attribute
+ * off, which Radix's button had.
+ */
+function withValueAttribute(
+  value: string,
+  render?: RenderProp<object>,
+): RenderProp<object> {
+  return (props, state) =>
+    renderElement("button", { ...props, value }, render, state);
+}
+
 /** A part with `asChild` as its one extra prop, like a close button. */
 function closePart(Part: LoosePart) {
-  return function ClosePart({ asChild, children, ...props }: LooseProps) {
+  return function ClosePart({
+    asChild,
+    children,
+    value,
+    ...props
+  }: CloseValueProps & LooseProps) {
     const slot = asChildProps({ asChild, children });
+    const text = valueText(value);
 
     return (
-      <Part render={slot.render} {...props}>
+      <Part
+        render={
+          text === undefined
+            ? slot.render
+            : withValueAttribute(text, slot.render)
+        }
+        {...props}
+        {...(text === undefined ? {} : { value: text })}
+      >
         {slot.children}
       </Part>
     );
@@ -137,19 +188,60 @@ function boxPart(base: string) {
   };
 }
 
-/** The root: holds the open state and runs the content's dismissal callbacks. */
+/** Lets a `*Portal` tell the root where the overlay and the panel render. */
+const PortalRegistryContext = React.createContext<
+  ((container?: PortalContainer) => void) | undefined
+>(undefined);
+
+const unsubscribeNever = (): void => undefined;
+const subscribeNever = (): (() => void) => unsubscribeNever;
+const documentBody = (): Element => document.body;
+const noBody = (): undefined => undefined;
+
+/** `document.body`, or `undefined` while rendering on the server. */
+function useBodyContainer(): Element | undefined {
+  return React.useSyncExternalStore(subscribeNever, documentBody, noBody);
+}
+
+function firstDefined<Value>(
+  ...values: (undefined | Value)[]
+): undefined | Value {
+  return values.find((value) => value !== undefined);
+}
+
+/**
+ * The root: holds the open state and runs the content's dismissal callbacks.
+ * The overlay and the panel render into `document.body`, as Radix's portal
+ * did, so a dialog inside a `<form>` does not nest forms. A `container` on the
+ * root or on a `*Portal` picks another target; `container={null}` renders in
+ * place.
+ */
 function rootPart(Part: LoosePart) {
   return function RootPart({
+    container,
     onOpenChange,
     ...props
-  }: Record<string, unknown> & { onOpenChange?: (open: boolean) => void }) {
+  }: Record<string, unknown> & {
+    container?: PortalContainer;
+    onOpenChange?: (open: boolean) => void;
+  }) {
     const dismiss = useDismissRoot((open) => {
       onOpenChange?.(open);
     });
+    const [portalled, setPortalled] = React.useState<
+      PortalContainer | undefined
+    >();
+    const body = useBodyContainer();
 
     return (
       <DismissContext value={dismiss.ref}>
-        <Part onOpenChange={dismiss.handleOpenChange} {...props} />
+        <PortalRegistryContext value={setPortalled}>
+          <Part
+            container={firstDefined(container, portalled, body)}
+            onOpenChange={dismiss.handleOpenChange}
+            {...props}
+          />
+        </PortalRegistryContext>
       </DismissContext>
     );
   };
@@ -208,12 +300,23 @@ function overlayPart(Part: LoosePart, look: OverlayLook) {
 }
 
 /**
- * Kept for compatibility. ui-sdk renders a dialog in the browser top layer,
- * so there is nothing to portal and this renders its children as is.
- * `container` and `forceMount` have no effect here.
+ * Renders its children as they are and tells the dialog root to render the
+ * overlay and the panel into `container`. `forceMount` has no effect: use it
+ * on the content.
  */
 function portalPart() {
-  return function PortalPart({ children }: DialogPortalProps): React.ReactNode {
+  return function PortalPart({
+    children,
+    container,
+  }: DialogPortalProps): React.ReactNode {
+    const register = React.use(PortalRegistryContext);
+    React.useLayoutEffect(() => {
+      register?.(container);
+      return () => {
+        register?.();
+      };
+    }, [container, register]);
+
     return children;
   };
 }
@@ -234,11 +337,14 @@ export function dialogTrigger<TTrigger extends Part>(
   return named(displayName, triggerPart(loose(Trigger)));
 }
 
-/** A close button that takes `asChild`. */
+/** A close button that takes `asChild`, and a `value` of any type an HTML button takes. */
 export function dialogClose<TClose extends Part>(
   displayName: string,
   Close: TClose,
-): Named<PartProps<TClose>, React.JSX.Element> {
+): Named<
+  CloseValueProps & Omit<PartProps<TClose>, "value">,
+  React.JSX.Element
+> {
   return named(displayName, closePart(loose(Close)));
 }
 
@@ -325,6 +431,12 @@ type PopupOverlay = "none" | "scrim";
 /** The props every dialog panel takes next to the ui-sdk content part's own. */
 type DialogContentOptions = AsChildProps &
   PopupFocusHandlers & {
+    /**
+     * Radix-compatible, no effect: a dialog always waits for the click that
+     * follows a press outside before it closes, as Radix's dialog did whatever
+     * value you pass.
+     */
+    deferPointerDownOutside?: boolean;
     /** Keeps the panel in the page while closed, like Radix's `forceMount`. */
     forceMount?: boolean;
     /**
@@ -402,6 +514,19 @@ function useDialogPopup<State extends { open: boolean } = { open: boolean }>({
     onInteractOutside,
     onPointerDownOutside,
   });
+  const focus = useFocusOutside(
+    { onFocusOutside, onInteractOutside },
+    () => content.current,
+  );
+  const render = withDataAttributes(
+    "div",
+    (state: State) => ({
+      ...openState(state),
+      ...attributes?.(state),
+      ...(ownName ? { "aria-labelledby": undefined } : {}),
+    }),
+    slot.render,
+  );
 
   return {
     closeFocus: closeAutoFocus(onCloseAutoFocus),
@@ -412,20 +537,13 @@ function useDialogPopup<State extends { open: boolean } = { open: boolean }>({
     ),
     panelChildren: slot.children,
     panelReference: contentReference,
-    render: withDataAttributes(
-      "div",
-      (state: State) => ({
-        ...openState(state),
-        ...attributes?.(state),
-        ...(ownName ? { "aria-labelledby": undefined } : {}),
-      }),
-      slot.render,
-    ),
+    render: (props, state) => render(mergeProps(props, focus), state),
     replaced: slot.render !== undefined,
   };
 }
 
 export {
+  type CloseValueProps,
   type DialogContentOptions,
   type DialogPopup,
   type OpenAliases,

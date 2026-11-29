@@ -52,3 +52,6 @@ import {
 - `labels.close`: accessible name of the corner close button.
 - `onEscapeKeyDown`, `onPointerDownOutside`, `onInteractOutside`, `onFocusOutside`: call `event.preventDefault()` to keep the dialog open.
 - `forceMount`: keeps the panel in the page while closed.
+- `deferPointerDownOutside`: accepted and changes nothing; a dialog always waits for the click that follows a press outside.
+- `DialogPortal` `container`: an element or a shadow root to render into. The dialog renders into `document.body` by default, and `container={null}` renders it in place.
+- `DialogClose` `value`: a string, a number or a list of strings, written to the button as its `value`.

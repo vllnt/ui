@@ -50,3 +50,8 @@ import {
 - `overlay`: `"scrim"` (default) dims the page, `"none"` draws no veil. The panel stays modal either way.
 - `onEscapeKeyDown`, `onPointerDownOutside`, `onInteractOutside`, `onFocusOutside`: call `event.preventDefault()` to keep the drawer open.
 - `forceMount`: keeps the panel in the page while closed.
+- `deferPointerDownOutside`: accepted and changes nothing; a drawer always waits for the click that follows a press outside.
+- `DrawerPortal` `container`: an element or a shadow root to render into. The drawer renders into `document.body` by default, and `container={null}` renders it in place.
+- `DrawerClose` `value`: a string, a number or a list of strings, written to the button as its `value`.
+- `snapToSequentialPoint` on `Drawer`: a fast swipe moves to the next snap point only, instead of passing over snap points.
+- Vaul options that have no ui-sdk counterpart are accepted and do nothing: `onDrag` and `onRelease` never run, `closeThreshold`, `fadeFromIndex`, `handleOnly`, `fixed`, `nested`, `noBodyStyles`, `disablePreventScroll`, `preventScrollRestoration`, `repositionInputs` and `scrollLockTimeout` change nothing, and `shouldScaleBackground` and `setBackgroundColorOnScale` no longer scale the page behind.

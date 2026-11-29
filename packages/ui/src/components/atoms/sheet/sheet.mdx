@@ -100,3 +100,6 @@ Family `molecule / Sheet` (40 mains).
 - `SheetOverlay` takes `material` to draw a glass or solid scrim instead of the plain dim.
 - `onEscapeKeyDown`, `onPointerDownOutside`, `onInteractOutside`, `onFocusOutside`: call `event.preventDefault()` to keep the sheet open.
 - `forceMount`: keeps the panel in the page while closed.
+- `deferPointerDownOutside`: accepted and changes nothing; a sheet always waits for the click that follows a press outside.
+- `SheetPortal` `container`: an element or a shadow root to render into. The sheet renders into `document.body` by default, and `container={null}` renders it in place.
+- `SheetClose` `value`: a string, a number or a list of strings, written to the button as its `value`.
