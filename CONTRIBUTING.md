@@ -47,7 +47,7 @@ The **Privacy Guard** check keeps personal addresses and private hostnames out o
 
 ## Adding a component
 
-1. Pick the component's [Atomic Design level](docs/agents/COMPONENTS.md#atomic-design-levels) (`atoms`, `molecules`, `organisms` or `templates`), create `packages/ui/src/components/{level}/{name}/` following the folder layout and patterns in [docs/agents/COMPONENTS.md](docs/agents/COMPONENTS.md#folder-layout) (ref-as-prop + `displayName`, `cn()`, Radix, CVA), and add the export to `packages/ui/src/components/index.ts` (import from `./{level}/{name}/{name}`; there are no per-folder `index.ts` files). `pnpm check:atomic` verifies the level against the component's imports.
+1. Pick the component's [Atomic Design level](docs/agents/COMPONENTS.md#atomic-design-levels) (`atoms`, `molecules`, `organisms` or `templates`), create `packages/ui/src/components/{level}/{name}/` following the folder layout and patterns in [docs/agents/COMPONENTS.md](docs/agents/COMPONENTS.md#folder-layout) (ref-as-prop + `displayName`, `cn()`, ui-sdk, CVA), and add the export to `packages/ui/src/components/index.ts` (import from `./{level}/{name}/{name}`; there are no per-folder `index.ts` files). `pnpm check:atomic` verifies the level against the component's imports.
 
 2. Regenerate registry docs:
 

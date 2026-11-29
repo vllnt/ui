@@ -1,8 +1,8 @@
 /*!
  * Port of `commandScore` from cmdk 1.1.1 (https://github.com/pacocoursey/cmdk),
- * Copyright (c) 2022 Paco Coursey, MIT License. The full licence text lives in
- * `command-score.LICENSE` next to this file. The port keeps every constant and
- * the order of every multiplication, so scores equal cmdk's score for score.
+ * Copyright (c) 2022 Paco Coursey, MIT License. The full licence text is in
+ * `THIRD_PARTY_NOTICES.md` at the package root. The port keeps every constant
+ * and the order of every multiplication, so scores equal cmdk's score for score.
  */
 
 const SCORE_CONTINUE_MATCH = 1;
