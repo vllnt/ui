@@ -11,6 +11,7 @@ import {
   monthBounds,
 } from "./calendar-bounds";
 import { fromISODate, sameDay, toISODate } from "./calendar-dates";
+import { withoutDisplay } from "./calendar-display";
 import { skipHiddenDays } from "./calendar-focus";
 import { type Matchers, matchesDate } from "./calendar-matchers";
 import {
@@ -183,5 +184,5 @@ export function calendarRules<TProps extends CalendarRuleProps>(
     modifiersClassNames: props.modifiersClassNames,
     modifiersStyles: props.modifiersStyles,
   };
-  return { dayOptions, rest: withoutRules(props), root };
+  return { dayOptions, rest: withoutDisplay(withoutRules(props)), root };
 }

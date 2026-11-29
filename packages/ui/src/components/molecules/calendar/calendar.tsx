@@ -12,14 +12,7 @@ import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 
 import { type DateLocale, localeTag, toISOMonth } from "./calendar-dates";
-import {
-  type DisplayProps,
-  firstWeekday,
-  monthChanged,
-  monthDisplay,
-  withoutDisplay,
-} from "./calendar-display";
-import { inShownMonths } from "./calendar-focus";
+import { calendarDisplay, type CalendarDisplayProps } from "./calendar-display";
 import { calendarLayout } from "./calendar-layout";
 import { CalendarMonths } from "./calendar-month";
 import { type CalendarRuleProps, calendarRules } from "./calendar-rules";
@@ -29,7 +22,7 @@ export type CalendarProps = Omit<
   "children" | "defaultValue" | "hidden" | "onSelect"
 > &
   CalendarRuleProps &
-  DisplayProps & {
+  CalendarDisplayProps & {
     /** The first month to show, when uncontrolled. Defaults to the selected date's month, else this month. */
     defaultMonth?: Date;
     /** Show six weeks in every month, so the calendar keeps its height. */
@@ -46,8 +39,6 @@ export type CalendarProps = Omit<
     showOutsideDays?: boolean;
     /** The time zone that says what day today is, like `"America/New_York"`. Defaults to the browser's. */
     timeZone?: string;
-    /** The first day of the week, 0 for Sunday. Defaults to the locale's. */
-    weekStartsOn?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
   };
 
 /** Focuses the calendar's tab stop once it shows. */
@@ -86,19 +77,16 @@ const Calendar = /* @__PURE__ */ named(
       numberOfMonths = 1,
       showOutsideDays = true,
       timeZone,
-      weekStartsOn,
       ...ruleProps
     } = props;
     const [controller] = React.useState(createCalendarController);
     const months = Math.max(1, Math.floor(numberOfMonths) || 1);
     useInitialFocus(controller, initialFocus);
-    const display = monthDisplay(props);
+    const shown = calendarDisplay(props, controller, months);
     const { dayOptions, rest, root } = calendarRules(
       ruleProps,
       controller,
-      props.disableNavigation
-        ? (date) => inShownMonths(controller, months, date)
-        : undefined,
+      shown.canFocus,
     );
 
     return (
@@ -110,22 +98,16 @@ const Calendar = /* @__PURE__ */ named(
         locale={localeTag(locale)}
         month={toISOMonth(month)}
         months={months}
-        onMonthChange={monthChanged(props)}
-        pageBy={props.pagedNavigation ? "page" : "month"}
         showOutsideDays={showOutsideDays}
         timeZone={timeZone}
-        weekStartsOn={firstWeekday({
-          ISOWeek: props.ISOWeek,
-          locale,
-          weekStartsOn,
-        })}
+        {...shown.root}
         {...root}
         value={root.value ?? null}
-        {...withoutDisplay(rest)}
+        {...rest}
       >
         <CalendarMonths
           dayOptions={dayOptions}
-          display={display}
+          display={shown.display}
           interactive={props.mode !== undefined}
           months={months}
           reverse={props.reverseMonths === true}

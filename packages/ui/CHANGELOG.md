@@ -516,8 +516,7 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   `onSelect(selected, triggerDate, modifiers, event)` work as in 0.3.0, a
   `locale` date-fns object is accepted, and `DateRange` has
   `react-day-picker`'s shape again. The helpers the installed `calendar` file
-  imports (`calendarRules`, `dayModifiers`, `modifiersClassName`,
-  `modifiersStyle`, `fromISODate`, `localeTag`, `localeWeekStart`,
+  imports (`calendarRules`, `calendarDisplay`, `CalendarMonths`, `localeTag`,
   `toISOMonth`) are exported from `@vllnt/ui`.
 - **Calendar captions, week numbers and navigation** - `Calendar` takes
   `captionLayout` (`"dropdown"`, `"dropdown-months"`, `"dropdown-years"`) with

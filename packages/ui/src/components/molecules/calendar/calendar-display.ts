@@ -1,4 +1,7 @@
-import type { CalendarOptions } from "@ui-sdk/react/calendar";
+import type {
+  CalendarController,
+  CalendarOptions,
+} from "@ui-sdk/react/calendar";
 import type * as React from "react";
 
 import type { CaptionLayout } from "./calendar-bounds";
@@ -8,12 +11,13 @@ import {
   localeFirstWeek,
   localeWeekStart,
 } from "./calendar-dates";
+import { inShownMonths } from "./calendar-focus";
 
 /** Where the Previous and Next buttons sit: around the first and last month's caption, or after the last month's caption. */
 export type NavLayout = "after" | "around";
 
 /** The props that say how a calendar's months look and how you turn them. `captionLayout` is with the month bounds. */
-export type DisplayProps = {
+export type CalendarDisplayProps = {
   /** Keep the months where they are: Previous and Next stay off, and keys stay on the days shown. */
   disableNavigation?: boolean;
   /** The day of January that week 1 holds, 1 or 4. Defaults to the locale's, else 1. */
@@ -48,6 +52,8 @@ export type DisplayProps = {
   reverseYears?: boolean;
   /** Add a column with the number of each week. */
   showWeekNumber?: boolean;
+  /** The first day of the week, 0 for Sunday. Defaults to the locale's. */
+  weekStartsOn?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
 };
 
 /** What each month needs to draw its caption, weekday row and week numbers. */
@@ -59,18 +65,18 @@ export type MonthDisplay = {
   hideNavigation: boolean;
   hideWeekdays: boolean;
   navLayout?: NavLayout;
-  onWeekNumberClick?: DisplayProps["onWeekNumberClick"];
+  onWeekNumberClick?: CalendarDisplayProps["onWeekNumberClick"];
   reverseYears: boolean;
   showWeekNumber: boolean;
 };
 
-type DisplayInput = DisplayProps & {
+type DisplayInput = CalendarDisplayProps & {
   captionLayout?: CaptionLayout;
   locale?: DateLocale | string;
 };
 
 /** Reads what the months look like from the calendar's props. */
-export function monthDisplay(props: DisplayInput): MonthDisplay {
+function monthDisplay(props: DisplayInput): MonthDisplay {
   return {
     captionLayout: props.captionLayout ?? "label",
     disableNavigation: props.disableNavigation === true,
@@ -87,7 +93,7 @@ export function monthDisplay(props: DisplayInput): MonthDisplay {
 }
 
 /** The first day of the week: Monday for ISO weeks, else your `weekStartsOn`, else the locale's. */
-export function firstWeekday(props: {
+function firstWeekday(props: {
   ISOWeek?: boolean;
   locale?: DateLocale | string;
   weekStartsOn?: number;
@@ -114,13 +120,14 @@ export function withoutDisplay<TProps extends DisplayInput>({
   reverseMonths,
   reverseYears,
   showWeekNumber,
+  weekStartsOn,
   ...rest
-}: TProps): Omit<TProps, keyof DisplayProps> {
+}: TProps): Omit<TProps, keyof CalendarDisplayProps> {
   return rest;
 }
 
 type MonthChangeProps = Pick<
-  DisplayProps,
+  CalendarDisplayProps,
   "disableNavigation" | "onMonthChange" | "onNextClick" | "onPrevClick"
 >;
 
@@ -129,7 +136,7 @@ type MonthChangeProps = Pick<
  * changes. Otherwise Next and Previous report the month they turn to, and
  * every change reports it to `onMonthChange`.
  */
-export function monthChanged({
+function monthChanged({
   disableNavigation,
   onMonthChange,
   onNextClick,
@@ -147,5 +154,36 @@ export function monthChanged({
       onPrevClick?.(month);
     }
     onMonthChange?.(month);
+  };
+}
+
+/** What the display props give the calendar: the options for its root, the look of each month, and the days keys may reach. */
+export type CalendarDisplay = {
+  /** Says no to the days keys must stay off. Missing when keys may go to every day. */
+  canFocus?: (date: Date) => boolean;
+  display: MonthDisplay;
+  root: Pick<CalendarOptions, "onMonthChange" | "pageBy" | "weekStartsOn">;
+};
+
+/**
+ * Reads the display props of a calendar that shows `months` months: how the
+ * months turn and where the week starts for its root, and what each month
+ * draws.
+ */
+export function calendarDisplay(
+  props: DisplayInput,
+  controller: CalendarController,
+  months: number,
+): CalendarDisplay {
+  return {
+    canFocus: props.disableNavigation
+      ? (date) => inShownMonths(controller, months, date)
+      : undefined,
+    display: monthDisplay(props),
+    root: {
+      onMonthChange: monthChanged(props),
+      pageBy: props.pagedNavigation ? "page" : "month",
+      weekStartsOn: firstWeekday(props),
+    },
   };
 }
