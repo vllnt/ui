@@ -1,7 +1,7 @@
 import * as React from "react";
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import {
   Dialog,
@@ -58,6 +58,7 @@ import {
   AlertDialogDescription,
   AlertDialogTitle,
 } from "../components/molecules/alert-dialog/alert-dialog";
+import { Combobox } from "../components/organisms/combobox/combobox";
 
 /**
  * A browser with the Popover API renders a popup in place, in the top layer.
@@ -247,9 +248,9 @@ type Nested = {
 
 /**
  * One popup per kind that can sit in a dialog panel, each open and holding the
- * text "Nested body" in its content. `Combobox` has no row: it renders in a
- * `Popover`, which has one, and jsdom closes its popup as it opens (a real
- * Chromium run covers it).
+ * text "Nested body" in its content. `Combobox` has no row here: it renders in
+ * a `Popover`, which has one, and a `Combobox` opens by a click in the
+ * "a popup that opens inside a modal dialog" tests below.
  */
 const NESTED: Nested[] = [
   {
@@ -350,6 +351,202 @@ describe("a popup inside a dialog panel", () => {
 
       expect(nested.closest("[popover]")?.parentElement).toBe(host);
       host.remove();
+    },
+  );
+});
+
+type Choice = {
+  /** Whether the popup closes once the choice is made. */
+  closesOnChoice: boolean;
+  name: string;
+  /** What the popup offers; a click on it makes the choice. */
+  option: () => Promise<HTMLElement>;
+  /** The popup's root, given the spy that records the choice. */
+  popup: (choose: () => void) => React.ReactElement;
+  /** What opens the popup. */
+  trigger: () => HTMLElement;
+};
+
+/** The four popups that hold something to choose, written as a user opens them. */
+const CHOICES: Choice[] = [
+  {
+    closesOnChoice: true,
+    name: "Select",
+    option: () => screen.findByRole("option", { name: "Alpha" }),
+    popup: (choose) => (
+      <Select onValueChange={choose}>
+        <SelectTrigger aria-label="Pick">
+          <SelectValue placeholder="Pick" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="alpha">Alpha</SelectItem>
+        </SelectContent>
+      </Select>
+    ),
+    trigger: () => screen.getByRole("combobox", { name: "Pick" }),
+  },
+  {
+    closesOnChoice: true,
+    name: "DropdownMenu",
+    option: () => screen.findByRole("menuitem", { name: "Alpha" }),
+    popup: (choose) => (
+      <DropdownMenu>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem onSelect={choose}>Alpha</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    ),
+    trigger: () => screen.getByRole("button", { name: "Menu" }),
+  },
+  {
+    closesOnChoice: false,
+    name: "Popover",
+    option: () => screen.findByRole("button", { name: "Alpha" }),
+    popup: (choose) => (
+      <Popover>
+        <PopoverTrigger>Open</PopoverTrigger>
+        <PopoverContent>
+          <button onClick={choose} type="button">
+            Alpha
+          </button>
+        </PopoverContent>
+      </Popover>
+    ),
+    trigger: () => screen.getByRole("button", { name: "Open" }),
+  },
+  {
+    closesOnChoice: true,
+    name: "Combobox",
+    option: () => screen.findByRole("option", { name: "Alpha" }),
+    popup: (choose) => (
+      <Combobox
+        aria-label="Framework"
+        onValueChange={choose}
+        options={[{ label: "Alpha", value: "alpha" }]}
+      />
+    ),
+    trigger: () => screen.getByRole("combobox", { name: /^Framework/ }),
+  },
+];
+
+/** A modal dialog over a page, with the popup inside the dialog's panel. */
+function modalWith(popup: React.ReactElement) {
+  return (
+    <>
+      <main>Page</main>
+      {dialogWith(popup)}
+    </>
+  );
+}
+
+/**
+ * Renders the modal and waits until the dialog has taken focus. A user cannot
+ * press anything before that happens, and a popup that opens earlier would
+ * close when the dialog's focus lands outside it.
+ */
+async function openModal(popup: React.ReactElement) {
+  const view = render(modalWith(popup));
+  await waitFor(() => {
+    expect(screen.getByRole("dialog", { name: "Title" })).toHaveFocus();
+  });
+
+  return view;
+}
+
+/**
+ * Whether the element or an ancestor is inert. ui-sdk sets `inert` as a
+ * property on the container that holds the page, which jsdom does not reflect
+ * to an attribute.
+ */
+function isInert(element: Element | null): boolean {
+  return (
+    element !== null &&
+    ((element instanceof HTMLElement && element.inert) ||
+      isInert(element.parentElement))
+  );
+}
+
+/** Whether the popup that holds the element is in the page and open. */
+function isPopupOpen(element: HTMLElement): boolean {
+  return (
+    element.isConnected &&
+    element.closest("[popover]")?.getAttribute("data-state") === "open"
+  );
+}
+
+function pressEscape(): void {
+  fireEvent.keyDown(document.activeElement ?? document.body, {
+    key: "Escape",
+  });
+}
+
+describe("a popup that opens inside a modal dialog", () => {
+  it.each(CHOICES)(
+    "$name is not inert, though the page behind the dialog is",
+    async ({ option, popup, trigger }) => {
+      await openModal(popup(vi.fn()));
+      const page = screen.getByRole("main", { hidden: true });
+      await waitFor(() => {
+        expect(isInert(page)).toBe(true);
+      });
+
+      fireEvent.click(trigger());
+      const choice = await option();
+
+      expect(isInert(choice)).toBe(false);
+      expect(isInert(trigger())).toBe(false);
+      expect(isInert(screen.getByRole("dialog", { name: "Title" }))).toBe(
+        false,
+      );
+    },
+  );
+
+  it.each(CHOICES)(
+    "clicking an option of $name makes the choice and leaves the dialog open",
+    async ({ closesOnChoice, option, popup, trigger }) => {
+      const choose = vi.fn();
+      await openModal(popup(choose));
+
+      fireEvent.click(trigger());
+      const choice = await option();
+      fireEvent.click(choice);
+
+      expect(choose).toHaveBeenCalledTimes(1);
+      await waitFor(() => {
+        expect(isPopupOpen(choice)).toBe(!closesOnChoice);
+      });
+      expect(screen.getByRole("dialog", { name: "Title" })).toHaveAttribute(
+        "data-state",
+        "open",
+      );
+    },
+  );
+
+  it.each(CHOICES)(
+    "Escape closes the $name popup first, and a second Escape closes the dialog",
+    async ({ option, popup, trigger }) => {
+      await openModal(popup(vi.fn()));
+
+      fireEvent.click(trigger());
+      const choice = await option();
+      expect(isPopupOpen(choice)).toBe(true);
+
+      pressEscape();
+      await waitFor(() => {
+        expect(isPopupOpen(choice)).toBe(false);
+      });
+      expect(screen.getByRole("dialog", { name: "Title" })).toHaveAttribute(
+        "data-state",
+        "open",
+      );
+
+      pressEscape();
+      await waitFor(() => {
+        expect(
+          screen.queryByRole("dialog", { name: "Title" }),
+        ).not.toBeInTheDocument();
+      });
     },
   );
 });
