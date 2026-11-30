@@ -15,6 +15,12 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "../../atoms/popover/popover";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+} from "../alert-dialog/alert-dialog";
 
 import {
   Command,
@@ -501,7 +507,7 @@ describe("CommandEmpty layout", () => {
   });
 
   it("announces the message as a live region outside the list", () => {
-    render(
+    const { container } = render(
       <Command>
         <CommandInput placeholder="Search" />
         <CommandEmpty>No results</CommandEmpty>
@@ -511,7 +517,7 @@ describe("CommandEmpty layout", () => {
       </Command>,
     );
 
-    expect(screen.getByRole("status")).toHaveAttribute("aria-live");
+    expect(within(container).getByRole("status")).toHaveAttribute("aria-live");
   });
 });
 
@@ -887,6 +893,17 @@ describe("Command filtering restored from 0.3.0", () => {
     ]);
   });
 
+  it("hides a forceMount group that holds no items, where cmdk showed it", () => {
+    const { container } = render(
+      <Palette>
+        <CommandGroup forceMount heading="Empty" />
+        <CommandItem>Apple</CommandItem>
+      </Palette>,
+    );
+
+    expect(container.querySelector("[cmdk-group]")).toHaveAttribute("hidden");
+  });
+
   it("names a group with its value in data-value", () => {
     const { container } = render(
       <Palette>
@@ -902,16 +919,140 @@ describe("Command filtering restored from 0.3.0", () => {
     );
   });
 
-  it("starts the search from the defaultValue of the input", () => {
+  it("ignores the defaultValue of the input, as cmdk did", () => {
+    const onValueChange = vi.fn();
+    const error = vi.spyOn(console, "error");
     render(
       <Command>
-        <CommandInput defaultValue="app" placeholder="Search" />
+        <CommandInput
+          defaultValue="app"
+          onValueChange={onValueChange}
+          placeholder="Search"
+        />
         <CommandList>{appItems(["Apple", "Banana"])}</CommandList>
       </Command>,
     );
 
-    expect(screen.getByPlaceholderText("Search")).toHaveValue("app");
+    expect(screen.getByPlaceholderText("Search")).toHaveValue("");
+    expect(names()).toEqual(["Apple", "Banana"]);
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(error).not.toHaveBeenCalled();
+  });
+});
+
+const needsText = (value: string, search: string) =>
+  search.trim() === ""
+    ? 0
+    : Number(value.toLowerCase().includes(search.trim().toLowerCase()));
+
+describe("Command blank search", () => {
+  it("keeps every item for a blank search, whatever a custom filter answers", () => {
+    render(
+      <Command filter={needsText}>
+        <CommandInput placeholder="Search" />
+        <CommandList>
+          <CommandEmpty>Nothing found</CommandEmpty>
+          {appItems(["Apple", "Banana"])}
+        </CommandList>
+      </Command>,
+    );
+
+    expect(names()).toEqual(["Apple", "Banana"]);
+    expect(screen.queryByText("Nothing found")).not.toBeInTheDocument();
+    type("   ");
+    expect(names()).toEqual(["Apple", "Banana"]);
+    expect(screen.queryByText("Nothing found")).not.toBeInTheDocument();
+    type("app");
     expect(names()).toEqual(["Apple"]);
+  });
+
+  it("keeps every item for a search of spaces with the built-in match", () => {
+    render(
+      <Palette>
+        <CommandEmpty>Nothing found</CommandEmpty>
+        {appItems(["Apple", "Banana"])}
+      </Palette>,
+    );
+
+    type("  ");
+    expect(names()).toEqual(["Apple", "Banana"]);
+    expect(screen.queryByText("Nothing found")).not.toBeInTheDocument();
+  });
+});
+
+const itemNames = (container: HTMLElement) =>
+  [...container.querySelectorAll("[cmdk-item]")].map(
+    (item) => item.textContent,
+  );
+
+describe("Command items a search leaves out", () => {
+  it("takes them out of the page, and puts them back in written order", () => {
+    const { container } = render(<Palette>{appItems(apps)}</Palette>);
+
+    type("tt");
+    expect(itemNames(container)).toEqual(names());
+    expect(screen.queryByText("Calendar")).not.toBeInTheDocument();
+    type("e");
+    type("");
+    expect(itemNames(container)).toEqual(apps);
+  });
+
+  it("empties a group the search leaves out, and keeps its heading hidden", () => {
+    const { container } = render(
+      <Palette>
+        <CommandGroup heading="Apps">{appItems(apps.slice(0, 3))}</CommandGroup>
+        <CommandGroup heading="System">{appItems(apps.slice(3))}</CommandGroup>
+      </Palette>,
+    );
+
+    type("calc");
+    const [first, second] = [...container.querySelectorAll("[cmdk-group]")];
+
+    expect(first?.querySelectorAll("[cmdk-item]")).toHaveLength(1);
+    expect(second?.querySelectorAll("[cmdk-item]")).toHaveLength(0);
+    expect(second).toHaveAttribute("hidden");
+    type("");
+    expect(itemNames(container)).toEqual(apps);
+    expect(second).not.toHaveAttribute("hidden");
+  });
+
+  it("keeps an item with no value, which names itself by its text, in the search", () => {
+    const { container } = render(
+      <Palette>
+        <CommandItem>Alpha</CommandItem>
+        <CommandItem>Beta</CommandItem>
+        <CommandItem>Gamma</CommandItem>
+      </Palette>,
+    );
+
+    type("beta");
+    expect(itemNames(container)).toEqual(["Beta"]);
+    type("");
+    expect(itemNames(container)).toEqual(["Alpha", "Beta", "Gamma"]);
+  });
+
+  it("moves the highlight to an item that stays when the highlighted one leaves", async () => {
+    render(<Palette>{appItems(apps)}</Palette>);
+
+    await highlightedAs("Calendar");
+    type("tog");
+    await highlightedAs("Toggle theme");
+  });
+});
+
+describe("CommandSeparator attribute", () => {
+  it("marks the separator with cmdk-separator, as cmdk did", () => {
+    render(
+      <Command>
+        <CommandList>
+          <CommandItem>First</CommandItem>
+          <CommandSeparator data-testid="separator" />
+          <CommandItem>Second</CommandItem>
+        </CommandList>
+      </Command>,
+    );
+
+    expect(screen.getByTestId("separator")).toHaveAttribute("cmdk-separator");
   });
 });
 
@@ -1096,6 +1237,28 @@ describe("Command Escape restored from 0.3.0", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
+  it("closes an alert dialog that holds a Command once, with text typed", () => {
+    const onOpenChange = vi.fn();
+    render(
+      <AlertDialog defaultOpen onOpenChange={onOpenChange}>
+        <AlertDialogContent>
+          <AlertDialogTitle>Palette</AlertDialogTitle>
+          <AlertDialogDescription>Search the palette.</AlertDialogDescription>
+          <Palette>
+            <CommandItem>Profile</CommandItem>
+          </Palette>
+        </AlertDialogContent>
+      </AlertDialog>,
+    );
+    const input = screen.getByPlaceholderText("Search");
+
+    fireEvent.change(input, { target: { value: "pro" } });
+    fireEvent.keyDown(input, { key: "Escape" });
+
+    expect(onOpenChange).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
   it("clears the search text on Escape when no dialog is around it", () => {
     render(
       <Palette>
@@ -1204,6 +1367,24 @@ describe("Command items with the same text", () => {
     expect(workspace).toHaveBeenCalledTimes(1);
   });
 
+  it("highlights the first written of the items the defaultValue names", async () => {
+    render(
+      <Command defaultValue="Settings">
+        <CommandInput placeholder="Search" />
+        <CommandList>
+          <CommandItem>Calendar</CommandItem>
+          <CommandItem>Settings</CommandItem>
+          <CommandItem>Settings</CommandItem>
+        </CommandList>
+      </Command>,
+    );
+
+    await waitFor(() => {
+      expect(optionAt(1)).toHaveAttribute("aria-selected", "true");
+    });
+    expect(optionAt(2)).toHaveAttribute("aria-selected", "false");
+  });
+
   it("highlights the valueless item named by the defaultValue", async () => {
     render(
       <Command defaultValue="Search emoji">
@@ -1221,7 +1402,7 @@ describe("Command items with the same text", () => {
 
 describe("Command empty state like cmdk", () => {
   it("shows CommandEmpty while only a forceMount item is left", () => {
-    render(
+    const { container } = render(
       <Palette>
         <CommandEmpty>No results</CommandEmpty>
         <CommandItem forceMount>Pinned</CommandItem>
@@ -1229,12 +1410,12 @@ describe("Command empty state like cmdk", () => {
       </Palette>,
     );
 
-    expect(screen.queryByText("No results")).not.toBeInTheDocument();
+    expect(within(container).queryByText("No results")).not.toBeInTheDocument();
     type("zzz");
-    expect(screen.getByText("No results")).toBeInTheDocument();
+    expect(within(container).getByText("No results")).toBeInTheDocument();
     expect(names()).toEqual(["Pinned"]);
     type("app");
-    expect(screen.queryByText("No results")).not.toBeInTheDocument();
+    expect(within(container).queryByText("No results")).not.toBeInTheDocument();
     expect(names()).toEqual(["Apple", "Pinned"]);
   });
 });
@@ -1302,22 +1483,5 @@ describe("Command props inherited from the HTML elements", () => {
     expect(onChange).toHaveBeenCalledTimes(1);
     fireEvent.select(screen.getByPlaceholderText("Search"));
     expect(onSelect).toHaveBeenCalledTimes(1);
-  });
-
-  it("seeds the search from defaultValue and tells onValueChange", () => {
-    const onValueChange = vi.fn();
-    render(
-      <Command>
-        <CommandInput
-          defaultValue="app"
-          onValueChange={onValueChange}
-          placeholder="Search"
-        />
-        <CommandList>{appItems(["Apple", "Banana"])}</CommandList>
-      </Command>,
-    );
-
-    expect(screen.getByPlaceholderText("Search")).toHaveValue("app");
-    expect(onValueChange).toHaveBeenCalledWith("app");
   });
 });

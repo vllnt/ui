@@ -44,10 +44,10 @@ import {
 ## Keys and props
 
 - Ctrl+J and Ctrl+N move down, Ctrl+K and Ctrl+P move up (turn them off with `vimBindings={false}`). Home and End jump to the first and last item, and Alt+Arrow Down or Up jumps to the first item of the next or previous group.
-- Inside a dialog or popover (`CommandDialog`, `Combobox`, `ModelSelector`, `SearchDialog`, `MultiSelect`), one Escape closes it, with text typed or not, unless its `onEscapeKeyDown` calls `preventDefault`. Outside a dialog, Escape clears the typed text.
-- `CommandItem` and `CommandGroup` take `forceMount` to stay in the list while the search hides everything else, and `CommandEmpty` shows while only those items remain. `CommandGroup` takes `value`, `CommandInput` takes `defaultValue` (it starts the search and reaches `onValueChange`), and `Command` takes `disablePointerSelection` to stop the pointer from moving the highlight.
+- Inside a dialog or popover (`CommandDialog`, `Combobox`, `ModelSelector`, `SearchDialog`, `MultiSelect`, or an alert dialog), one Escape closes it, with text typed or not, unless its `onEscapeKeyDown` calls `preventDefault`. Outside a dialog, Escape clears the typed text.
+- `CommandItem` and `CommandGroup` take `forceMount` to stay in the list while the search hides everything else, and `CommandEmpty` shows while only those items remain. `CommandGroup` takes `value` (it sets `data-value` and nothing else), `CommandInput` accepts `defaultValue` and ignores it (pass `value` with `onValueChange` to start with text), and `Command` takes `disablePointerSelection` to stop the pointer from moving the highlight.
 - An item without a `value` is named by its text: that text is its `data-value` and what `onValueChange` receives. Two such items with the same text stay apart, and each runs its own `onSelect`.
-- An item a search filters out keeps `hidden` and stays in the page, so test for a visible item, not for none in the DOM.
+- An item a search filters out leaves the page and returns in its written place when the search clears. A group with no item left stays in the page with `hidden`. A search that is empty or only spaces keeps every item, and a custom `filter` is not called for it.
 - `asChild` works on `CommandInput`, `CommandList`, `CommandGroup`, `CommandEmpty` and `CommandSeparator`.
 
 ## API Reference

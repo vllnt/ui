@@ -16,10 +16,11 @@ import { renderElement, type RenderProp } from "@ui-sdk/react/primitive";
 import { Search } from "lucide-react";
 
 import {
+  type CommandItemEntry,
   type CommandItems,
   createCommandItems,
 } from "../../../lib/command-items";
-import { createCommandRanker } from "../../../lib/command-rank";
+import { arrangeCommandList } from "../../../lib/command-rank";
 import { commandScore } from "../../../lib/command-score";
 import { named } from "../../../lib/named";
 import {
@@ -52,6 +53,12 @@ type SearchBinding = {
 };
 
 const SearchContext = React.createContext<null | SearchBinding>(null);
+
+/**
+ * A search of nothing, or of spaces, matches every item, so a `filter` of your
+ * own never has to answer it.
+ */
+const isBlank = (search: string): boolean => search.trim() === "";
 
 /** True inside a `CommandGroup` with `forceMount`: its items stay in the list. */
 const ForceContext = React.createContext(false);
@@ -142,7 +149,7 @@ function useSearch({
   );
   const rank: React.ComponentProps<typeof CommandRoot>["filter"] = score
     ? (item, search) =>
-        items.isForced(item.value)
+        items.isForced(item.value) || isBlank(search)
           ? 1
           : score(item.label, search, item.keywords)
     : false;
@@ -273,8 +280,13 @@ const CommandDialog = /* @__PURE__ */ named(
 );
 
 type CommandInputProps = AsChildProps &
-  Omit<React.ComponentProps<"input">, "className" | "onChange" | "value"> & {
+  Omit<
+    React.ComponentProps<"input">,
+    "className" | "defaultValue" | "onChange" | "value"
+  > & {
     className?: string;
+    /** Accepted, as cmdk accepted it, and ignored: the search starts empty. Pass `value` to start it. */
+    defaultValue?: React.ComponentProps<"input">["defaultValue"];
     /** Runs with the search text as the user types. */
     onValueChange?: (search: string) => void;
     /** Search text. Pass it, with `onValueChange`, to control the field. */
@@ -404,7 +416,7 @@ function handleSearchKey(
   } else if (
     event.key === "Escape" &&
     search.query &&
-    input.closest("[role='dialog']")
+    input.closest("[role='dialog'], [role='alertdialog']")
   ) {
     event.preventDefault();
     passEscape(input);
@@ -426,19 +438,12 @@ const CommandInput = /* @__PURE__ */ named(
   }: CommandInputProps) => {
     const search = React.use(SearchContext);
     const slot = asChildProps({ asChild, children });
-    const initial = React.useRef(defaultValue);
-    const change = search?.change;
     const setQuery = search?.setQuery;
     const setSearchHandler = search?.setSearchHandler;
 
     React.useEffect(() => {
       setSearchHandler?.(onValueChange);
     });
-    React.useEffect(() => {
-      if (initial.current !== undefined && initial.current !== "") {
-        change?.(String(initial.current));
-      }
-    }, [change]);
     React.useEffect(() => {
       if (value !== undefined) {
         setQuery?.(value);
@@ -504,6 +509,9 @@ const itemScore = (
 /** True inside `CommandList`: its listbox holds options and groups, nothing else. */
 const InListContext = React.createContext(false);
 
+/** The items of a part used outside any `Command`: there are none. */
+const noItems = createCommandItems();
+
 const CommandList = /* @__PURE__ */ named(
   "CommandList",
   ({
@@ -517,7 +525,12 @@ const CommandList = /* @__PURE__ */ named(
     const search = React.use(SearchContext);
     const slot = asChildProps({ asChild, children });
     const [list, listReference] = useElementRef(ref);
-    const [ranker] = React.useState(createCommandRanker);
+    const items = search?.items ?? noItems;
+    const registered = React.useSyncExternalStore(
+      items.subscribe,
+      items.version,
+      items.version,
+    );
     const query = search?.query ?? "";
     const score = search?.score;
 
@@ -526,7 +539,12 @@ const CommandList = /* @__PURE__ */ named(
         return;
       }
       const arrange = () => {
-        ranker.arrange(list, (item) => itemScore(item, query, score));
+        const orders = items.orders();
+        arrangeCommandList(
+          list,
+          (item) => itemScore(item, query, score),
+          (item) => orders.get(item) ?? Number.MAX_SAFE_INTEGER,
+        );
       };
       arrange();
       const observer = new MutationObserver(arrange);
@@ -534,7 +552,7 @@ const CommandList = /* @__PURE__ */ named(
       return () => {
         observer.disconnect();
       };
-    }, [list, query, ranker, score]);
+    }, [items, list, query, registered, score]);
 
     return (
       <InListContext value>
@@ -585,8 +603,6 @@ const presentational =
       element,
       state,
     );
-
-const noItems = createCommandItems();
 
 /**
  * Shown when no command matches. Outside `CommandList`, a live region
@@ -727,6 +743,7 @@ const CommandSeparator = /* @__PURE__ */ named(
         "aria-hidden": "true",
         children: slot.children,
         className: cn("-mx-1 h-px bg-border", className),
+        "cmdk-separator": "",
         ref,
         ...props,
       },
@@ -771,9 +788,9 @@ const textOf = (element: HTMLElement | null): string | undefined => {
 };
 
 /**
- * False while the search hides the item. ui-sdk marks such an item `hidden`;
- * it stays in the document, since `createCommandRanker` moves the items
- * outside React and React could not put a removed item back in its place.
+ * False while the search leaves the item out. As in cmdk, such an item
+ * renders nothing; `arrangeCommandList` puts it back in its written place
+ * when it returns.
  */
 const matchesSearch = (
   search: null | SearchBinding,
@@ -782,7 +799,36 @@ const matchesSearch = (
 ): boolean =>
   !search?.score ||
   name === undefined ||
+  isBlank(search.query) ||
   search.score(name, search.query, keywords) > 0;
+
+/**
+ * Tells the command where you wrote an item, and what a search makes of it.
+ * The item claims its place once, when it first mounts.
+ */
+function useRegisterItem(
+  items: CommandItems | undefined,
+  key: string,
+  entry: Omit<CommandItemEntry, "order">,
+): void {
+  const { element, forced, matches, name } = entry;
+  const order = React.useRef<number>(undefined);
+
+  React.useLayoutEffect(() => {
+    order.current ??= items?.claim();
+  }, [items]);
+  React.useLayoutEffect(
+    () =>
+      items?.register(key, {
+        element,
+        forced,
+        matches,
+        name,
+        order: order.current ?? 0,
+      }),
+    [element, forced, items, key, matches, name],
+  );
+}
 
 const CommandItem = /* @__PURE__ */ named(
   "CommandItem",
@@ -810,7 +856,6 @@ const CommandItem = /* @__PURE__ */ named(
     const key = trimmed ?? generated;
     const forced = forceMount ?? inForcedGroup;
     const matches = matchesSearch(search, name, keywords);
-    const items = search?.items;
 
     React.useLayoutEffect(() => {
       const shown = textOf(item);
@@ -818,10 +863,16 @@ const CommandItem = /* @__PURE__ */ named(
         setText(shown);
       }
     }, [children, item]);
-    React.useLayoutEffect(
-      () => items?.register(key, { element: item, forced, matches, name }),
-      [forced, item, items, key, matches, name],
-    );
+    useRegisterItem(search?.items, key, {
+      element: item,
+      forced,
+      matches,
+      name,
+    });
+
+    if (!matches && !forced) {
+      return null;
+    }
 
     return (
       <CommandItemPart

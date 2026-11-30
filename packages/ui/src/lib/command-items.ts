@@ -12,29 +12,57 @@ export type CommandItemEntry = {
   matches: boolean;
   /** What the item answers to: its `value`, or its text while it has none. */
   name?: string;
+  /** Where the item stands among the items you wrote, from `claim`. */
+  order: number;
 };
 
+type Entries = Map<string, CommandItemEntry>;
+
 export type CommandItems = ReturnType<typeof createCommandItems>;
+
+/** The key of the item first in written order that passes `test`. */
+const keyWhere = (
+  entries: Entries,
+  test: (entry: CommandItemEntry) => boolean,
+) =>
+  [...entries]
+    .filter(([, entry]) => test(entry))
+    .sort(([, first], [, second]) => first.order - second.order)[0]?.[0];
+
+/** The written place of each item that is on the page. */
+function elementOrders(entries: Entries) {
+  const orders = new Map<HTMLElement, number>();
+  entries.forEach(({ element, order }) => {
+    if (element) {
+      orders.set(element, order);
+    }
+  });
+  return orders;
+}
 
 /**
  * The items of one command. ui-sdk keys each item by an id of its own, so
  * items with the same text stay apart. This maps a name, the way cmdk names
- * an item, to that key and back, and counts the items a search leaves.
- * `subscribe` and `version` follow the `useSyncExternalStore` contract.
+ * an item, to that key and back, counts the items a search leaves, and knows
+ * the order you wrote the items in. A name that two items share maps to the
+ * first one you wrote. `subscribe` and `version` follow the
+ * `useSyncExternalStore` contract.
  */
 export function createCommandItems() {
-  const entries = new Map<string, CommandItemEntry>();
+  const entries: Entries = new Map();
   const signal = createChangeSignal();
-  const keyWhere = (test: (entry: CommandItemEntry) => boolean) =>
-    [...entries].find(([, entry]) => test(entry))?.[0];
+  let claimed = 0;
 
   return {
+    /** The next place in the written order. The first item to mount claims `0`. */
+    claim: () => claimed++,
     elementOf: (key: string) => entries.get(key)?.element ?? undefined,
     isForced: (key: string) => entries.get(key)?.forced === true,
-    keyOf: (name: string) => keyWhere((entry) => entry.name === name),
+    keyOf: (name: string) => keyWhere(entries, (entry) => entry.name === name),
     keyOfElement: (element: Element) =>
-      keyWhere((entry) => entry.element === element),
+      keyWhere(entries, (entry) => entry.element === element),
     nameOf: (key: string) => entries.get(key)?.name,
+    orders: () => elementOrders(entries),
     register(key: string, entry: CommandItemEntry) {
       entries.set(key, entry);
       signal.notify();
