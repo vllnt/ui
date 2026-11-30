@@ -38,6 +38,21 @@ import { StateBadgeOverlay } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `anchor` | `StateBadgeAnchor` | No | - |
+| `label` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `labels` | `StateBadgeOverlayLabels` | No | `StateBadgeOverlayLabels` object |
+| `state` | `StateBadgeState` | Yes | - |
+| `x` | `number` | Yes | - |
+| `y` | `number` | Yes | - |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
 ## Failed state
 
 \`failed\` renders the chip in red so the user can spot the problem object across a busy canvas.

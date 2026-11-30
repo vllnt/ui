@@ -33,6 +33,17 @@ import { SparklineGrid } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `columns` | `2 \| 3 \| 4` | No | `2` or `3` or `4` |
+| `items` | `SparklineGridItem[]` | Yes | Array of `SparklineGridItem` objects |
+
+Also accepts all native `HTMLDivElement` attributes.
+
+{/* api-table:end */}
+
 ## Notes
 
 - Pair with \`MarketTreemap\` and \`OrderBook\` for a complete market overview.

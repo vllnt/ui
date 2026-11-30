@@ -36,6 +36,20 @@ import { Flashcard } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `answer` | `ReactNode` | Yes | React content (JSX, string, number, etc.) |
+| `category` | `string` | No | - |
+| `defaultFlipped` | `boolean` | No | `true` or `false` |
+| `hint` | `string` | No | - |
+| `onFlipChange` | `(flipped: boolean) => void` | No | Callback: `(flipped: boolean) => void` |
+| `question` | `ReactNode` | Yes | React content (JSX, string, number, etc.) |
+| `title` | `string` | No | - |
+
+{/* api-table:end */}
+
 ## Notes
 
 - Pair with \`Curriculum\` for course-context decks and \`Quiz\` for graded review.

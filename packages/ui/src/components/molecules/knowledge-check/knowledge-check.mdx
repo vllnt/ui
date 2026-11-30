@@ -64,6 +64,20 @@ const questions: KnowledgeCheckQuestion[] = [
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `labels` | `KnowledgeCheckLabels` | No | `KnowledgeCheckLabels` object |
+| `onAnswer` | `(answer: KnowledgeCheckAnswer) => void` | No | Callback: `(answer: KnowledgeCheckAnswer) => void` |
+| `onComplete` | `(score: KnowledgeCheckScore) => void` | No | Callback: `(score: KnowledgeCheckScore) => void` |
+| `questions` | `KnowledgeCheckQuestion[]` | Yes | Array of `KnowledgeCheckQuestion` |
+| `title` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+
+Also accepts all native `<section>` element props.
+
+{/* api-table:end */}
+
 ## Question types
 
 | Type | Required props |

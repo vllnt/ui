@@ -91,6 +91,67 @@ export function parsePropsFromBlock(block: string): PropInfo[] {
   return props;
 }
 
+const MEMBER = /^(?:readonly\s+)?(\w+|"[^"]+"|'[^']+')(\??)\s*:\s*([\s\S]+)$/;
+
+/**
+ * Parses the members of a type/interface body, including members that span lines: a union
+ * written one `| "x"` per line, a function type with its parameters on separate lines, a
+ * type that starts on the line after the name. A member ends at `;` or `,` outside
+ * brackets, or at a line end that leaves it complete. Comments are skipped.
+ */
+export function parseMembers(block: string): PropInfo[] {
+  const members: string[] = [];
+  let current = "";
+  let depth = 0;
+  const flush = (): void => {
+    if (current.trim()) members.push(current.trim());
+    current = "";
+  };
+
+  for (let i = 0; i < block.length; i++) {
+    const char = block[i] ?? "";
+    if (char === "/" && block[i + 1] === "*") {
+      const close = block.indexOf("*/", i + 2);
+      i = close === -1 ? block.length : close + 1;
+    } else if (char === "/" && block[i + 1] === "/") {
+      const lineEnd = block.indexOf("\n", i);
+      i = lineEnd === -1 ? block.length : lineEnd - 1;
+    } else if (char === '"' || char === "'" || char === "`") {
+      const close = block.indexOf(char, i + 1);
+      const stop = close === -1 ? block.length - 1 : close;
+      current += block.slice(i, stop + 1);
+      i = stop;
+    } else if ((char === ";" || char === ",") && depth <= 0) {
+      flush();
+    } else if (char === "\n" && depth <= 0) {
+      const continues = /^\s*[|&]/.test(block.slice(i + 1)) || /(?:[|&:]|=>)$/.test(current.trim());
+      if (current.includes(":") && !continues) flush();
+      else current += " ";
+    } else {
+      current += char;
+      if (char === "{") depth++;
+      else if (char === "}") depth--;
+      else depth += bracketStep(block, i);
+    }
+  }
+  flush();
+
+  const props: PropInfo[] = [];
+  for (const member of members) {
+    const match = MEMBER.exec(member);
+    if (!match) continue;
+    const name = (match[1] ?? "").replace(/^["']|["']$/g, "");
+    const type = (match[3] ?? "")
+      .replace(/\s+/g, " ")
+      .replace(/^[|&]\s*/, "")
+      .replace(/\(\s+/g, "(")
+      .replace(/,\s*\)/g, ")")
+      .trim();
+    if (name && type) props.push({ name, required: match[2] !== "?", type });
+  }
+  return props;
+}
+
 function findClosingBrace(source: string, openPos: number): number {
   let depth = 1;
 
@@ -152,6 +213,100 @@ export function extractVariants(
   }
 
   return variants;
+}
+
+export interface ObjectTypeDeclaration {
+  /** Members of the own object literal. */
+  body: string;
+  /** Text between `=` and the literal, e.g. `Omit<A, "x"> &`. */
+  head: string;
+  /** Text after the literal to the end of the declaration, e.g. `& React.HTMLAttributes<HTMLSpanElement>`. */
+  tail: string;
+}
+
+const STATEMENT_START = /^\s*(?:async|class|const|declare|export|function|import|interface|let|type)\b/;
+
+/** Moves the bracket depth for `<`, `(`, `[` and their closers; `=>` is not a closer. */
+function bracketStep(source: string, index: number): number {
+  const char = source[index];
+  if (char === "<" || char === "(" || char === "[") return 1;
+  if (char === ")" || char === "]" || (char === ">" && source[index - 1] !== "=")) return -1;
+  return 0;
+}
+
+/** Index where the declaration that starts at `from` ends: a `;` or a new statement, outside brackets. */
+function declarationEnd(source: string, from: number): number {
+  let depth = 0;
+  for (let i = from; i < source.length; i++) {
+    const char = source[i];
+    if (char === "{") depth++;
+    else if (char === "}") depth--;
+    else if (char === ";" && depth <= 0) return i;
+    else if (char === "\n" && depth <= 0 && STATEMENT_START.test(source.slice(i + 1, i + 24))) return i;
+    else depth += bracketStep(source, i);
+  }
+  return source.length;
+}
+
+/**
+ * Reads `type Name = <bases> & { ... } & <bases>` from the index just after the `=`. The own
+ * object literal is the first `{` outside brackets, so `Omit<A, "x"> & { ... }` and
+ * `{ ... } & B` both work. Returns undefined for aliases without an object literal.
+ */
+export function readObjectType(source: string, start: number): ObjectTypeDeclaration | undefined {
+  let depth = 0;
+  for (let i = start; i < source.length; i++) {
+    const char = source[i];
+    if (char === '"' || char === "'" || char === "`") {
+      const close = source.indexOf(char, i + 1);
+      if (close === -1) return undefined;
+      i = close;
+    } else if (char === "{" && depth <= 0) {
+      const body = extractTypeBlock(source, i);
+      if (!body) return undefined;
+      const tailStart = i + body.length + 2;
+      const tailEnd = declarationEnd(source, tailStart);
+      return {
+        body,
+        head: source.slice(start, i).trim(),
+        tail: source.slice(tailStart, tailEnd).trim(),
+      };
+    } else if (char === ";" && depth <= 0) {
+      return undefined;
+    } else if (char === "\n" && depth <= 0 && STATEMENT_START.test(source.slice(i + 1, i + 24))) {
+      return undefined;
+    } else {
+      depth += bracketStep(source, i);
+    }
+  }
+  return undefined;
+}
+
+/**
+ * One sentence naming what a props type takes besides its own props, read from the
+ * bases around the literal: `all native <div> element props`, `the props of DialogRoot`.
+ */
+export function describeAccepted(bases: string): string | undefined {
+  const parts: string[] = [];
+  const add = (text: string): void => {
+    if (!parts.includes(text)) parts.push(text);
+  };
+  const all = /\b(?:Omit|Pick)</.test(bases) ? "the other" : "all";
+  for (const match of bases.matchAll(/ComponentProps(?:WithoutRef|WithRef)?<\s*["'](\w+)["']/g)) {
+    add(`${all} native \`<${match[1]}>\` element props`);
+  }
+  for (const match of bases.matchAll(/\b\w*Attributes<\s*(HTML\w*Element)\s*>/g)) {
+    add(`${all} native \`${match[1]}\` attributes`);
+  }
+  for (const match of bases.matchAll(/typeof\s+([A-Z]\w*)/g)) {
+    add(`${all === "all" ? "the" : all} props of \`${match[1]}\``);
+  }
+  for (const match of bases.matchAll(/\b([A-Z]\w*Props)\b(?!\s*<)/g)) {
+    add(`${all === "all" ? "the" : all} props of \`${match[1]}\``);
+  }
+  if (parts.length === 0) return undefined;
+  const last = parts.pop();
+  return `Also accepts ${parts.length > 0 ? `${parts.join(", ")} and ` : ""}${last}.`;
 }
 
 /** PascalCase value exports (`export { A, B as C }`, `export const|function A`). */

@@ -38,6 +38,21 @@ import { AIToolCallDisplay } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `description` | `string` | No | - |
+| `duration` | `string` | No | - |
+| `input` | `string` | No | - |
+| `output` | `string` | No | - |
+| `status` | `AIToolCallStatus` | No | - |
+| `toolName` | `string` | Yes | - |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
 ## Notes
 
 - Statuses map: \`queued\` · \`running\` (pulsing) · \`complete\` · \`error\`.

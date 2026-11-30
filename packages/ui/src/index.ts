@@ -32,9 +32,19 @@ export {
   type ThemePreset,
   type ThemePresetName,
 } from "./lib/theme-presets";
-export { createCommandRanker } from "./lib/command-rank";
+export { createChangeSignal } from "./lib/change-signal";
+export {
+  type CommandItemEntry,
+  type CommandItems,
+  createCommandItems,
+} from "./lib/command-items";
+export { arrangeCommandList, createCommandRanker } from "./lib/command-rank";
 export { commandScore } from "./lib/command-score";
 export { copyText } from "./lib/copy-text";
+export {
+  createMountedContent,
+  type MountedContent,
+} from "./lib/mounted-content";
 export {
   encodeQrMatrix,
   type QrErrorLevel,
@@ -83,6 +93,7 @@ export {
   runDismissHandlers,
   useDismissRoot,
   useRegisterDismissHandlers,
+  useTouchPressRecord,
 } from "./lib/ui-sdk-dismiss";
 export {
   createMenuParts,

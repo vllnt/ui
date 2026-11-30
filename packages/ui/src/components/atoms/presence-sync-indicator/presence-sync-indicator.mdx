@@ -36,6 +36,19 @@ import { PresenceSyncIndicator } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `label` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `labels` | `PresenceSyncIndicatorLabels` | No | `PresenceSyncIndicatorLabels` object |
+| `state` | `PresenceSyncState` | Yes | - |
+| `status` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
 ## Syncing
 
 Transient state during diff propagation — the dot pulses blue.

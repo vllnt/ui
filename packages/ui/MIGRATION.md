@@ -200,7 +200,7 @@ Known differences that remain:
   the tab order, instead of the `disabled` attribute.
 - `Meter` is a client component.
 - Radix-only props that ui-sdk has no counterpart for are accepted and ignored:
-  `dir` (except on the menus, see below), `skipDelayDuration`, and vaul's
+  `dir` (except on the menus and `Select`, see below), `skipDelayDuration`, and vaul's
   drawer options except `snapToSequentialPoint`. Of those, `onDrag` and `onRelease` never run,
   `closeThreshold`, `fadeFromIndex` and `handleOnly` change nothing, and
   `shouldScaleBackground` no longer scales a `[vaul-drawer-wrapper]` element
@@ -249,17 +249,29 @@ Known differences that remain:
   `Drawer`, `AlertDialog`, `Popover`, `Tooltip` and `Collapsible`, the five
   close parts above, and the `HoverCardTrigger` and `ContextMenuTrigger`
   (these two without `value`). `onChange` and `onSelect` hear an event from an
-  `asChild` child. `DropdownMenuTrigger` and `MenubarTrigger` list them in their
-  types with the button's own types. `SelectTrigger` passes them on at run
-  time, but its type does not list them yet.
+  `asChild` child. `DropdownMenuTrigger`, `MenubarTrigger` and `SelectTrigger`
+  list them in their types with the button's own types.
 - A press outside a `Dialog`, `Sheet`, `Drawer`, `Popover`, `Select`,
   `DropdownMenu` or `HoverCard` closes it as Radix did: a mouse press closes
   it as it starts, on pointer down, and a touch press closes it on its click
   (not when the finger lands, so a scroll that starts outside keeps it open).
-  `onPointerDownOutside` gets the pointer down in `detail.originalEvent` for a
-  mouse press, and the click for a touch press, and `preventDefault()` there
-  keeps the popup open. A Ctrl+left-click outside a `Dialog`, `Sheet` or
-  `Drawer` keeps it open, as in Radix; a right-click never closed one.
+  `onPointerDownOutside` gets the pointer down in `detail.originalEvent`, for a
+  touch press too (the one from when the finger landed, though the popup closes
+  on the click), and `preventDefault()` there keeps the popup open. A
+  Ctrl+left-click outside a `Dialog`, `Sheet` or `Drawer` keeps it open, as in
+  Radix; a right-click never closed one. A press outside one of them with any
+  button other than the primary one (middle, back, forward) does not close it
+  here, where Radix closed it on every button but the right one: ui-sdk's modal
+  layer reacts to the left button only, and this release does not fork it.
+- ui-sdk ends a mouse press outside a `Dialog`, `Sheet` or `Drawer` on its
+  release. To close the dialog as the press starts, as Radix did, the dialog
+  sends that release itself, at once. The release goes to the page's root
+  element and does not bubble, so only `window` and `document` listeners in the
+  capture phase see it (an extra `pointerup` before the press reaches the
+  page), and so does a listener on the `<html>` element itself, in the target
+  phase; the other elements and the React handlers of the page do not. Radix sent
+  nothing. A browser without `PointerEvent` sends none, and the dialog closes
+  on the real release.
 - `Tooltip`: pressing the trigger closes the tooltip on click, not pointer
   down, so a custom `TooltipTrigger asChild` child must pass `onClick` on to
   its element. A closed tooltip stays in the page, hidden, so it can name its
@@ -267,9 +279,84 @@ Known differences that remain:
 - `CompletionDialog` sets `aria-modal="true"` when modal, closes on a click
   outside (a press that starts inside and ends outside keeps it open), and in
   non-modal mode hands focus back to the opener only when nothing else took it.
-- `Command` ranks results with cmdk's score, but groups keep their written
-  order, items outside a group stay where they are, and clearing the search
-  restores the written order (cmdk left the last sort in place).
+- `Command` ranks results with cmdk's score and orders the list as cmdk 1.1.1
+  does: the items of a group are ranked among themselves, the groups stay in the
+  order you wrote them, and the items outside a group come after the groups. A
+  disabled item stays in front of the ranked items of its list or group. An item
+  that `forceMount` keeps, alone or through its group, ranks as if it scored
+  `0`: it goes after the scored items, and the items of a `forceMount` group
+  keep their order. With `shouldFilter={false}` or an empty search, items and
+  groups stay in the order you render them, as in cmdk. Clearing a search puts
+  that order back (cmdk left the last ranking in place).
+- `Command`: an item a search filters out leaves the document, as in cmdk, and
+  comes back in its written place when the search clears. A group none of whose
+  items is left stays in the document with `hidden`, as in cmdk. An empty
+  search matches every item, and a custom `filter` is not called for it, as in
+  cmdk.
+- `Command` differences that stay:
+  - A `CommandGroup` with `forceMount` and no items is hidden. cmdk showed its
+    heading. Give the group an item, or `forceMount` that item.
+  - `CommandGroup value` only sets `data-value`. It does not name the group for
+    the search or the highlight.
+  - Two items with the same `value`, or the same text when they have no
+    `value`, are two items. Each has its own highlight, and Enter runs the one
+    highlighted. In cmdk they shared one identity: both looked selected and
+    Enter ran the first. `value` and `defaultValue` on `Command` that name such
+    a value or text highlight the first of them in written order. While `value`
+    is controlled, the highlight stays on that first one, since moving to
+    another reports the same value back.
+  - The `[cmdk-list-sizer]` element and the `--cmdk-list-height` variable are
+    gone, since the list does not measure itself. Size `[cmdk-list]` with its
+    own `height` or `max-height`.
+  - While a search is active, `Command` does not follow a change of the
+    written order. An item you add then counts as last, and items you reorder
+    keep their earlier order, also when the search clears. With no search, both
+    changes are followed.
+  - Items with equal scores keep the order you wrote. cmdk 1.1.1 keeps the order
+    the page has, so after an earlier search a tie stays where that search put
+    it.
+  - An item that a search filters out and then lets back in goes last in cmdk
+    1.1.1, whatever its score. `Command` scores it again and ranks it by that
+    score. With Calendar, Search emoji, Calculator (offline), Profile, Settings,
+    Keyboard shortcuts and Toggle theme, typing `c` and then `tt` puts Toggle
+    theme, the best match for `tt`, last in cmdk and first in `Command`.
+  - `onValueChange` on `Command` reports every move of the highlight, also
+    while `value` is not controlled, and once when `defaultValue` names an item.
+    In cmdk 1.1.1 it ran only while `value` was controlled.
+  - `CommandSeparator` keeps `role="separator"` and `cmdk-separator`, and adds
+    `aria-hidden="true"`. A separator is not allowed among the children of a
+    listbox, and axe fails `aria-required-children` (critical) on it, so it is
+    out of the accessibility tree. Testing Library's `getByRole("separator")`
+    needs `{ hidden: true }`; `[role=separator]` selectors and styles still
+    match. Pass `aria-hidden={false}` to get cmdk's markup back, and accept the
+    axe finding.
+  - `CommandInput defaultValue` is accepted and ignored, as in cmdk 1.1.1: the
+    field starts empty. Pass `value` with `onValueChange` to start with text.
+  - Only items and groups are ranked. A node between them, such as
+    `<CommandSeparator alwaysRender />`, ends up behind the ranked nodes in
+    `Command`, and in front of them in cmdk 1.1.1, when a loose item is written
+    before a group: a search that matches both turns `[item, separator, group]`
+    into `[group, item, separator]` in `Command` and `[separator, group, item]`
+    in cmdk. With the group written first, both keep `[group, separator, item]`.
+- `Command`, Escape: in a dialog (`CommandDialog`, `Combobox`, `ModelSelector`,
+  `SearchDialog`, `MultiSelect` or your own `role="dialog"` or
+  `role="alertdialog"`), one Escape goes to the dialog and closes it, with text
+  typed or not, and `onOpenChange(false)` runs once. The dialog gets a fresh Escape keydown on the document, not the
+  one from the input: its target is the document and it carries no modifier
+  key. A dialog `onEscapeKeyDown` that calls `preventDefault` keeps the dialog
+  open and keeps the typed text. Outside a dialog, Escape clears the typed
+  text, as ui-sdk does.
+- `Select`: the closed trigger shows the chosen item's own children (icon and
+  name). For an item that a component of your own renders, the trigger shows
+  those children once the list has opened at least once; before that it shows
+  the item's text. `SelectItem textValue` feeds typeahead only, as in Radix,
+  and does not change the trigger. `SelectContent` accepts `onCloseAutoFocus`
+  and ignores it: ui-sdk's select has no prop for where focus goes on close.
+  `SelectTrigger asChild` and `SelectItem asChild` keep the chevron and the
+  check inside your element. `Select` takes `dir` again: `SelectContent` carries
+  it as the `dir` attribute of the list, and the text inside follows. A `dir` on
+  `SelectContent` wins over the one on `Select`. Without `dir`, the list follows
+  the direction of the page.
 - `onEscapeKeyDown`, `onPointerDownOutside`, `onFocusOutside` and
   `onInteractOutside` get the DOM event (with `detail.originalEvent` on the
   outside ones, as in Radix), and `onFocusOutside` is now accepted on `Dialog`,
@@ -312,12 +399,57 @@ replace:
   - The pickers load the calendar on first open and show a same-size
     placeholder meanwhile.
 - **`ResizablePanelGroup`, `ResizablePanel`, `ResizableHandle`** are built on
-  ui-sdk's resizable instead of `react-resizable-panels`. These still work:
-  `direction`, `defaultSize`, `minSize`, `maxSize`, `collapsible`, `onResize`
-  and `withHandle`.
-  - `onResize`, `onCollapse` and `onExpand` are per panel.
-  - The imperative panel refs are gone.
-  - `onLayoutChange` receives `number[]`.
+  ui-sdk's resizable instead of `react-resizable-panels`, and take its props:
+  sizes (a number is pixels, a string without a unit is a percentage),
+  `defaultLayout`, `onLayoutChange`, `onLayoutChanged`, `groupRef`, `panelRef`,
+  `elementRef`, `onResize`, `disabled` on a panel, `disableDoubleClick` and
+  `withHandle`. What differs:
+  - `collapsedThreshold`, `groupResizeBehavior`, `disableCursor` and
+    `resizeTargetMinimumSize` are accepted and ignored, because ui-sdk decides
+    them.
+  - Code written against the 0.4.0 canaries that passes a number as a
+    percentage, like `defaultSize={30}`, must pass `"30%"`: a number is pixels
+    again.
+  - `defaultLayout` is an object keyed by panel id, as in 4.x. An array, which
+    the 0.4.0 canaries took, no longer works.
+  - `em` is the font size of the panel, read when the panel mounts. Until then
+    its font size is unknown, and `em` reads as `rem`. On a server-rendered
+    page that covers the server HTML and the hydration render, so a panel in
+    `em` can move once the page hydrates. A client-only render reads `em`
+    before the browser paints, so nothing moves. 4.6.2 reads it each time it
+    lays out, so a later change of the font size does not move the panel here.
+  - `vh` and `vw` follow the window. The server does not know the window, so
+    on a server-rendered page they read as 0 px in the server HTML and in the
+    hydration render, and move to their size after that. A client-only render
+    reads the window from the start.
+  - `rem` is the font size of the root element. 4.6.2 used the font size of
+    `body`.
+  - Shift with an arrow key moves a handle by `step` (5%), as in 4.6.2. Set
+    `largeStep` to move further. ui-sdk's own default was 10%.
+  - An arrow, Home, End or Enter pressed with Ctrl, Alt or Meta does nothing.
+    4.6.2 acts on it whatever modifier is down.
+  - `onLayoutChange` and `onLayoutChanged` also run once when the group first
+    lays out, with `isUserInteraction: false`, as they do in 4.6.2. They run
+    again, as in 4.6.2, whenever a panel comes or goes, once the group has laid
+    out the new set of panels, so an `onLayoutChange={setLayout}` mirror follows
+    a toggled sidebar. A layout the callbacks already got is not sent again, and
+    a group with no panels sends nothing. A group that mounts again sends the
+    first layout again.
+  - A double click on a handle counts as a user interaction in `onLayoutChanged`.
+    react-resizable-panels reports it so from 4.24.2, and 4.6.2 does not.
+    ui-sdk has no reason of its own for the reset, so `details.reason` is
+    `"collapse"` in `onLayoutChange`, as for a collapse.
+  - `onResize` on a panel runs when the panel's length changes with its
+    percentage, as it does when the window resizes. `inPixels` is the whole
+    `offsetWidth` or `offsetHeight` of the panel, as in 4.6.2, so a CSS
+    transform does not scale it.
+  - `disableDoubleClick` (4.9.0), `collapsedThreshold` (4.13.0),
+    `groupResizeBehavior` (4.7.0) and the second argument of `onLayoutChanged`
+    (`isUserInteraction` in 4.12.0, `requestedLayout` in 4.14.1) are from later
+    4.x versions than the 4.6.2 that 0.3.0 locked. In 4.6.2, `onLayoutChanged`
+    takes the layout only.
+  - ui-sdk's `layout` and `onLayoutCommit` take and give a `number[]`, in panel
+    order.
 - **`toast` and `Toaster`** run on ui-sdk's toast instead of `sonner`. The
   calls stay the same: `toast()`, `.success`, `.error`, `.info`, `.warning`,
   `.loading`, `.promise`, `.custom` and `.dismiss`. The differences are

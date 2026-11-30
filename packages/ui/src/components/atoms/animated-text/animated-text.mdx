@@ -33,6 +33,26 @@ import { AnimatedText } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `cursor` | `boolean` | No | `true` or `false` |
+| `cursorChar` | `string` | No | - |
+| `direction` | `AnimatedTextDirection` | No | - |
+| `duration` | `number` | No | - |
+| `randomCharacters` | `string` | No | - |
+| `randomCharactersPreset` | `AnimatedTextRandomCharacterPreset` | No | - |
+| `randomness` | `number` | No | - |
+| `splitBy` | `AnimatedTextSplit` | No | - |
+| `stagger` | `number` | No | - |
+| `text` | `string` | Yes | - |
+| `variant` | `AnimatedTextVariant` | No | - |
+
+Also accepts all native `<p>` element props.
+
+{/* api-table:end */}
+
 ## Notes
 
 - Pair with \`Spinner\` and \`Skeleton\` for staged loading states.

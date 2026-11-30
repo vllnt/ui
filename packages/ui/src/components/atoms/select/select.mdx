@@ -46,6 +46,14 @@ Set `aria-invalid="true"` on `SelectTrigger`. The trigger takes the destructive 
 
 <Canvas of={Stories.Invalid} sourceState="shown" />
 
+## Rich items
+
+The closed trigger shows what the chosen item shows, such as an icon and a name. An item that a component of your own renders shows its icon and name once the list has opened, and its text before that. `SelectItem textValue` feeds typeahead and leaves the trigger as it is. `SelectValue` takes an element as `placeholder`. `SelectContent forceMount` keeps the list in the page while closed, and `SelectContent onCloseAutoFocus` is accepted and ignored. `Select dir` sets `dir` on the list, and a `dir` on `SelectContent` wins.
+
+## asChild
+
+`SelectTrigger asChild` and `SelectItem asChild` render your element in place of the button or the row. The chevron and the check stay inside it.
+
 ## Accessibility
 
 - Keyboard: Enter or Down Arrow opens the menu. Arrows, Home, End and typing move between items and skip disabled ones. Enter selects, Escape closes without a change, and focus returns to the trigger.
@@ -55,6 +63,25 @@ Set `aria-invalid="true"` on `SelectTrigger`. The trigger takes the destructive 
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `autoComplete` | `string` | No | - |
+| `children` | `React.ReactNode` | No | React content (JSX, string, number, etc.) |
+| `defaultOpen` | `boolean` | No | `true` or `false` |
+| `defaultValue` | `string` | No | - |
+| `dir` | `"ltr" \| "rtl"` | No | `ltr`, `rtl` |
+| `disabled` | `boolean` | No | `true` or `false` |
+| `form` | `string` | No | - |
+| `name` | `string` | No | - |
+| `onOpenChange` | `(open: boolean) => void` | No | Callback: `(open: boolean) => void` |
+| `onValueChange` | `(value: string) => void` | No | Callback: `(value: string) => void` |
+| `open` | `boolean` | No | `true` or `false` |
+| `required` | `boolean` | No | `true` or `false` |
+| `value` | `string` | No | - |
+
+{/* api-table:end */}
 
 ## Positioning
 

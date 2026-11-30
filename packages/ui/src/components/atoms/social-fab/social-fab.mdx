@@ -41,6 +41,8 @@ const actions = [
 
 <Controls />
 
+{/* api-table:start */}
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `actions` | `SocialFabActionConfig[]` | Yes | Array of `SocialFabActionConfig` objects |
@@ -48,11 +50,13 @@ const actions = [
 | `hidden` | `boolean` | No | `true` or `false` |
 | `labels` | `SocialFabLabels` | Yes | `SocialFabLabels` object |
 | `mainText` | `string` | No | - |
-| `onAction` | `(actionId: string) =&gt; void` | No | Callback: `(actionId: string) => void` |
-| `onClose` | `(trigger: string) =&gt; void` | No | Callback: `(trigger: string) => void` |
-| `onOpen` | `(trigger: string, device: string) =&gt; void` | No | Callback: `(trigger: string, device: string) => void` |
+| `onAction` | `(actionId: string) => void` | No | Callback: `(actionId: string) => void` |
+| `onClose` | `(trigger: string) => void` | No | Callback: `(trigger: string) => void` |
+| `onOpen` | `(trigger: string, device: string) => void` | No | Callback: `(trigger: string, device: string) => void` |
 | `rightOffset` | `number` | No | - |
 | `sharePlatforms` | `SharePlatformConfig[]` | No | Array of `SharePlatformConfig` objects |
+
+{/* api-table:end */}
 
 ## Type Definitions
 

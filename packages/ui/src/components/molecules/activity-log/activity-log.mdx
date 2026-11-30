@@ -38,6 +38,23 @@ import { ActivityLog } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `defaultPage` | `number` | No | - |
+| `description` | `string` | No | - |
+| `emptyMessage` | `string` | No | - |
+| `items` | `ActivityLogItem[]` | Yes | Array of `ActivityLogItem` objects |
+| `onPageChange` | `(page: number) => void` | No | Callback: `(page: number) => void` |
+| `page` | `number` | No | - |
+| `pageSize` | `number` | No | - |
+| `title` | `string` | No | - |
+
+Also accepts the props of `Card`.
+
+{/* api-table:end */}
+
 ## Notes
 
 - Each entry slots a leading actor avatar, an icon for the event type, and the message body.

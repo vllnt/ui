@@ -42,12 +42,21 @@ const navItems = [
 
 <Controls />
 
+{/* api-table:start */}
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `brand` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `closeSidebarLabel` | `string` | No | - |
 | `navItems` | `NavItem[]` | No | Array of `NavItem` objects |
+| `openSidebarLabel` | `string` | No | - |
 | `rightSlot` | `ReactNode` | No | React content (JSX, string, number, etc.) |
 | `showMobileMenu` | `boolean` | No | `true` or `false` |
+| `sidebarId` | `string` | No | - |
+
+Also accepts the props of `MaterialProps`.
+
+{/* api-table:end */}
 
 ## Type Definitions
 

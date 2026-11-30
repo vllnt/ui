@@ -84,6 +84,22 @@ const categories = [
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `categories` | `InteractiveTimelineCategory[]` | No | Array of `InteractiveTimelineCategory` objects |
+| `endDate` | `Date` | Yes | - |
+| `events` | `InteractiveTimelineEvent[]` | No | Array of `InteractiveTimelineEvent` objects |
+| `labels` | `InteractiveTimelineLabels` | No | `InteractiveTimelineLabels` object |
+| `onEventClick` | `(event: InteractiveTimelineEvent) => void` | No | Callback: `(event: InteractiveTimelineEvent) => void` |
+| `startDate` | `Date` | Yes | - |
+| `tracks` | `InteractiveTimelineTrack[]` | No | Array of `InteractiveTimelineTrack` objects |
+
+Also accepts all native `<section>` element props.
+
+{/* api-table:end */}
+
 ## Tracks group events into lanes
 
 Each event has an optional `track` matching a `tracks[].id`. Events without a track land in the first track. Track color drives the dot/bar color when no `category` or per-event `color` overrides it.

@@ -54,6 +54,22 @@ import { CtaBand } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `actions` | `React.ReactNode` | No | React content (JSX, string, number, etc.) |
+| `description` | `React.ReactNode` | No | React content (JSX, string, number, etc.) |
+| `divider` | `boolean` | No | `true` or `false` |
+| `headingLevel` | `HeadingLevel` | No | - |
+| `icon` | `React.ReactNode` | No | React content (JSX, string, number, etc.) |
+| `title` | `React.ReactNode` | Yes | React content (JSX, string, number, etc.) |
+| `tone` | `CtaBandTone` | No | - |
+
+Also accepts the other native `<section>` element props.
+
+{/* api-table:end */}
+
 ## Notes
 
 - Renders a `<section>`. Pass `aria-labelledby` or `aria-label` to expose it as a landmark.
