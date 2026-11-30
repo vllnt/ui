@@ -706,6 +706,20 @@ type CheckedChange = NonNullable<
   React.ComponentProps<typeof MenuCheckboxItemPart>["onCheckedChange"]
 >;
 
+/**
+ * Runs the `onSelect` of a checkbox item for the press that changed it. A
+ * change that is not a press (ui-sdk reports `imperative` for one made through
+ * its api) picked no item, so no `onSelect` runs.
+ */
+function selectChecked(
+  { event, reason }: Pick<Parameters<CheckedChange>[1], "event" | "reason">,
+  onSelect: SelectHandler | undefined,
+): void {
+  if (reason === "item-press") {
+    runSelect(event, onSelect, pickedItem(event));
+  }
+}
+
 const CheckboxItem = ({
   asChild,
   checked,
@@ -736,7 +750,7 @@ const CheckboxItem = ({
     </span>,
   );
   const handleCheckedChange: CheckedChange = (next, details) => {
-    runSelect(details.event, onSelect, pickedItem(details.event));
+    selectChecked(details, onSelect);
     onCheckedChange?.(next, details);
   };
 
@@ -1061,6 +1075,7 @@ export {
   type MenuSubProps,
   type MenuSubTriggerProps,
   PointerContext,
+  selectChecked,
   useMenuContentOptions,
   type WithLook,
 };
