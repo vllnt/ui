@@ -670,6 +670,19 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
 - **Third-party notices** - the tarball ships `THIRD_PARTY_NOTICES.md` with the
   licence texts for the code ported from cmdk, tailwindcss-animate,
   tailwind-merge and class-variance-authority.
+- **Menus keep their 0.3.0 props** - `DropdownMenu`, `ContextMenu` and `Menubar`
+  checkbox and radio items call `onSelect` again, with an event dispatched on the
+  item (`event.preventDefault()` keeps the menu open), and take `asChild`, as
+  does the `Menubar` root. Picking the radio item that already holds the value
+  reports it to `onValueChange` again, and item indicators carry `data-state`
+  again. Arrow keys, Home, End and typeahead skip disabled items. The HTML props
+  Radix inherited from each element (`onChange`, `defaultValue`,
+  `defaultChecked`, `onSelect` on sub triggers and radio groups, `value` on
+  triggers) type-check and reach the element again, and the `ContextMenuTrigger`
+  `ref` is a `HTMLSpanElement` again.
+  `dir` on `DropdownMenu`, `ContextMenu` and `Menubar` is read again: it sets the
+  direction of every popup (and of the bar), so a submenu opens on the left and
+  ArrowLeft opens it in `"rtl"`.
 - **Overlay positioning restored** - `PopoverContent`, `TooltipContent`,
   `HoverCardContent`, the menu contents (and their `SubContent`) and
   `SelectContent` with `position="popper"` place the popup again for
