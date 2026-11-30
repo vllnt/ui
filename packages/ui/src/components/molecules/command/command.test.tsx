@@ -1464,6 +1464,209 @@ describe("Command items with the same text", () => {
   });
 });
 
+describe("Command defaultValue with explicit values", () => {
+  const view = (onValueChange?: (value: string) => void) => (
+    <Command defaultValue="x" onValueChange={onValueChange}>
+      <CommandInput placeholder="Search" />
+      <CommandList>
+        <CommandItem value="alpha">Alpha</CommandItem>
+        <CommandItem value="x">Xray</CommandItem>
+        <CommandItem value="zulu">Zulu</CommandItem>
+      </CommandList>
+    </Command>
+  );
+
+  it("highlights the item the defaultValue names", async () => {
+    render(view());
+
+    await highlightedAs("Xray");
+    expect(optionAt(0)).toHaveAttribute("aria-selected", "false");
+  });
+
+  it("does not report the first item before it highlights the named one, as cmdk does not", async () => {
+    const onValueChange = vi.fn();
+    render(view(onValueChange));
+
+    await highlightedAs("Xray");
+    expect(onValueChange).not.toHaveBeenCalledWith("alpha");
+  });
+});
+
+describe("Command items with the same explicit value", () => {
+  const view = (
+    handles: { handleFirst?: () => void; handleSecond?: () => void } = {},
+    props: React.ComponentProps<typeof Command> = {},
+  ) => (
+    <Command {...props}>
+      <CommandInput placeholder="Search" />
+      <CommandList>
+        <CommandItem onSelect={handles.handleFirst} value="same">
+          First
+        </CommandItem>
+        <CommandItem onSelect={handles.handleSecond} value="same">
+          Second
+        </CommandItem>
+        <CommandItem value="other">Third</CommandItem>
+      </CommandList>
+    </Command>
+  );
+
+  it("highlights one item at a time with the keyboard, and Enter runs the highlighted one", async () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    const onValueChange = vi.fn();
+    render(
+      view({ handleFirst: first, handleSecond: second }, { onValueChange }),
+    );
+
+    await highlightedAs("First");
+    press("ArrowDown");
+    expect(highlighted()).toBe("Second");
+    expect(onValueChange).toHaveBeenLastCalledWith("same");
+    press("Enter");
+    expect(second).toHaveBeenCalledTimes(1);
+    expect(first).not.toHaveBeenCalled();
+    press("ArrowDown");
+    expect(highlighted()).toBe("Third");
+    expect(onValueChange).toHaveBeenLastCalledWith("other");
+  });
+
+  it("highlights the one under the pointer", async () => {
+    render(view());
+
+    await highlightedAs("First");
+    fireEvent.pointerMove(optionAt(1));
+    expect(highlighted()).toBe("Second");
+    fireEvent.pointerMove(optionAt(0));
+    expect(highlighted()).toBe("First");
+  });
+
+  describe("with a controlled value", () => {
+    function Controlled({ onChange }: { onChange: (value: string) => void }) {
+      const [value, setValue] = useState("same");
+      return (
+        <>
+          <button
+            onClick={() => {
+              setValue("other");
+            }}
+            type="button"
+          >
+            Pick other
+          </button>
+          <button
+            onClick={() => {
+              setValue("same");
+            }}
+            type="button"
+          >
+            Pick same
+          </button>
+          {view(
+            {},
+            {
+              onValueChange: (next) => {
+                onChange(next);
+                setValue(next);
+              },
+              value,
+            },
+          )}
+        </>
+      );
+    }
+
+    it("highlights the first written one, and follows the value", async () => {
+      render(<Controlled onChange={vi.fn()} />);
+
+      await highlightedAs("First");
+      expect(optionAt(1)).toHaveAttribute("aria-selected", "false");
+      fireEvent.click(screen.getByText("Pick other"));
+      await highlightedAs("Third");
+      fireEvent.click(screen.getByText("Pick same"));
+      await highlightedAs("First");
+    });
+
+    it("reports the shared value when the pointer moves to the other one", async () => {
+      const onChange = vi.fn();
+      render(<Controlled onChange={onChange} />);
+
+      await highlightedAs("First");
+      fireEvent.pointerMove(optionAt(1));
+      expect(onChange).toHaveBeenLastCalledWith("same");
+      expect(highlighted()).toBe("First");
+    });
+  });
+});
+
+const itemsOf = (list: string[], forceMount = false) =>
+  list.map((name) => (
+    <CommandItem forceMount={forceMount} key={name} value={name}>
+      {name}
+    </CommandItem>
+  ));
+
+describe.each([
+  ["outside a group", (items: React.ReactNode) => items],
+  [
+    "inside a CommandGroup",
+    (items: React.ReactNode) => (
+      <CommandGroup heading="Items">{items}</CommandGroup>
+    ),
+  ],
+])("Command order changes while a search is active, %s", (_where, wrap) => {
+  it("does not follow items you reorder, also when the search clears", async () => {
+    const { rerender } = render(
+      <Palette>{wrap(itemsOf(["Item one", "Item two"]))}</Palette>,
+    );
+    type("item");
+    await act(async () => {
+      rerender(<Palette>{wrap(itemsOf(["Item two", "Item one"]))}</Palette>);
+    });
+
+    expect(names()).toEqual(["Item one", "Item two"]);
+    type("");
+    expect(names()).toEqual(["Item one", "Item two"]);
+  });
+
+  it("puts an item you add in front last, also when the search clears", async () => {
+    const { rerender } = render(
+      <Palette>{wrap(itemsOf(["Item one", "Item two"]))}</Palette>,
+    );
+    type("item");
+    await act(async () => {
+      rerender(
+        <Palette>
+          {wrap(itemsOf(["Item new", "Item one", "Item two"]))}
+        </Palette>,
+      );
+    });
+
+    expect(names()).toEqual(["Item one", "Item two", "Item new"]);
+    type("");
+    expect(names()).toEqual(["Item one", "Item two", "Item new"]);
+  });
+
+  it("does not follow forceMount items you reorder", async () => {
+    const view = (matching: string[], pinned: string[]) => (
+      <Palette>
+        {wrap([...itemsOf(matching), ...itemsOf(pinned, true)])}
+      </Palette>
+    );
+    const { rerender } = render(
+      view(["Item one", "Item two"], ["Pin a", "Pin b"]),
+    );
+    type("item");
+    await act(async () => {
+      rerender(view(["Item two", "Item one"], ["Pin b", "Pin a"]));
+    });
+
+    expect(names()).toEqual(["Item one", "Item two", "Pin a", "Pin b"]);
+    type("");
+    expect(names()).toEqual(["Item one", "Item two", "Pin a", "Pin b"]);
+  });
+});
+
 describe("Command empty state like cmdk", () => {
   it("shows CommandEmpty while only a forceMount item is left", () => {
     const { container } = render(
