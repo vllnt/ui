@@ -557,20 +557,13 @@ function CodeInput({
 
 const InputOTP = /* @__PURE__ */ named("InputOTP", CodeInput);
 
-/** The `<div>` props 0.3.0 let through that ui-sdk's parts narrow away. */
-type InheritedDivProps = Pick<
-  React.ComponentProps<"div">,
-  "defaultValue" | "onChange" | "onSelect"
->;
-
 const InputOTPGroup = /* @__PURE__ */ named(
   "InputOTPGroup",
   ({
     className,
     ref,
     ...props
-  }: NarrowPartProps<React.ComponentProps<typeof OTPInputGroup>> &
-    InheritedDivProps) => (
+  }: NarrowPartProps<React.ComponentProps<typeof OTPInputGroup>>) => (
     <OTPInputGroup
       className={cn("flex items-center", className)}
       ref={ref}
@@ -598,7 +591,10 @@ const InputOTPSlot = /* @__PURE__ */ named(
     ref,
     ...props
   }: NarrowPartProps<React.ComponentProps<typeof OTPInputSlot>> &
-    InheritedDivProps) => {
+    Pick<
+      React.ComponentProps<"div">,
+      "defaultValue" | "onChange" | "onSelect"
+    >) => {
     const maxLength = React.use(MaxLengthContext);
 
     if (index >= maxLength) {
@@ -630,8 +626,7 @@ const InputOTPSeparator = /* @__PURE__ */ named(
   ({
     ref,
     ...props
-  }: NarrowPartProps<React.ComponentProps<typeof OTPInputSeparator>> &
-    InheritedDivProps) => (
+  }: NarrowPartProps<React.ComponentProps<typeof OTPInputSeparator>>) => (
     <OTPInputSeparator ref={ref} role="separator" {...props}>
       <Dot />
     </OTPInputSeparator>
