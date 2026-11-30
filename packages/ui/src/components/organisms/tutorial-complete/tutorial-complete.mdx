@@ -50,17 +50,17 @@ import { TutorialComplete } from '@vllnt/ui'
 | `backHref` | `string` | Yes | - |
 | `completedSections` | `Set<string>` | Yes | - |
 | `completionPercent` | `number` | Yes | - |
-| `labels` | `TutorialCompleteLabels` | Yes | `TutorialCompleteLabels` object |
+| `labels` | [`TutorialCompleteLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/tutorial-complete/tutorial-complete.tsx) | Yes | `TutorialCompleteLabels` object |
 | `linkComponent` | `React.ComponentType<{ children: ReactNode; className?: string; href: string; }>` | No | - |
 | `onGoToSection` | `(index: number) => void` | Yes | Callback: `(index: number) => void` |
 | `onRestart` | `() => void` | Yes | Callback function |
 | `profile` | `{ imageSource: string; socialLinks: { href: string; label: string }[]; }` | No | - |
-| `relatedContent` | `TutorialCompleteRelatedContent[]` | Yes | Array of `TutorialCompleteRelatedContent` objects |
-| `sectionLabelAs` | `HeadingTag` | No | - |
-| `sections` | `TutorialCompleteSection[]` | Yes | Array of `TutorialCompleteSection` objects |
+| `relatedContent` | [`TutorialCompleteRelatedContent`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/tutorial-complete/tutorial-complete.tsx)`[]` | Yes | Array of `TutorialCompleteRelatedContent` objects |
+| `sectionLabelAs` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | No | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
+| `sections` | [`TutorialCompleteSection`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/tutorial-complete/tutorial-complete.tsx)`[]` | Yes | Array of `TutorialCompleteSection` objects |
 | `shareUrl` | `string` | Yes | - |
 | `title` | `string` | Yes | - |
-| `titleAs` | `HeadingTag` | No | - |
+| `titleAs` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | No | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
 
 {/* api-table:end */}
 

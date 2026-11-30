@@ -227,7 +227,7 @@ export interface ObjectTypeDeclaration {
 const STATEMENT_START = /^\s*(?:async|class|const|declare|export|function|import|interface|let|type)\b/;
 
 /** Moves the bracket depth for `<`, `(`, `[` and their closers; `=>` is not a closer. */
-function bracketStep(source: string, index: number): number {
+export function bracketStep(source: string, index: number): number {
   const char = source[index];
   if (char === "<" || char === "(" || char === "[") return 1;
   if (char === ")" || char === "]" || (char === ">" && source[index - 1] !== "=")) return -1;
@@ -235,7 +235,7 @@ function bracketStep(source: string, index: number): number {
 }
 
 /** Index where the declaration that starts at `from` ends: a `;` or a new statement, outside brackets. */
-function declarationEnd(source: string, from: number): number {
+export function declarationEnd(source: string, from: number): number {
   let depth = 0;
   for (let i = from; i < source.length; i++) {
     const char = source[i];
@@ -286,12 +286,19 @@ export function readObjectType(source: string, start: number): ObjectTypeDeclara
  * One sentence naming what a props type takes besides its own props, read from the
  * bases around the literal: `all native <div> element props`, `the props of DialogRoot`.
  */
-export function describeAccepted(bases: string): string | undefined {
+export function describeAccepted(allBases: string): string | undefined {
   const parts: string[] = [];
   const add = (text: string): void => {
     if (!parts.includes(text)) parts.push(text);
   };
-  const all = /\b(?:Omit|Pick)</.test(bases) ? "the other" : "all";
+  let bases = allBases;
+  for (const pick of allBases.matchAll(/\bPick<\s*(\w+)\s*,\s*((?:["'][^"']*["']\s*\|?\s*)+)>/g)) {
+    const keys = [...(pick[2] ?? "").matchAll(/["']([^"']*)["']/g)].map((key) => `\`${key[1]}\``);
+    const last = keys.pop();
+    add(`the ${keys.length > 0 ? `${keys.join(", ")} and ` : ""}${last} ${keys.length > 0 ? "props" : "prop"} of \`${pick[1]}\``);
+    bases = bases.replace(pick[0], "");
+  }
+  const all = /\bOmit</.test(bases) ? "the other" : "all";
   for (const match of bases.matchAll(/ComponentProps(?:WithoutRef|WithRef)?<\s*["'](\w+)["']/g)) {
     add(`${all} native \`<${match[1]}>\` element props`);
   }

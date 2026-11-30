@@ -49,10 +49,10 @@ import { HeatOverlay } from '@vllnt/ui'
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
-| `defaultTone` | `HeatOverlayTone` | No | - |
+| `defaultTone` | `"cool" \| "danger" \| "neutral" \| "warn" \| "warning"` | No | `cool`, `danger`, `neutral`, `warn`, `warning` |
 | `intensity` | `number` | No | - |
-| `labels` | `HeatOverlayLabels` | No | `HeatOverlayLabels` object |
-| `points` | `HeatPoint[]` | Yes | Array of `HeatPoint` objects |
+| `labels` | [`HeatOverlayLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/heat-overlay/heat-overlay.tsx) | No | `HeatOverlayLabels` object |
+| `points` | [`HeatPoint`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/heat-overlay/heat-overlay.tsx)`[]` | Yes | Array of `HeatPoint` objects |
 
 Also accepts the other native `<svg>` element props.
 

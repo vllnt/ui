@@ -22,7 +22,7 @@
  */
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'fs'
-import { basename, dirname, join } from 'path'
+import { basename, dirname, join, relative } from 'path'
 import { fileURLToPath } from 'url'
 
 import { refreshApiTable, wrapApiTable } from './lib/api-region.ts'
@@ -39,12 +39,16 @@ import {
   toPascalCase,
   type VariantInfo,
 } from './lib/component-source.ts'
+import { createTypeResolver, splitReferences, splitUnion, type TypeResolution } from './lib/type-resolver.ts'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
 
 const COMPONENTS_DIR = join(__dirname, '../src/components')
 const REGISTRY_PATH = join(__dirname, '../../../apps/registry/registry.json')
+const REPO_ROOT = join(__dirname, '../../..')
+/** Where a type that stays named in a table is linked to: the file that declares it. */
+const SOURCE_URL = 'https://github.com/vllnt/ui/blob/main/'
 const REACT_NODE_IGNORED_PROP_NAMES = new Set(['children', 'className', 'ref', 'key', 'style'])
 const NON_TRIVIAL_PROP_NAMES = new Set(['className', 'children', 'ref', 'key', 'style'])
 const NON_TRIVIAL_NO_CHILDREN_PROP_NAMES = new Set(['className', 'ref', 'key', 'style'])
@@ -84,6 +88,8 @@ interface ComponentMeta {
   props: PropInfo[]
   /** What the props type takes besides `props`, as one sentence. */
   accepts?: string
+  /** Resolves a type written in the component source to what the tables show. */
+  resolveType: (type: string) => TypeResolution
   exports: string[]
   hasStories: boolean
   storyExports: string[]
@@ -113,9 +119,10 @@ function toKebabCase(str: string): string {
 
 function classifyType(rawType: string): string {
   const t = rawType.trim()
+  if (/^\(.*\)\[\]$/.test(t) && !t.includes('=>')) return 'array'
   if (t.includes('=>') || t.startsWith('(')) return 'callback'
   if (t === 'ReactNode' || t === 'React.ReactNode') return 'reactnode'
-  if (t.includes('|')) return 'union'
+  if (splitUnion(t).length > 1) return 'union'
   if (t.endsWith('[]') || t.startsWith('Array<')) return 'array'
   if (t === 'boolean') return 'boolean'
   if (t === 'string' || t === 'number') return 'primitive'
@@ -148,7 +155,7 @@ function describeType(prop: PropInfo, typeDefinitions: TypeDefinition[]): string
     case 'reactnode':
       return 'React content (JSX, string, number, etc.)'
     case 'union': {
-      const parts = t.split('|').map((p) => p.trim())
+      const parts = splitUnion(t)
       const allStrings = parts.every((p) => p.startsWith('"') || p.startsWith("'"))
       if (allStrings) {
         return parts.map((p) => `\`${p.replace(/['"]/g, '')}\``).join(', ')
@@ -530,9 +537,10 @@ function exampleChildren(name: string): string {
 
 function analyzeComponent(dirPath: string, registryItems: RegistryItem[]): ComponentMeta | null {
   const dirName = basename(dirPath)
-  const files = readdirSync(dirPath).filter(
-    (f) => f.endsWith('.tsx') && !f.includes('.test.') && !f.includes('.visual.') && !f.includes('.stories.') && !f.includes('.mdx')
+  const sources = readdirSync(dirPath).filter(
+    (f) => /\.tsx?$/.test(f) && !f.includes('.test.') && !f.includes('.visual.') && !f.includes('.stories.')
   )
+  const files = sources.filter((f) => f.endsWith('.tsx'))
 
   let mainFile = files.find((f) => f === `${dirName}.tsx`)
   if (!mainFile) mainFile = files.find((f) => f.endsWith('.tsx'))
@@ -590,6 +598,11 @@ function analyzeComponent(dirPath: string, registryItems: RegistryItem[]): Compo
     variants: extractVariants(source),
     props,
     accepts: findPropsType(name, allTypes)?.accepts,
+    resolveType: createTypeResolver(
+      filePath,
+      (path) => (existsSync(path) ? readFileSync(path, 'utf-8') : undefined),
+      sources.map((f) => join(dirPath, f))
+    ),
     exports,
     hasStories,
     storyExports,
@@ -619,7 +632,33 @@ function escapeForMdxTable(str: string): string {
 
 const TABLE_HEADER = `| Prop | Type | Required | Description |`
 const TABLE_DIVIDER = `| ---- | ---- | -------- | ----------- |`
-const TABLE_ROW = /^\| `([^`]+)` \| `(.*)` \| (Yes|No) \| (.*) \|$/
+const TABLE_ROW = /^\| `([^`]+)` \| (.+) \| (Yes|No) \| (.*) \|$/
+
+/**
+ * The Type cell: the resolved type in code spans, and each type this repo declares that stays
+ * named as a link to the file that declares it, e.g. ``[`ChecklistItem`](https://…/checklist.tsx)`[]` ``.
+ */
+function typeCell({ declared, text }: TypeResolution): string {
+  return splitReferences(text, Object.keys(declared))
+    .map((part) => {
+      const file = part.reference ? declared[part.reference] : undefined
+      return part.reference && file
+        ? `[\`${part.reference}\`](${SOURCE_URL}${relative(REPO_ROOT, file)})`
+        : `\`${escapeForMdxTable(part.text)}\``
+    })
+    .join('')
+}
+
+/** The type a Type cell shows, without the code spans and the links. */
+function typeOfCell(cell: string): string {
+  return cell
+    .replace(/\[`([^`]*)`\]\([^)]*\)/g, '$1')
+    .replace(/`/g, '')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/\\\|/g, '|')
+    .replace(/\\\\/g, '\\')
+}
 
 /**
  * True for a line the generator writes in a props table: the header, the divider, or a row
@@ -630,26 +669,26 @@ function isGeneratedTableLine(line: string, typeDefinitions: TypeDefinition[]): 
   if (line === TABLE_HEADER || line === TABLE_DIVIDER) return true
   const row = TABLE_ROW.exec(line)
   if (!row) return false
-  const [, name = '', escapedType = '', required = '', description = ''] = row
-  const type = escapedType
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/\\\|/g, '|')
-    .replace(/\\\\/g, '\\')
-  const written = describeType({ name, type, required: required === 'Yes', description: '' }, typeDefinitions)
+  const [, name = '', cell = '', required = '', description = ''] = row
+  const written = describeType({ name, type: typeOfCell(cell), required: required === 'Yes', description: '' }, typeDefinitions)
   return escapeForMdxTable(written) === description
 }
 
-function propsTable(fields: PropInfo[], typeDefinitions: TypeDefinition[]): string[] {
+function propsTable(
+  fields: PropInfo[],
+  typeDefinitions: TypeDefinition[],
+  resolveType: (type: string) => TypeResolution
+): string[] {
   const rows = fields.filter((p) => !NON_TRIVIAL_NO_CHILDREN_PROP_NAMES.has(p.name))
   if (rows.length === 0) return []
   return [
     TABLE_HEADER,
     TABLE_DIVIDER,
-    ...rows.map(
-      (prop) =>
-        `| \`${prop.name}\` | \`${escapeForMdxTable(prop.type)}\` | ${prop.required ? 'Yes' : 'No'} | ${escapeForMdxTable(describeType(prop, typeDefinitions))} |`
-    ),
+    ...rows.map((prop) => {
+      const resolved = resolveType(prop.type)
+      const description = describeType({ ...prop, type: resolved.text }, typeDefinitions)
+      return `| \`${prop.name}\` | ${typeCell(resolved)} | ${prop.required ? 'Yes' : 'No'} | ${escapeForMdxTable(description)} |`
+    }),
     '',
   ]
 }
@@ -658,11 +697,11 @@ function propsTable(fields: PropInfo[], typeDefinitions: TypeDefinition[]): stri
  * The generated part of `## API Reference`: the props table, one line on what else the
  * props type accepts, then one table per sub-component. Empty when there is nothing to show.
  */
-function apiTableBlock({ accepts, props, subComponents, typeDefinitions }: ComponentMeta): string {
-  const lines = propsTable(props, typeDefinitions)
+function apiTableBlock({ accepts, props, resolveType, subComponents, typeDefinitions }: ComponentMeta): string {
+  const lines = propsTable(props, typeDefinitions, resolveType)
   if (lines.length > 0 && accepts) lines.push(accepts, '')
   for (const sub of subComponents) {
-    lines.push(`### ${sub.name}`, '', ...propsTable(sub.props, typeDefinitions))
+    lines.push(`### ${sub.name}`, '', ...propsTable(sub.props, typeDefinitions, resolveType))
   }
   return lines.join('\n').trimEnd()
 }
@@ -786,9 +825,9 @@ function generateMdx(component: ComponentMeta): string {
         lines.push(`| Field | Type | Required | Description |`)
         lines.push(`| ----- | ---- | -------- | ----------- |`)
         for (const field of typeDef.fields) {
-          const cleanType = escapeForMdxTable(field.type)
-          const desc = escapeForMdxTable(describeType(field, typeDefinitions))
-          lines.push(`| \`${field.name}\` | \`${cleanType}\` | ${field.required ? 'Yes' : 'No'} | ${desc} |`)
+          const resolved = component.resolveType(field.type)
+          const desc = escapeForMdxTable(describeType({ ...field, type: resolved.text }, typeDefinitions))
+          lines.push(`| \`${field.name}\` | ${typeCell(resolved)} | ${field.required ? 'Yes' : 'No'} | ${desc} |`)
         }
         lines.push('')
       }

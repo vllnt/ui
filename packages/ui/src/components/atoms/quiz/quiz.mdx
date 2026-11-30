@@ -55,11 +55,11 @@ const options = [
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
-| `as` | `HeadingTag` | No | - |
+| `as` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | No | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
 | `explanation` | `ReactNode` | No | React content (JSX, string, number, etc.) |
 | `hint` | `string` | No | - |
 | `onAnswer` | `(correct: boolean) => void` | No | Callback: `(correct: boolean) => void` |
-| `options` | `QuizOption[]` | Yes | Array of `QuizOption` objects |
+| `options` | [`QuizOption`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/quiz/quiz.tsx)`[]` | Yes | Array of `QuizOption` objects |
 | `question` | `string` | Yes | - |
 
 ### QuizResultIcon
@@ -74,7 +74,7 @@ const options = [
 | ---- | ---- | -------- | ----------- |
 | `index` | `number` | Yes | - |
 | `onSelect` | `(index: number) => void` | Yes | Callback: `(index: number) => void` |
-| `option` | `QuizOption` | Yes | `QuizOption` object |
+| `option` | [`QuizOption`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/quiz/quiz.tsx) | Yes | `QuizOption` object |
 | `selectedIndex` | `null \| number` | Yes | `null` or `number` |
 | `submitted` | `boolean` | Yes | `true` or `false` |
 
@@ -97,7 +97,7 @@ const options = [
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
-| `Heading` | `HeadingTag` | Yes | - |
+| `Heading` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | Yes | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
 | `question` | `string` | Yes | - |
 
 ### QuizActions

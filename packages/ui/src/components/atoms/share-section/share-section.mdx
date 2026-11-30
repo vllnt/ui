@@ -50,9 +50,9 @@ const platforms = [
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
-| `as` | `HeadingTag` | No | - |
-| `buildUrl` | `(platform: SharePlatform, url: string, title: string) => string` | No | Callback: `(platform: SharePlatform, url: string, title: string) => string` |
-| `platforms` | `PlatformConfig[]` | No | Array of `PlatformConfig` objects |
+| `as` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | No | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
+| `buildUrl` | `(platform: "bluesky" \| "facebook" \| "linkedin" \| "mastodon" \| "threads" \| "x", url: string, title: string) => string` | No | Callback: `(platform: "bluesky" \| "facebook" \| "linkedin" \| "mastodon" \| "threads" \| "x", url: string, title: string) => string` |
+| `platforms` | [`PlatformConfig`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/share-section/share-section.tsx)`[]` | No | Array of `PlatformConfig` objects |
 | `shareOn` | `string` | Yes | - |
 | `shareTitle` | `string` | Yes | - |
 | `title` | `string` | Yes | - |

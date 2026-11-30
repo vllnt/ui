@@ -55,15 +55,15 @@ const sections = [
 | `completedSections` | `Set<string>` | Yes | - |
 | `estimatedTime` | `string` | Yes | - |
 | `isLoading` | `boolean` | No | `true` or `false` |
-| `labels` | `ContentIntroLabels` | No | `ContentIntroLabels` object |
-| `material` | `Material` | No | - |
+| `labels` | [`ContentIntroLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/content-intro/content-intro.tsx) | No | `ContentIntroLabels` object |
+| `material` | `"glass" \| "solid"` | No | `glass`, `solid` |
 | `onGoToSection` | `(index: number) => void` | Yes | Callback: `(index: number) => void` |
 | `onStart` | `() => void` | Yes | Callback function |
 | `renderIntroContent` | `() => ReactNode` | Yes | Callback function |
-| `sections` | `ContentIntroSection[]` | Yes | Array of `ContentIntroSection` objects |
+| `sections` | [`ContentIntroSection`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/content-intro/content-intro.tsx)`[]` | Yes | Array of `ContentIntroSection` objects |
 | `title` | `string` | Yes | - |
-| `titleAs` | `HeadingTag` | No | - |
-| `tocLabelAs` | `HeadingTag` | No | - |
+| `titleAs` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | No | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
+| `tocLabelAs` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | No | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
 
 ### ContentIntroBody
 
@@ -79,8 +79,8 @@ const sections = [
 | `isLoading` | `boolean` | Yes | `true` or `false` |
 | `label` | `string` | Yes | - |
 | `onGoToSection` | `(index: number) => void` | Yes | Callback: `(index: number) => void` |
-| `sections` | `ContentIntroSection[]` | Yes | Array of `ContentIntroSection` objects |
-| `TocHeading` | `HeadingTag` | Yes | - |
+| `sections` | [`ContentIntroSection`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/content-intro/content-intro.tsx)`[]` | Yes | Array of `ContentIntroSection` objects |
+| `TocHeading` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | Yes | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
 
 ### ContentIntroStickyBar
 
@@ -89,8 +89,8 @@ const sections = [
 | `completedCount` | `number` | Yes | - |
 | `estimatedTime` | `string` | Yes | - |
 | `hasProgress` | `boolean` | Yes | `true` or `false` |
-| `labels` | `Required<ContentIntroLabels>` | Yes | - |
-| `material` | `Material` | Yes | - |
+| `labels` | `Required<`[`ContentIntroLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/content-intro/content-intro.tsx)`>` | Yes | - |
+| `material` | `"glass" \| "solid"` | Yes | `glass`, `solid` |
 | `onStart` | `() => void` | Yes | Callback function |
 | `sectionCount` | `number` | Yes | - |
 

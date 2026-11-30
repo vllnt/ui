@@ -46,11 +46,11 @@ Pair it with `SiteShellStatic`. Use `SiteHeader` wherever the page can hydrate.
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `currentHref` | `string` | No | - |
-| `labels` | `Omit<SiteHeaderProps["labels"], "close">` | Yes | - |
-| `locale` | `Omit<SiteLocaleLink, "onClick">` | No | - |
+| `labels` | `Omit<{ close: string; external?: string; home: string; menu: string; open: string; primary: string }, "close">` | Yes | - |
+| `locale` | `Omit<`[`SiteLocaleLink`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/site-header/nav-parts.tsx)`, "onClick">` | No | - |
 | `status` | `ReactNode` | No | React content (JSX, string, number, etc.) |
 
-Also accepts the other props of `SiteHeaderProps`.
+Also accepts the `brand`, `cta`, `homeHref`, `items`, `material` and `network` props of `SiteHeaderProps`.
 
 {/* api-table:end */}
 

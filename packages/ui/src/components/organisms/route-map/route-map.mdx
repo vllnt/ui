@@ -51,11 +51,11 @@ import { RouteMap } from '@vllnt/ui'
 | `animationDurationSeconds` | `number` | No | - |
 | `backdrop` | `string` | No | - |
 | `backdropAlt` | `string` | No | - |
-| `color` | `RouteColor` | No | - |
-| `labels` | `RouteMapLabels` | No | `RouteMapLabels` object |
-| `lineStyle` | `RouteLineStyle` | No | - |
+| `color` | `"amber" \| "blue" \| "emerald" \| "purple" \| "red" \| "rose"` | No | `amber`, `blue`, `emerald`, `purple`, `red`, `rose` |
+| `labels` | [`RouteMapLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/route-map/route-map.tsx) | No | `RouteMapLabels` object |
+| `lineStyle` | `"dashed" \| "dotted" \| "solid"` | No | `dashed`, `dotted`, `solid` |
 | `showProgressIndicator` | `boolean` | No | `true` or `false` |
-| `waypoints` | `RouteWaypoint[]` | Yes | Array of `RouteWaypoint` objects |
+| `waypoints` | [`RouteWaypoint`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/route-map/route-map.tsx)`[]` | Yes | Array of `RouteWaypoint` objects |
 
 Also accepts all native `<section>` element props and the props of `MaterialProps`.
 

@@ -98,6 +98,17 @@ test("describeAccepted names native elements, ui-sdk parts and props types, neve
   assert.equal(describeAccepted(""), undefined);
 });
 
+test("describeAccepted lists the keys of a Pick, which takes only those props", () => {
+  assert.equal(
+    describeAccepted('Pick<SiteHeaderProps, "brand" | "cta" | "items"> &'),
+    "Also accepts the `brand`, `cta` and `items` props of `SiteHeaderProps`.",
+  );
+  assert.equal(
+    describeAccepted('Pick<TutorialCompleteProps, "labels"> & React.ComponentPropsWithoutRef<"div">'),
+    "Also accepts the `labels` prop of `TutorialCompleteProps` and all native `<div>` element props.",
+  );
+});
+
 const PAGE = (apiBody) => `# Card\n\n## API Reference\n\n<Controls />\n${apiBody}\n## Variants\n\nText.\n`;
 
 test("refreshApiTable puts markers and the block after <Controls /> when nothing sat there", () => {
