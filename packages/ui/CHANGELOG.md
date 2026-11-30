@@ -41,7 +41,9 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   object, `plugins` and other Embla options are ignored, and item spacing uses
   logical classes (`pe-*` and `-me-*` instead of `pl-*` and `-ml-*`).
 - **InputOTP** - runs on ui-sdk's one-time-code input, not `input-otp`, as a
-  single labelled field. Its parts and props stay the same.
+  single labelled field. Its parts and props stay the same, except that
+  `className` styles the wrapper and handlers see the wrapper as
+  `currentTarget`.
 - **`cn`** - merges only the class groups the library uses. Classes from other
   groups, such as `columns-*`, now stay side by side instead of replacing each
   other.
@@ -632,6 +634,14 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
 - **Third-party notices** - the tarball ships `THIRD_PARTY_NOTICES.md` with the
   licence texts for the code ported from cmdk, tailwindcss-animate,
   tailwind-merge and class-variance-authority.
+- **InputOTP props from `input-otp`** - `InputOTP` takes again `render`,
+  `placeholder`, `pasteTransformer`, `pushPasswordManagerStrategy`,
+  `noScriptCSSFallback`, `nonce`, `onSelect` and every attribute of an input
+  (`type`, `minLength`, `size`, `data-*`, `aria-*` and the rest), and
+  `InputOTPSlot` takes the `defaultValue`, `onChange` and `onSelect` of a
+  `div`. A `pattern` string is tested against the whole code, and `onComplete`
+  runs when the code goes from short to full, whether typed or set by the
+  parent, and not when a full code is edited.
 
 ## [0.3.0] - 2026-06-26
 

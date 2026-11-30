@@ -216,7 +216,28 @@ replace:
   - Previous and Next stay focusable and use `aria-disabled` at the ends.
   - The viewport is focusable, and the arrow keys act on it.
 - **`InputOTP`** runs on ui-sdk's one-time-code input instead of `input-otp`,
-  as a single labelled field. Its parts and props stay the same.
+  as a single labelled field. Its parts and props stay the same, including
+  `render`, `placeholder`, `pasteTransformer`, `pushPasswordManagerStrategy`,
+  `noScriptCSSFallback`, `nonce` and every attribute of an input. What differs:
+  - `className` styles the wrapper, like `containerClassName`, not the input
+    (which is invisible).
+  - Handlers such as `onFocus`, `onKeyDown`, `onPaste` and `onSelect` run when
+    the event bubbles up from the input, so `event.target` is the input and
+    `event.currentTarget` is the wrapper.
+  - A `pattern` string is tested against the whole code, as before. A `RegExp`
+    is tested against each character, where `input-otp` tested the whole code,
+    and `"digits"`, `"letters"` and `"alphanumeric"` are new. A keyword or
+    `RegExp` lets ui-sdk pick the keyboard, where `input-otp` always showed the
+    numeric one.
+  - `type`, `min`, `size` and the other input attributes, and `data-*` and
+    `aria-*` attributes, are put on the input after the first render, so server
+    HTML does not have them.
+  - `render`'s `isHovering` is true while the pointer is over the wrapper.
+  - The `<noscript>` fallback sits inside the wrapper and aims at ui-sdk's
+    input, `[data-slot="otp-input-control"]`.
+  - `pushPasswordManagerStrategy` accepts `"increase-width"` and `"none"`.
+    ui-sdk looks for three password-manager badges, `input-otp` for four.
+  - `OTPInputContext` and the `REGEXP_ONLY_*` constants are not exported.
 - **`cn`** merges conflicting classes from the groups the library itself uses
   (spacing, sizing, colours, borders, typography, layout and so on). Classes
   from other groups, such as `columns-*`, now stay side by side instead of
