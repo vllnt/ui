@@ -43,5 +43,8 @@ test("component usage examples are real: no `Name content` stand-in and no `.dis
   const found = readdirSync(COMPONENTS, { recursive: true })
     .filter((entry) => entry.endsWith(".mdx"))
     .filter((entry) => usageBlocks(readFileSync(join(COMPONENTS, entry), "utf8")).some(isPlaceholder));
-  assert.deepEqual(found.sort(), []);
+  assert.deepEqual(
+    found.sort().map((entry) => `${entry}: replace the placeholder Usage example with a real render from the component's stories`),
+    [],
+  );
 });
