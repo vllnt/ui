@@ -23,6 +23,7 @@ import {
   useDismissRoot,
   useRegisterDismissHandlers,
 } from "../../../lib/ui-sdk-dismiss";
+import { type PopperProps, usePopper } from "../../../lib/use-popper";
 import { cn } from "../../../lib/utils";
 
 /** A ui-sdk part's props with a plain string `className`, as Radix had. */
@@ -117,9 +118,10 @@ const HoverCardTrigger = /* @__PURE__ */ named(
 
 type ContentProps = DismissHandlers &
   MaterialProps &
+  PopperProps &
   Omit<
     PlainClass<React.ComponentProps<typeof HoverCardContentPart>>,
-    "render"
+    "collisionPadding" | "render"
   > & {
     asChild?: boolean;
     /** Keeps the card in the page while closed, like Radix's `forceMount`. */
@@ -131,22 +133,45 @@ const HoverCardContent = /* @__PURE__ */ named(
   "HoverCardContent",
   ({
     align = "center",
+    alignOffset,
     asChild,
+    avoidCollisions,
     children,
     className,
-    collisionPadding = 0,
+    collisionBoundary,
+    collisionPadding,
     forceMount,
+    hideWhenDetached,
     material = "glass",
     onEscapeKeyDown,
     onFocusOutside,
     onInteractOutside,
     onPointerDownOutside,
     ref,
+    side = "bottom",
     sideOffset = 4,
+    sticky,
+    updatePositionStrategy,
     ...props
   }: ContentProps) => {
     const contentId = React.use(ContentIdContext);
     const slot = asChildProps({ asChild, children });
+    const popper = usePopper(
+      {
+        align,
+        alignOffset,
+        avoidCollisions,
+        collisionBoundary,
+        collisionPadding,
+        hideWhenDetached,
+        side,
+        sideOffset,
+        sticky,
+        updatePositionStrategy,
+      },
+      0,
+      ref,
+    );
     useRegisterDismissHandlers({
       onEscapeKeyDown,
       onFocusOutside,
@@ -157,16 +182,18 @@ const HoverCardContent = /* @__PURE__ */ named(
     return (
       <HoverCardContentPart
         align={align}
+        alignOffset={alignOffset}
         className={cn(
           "vllnt-glass-floating vllnt-glass-dense z-50 bg-transparent w-64 rounded-md border p-4 text-popover-foreground outline-none vllnt-radix-hover-card data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
           className,
         )}
-        collisionPadding={collisionPadding}
+        collisionPadding={popper.collisionPadding}
         data-material={material}
         id={contentId}
         keepMounted={forceMount}
-        ref={ref}
+        ref={popper.ref}
         render={withDataAttributes("div", openState, slot.render)}
+        side={side}
         sideOffset={sideOffset}
         {...props}
       >
