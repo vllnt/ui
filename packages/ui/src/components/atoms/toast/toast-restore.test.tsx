@@ -78,6 +78,8 @@ function wait(ms: number) {
 
 afterEach(() => {
   setPageVisibility("visible");
+  document.documentElement.removeAttribute("dir");
+  window.getSelection()?.removeAllRanges();
   act(() => {
     toast.dismiss();
   });
@@ -418,7 +420,17 @@ describe("Toaster props", () => {
  */
 async function swipe(
   element: HTMLElement,
-  { from, pause = 0, to }: { from: number; pause?: number; to: number },
+  {
+    from,
+    pause = 0,
+    pointerType = "touch",
+    to,
+  }: {
+    from: number;
+    pause?: number;
+    pointerType?: "mouse" | "touch";
+    to: number;
+  },
 ): Promise<void> {
   fireEvent.pointerDown(element, {
     button: 0,
@@ -426,7 +438,7 @@ async function swipe(
     clientY: 0,
     isPrimary: true,
     pointerId: 1,
-    pointerType: "touch",
+    pointerType,
   });
   if (pause > 0) {
     await act(async () => {
@@ -496,6 +508,113 @@ describe("swipe distance", () => {
       expect(isShowing("Default")).toBe(false);
     });
   });
+
+  it("swipes toward the other side in a right-to-left page, as ui-sdk's own swipe did", async () => {
+    document.documentElement.setAttribute("dir", "rtl");
+    render(<Toaster theme="light" />);
+    await showToast("Mirrored", { id: "mirrored" });
+    await swipe(toastElement("Mirrored"), { from: 100, pause: 300, to: 130 });
+    expect(isShowing("Mirrored")).toBe(true);
+    await swipe(toastElement("Mirrored"), { from: 100, pause: 300, to: 70 });
+    await waitFor(() => {
+      expect(isShowing("Mirrored")).toBe(false);
+    });
+  });
+});
+
+/**
+ * jsdom has no layout, so it cannot say which text lies under a point. These
+ * stand in for the two browser calls that do, putting the point on `text`.
+ */
+function pressLandsOn(text: Text): () => void {
+  const range = document.createRange();
+  range.selectNodeContents(text);
+  Object.defineProperty(document, "caretRangeFromPoint", {
+    configurable: true,
+    value: () => range,
+  });
+  Object.defineProperty(Range.prototype, "getClientRects", {
+    configurable: true,
+    value: () => [new DOMRect(0, -10, 500, 20)],
+  });
+  return () => {
+    Reflect.deleteProperty(document, "caretRangeFromPoint");
+    Reflect.deleteProperty(Range.prototype, "getClientRects");
+  };
+}
+
+describe("swipe on text", () => {
+  it("keeps a toast when text is selected, as sonner did", async () => {
+    render(<Toaster swipeDirections={["left"]} theme="light" />);
+    await showToast("Selected", { description: "Copy this", id: "selected" });
+    const range = document.createRange();
+    range.selectNodeContents(screen.getByText("Copy this"));
+    window.getSelection()?.addRange(range);
+    await swipe(toastElement("Selected"), { from: 200, to: 100 });
+    await act(async () => {
+      await wait(100);
+    });
+    expect(isShowing("Selected")).toBe(true);
+  });
+
+  it("keeps a toast when a mouse presses on its text, so a drag can select it", async () => {
+    render(<Toaster swipeDirections={["left"]} theme="light" />);
+    await showToast("Press the title", { id: "title" });
+    const text = screen
+      .getAllByText("Press the title")
+      .find((candidate) => candidate.closest(TOAST_SELECTOR))?.firstChild;
+    if (!(text instanceof Text)) {
+      throw new TypeError("The title has no text node");
+    }
+    const restore = pressLandsOn(text);
+    try {
+      await swipe(toastElement("Press the title"), {
+        from: 200,
+        pointerType: "mouse",
+        to: 100,
+      });
+      await act(async () => {
+        await wait(100);
+      });
+      expect(isShowing("Press the title")).toBe(true);
+    } finally {
+      restore();
+    }
+  });
+});
+
+describe("swipe pointers", () => {
+  it("ignores the release of another finger", async () => {
+    render(<Toaster swipeDirections={["left"]} theme="light" />);
+    await showToast("Two fingers", { id: "fingers" });
+    fireEvent.pointerDown(toastElement("Two fingers"), {
+      button: 0,
+      clientX: 200,
+      clientY: 0,
+      isPrimary: true,
+      pointerId: 1,
+      pointerType: "touch",
+    });
+    fireEvent.pointerUp(window, {
+      clientX: 100,
+      clientY: 0,
+      pointerId: 2,
+      pointerType: "touch",
+    });
+    await act(async () => {
+      await wait(100);
+    });
+    expect(isShowing("Two fingers")).toBe(true);
+    fireEvent.pointerUp(window, {
+      clientX: 100,
+      clientY: 0,
+      pointerId: 1,
+      pointerType: "touch",
+    });
+    await waitFor(() => {
+      expect(isShowing("Two fingers")).toBe(false);
+    });
+  });
 });
 
 describe("cancel button", () => {
@@ -514,6 +633,47 @@ describe("cancel button", () => {
     });
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it("leaves the toast open, and a later close by a person still reports onDismiss, when cancel.onClick throws", async () => {
+    const onDismiss = vi.fn();
+    render(<Toaster theme="light" />);
+    await showToast("Throws", {
+      cancel: {
+        label: "Undo",
+        onClick: () => {
+          throw new Error("cancel failed");
+        },
+      },
+      id: "throws",
+      onDismiss,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await act(async () => {
+      await wait(100);
+    });
+    expect(isShowing("Throws")).toBe(true);
+    fireEvent.keyDown(toastElement("Throws"), { key: "Escape" });
+    await waitFor(() => {
+      expect(isShowing("Throws")).toBe(false);
+    });
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it("does nothing on a toast that is not dismissible, as sonner did", async () => {
+    const onClick = vi.fn();
+    render(<Toaster theme="light" />);
+    await showToast("Pinned", {
+      cancel: { label: "Undo", onClick },
+      dismissible: false,
+      id: "pinned",
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await act(async () => {
+      await wait(100);
+    });
+    expect(onClick).not.toHaveBeenCalled();
+    expect(isShowing("Pinned")).toBe(true);
   });
 });
 

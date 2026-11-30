@@ -1,7 +1,9 @@
 /**
- * Swipe to dismiss with the directions the `Toaster`'s `swipeDirections` lists.
- * ui-sdk swipes toward the edge of the region by itself, so a `Toaster` that
- * lists directions takes the swipe over, with sonner's thresholds.
+ * Swipe to dismiss with the directions the `Toaster` gives, or the ones toward
+ * the edge a toast sits on. This takes the press over from ui-sdk's own swipe
+ * to use sonner's thresholds, and keeps the guards ui-sdk's swipe has: a press
+ * on text a mouse can select does not swipe, and only the pointer that pressed
+ * can move or release the swipe.
  */
 
 type SwipeDirection = "bottom" | "left" | "right" | "top";
@@ -11,6 +13,8 @@ type SwipeStart = {
   element: HTMLElement;
   /** Runs when a swipe goes far or fast enough in a listed direction. */
   onSwipe: () => void;
+  /** The pointer that pressed. The moves and the release of another finger are not this swipe's. */
+  pointerId: number;
   x: number;
   y: number;
 };
@@ -30,9 +34,62 @@ const SPEED = 0.11;
 
 const INTERACTIVE = "a, button, input, textarea, select, [contenteditable]";
 
-/** Whether a press at `target` may start a swipe: not on a button, link or field. */
-function startsSwipe(target: EventTarget | null): boolean {
-  return !(target instanceof Element && target.closest(INTERACTIVE));
+/** The node under a point, where the browser can say which one the caret would land in. */
+function nodeAt(document: Document, x: number, y: number) {
+  if (typeof document.caretPositionFromPoint === "function") {
+    return document.caretPositionFromPoint(x, y)?.offsetNode;
+  }
+  if (typeof document.caretRangeFromPoint === "function") {
+    return document.caretRangeFromPoint(x, y)?.startContainer;
+  }
+  return;
+}
+
+/** Whether the press lands on a glyph of text that the page lets a person select. */
+function pressedText(event: PointerEvent): boolean {
+  const { clientX: x, clientY: y, target } = event;
+  const document_ = target instanceof Element ? target.ownerDocument : document;
+  const node = nodeAt(document_, x, y);
+  if (node?.nodeType !== Node.TEXT_NODE) {
+    return false;
+  }
+  for (
+    let element = node.parentElement;
+    element;
+    element = element.parentElement
+  ) {
+    const { userSelect, webkitUserSelect } = getComputedStyle(element);
+    const value = userSelect || webkitUserSelect;
+    if (value === "none") {
+      return false;
+    }
+    if (value && value !== "auto") {
+      break;
+    }
+  }
+  const range = document_.createRange();
+  range.selectNodeContents(node);
+  return [...range.getClientRects()].some(
+    (rect) =>
+      x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom,
+  );
+}
+
+/** Whether any text on the page is selected. Sonner let a selection stop a swipe. */
+function hasSelection(): boolean {
+  return (window.getSelection()?.toString() ?? "") !== "";
+}
+
+/**
+ * Whether a press may start a swipe: not on a button, link or field, and, for a
+ * mouse, not on text it could select, so a drag across the title selects it.
+ */
+function startsSwipe(event: PointerEvent): boolean {
+  const { pointerType, target } = event;
+  if (target instanceof Element && target.closest(INTERACTIVE)) {
+    return false;
+  }
+  return !(pointerType === "mouse" && pressedText(event));
 }
 
 function directionOf(x: number, y: number): SwipeDirection {
@@ -79,10 +136,20 @@ function dismisses(
 }
 
 /** Follows the pointer to its release, then dismisses the toast or snaps it back. */
-function startSwipe({ directions, element, onSwipe, x, y }: SwipeStart): void {
+function startSwipe({
+  directions,
+  element,
+  onSwipe,
+  pointerId,
+  x,
+  y,
+}: SwipeStart): void {
   const startedAt = performance.now();
 
   const follow = (event: PointerEvent): void => {
+    if (event.pointerId !== pointerId || hasSelection()) {
+      return;
+    }
     const move = measure(x, y, event);
     const listed = directions.includes(move.direction);
     element.setAttribute("data-swiping", "");
@@ -94,6 +161,9 @@ function startSwipe({ directions, element, onSwipe, x, y }: SwipeStart): void {
   };
 
   const finish = (event: PointerEvent): void => {
+    if (event.pointerId !== pointerId) {
+      return;
+    }
     window.removeEventListener("pointermove", follow);
     window.removeEventListener("pointerup", finish);
     window.removeEventListener("pointercancel", finish);
@@ -101,6 +171,7 @@ function startSwipe({ directions, element, onSwipe, x, y }: SwipeStart): void {
     const elapsed = performance.now() - startedAt;
     if (
       event.type === "pointerup" &&
+      !hasSelection() &&
       dismisses(directions, measure(x, y, event), elapsed)
     ) {
       onSwipe();

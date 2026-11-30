@@ -85,7 +85,7 @@ type ToasterProps = Omit<
   pauseWhenPageIsHidden?: boolean;
   position?: ToastPosition;
   richColors?: boolean;
-  /** The directions in which a swipe dismisses a toast. Without it: toward the edge it sits on, and toward its side. */
+  /** The directions in which a swipe dismisses a toast. Without it: toward the edge it sits on, and toward its side, which flips in a right-to-left page. */
   swipeDirections?: SwipeDirection[];
   theme?: ToasterTheme;
   /** What every toast gets, unless the toast sets it itself. */
@@ -270,19 +270,17 @@ function placeOf(position: ToastPosition) {
   };
 }
 
-const SWIPE_ALONG = {
-  center: [],
-  end: ["right"],
-  start: ["left"],
-} as const;
-
 /**
  * Where a swipe dismisses a toast unless the `Toaster` says otherwise, as in
- * sonner: toward the edge it sits on, and toward the side it sits at.
+ * sonner: toward the edge it sits on, and toward the side it sits at. The side
+ * follows the page: in a right-to-left page the end of the line is the left.
  */
-function swipeToward(position: ToastPosition): SwipeDirection[] {
+function swipeToward(position: ToastPosition, rtl: boolean): SwipeDirection[] {
   const { align, side } = placeOf(position);
-  return [side, ...SWIPE_ALONG[align]];
+  if (align === "center") {
+    return [side];
+  }
+  return [side, (align === "end") === rtl ? "left" : "right"];
 }
 
 /** `data` is what `toast()` put there: `ToastExtras`, or nothing. */
@@ -296,6 +294,7 @@ type Look = {
   dir?: "auto" | "ltr" | "rtl";
   icons: ToasterIcons;
   invert?: boolean;
+  position: ToastPosition;
   richColors?: boolean;
   swipeDirections?: SwipeDirection[];
   theme: "dark" | "light";
@@ -368,24 +367,37 @@ function viewOf(look: Look, toast: ToastData<React.ReactNode>): View {
   };
 }
 
+/** Stops a press from reaching ui-sdk's close, which ignores `dismissible`. */
+function keepOpen(event: React.MouseEvent): void {
+  event.preventDefault();
+}
+
 /**
  * The cancel button runs `cancel.onClick` and closes the toast. ui-sdk reports
  * that close as a press of the close button, which `onDismiss` hears of; in
- * sonner the cancel button never did, so `closeAs` says nobody closed it.
+ * sonner the cancel button never did, so `closeAs` says nobody closed it, once
+ * `onClick` has returned: a throw leaves the toast open with no kind recorded.
+ * A toast that is not dismissible keeps its cancel button inert, as in sonner.
  */
 function Buttons({ toast, view }: PartProps) {
   const { extras, slot, toastOptions, unstyled } = view;
-  const { action, cancel, id } = toast;
+  const { action, cancel, dismissible, id } = toast;
+  const inert = dismissible === false;
   return (
     <>
       {extras.cancelNode ??
         (cancel ? (
           <ToastClose
-            action={(event, details) => {
-              closeAs(id, "none");
-              cancel.onCancel?.(event, details);
-            }}
+            action={
+              inert
+                ? undefined
+                : (event, details) => {
+                    cancel.onCancel?.(event, details);
+                    closeAs(id, "none");
+                  }
+            }
             className={cn(!unstyled && CANCEL_CLASS, slot("cancelButton"))}
+            onClickCapture={inert ? keepOpen : undefined}
             style={extras.cancelButtonStyle ?? toastOptions.cancelButtonStyle}
           >
             {cancel.label}
@@ -408,31 +420,38 @@ function dismissBySwipe(id: string): void {
   dismissEverywhere(id);
 }
 
-/** Takes the press over from ui-sdk's own swipe, and starts ours on a press that may swipe. */
+/**
+ * Takes the press over from ui-sdk's own swipe, and starts ours on a press that
+ * may swipe. Without `swipeDirections`, the page's direction at the press says
+ * which side the toast sits at.
+ */
 function swipeHandlerFor(
-  directions: SwipeDirection[] | undefined,
+  { position, swipeDirections }: Look,
   { dismissible, id }: ToastData<React.ReactNode>,
-): ((event: React.PointerEvent<HTMLElement>) => void) | undefined {
-  return directions
-    ? (event) => {
-        event.stopPropagation();
-        if (
-          event.button === 0 &&
-          dismissible !== false &&
-          startsSwipe(event.target)
-        ) {
-          startSwipe({
-            directions,
-            element: event.currentTarget,
-            onSwipe: () => {
-              dismissBySwipe(id);
-            },
-            x: event.clientX,
-            y: event.clientY,
-          });
-        }
-      }
-    : undefined;
+): (event: React.PointerEvent<HTMLElement>) => void {
+  return (event) => {
+    event.stopPropagation();
+    if (
+      event.button !== 0 ||
+      dismissible === false ||
+      !startsSwipe(event.nativeEvent)
+    ) {
+      return;
+    }
+    const element = event.currentTarget;
+    startSwipe({
+      directions:
+        swipeDirections ??
+        swipeToward(position, getComputedStyle(element).direction === "rtl"),
+      element,
+      onSwipe: () => {
+        dismissBySwipe(id);
+      },
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+    });
+  };
 }
 
 type LookedView = { look: Look; view: View };
@@ -517,7 +536,7 @@ type ToastViewProps = {
 };
 
 function ToastView({ look, toast }: ToastViewProps) {
-  const { dir, swipeDirections, theme } = look;
+  const { dir, theme } = look;
   const view = viewOf(look, toast);
   const { extras, invert, richColors, slot, toastOptions, type, unstyled } =
     view;
@@ -528,7 +547,7 @@ function ToastView({ look, toast }: ToastViewProps) {
     slot(type),
   ];
   const style = { ...toastOptions.style, ...extras.style };
-  const onPointerDownCapture = swipeHandlerFor(swipeDirections, toast);
+  const onPointerDownCapture = swipeHandlerFor(look, toast);
 
   if (extras.custom) {
     return (
@@ -611,8 +630,9 @@ function PositionedRegion({
       ...icons,
     },
     invert,
+    position,
     richColors,
-    swipeDirections: swipeDirections ?? swipeToward(position),
+    swipeDirections,
     theme: resolvedTheme,
     toastOptions,
   };

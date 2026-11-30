@@ -220,6 +220,58 @@ test.describe("Toast restored, in a real browser", () => {
     await expect(toast).toBeHidden();
   });
 
+  test("a mouse drag that starts on the title selects it instead of swiping the toast away", async ({
+    mount,
+    page,
+  }) => {
+    await page.setViewportSize(DESKTOP);
+    await mount(
+      <ToastRestorePreview
+        calls={[{ title: "Select this title" }]}
+        toaster={{ swipeDirections: ["left"] }}
+      />,
+    );
+    const toast = page.locator(TOAST, { hasText: "Select this title" });
+    await expect(toast).toHaveCSS("opacity", "1");
+    const title = await boxOf(toast.getByText("Select this title"));
+    const y = title.y + title.height / 2;
+    const x = title.x + 8;
+
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 120, y, { steps: 6 });
+    await page.mouse.up();
+    await expect(toast).toBeVisible();
+  });
+
+  test("the default swipe goes toward the other side in a right-to-left page", async ({
+    mount,
+    page,
+  }) => {
+    await page.setViewportSize(DESKTOP);
+    await page.evaluate(() => {
+      document.documentElement.dir = "rtl";
+    });
+    await mount(<ToastRestorePreview calls={[{ title: "Mirrored" }]} />);
+    const toast = page.locator(TOAST, { hasText: "Mirrored" });
+    await expect(toast).toHaveCSS("opacity", "1");
+    const box = await boxOf(toast);
+    const y = box.y + box.height / 2;
+    const x = box.x + box.width / 2;
+
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 60, y, { steps: 6 });
+    await page.mouse.up();
+    await expect(toast).toBeVisible();
+
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 120, y, { steps: 6 });
+    await page.mouse.up();
+    await expect(toast).toBeHidden();
+  });
+
   test("hotkey moves focus to the toasts", async ({ mount, page }) => {
     await page.setViewportSize(DESKTOP);
     await mount(
