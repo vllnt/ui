@@ -324,3 +324,215 @@ describe("ContextMenu accessibility attributes", () => {
     );
   });
 });
+
+describe("ContextMenu onSelect on checkbox and radio items", () => {
+  it("keeps the menu open when a checkbox onSelect calls preventDefault", () => {
+    const onSelect = vi.fn((event: Event) => {
+      event.preventDefault();
+    });
+    render(
+      <ContextMenu defaultOpen>
+        <ContextMenuTrigger>Target</ContextMenuTrigger>
+        <ContextMenuContent>
+          <ContextMenuCheckboxItem onSelect={onSelect}>
+            Grid
+          </ContextMenuCheckboxItem>
+        </ContextMenuContent>
+      </ContextMenu>,
+    );
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /Grid/ }));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Target")).toHaveAttribute("data-state", "open");
+  });
+
+  it("keeps the menu open when a radio onSelect calls preventDefault", () => {
+    const onSelect = vi.fn((event: Event) => {
+      event.preventDefault();
+    });
+    render(
+      <ContextMenu defaultOpen>
+        <ContextMenuTrigger>Target</ContextMenuTrigger>
+        <ContextMenuContent>
+          <ContextMenuRadioGroup value="a">
+            <ContextMenuRadioItem value="a">Alpha</ContextMenuRadioItem>
+            <ContextMenuRadioItem onSelect={onSelect} value="b">
+              Beta
+            </ContextMenuRadioItem>
+          </ContextMenuRadioGroup>
+        </ContextMenuContent>
+      </ContextMenu>,
+    );
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /Beta/ }));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Target")).toHaveAttribute("data-state", "open");
+  });
+
+  it("renders the child as the item with asChild", () => {
+    render(
+      <ContextMenu defaultOpen>
+        <ContextMenuTrigger>Target</ContextMenuTrigger>
+        <ContextMenuContent>
+          <ContextMenuCheckboxItem asChild>
+            <button type="button">Grid</button>
+          </ContextMenuCheckboxItem>
+          <ContextMenuRadioGroup value="a">
+            <ContextMenuRadioItem asChild value="a">
+              <button type="button">Alpha</button>
+            </ContextMenuRadioItem>
+          </ContextMenuRadioGroup>
+        </ContextMenuContent>
+      </ContextMenu>,
+    );
+    expect(screen.getByRole("menuitemcheckbox", { name: /Grid/ }).tagName).toBe(
+      "BUTTON",
+    );
+    expect(screen.getByRole("menuitemradio", { name: /Alpha/ }).tagName).toBe(
+      "BUTTON",
+    );
+  });
+
+  it("skips disabled items with the arrow keys", () => {
+    render(
+      <ContextMenu defaultOpen>
+        <ContextMenuTrigger>Target</ContextMenuTrigger>
+        <ContextMenuContent>
+          <ContextMenuItem>One</ContextMenuItem>
+          <ContextMenuItem disabled>Two</ContextMenuItem>
+          <ContextMenuItem>Three</ContextMenuItem>
+        </ContextMenuContent>
+      </ContextMenu>,
+    );
+    const menu = screen.getByRole("menu");
+    fireEvent.keyDown(menu, { key: "Home" });
+    fireEvent.keyDown(menu, { key: "ArrowDown" });
+    expect(screen.getByRole("menuitem", { name: "Three" })).toHaveAttribute(
+      "data-highlighted",
+    );
+  });
+});
+
+describe("ContextMenu select event and re-choosing, like Radix", () => {
+  it("dispatches onSelect on the item and reports the chosen radio value again", () => {
+    const calls: string[] = [];
+    const seen: (EventTarget | null)[] = [];
+    render(
+      <ContextMenu defaultOpen>
+        <ContextMenuTrigger>Target</ContextMenuTrigger>
+        <ContextMenuContent>
+          <ContextMenuCheckboxItem
+            onCheckedChange={() => calls.push("checked")}
+            onSelect={(event) => {
+              calls.push("check select");
+              seen.push(event.target, event.currentTarget);
+            }}
+          >
+            Grid
+          </ContextMenuCheckboxItem>
+          <ContextMenuRadioGroup
+            onValueChange={(value) => calls.push(`change ${value}`)}
+            value="a"
+          >
+            <ContextMenuRadioItem
+              onSelect={() => calls.push("radio select")}
+              value="a"
+            >
+              Alpha
+            </ContextMenuRadioItem>
+          </ContextMenuRadioGroup>
+        </ContextMenuContent>
+      </ContextMenu>,
+    );
+    const box = screen.getByRole("menuitemcheckbox", { name: /Grid/ });
+    fireEvent.click(box);
+    expect(calls).toEqual(["check select", "checked"]);
+    expect(seen).toEqual([box, box]);
+  });
+
+  it("reports the chosen radio value again and sets the indicator data-state", () => {
+    const calls: string[] = [];
+    render(
+      <ContextMenu defaultOpen>
+        <ContextMenuTrigger>Target</ContextMenuTrigger>
+        <ContextMenuContent>
+          <ContextMenuRadioGroup
+            onValueChange={(value) => calls.push(`change ${value}`)}
+            value="a"
+          >
+            <ContextMenuRadioItem
+              onSelect={() => calls.push("select")}
+              value="a"
+            >
+              Alpha
+            </ContextMenuRadioItem>
+          </ContextMenuRadioGroup>
+        </ContextMenuContent>
+      </ContextMenu>,
+    );
+    const radio = screen.getByRole("menuitemradio", { name: /Alpha/ });
+    expect(radio.querySelector("span[aria-hidden]")).toHaveAttribute(
+      "data-state",
+      "checked",
+    );
+    fireEvent.click(radio);
+    expect(calls).toEqual(["select", "change a"]);
+  });
+});
+
+describe("ContextMenu props inherited from the HTML elements, like Radix", () => {
+  it("passes onChange on an item to the element, where a child input reports", () => {
+    const onChange = vi.fn();
+    render(
+      <ContextMenu defaultOpen>
+        <ContextMenuTrigger>Target</ContextMenuTrigger>
+        <ContextMenuContent>
+          <ContextMenuItem onChange={onChange}>
+            <input aria-label="Rename" />
+          </ContextMenuItem>
+        </ContextMenuContent>
+      </ContextMenu>,
+    );
+    fireEvent.change(screen.getByLabelText("Rename"), {
+      target: { value: "x" },
+    });
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives the trigger ref a span, as Radix did", () => {
+    const ref = { current: null as HTMLSpanElement | null };
+    render(
+      <ContextMenu>
+        <ContextMenuTrigger ref={ref}>Target</ContextMenuTrigger>
+      </ContextMenu>,
+    );
+    expect(ref.current).toBeInstanceOf(HTMLSpanElement);
+  });
+});
+
+describe("ContextMenu dir", () => {
+  it("opens the submenu with ArrowLeft, not ArrowRight, when dir is rtl", () => {
+    render(
+      <ContextMenu dir="rtl">
+        <ContextMenuTrigger>Target</ContextMenuTrigger>
+        <ContextMenuContent>
+          <ContextMenuSub>
+            <ContextMenuSubTrigger>More</ContextMenuSubTrigger>
+            <ContextMenuSubContent>
+              <ContextMenuItem>Nested</ContextMenuItem>
+            </ContextMenuSubContent>
+          </ContextMenuSub>
+        </ContextMenuContent>
+      </ContextMenu>,
+    );
+    rightClick(screen.getByText("Target"));
+    const subTrigger = screen.getByRole("menuitem", { name: /More/ });
+    expect(screen.getByRole("menu")).toHaveAttribute("dir", "rtl");
+
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowDown" });
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowRight" });
+    expect(subTrigger).toHaveAttribute("data-state", "closed");
+
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowLeft" });
+    expect(subTrigger).toHaveAttribute("data-state", "open");
+    expect(screen.getAllByRole("menu")[1]).toHaveAttribute("data-side", "left");
+  });
+});
