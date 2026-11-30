@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { Calendar } from "./calendar";
+import { Calendar, type CalendarProps } from "./calendar";
 
 const NOVEMBER = new Date(2026, 10, 1);
 
@@ -11,6 +11,11 @@ const pressed = [
   expect.any(Object),
   expect.any(Event),
 ] as const;
+
+const expectGrid = (name: string) =>
+  waitFor(() => {
+    expect(screen.getByRole("grid", { name })).toBeVisible();
+  });
 
 /** A day of the month the test shows, by its number, or by its ISO date. */
 const day = (date: number | string) => {
@@ -499,6 +504,96 @@ describe("Calendar keyboard", () => {
       expect(day(26)).toHaveAttribute("tabindex", "0");
     });
   });
+});
+
+describe("Calendar keyboard, as in react-day-picker", () => {
+  const setup = (disabled?: CalendarProps["disabled"]) => {
+    render(
+      <Calendar
+        defaultMonth={NOVEMBER}
+        disabled={disabled}
+        mode="single"
+        onSelect={vi.fn()}
+        selected={new Date(2026, 10, 12)}
+      />,
+    );
+    const start = day(12);
+    start.focus();
+    return start;
+  };
+  it("moves by a month with Shift and the left and right arrows", async () => {
+    const start = setup();
+    press(start, "ArrowRight", { shiftKey: true });
+    await expectGrid("December 2026");
+    await expectFocus("2026-12-12");
+    press(focused(), "ArrowLeft", { shiftKey: true });
+    await expectGrid("November 2026");
+    await expectFocus("2026-11-12");
+  });
+
+  it("moves by a year with Shift and the up and down arrows", async () => {
+    const start = setup();
+    press(start, "ArrowDown", { shiftKey: true });
+    await expectGrid("November 2027");
+    await expectFocus("2027-11-12");
+    press(focused(), "ArrowUp", { shiftKey: true });
+    await expectGrid("November 2026");
+    await expectFocus("2026-11-12");
+  });
+
+  it("skips a disabled day on the left and right arrows", async () => {
+    const start = setup(new Date(2026, 10, 13));
+    press(start, "ArrowRight");
+    await expectFocus(14);
+    press(focused(), "ArrowLeft");
+    await expectFocus(12);
+  });
+
+  it("skips a run of disabled days", async () => {
+    const start = setup({
+      from: new Date(2026, 10, 13),
+      to: new Date(2026, 10, 15),
+    });
+    press(start, "ArrowRight");
+    await expectFocus(16);
+  });
+
+  it("skips a disabled week on the up and down arrows", async () => {
+    const start = setup(new Date(2026, 10, 19));
+    press(start, "ArrowDown");
+    await expectFocus(26);
+    press(focused(), "ArrowUp");
+    await expectFocus(12);
+  });
+
+  it("skips a disabled month on Page Down", async () => {
+    const start = setup(new Date(2026, 11, 12));
+    press(start, "PageDown");
+    await expectGrid("January 2027");
+    await expectFocus("2027-01-12");
+  });
+
+  it("stays on the day when Home would land on a disabled day", async () => {
+    const start = setup(new Date(2026, 10, 8));
+    press(start, "Home");
+    await Promise.resolve();
+    expect(focused()).toBe(day(12));
+  });
+
+  it.each([
+    ["multiple", "true"],
+    ["range", "true"],
+    ["single", null],
+    [undefined, null],
+  ] as const)(
+    "sets aria-multiselectable on the grid in %s mode",
+    (mode, expected) => {
+      render(<Calendar defaultMonth={NOVEMBER} mode={mode} />);
+      expect(
+        screen.getByRole("grid").getAttribute("aria-multiselectable"),
+      ).toBe(expected);
+    },
+  );
 });
 
 describe("Calendar initialFocus", () => {

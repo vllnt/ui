@@ -12,7 +12,7 @@ import {
 } from "./calendar-bounds";
 import { fromISODate, sameDay, toISODate } from "./calendar-dates";
 import { withoutDisplay } from "./calendar-display";
-import { skipHiddenDays } from "./calendar-focus";
+import { steerFocus } from "./calendar-focus";
 import { type Matchers, matchesDate } from "./calendar-matchers";
 import {
   type DayFlags,
@@ -103,13 +103,14 @@ function withoutRules<TProps extends CalendarRuleProps>({
   return rest;
 }
 
-/** The months the calendar can show, and whether a date is one of its hidden days. */
-function hiddenDays(props: CalendarRuleProps) {
+/** The first and last day the calendar can reach, and whether a date is one of its hidden days. */
+function dayLimits(props: CalendarRuleProps) {
   const bounds = monthBounds(props);
   return {
-    bounds,
+    first: laterOf(bounds.first, props.fromDate),
     isHidden: (date: Date) =>
       matchesDate(date, props.hidden) || isBeyondMonths(bounds, date),
+    last: earlierOf(bounds.last, props.toDate),
   };
 }
 
@@ -164,29 +165,31 @@ type RuleContext = {
  * needs, and hands back the props that are not rules. `selection` is the
  * `mode`, `selected` and `onSelect` the calendar runs on, which
  * `useCalendarSelection` can make from the props. Focus stays off hidden
- * days, and off any day `canFocus` refuses.
+ * days and off any day `canFocus` refuses, and the keys step over disabled
+ * days.
  */
 export function calendarRules<TProps extends CalendarRuleProps>(
   props: TProps,
   controller: CalendarController,
   { canFocus = () => true, selection }: RuleContext,
 ) {
-  const { bounds, isHidden } = hiddenDays(props);
+  const limits = dayLimits(props);
   const root: RuleOptions = {
-    ...selectionOptions(selection, pressRules(props, isHidden)),
+    ...selectionOptions(selection, pressRules(props, limits.isHidden)),
     disabled: props.disabled === true,
-    max: toISODate(earlierOf(bounds.last, props.toDate)),
-    min: toISODate(laterOf(bounds.first, props.fromDate)),
-    onFocusedChange: skipHiddenDays(
-      controller,
-      (date) => isHidden(date) || !canFocus(date),
-    ),
+    max: toISODate(limits.last),
+    min: toISODate(limits.first),
+    onFocusedChange: steerFocus(controller, {
+      ...limits,
+      isDisabled: (date) => matchesDate(date, props.disabled),
+      isHidden: (date) => limits.isHidden(date) || !canFocus(date),
+    }),
     today: toISODate(props.today),
     unavailable: unavailableDates(props),
   };
   const dayOptions: DayOptions = {
     flagsOf: (date) => selectionFlags(selection, date),
-    isHidden,
+    isHidden: limits.isHidden,
     modifiers: props.modifiers,
     modifiersClassNames: props.modifiersClassNames,
     modifiersStyles: props.modifiersStyles,
