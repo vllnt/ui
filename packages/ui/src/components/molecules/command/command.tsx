@@ -775,10 +775,10 @@ const CommandSeparator = /* @__PURE__ */ named(
     return renderElement(
       "div",
       {
+        "aria-hidden": true,
         children: slot.children,
         className: cn("-mx-1 h-px bg-border", className),
         "cmdk-separator": "",
-        "aria-hidden": true,
         ref,
         role: "separator",
         ...props,
