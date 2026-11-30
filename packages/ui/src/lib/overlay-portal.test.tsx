@@ -487,6 +487,24 @@ function pressEscape(): void {
   });
 }
 
+/** Lets the timers and the events a change starts run out. */
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 50);
+    });
+  });
+
+/** Waits until focus lands anywhere in the dialog panel. */
+const dialogHasFocus = () =>
+  waitFor(() => {
+    expect(
+      screen
+        .getByRole("dialog", { name: "Title" })
+        .contains(document.activeElement),
+    ).toBe(true);
+  });
+
 describe("a popup that opens inside a modal dialog", () => {
   it.each(CHOICES)(
     "$name is not inert, though the page behind the dialog is",
@@ -600,6 +618,15 @@ const OPEN_AT_MOUNT: OpenAtMount[] = [
   ],
 ];
 
+/** What a caller gives `initialFocus`, in place of the panel's own pick. */
+const CALLER_FOCUS: [
+  name: string,
+  initialFocus: React.ComponentProps<typeof DialogContent>["initialFocus"],
+][] = [
+  ["the content", "content"],
+  ["an element", () => screen.queryByRole("button", { name: "First" })],
+];
+
 describe("a popup that is open before the dialog takes focus", () => {
   it.each(OPEN_AT_MOUNT)(
     "stays open when the dialog moves focus into its panel: %s",
@@ -609,17 +636,39 @@ describe("a popup that is open before the dialog takes focus", () => {
       await waitFor(() => {
         expect(screen.getByRole("dialog", { name: "Title" })).toHaveFocus();
       });
-      await act(async () => {
-        await new Promise((resolve) => {
-          setTimeout(resolve, 50);
-        });
-      });
+      await settle();
 
       expect(isPopupOpen(item)).toBe(true);
       expect(screen.getByRole("dialog", { name: "Title" })).toHaveAttribute(
         "data-state",
         "open",
       );
+    },
+  );
+
+  it.each(CALLER_FOCUS)(
+    "stays open when the caller's initialFocus moves focus into the panel: %s",
+    async (_, initialFocus) => {
+      render(
+        <Dialog defaultOpen>
+          <DialogContent initialFocus={initialFocus}>
+            <DialogTitle>Title</DialogTitle>
+            <DialogDescription>Body</DialogDescription>
+            <button type="button">First</button>
+            <Popover defaultOpen>
+              <PopoverTrigger>Open</PopoverTrigger>
+              <PopoverContent>
+                <button type="button">Alpha</button>
+              </PopoverContent>
+            </Popover>
+          </DialogContent>
+        </Dialog>,
+      );
+      const item = await screen.findByRole("button", { name: "Alpha" });
+      await dialogHasFocus();
+      await settle();
+
+      expect(isPopupOpen(item)).toBe(true);
     },
   );
 
@@ -641,11 +690,7 @@ describe("a popup that is open before the dialog takes focus", () => {
     await waitFor(() => {
       expect(screen.getByRole("dialog", { name: "Title" })).toHaveFocus();
     });
-    await act(async () => {
-      await new Promise((resolve) => {
-        setTimeout(resolve, 50);
-      });
-    });
+    await settle();
     expect(isPopupOpen(item)).toBe(true);
 
     act(() => {
@@ -659,6 +704,48 @@ describe("a popup that is open before the dialog takes focus", () => {
       "data-state",
       "open",
     );
+  });
+});
+
+describe("a press inside a dialog panel while a modal menu is open", () => {
+  it("ends once, after it starts, and not before", async () => {
+    render(
+      modalWith(
+        <>
+          <DropdownMenu>
+            <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuItem>Alpha</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <button type="button">Inside</button>
+        </>,
+      ),
+    );
+    await dialogHasFocus();
+    const trigger = screen.getByRole("button", { name: "Menu" });
+    fireEvent.pointerDown(trigger, { button: 0, pointerType: "mouse" });
+    fireEvent.pointerUp(trigger, { button: 0, pointerType: "mouse" });
+    fireEvent.click(trigger);
+    await screen.findByRole("menuitem", { name: "Alpha" });
+    await settle();
+    const seen: string[] = [];
+    const listening = new AbortController();
+    const record = (event: Event) => {
+      seen.push(event.type);
+    };
+    const options = { capture: true, signal: listening.signal };
+    window.addEventListener("pointerdown", record, options);
+    window.addEventListener("pointerup", record, options);
+    const inside = screen.getByRole("button", { hidden: true, name: "Inside" });
+
+    fireEvent.pointerDown(inside, { button: 0, pointerType: "mouse" });
+    fireEvent.pointerUp(inside, { button: 0, pointerType: "mouse" });
+    fireEvent.click(inside);
+    await settle();
+    listening.abort();
+
+    expect(seen).toEqual(["pointerdown", "pointerup"]);
   });
 });
 

@@ -156,8 +156,9 @@ const CASES: Case[] = [
   },
 ];
 
+/** A closed panel that left the page keeps its last `data-state`, so test the connection too. */
 const isOpen = (panel: HTMLElement): boolean =>
-  panel.getAttribute("data-state") === "open";
+  panel.isConnected && panel.getAttribute("data-state") === "open";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -252,11 +253,25 @@ describe.each(CASES)("$name outside handling", (overlay) => {
 });
 
 /** A mouse press that starts and ends on `target`, with the click it ends in. */
-const pressOutside = (target: Element) => {
-  fireEvent.pointerDown(target, { button: 0, pointerType: "mouse" });
-  fireEvent.pointerUp(target, { button: 0, pointerType: "mouse" });
-  fireEvent.click(target);
+const pressOutside = (target: Element, init: PointerEventInit = {}) => {
+  fireEvent.pointerDown(target, { button: 0, pointerType: "mouse", ...init });
+  fireEvent.pointerUp(target, { button: 0, pointerType: "mouse", ...init });
+  fireEvent.click(target, init);
 };
+
+/** Lets the release, the click and the timers a press starts run out. */
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 50);
+    });
+  });
+
+/** A press that opens the context menu of the system, and does not click. */
+const CONTEXT_PRESSES: [name: string, init: PointerEventInit][] = [
+  ["right-click", { button: 2 }],
+  ["Ctrl+left-click", { button: 0, ctrlKey: true }],
+];
 
 describe.each(CASES.filter((overlay) => overlay.closesOnOutsidePress))(
   "$name onPointerDownOutside",
@@ -279,21 +294,40 @@ describe.each(CASES.filter((overlay) => overlay.closesOnOutsidePress))(
     });
 
     it("keeps the dialog open when the handler calls preventDefault, through the release and the click", async () => {
-      render(
-        overlay.render({
-          onPointerDownOutside: (event) => {
-            event.preventDefault();
-          },
-        }),
-      );
+      const onPointerDownOutside = vi.fn((event: Event) => {
+        event.preventDefault();
+      });
+      render(overlay.render({ onPointerDownOutside }));
       const panel = overlay.panel();
 
       pressOutside(document.body);
-      await act(async () => {
-        await Promise.resolve();
-      });
+      await settle();
 
+      expect(onPointerDownOutside).toHaveBeenCalledTimes(1);
       expect(isOpen(panel)).toBe(true);
+    });
+
+    it.each(CONTEXT_PRESSES)(
+      "keeps the dialog open on a %s outside, as Radix does",
+      async (_, init) => {
+        render(overlay.render({}));
+        const panel = overlay.panel();
+
+        pressOutside(document.body, init);
+        await settle();
+
+        expect(isOpen(panel)).toBe(true);
+      },
+    );
+
+    it("still closes on a plain left click outside", async () => {
+      render(overlay.render({}));
+
+      pressOutside(document.body);
+
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      });
     });
 
     it("does not click the page behind the veil", async () => {

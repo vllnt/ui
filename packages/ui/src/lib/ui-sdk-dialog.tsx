@@ -24,6 +24,7 @@ import {
   DialogFocusMoveContext,
   DismissContext,
   type DismissHandlers,
+  keepOpenForCtrlClick,
   useDialogFocusMove,
   useDismissRoot,
   useEndPressAtOnce,
@@ -516,18 +517,17 @@ function useDialogPopup<State extends { open: boolean } = { open: boolean }>({
     onEscapeKeyDown,
     onFocusOutside,
     onInteractOutside,
-    onPointerDownOutside,
+    onPointerDownOutside: (event) => {
+      onPointerDownOutside?.(event);
+      keepOpenForCtrlClick(event);
+    },
   });
   const focus = useFocusOutside(
     { onFocusOutside, onInteractOutside },
     () => content.current,
   );
-  useEndPressAtOnce(() => content.current);
-  const markFocusMove = useDialogFocusMove();
-  const pickFocus = openAutoFocus(
-    () => focusTarget?.() ?? content.current,
-    onOpenAutoFocus,
-  );
+  useEndPressAtOnce(content);
+  useDialogFocusMove(content);
   const render = withDataAttributes(
     "div",
     (state: State) => ({
@@ -541,11 +541,10 @@ function useDialogPopup<State extends { open: boolean } = { open: boolean }>({
   return {
     closeFocus: closeAutoFocus(onCloseAutoFocus),
     keepMounted: forceMount,
-    openFocus: () => {
-      markFocusMove();
-
-      return pickFocus();
-    },
+    openFocus: openAutoFocus(
+      () => focusTarget?.() ?? content.current,
+      onOpenAutoFocus,
+    ),
     panelChildren: slot.children,
     panelReference: contentReference,
     render: (props, state) => render(mergeProps(props, focus), state),

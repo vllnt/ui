@@ -150,21 +150,48 @@ const DialogFocusMoveContext =
  * The panel's side of {@link DialogFocusMoveContext}. A popup that is already
  * open when its dialog takes focus (`<Popover defaultOpen>` in a dialog) would
  * otherwise close on that first move, which lands outside the popup and is no
- * choice of the user. The returned function marks the move until the current
- * task ends, and the popups' roots keep their popup open during the mark.
+ * choice of the user. The first focus that lands in a panel, whoever moves it
+ * (ui-sdk's own initial focus, a touch open, a caller's `initialFocus`, an
+ * `autoFocus` field), flags the move until its event has gone through, and the
+ * popups' roots keep their popup open meanwhile. A later focus move out of the
+ * popup still closes it. A panel that stays mounted while closed has one flag
+ * for its lifetime.
+ *
+ * The listener sits on the document in the capture phase, ahead of ui-sdk's
+ * own. It starts in a layout effect, which runs before the microtask in which
+ * ui-sdk moves focus.
+ *
+ * @param panel - The panel element, once rendered.
  */
-function useDialogFocusMove(): () => void {
+function useDialogFocusMove(panel: React.RefObject<HTMLElement | null>): void {
   const moving = React.use(DialogFocusMoveContext);
-
-  return () => {
+  React.useLayoutEffect(() => {
     if (!moving) {
       return;
     }
-    moving.current = true;
-    queueMicrotask(() => {
-      moving.current = false;
-    });
-  };
+    let flagged: HTMLElement | null = null;
+    const flag = (event: FocusEvent): void => {
+      const element = panel.current;
+      if (
+        !element ||
+        element === flagged ||
+        !(event.target instanceof Node) ||
+        !element.contains(event.target)
+      ) {
+        return;
+      }
+      flagged = element;
+      moving.current = true;
+      setTimeout(() => {
+        moving.current = false;
+      });
+    };
+    document.addEventListener("focusin", flag, { capture: true });
+
+    return () => {
+      document.removeEventListener("focusin", flag, { capture: true });
+    };
+  }, [moving, panel]);
 }
 
 /** Hands the content's callbacks to the root, which runs them on dismissal. */
@@ -288,25 +315,24 @@ function useFocusOutside(
  * sends the layer the `pointerup` that ends that press, at the pressed
  * element. The layer closes the dialog (or its handlers keep it open) the way
  * it does for a real release, which then finds no press left to end. A press
- * that starts inside the dialog, or that the layer ignores, is not cancelled
- * and gets nothing.
+ * on the panel gets nothing, though a popup inside the dialog may have
+ * cancelled it: that press falls inside the dialog. A press the layer ignores
+ * gets nothing either.
  *
  * @param panel - The panel element, once rendered, with `data-state="open"` while open.
  */
-function useEndPressAtOnce(panel: () => HTMLElement | null): void {
-  const latest = React.useRef(panel);
-  React.useEffect(() => {
-    latest.current = panel;
-  });
+function useEndPressAtOnce(panel: React.RefObject<HTMLElement | null>): void {
   React.useEffect(() => {
     const end = (press: PointerEvent): void => {
       const target = press.composedPath()[0];
+      const element = panel.current;
       if (
         !target ||
         !press.defaultPrevented ||
         press.pointerType === "touch" ||
         releasedPresses.has(press) ||
-        latest.current()?.getAttribute("data-state") !== "open"
+        element?.getAttribute("data-state") !== "open" ||
+        (target instanceof Node && element.contains(target))
       ) {
         return;
       }
@@ -331,7 +357,20 @@ function useEndPressAtOnce(panel: () => HTMLElement | null): void {
     return () => {
       document.removeEventListener("pointerdown", end, { capture: true });
     };
-  }, []);
+  }, [panel]);
+}
+
+/**
+ * Keeps a modal dialog open for a Ctrl+left click, which opens the context
+ * menu on macOS, as Radix's did. ui-sdk's dialog layer already ignores every
+ * button but the left one, so a right click never reaches this. Call it from
+ * the `onPointerDownOutside` of the dialog's panel.
+ */
+function keepOpenForCtrlClick(event: PointerDownOutsideEvent): void {
+  const { button, ctrlKey } = event.detail.originalEvent;
+  if (button === 0 && ctrlKey) {
+    event.preventDefault();
+  }
 }
 
 export {
@@ -341,6 +380,7 @@ export {
   type DismissDetails,
   type DismissHandlers,
   type FocusOutsideEvent,
+  keepOpenForCtrlClick,
   type PointerDownOutsideEvent,
   runDismissHandlers,
   useDialogFocusMove,
