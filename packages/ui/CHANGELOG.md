@@ -213,7 +213,6 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
     (OKLCH channels) instead of JS theme detection. The defaults reach 4.5:1 on
     the background in light and dark mode for the default theme and every
     preset; override the variables to restyle.
-  - CommandSeparator renders an `aria-hidden` divider.
   - Under `prefers-reduced-motion`, components stop their own decorative
     animation and AnimatedText shows its final text at once; loaders marked
     `data-motion="essential"` keep spinning, slower. The stylesheet changes
@@ -730,7 +729,10 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   search keeps every item, whatever a custom `filter` answers. With
   `shouldFilter={false}` or an empty search, items stay in the order you render
   them, and clearing a search puts that order back. Two items with the same
-  `value` stay two items. `CommandSeparator` carries `cmdk-separator` again.
+  `value` stay two items. `CommandSeparator` carries `cmdk-separator` and
+  `role="separator"` again. While a search ranks the list, the items outside a
+  group come first and the groups follow, the group with the best item first,
+  as in cmdk.
 - **Select keeps its 0.3.0 props** - the trigger shows the chosen item's own
   children (an icon and a name) again, for items a component of your own renders
   once the list has opened; `SelectValue` takes an element as `placeholder`,

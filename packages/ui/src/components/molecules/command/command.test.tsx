@@ -1624,6 +1624,16 @@ describe("Command items with the same explicit value", () => {
       expect(onChange).toHaveBeenLastCalledWith("same");
       expect(highlighted()).toBe("First");
     });
+
+    it("stays on the first written one when the keyboard moves to the other", async () => {
+      const onChange = vi.fn();
+      render(<Controlled onChange={onChange} />);
+
+      await highlightedAs("First");
+      press("ArrowDown");
+      expect(onChange).toHaveBeenLastCalledWith("same");
+      expect(highlighted()).toBe("First");
+    });
   });
 });
 
