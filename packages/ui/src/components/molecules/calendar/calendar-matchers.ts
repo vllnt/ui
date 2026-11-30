@@ -93,6 +93,35 @@ function matchesObject(date: Date, matcher: object): boolean {
   return matchesRange(date, field(matcher, "from"), field(matcher, "to"));
 }
 
+/** Whether a matcher is a `{ from }` or a `{ to }` without the other end. */
+function isOpenRange(matcher: unknown): boolean {
+  if (
+    typeof matcher !== "object" ||
+    matcher === null ||
+    Array.isArray(matcher) ||
+    isValidDate(matcher)
+  ) {
+    return false;
+  }
+  const named = "from" in matcher || "to" in matcher;
+  return (
+    named &&
+    !(isValidDate(field(matcher, "from")) && isValidDate(field(matcher, "to")))
+  );
+}
+
+/**
+ * The matcher without its `{ from }` and `{ to }` that have no other end.
+ * Each names one day, but no range, which `excludeDisabled` needs, as in
+ * react-day-picker.
+ */
+export function withoutOpenRanges(matcher: unknown): unknown {
+  if (Array.isArray(matcher)) {
+    return matcher.filter((item: unknown) => !isOpenRange(item));
+  }
+  return isOpenRange(matcher) ? undefined : matcher;
+}
+
 /**
  * Whether a date is one a matcher names. It compares calendar days, not
  * clock times, and a shape it does not know matches nothing, so a prop from
