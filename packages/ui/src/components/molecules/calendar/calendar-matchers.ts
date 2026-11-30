@@ -5,10 +5,10 @@ type MaybeDate = Date | undefined;
 
 /**
  * A start and an end date. `to` stays empty while the range is open. `from`
- * is a required key, as in react-day-picker, so a `setState` typed with that
- * library's `DateRange` fits `onSelect`.
+ * is a required key, and `to` takes an explicit `undefined`, as in
+ * react-day-picker, so its `DateRange` and a `setState` typed with it fit.
  */
-export type DateRange = { from: MaybeDate; to?: Date };
+export type DateRange = { from: MaybeDate; to?: MaybeDate };
 
 /** Every date before `before`. */
 export type DateBefore = { before: Date };

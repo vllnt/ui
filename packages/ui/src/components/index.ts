@@ -697,6 +697,7 @@ export {
   calendarRules,
   type DayOptions,
 } from "./molecules/calendar/calendar-rules";
+export { useCalendarSelection } from "./molecules/calendar/calendar-selection";
 export {
   type ChoroplethColorScale,
   ChoroplethLegend,
