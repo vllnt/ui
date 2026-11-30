@@ -251,59 +251,6 @@ const TRIGGERS: PartCase[] = [
     ),
     false,
   ],
-  [
-    "DropdownMenuTrigger",
-    ({ defaultValue, onChange, onSelect, value }, asChild) => (
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          asChild={asChild}
-          defaultValue={defaultValue}
-          onChange={onChange}
-          onSelect={onSelect}
-          value={value}
-        >
-          {content(asChild, "Open")}
-        </DropdownMenuTrigger>
-      </DropdownMenu>
-    ),
-    true,
-  ],
-  [
-    "MenubarTrigger",
-    ({ defaultValue, onChange, onSelect, value }, asChild) => (
-      <Menubar>
-        <MenubarMenu>
-          <MenubarTrigger
-            asChild={asChild}
-            defaultValue={defaultValue}
-            onChange={onChange}
-            onSelect={onSelect}
-            value={value}
-          >
-            {content(asChild, "Open")}
-          </MenubarTrigger>
-        </MenubarMenu>
-      </Menubar>
-    ),
-    true,
-  ],
-  [
-    "SelectTrigger",
-    ({ defaultValue, onChange, onSelect, value }, asChild) => (
-      <Select>
-        <SelectTrigger
-          asChild={asChild}
-          defaultValue={defaultValue}
-          onChange={onChange}
-          onSelect={onSelect}
-          value={value}
-        >
-          {content(asChild, "Open")}
-        </SelectTrigger>
-      </Select>
-    ),
-    true,
-  ],
 ];
 
 /** The close buttons, each inside the open panel they close. */
@@ -416,6 +363,48 @@ const CLOSE_PARTS: PartCase[] = [
 ];
 
 /**
+ * Triggers this file does not probe with attributes. These cases pass the props
+ * as an object and check what reaches the page. `src/menu-triggers.test-d.tsx`
+ * checks the types of `DropdownMenuTrigger` and `MenubarTrigger`.
+ * `SelectTrigger` does not name the props in its types yet.
+ */
+const UNTYPED_TRIGGERS: PartCase[] = [
+  [
+    "DropdownMenuTrigger",
+    (props, asChild) => (
+      <DropdownMenu>
+        <DropdownMenuTrigger {...props} asChild={asChild}>
+          {content(asChild, "Open")}
+        </DropdownMenuTrigger>
+      </DropdownMenu>
+    ),
+    true,
+  ],
+  [
+    "MenubarTrigger",
+    (props, asChild) => (
+      <Menubar>
+        <MenubarMenu>
+          <MenubarTrigger {...props} asChild={asChild}>
+            {content(asChild, "Open")}
+          </MenubarTrigger>
+        </MenubarMenu>
+      </Menubar>
+    ),
+    true,
+  ],
+  [
+    "SelectTrigger",
+    (props, asChild) => (
+      <Select>
+        <SelectTrigger {...props}>{content(asChild, "Open")}</SelectTrigger>
+      </Select>
+    ),
+    true,
+  ],
+];
+
+/**
  * React reports a selection for the focused text field on a key release. A
  * raw `select` event never reaches `onSelect`, so focus the field first.
  */
@@ -431,7 +420,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe.each([...TRIGGERS, ...CLOSE_PARTS])(
+describe.each([...TRIGGERS, ...CLOSE_PARTS, ...UNTYPED_TRIGGERS])(
   "%s inherited HTML props",
   (_, part, hasValue) => {
     it("writes value where the element has one and takes defaultValue without a warning", () => {
