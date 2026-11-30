@@ -53,13 +53,13 @@ const regions = [
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
-| `colorScale` | `ChoroplethColorScale` | No | - |
+| `colorScale` | [`ChoroplethColorScale`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/choropleth-map/choropleth-map.tsx) | No | - |
 | `data` | `Record<string, number>` | Yes | - |
 | `domain` | `[number, number]` | No | - |
-| `labels` | `ChoroplethMapLabels` | No | `ChoroplethMapLabels` object |
+| `labels` | [`ChoroplethMapLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/choropleth-map/choropleth-map.tsx) | No | `ChoroplethMapLabels` object |
 | `missingColor` | `string` | No | - |
-| `onSelectRegion` | `(region: ChoroplethRegion) => void` | No | Callback: `(region: ChoroplethRegion) => void` |
-| `regions` | `ChoroplethRegion[]` | Yes | Array of `ChoroplethRegion` objects |
+| `onSelectRegion` | `(region: `[`ChoroplethRegion`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/choropleth-map/choropleth-map.tsx)`) => void` | No | Callback: `(region: ChoroplethRegion) => void` |
+| `regions` | [`ChoroplethRegion`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/choropleth-map/choropleth-map.tsx)`[]` | Yes | Array of `ChoroplethRegion` objects |
 
 Also accepts all native `<section>` element props.
 

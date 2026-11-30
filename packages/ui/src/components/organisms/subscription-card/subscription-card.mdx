@@ -43,13 +43,13 @@ import { SubscriptionCard } from '@vllnt/ui'
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `note` | `string` | No | - |
-| `plan` | `PlanBadgeTier` | Yes | - |
+| `plan` | `"enterprise" \| "free" \| "growth" \| "starter"` | Yes | `enterprise`, `free`, `growth`, `starter` |
 | `priceLabel` | `string` | Yes | - |
 | `primaryActionLabel` | `string` | No | - |
 | `renewalLabel` | `string` | Yes | - |
 | `seatsLabel` | `string` | No | - |
 | `secondaryActionLabel` | `string` | No | - |
-| `status` | `SubscriptionCardStatus` | Yes | - |
+| `status` | `"active" \| "canceled" \| "past-due" \| "trialing"` | Yes | `active`, `canceled`, `past-due`, `trialing` |
 | `usageLabel` | `string` | No | - |
 
 Also accepts the props of `Card`.

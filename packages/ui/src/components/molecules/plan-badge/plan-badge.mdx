@@ -38,8 +38,8 @@ import { PlanBadge } from '@vllnt/ui'
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `label` | `string` | No | - |
-| `state` | `PlanBadgeState` | No | - |
-| `tier` | `PlanBadgeTier` | Yes | - |
+| `state` | `"current" \| "legacy" \| "trial"` | No | `current`, `legacy`, `trial` |
+| `tier` | `"enterprise" \| "free" \| "growth" \| "starter"` | Yes | `enterprise`, `free`, `growth`, `starter` |
 
 Also accepts the other native `<span>` element props.
 

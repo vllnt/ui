@@ -48,9 +48,9 @@ import { MetricCluster } from '@vllnt/ui'
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
-| `anchor` | `MetricClusterAnchor` | No | - |
-| `labels` | `MetricClusterLabels` | No | `MetricClusterLabels` object |
-| `metrics` | `MetricClusterEntry[]` | Yes | Array of `MetricClusterEntry` objects |
+| `anchor` | `"bottom-left" \| "bottom-right" \| "top-left" \| "top-right"` | No | `bottom-left`, `bottom-right`, `top-left`, `top-right` |
+| `labels` | [`MetricClusterLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/metric-cluster/metric-cluster.tsx) | No | `MetricClusterLabels` object |
+| `metrics` | [`MetricClusterEntry`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/metric-cluster/metric-cluster.tsx)`[]` | Yes | Array of `MetricClusterEntry` objects |
 | `title` | `ReactNode` | No | React content (JSX, string, number, etc.) |
 | `x` | `number` | Yes | - |
 | `y` | `number` | Yes | - |

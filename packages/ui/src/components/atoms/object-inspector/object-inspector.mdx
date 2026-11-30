@@ -47,9 +47,9 @@ import { ObjectInspector } from '@vllnt/ui'
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
-| `kind` | `ObjectInspectorKind` | No | - |
-| `labels` | `ObjectInspectorLabels` | No | `ObjectInspectorLabels` object |
-| `status` | `ObjectInspectorStatus` | No | - |
+| `kind` | `"agent" \| "artifact" \| "input" \| "output" \| "run" \| "task"` | No | `agent`, `artifact`, `input`, `output`, `run`, `task` |
+| `labels` | [`ObjectInspectorLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/object-inspector/object-inspector.tsx) | No | `ObjectInspectorLabels` object |
+| `status` | `"complete" \| "failed" \| "idle" \| "queued" \| "running"` | No | `complete`, `failed`, `idle`, `queued`, `running` |
 | `subtitle` | `ReactNode` | No | React content (JSX, string, number, etc.) |
 | `title` | `ReactNode` | No | React content (JSX, string, number, etc.) |
 

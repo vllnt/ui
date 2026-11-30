@@ -63,12 +63,12 @@ import { GanttChart, type GanttGroup } from '@vllnt/ui'
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `endDate` | `Date \| string` | Yes | `Date` or `string` |
-| `groups` | `GanttGroup[]` | Yes | Array of `GanttGroup` objects |
-| `labels` | `GanttChartLabels` | No | `GanttChartLabels` object |
+| `groups` | [`GanttGroup`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/gantt-chart/gantt-chart.tsx)`[]` | Yes | Array of `GanttGroup` objects |
+| `labels` | [`GanttChartLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/gantt-chart/gantt-chart.tsx) | No | `GanttChartLabels` object |
 | `locale` | `string` | No | - |
-| `milestones` | `GanttMilestone[]` | No | Array of `GanttMilestone` objects |
+| `milestones` | [`GanttMilestone`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/gantt-chart/gantt-chart.tsx)`[]` | No | Array of `GanttMilestone` objects |
 | `now` | `Date \| string` | No | `Date` or `string` |
-| `scale` | `GanttScale` | No | - |
+| `scale` | `"day" \| "month" \| "quarter" \| "week"` | No | `day`, `month`, `quarter`, `week` |
 | `startDate` | `Date \| string` | Yes | `Date` or `string` |
 | `taskColumnWidth` | `number` | No | - |
 

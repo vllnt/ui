@@ -51,7 +51,7 @@ const sections = [
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
-| `as` | `HeadingTag` | No | - |
+| `as` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | No | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
 | `closeIcon` | `ReactNode` | No | React content (JSX, string, number, etc.) |
 | `completedSections` | `Set<string>` | Yes | - |
 | `completionCount` | `number` | Yes | - |
@@ -60,7 +60,7 @@ const sections = [
 | `onSelectSection` | `(index: number) => void` | Yes | Callback: `(index: number) => void` |
 | `progressLabel` | `string` | No | - |
 | `resetLabel` | `string` | No | - |
-| `sections` | `TOCSection[]` | Yes | Array of `TOCSection` objects |
+| `sections` | [`TOCSection`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/table-of-contents-panel/table-of-contents-panel.tsx)`[]` | Yes | Array of `TOCSection` objects |
 | `title` | `string` | No | - |
 | `totalSections` | `number` | Yes | - |
 

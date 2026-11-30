@@ -53,17 +53,17 @@ const sections = [
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
-| `as` | `HeadingTag` | No | - |
+| `as` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | No | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
 | `completedSections` | `Set<string>` | Yes | - |
 | `completionDialogTitle` | `string` | No | - |
 | `currentIndex` | `number` | Yes | - |
-| `labels` | `SlideshowLabels` | No | `SlideshowLabels` object |
+| `labels` | [`SlideshowLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/slideshow/slideshow.tsx) | No | `SlideshowLabels` object |
 | `onComplete` | `() => void` | Yes | Callback function |
 | `onExit` | `() => void` | Yes | Callback function |
 | `onNavigate` | `(index: number) => void` | Yes | Callback: `(index: number) => void` |
 | `onToggleSection` | `(sectionId: string) => void` | Yes | Callback: `(sectionId: string) => void` |
-| `renderContent` | `(section: SlideshowSection) => ReactNode` | Yes | Callback: `(section: SlideshowSection) => ReactNode` |
-| `sections` | `SlideshowSection[]` | Yes | Array of `SlideshowSection` objects |
+| `renderContent` | `(section: `[`SlideshowSection`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/slideshow/slideshow.tsx)`) => ReactNode` | Yes | Callback: `(section: SlideshowSection) => ReactNode` |
+| `sections` | [`SlideshowSection`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/slideshow/slideshow.tsx)`[]` | Yes | Array of `SlideshowSection` objects |
 | `title` | `string` | Yes | - |
 
 {/* api-table:end */}

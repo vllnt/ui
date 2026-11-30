@@ -44,8 +44,8 @@ import { FilterBar } from '@vllnt/ui'
 | ---- | ---- | -------- | ----------- |
 | `currentDifficulty` | `string` | Yes | - |
 | `currentTags` | `string[]` | Yes | Array of `string` |
-| `difficultyOptions` | `readonly FilterOption[]` | Yes | Array of `readonly FilterOption` |
-| `labels` | `FilterBarLabels` | No | `FilterBarLabels` object |
+| `difficultyOptions` | `readonly `[`FilterOption`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/filter-bar/filter-bar.tsx)`[]` | Yes | Array of `readonly FilterOption` |
+| `labels` | [`FilterBarLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/filter-bar/filter-bar.tsx) | No | `FilterBarLabels` object |
 | `onFiltersChange` | `(filters: { difficulty?: string; search?: string; tags?: string[]; }) => void` | Yes | Callback: `(filters: { difficulty?: string; search?: string; tags?: string[]; }) => void` |
 | `searchQuery` | `string` | Yes | - |
 | `tags` | `string[]` | Yes | Array of `string` |
