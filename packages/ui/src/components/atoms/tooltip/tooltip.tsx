@@ -13,6 +13,7 @@ import type { MaterialProps } from "../../../lib/material";
 import { named } from "../../../lib/named";
 import {
   asChildProps,
+  type ButtonValueProps,
   type DataAttributes,
   withDataAttributes,
 } from "../../../lib/ui-sdk";
@@ -123,13 +124,14 @@ const Tooltip = /* @__PURE__ */ named(
   },
 );
 
-type TriggerProps = Omit<
-  PlainClass<React.ComponentProps<typeof TooltipTriggerPart>>,
-  "render"
-> & {
-  asChild?: boolean;
-  ref?: React.Ref<HTMLButtonElement>;
-};
+type TriggerProps = ButtonValueProps &
+  Omit<
+    PlainClass<React.ComponentProps<typeof TooltipTriggerPart>>,
+    "render"
+  > & {
+    asChild?: boolean;
+    ref?: React.Ref<HTMLButtonElement>;
+  };
 
 const triggerState = (state: { open: boolean }): DataAttributes => ({
   "data-state": state.open ? "delayed-open" : "closed",

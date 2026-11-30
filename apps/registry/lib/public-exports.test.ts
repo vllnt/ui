@@ -35,6 +35,8 @@ describe("collectPublicExports", () => {
       "CHECKLIST_PROGRESS_EVENT",
       "parseChecklistStorageValue",
       "guardAnimations",
+      "ButtonValueProps",
+      "CloseValueProps",
       "PointerContext",
       "PopperAnchorTarget",
       "PopperMeasurable",

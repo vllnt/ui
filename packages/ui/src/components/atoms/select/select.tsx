@@ -522,7 +522,7 @@ const SelectContent = /* @__PURE__ */ named(
         sticky: popper ? sticky : undefined,
         updatePositionStrategy: popper ? updatePositionStrategy : undefined,
       },
-      !popper && typeof collisionPadding === "number" ? collisionPadding : 0,
+      0,
       ref,
     );
 

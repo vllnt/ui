@@ -62,6 +62,7 @@ export {
   type AsChildProps,
   asChildProps,
   assignRef,
+  type ButtonValueProps,
   checkedState,
   closeAutoFocus,
   type DataAttributes,
@@ -103,6 +104,7 @@ export {
 } from "./lib/use-popper";
 export { guardAnimations } from "./lib/web-platform";
 export {
+  type CloseValueProps,
   dialogBox,
   dialogClose,
   type DialogContentOptions,

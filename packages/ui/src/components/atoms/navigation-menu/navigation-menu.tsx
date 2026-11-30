@@ -243,7 +243,13 @@ type ContentProps = AsChildProps &
       React.ComponentProps<typeof NavigationMenuContentPart>,
       "hiddenUntilFound" | "keepMounted"
     >
+  > &
+  Pick<
+    React.HTMLAttributes<HTMLDivElement>,
+    "defaultValue" | "onChange" | "onSelect"
   > & {
+    /** Radix-compatible, no effect: the Radix of 0.3.0 never read it. */
+    deferPointerDownOutside?: boolean;
     /** Keeps the content in the page while its item stays closed. */
     forceMount?: boolean;
     ref?: React.Ref<HTMLDivElement>;
@@ -255,6 +261,7 @@ const NavigationMenuContent = /* @__PURE__ */ named(
     asChild,
     children,
     className,
+    deferPointerDownOutside: _deferPointerDownOutside,
     forceMount,
     onEscapeKeyDown,
     onFocusOutside,
