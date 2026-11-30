@@ -43,6 +43,8 @@ import {
 
 `PopoverContent` takes `onEscapeKeyDown`, `onPointerDownOutside`, `onInteractOutside` and `onFocusOutside`; call `event.preventDefault()` in one to keep the popover open. `forceMount` keeps the content in the page while closed.
 
+`PopoverTrigger` takes `value`, `defaultValue`, `onChange` and `onSelect` as an HTML button does; `onChange` and `onSelect` hear an event inside an `asChild` child. `PopoverContent` accepts `deferPointerDownOutside` and ignores it: 0.3.0 never read it, and a press outside closes the popover on the press itself (pointer down), not on the click that ends it.
+
 ## Positioning
 
 `PopoverContent` takes the Radix popper props `avoidCollisions`, `sticky`, `hideWhenDetached`, `collisionBoundary`, `updatePositionStrategy` and a per-side `collisionPadding` (`{ top, right, bottom, left }`). They work as they did with Radix: ui-sdk places the popup itself until one of them is set to something other than its default. `hideWhenDetached` hides the popup once the trigger scrolls out of a clipping parent (an `overflow: auto` box), not only out of the viewport. Inside a `container` that is scaled or has a transform the popup lands offset, so leave the popper props at their defaults there. `PopoverAnchor` takes `virtualRef`, a ref to anything with a `getBoundingClientRect()`, to place the popover against it.

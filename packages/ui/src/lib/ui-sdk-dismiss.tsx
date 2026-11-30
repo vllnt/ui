@@ -120,6 +120,13 @@ function runDismissHandlers(
 const DismissContext =
   React.createContext<null | React.RefObject<DismissHandlers>>(null);
 
+/**
+ * The roots that asked to close in the current tick. ui-sdk returns focus to
+ * the trigger while the panel still reads `data-state="open"`, and that focus
+ * is no "focus outside".
+ */
+const closingRoots = new WeakSet<object>();
+
 /** Hands the content's callbacks to the root, which runs them on dismissal. */
 function useRegisterDismissHandlers(handlers: DismissHandlers): void {
   const registryRef = React.use(DismissContext);
@@ -146,10 +153,78 @@ function useDismissRoot<Details extends DismissDetails = DismissDetails>(
         runDismissHandlers(ref.current, details);
       }
       if (!details.canceled) {
+        if (!open) {
+          closingRoots.add(ref);
+          queueMicrotask(() => {
+            closingRoots.delete(ref);
+          });
+        }
         onOpenChange?.(open, details);
       }
     },
     ref,
+  };
+}
+
+/**
+ * Calls `onFocusOutside` and the focus half of `onInteractOutside` when focus
+ * moves out of an open modal panel, as Radix did. ui-sdk reports no such
+ * dismissal for a dialog: its focus trap pulls focus back, and a modal never
+ * closes on it, so the callbacks observe and nothing more.
+ *
+ * Give the panel the returned capture handler. It tells focus inside the
+ * panel's React tree, a nested dialog in a portal included, from focus outside.
+ * Each `focusin` starts from "outside" (a capture listener on the document
+ * resets the flag before React runs the handler), so an element that left the
+ * page with focus, which fires no `blur`, leaves nothing stale behind.
+ *
+ * @param handlers - The callbacks the panel took.
+ * @param panel - The panel element, once rendered, with `data-state="open"` while open.
+ */
+function useFocusOutside(
+  { onFocusOutside, onInteractOutside }: DismissHandlers,
+  panel: () => HTMLElement | null,
+): {
+  onFocusCapture: () => void;
+} {
+  const registry = React.use(DismissContext);
+  const inside = React.useRef(false);
+  const latest = React.useRef({ onFocusOutside, onInteractOutside, panel });
+  React.useEffect(() => {
+    latest.current = { onFocusOutside, onInteractOutside, panel };
+  });
+  React.useEffect(() => {
+    const reset = (): void => {
+      inside.current = false;
+    };
+    const listen = (event: FocusEvent): void => {
+      const { current } = latest;
+      if (current.panel()?.getAttribute("data-state") !== "open") {
+        return;
+      }
+      if (inside.current || (registry && closingRoots.has(registry))) {
+        return;
+      }
+      const outside: FocusOutsideEvent = new CustomEvent(
+        "dismissableLayer.focusOutside",
+        { cancelable: true, detail: { originalEvent: event } },
+      );
+      current.onFocusOutside?.(outside);
+      current.onInteractOutside?.(outside);
+    };
+    document.addEventListener("focusin", reset, { capture: true });
+    document.addEventListener("focusin", listen);
+
+    return () => {
+      document.removeEventListener("focusin", reset, { capture: true });
+      document.removeEventListener("focusin", listen);
+    };
+  }, [registry]);
+
+  return {
+    onFocusCapture: () => {
+      inside.current = true;
+    },
   };
 }
 
@@ -162,5 +237,6 @@ export {
   type PointerDownOutsideEvent,
   runDismissHandlers,
   useDismissRoot,
+  useFocusOutside,
   useRegisterDismissHandlers,
 };

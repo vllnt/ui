@@ -1,7 +1,7 @@
 import * as React from "react";
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import {
   Accordion,
@@ -400,5 +400,122 @@ describe("plain jsdom, without the test-setup stubs", () => {
 
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute("aria-expanded", "false");
+  });
+});
+
+const OWN_DISPLAY: React.CSSProperties = { display: "inline-flex" };
+
+/** Triggers that set their own `display`, each written the way a consumer writes it. */
+const TRIGGERS: [name: string, ui: React.ReactElement][] = [
+  [
+    "PopoverTrigger",
+    <Popover key="popover">
+      <PopoverTrigger data-testid="trigger" style={OWN_DISPLAY}>
+        Open
+      </PopoverTrigger>
+      <PopoverContent>Body</PopoverContent>
+    </Popover>,
+  ],
+  [
+    "DropdownMenuTrigger",
+    <DropdownMenu key="menu">
+      <DropdownMenuTrigger data-testid="trigger" style={OWN_DISPLAY}>
+        Open
+      </DropdownMenuTrigger>
+      <DropdownMenuContent>
+        <DropdownMenuItem>Item</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>,
+  ],
+  [
+    "SelectTrigger",
+    <Select key="select">
+      <SelectTrigger data-testid="trigger" style={OWN_DISPLAY}>
+        <SelectValue placeholder="Pick" />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="a">Apple</SelectItem>
+      </SelectContent>
+    </Select>,
+  ],
+  [
+    "HoverCardTrigger",
+    <HoverCard key="hover-card">
+      <HoverCardTrigger data-testid="trigger" style={OWN_DISPLAY}>
+        Open
+      </HoverCardTrigger>
+      <HoverCardContent>Body</HoverCardContent>
+    </HoverCard>,
+  ],
+  [
+    "TooltipTrigger",
+    <TooltipProvider key="tooltip">
+      <Tooltip>
+        <TooltipTrigger data-testid="trigger" style={OWN_DISPLAY}>
+          Open
+        </TooltipTrigger>
+        <TooltipContent>Body</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>,
+  ],
+  [
+    "CollapsibleTrigger",
+    <Collapsible key="collapsible">
+      <CollapsibleTrigger data-testid="trigger" style={OWN_DISPLAY}>
+        Open
+      </CollapsibleTrigger>
+      <CollapsibleContent>Body</CollapsibleContent>
+    </Collapsible>,
+  ],
+];
+
+describe("the stand-in for a missing Popover API", () => {
+  it.each(TRIGGERS)("leaves the display a %s sets", (_, ui) => {
+    render(ui);
+    const trigger = screen.getByTestId("trigger");
+    expect(trigger.style.display).toBe("inline-flex");
+
+    fireEvent.click(trigger);
+    expect(trigger.style.display).toBe("inline-flex");
+  });
+
+  it("stops watching a popup once it unmounts", () => {
+    const observe = vi.spyOn(MutationObserver.prototype, "observe");
+    const disconnect = vi.spyOn(MutationObserver.prototype, "disconnect");
+    const view = render(
+      <Popover defaultOpen>
+        <PopoverTrigger>Open</PopoverTrigger>
+        <PopoverContent>Body</PopoverContent>
+      </Popover>,
+    );
+    const watching = observe.mock.calls.flatMap(([, options], index) =>
+      options?.attributeFilter?.includes("popover")
+        ? [observe.mock.contexts[index]]
+        : [],
+    );
+    expect(watching.length).toBeGreaterThan(0);
+
+    view.unmount();
+
+    expect(
+      watching.every((observer) => disconnect.mock.contexts.includes(observer)),
+    ).toBe(true);
+    observe.mockRestore();
+    disconnect.mockRestore();
+  });
+
+  it("gives back the display it forced on an open popup", () => {
+    const view = render(
+      <Popover defaultOpen>
+        <PopoverTrigger>Open</PopoverTrigger>
+        <PopoverContent>Body</PopoverContent>
+      </Popover>,
+    );
+    const content = screen.getByText("Body").closest<HTMLElement>("[popover]");
+    expect(content?.style.display).toBe("block");
+
+    view.unmount();
+
+    expect(content?.style.display).toBe("");
   });
 });

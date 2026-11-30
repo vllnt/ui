@@ -19,6 +19,7 @@ import {
   type NarrowPartProps,
 } from "../../../lib/ui-sdk";
 import {
+  type CloseValueProps,
   dialogBox,
   dialogClose,
   type DialogContentOptions,
@@ -69,9 +70,9 @@ const AlertDialogTrigger = /* @__PURE__ */ dialogTrigger(
   AlertDialogTriggerPart,
 );
 /**
- * Kept for compatibility. ui-sdk renders a dialog in place, in the browser top
- * layer, so there is nothing to portal and this renders its children as is.
- * `container` and `forceMount` have no effect here.
+ * Renders its children as they are. `container` picks the element (or
+ * fragment) the alert dialog renders into instead of `document.body`; `null`
+ * means `document.body`. `forceMount` has no effect here.
  */
 const AlertDialogPortal = /* @__PURE__ */ dialogPortal("AlertDialogPortal");
 /**
@@ -107,7 +108,7 @@ const AlertDialogDescription = /* @__PURE__ */ dialogDescription(
 
 export type AlertDialogContentProps = DialogContentOptions &
   NarrowPartProps<React.ComponentProps<typeof AlertDialogContentPart>> &
-  Pick<DismissHandlers, "onEscapeKeyDown">;
+  Pick<DismissHandlers, "onEscapeKeyDown" | "onFocusOutside">;
 
 /**
  * Modal panel with the `alertdialog` role. Focus starts on the Cancel button,
@@ -119,11 +120,13 @@ const AlertDialogContent = /* @__PURE__ */ named(
     asChild,
     children,
     className,
+    deferPointerDownOutside: _deferPointerDownOutside,
     finalFocus,
     forceMount,
     initialFocus,
     onCloseAutoFocus,
     onEscapeKeyDown,
+    onFocusOutside,
     onOpenAutoFocus,
     overlay = "scrim",
     ref,
@@ -145,6 +148,7 @@ const AlertDialogContent = /* @__PURE__ */ named(
       names: props,
       onCloseAutoFocus,
       onEscapeKeyDown,
+      onFocusOutside,
       onOpenAutoFocus,
       ref,
     });
@@ -178,7 +182,11 @@ const AlertDialogAction = /* @__PURE__ */ named(
     className,
     ...props
   }: AsChildProps &
-    NarrowPartProps<React.ComponentProps<typeof AlertDialogClose>>) => (
+    CloseValueProps &
+    Omit<
+      NarrowPartProps<React.ComponentProps<typeof AlertDialogClose>>,
+      "value"
+    >) => (
     <AlertDialogCloseButton
       className={cn(buttonVariants(), className)}
       {...props}
@@ -194,7 +202,11 @@ const AlertDialogCancel = /* @__PURE__ */ named(
     ref,
     ...props
   }: AsChildProps &
-    NarrowPartProps<React.ComponentProps<typeof AlertDialogClose>>) => {
+    CloseValueProps &
+    Omit<
+      NarrowPartProps<React.ComponentProps<typeof AlertDialogClose>>,
+      "value"
+    >) => {
     const cancelReference = useStoredRef(React.use(CancelContext), ref);
 
     return (
