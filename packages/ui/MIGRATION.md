@@ -313,15 +313,34 @@ replace:
   - `defaultLayout` is an object keyed by panel id, as in 4.x. An array, which
     the 0.4.0 canaries took, no longer works.
   - `em` is the font size of the panel, read when the panel mounts. Until then
-    its font size is unknown, and `em` reads as `rem`. 4.6.2 reads it each time
-    it lays out, so a later change of the font size does not move the panel.
+    its font size is unknown, and `em` reads as `rem`. That includes the server
+    HTML and the first paint, so a panel in `em` can move once it mounts. 4.6.2
+    reads it each time it lays out, so a later change of the font size does not
+    move the panel here.
+  - `vh` and `vw` follow the window. The server does not know the window, so
+    they read as 0 px in the server HTML and in the first render while the page
+    hydrates, and move to their size after that.
+  - `rem` is the font size of the root element. 4.6.2 used the font size of
+    `body`.
   - Shift with an arrow key moves a handle by `step` (5%), as in 4.6.2. Set
     `largeStep` to move further. ui-sdk's own default was 10%.
+  - An arrow, Home, End or Enter pressed with Ctrl, Alt or Meta does nothing.
+    4.6.2 acts on it whatever modifier is down.
   - `onLayoutChange` and `onLayoutChanged` also run once when the group first
-    lays out, with `isUserInteraction: false`, as they do in 4.6.2. A double
-    click on a handle counts as a user interaction.
+    lays out, with `isUserInteraction: false`, as they do in 4.6.2. They run
+    again, as in 4.6.2, whenever a panel comes or goes, once the group has laid
+    out the new set of panels, so an `onLayoutChange={setLayout}` mirror follows
+    a toggled sidebar. A layout the callbacks already got is not sent again, and
+    a group with no panels sends nothing. A group that mounts again sends the
+    first layout again.
+  - A double click on a handle counts as a user interaction in `onLayoutChanged`.
+    react-resizable-panels reports it so from 4.24.2, and 4.6.2 does not.
+    ui-sdk has no reason of its own for the reset, so `details.reason` is
+    `"collapse"` in `onLayoutChange`, as for a collapse.
   - `onResize` on a panel runs when the panel's length changes with its
-    percentage, as it does when the window resizes.
+    percentage, as it does when the window resizes. `inPixels` is the whole
+    `offsetWidth` or `offsetHeight` of the panel, as in 4.6.2, so a CSS
+    transform does not scale it.
   - `disableDoubleClick` (4.9.0), `collapsedThreshold` (4.13.0),
     `groupResizeBehavior` (4.7.0) and the second argument of `onLayoutChanged`
     (`isUserInteraction` in 4.12.0, `requestedLayout` in 4.14.1) are from later

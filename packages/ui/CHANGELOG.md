@@ -597,12 +597,16 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   unit is a percentage, with `em`, `vh` and `vw` too (`em` is the panel's own
   font size); `defaultLayout` is an object keyed by panel id, and so are what
   `onLayoutChange` and `onLayoutChanged` get, which also run once when the
-  group first lays out; `groupRef`, `panelRef`, `elementRef`, panel `onResize`
-  (it follows the panel's length, so a window resize reports) and panel
+  group first lays out and again when a panel comes or goes; `groupRef`,
+  `panelRef`, `elementRef`, panel `onResize` (it follows the panel's length, so
+  a window resize reports, and `inPixels` is the whole `offsetWidth`) and panel
   `disabled` work; arrow keys move 5%, and so does Shift with an arrow unless
-  you set `largeStep`; F6 cycles the separators, and a double click on a handle
-  resets the panel to its `defaultSize` and counts as a user interaction,
-  unless `disableDoubleClick`; handles carry `data-separator`. A number was a
+  you set `largeStep`, while a key with Ctrl, Alt or Meta does nothing; F6
+  cycles the separators, and a double click on a handle resets the panel to its
+  `defaultSize` and counts as a user interaction (4.24.2 does the same), unless
+  `disableDoubleClick`; handles carry `data-separator`. `em` reads as `rem` and
+  `vh` and `vw` as 0px in the server HTML and the first paint, and `rem` is the
+  root font size, where 4.6.2 used `body`. A number was a
   percentage in the 0.4.0 canaries, so write `"30%"` there. `disableDoubleClick`
   (4.9.0), `collapsedThreshold` (4.13.0), `groupResizeBehavior` (4.7.0) and the
   second argument of `onLayoutChanged` (4.12.0, and `requestedLayout` in
