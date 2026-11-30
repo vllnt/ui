@@ -44,6 +44,21 @@ const ref = useRef<CanvasViewHandle>(null)
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `defaultViewport` | `CanvasViewport` | No | `CanvasViewport` object |
+| `maxZoom` | `number` | No | - |
+| `minZoom` | `number` | No | - |
+| `onViewportChange` | `(viewport: CanvasViewport) => void` | No | Callback: `(viewport: CanvasViewport) => void` |
+| `overlay` | `React.ReactNode` | No | React content (JSX, string, number, etc.) |
+| `zoomStep` | `number` | No | - |
+
+Also accepts the other native `<div>` element props.
+
+{/* api-table:end */}
+
 ## Notes
 
 - The handle exposes \`panTo\`, \`zoomTo\`, and \`fit\` so the host can wire \`ViewportBookmarks\` and \`WorldBreadcrumbs\` to camera transitions.

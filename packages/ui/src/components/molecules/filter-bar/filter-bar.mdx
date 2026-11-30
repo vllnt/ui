@@ -38,18 +38,19 @@ import { FilterBar } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `currentDifficulty` | `string` | Yes | - |
 | `currentTags` | `string[]` | Yes | Array of `string` |
 | `difficultyOptions` | `readonly FilterOption[]` | Yes | Array of `readonly FilterOption` |
 | `labels` | `FilterBarLabels` | No | `FilterBarLabels` object |
-| `onFiltersChange` | `(filters: {` | Yes | Callback function |
-| `difficulty` | `string` | No | - |
-| `search` | `string` | No | - |
-| `tags` | `string[]` | No | Array of `string` |
+| `onFiltersChange` | `(filters: { difficulty?: string; search?: string; tags?: string[]; }) => void` | Yes | Callback: `(filters: { difficulty?: string; search?: string; tags?: string[]; }) => void` |
 | `searchQuery` | `string` | Yes | - |
 | `tags` | `string[]` | Yes | Array of `string` |
+
+{/* api-table:end */}
 
 ## Type Definitions
 

@@ -37,10 +37,17 @@ import { TLDRSection } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `children` | `React.ReactNode` | Yes | React content (JSX, string, number, etc.) |
+| `defaultOpen` | `boolean` | No | `true` or `false` |
 | `label` | `string` | Yes | - |
+| `onOpenChange` | `(open: boolean) => void` | No | Callback: `(open: boolean) => void` |
+| `open` | `boolean` | No | `true` or `false` |
+
+{/* api-table:end */}
 
 ## Type Definitions
 

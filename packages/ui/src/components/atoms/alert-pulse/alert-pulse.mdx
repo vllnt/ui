@@ -38,6 +38,21 @@ import { AlertPulse } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `cx` | `number` | Yes | - |
+| `cy` | `number` | Yes | - |
+| `labels` | `AlertPulseLabels` | No | `AlertPulseLabels` object |
+| `radius` | `number` | No | - |
+| `reducedMotion` | `boolean` | No | `true` or `false` |
+| `severity` | `AlertPulseSeverity` | No | - |
+
+Also accepts all native `<svg>` element props.
+
+{/* api-table:end */}
+
 ## Severity tones
 
 \`info\` (blue) · \`warn\` (amber, default) · \`error\` (red).

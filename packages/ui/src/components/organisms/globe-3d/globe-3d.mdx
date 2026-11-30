@@ -41,6 +41,19 @@ import { Globe3D, GlobeMarker, GlobeArc } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `autoRotate` | `boolean` | No | `true` or `false` |
+| `initialPosition` | `GlobeCoord` | No | `GlobeCoord` object |
+| `labels` | `Globe3DLabels` | No | `Globe3DLabels` object |
+| `rotationSpeed` | `number` | No | - |
+
+Also accepts all native `<section>` element props.
+
+{/* api-table:end */}
+
 ## Auto-rotation
 
 `autoRotate` (default `true`) drives the globe around the Y axis on `requestAnimationFrame`. `rotationSpeed` is degrees per second (default `8`). Auto-rotation pauses while the user drags and resumes when the pointer is released.

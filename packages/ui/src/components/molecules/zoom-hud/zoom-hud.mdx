@@ -38,6 +38,19 @@ import { ZoomHUD } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `onReset` | `() => void` | No | Callback function |
+| `onZoomIn` | `() => void` | No | Callback function |
+| `onZoomOut` | `() => void` | No | Callback function |
+| `zoom` | `number` | Yes | - |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
 ## Notes
 
 - Pair with \`CanvasView\` for the viewport, \`MiniMapPanel\` for the overview, and \`ViewportBookmarks\` for saved views.

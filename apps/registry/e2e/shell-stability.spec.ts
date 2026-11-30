@@ -194,6 +194,7 @@ test.describe("the query still reaches shell links", () => {
   test("switching platform on a page updates the header links without a reload", async ({
     page,
   }) => {
+    test.skip(!process.env.PLAYWRIGHT_BASE_URL, PRODUCTION_ONLY);
     await page.goto("/components");
     const components = page.locator("header a", { hasText: "Components" });
     await expect(components.first()).toHaveAttribute("href", "/components");

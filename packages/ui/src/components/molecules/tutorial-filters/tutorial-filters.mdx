@@ -38,6 +38,8 @@ import { TutorialFilters } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `currentDifficulty` | `string` | Yes | - |
@@ -45,9 +47,11 @@ import { TutorialFilters } from '@vllnt/ui'
 | `difficultyOptions` | `string[]` | No | Array of `string` |
 | `isPending` | `boolean` | No | `true` or `false` |
 | `labels` | `TutorialFiltersLabels` | Yes | `TutorialFiltersLabels` object |
-| `onFilterChange` | `(updates: FilterUpdates) =&gt; void` | Yes | Callback: `(updates: FilterUpdates) => void` |
+| `onFilterChange` | `(updates: FilterUpdates) => void` | Yes | Callback: `(updates: FilterUpdates) => void` |
 | `searchQuery` | `string` | Yes | - |
 | `tags` | `string[]` | Yes | Array of `string` |
+
+{/* api-table:end */}
 
 ## Type Definitions
 

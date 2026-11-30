@@ -48,12 +48,26 @@ import {
 
 <Canvas of={Stories.Default} sourceState="shown" />
 
+## Selecting items
+
+`MenubarItem`, `MenubarCheckboxItem` and `MenubarRadioItem` call `onSelect` when the user picks them. Call `event.preventDefault()` in it to keep the menu open. The event goes to the item, so `event.target` is the item. Picking the radio item that already holds the value still calls the group's `onValueChange`. Arrow keys, Home, End and typing skip disabled items. `Menubar` and its items take `asChild`.
+
 ## API Reference
 
 <Controls />
 
-### Menubar.displayName
+{/* api-table:start */}
 
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `defaultValue` | `string` | No | - |
+| `dir` | `"ltr" \| "rtl"` | No | `ltr`, `rtl` |
+| `onValueChange` | `(value: string) => void` | No | Callback: `(value: string) => void` |
+| `value` | `string` | No | - |
+
+Also accepts the props of `MenubarRoot` and the props of `AsChildProps`.
+
+{/* api-table:end */}
 
 ## Positioning
 

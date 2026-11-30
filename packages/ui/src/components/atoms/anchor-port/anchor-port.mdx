@@ -38,6 +38,18 @@ import { AnchorPort } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `side` | `"bottom" \| "left" \| "right" \| "top"` | No | `bottom`, `left`, `right`, `top` |
+| `state` | `"active" \| "blocked" \| "idle"` | No | `active`, `blocked`, `idle` |
+| `tone` | `"bidirectional" \| "input" \| "output"` | No | `bidirectional`, `input`, `output` |
+
+Also accepts all native `<span>` element props.
+
+{/* api-table:end */}
+
 ## Notes
 
 - The port is small by design — keep it visible but quiet so cards stay primary.

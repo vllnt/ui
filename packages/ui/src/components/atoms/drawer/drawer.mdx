@@ -44,13 +44,29 @@ import {
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `activeSnapPoint` | `null \| SnapPoint` | No | `null` or `SnapPoint` |
+| `autoFocus` | `boolean` | No | `true` or `false` |
+| `direction` | `DrawerSide` | No | - |
+| `onAnimationEnd` | `(open: boolean) => void` | No | Callback: `(open: boolean) => void` |
+| `onClose` | `() => void` | No | Callback function |
+| `onOpenChange` | `(open: boolean) => void` | No | Callback: `(open: boolean) => void` |
+| `setActiveSnapPoint` | `(snapPoint: null \| SnapPoint) => void` | No | Callback: `(snapPoint: null \| SnapPoint) => void` |
+| `snapToSequentialPoint` | `boolean` | No | `true` or `false` |
+
+Also accepts the other props of `DrawerRootProps` and the other props of `VaulOnlyProps`.
+
+{/* api-table:end */}
 
 ## Options
 
 - `overlay`: `"scrim"` (default) dims the page, `"none"` draws no veil. The panel stays modal either way.
 - `onEscapeKeyDown`, `onPointerDownOutside`, `onInteractOutside`, `onFocusOutside`: call `event.preventDefault()` to keep the drawer open.
 - `forceMount`: keeps the panel in the page while closed.
-- `deferPointerDownOutside`: accepted and changes nothing. 0.3.0 never read it (Radix added it after the version 0.3.0 pinned). A mouse press outside closed the drawer on press there; it now closes when the press ends (pointer up), as a touch press always did.
+- `deferPointerDownOutside`: accepted and changes nothing. 0.3.0 never read it (Radix added it after the version 0.3.0 pinned). A mouse press outside closes the drawer as it starts (pointer down) and a touch press closes it on its click, whatever value you pass.
 - `DrawerPortal` `container`: an element or a shadow root to render into. The drawer renders into `document.body` by default, and `container={null}` means `document.body` too, as in Radix (a ref's `current` is `null` on the first render). A select, menu or popover inside the drawer renders into the same container, not in place.
 - `DrawerClose` `value`: a string, a number or a list of strings, written to the button as its `value`.
 - `DrawerTrigger` and `DrawerClose` take `value`, `defaultValue`, `onChange` and `onSelect` as an HTML button does. `onChange` and `onSelect` hear an event inside an `asChild` child.

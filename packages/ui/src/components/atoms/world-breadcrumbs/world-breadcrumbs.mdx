@@ -42,6 +42,18 @@ import { WorldBreadcrumbs } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `crumbs` | `WorldCrumb[]` | Yes | Array of `WorldCrumb` objects |
+| `labels` | `WorldBreadcrumbsLabels` | No | `WorldBreadcrumbsLabels` object |
+| `onSelect` | `(id: string) => void` | No | Callback: `(id: string) => void` |
+
+Also accepts all native `<nav>` element props.
+
+{/* api-table:end */}
+
 ## Shallow trail
 
 A two-crumb trail still renders its separators and last-crumb emphasis.

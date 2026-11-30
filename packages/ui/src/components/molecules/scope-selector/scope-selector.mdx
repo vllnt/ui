@@ -37,6 +37,32 @@ import { ScopeSelector } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `defaultOpen` | `boolean` | No | `true` or `false` |
+| `defaultValue` | `string` | No | - |
+| `disabled` | `boolean` | No | `true` or `false` |
+| `emptyMessage` | `string` | No | - |
+| `nodes` | `ScopeSelectorNode[]` | Yes | Array of `ScopeSelectorNode` objects |
+| `onOpenChange` | `(open: boolean) => void` | No | Callback: `(open: boolean) => void` |
+| `onValueChange` | `(selection: ScopeSelectorSelection) => void` | No | Callback: `(selection: ScopeSelectorSelection) => void` |
+| `open` | `boolean` | No | `true` or `false` |
+| `placeholder` | `string` | No | - |
+| `searchPlaceholder` | `string` | No | - |
+| `value` | `string` | No | - |
+
+### ScopeSelectorPopoverBody
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `emptyMessage` | `string` | Yes | - |
+| `searchPlaceholder` | `string` | Yes | - |
+| `state` | `ScopeSelectorState` | Yes | `ScopeSelectorState` object |
+
+{/* api-table:end */}
+
 ## Notes
 
 - Pair with \`WorkspaceSwitcher\` for the top-level workspace switch and \`Combobox\` for free-text scope entry.

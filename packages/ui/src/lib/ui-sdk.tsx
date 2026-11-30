@@ -235,6 +235,113 @@ function useElementRef<T>(
   return [element, callback] as const;
 }
 
+/**
+ * Tells React's `onChange` that a checkbox or radio input changed. React hears
+ * such a change as a `click` and nothing else, and then it needs the value it
+ * tracked to be stale. ui-sdk keeps that value fresh, so write the old state
+ * back through the input, then the new one where React does not look.
+ */
+function relayChange(input: HTMLInputElement, bubbles: boolean) {
+  const setChecked = Object.getOwnPropertyDescriptor(
+    HTMLInputElement.prototype,
+    "checked",
+  )?.set;
+  if (!setChecked) {
+    return;
+  }
+  const { checked } = input;
+  input.checked = !checked;
+  setChecked.call(input, checked);
+  input.dispatchEvent(new Event("click", { bubbles }));
+}
+
+/** Elements a form control can label; ui-sdk handles a click on any other one itself. */
+const LABELABLE = "button, input, meter, output, progress, select, textarea";
+
+/**
+ * The hidden form input of a control, its next sibling, or `null`. A labelable
+ * control has one that ui-sdk leaves alone; ui-sdk toggles any other `asChild`
+ * element on a click on the input, so a repeat there would toggle twice.
+ */
+function hiddenInput(control: Element | null): HTMLInputElement | null {
+  const input = control?.matches(LABELABLE) ? control.nextElementSibling : null;
+  return input instanceof HTMLInputElement ? input : null;
+}
+
+/** Whether a click on the input changes it: a radio that is already checked stays checked. */
+function changesOnClick(input: HTMLInputElement): boolean {
+  return input.type !== "radio" || !input.checked;
+}
+
+/**
+ * Makes a change the user makes in a `Switch`, `Checkbox` or `RadioGroupItem`
+ * inside a form reach `onChange` on a parent or the form, as it did with Radix.
+ * ui-sdk fires a native `change` on the control's hidden form input, which
+ * React's `onChange` does not hear for a checkbox or radio; this repeats it as
+ * the `click` React does.
+ *
+ * Like Radix, it lets a parent hear one click per change, not two: the control
+ * stops its own click from rising and the repeat rises in its place. A click on
+ * a radio that is already checked changes nothing, so the parent hears none. If
+ * the caller's `onClick` has stopped the click, the repeat for that click's
+ * change stays down too; a change no click caused, such as an arrow key in a
+ * radio group, rises as usual. Outside a form it repeats nothing and the click
+ * rises as usual.
+ *
+ * Attach `setControl` as the `ref` and `handleClick` as the `onClick` of the
+ * control, whose hidden input is its next sibling. Both pass the caller's `ref`
+ * and `onClick` on.
+ */
+function useChangeRelay<T extends HTMLElement>(
+  ref: React.Ref<T> | undefined,
+  onClick: React.MouseEventHandler<T> | undefined,
+): {
+  handleClick: React.MouseEventHandler<T>;
+  setControl: React.RefCallback<T>;
+} {
+  const stopped = React.useRef(false);
+  const setControl = React.useCallback(
+    (control: null | T) => {
+      assignRef(ref, control);
+      const input = hiddenInput(control);
+      if (!input) {
+        return () => {
+          assignRef(ref, null);
+        };
+      }
+      const relay = () => {
+        const bubbles = !stopped.current;
+        stopped.current = false;
+        if (input.form !== null) {
+          relayChange(input, bubbles);
+        }
+      };
+      input.addEventListener("change", relay);
+      return () => {
+        input.removeEventListener("change", relay);
+        assignRef(ref, null);
+      };
+    },
+    [ref],
+  );
+  const handleClick = React.useCallback(
+    (event: React.MouseEvent<T>) => {
+      onClick?.(event);
+      const input = hiddenInput(event.currentTarget);
+      if (!input?.form) {
+        return;
+      }
+      const callerStopped = event.isPropagationStopped();
+      stopped.current = callerStopped && changesOnClick(input);
+      if (!callerStopped) {
+        event.stopPropagation();
+      }
+    },
+    [onClick],
+  );
+  return { handleClick, setControl };
+}
+
 const openState = (state: { open: boolean }): DataAttributes => ({
   "data-state": state.open ? "open" : "closed",
 });
@@ -262,6 +369,7 @@ export {
   openAutoFocus,
   openState,
   Slot,
+  useChangeRelay,
   useElementRef,
   useLazyElementRef,
   withDataAttributes,

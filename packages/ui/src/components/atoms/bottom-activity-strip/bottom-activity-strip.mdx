@@ -43,6 +43,18 @@ import { BottomActivityStrip } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `events` | `ActivityEvent[]` | Yes | Array of `ActivityEvent` objects |
+| `labels` | `BottomActivityStripLabels` | No | `BottomActivityStripLabels` object |
+| `maxEvents` | `number` | No | - |
+
+Also accepts all native `<section>` element props.
+
+{/* api-table:end */}
+
 ## Empty
 
 When the event list is empty, the strip renders a calm placeholder.

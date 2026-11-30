@@ -40,6 +40,18 @@ import { RelationshipInspector } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `edges` | `RelationshipEdge[]` | Yes | Array of `RelationshipEdge` objects |
+| `labels` | `RelationshipInspectorLabels` | No | `RelationshipInspectorLabels` object |
+| `title` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+
+Also accepts all native `<section>` element props.
+
+{/* api-table:end */}
+
 ## Empty state
 
 When the focused object has no relationships, the panel renders a calm empty placeholder.

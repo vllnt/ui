@@ -363,21 +363,12 @@ const CLOSE_PARTS: PartCase[] = [
 ];
 
 /**
- * Triggers whose types are not in this file's reach. They live in files the
- * overlay-positioning family owns, and their props do not name `defaultValue`,
- * `onChange`, `onSelect` or `value` yet. These cases pass the props as an
- * object, so `tsc` does not probe them, and check what reaches the page.
+ * Triggers this file does not probe with attributes. These cases pass the props
+ * as an object and check what reaches the page. `src/menu-triggers.test-d.tsx`
+ * checks the types of `DropdownMenuTrigger` and `MenubarTrigger`, and
+ * `src/command-select.test-d.tsx` those of `SelectTrigger`.
  */
 const UNTYPED_TRIGGERS: PartCase[] = [
-  [
-    "SelectTrigger",
-    (props, asChild) => (
-      <Select>
-        <SelectTrigger {...props}>{content(asChild, "Open")}</SelectTrigger>
-      </Select>
-    ),
-    true,
-  ],
   [
     "DropdownMenuTrigger",
     (props, asChild) => (
@@ -399,6 +390,15 @@ const UNTYPED_TRIGGERS: PartCase[] = [
           </MenubarTrigger>
         </MenubarMenu>
       </Menubar>
+    ),
+    true,
+  ],
+  [
+    "SelectTrigger",
+    (props, asChild) => (
+      <Select>
+        <SelectTrigger {...props}>{content(asChild, "Open")}</SelectTrigger>
+      </Select>
     ),
     true,
   ],

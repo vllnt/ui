@@ -40,9 +40,15 @@ import {
 
 <Controls />
 
+{/* api-table:start */}
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `variant` | `"default" \| "destructive"` | No | `default`, `destructive` |
+
+Also accepts all native `HTMLDivElement` attributes.
+
+{/* api-table:end */}
 
 ## Variants
 
@@ -101,19 +107,25 @@ toast.promise(save(), {
 | `toast(title, options?)`, `toast.message` | A plain toast. Returns its id. |
 | `toast.success`, `.error`, `.info`, `.warning` | A toast with a type icon. |
 | `toast.loading` | A toast that stays until it is updated or dismissed. |
-| `toast.promise(promise, { loading, success, error, finally })` | Loading, then success or error. Returns `{ id, unwrap() }`. |
+| `toast.promise(promise, { loading, success, error, finally })` | Loading, then success or error. Returns `{ id, unwrap() }`. A resolved `Response` that is not `ok` shows `error` (called with `"HTTP error! status: 500"`), and a resolved React element is the toast. Without `loading`, nothing shows until the promise settles. |
 | `toast.custom((id) => node, options?)` | Your own content, without the toast's chrome. |
-| `toast.dismiss(id?)` | Closes one toast, or all of them. |
+| `toast.dismiss(id?)` | Closes one toast, or all of them, wherever they show. |
+| `toast.getHistory()` | Every toast shown, oldest first (the last 100), as it last looked. |
+| `toast.getToasts()` | The toasts that are showing or waiting to show. |
 
 | Option | Type | Description |
 | ------ | ---- | ----------- |
 | `id` | `string \| number` | Showing a toast with the id of a visible one updates it. |
-| `description` | `ReactNode \| () => ReactNode` | Text under the title. |
+| `description` | `ReactNode \| () => ReactNode` | Text under the title. In `toast.promise`, a function gets the value the promise settled with, or the error if it failed. |
 | `duration` | `number` | Milliseconds on screen, 4000 by default. `Infinity` keeps it. Loading toasts stay regardless. |
-| `action`, `cancel` | `{ label, onClick(event) }` | Buttons. `event.preventDefault()` in `action.onClick` keeps the toast open. |
-| `dismissible` | `boolean` | `false` turns off swipe, Escape and the close button. |
+| `action`, `cancel` | `{ label, onClick(event) } \| ReactNode` | Buttons, or your own node in their place. `event.preventDefault()` in `action.onClick` keeps the toast open. |
+| `actionButtonStyle`, `cancelButtonStyle` | `CSSProperties` | Style for the action or cancel button of this toast. |
+| `dismissible` | `boolean` | `false` turns off swipe, Escape, the close button and the `cancel` button. |
+| `position` | `"top-left" \| "top-center" \| "top-right" \| "bottom-left" \| "bottom-center" \| "bottom-right"` | Shows this toast in another corner than the `Toaster`'s. The `Toaster` adds a region for it, labelled with the position. |
+| `richColors`, `invert` | `boolean` | Colors this toast by its type, or swaps it to the other theme. Each wins over the `Toaster`'s prop. |
+| `unstyled` | `boolean` | Drops the toast's own colors, border and padding, and its buttons' too: only `classNames` style it. |
 | `closeButton`, `icon`, `className`, `classNames`, `descriptionClassName`, `style` | | How this toast looks. |
-| `onDismiss`, `onAutoClose` | `(toast: { id }) => void` | When the user or `toast.dismiss()` closes it, and when its time runs out. |
+| `onDismiss`, `onAutoClose` | `(toast) => void` | When a person closes it (close button, swipe, Escape), and when its time runs out. They get the whole toast. `toast.dismiss()` calls neither, and neither does the `cancel` button: it runs `cancel.onClick` and closes the toast. |
 | `priority` | `"polite" \| "assertive"` | How screen readers announce it. Polite for every type, errors included. |
 
 ### Toaster
@@ -127,18 +139,27 @@ toast.promise(save(), {
 | `closeButton` | `boolean` | `false` | A close button on every toast. |
 | `theme` | `"light" \| "dark" \| "system"` | from `next-themes` | Palette of the rich colors and the muted text. |
 | `duration` | `number` | `4000` | Default time on screen. |
-| `offset` | `number \| string` | `24` | Distance from the screen edge on wider screens. |
-| `icons` | `{ success, error, info, warning, loading }` | | Replaces a type's icon. |
-| `toastOptions` | `{ className, classNames, style, descriptionClassName, closeButton, duration }` | | What every toast gets. |
+| `offset` | `number \| string \| { top, right, bottom, left }` | `32` | Distance from the screen edge on wider screens. `left` and `right` are the start and end edges. |
+| `mobileOffset` | `number \| string \| { top, right, bottom, left }` | `16` | The same, on screens 600px wide or less. |
+| `gap` | `number` | `14` | Space between stacked toasts, in px. |
+| `invert` | `boolean` | `false` | Swaps every toast to the other theme: black on a light one, white on a dark one. |
+| `dir` | `"auto" \| "ltr" \| "rtl"` | `"auto"` | Text direction of the toasts. The region stays where `position` puts it. |
+| `hotkey` | `string[]` | `["altKey", "KeyT"]` | Key codes that move focus to the toasts: modifiers (`altKey`, `ctrlKey`, `metaKey`, `shiftKey`) and one key (`KeyT`, `Digit1`, `F6`, `Slash`, `Backquote`). The hotkey also reaches the regions of toasts with their own `position`. |
+| `swipeDirections` | `("top" \| "right" \| "bottom" \| "left")[]` | toward the edge the stack sits on | The directions a toast can be swiped away in. A swipe of 20px, or a quick flick, dismisses it. The default adds the side the stack sits at, which flips in a right-to-left page. A mouse press on text, a press on a button or link, and a text selection do not start a swipe. |
+| `pauseWhenPageIsHidden` | `boolean` | `false` | Pauses the timers while the page is hidden. Off, they keep counting. |
+| `icons` | `{ success, error, info, warning, loading, close }` | | Replaces a type's icon, or the close button's. |
+| `loadingIcon` | `ReactNode` | | The loading icon. `icons.loading` wins over it. |
+| `toastOptions` | `{ className, classNames, style, descriptionClassName, closeButton, duration, actionButtonStyle, cancelButtonStyle, unstyled }` | | What every toast gets. |
 | `containerAriaLabel` | `string` | `"Notifications"` | Label of the notifications landmark. |
 
 ### Behavior
 
 - The toast code loads once a `Toaster` mounts: `toast()` itself is a few KB. A toast shown before then waits and appears when the `Toaster` does.
-- The stack is a labelled `region`. Pressing Alt+T moves focus to it, and Escape on a focused toast closes it.
+- The stack is a labelled `region`. Pressing Alt+T (or your `hotkey`) moves focus to it, and Escape on a focused toast closes it.
 - Toasts are announced through a polite live region. Pass `priority: "assertive"` to interrupt.
 - The stack opens while the pointer or keyboard focus is in it, so a focused toast is always visible.
-- Timers pause while the pointer or focus is on the stack, and while the tab is hidden.
+- Timers pause while the pointer or focus is on the stack. They keep counting while the tab is hidden unless the `Toaster` has `pauseWhenPageIsHidden`. A toast shown while the page is hidden waits until it is visible again. They also pause while the window is out of focus, which sonner did not do, and `Toaster` has no prop to turn that off.
+- A toast with its own `position` shows in a second region, which the `Toaster` adds on demand. A toast whose `position` is the `Toaster`'s own goes in the main one.
 
 ### Differences from sonner
 
@@ -146,12 +167,18 @@ toast.promise(save(), {
 
 | Sonner | Now |
 | ------ | --- |
-| `toast.promise(...)` returned the id with an `unwrap` method | Returns `{ id, unwrap() }`. A `description` function runs on success only; `success` and `error` take content or a function, not an options object. |
+| `toast.promise(...)` returned the id with an `unwrap` method | Returns `{ id, unwrap() }`. A `description` function gets the error on failure, so its argument is `unknown`; `success` and `error` take content or a function, not an options object. |
 | `action.onClick` and `cancel.onClick` got a React mouse event | They get the native `Event`. |
-| `toast.getHistory()`, `toast.getToasts()` | Removed. |
-| `unstyled`, `invert`, `gap`, `hotkey`, `swipeDirections`, `mobileOffset`, `dir`, `toasterId` | Removed. The hotkey is Alt+T. |
-| `position` on one toast | Removed: the `Toaster` places every toast. |
-| `left` and `right` positions | `start` and `end` of the page's direction: they flip in right-to-left pages. |
+| `toast.getHistory()` held every toast ever shown, and the entries of dismissed ones | It holds the last 100 toasts shown. |
+| A hidden page paused toasts only with `pauseWhenPageIsHidden` | Same, but the clock restarts when the page is hidden: a toast closes once its full duration has passed while hidden. |
+| `left` and `right` positions and offsets | `start` and `end` of the page's direction: they flip in right-to-left pages. |
+| Timers did not react to the window losing focus | They pause while the window is out of focus, and resume on focus. There is no prop to turn this off. |
+| A `hotkey` key matched `event.code`, so `Slash` was the key at that place on any layout | A letter or digit still matches by `event.code`. Any other key matches the character it types, so a layout or modifier that types another character (Alt on macOS) does not match it. |
+| `toasterId` | Not supported. It is a sonner 2 prop, and 0.3.0 used sonner 1.7.4, which had no such prop. |
 | The stack opened on hover only: a toast focused with Tab left it collapsed | It opens on keyboard focus too. |
 | A promise toast dismissed while loading came back with the result | Stays closed. |
 | Selectors on `[data-sonner-toast]` and its attributes | Use `[data-slot="toast"]`, `data-type`, `data-front` and `data-expanded`, or `classNames`. |
+| Timers paused while a pointer was down on a toast | A mouse already pauses them by hovering. A finger swiping a toast does not: ui-sdk's React layer gives no pause handle, so a swipe held for longer than the time left lets the toast close. This is touch only. |
+| The `hotkey` moved focus to the toasts | It moves focus to the newest region only: with toasts in the main region and in one with its own `position`, the hotkey focuses the one added last. Shift with `Slash` types `?`, so it never matches `/`. `Numpad0` to `Numpad9`, `NumpadDecimal`, `NumpadDivide`, `NumpadMultiply` and `NumpadSubtract` match. Other `Numpad` codes, such as `NumpadAdd` and `NumpadEnter`, never do. |
+
+`toast.dismiss()` does not call `onDismiss`, as in sonner 1.7.4.

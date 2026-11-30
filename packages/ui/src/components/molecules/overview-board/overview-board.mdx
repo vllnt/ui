@@ -39,6 +39,19 @@ import { OverviewBoard, OverviewCard } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `eyebrow` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `heading` | `ReactNode` | Yes | React content (JSX, string, number, etc.) |
+| `items` | `OverviewBoardItem[]` | Yes | Array of `OverviewBoardItem` objects |
+| `subtitle` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+
+Also accepts all native `<section>` element props.
+
+{/* api-table:end */}
+
 ## Notes
 
 - Pair with \`StatCard\` for hero-tile variants and \`StatusBoard\` for service-health surfaces.

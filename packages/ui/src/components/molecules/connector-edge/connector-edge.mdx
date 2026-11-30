@@ -40,6 +40,19 @@ import { ConnectorEdge } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `end` | `ConnectorEdgePoint` | Yes | `ConnectorEdgePoint` object |
+| `label` | `string` | No | - |
+| `start` | `ConnectorEdgePoint` | Yes | `ConnectorEdgePoint` object |
+| `state` | `"active" \| "blocked" \| "idle"` | No | `active`, `blocked`, `idle` |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
 ## Notes
 
 - The edge SVG is \`pointer-events: none\` by default — host gestures pass through.

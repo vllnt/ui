@@ -37,6 +37,20 @@ import { CandlestickChart } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `as` | `HeadingTag` | No | - |
+| `data` | `CandlestickDatum[]` | Yes | Array of `CandlestickDatum` objects |
+| `height` | `number` | No | - |
+| `showGrid` | `boolean` | No | `true` or `false` |
+| `width` | `number` | No | - |
+
+Also accepts all native `HTMLDivElement` attributes.
+
+{/* api-table:end */}
+
 ## Notes
 
 - Pair with \`TickerTape\` for a horizontal price strip and \`OrderBook\` for the depth ladder.

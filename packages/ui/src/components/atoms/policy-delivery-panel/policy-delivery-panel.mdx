@@ -39,6 +39,18 @@ import { PolicyDeliveryPanel } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `labels` | `PolicyDeliveryPanelLabels` | No | `PolicyDeliveryPanelLabels` object |
+| `policies` | `PolicyEntry[]` | Yes | Array of `PolicyEntry` objects |
+| `title` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+
+Also accepts all native `<section>` element props.
+
+{/* api-table:end */}
+
 ## Empty state
 
 When no policies are provided, the panel renders a calm placeholder.

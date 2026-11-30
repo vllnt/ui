@@ -1,4 +1,10 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -175,6 +181,36 @@ describe("NavigationMenu panels", () => {
     expect(trigger("Guides")).toHaveAttribute("data-state", "closed");
   });
 
+  it("gives onPointerDownOutside the touch pointer down when a touch press outside closes it, as Radix did", async () => {
+    const onPointerDownOutside = vi.fn<(event: Event) => void>();
+    render(
+      <NavigationMenu defaultValue="guides">
+        <NavigationMenuList>
+          <NavigationMenuItem value="guides">
+            <NavigationMenuTrigger>Guides</NavigationMenuTrigger>
+            <NavigationMenuContent onPointerDownOutside={onPointerDownOutside}>
+              <NavigationMenuLink href="#install">
+                Installation
+              </NavigationMenuLink>
+            </NavigationMenuContent>
+          </NavigationMenuItem>
+        </NavigationMenuList>
+      </NavigationMenu>,
+    );
+
+    fireEvent.pointerDown(document.body, { pointerType: "touch" });
+    fireEvent.pointerUp(document.body, { pointerType: "touch" });
+    fireEvent.click(document.body);
+
+    await waitFor(() => {
+      expect(trigger("Guides")).toHaveAttribute("data-state", "closed");
+    });
+    expect(onPointerDownOutside).toHaveBeenCalledTimes(1);
+    const [event] = onPointerDownOutside.mock.calls[0] ?? [];
+    expect(event).toHaveProperty("detail.originalEvent.type", "pointerdown");
+    expect(event).toHaveProperty("detail.originalEvent.pointerType", "touch");
+  });
+
   it("keeps a forceMount panel in the page while closed", () => {
     render(<Menu content={{ forceMount: true }} />);
     expect(trigger("Guides")).toHaveAttribute("data-state", "closed");
@@ -283,5 +319,30 @@ describe("NavigationMenu indicator and viewport", () => {
     );
     expect(ref.current).toBeInstanceOf(HTMLElement);
     expect(ref.current).toHaveClass("extra");
+  });
+});
+
+describe("NavigationMenu root asChild", () => {
+  it("renders its single child as the root and keeps the child's items", () => {
+    render(
+      <NavigationMenu aria-label="Main" asChild>
+        <nav data-testid="root">
+          <NavigationMenuList>
+            <NavigationMenuItem value="guides">
+              <NavigationMenuTrigger>Guides</NavigationMenuTrigger>
+              <NavigationMenuContent>
+                <NavigationMenuLink href="#install">
+                  Installation
+                </NavigationMenuLink>
+              </NavigationMenuContent>
+            </NavigationMenuItem>
+          </NavigationMenuList>
+        </nav>
+      </NavigationMenu>,
+    );
+    const root = screen.getByRole("navigation", { name: "Main" });
+    expect(root).toBe(screen.getByTestId("root"));
+    fireEvent.click(trigger("Guides"));
+    expect(screen.getByText("Installation")).toBeInTheDocument();
   });
 });

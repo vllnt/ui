@@ -67,6 +67,7 @@ type Handlers = {
   deferPointerDownOutside?: boolean;
   onFocusOutside?: (event: Event) => void;
   onInteractOutside?: (event: Event) => void;
+  onPointerDownOutside?: (event: Event) => void;
 };
 
 type Case = {
@@ -155,11 +156,13 @@ const CASES: Case[] = [
   },
 ];
 
+/** A closed panel that left the page keeps its last `data-state`, so test the connection too. */
 const isOpen = (panel: HTMLElement): boolean =>
-  panel.getAttribute("data-state") === "open";
+  panel.isConnected && panel.getAttribute("data-state") === "open";
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe.each(CASES)("$name outside handling", (overlay) => {
@@ -172,14 +175,37 @@ describe.each(CASES)("$name outside handling", (overlay) => {
     expect(names).not.toMatch(/defer/i);
   });
 
-  it("closes when a press outside ends, not when it starts, whatever deferPointerDownOutside says", async () => {
-    render(overlay.render({ deferPointerDownOutside: false }));
+  it.each([false, true])(
+    "closes on a mouse press outside as it starts, with deferPointerDownOutside set to %s",
+    async (deferPointerDownOutside) => {
+      render(overlay.render({ deferPointerDownOutside }));
+      const panel = overlay.panel();
+
+      fireEvent.pointerDown(document.body, {
+        button: 0,
+        pointerType: "mouse",
+      });
+
+      if (overlay.closesOnOutsidePress) {
+        await waitFor(() => {
+          expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        });
+      } else {
+        fireEvent.pointerUp(document.body);
+        fireEvent.click(document.body);
+        expect(isOpen(panel)).toBe(true);
+      }
+    },
+  );
+
+  it("closes on the click that ends a touch press outside, not before", async () => {
+    render(overlay.render({}));
     const panel = overlay.panel();
 
-    fireEvent.pointerDown(document.body);
+    fireEvent.pointerDown(document.body, { pointerType: "touch" });
+    fireEvent.pointerUp(document.body, { pointerType: "touch" });
     expect(isOpen(panel)).toBe(true);
 
-    fireEvent.pointerUp(document.body);
     fireEvent.click(document.body);
     if (overlay.closesOnOutsidePress) {
       await waitFor(() => {
@@ -188,6 +214,19 @@ describe.each(CASES)("$name outside handling", (overlay) => {
     } else {
       expect(isOpen(panel)).toBe(true);
     }
+  });
+
+  it("stays open for a press that starts inside the panel, and ends no press of the page", () => {
+    const pointerUp = vi.fn();
+    document.addEventListener("pointerup", pointerUp);
+    render(overlay.render({}));
+    const panel = overlay.panel();
+
+    fireEvent.pointerDown(panel, { button: 0, pointerType: "mouse" });
+
+    expect(pointerUp).not.toHaveBeenCalled();
+    expect(isOpen(panel)).toBe(true);
+    document.removeEventListener("pointerup", pointerUp);
   });
 
   it("calls onFocusOutside with the focusin event when focus lands outside, and stays open", () => {
@@ -211,6 +250,253 @@ describe.each(CASES)("$name outside handling", (overlay) => {
     fireEvent.focusIn(overlay.panel());
 
     expect(onFocusOutside).not.toHaveBeenCalled();
+  });
+});
+
+/** A mouse press that starts and ends on `target`, with the click it ends in. */
+const pressOutside = (target: Element, init: PointerEventInit = {}) => {
+  fireEvent.pointerDown(target, { button: 0, pointerType: "mouse", ...init });
+  fireEvent.pointerUp(target, { button: 0, pointerType: "mouse", ...init });
+  fireEvent.click(target, init);
+};
+
+/** Lets the release, the click and the timers a press starts run out. */
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => {
+      setTimeout(resolve, 50);
+    });
+  });
+
+/** A press that opens the context menu of the system, and does not click. */
+const CONTEXT_PRESSES: [name: string, init: PointerEventInit][] = [
+  ["right-click", { button: 2 }],
+  ["Ctrl+left-click", { button: 0, ctrlKey: true }],
+];
+
+/** Every button but the primary one; Radix closed on these, ui-sdk's modal layer does not. */
+const SECONDARY_BUTTONS: [name: string, button: number][] = [
+  ["middle", 1],
+  ["back", 3],
+  ["forward", 4],
+];
+
+describe.each(CASES.filter((overlay) => overlay.closesOnOutsidePress))(
+  "$name onPointerDownOutside",
+  (overlay) => {
+    it("runs as a mouse press outside starts, with that press in detail.originalEvent", async () => {
+      const onPointerDownOutside = vi.fn<(event: Event) => void>();
+      render(overlay.render({ onPointerDownOutside }));
+
+      fireEvent.pointerDown(document.body, { button: 0, pointerType: "mouse" });
+
+      await waitFor(() => {
+        expect(onPointerDownOutside).toHaveBeenCalledTimes(1);
+      });
+      const [event] = onPointerDownOutside.mock.calls[0] ?? [];
+      expect(event).toHaveProperty("detail.originalEvent.type", "pointerdown");
+      expect(event).toHaveProperty(
+        "detail.originalEvent.target",
+        document.body,
+      );
+    });
+
+    it("keeps the dialog open when the handler calls preventDefault, through the release and the click", async () => {
+      const onPointerDownOutside = vi.fn((event: Event) => {
+        event.preventDefault();
+      });
+      render(overlay.render({ onPointerDownOutside }));
+      const panel = overlay.panel();
+
+      pressOutside(document.body);
+      await settle();
+
+      expect(onPointerDownOutside).toHaveBeenCalledTimes(1);
+      expect(isOpen(panel)).toBe(true);
+    });
+
+    it.each(CONTEXT_PRESSES)(
+      "keeps the dialog open on a %s outside, as Radix does",
+      async (_, init) => {
+        render(overlay.render({}));
+        const panel = overlay.panel();
+
+        pressOutside(document.body, init);
+        await settle();
+
+        expect(isOpen(panel)).toBe(true);
+      },
+    );
+
+    it.each(SECONDARY_BUTTONS)(
+      "does not close on a %s click outside, which ui-sdk's modal layer ignores",
+      async (_, button) => {
+        render(overlay.render({}));
+        const panel = overlay.panel();
+
+        pressOutside(document.body, { button });
+        await settle();
+
+        expect(isOpen(panel)).toBe(true);
+      },
+    );
+
+    it("still closes on a plain left click outside", async () => {
+      render(overlay.render({}));
+
+      pressOutside(document.body);
+
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      });
+    });
+
+    it("runs on the click of a touch press with the touch pointer down in detail.originalEvent, as Radix did", async () => {
+      const onPointerDownOutside = vi.fn<(event: Event) => void>();
+      render(overlay.render({ onPointerDownOutside }));
+
+      fireEvent.pointerDown(document.body, { pointerType: "touch" });
+      fireEvent.pointerUp(document.body, { pointerType: "touch" });
+      expect(onPointerDownOutside).not.toHaveBeenCalled();
+      fireEvent.click(document.body);
+
+      await waitFor(() => {
+        expect(onPointerDownOutside).toHaveBeenCalledTimes(1);
+      });
+      const [event] = onPointerDownOutside.mock.calls[0] ?? [];
+      expect(event).toHaveProperty("detail.originalEvent.type", "pointerdown");
+      expect(event).toHaveProperty("detail.originalEvent.pointerType", "touch");
+    });
+
+    it("does not click the page behind the veil", async () => {
+      const clicked = vi.fn();
+      document.addEventListener("click", clicked);
+      render(overlay.render({}));
+
+      pressOutside(screen.getByRole("button", { name: "outside" }));
+
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      });
+      expect(clicked).not.toHaveBeenCalled();
+      document.removeEventListener("click", clicked);
+    });
+  },
+);
+
+describe("the early release of a press outside a dialog", () => {
+  const dialog = (
+    <>
+      <button type="button">outside</button>
+      <Dialog defaultOpen>
+        <DialogContent overlay="none">
+          <DialogTitle>Title</DialogTitle>
+          <DialogDescription>Body</DialogDescription>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+
+  it("shows the page one pointer down and the one pointer up the browser sends, with no veil", async () => {
+    render(dialog);
+    const seen: string[] = [];
+    const listening = new AbortController();
+    const record = (event: Event) => {
+      seen.push(event.type);
+    };
+    document.addEventListener("pointerdown", record, {
+      signal: listening.signal,
+    });
+    document.addEventListener("pointerup", record, {
+      signal: listening.signal,
+    });
+    const outside = screen.getByRole("button", {
+      hidden: true,
+      name: "outside",
+    });
+
+    fireEvent.pointerDown(outside, { button: 0, pointerType: "mouse" });
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    const afterPress = [...seen];
+    fireEvent.pointerUp(outside, { button: 0, pointerType: "mouse" });
+    listening.abort();
+
+    expect(afterPress).toEqual(["pointerdown"]);
+    expect(seen).toEqual(["pointerdown", "pointerup"]);
+  });
+
+  it("reaches a listener on the html element itself, in the target phase, ahead of the press", async () => {
+    render(dialog);
+    const seen: string[] = [];
+    const listening = new AbortController();
+    const root = document.documentElement;
+    root.addEventListener(
+      "pointerup",
+      (event) => {
+        seen.push(
+          `pointerup ${event.eventPhase === Event.AT_TARGET ? "at target" : "elsewhere"}, ${event.isTrusted ? "trusted" : "untrusted"}`,
+        );
+      },
+      { signal: listening.signal },
+    );
+    root.addEventListener(
+      "pointerdown",
+      (event) => {
+        seen.push(event.type);
+      },
+      { signal: listening.signal },
+    );
+
+    fireEvent.pointerDown(
+      screen.getByRole("button", { hidden: true, name: "outside" }),
+      { button: 0, pointerType: "mouse" },
+    );
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    listening.abort();
+
+    expect(seen).toEqual(["pointerup at target, untrusted", "pointerdown"]);
+  });
+
+  it("does nothing where PointerEvent does not exist, and closes on the real release", async () => {
+    render(dialog);
+    const panel = screen.getByRole("dialog");
+    const outside = screen.getByRole("button", {
+      hidden: true,
+      name: "outside",
+    });
+    const errors: string[] = [];
+    const listening = new AbortController();
+    window.addEventListener(
+      "error",
+      (event) => {
+        errors.push(event.message);
+        event.preventDefault();
+      },
+      { signal: listening.signal },
+    );
+    const press = new PointerEvent("pointerdown", {
+      bubbles: true,
+      button: 0,
+      cancelable: true,
+      pointerType: "mouse",
+    });
+
+    const missing: unknown = undefined;
+    vi.stubGlobal("PointerEvent", missing);
+    fireEvent(outside, press);
+    vi.unstubAllGlobals();
+    listening.abort();
+
+    expect(errors).toEqual([]);
+    expect(isOpen(panel)).toBe(true);
+    fireEvent.pointerUp(outside, { button: 0, pointerType: "mouse" });
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
   });
 });
 
@@ -493,6 +779,29 @@ function isShown(find: Popup[2]): boolean {
 }
 
 describe("a press outside a popup", () => {
+  it("gives a Popover's onPointerDownOutside the touch pointer down, as Radix did", async () => {
+    const onPointerDownOutside = vi.fn<(event: Event) => void>();
+    render(
+      <Popover defaultOpen>
+        <PopoverTrigger>Open</PopoverTrigger>
+        <PopoverContent onPointerDownOutside={onPointerDownOutside}>
+          Popup body
+        </PopoverContent>
+      </Popover>,
+    );
+
+    fireEvent.pointerDown(document.body, { pointerType: "touch" });
+    fireEvent.pointerUp(document.body, { pointerType: "touch" });
+    fireEvent.click(document.body);
+
+    await waitFor(() => {
+      expect(onPointerDownOutside).toHaveBeenCalledTimes(1);
+    });
+    const [event] = onPointerDownOutside.mock.calls[0] ?? [];
+    expect(event).toHaveProperty("detail.originalEvent.type", "pointerdown");
+    expect(event).toHaveProperty("detail.originalEvent.pointerType", "touch");
+  });
+
   it.each(POPUPS)(
     "closes the %s on the press itself, before the press ends",
     async (_, popup, find) => {
@@ -504,6 +813,25 @@ describe("a press outside a popup", () => {
       fireEvent.pointerDown(document.body, { button: 0, pointerType: "mouse" });
       fireEvent.mouseDown(document.body);
 
+      await waitFor(() => {
+        expect(isShown(find)).toBe(false);
+      });
+    },
+  );
+
+  it.each(POPUPS)(
+    "closes the %s on the click that ends a touch press, not before",
+    async (_, popup, find) => {
+      render(popup);
+      await waitFor(() => {
+        expect(isShown(find)).toBe(true);
+      });
+
+      fireEvent.pointerDown(document.body, { pointerType: "touch" });
+      fireEvent.pointerUp(document.body, { pointerType: "touch" });
+      expect(isShown(find)).toBe(true);
+
+      fireEvent.click(document.body);
       await waitFor(() => {
         expect(isShown(find)).toBe(false);
       });

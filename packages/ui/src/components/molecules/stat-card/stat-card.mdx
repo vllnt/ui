@@ -39,6 +39,22 @@ import { StatCard } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `change` | `React.ReactNode` | No | React content (JSX, string, number, etc.) |
+| `description` | `React.ReactNode` | No | React content (JSX, string, number, etc.) |
+| `icon` | `React.ReactNode` | No | React content (JSX, string, number, etc.) |
+| `label` | `React.ReactNode` | Yes | React content (JSX, string, number, etc.) |
+| `meta` | `React.ReactNode` | No | React content (JSX, string, number, etc.) |
+| `trend` | `StatCardTrend` | No | - |
+| `value` | `React.ReactNode` | Yes | React content (JSX, string, number, etc.) |
+
+Also accepts all native `HTMLDivElement` attributes.
+
+{/* api-table:end */}
+
 ## Notes
 
 - Pair with \`SparklineGrid\` or a slotted sparkline for a quick trend cue.

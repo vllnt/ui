@@ -38,6 +38,24 @@ import { SubscriptionCard } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `note` | `string` | No | - |
+| `plan` | `PlanBadgeTier` | Yes | - |
+| `priceLabel` | `string` | Yes | - |
+| `primaryActionLabel` | `string` | No | - |
+| `renewalLabel` | `string` | Yes | - |
+| `seatsLabel` | `string` | No | - |
+| `secondaryActionLabel` | `string` | No | - |
+| `status` | `SubscriptionCardStatus` | Yes | - |
+| `usageLabel` | `string` | No | - |
+
+Also accepts the props of `Card`.
+
+{/* api-table:end */}
+
 ## Notes
 
 - Pair with \`PlanBadge\`, \`UsageBreakdown\`, and \`WalletCard\` for the full billing surface.

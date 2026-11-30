@@ -40,6 +40,22 @@ import { PlaybackGhost } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `kind` | `PlaybackGhostKind` | No | - |
+| `label` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `labels` | `PlaybackGhostLabels` | No | `PlaybackGhostLabels` object |
+| `opacity` | `number` | No | - |
+| `size` | `number` | No | - |
+| `x` | `number` | Yes | - |
+| `y` | `number` | Yes | - |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
 ## Faint
 
 Lower \`opacity\` produces a quieter ghost — good for far-back history.

@@ -38,6 +38,30 @@ import { Stepper } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `currentStep` | `number` | Yes | - |
+| `onStepClick` | `(step: StepperStep, stepIndex: number) => void` | No | Callback: `(step: StepperStep, stepIndex: number) => void` |
+| `orientation` | `"horizontal" \| "vertical"` | No | `horizontal`, `vertical` |
+| `showNumbers` | `boolean` | No | `true` or `false` |
+| `steps` | `StepperStep[]` | Yes | Array of `StepperStep` objects |
+
+### StepperItem
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `index` | `number` | Yes | - |
+| `isVertical` | `boolean` | Yes | `true` or `false` |
+| `onStepClick` | `(step: StepperStep, stepIndex: number) => void` | No | Callback: `(step: StepperStep, stepIndex: number) => void` |
+| `showNumbers` | `boolean` | Yes | `true` or `false` |
+| `step` | `StepperStep` | Yes | `StepperStep` object |
+| `stepState` | `"complete" \| "current" \| "upcoming"` | Yes | `complete`, `current`, `upcoming` |
+| `totalSteps` | `number` | Yes | - |
+
+{/* api-table:end */}
+
 ## Notes
 
 - Pair with \`Tour\` for fully-guided sequences and \`Form\` for multi-step form wizards.
