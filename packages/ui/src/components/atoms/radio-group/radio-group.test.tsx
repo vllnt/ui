@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type * as React from "react";
+import { useForm } from "react-hook-form";
 import { describe, expect, it, vi } from "vitest";
 
 import { RadioGroup, RadioGroupItem } from "./radio-group";
@@ -49,5 +50,283 @@ describe("RadioGroup Radix-compatible API", () => {
     const group = screen.getByRole("radiogroup", { name: "Plan" });
     expect(group).toHaveAttribute("aria-orientation", "horizontal");
     expect(group).toHaveAttribute("data-orientation", "horizontal");
+  });
+});
+
+function renderPlan(props: React.ComponentProps<typeof RadioGroup> = {}) {
+  return render(
+    <RadioGroup aria-label="Plan" {...props}>
+      <RadioGroupItem aria-label="Free" value="free" />
+      <RadioGroupItem aria-label="Pro" value="pro" />
+    </RadioGroup>,
+  );
+}
+
+describe("RadioGroup 0.3.0 API", () => {
+  it("renders its single child as the group with asChild", () => {
+    render(
+      <RadioGroup asChild>
+        <section aria-label="Plan" data-testid="group">
+          <RadioGroupItem aria-label="Free" value="free" />
+        </section>
+      </RadioGroup>,
+    );
+    const group = screen.getByTestId("group");
+    expect(group.tagName).toBe("SECTION");
+    expect(group).toHaveAttribute("role", "radiogroup");
+    expect(screen.getByRole("radio", { name: "Free" })).toBeInTheDocument();
+  });
+
+  it("renders its single child as the item with asChild", () => {
+    render(
+      <RadioGroup aria-label="Plan">
+        <RadioGroupItem aria-label="Free" asChild value="free">
+          <span data-testid="item" />
+        </RadioGroupItem>
+      </RadioGroup>,
+    );
+    const item = screen.getByRole("radio", { name: "Free" });
+    expect(item.tagName).toBe("SPAN");
+    fireEvent.click(item);
+    expect(item).toHaveAttribute("data-state", "checked");
+  });
+
+  it("disables every item natively when the group is disabled", () => {
+    const handleChange = vi.fn();
+    renderPlan({ disabled: true, onValueChange: handleChange });
+    const items = screen.getAllByRole("radio");
+    expect(items).toHaveLength(2);
+    expect(items.map((item) => item.hasAttribute("disabled"))).toEqual([
+      true,
+      true,
+    ]);
+    expect(
+      items.every((item) => item.classList.contains("disabled:opacity-50")),
+    ).toBe(true);
+    fireEvent.click(screen.getByRole("radio", { name: "Pro" }));
+    expect(handleChange).not.toHaveBeenCalled();
+  });
+
+  it("makes the group required in a form when an item is required", () => {
+    const { container } = render(
+      <form>
+        <RadioGroup aria-label="Plan" name="plan">
+          <RadioGroupItem aria-label="Free" required value="free" />
+          <RadioGroupItem aria-label="Pro" value="pro" />
+        </RadioGroup>
+      </form>,
+    );
+    const form = container.querySelector("form");
+    expect(form?.checkValidity()).toBe(false);
+    fireEvent.click(screen.getByRole("radio", { name: "Pro" }));
+    expect(form?.checkValidity()).toBe(true);
+  });
+
+  it("ignores item checked: the group value decides", () => {
+    render(
+      <RadioGroup aria-label="Plan" defaultValue="free">
+        <RadioGroupItem aria-label="Free" checked={false} value="free" />
+        <RadioGroupItem aria-label="Pro" checked value="pro" />
+      </RadioGroup>,
+    );
+    const free = screen.getByRole("radio", { name: "Free" });
+    const pro = screen.getByRole("radio", { name: "Pro" });
+    expect(free).toHaveAttribute("data-state", "checked");
+    expect(pro).toHaveAttribute("data-state", "unchecked");
+    expect(pro).not.toHaveAttribute("checked");
+    fireEvent.click(pro);
+    expect(free).toHaveAttribute("data-state", "unchecked");
+    expect(pro).toHaveAttribute("data-state", "checked");
+  });
+
+  it("writes each item's value on its button, as Radix did", () => {
+    const { container } = renderPlan();
+    expect(
+      [...container.querySelectorAll("button[role='radio']")].map((button) =>
+        button.getAttribute("value"),
+      ),
+    ).toEqual(["free", "pro"]);
+    expect(screen.getByRole("radio", { name: "Pro" })).toBe(
+      container.querySelector("button[value='pro']"),
+    );
+  });
+
+  it("accepts children on an item without asChild and ignores them", () => {
+    render(
+      <RadioGroup aria-label="Plan">
+        <RadioGroupItem aria-label="Free" value="free">
+          ignored
+        </RadioGroupItem>
+      </RadioGroup>,
+    );
+    expect(screen.queryByText("ignored")).toBeNull();
+  });
+});
+
+describe("RadioGroup as a form control", () => {
+  it("bubbles a change from the chosen item's input to the group's onChange", async () => {
+    const changes: string[] = [];
+    render(
+      <form>
+        <RadioGroup
+          aria-label="Plan"
+          name="plan"
+          onChange={(event) => {
+            const input = event.target;
+            if (input instanceof HTMLInputElement) {
+              changes.push(`${input.name}=${input.value}:${input.checked}`);
+            }
+          }}
+        >
+          <RadioGroupItem aria-label="Free" value="free" />
+          <RadioGroupItem aria-label="Pro" value="pro" />
+        </RadioGroup>
+      </form>,
+    );
+    fireEvent.click(screen.getByRole("radio", { name: "Pro" }));
+    await waitFor(() => {
+      expect(changes).toEqual(["plan=pro:true"]);
+    });
+    fireEvent.click(screen.getByRole("radio", { name: "Free" }));
+    await waitFor(() => {
+      expect(changes).toEqual(["plan=pro:true", "plan=free:true"]);
+    });
+  });
+
+  it("bubbles a change to a form's onChange", async () => {
+    const changes: string[] = [];
+    render(
+      <form
+        onChange={(event) => {
+          const input = event.target;
+          if (input instanceof HTMLInputElement) {
+            changes.push(`${input.name}=${input.value}`);
+          }
+        }}
+      >
+        <RadioGroup aria-label="Plan" name="plan">
+          <RadioGroupItem aria-label="Free" value="free" />
+          <RadioGroupItem aria-label="Pro" value="pro" />
+        </RadioGroup>
+      </form>,
+    );
+    fireEvent.click(screen.getByRole("radio", { name: "Pro" }));
+    await waitFor(() => {
+      expect(changes).toEqual(["plan=pro"]);
+    });
+  });
+
+  it("does not change when the group is disabled", async () => {
+    const handleChange = vi.fn();
+    renderPlan({ disabled: true, name: "plan", onChange: handleChange });
+    fireEvent.click(screen.getByRole("radio", { name: "Pro" }));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(handleChange).not.toHaveBeenCalled();
+  });
+
+  it("feeds react-hook-form's register()", async () => {
+    const seen: string[] = [];
+    function PlanForm() {
+      const { register } = useForm({ defaultValues: { plan: "free" } });
+      return (
+        <form>
+          <RadioGroup
+            aria-label="Plan"
+            defaultValue="free"
+            {...register("plan", {
+              onChange: (event: { target: HTMLInputElement }) => {
+                seen.push(`${event.target.name}=${event.target.value}`);
+              },
+            })}
+          >
+            <RadioGroupItem aria-label="Free" value="free" />
+            <RadioGroupItem aria-label="Pro" value="pro" />
+          </RadioGroup>
+        </form>
+      );
+    }
+    render(<PlanForm />);
+    fireEvent.click(screen.getByRole("radio", { name: "Pro" }));
+    await waitFor(() => {
+      expect(seen).toEqual(["plan=pro"]);
+    });
+  });
+});
+
+describe("RadioGroup clicks inside a form", () => {
+  it("lets an ancestor hear one click and the form one change", async () => {
+    const handleClick = vi.fn();
+    const handleChange = vi.fn();
+    render(
+      <form onChange={handleChange}>
+        <div onClick={handleClick} role="presentation">
+          <RadioGroup aria-label="Plan" name="plan">
+            <RadioGroupItem aria-label="Free" value="free" />
+            <RadioGroupItem aria-label="Pro" value="pro" />
+          </RadioGroup>
+        </div>
+      </form>,
+    );
+
+    fireEvent.click(screen.getByRole("radio", { name: "Pro" }));
+
+    await waitFor(() => {
+      expect(handleChange).toHaveBeenCalledTimes(1);
+    });
+    expect(handleClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a click the app stops from reaching an ancestor", async () => {
+    const handleClick = vi.fn();
+    const handleChange = vi.fn();
+    render(
+      <form onChange={handleChange}>
+        <div onClick={handleClick} role="presentation">
+          <RadioGroup aria-label="Plan" name="plan">
+            <RadioGroupItem aria-label="Free" value="free" />
+            <RadioGroupItem
+              aria-label="Pro"
+              onClick={(event) => {
+                event.stopPropagation();
+              }}
+              value="pro"
+            />
+          </RadioGroup>
+        </div>
+      </form>,
+    );
+    const pro = screen.getByRole("radio", { name: "Pro" });
+
+    fireEvent.click(pro);
+
+    await waitFor(() => {
+      expect(pro).toHaveAttribute("aria-checked", "true");
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(handleClick).not.toHaveBeenCalled();
+    expect(handleChange).not.toHaveBeenCalled();
+  });
+
+  it("leaves the click alone outside a form, as Radix did", async () => {
+    const handleClick = vi.fn();
+    const handleChange = vi.fn();
+    render(
+      <div onChange={handleChange} onClick={handleClick} role="presentation">
+        <RadioGroup aria-label="Plan" name="plan">
+          <RadioGroupItem aria-label="Free" value="free" />
+          <RadioGroupItem aria-label="Pro" value="pro" />
+        </RadioGroup>
+      </div>,
+    );
+    const pro = screen.getByRole("radio", { name: "Pro" });
+
+    fireEvent.click(pro);
+
+    await waitFor(() => {
+      expect(pro).toHaveAttribute("aria-checked", "true");
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(handleClick).toHaveBeenCalledTimes(1);
+    expect(handleChange).not.toHaveBeenCalled();
   });
 });

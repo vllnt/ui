@@ -1,7 +1,7 @@
 # Upgrading from 0.3.0 to 0.4.0
 
 `@vllnt/ui` 0.4.0 keeps the 0.3.0 API: every one of the 1,343 names the root
-entry exports in 0.3.0 is still exported (0.4.0 adds 215, 1,558 in all). What
+entry exports in 0.3.0 is still exported (0.4.0 adds 230, 1,573 in all). What
 changes is the look (a flat, monochrome default theme, with glass opt-in), the
 engine under the interactive components (Vercel's ui-sdk instead of Radix, cmdk
 and vaul), six components that got a new implementation, a few peer ranges, the
@@ -161,6 +161,35 @@ Known differences that remain:
   list is accepted and ignored.
 - `Slider`: the thumb is a native range input, so it exposes its value through
   the input instead of `aria-valuenow`.
+- `Slider` `preserveThumbOrder` and `RadioGroupItem` `checked` are accepted and
+  ignored: a range slider's thumbs always stop at their neighbours, and the
+  group's `value` decides which item is checked.
+- `asChild` on `Switch`, `Checkbox`, `RadioGroupItem` and `Slider` is new in
+  0.4.0. In 0.3.0 these parts always rendered their own children, which
+  replaced your element, so it never worked. Now your single child becomes the
+  element, and the control's own thumb, check mark or dot goes inside it when
+  that element has no children of its own. Give it children to place them
+  yourself. On `Slider`, your element's own children stay inside it, after the
+  track and thumbs.
+- A range `Slider` is new too: 0.3.0 drew one thumb whatever the value, so a
+  range posted a single `name[]`. Now every value has its own thumb and posts
+  one input named `name[]`, in order. A disabled range `Slider` posts nothing;
+  0.3.0 posted its values anyway.
+- `onChange` on `RadioGroup`, `Switch` and `Checkbox`: as in 0.3.0, inside a
+  form a change the user makes bubbles from the control's form input, so
+  `<form onChange>` and react-hook-form's `register()` on a `RadioGroup` hear
+  it. Outside a form nothing bubbles. It does not fire when the app changes
+  `value` or `checked` itself, nor for an `asChild` element that is not a form
+  control (use `onValueChange` or `onCheckedChange`). Like Radix, `onChange` on
+  `Switch` or `Checkbox` themselves stays on the button and never fires; put it
+  on a parent or the form.
+- Inside a form, a parent's `onClick` hears one click from a `Switch`,
+  `Checkbox` or `RadioGroupItem`, as in 0.3.0: the control keeps its own click
+  from rising and the form input's click rises in its place, so `event.target`
+  is that input. An `onClick` on the control that calls `stopPropagation` keeps
+  the click from the parent, and its `onChange` with it.
+- `Slider` `onValueCommit` fires on every key step, as in 0.3.0, and once at
+  the end of a drag.
 - `NavigationMenu`: the open viewport is drawn by a fixed-position layer, so
   text in it can antialias differently (greyscale instead of subpixel).
 - `Rating` with `readOnly`: its radios carry `aria-disabled` and are left out of
