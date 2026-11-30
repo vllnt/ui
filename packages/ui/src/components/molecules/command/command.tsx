@@ -749,10 +749,10 @@ type CommandSeparatorProps = AsChildProps &
   React.ComponentProps<"div"> & { alwaysRender?: boolean };
 
 /**
- * Visual divider between groups. It renders as a hidden decoration rather
- * than `role="separator"`, which a listbox may not contain (WAI-ARIA 1.2).
- * Like cmdk's separator it hides while a search query is active unless you
- * pass `alwaysRender`.
+ * Visual divider between groups. As in cmdk it has `role="separator"`, which
+ * WAI-ARIA 1.2 does not list among the children of a listbox. Like cmdk's
+ * separator it hides while a search query is active unless you pass
+ * `alwaysRender`.
  */
 const CommandSeparator = /* @__PURE__ */ named(
   "CommandSeparator",
@@ -770,11 +770,11 @@ const CommandSeparator = /* @__PURE__ */ named(
     return renderElement(
       "div",
       {
-        "aria-hidden": "true",
         children: slot.children,
         className: cn("-mx-1 h-px bg-border", className),
         "cmdk-separator": "",
         ref,
+        role: "separator",
         ...props,
       },
       slot.render,

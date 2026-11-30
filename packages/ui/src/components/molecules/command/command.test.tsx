@@ -174,7 +174,7 @@ describe("CommandDialog", () => {
 });
 
 describe("CommandSeparator", () => {
-  it("keeps the listbox free of separator roles and hides while searching", () => {
+  it("has role separator, as cmdk did, and hides while searching", () => {
     const { container } = render(
       <Command>
         <CommandInput placeholder="Search" />
@@ -185,13 +185,8 @@ describe("CommandSeparator", () => {
         </CommandList>
       </Command>,
     );
-    expect(
-      screen.getByRole("listbox").querySelector("[role=separator]"),
-    ).toBeNull();
-    expect(screen.getByTestId("separator")).toHaveAttribute(
-      "aria-hidden",
-      "true",
-    );
+    expect(screen.getByRole("separator")).toBe(screen.getByTestId("separator"));
+    expect(screen.getByTestId("separator")).not.toHaveAttribute("aria-hidden");
     fireEvent.change(screen.getByPlaceholderText("Search"), {
       target: { value: "fir" },
     });
@@ -810,8 +805,8 @@ describe("Command parts restored from 0.3.0", () => {
     );
     expect(screen.getByTestId("own-separator").tagName).toBe("HR");
     expect(screen.getByTestId("own-separator")).toHaveAttribute(
-      "aria-hidden",
-      "true",
+      "role",
+      "separator",
     );
     type("zzz");
     expect(screen.getByTestId("own-empty").tagName).toBe("P");
