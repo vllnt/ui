@@ -609,7 +609,10 @@ function escapeForMdx(str: string): string {
     .replace(/\}/g, '\\}')
 }
 
-/** Types sit in an inline code span, where `<`, `>` and `{` are literal; only `|` and `\` need escaping. */
+/**
+ * For a table cell: types and descriptions sit in inline code spans, where `<`, `>` and `{` are
+ * literal, but a bare `|` still splits the cell. So only `|` and `\` need escaping.
+ */
 function escapeForMdxTable(str: string): string {
   return str.replace(/\\/g, '\\\\').replace(/\|/g, '\\|')
 }
@@ -633,7 +636,8 @@ function isGeneratedTableLine(line: string, typeDefinitions: TypeDefinition[]): 
     .replace(/&gt;/g, '>')
     .replace(/\\\|/g, '|')
     .replace(/\\\\/g, '\\')
-  return describeType({ name, type, required: required === 'Yes', description: '' }, typeDefinitions) === description
+  const written = describeType({ name, type, required: required === 'Yes', description: '' }, typeDefinitions)
+  return escapeForMdxTable(written) === description
 }
 
 function propsTable(fields: PropInfo[], typeDefinitions: TypeDefinition[]): string[] {
@@ -644,7 +648,7 @@ function propsTable(fields: PropInfo[], typeDefinitions: TypeDefinition[]): stri
     TABLE_DIVIDER,
     ...rows.map(
       (prop) =>
-        `| \`${prop.name}\` | \`${escapeForMdxTable(prop.type)}\` | ${prop.required ? 'Yes' : 'No'} | ${describeType(prop, typeDefinitions)} |`
+        `| \`${prop.name}\` | \`${escapeForMdxTable(prop.type)}\` | ${prop.required ? 'Yes' : 'No'} | ${escapeForMdxTable(describeType(prop, typeDefinitions))} |`
     ),
     '',
   ]
@@ -783,7 +787,7 @@ function generateMdx(component: ComponentMeta): string {
         lines.push(`| ----- | ---- | -------- | ----------- |`)
         for (const field of typeDef.fields) {
           const cleanType = escapeForMdxTable(field.type)
-          const desc = describeType(field, typeDefinitions)
+          const desc = escapeForMdxTable(describeType(field, typeDefinitions))
           lines.push(`| \`${field.name}\` | \`${cleanType}\` | ${field.required ? 'Yes' : 'No'} | ${desc} |`)
         }
         lines.push('')
