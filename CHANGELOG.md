@@ -666,12 +666,15 @@ Release automation can regenerate this file from Conventional Commits with
 - **Overlays in plain jsdom** - opening a `Dialog`, `Sheet`, `Popover`, menu or
   `Select`, or toggling a `Collapsible` or `Accordion`, no longer throws in a
   test environment without `getAnimations` or `animate`, so consumer tests need
-  no stubs.
+  no stubs. Without the Popover API, a popup is shown by a stand-in that only
+  touches the popup itself: a trigger keeps its own inline `display`, and the
+  stand-in stops watching once the popup unmounts.
 - **Dialogs in a `<form>`** - `Dialog`, `AlertDialog`, `Sheet` and `Drawer`
   render into `document.body` again, so they no longer nest inside a form. Their
   `*Portal` takes `container` as an element or a shadow root, and
   `container={null}` means `document.body`, as in Radix. A select, menu or
-  popover inside the dialog renders into the same container.
+  popover inside the dialog renders into the same container, is not inert, and
+  closes on Escape before the dialog does.
 - **Dialog dismissal and close buttons** - `AlertDialog` takes `onFocusOutside`,
   every dialog runs `onFocusOutside` and `onInteractOutside` when focus moves
   outside it (and stays open, as in Radix), but not for the focus that returns
@@ -680,9 +683,12 @@ Release automation can regenerate this file from Conventional Commits with
   button's `value` (a number or a list of strings too) is written to the button
   again.
 - **Trigger button props** - `DialogTrigger`, `SheetTrigger`, `DrawerTrigger`,
-  `AlertDialogTrigger`, `PopoverTrigger` and `TooltipTrigger` take `value`,
-  `defaultValue` and `onChange` again, as an HTML button does.
-  `NavigationMenuContent` takes `defaultValue`, `onChange`, `onSelect` and
+  `AlertDialogTrigger`, `PopoverTrigger`, `TooltipTrigger` and
+  `CollapsibleTrigger` take `value`, `defaultValue`, `onChange` and `onSelect`
+  again, as an HTML button does. `HoverCardTrigger` and `ContextMenuTrigger`
+  take `defaultValue`, `onChange` and `onSelect`. `DialogClose`, `SheetClose`,
+  `DrawerClose`, `AlertDialogAction` and `AlertDialogCancel` take all four as
+  well. `NavigationMenuContent` takes `defaultValue`, `onChange`, `onSelect` and
   `deferPointerDownOutside` (accepted, no effect).
 - **`Drawer` `snapToSequentialPoint`** - with it set, a fast swipe moves to the
   next snap point only, instead of passing over snap points.
