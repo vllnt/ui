@@ -148,6 +148,17 @@ Known differences that remain:
   events on the rest of the page, so a trigger under the pointer keeps its
   hover colour while its menu is open. Radix turned pointer events off outside
   the menu.
+- `DropdownMenu`, `ContextMenu` and `Menubar`: `SubTrigger` accepts `textValue`
+  and ignores it. The ui-sdk sub trigger has no label prop, so typeahead reads
+  the trigger's own text and can still land on a disabled one. Picking the radio
+  item that already holds the value runs its `onSelect` and the group's
+  `onValueChange`, as Radix did, but not with `closeOnSelect={false}` (a
+  ui-sdk prop Radix had no equivalent for): ui-sdk reports nothing then.
+- `Menubar`: Radix's internal `__scopeMenubar` prop is not accepted. It was
+  never public API.
+- Menu radio groups: Radix typed `defaultValue` as the HTML prop and did
+  nothing with it. A string now selects that item, as ui-sdk does. A number or a
+  list is accepted and ignored.
 - `Slider`: the thumb is a native range input, so it exposes its value through
   the input instead of `aria-valuenow`.
 - `Slider` `preserveThumbOrder` and `RadioGroupItem` `checked` are accepted and
@@ -185,10 +196,8 @@ Known differences that remain:
   the tab order, instead of the `disabled` attribute.
 - `Meter` is a client component.
 - Radix-only props that ui-sdk has no counterpart for are accepted and ignored:
-  `dir` (on the `DropdownMenu` and `ContextMenu` roots and on `Menubar`: a menu
-  follows the document direction, so `dir="rtl"` on one of them changes
-  nothing), `skipDelayDuration`, and vaul's drawer options except
-  `snapToSequentialPoint`. Of those, `onDrag` and `onRelease` never run,
+  `dir` (except on the menus, see below), `skipDelayDuration`, and vaul's
+  drawer options except `snapToSequentialPoint`. Of those, `onDrag` and `onRelease` never run,
   `closeThreshold`, `fadeFromIndex` and `handleOnly` change nothing, and
   `shouldScaleBackground` no longer scales a `[vaul-drawer-wrapper]` element
   (ui-sdk drawers decide on their own how far a swipe closes them). The other
@@ -215,6 +224,12 @@ Known differences that remain:
   leave the popper props at their defaults there.
 - A submenu opens on the end side (the left in a right-to-left page), and the
   menus of a vertical `Menubar` open beside their trigger, as in Radix.
+- `DropdownMenu`, `ContextMenu` and `Menubar` take `dir` again. It sets `dir` on
+  every popup of the menu, so a submenu opens on the left and ArrowLeft opens it
+  in `"rtl"`, and the text inside follows. On `Menubar` it also sets `dir` on
+  the bar, so ArrowLeft and ArrowRight move between triggers the mirrored way.
+  A `dir` on a `*Content` wins over the root's. Without `dir`, a menu follows
+  the direction of the page, as ui-sdk does.
 - `deferPointerDownOutside` is accepted on `Dialog`, `AlertDialog`, `Sheet` and
   `Drawer` content and changes nothing. The Radix of 0.3.0 (dismissable layer
   1.1.11) never read it; the prop came in 1.2.1. That layer closed a dialog on
@@ -230,8 +245,9 @@ Known differences that remain:
   `Drawer`, `AlertDialog`, `Popover`, `Tooltip` and `Collapsible`, the five
   close parts above, and the `HoverCardTrigger` and `ContextMenuTrigger`
   (these two without `value`). `onChange` and `onSelect` hear an event from an
-  `asChild` child. `SelectTrigger`, `DropdownMenuTrigger` and `MenubarTrigger`
-  pass them on at run time, but their types do not list them yet.
+  `asChild` child. `DropdownMenuTrigger` and `MenubarTrigger` list them in their
+  types with the button's own types. `SelectTrigger` passes them on at run
+  time, but its type does not list them yet.
 - A press outside a `Dialog`, `Sheet` or `Drawer` closes it when the press
   ends, on pointer up. A press outside a `Popover`, `Select`,
   `DropdownMenu` or `HoverCard` closes it on the press itself, on pointer down,
@@ -298,14 +314,28 @@ replace:
   calls stay the same: `toast()`, `.success`, `.error`, `.info`, `.warning`,
   `.loading`, `.promise`, `.custom` and `.dismiss`. The differences are
   listed in the "Differences from sonner" table in `toast.mdx`. In short:
-  - `getHistory`, `getToasts`, `unstyled`, `invert`, `gap`,
-    `swipeDirections`, `mobileOffset`, `dir`, `toasterId` and per-toast
-    `position` are gone.
-  - `toast.promise` returns `{ id, unwrap }`.
-  - Left and right positions are logical (start/end), so they flip in RTL.
-  - The hotkey is fixed at Alt+T.
+  - `toast.promise` returns `{ id, unwrap }`. A `description` function gets
+    the error on failure, so its argument is typed `unknown`.
+  - Left and right positions are logical (start/end), so they flip in RTL,
+    and so does the side a swipe dismisses toward by default.
   - `[data-sonner-*]` selectors no longer match.
   - The stack also expands on keyboard focus.
+  - Timers also pause while the window is out of focus. `Toaster` has no prop
+    to turn that off.
+  - A `hotkey` letter or digit matches `event.code`. Any other key matches the
+    character it types, so Alt on macOS can change what `Slash` matches and
+    Shift with `Slash` never matches `/`. `Numpad0` to `Numpad9`,
+    `NumpadDecimal`, `NumpadDivide`, `NumpadMultiply` and `NumpadSubtract`
+    match. Other `Numpad` codes, such as `NumpadAdd` and `NumpadEnter`, never
+    do. With toasts in the main region and in one with its own `position`, the
+    `hotkey` focuses the one added last.
+  - A finger swiping a toast does not pause its timer, so a swipe held for
+    longer than the time left lets it close. ui-sdk's React layer gives no
+    pause handle. This is touch only: a mouse pauses it by hovering.
+  - `toasterId` is not supported. It is a sonner 2 prop, and 0.3.0 used
+    sonner 1.7.4.
+  - `toast.dismiss()` and the `cancel` button do not call `onDismiss`, as in
+    sonner 1.7.4.
 - **`Carousel`** runs on ui-sdk's carousel instead of Embla.
   - `CarouselApi` is a small object with `scrollPrev`, `scrollNext`,
     `scrollTo`, `canScrollPrev`, `canScrollNext`, `selectedScrollSnap`,
