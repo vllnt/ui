@@ -64,8 +64,14 @@
         "import": "./dist/index.js"
       },
       "./tailwind-preset": {
-        "types": "./dist/tailwind-preset.d.ts",
-        "import": "./dist/tailwind-preset.js"
+        "import": {
+          "types": "./dist/tailwind-preset.d.ts",
+          "default": "./dist/tailwind-preset.js"
+        },
+        "require": {
+          "types": "./dist/tailwind-preset.d.cts",
+          "default": "./dist/tailwind-preset.cjs"
+        }
       },
       "./styles.css": "./styles.css",
       "./themes/default.css": "./themes/default.css",
@@ -94,7 +100,7 @@
     "*.css"
   ],
   "scripts": {
-    "build": "tsup && tsx scripts/write-subpaths.ts",
+    "build": "tsup && tsup --config tsup.preset-cjs.config.ts && tsx scripts/write-subpaths.ts",
     "prepack": "node ../../scripts/agent-docs.mjs write ui",
     "postpack": "node ../../scripts/agent-docs.mjs clean ui",
     "clean": "rm -rf dist node_modules coverage .snapshots .visual-diff playwright-report test-results storybook-static storybook-base",
