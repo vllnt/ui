@@ -22,22 +22,30 @@ export function elementValueText(value: ElementValue): string | undefined {
 
 /** The button attributes ui-sdk keeps off a part's element. */
 type ButtonAttributes = {
+  type?: React.ComponentPropsWithoutRef<"button">["type"];
   value?: string;
 };
 
 /**
- * A `render` function that writes the `value` of a part's button. ui-sdk keeps
- * `value` as the part's key without writing it on the element; 0.3.0 wrote it,
- * so apps read it back from the DOM. An undefined value is not written.
+ * A `render` function that writes the `type` and `value` of a part's button.
+ * ui-sdk keeps `value` as the part's key without writing it on the element, and
+ * a toggle fixes its type to `"button"`; 0.3.0 wrote `value` and let a toggle
+ * take `type="submit"`, so apps read the first back from the DOM and rely on
+ * the second. Switch, Checkbox and RadioGroupItem pass only `value`. Attributes
+ * left undefined are not written.
  */
 export function withButtonAttributes<TState>(
-  { value }: ButtonAttributes,
+  { type, value }: ButtonAttributes,
   render?: RenderProp<TState>,
 ): RenderProp<TState> {
   return (props, state) =>
     renderElement(
       "button",
-      { ...props, ...(value === undefined ? {} : { value }) },
+      {
+        ...props,
+        ...(type === undefined ? {} : { type }),
+        ...(value === undefined ? {} : { value }),
+      },
       render,
       state,
     );
