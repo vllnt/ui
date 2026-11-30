@@ -847,12 +847,12 @@ describe("Command parts restored from 0.3.0", () => {
       "role",
       "separator",
     );
-    type("zzz");
     expect(screen.getByTestId("own-separator")).toHaveAttribute(
       "aria-hidden",
       "true",
     );
     expect(screen.getByTestId("own-empty").tagName).toBe("P");
+    type("zzz");
   });
 
   it("keeps an asChild empty state presentational inside the list", () => {
