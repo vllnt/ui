@@ -7262,6 +7262,38 @@
     ],
     "title": "Viewport Bookmarks"
   },
+  "vllnt-mark": {
+    "category": "core",
+    "defaultStoryId": "core-vllntmark--default",
+    "description": "The V mark of the vllnt brand as an inline SVG that draws in the current text colour.",
+    "name": "vllnt-mark",
+    "platforms": [
+      "web"
+    ],
+    "stories": [
+      {
+        "id": "core-vllntmark--default",
+        "name": "Default"
+      },
+      {
+        "id": "core-vllntmark--sizes",
+        "name": "Sizes"
+      },
+      {
+        "id": "core-vllntmark--on-dark",
+        "name": "On Dark"
+      },
+      {
+        "id": "core-vllntmark--with-title",
+        "name": "With Title"
+      },
+      {
+        "id": "core-vllntmark--lockup-oss",
+        "name": "Lockup Oss"
+      }
+    ],
+    "title": "VLLNT Mark"
+  },
   "wallet-card": {
     "category": "content",
     "defaultStoryId": "account-billing-walletcard--default",

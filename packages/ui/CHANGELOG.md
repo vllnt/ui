@@ -314,6 +314,13 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   `actions` slot for the controls of one site, and its `currentHref` ignores a
   query or fragment on a link. The sources use the flat default theme: no glass,
   no blur and no shadow.
+- **VllntMark** - the V mark of the vllnt brand, an inline SVG atom in the
+  `core` family. `size` is its height in px (20, 24 or 32, default 24), and
+  `title` gives it an accessible name: without `title` it is decorative
+  (`aria-hidden`), and the link around it carries the name. It draws in
+  `currentColor` only, so it follows the theme in light and dark. The site shell
+  parts do not import it: an app passes it in, for example through `brand`. Web
+  only.
 - **Typography foundation primitives** - `Text`, `Heading`, `Display` and
   `Prose` in the `core` family. Font family (`--font-sans` + a new
   `--font-display`), heading/display weight (`--font-weight-heading`,
@@ -469,6 +476,11 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
 - **Lint rule A12** (`vllnt/a12-no-status-text-colour`) - flags a status colour
   used as text colour in component code. 56 existing files are allowlisted and
   burn down in #604. (#607)
+- **Popper helpers** - `usePopper`, `splitPopperProps`, the `PopperProps`,
+  `PopperAnchorTarget` and `PopperMeasurable` types, `PointerContext` and
+  `guardAnimations` are exported from `@vllnt/ui`. The overlay parts that place
+  their popup with the restored popper props use them, so registry copies of
+  those parts resolve them from the package.
 - Source-only React Native renderer and shared design contracts (`@vllnt/ui-core`, `@vllnt/ui-native`). They are experimental and not published with this release; installing `@vllnt/ui` is unchanged.
 - Localized Native catalog discovery, dependency/capability comparison, and extensible React/React Native source tabs in a single component preview surface.
 
@@ -553,6 +565,9 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   `require` condition now (`dist/tailwind-preset.cjs`, types in `.d.cts`).
   `require("@vllnt/ui/tailwind-preset")` in a `tailwind.config.js` or `.cjs`
   failed with `ERR_PACKAGE_PATH_NOT_EXPORTED`. The ESM entry is unchanged.
+- **`HeatOverlay` `points` type** - `points` was typed `HeatPoint[] & string`
+  (the SVG `points` attribute leaked into the props), so no call type-checked.
+  It is `HeatPoint[]` now. Rendering is unchanged.
 - **StepByStep** - `null`, `false` and text children no longer crash the list
   or render an empty step; numbering and the completed count skip them.
 - **Reasoning** - `onOpenChange` fires once per toggle under React StrictMode.
@@ -626,6 +641,20 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
 - **Third-party notices** - the tarball ships `THIRD_PARTY_NOTICES.md` with the
   licence texts for the code ported from cmdk, tailwindcss-animate,
   tailwind-merge and class-variance-authority.
+- **Overlay positioning restored** - `PopoverContent`, `TooltipContent`,
+  `HoverCardContent`, the menu contents (and their `SubContent`) and
+  `SelectContent` with `position="popper"` place the popup again for
+  `avoidCollisions`, `sticky`, `hideWhenDetached`, `collisionBoundary`,
+  `updatePositionStrategy` and a per-side `collisionPadding`, which ui-sdk
+  ignored. `hideWhenDetached` follows the trigger out of a clipping parent,
+  and the popup follows the trigger across a changing `ref`. `PopoverAnchor`
+  takes `virtualRef`, and `Tooltip` takes `disableHoverableContent` (also on
+  `TooltipProvider`) and closes when the pointer leaves the trigger. A submenu
+  and the menus of a vertical `Menubar` open on the end side again.
+- **Overlays in plain jsdom** - opening a `Dialog`, `Sheet`, `Popover`, menu or
+  `Select`, or toggling a `Collapsible` or `Accordion`, no longer throws in a
+  test environment without `getAnimations` or `animate`, so consumer tests need
+  no stubs.
 
 ## [0.3.0] - 2026-06-26
 
