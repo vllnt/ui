@@ -93,21 +93,3 @@ export function withPlatformQuery(
   const serialized = parameters.toString();
   return `${pathname}${serialized ? `?${serialized}` : ""}${hash ? `#${hash}` : ""}`;
 }
-
-/**
- * The path a page declares as its own URL (canonical, structured data). The
- * `native` variant of a catalog or installation page has its own content,
- * title and sitemap entry, so it keeps `?platform=native`. `web` is what the
- * clean URL already shows, and the unfiltered view is the clean URL, so
- * neither carries a query.
- */
-export function canonicalPlatformPath(
-  pathname: string,
-  platform: PlatformContext,
-): string {
-  return withPlatformQuery(
-    pathname,
-    {},
-    platform === "native" ? "native" : "all",
-  );
-}

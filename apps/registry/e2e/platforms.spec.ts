@@ -94,7 +94,7 @@ test.describe("platform-aware component discovery", () => {
     ).toHaveAttribute("aria-current", "page");
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
-      /\/components\?platform=native$/,
+      /\/components$/,
     );
     await expect(page.locator('meta[name="description"]')).toHaveAttribute(
       "content",
@@ -105,14 +105,14 @@ test.describe("platform-aware component discovery", () => {
     ).flatMap(flattenStructuredData);
     expect(
       structuredData.find((entry) => entry["@type"] === "CollectionPage")?.url,
-    ).toMatch(/\/components\?platform=native$/);
+    ).toMatch(/\/components$/);
     expect(
       (
         structuredData.find((entry) => entry["@type"] === "BreadcrumbList") as
           | { itemListElement?: { item: string }[] }
           | undefined
       )?.itemListElement?.at(-1)?.item,
-    ).toMatch(/\/components\?platform=native$/);
+    ).toMatch(/\/components$/);
     const nativeFirstSection = await main.locator("section").first().boundingBox();
 
     for (const component of catalogNativeComponents) {
