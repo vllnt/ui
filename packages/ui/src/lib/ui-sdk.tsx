@@ -6,6 +6,8 @@ import {
   type RenderProp,
 } from "@ui-sdk/react/primitive";
 
+import { guardElement } from "./web-platform";
+
 /** Radix's `asChild`: render the single child as the part's element. */
 type AsChildProps = { asChild?: boolean };
 
@@ -17,6 +19,16 @@ type NarrowPartProps<Props> = Omit<
   children?: React.ReactNode;
   className?: string;
 };
+
+/**
+ * The HTML button props ui-sdk's trigger parts leave out and Radix's triggers
+ * took: `onChange` hears a change inside an `asChild` child, `value` is the
+ * button's attribute, and React ignores `defaultValue` on a button.
+ */
+type ButtonValueProps = Pick<
+  React.ComponentPropsWithoutRef<"button">,
+  "defaultValue" | "onChange" | "value"
+>;
 
 type DataAttributes = Record<
   `aria-${string}` | `data-${string}`,
@@ -68,14 +80,26 @@ function asChildProps<Children>({
  * A `render` function that adds the data attributes a part's state maps to,
  * such as the `data-state` values Radix emitted, so selectors written against
  * them keep matching. `render` is the caller's own element or function, if any.
+ * The element also gets the browser APIs ui-sdk reads when its environment
+ * lacks them, like jsdom (see `guardElement`). The result always takes the
+ * function form of a `RenderProp`, so a caller can call it.
  */
 function withDataAttributes<State>(
   tag: string,
   attributes: (state: State) => DataAttributes,
   render?: RenderProp<State>,
-): RenderProp<State> {
+): Extract<RenderProp<State>, (...parameters: never[]) => unknown> {
   return (props, state) =>
-    renderElement(tag, { ...props, ...attributes(state) }, render, state);
+    renderElement(
+      tag,
+      {
+        ...props,
+        ...attributes(state),
+        ref: mergeProps({ ref: props.ref }, { ref: guardElement }).ref,
+      },
+      render,
+      state,
+    );
 }
 
 /**
@@ -230,6 +254,7 @@ export {
   type AsChildProps,
   asChildProps,
   assignRef,
+  type ButtonValueProps,
   checkedState,
   closeAutoFocus,
   type DataAttributes,

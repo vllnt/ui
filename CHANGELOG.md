@@ -17,8 +17,10 @@ Release automation can regenerate this file from Conventional Commits with
   `0.1.0-beta.7`). Exports, props and class names are unchanged, and the
   Radix-facing DOM is kept for apps that style it: `data-state` with the Radix
   values, the `--radix-*` CSS variables (aliased to ui-sdk's) and
-  `data-radix-scroll-area-viewport`. What can still break an app: popups render
-  in place in the browser top layer, not in a portal at the end of `<body>`; a
+  `data-radix-scroll-area-viewport`. What can still break an app: popovers,
+  tooltips, hover cards, menus and selects render in place in the browser top
+  layer, not in a portal at the end of `<body>` (dialogs, alert dialogs, sheets
+  and drawers still render into `<body>`, and so do the popups inside them); a
   modal makes the rest of the page `inert` and locks scrolling with
   `overflow: hidden` on `<html>` (there is no `data-scroll-locked` attribute);
   focus enters a popup one animation frame after the press that opens it; and
@@ -99,9 +101,10 @@ Release automation can regenerate this file from Conventional Commits with
   container, built on the kit's own focus, Escape and scroll-lock hooks, since a
   ui-sdk dialog always covers the viewport. `asChild`, `onOpenAutoFocus`,
   `onCloseAutoFocus`, `onEscapeKeyDown`, `onPointerDownOutside`,
-  `onInteractOutside`, `forceMount` and `delayDuration` keep working. Popups
-  render in place in the top layer, and the `*Portal` exports stay and render
-  their children.
+  `onInteractOutside`, `forceMount` and `delayDuration` keep working. Popovers,
+  tooltips, hover cards, menus and selects render in place in the top layer, and
+  their `*Portal` exports stay and render their children. The dialog family
+  renders into `<body>`.
 - **Parts carry ui-sdk attributes too** - `data-slot`, `data-open` /
   `data-closed`, `data-checked`, `data-selected`, `data-side`,
   `data-starting-style` and `data-ending-style` appear next to the Radix ones.
@@ -490,6 +493,11 @@ Release automation can regenerate this file from Conventional Commits with
 - **Lint rule A12** (`vllnt/a12-no-status-text-colour`) - flags a status colour
   used as text colour in component code. 56 existing files are allowlisted and
   burn down in #604. (#607)
+- **Popper helpers** - `usePopper`, `splitPopperProps`, the `PopperProps`,
+  `PopperAnchorTarget` and `PopperMeasurable` types, `PointerContext` and
+  `guardAnimations` are exported from `@vllnt/ui`. The overlay parts that place
+  their popup with the restored popper props use them, so registry copies of
+  those parts resolve them from the package.
 - **Cross-platform foundation** - added the framework-free `@vllnt/ui-core` token/contract package, an experimental source-only `@vllnt/ui-native` renderer with 171 foundation, form, data, content, AI, learning, motion, utility, control, overlay, and navigation modules, plus a private Expo catalog for Android/iOS Metro validation. The URL-driven registry UI, unified platform-aware catalog and installation page, component pages, search, llms surfaces, JSON-LD, native manifest, and MCP expose truthful Web/Native availability. No supported native npm release exists yet (a manually bootstrapped name-reservation pre-release has no provenance); existing `@vllnt/ui` exports and stable publishing remain unchanged. (#479)
 
 ### Removed
@@ -581,6 +589,10 @@ Release automation can regenerate this file from Conventional Commits with
   press opens the editor, but no longer when it mounts with no user gesture
   (a preview, or a page that renders it on load). Browsers block that focus in
   embedded frames and log a `focus-without-user-activation` policy violation.
+- **Tailwind preset from CommonJS** - `@vllnt/ui/tailwind-preset` has a
+  `require` condition now (`dist/tailwind-preset.cjs`, types in `.d.cts`).
+  `require("@vllnt/ui/tailwind-preset")` in a `tailwind.config.js` or `.cjs`
+  failed with `ERR_PACKAGE_PATH_NOT_EXPORTED`. The ESM entry is unchanged.
 - **`HeatOverlay` `points` type** - `points` was typed `HeatPoint[] & string`
   (the SVG `points` attribute leaked into the props), so no call type-checked.
   It is `HeatPoint[]` now. Rendering is unchanged.
@@ -657,6 +669,45 @@ Release automation can regenerate this file from Conventional Commits with
 - **Third-party notices** - the `@vllnt/ui` tarball ships
   `THIRD_PARTY_NOTICES.md` with the licence texts for the code ported from
   cmdk, tailwindcss-animate, tailwind-merge and class-variance-authority.
+- **Overlay positioning restored** - `PopoverContent`, `TooltipContent`,
+  `HoverCardContent`, the menu contents (and their `SubContent`) and
+  `SelectContent` with `position="popper"` place the popup again for
+  `avoidCollisions`, `sticky`, `hideWhenDetached`, `collisionBoundary`,
+  `updatePositionStrategy` and a per-side `collisionPadding`, which ui-sdk
+  ignored. `hideWhenDetached` follows the trigger out of a clipping parent,
+  and the popup follows the trigger across a changing `ref`. `PopoverAnchor`
+  takes `virtualRef`, and `Tooltip` takes `disableHoverableContent` (also on
+  `TooltipProvider`) and closes when the pointer leaves the trigger. A submenu
+  and the menus of a vertical `Menubar` open on the end side again.
+- **Overlays in plain jsdom** - opening a `Dialog`, `Sheet`, `Popover`, menu or
+  `Select`, or toggling a `Collapsible` or `Accordion`, no longer throws in a
+  test environment without `getAnimations` or `animate`, so consumer tests need
+  no stubs. Without the Popover API, a popup is shown by a stand-in that only
+  touches the popup itself: a trigger keeps its own inline `display`, and the
+  stand-in stops watching once the popup unmounts.
+- **Dialogs in a `<form>`** - `Dialog`, `AlertDialog`, `Sheet` and `Drawer`
+  render into `document.body` again, so they no longer nest inside a form. Their
+  `*Portal` takes `container` as an element or a shadow root, and
+  `container={null}` means `document.body`, as in Radix. A select, menu or
+  popover inside the dialog renders into the same container, is not inert, and
+  closes on Escape before the dialog does.
+- **Dialog dismissal and close buttons** - `AlertDialog` takes `onFocusOutside`,
+  every dialog runs `onFocusOutside` and `onInteractOutside` when focus moves
+  outside it (and stays open, as in Radix), but not for the focus that returns
+  to the trigger when it closes. `deferPointerDownOutside` is accepted without a
+  warning and changes nothing, as 0.3.0's Radix never read it. A close
+  button's `value` (a number or a list of strings too) is written to the button
+  again.
+- **Trigger button props** - `DialogTrigger`, `SheetTrigger`, `DrawerTrigger`,
+  `AlertDialogTrigger`, `PopoverTrigger`, `TooltipTrigger` and
+  `CollapsibleTrigger` take `value`, `defaultValue`, `onChange` and `onSelect`
+  again, as an HTML button does. `HoverCardTrigger` and `ContextMenuTrigger`
+  take `defaultValue`, `onChange` and `onSelect`. `DialogClose`, `SheetClose`,
+  `DrawerClose`, `AlertDialogAction` and `AlertDialogCancel` take all four as
+  well. `NavigationMenuContent` takes `defaultValue`, `onChange`, `onSelect` and
+  `deferPointerDownOutside` (accepted, no effect).
+- **`Drawer` `snapToSequentialPoint`** - with it set, a fast swipe moves to the
+  next snap point only, instead of passing over snap points.
 
 ## [0.3.0] - 2026-06-26
 

@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import type * as SdkTooltip from "@ui-sdk/react/tooltip";
+import { createTooltipController } from "@ui-sdk/react/tooltip";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   Tooltip,
@@ -7,6 +9,14 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "./tooltip";
+
+vi.mock("@ui-sdk/react/tooltip", async (importOriginal) => {
+  const actual = await importOriginal<typeof SdkTooltip>();
+  return {
+    ...actual,
+    createTooltipController: vi.fn(actual.createTooltipController),
+  };
+});
 
 describe("Tooltip", () => {
   it("renders the trigger but keeps the content closed by default", () => {
@@ -237,5 +247,128 @@ describe("Tooltip dismissal handlers", () => {
       </TooltipProvider>,
     );
     expect(screen.getByText("Tip body")).not.toHaveAttribute("forcemount");
+  });
+});
+
+/**
+ * Opens the tooltip by hovering, then leaves the trigger at a point between
+ * the trigger and the tooltip: where the pointer is on its way onto it.
+ */
+async function leaveTowardsTooltip(ui: React.ReactElement) {
+  vi.useFakeTimers();
+  render(ui);
+  const trigger = screen.getByText("Hover me");
+  const tip = screen.getByText("Tip");
+  trigger.getBoundingClientRect = () =>
+    DOMRect.fromRect({ height: 20, width: 50, x: 100, y: 100 });
+  tip.getBoundingClientRect = () =>
+    DOMRect.fromRect({ height: 40, width: 80, x: 100, y: 128 });
+  hover(trigger);
+  await advance(701);
+  expect(tip).not.toHaveAttribute("data-state", "closed");
+  fireEvent.pointerLeave(trigger, {
+    clientX: 120,
+    clientY: 124,
+    pointerType: "mouse",
+  });
+  await advance(1);
+  return tip;
+}
+
+describe("Tooltip disableHoverableContent", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const tooltip = (props: React.ComponentProps<typeof Tooltip> = {}) => (
+    <Tooltip {...props}>
+      <TooltipTrigger>Hover me</TooltipTrigger>
+      <TooltipContent>Tip</TooltipContent>
+    </Tooltip>
+  );
+
+  it("keeps the tooltip open while the pointer is on its way onto it by default", async () => {
+    const tip = await leaveTowardsTooltip(tooltip());
+
+    expect(tip).not.toHaveAttribute("data-state", "closed");
+  });
+
+  it("closes the tooltip the moment the pointer leaves the trigger", async () => {
+    const tip = await leaveTowardsTooltip(
+      tooltip({ disableHoverableContent: true }),
+    );
+
+    expect(tip).toHaveAttribute("data-state", "closed");
+  });
+
+  it("takes the provider's setting", async () => {
+    const closed = await leaveTowardsTooltip(
+      <TooltipProvider disableHoverableContent>{tooltip()}</TooltipProvider>,
+    );
+    expect(closed).toHaveAttribute("data-state", "closed");
+  });
+
+  it("lets a tooltip turn the provider's setting off", async () => {
+    const open = await leaveTowardsTooltip(
+      <TooltipProvider disableHoverableContent>
+        {tooltip({ disableHoverableContent: false })}
+      </TooltipProvider>,
+    );
+    expect(open).not.toHaveAttribute("data-state", "closed");
+  });
+});
+
+describe("Tooltip controllers", () => {
+  beforeEach(() => {
+    vi.mocked(createTooltipController).mockClear();
+  });
+
+  const tooltip = (
+    props: React.ComponentProps<typeof Tooltip> = {},
+    label = "Hover me",
+  ) => (
+    <Tooltip {...props}>
+      <TooltipTrigger>{label}</TooltipTrigger>
+      <TooltipContent>Tip</TooltipContent>
+    </Tooltip>
+  );
+
+  it("creates none for tooltips that keep their content hoverable", () => {
+    render(
+      <TooltipProvider>
+        {tooltip({}, "One")}
+        {tooltip({}, "Two")}
+      </TooltipProvider>,
+    );
+
+    expect(createTooltipController).not.toHaveBeenCalled();
+  });
+
+  it("creates one only for each tooltip that closes the moment the pointer leaves", () => {
+    render(
+      <TooltipProvider disableHoverableContent>
+        {tooltip({}, "Closes")}
+        {tooltip({ disableHoverableContent: false }, "Stays")}
+      </TooltipProvider>,
+    );
+
+    expect(createTooltipController).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the controller it made when the tooltip renders again", () => {
+    const view = render(tooltip({ disableHoverableContent: true }));
+
+    view.rerender(tooltip({ disableHoverableContent: true }));
+
+    expect(createTooltipController).toHaveBeenCalledTimes(1);
+  });
+
+  it("creates none for a tooltip that is given a controller", () => {
+    const own = createTooltipController();
+    vi.mocked(createTooltipController).mockClear();
+
+    render(tooltip({ controller: own, disableHoverableContent: true }));
+
+    expect(createTooltipController).not.toHaveBeenCalled();
   });
 });

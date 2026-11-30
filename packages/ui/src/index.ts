@@ -60,6 +60,7 @@ export {
   type AsChildProps,
   asChildProps,
   assignRef,
+  type ButtonValueProps,
   checkedState,
   closeAutoFocus,
   type DataAttributes,
@@ -87,9 +88,19 @@ export {
   MenuContentContext,
   type MenuContentProps,
   type MenuLook,
+  PointerContext,
   useMenuContentOptions,
 } from "./lib/ui-sdk-menu";
 export {
+  type PopperAnchorTarget,
+  type PopperMeasurable,
+  type PopperProps,
+  splitPopperProps,
+  usePopper,
+} from "./lib/use-popper";
+export { guardAnimations } from "./lib/web-platform";
+export {
+  type CloseValueProps,
   dialogBox,
   dialogClose,
   type DialogContentOptions,

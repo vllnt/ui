@@ -16,6 +16,7 @@ import { named } from "../../../lib/named";
 import type { HeadingTag } from "../../../lib/types";
 import { withDataAttributes } from "../../../lib/ui-sdk";
 import { cn } from "../../../lib/utils";
+import { guardAnimations } from "../../../lib/web-platform";
 
 // Holds the id prefix that ties each trigger to its panel.
 const AccordionIdContext = createContext<null | string>(null);
@@ -67,13 +68,15 @@ function renderPanel(props: Record<string, unknown>, state: { open: boolean }) {
  * ui-sdk's close animation sets `inert` on the panel and clears it when the
  * transition ends. React already rendered `inert` for the closed panel and
  * does not write it again, so the closed panel would turn reachable by Tab.
- * This puts `inert` back whenever it goes missing from a closed panel.
+ * This puts `inert` back whenever it goes missing from a closed panel. It also
+ * gives the panel the Web Animations ui-sdk reads on close, which jsdom lacks.
  */
 function useInertWhileClosed(): RefCallback<HTMLDivElement> {
   return useCallback((panel: HTMLDivElement | null) => {
     if (!panel) {
       return;
     }
+    guardAnimations(panel);
     const restore = () => {
       if (panel.hasAttribute("data-closed") && !panel.inert) {
         panel.inert = true;
