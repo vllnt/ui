@@ -561,6 +561,10 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   press opens the editor, but no longer when it mounts with no user gesture
   (a preview, or a page that renders it on load). Browsers block that focus in
   embedded frames and log a `focus-without-user-activation` policy violation.
+- **Tailwind preset from CommonJS** - `@vllnt/ui/tailwind-preset` has a
+  `require` condition now (`dist/tailwind-preset.cjs`, types in `.d.cts`).
+  `require("@vllnt/ui/tailwind-preset")` in a `tailwind.config.js` or `.cjs`
+  failed with `ERR_PACKAGE_PATH_NOT_EXPORTED`. The ESM entry is unchanged.
 - **`HeatOverlay` `points` type** - `points` was typed `HeatPoint[] & string`
   (the SVG `points` attribute leaked into the props), so no call type-checked.
   It is `HeatPoint[]` now. Rendering is unchanged.

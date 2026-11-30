@@ -1,7 +1,7 @@
 import * as React from "react";
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import {
   DropdownMenu,
@@ -1312,5 +1312,43 @@ describe("DropdownMenu dir", () => {
     );
 
     expect(screen.getByRole("menu")).toHaveAttribute("dir", "ltr");
+  });
+});
+
+describe("DropdownMenuTrigger HTML props", () => {
+  it("types the button props Radix inherited", () => {
+    type TriggerProps = React.ComponentProps<typeof DropdownMenuTrigger>;
+    type ButtonProps = React.ComponentPropsWithoutRef<"button">;
+
+    expectTypeOf<TriggerProps["value"]>().toEqualTypeOf<ButtonProps["value"]>();
+    expectTypeOf<TriggerProps["defaultValue"]>().toEqualTypeOf<
+      ButtonProps["defaultValue"]
+    >();
+    expectTypeOf<TriggerProps["onChange"]>().toEqualTypeOf<
+      ButtonProps["onChange"]
+    >();
+    expectTypeOf<TriggerProps["onSelect"]>().toEqualTypeOf<
+      ButtonProps["onSelect"]
+    >();
+  });
+
+  it("puts value on the trigger element", () => {
+    render(
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          defaultValue="fallback"
+          onChange={vi.fn()}
+          onSelect={vi.fn()}
+          value="menu-1"
+        >
+          Menu
+        </DropdownMenuTrigger>
+      </DropdownMenu>,
+    );
+
+    expect(screen.getByRole("button", { name: "Menu" })).toHaveAttribute(
+      "value",
+      "menu-1",
+    );
   });
 });

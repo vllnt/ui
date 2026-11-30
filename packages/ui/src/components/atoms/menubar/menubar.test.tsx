@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import {
   Menubar,
@@ -648,4 +648,44 @@ describe("Menubar dir", () => {
       expect(screen.getByRole("menuitem", { name: to })).toHaveFocus();
     },
   );
+});
+
+describe("MenubarTrigger HTML props", () => {
+  it("types the button props Radix inherited", () => {
+    type TriggerProps = React.ComponentProps<typeof MenubarTrigger>;
+    type ButtonProps = React.ComponentPropsWithoutRef<"button">;
+
+    expectTypeOf<TriggerProps["value"]>().toEqualTypeOf<ButtonProps["value"]>();
+    expectTypeOf<TriggerProps["defaultValue"]>().toEqualTypeOf<
+      ButtonProps["defaultValue"]
+    >();
+    expectTypeOf<TriggerProps["onChange"]>().toEqualTypeOf<
+      ButtonProps["onChange"]
+    >();
+    expectTypeOf<TriggerProps["onSelect"]>().toEqualTypeOf<
+      ButtonProps["onSelect"]
+    >();
+  });
+
+  it("puts value on the trigger element", () => {
+    render(
+      <Menubar aria-label="Editor">
+        <MenubarMenu value="file">
+          <MenubarTrigger
+            defaultValue="fallback"
+            onChange={vi.fn()}
+            onSelect={vi.fn()}
+            value="file-trigger"
+          >
+            File
+          </MenubarTrigger>
+        </MenubarMenu>
+      </Menubar>,
+    );
+
+    expect(screen.getByRole("menuitem", { name: "File" })).toHaveAttribute(
+      "value",
+      "file-trigger",
+    );
+  });
 });
