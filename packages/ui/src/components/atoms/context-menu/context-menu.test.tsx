@@ -507,3 +507,32 @@ describe("ContextMenu props inherited from the HTML elements, like Radix", () =>
     expect(ref.current).toBeInstanceOf(HTMLSpanElement);
   });
 });
+
+describe("ContextMenu dir", () => {
+  it("opens the submenu with ArrowLeft, not ArrowRight, when dir is rtl", () => {
+    render(
+      <ContextMenu dir="rtl">
+        <ContextMenuTrigger>Target</ContextMenuTrigger>
+        <ContextMenuContent>
+          <ContextMenuSub>
+            <ContextMenuSubTrigger>More</ContextMenuSubTrigger>
+            <ContextMenuSubContent>
+              <ContextMenuItem>Nested</ContextMenuItem>
+            </ContextMenuSubContent>
+          </ContextMenuSub>
+        </ContextMenuContent>
+      </ContextMenu>,
+    );
+    rightClick(screen.getByText("Target"));
+    const subTrigger = screen.getByRole("menuitem", { name: /More/ });
+    expect(screen.getByRole("menu")).toHaveAttribute("dir", "rtl");
+
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowDown" });
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowRight" });
+    expect(subTrigger).toHaveAttribute("data-state", "closed");
+
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowLeft" });
+    expect(subTrigger).toHaveAttribute("data-state", "open");
+    expect(screen.getAllByRole("menu")[1]).toHaveAttribute("data-side", "left");
+  });
+});

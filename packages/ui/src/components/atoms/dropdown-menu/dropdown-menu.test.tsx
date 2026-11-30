@@ -1241,3 +1241,76 @@ describe("DropdownMenu props inherited from the HTML elements, like Radix", () =
     );
   });
 });
+
+function renderSubmenu(direction?: "ltr" | "rtl") {
+  return render(
+    <DropdownMenu defaultOpen dir={direction}>
+      <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+      <DropdownMenuContent>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>More</DropdownMenuSubTrigger>
+          <DropdownMenuSubContent>
+            <DropdownMenuItem>Nested</DropdownMenuItem>
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+      </DropdownMenuContent>
+    </DropdownMenu>,
+  );
+}
+
+describe("DropdownMenu dir", () => {
+  it("opens the submenu with ArrowLeft, not ArrowRight, when dir is rtl", () => {
+    renderSubmenu("rtl");
+    const subTrigger = screen.getByRole("menuitem", { name: /More/ });
+
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowDown" });
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowRight" });
+    expect(subTrigger).toHaveAttribute("data-state", "closed");
+
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowLeft" });
+    expect(subTrigger).toHaveAttribute("data-state", "open");
+    expect(screen.getByText("Nested")).toBeInTheDocument();
+  });
+
+  it("opens the submenu on the left in rtl and on the right otherwise", () => {
+    const { unmount } = renderSubmenu("rtl");
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowDown" });
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowLeft" });
+    expect(screen.getAllByRole("menu")[1]).toHaveAttribute("data-side", "left");
+    unmount();
+
+    renderSubmenu("ltr");
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowDown" });
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowRight" });
+    expect(screen.getAllByRole("menu")[1]).toHaveAttribute(
+      "data-side",
+      "right",
+    );
+  });
+
+  it("puts dir on the menu and on its submenu, and leaves it off without a dir", () => {
+    const { unmount } = renderSubmenu("rtl");
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowDown" });
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowLeft" });
+    screen.getAllByRole("menu").forEach((menu) => {
+      expect(menu).toHaveAttribute("dir", "rtl");
+    });
+    unmount();
+
+    renderSubmenu();
+    expect(screen.getByRole("menu")).not.toHaveAttribute("dir");
+  });
+
+  it("lets a dir on the content win over the dir of the root", () => {
+    render(
+      <DropdownMenu defaultOpen dir="rtl">
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent dir="ltr">
+          <DropdownMenuItem>Item</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+
+    expect(screen.getByRole("menu")).toHaveAttribute("dir", "ltr");
+  });
+});

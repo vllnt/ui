@@ -89,9 +89,19 @@ export {
   type InheritedButtonProps,
   MenuContentContext,
   type MenuContentProps,
+  MenuDirectionContext,
   type MenuLook,
+  PointerContext,
   useMenuContentOptions,
 } from "./lib/ui-sdk-menu";
+export {
+  type PopperAnchorTarget,
+  type PopperMeasurable,
+  type PopperProps,
+  splitPopperProps,
+  usePopper,
+} from "./lib/use-popper";
+export { guardAnimations } from "./lib/web-platform";
 export {
   dialogBox,
   dialogClose,

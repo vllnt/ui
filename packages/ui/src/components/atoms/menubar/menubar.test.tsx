@@ -585,3 +585,67 @@ describe("Menubar props inherited from the HTML elements, like Radix", () => {
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("Menubar dir", () => {
+  it("opens a submenu with ArrowLeft, not ArrowRight, when dir is rtl", () => {
+    render(
+      <Menubar defaultValue="file" dir="rtl">
+        <MenubarMenu value="file">
+          <MenubarTrigger>File</MenubarTrigger>
+          <MenubarContent>
+            <MenubarSub>
+              <MenubarSubTrigger>Share</MenubarSubTrigger>
+              <MenubarSubContent>
+                <MenubarItem>Email link</MenubarItem>
+              </MenubarSubContent>
+            </MenubarSub>
+          </MenubarContent>
+        </MenubarMenu>
+      </Menubar>,
+    );
+    const subTrigger = screen.getByRole("menuitem", { name: /Share/ });
+    expect(screen.getByRole("menu")).toHaveAttribute("dir", "rtl");
+
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowDown" });
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowRight" });
+    expect(subTrigger).toHaveAttribute("data-state", "closed");
+
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowLeft" });
+    expect(subTrigger).toHaveAttribute("data-state", "open");
+    expect(screen.getAllByRole("menu")[1]).toHaveAttribute("data-side", "left");
+  });
+
+  it("puts dir on the bar", () => {
+    render(<Bar dir="rtl" />);
+    expect(screen.getByRole("menubar")).toHaveAttribute("dir", "rtl");
+  });
+
+  it.each([
+    { dir: "rtl", from: "File", key: "ArrowLeft", to: "Edit" },
+    { dir: "rtl", from: "File", key: "ArrowRight", to: "View" },
+    { dir: "ltr", from: "File", key: "ArrowLeft", to: "View" },
+    { dir: "ltr", from: "File", key: "ArrowRight", to: "Edit" },
+  ] as const)(
+    "moves from $from to $to with $key when dir is $dir",
+    ({ dir, from, key, to }) => {
+      render(
+        <Menubar aria-label="Editor" dir={dir}>
+          {["File", "Edit", "View"].map((name) => (
+            <MenubarMenu key={name} value={name}>
+              <MenubarTrigger>{name}</MenubarTrigger>
+              <MenubarContent>
+                <MenubarItem>{name} item</MenubarItem>
+              </MenubarContent>
+            </MenubarMenu>
+          ))}
+        </Menubar>,
+      );
+      const start = screen.getByRole("menuitem", { name: from });
+      start.focus();
+
+      fireEvent.keyDown(start, { key });
+
+      expect(screen.getByRole("menuitem", { name: to })).toHaveFocus();
+    },
+  );
+});

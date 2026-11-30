@@ -58,3 +58,7 @@ import {
 
 ### Menubar.displayName
 
+
+## Positioning
+
+`MenubarContent` takes the Radix popper props `avoidCollisions`, `sticky`, `hideWhenDetached`, `collisionBoundary`, `updatePositionStrategy` and a per-side `collisionPadding` (`{ top, right, bottom, left }`). They work as they did with Radix: ui-sdk places the popup itself until one of them is set to something other than its default. In a vertical `Menubar` (`orientation="vertical"`) the menus open beside their trigger; set `side` to change that.

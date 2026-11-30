@@ -63,3 +63,7 @@ The closed trigger shows what the chosen item shows, such as an icon and a name.
 
 <Controls />
 
+
+## Positioning
+
+`SelectContent` takes the Radix popper props `avoidCollisions`, `sticky`, `hideWhenDetached`, `collisionBoundary`, `updatePositionStrategy` and a per-side `collisionPadding` (`{ top, right, bottom, left }`). They work as they did with Radix: ui-sdk places the popup itself until one of them is set to something other than its default. They apply with `position="popper"` only; `position="item-aligned"` keeps ui-sdk's placement.

@@ -15,6 +15,7 @@ import {
 import {
   createMenuParts,
   type MenuContentProps,
+  PointerContext,
 } from "../../../lib/ui-sdk-menu";
 import { cn } from "../../../lib/utils";
 
@@ -52,8 +53,9 @@ type TriggerProps = AsChildProps &
  */
 const ContextMenuTrigger = /* @__PURE__ */ named(
   "ContextMenuTrigger",
-  ({ asChild, children, ref, ...props }: TriggerProps) => {
+  ({ asChild, children, onContextMenu, ref, ...props }: TriggerProps) => {
     const slot = asChildProps({ asChild, children });
+    const pointer = React.use(PointerContext);
     const handleRef = React.useCallback(
       (element: HTMLDivElement | null) => {
         assignRef<HTMLSpanElement>(ref, element);
@@ -63,6 +65,12 @@ const ContextMenuTrigger = /* @__PURE__ */ named(
 
     return (
       <MenuContextTriggerPart
+        onContextMenu={(event) => {
+          if (pointer) {
+            pointer.current = { x: event.clientX, y: event.clientY };
+          }
+          onContextMenu?.(event);
+        }}
         ref={handleRef}
         render={withDataAttributes("span", openState, slot.render)}
         {...props}
