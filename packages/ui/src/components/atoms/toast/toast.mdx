@@ -172,7 +172,7 @@ toast.promise(save(), {
 | The stack opened on hover only: a toast focused with Tab left it collapsed | It opens on keyboard focus too. |
 | A promise toast dismissed while loading came back with the result | Stays closed. |
 | Selectors on `[data-sonner-toast]` and its attributes | Use `[data-slot="toast"]`, `data-type`, `data-front` and `data-expanded`, or `classNames`. |
-| Timers paused while a pointer was down on a toast | A mouse already pauses them by hovering. A finger swiping a toast does not: ui-sdk gives no way to pause a toast from outside, so a swipe held for longer than the time left lets the toast close. |
-| The `hotkey` moved focus to the toasts | It moves focus to the newest region only: with toasts in the main region and in one with its own `position`, the hotkey focuses the one added last. Shift with `Slash` types `?`, so it never matches `/`, and a `Numpad` code never matches. |
+| Timers paused while a pointer was down on a toast | A mouse already pauses them by hovering. A finger swiping a toast does not: ui-sdk's React layer gives no pause handle, so a swipe held for longer than the time left lets the toast close. This is touch only. |
+| The `hotkey` moved focus to the toasts | It moves focus to the newest region only: with toasts in the main region and in one with its own `position`, the hotkey focuses the one added last. Shift with `Slash` types `?`, so it never matches `/`. `Numpad0` to `Numpad9`, `NumpadDecimal`, `NumpadDivide`, `NumpadMultiply` and `NumpadSubtract` match. Other `Numpad` codes, such as `NumpadAdd` and `NumpadEnter`, never do. |
 
 `toast.dismiss()` does not call `onDismiss`, as in sonner 1.7.4.

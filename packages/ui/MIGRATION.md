@@ -294,12 +294,15 @@ replace:
   - Timers also pause while the window is out of focus. `Toaster` has no prop
     to turn that off.
   - A `hotkey` letter or digit matches `event.code`. Any other key matches the
-    character it types, so Alt on macOS can change what `Slash` matches, Shift
-    with `Slash` never matches `/`, and a `Numpad` code never matches. With
-    toasts in the main region and in one with its own `position`, the
+    character it types, so Alt on macOS can change what `Slash` matches and
+    Shift with `Slash` never matches `/`. `Numpad0` to `Numpad9`,
+    `NumpadDecimal`, `NumpadDivide`, `NumpadMultiply` and `NumpadSubtract`
+    match. Other `Numpad` codes, such as `NumpadAdd` and `NumpadEnter`, never
+    do. With toasts in the main region and in one with its own `position`, the
     `hotkey` focuses the one added last.
   - A finger swiping a toast does not pause its timer, so a swipe held for
-    longer than the time left lets it close. A mouse pauses it by hovering.
+    longer than the time left lets it close. ui-sdk's React layer gives no
+    pause handle. This is touch only: a mouse pauses it by hovering.
   - `toasterId` is not supported. It is a sonner 2 prop, and 0.3.0 used
     sonner 1.7.4.
   - `toast.dismiss()` and the `cancel` button do not call `onDismiss`, as in
