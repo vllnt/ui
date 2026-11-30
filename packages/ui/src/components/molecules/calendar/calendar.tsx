@@ -10,12 +10,10 @@ import {
   CalendarGrid,
   type CalendarGridCell,
   CalendarNext,
-  type CalendarOptions,
   CalendarPrevious,
   CalendarWeekday,
   CalendarWeekdays,
   createCalendarController,
-  type DateMatchers,
 } from "@ui-sdk/react/calendar";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -23,40 +21,39 @@ import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 import { buttonVariants } from "../../atoms/button/button";
 
+import {
+  type DateLocale,
+  fromISODate,
+  localeTag,
+  localeWeekStart,
+  toISOMonth,
+} from "./calendar-dates";
 import { calendarLayout } from "./calendar-layout";
-
-/** A start and an end date. `to` stays unset while the range is open. */
-export type DateRange = { from?: Date; to?: Date };
-
-type DateMatch = ((date: Date) => boolean) | Date;
-
-type Selection =
-  | { mode: "multiple"; onSelect?: (dates?: Date[]) => void; selected?: Date[] }
-  | {
-      mode: "range";
-      onSelect?: (range?: DateRange) => void;
-      selected?: DateRange;
-    }
-  | { mode: "single"; onSelect?: (date?: Date) => void; selected?: Date }
-  | { mode?: undefined; onSelect?: undefined; selected?: undefined };
+import {
+  dayModifiers,
+  modifiersClassName,
+  modifiersStyle,
+} from "./calendar-modifiers";
+import {
+  type CalendarRuleProps,
+  calendarRules,
+  type DayOptions,
+} from "./calendar-rules";
+import { useCalendarSelection } from "./calendar-selection";
 
 export type CalendarProps = Omit<
   React.ComponentProps<"div">,
-  "children" | "defaultValue" | "onSelect"
+  "children" | "defaultValue" | "hidden" | "onSelect"
 > &
-  Selection & {
+  CalendarRuleProps & {
     /** The first month to show, when uncontrolled. Defaults to the selected date's month, else this month. */
     defaultMonth?: Date;
-    /** Dates nobody can pick: a date, a list of dates, or a function that returns `true` for them. `true` disables the whole calendar. */
-    disabled?: boolean | DateMatch | readonly DateMatch[];
     /** Show six weeks in every month, so the calendar keeps its height. */
     fixedWeeks?: boolean;
-    /** The earliest date to pick. */
-    fromDate?: Date;
     /** Focus the day that holds the tab stop (the selected day, else today) once the calendar shows. */
     initialFocus?: boolean;
-    /** The language of the names and labels, like `"fr"`. Defaults to the page's language. */
-    locale?: string;
+    /** The language of the names and labels, like `"fr"` or a date-fns locale. Defaults to the page's language. */
+    locale?: DateLocale | string;
     /** The first month to show. Pass it to control the calendar. */
     month?: Date;
     /** The number of months shown side by side. */
@@ -64,123 +61,9 @@ export type CalendarProps = Omit<
     onMonthChange?: (month: Date) => void;
     /** Show the days of the months before and after at the edges. */
     showOutsideDays?: boolean;
-    /** The latest date to pick. */
-    toDate?: Date;
     /** The first day of the week, 0 for Sunday. Defaults to the locale's. */
     weekStartsOn?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
   };
-
-const pad = (value: number, length = 2) => String(value).padStart(length, "0");
-
-/** The calendar day of a local `Date`, as the `YYYY-MM-DD` the calendar works in. */
-function toISODate(date?: Date): string | undefined {
-  return date && !Number.isNaN(date.getTime())
-    ? `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-    : undefined;
-}
-
-function fromISODate(isoDate: string): Date {
-  const [year = 0, month = 1, day = 1] = isoDate.split("-").map(Number);
-  return new Date(year, month - 1, day);
-}
-
-const toISOMonth = (date?: Date) => toISODate(date)?.slice(0, 7);
-
-function toUnavailable(
-  disabled: CalendarProps["disabled"],
-): DateMatchers | undefined {
-  if (disabled === undefined || typeof disabled === "boolean") {
-    return undefined;
-  }
-  return [disabled].flat().flatMap((match) => {
-    if (typeof match === "function") {
-      return (isoDate: string) => match(fromISODate(isoDate));
-    }
-    return toISODate(match) ?? [];
-  });
-}
-
-type SelectionOptions = Pick<
-  CalendarOptions,
-  "deselectable" | "mode" | "onAnchorChange" | "onValueChange" | "readOnly"
-> & { value: null | string | string[] };
-
-function singleOptions({
-  onSelect,
-  selected,
-}: Extract<Selection, { mode: "single" }>): SelectionOptions {
-  return {
-    deselectable: true,
-    mode: "single",
-    onValueChange: (value) => {
-      onSelect?.(typeof value === "string" ? fromISODate(value) : undefined);
-    },
-    value: toISODate(selected) ?? null,
-  };
-}
-
-function multipleOptions({
-  onSelect,
-  selected = [],
-}: Extract<Selection, { mode: "multiple" }>): SelectionOptions {
-  return {
-    mode: "multiple",
-    onValueChange: (value) => {
-      onSelect?.(
-        Array.isArray(value) && value.length > 0
-          ? value.map((isoDate) => fromISODate(isoDate))
-          : undefined,
-      );
-    },
-    value: selected.flatMap((date) => toISODate(date) ?? []),
-  };
-}
-
-function rangeOptions({
-  onSelect,
-  selected,
-}: Extract<Selection, { mode: "range" }>): SelectionOptions {
-  const from = toISODate(selected?.from);
-  const to = toISODate(selected?.to);
-  return {
-    mode: "range",
-    // The calendar reports a range when both ends exist. The first press
-    // reports an open range, as react-day-picker did.
-    onAnchorChange: (anchor, details) => {
-      if (anchor) {
-        onSelect?.({ from: fromISODate(anchor) });
-      } else if (details.reason === "escape-key") {
-        onSelect?.();
-      }
-    },
-    onValueChange: (value) => {
-      onSelect?.(
-        Array.isArray(value) && value.length === 2
-          ? { from: fromISODate(value[0]), to: fromISODate(value[1]) }
-          : undefined,
-      );
-    },
-    value: from && to ? [from, to].sort() : null,
-  };
-}
-
-/**
- * Translates `selected` and `onSelect` to the calendar's ISO dates. The
- * calendar shows the `selected` it gets and nothing else, as react-day-picker
- * did.
- */
-function selectionOptions(selection: Selection): SelectionOptions {
-  switch (selection.mode) {
-    case "multiple":
-      return multipleOptions(selection);
-    case "range":
-      return rangeOptions(selection);
-    case "single":
-      return singleOptions(selection);
-    case undefined:
-      return { mode: "single", readOnly: true, value: null };
-  }
-}
 
 function dayCellClassName(day: CalendarDayState, interactive: boolean) {
   const middle = day.inRange && !day.rangeStart && !day.rangeEnd;
@@ -227,24 +110,64 @@ function DayContent({
 
 type DayCellProperties = {
   cell: CalendarGridCell;
+  dayOptions: DayOptions;
   idPrefix: string;
   interactive: boolean;
   showOutsideDays: boolean;
 };
 
+/** The modifiers a day shows with: the calendar's own, the selection's, then yours. */
+function shownModifiers(
+  date: Date,
+  day: CalendarDayState,
+  dayOptions: DayOptions,
+) {
+  return dayModifiers(
+    date,
+    {
+      disabled: day.disabled,
+      hidden: false,
+      outside: day.outside,
+      rangeEnd: false,
+      rangeMiddle: false,
+      rangeStart: false,
+      selected: false,
+      today: day.today,
+      ...dayOptions.flagsOf(date),
+    },
+    dayOptions.modifiers,
+  );
+}
+
 function DayCell({
   cell,
+  dayOptions,
   idPrefix,
   interactive,
   showOutsideDays,
 }: DayCellProperties) {
-  if (cell.hidden && !showOutsideDays) {
+  const date = fromISODate(cell.date);
+  if ((cell.hidden && !showOutsideDays) || dayOptions.isHidden(date)) {
     return <td className={calendarLayout.cell} />;
   }
 
+  const classNameOf = (day: CalendarDayState) =>
+    cn(
+      dayCellClassName(day, interactive),
+      modifiersClassName(
+        shownModifiers(date, day, dayOptions),
+        dayOptions.modifiersClassNames,
+      ),
+    );
+  const styleOf = (day: CalendarDayState) =>
+    modifiersStyle(
+      shownModifiers(date, day, dayOptions),
+      dayOptions.modifiersStyles,
+    );
+
   return (
     <CalendarDay
-      className={(day) => dayCellClassName(day, interactive)}
+      className={classNameOf}
       // A repeat of a day another month shows needs its own id, or the
       // calendar takes the two for one day.
       id={cell.hidden ? `${idPrefix}-${cell.date}` : undefined}
@@ -258,6 +181,7 @@ function DayCell({
           aria-label={`${day.label}, ${props["aria-label"]}`}
         />
       )}
+      style={styleOf}
       value={cell.date}
     >
       {(day) => <DayContent day={day} interactive={interactive} />}
@@ -266,6 +190,7 @@ function DayCell({
 }
 
 type CalendarMonthProperties = {
+  dayOptions: DayOptions;
   interactive: boolean;
   offset: number;
   showOutsideDays: boolean;
@@ -273,6 +198,7 @@ type CalendarMonthProperties = {
 
 /** One month: its caption above a table of weekday headers and weeks. */
 function CalendarMonth({
+  dayOptions,
   interactive,
   offset,
   showOutsideDays,
@@ -313,6 +239,7 @@ function CalendarMonth({
                 {week.map((cell) => (
                   <DayCell
                     cell={cell}
+                    dayOptions={dayOptions}
                     idPrefix={idPrefix}
                     interactive={interactive}
                     key={cell.date}
@@ -379,60 +306,59 @@ function useInitialFocus(controller: CalendarController, enabled?: boolean) {
  */
 const Calendar = /* @__PURE__ */ named(
   "Calendar",
-  function Calendar({
-    className,
-    defaultMonth,
-    disabled,
-    fixedWeeks,
-    fromDate,
-    initialFocus,
-    locale,
-    mode,
-    month,
-    numberOfMonths = 1,
-    onMonthChange,
-    onSelect,
-    selected,
-    showOutsideDays = true,
-    toDate,
-    weekStartsOn,
-    ...props
-  }: CalendarProps) {
+  function Calendar(props: CalendarProps) {
+    const {
+      className,
+      defaultMonth,
+      fixedWeeks,
+      initialFocus,
+      locale,
+      month,
+      numberOfMonths = 1,
+      onMonthChange,
+      showOutsideDays = true,
+      weekStartsOn,
+      ...ruleProps
+    } = props;
     const [controller] = React.useState(createCalendarController);
     const months = Math.max(1, Math.floor(numberOfMonths) || 1);
     useInitialFocus(controller, initialFocus);
-
-    const handleMonthChange = onMonthChange
-      ? (value: string) => {
-          onMonthChange(fromISODate(`${value}-01`));
-        }
-      : undefined;
+    const selection = useCalendarSelection(ruleProps);
+    const { dayOptions, rest, root } = calendarRules(
+      ruleProps,
+      controller,
+      selection,
+    );
 
     return (
       <CalendarRoot
-        allowUnavailable
         className={cn(calendarLayout.root, className)}
         controller={controller}
         defaultMonth={toISOMonth(defaultMonth)}
-        disabled={disabled === true}
         fixedWeeks={fixedWeeks}
-        locale={locale}
-        max={toISODate(toDate)}
-        min={toISODate(fromDate)}
+        locale={localeTag(locale)}
         month={toISOMonth(month)}
         months={months}
-        onMonthChange={handleMonthChange}
+        onMonthChange={
+          onMonthChange
+            ? (value: string) => {
+                onMonthChange(fromISODate(`${value}-01`));
+              }
+            : undefined
+        }
         showOutsideDays={showOutsideDays}
-        unavailable={toUnavailable(disabled)}
-        weekStartsOn={weekStartsOn}
-        {...selectionOptions({ mode, onSelect, selected } as Selection)}
-        {...props}
+        timeZone={ruleProps.timeZone}
+        weekStartsOn={weekStartsOn ?? localeWeekStart(locale)}
+        {...root}
+        value={root.value ?? null}
+        {...rest}
       >
         <div className={calendarLayout.months}>
           <CalendarNavigation />
           {Array.from({ length: months }, (_, offset) => (
             <CalendarMonth
-              interactive={mode !== undefined}
+              dayOptions={dayOptions}
+              interactive={props.mode !== undefined}
               key={offset}
               offset={offset}
               showOutsideDays={showOutsideDays}

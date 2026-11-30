@@ -1,0 +1,195 @@
+import { todayDate } from "@ui-sdk/core/date";
+import type {
+  CalendarController,
+  CalendarOptions,
+} from "@ui-sdk/react/calendar";
+
+import {
+  earlierOf,
+  isBeyondMonths,
+  laterOf,
+  type MonthBoundProps,
+  monthBounds,
+} from "./calendar-bounds";
+import { fromISODate, sameDay, toISODate } from "./calendar-dates";
+import { skipHiddenDays } from "./calendar-focus";
+import { type Matchers, matchesDate } from "./calendar-matchers";
+import {
+  type DayFlags,
+  dayModifiers,
+  type Modifiers,
+  type ModifiersClassNames,
+  type ModifiersStyles,
+} from "./calendar-modifiers";
+import {
+  type Selection,
+  selectionFlags,
+  type SelectionOptions,
+  selectionOptions,
+  type SelectionRules,
+} from "./calendar-selection";
+
+/** The props that say which days a calendar has, which you can pick, and what a press does. */
+export type CalendarRuleProps = MonthBoundProps &
+  Selection & {
+    /** Dates nobody can pick: a date, a list of dates, a `{ from, to }` range, `{ before }`, `{ after }`, `{ dayOfWeek }`, a function that returns `true` for them, or a list of any of these. `true` disables the whole calendar. */
+    disabled?: Matchers;
+    /** In range mode, refuse a range that holds a disabled date. */
+    excludeDisabled?: boolean;
+    /** The earliest date to pick. */
+    fromDate?: Date;
+    /** Dates that show as an empty cell, in any form `disabled` takes. Days before the first month and after the last show as one too. */
+    hidden?: Matchers;
+    /** The most days to select, or the most nights a range spans. */
+    max?: number;
+    /** The fewest days to select, or the fewest nights a range spans. */
+    min?: number;
+    /** Your own groups of days, by name. Style them with `modifiersClassNames` and `modifiersStyles`. */
+    modifiers?: Modifiers;
+    /** The class names to add to the days of each modifier, built-in or yours. */
+    modifiersClassNames?: ModifiersClassNames;
+    /** The styles to add to the days of each modifier, built-in or yours. */
+    modifiersStyles?: ModifiersStyles;
+    /** Keep the selection from becoming empty: pressing the selected day again, or Escape, keeps it. */
+    required?: boolean;
+    /** In range mode, start a new range at the pressed day when the range is complete or has no start, instead of moving its start or end. */
+    resetOnSelect?: boolean;
+    /** The time zone that says what day today is, like `"America/New_York"`. Defaults to the browser's. */
+    timeZone?: string;
+    /** The latest date to pick. */
+    toDate?: Date;
+    /** The date to treat as today. Defaults to today in `timeZone`. */
+    today?: Date;
+  };
+
+/** What every day of every month shares: what the selection says about a day, which days hide, and their modifiers. */
+export type DayOptions = {
+  flagsOf: (date: Date) => Partial<DayFlags>;
+  isHidden: (date: Date) => boolean;
+  modifiers?: Modifiers;
+  modifiersClassNames?: ModifiersClassNames;
+  modifiersStyles?: ModifiersStyles;
+};
+
+/** The options the calendar root takes from the rules. `value` stays empty for an empty selection. */
+export type RuleOptions = Pick<
+  CalendarOptions,
+  "disabled" | "max" | "min" | "onFocusedChange" | "today" | "unavailable"
+> &
+  SelectionOptions;
+
+/** The props that are not rules, left for the calendar's root element. */
+function withoutRules<TProps extends CalendarRuleProps>({
+  disabled,
+  endMonth,
+  excludeDisabled,
+  fromDate,
+  fromMonth,
+  fromYear,
+  hidden,
+  max,
+  min,
+  mode,
+  modifiers,
+  modifiersClassNames,
+  modifiersStyles,
+  onSelect,
+  required,
+  resetOnSelect,
+  selected,
+  startMonth,
+  timeZone,
+  toDate,
+  today,
+  toMonth,
+  toYear,
+  ...rest
+}: TProps): Omit<TProps, keyof CalendarRuleProps> {
+  return rest;
+}
+
+/** The months the calendar can show, and whether a date is one of its hidden days. */
+function hiddenDays(props: CalendarRuleProps) {
+  const bounds = monthBounds(props);
+  return {
+    bounds,
+    isHidden: (date: Date) =>
+      matchesDate(date, props.hidden) || isBeyondMonths(bounds, date),
+  };
+}
+
+/** The day to treat as today: the `today` prop, else today in the `timeZone`, as the calendar shows it. */
+const todayOf = ({ timeZone, today }: CalendarRuleProps) =>
+  today ?? fromISODate(todayDate(timeZone));
+
+/** The rules a press follows, and how it describes the day it pressed. */
+function pressRules(
+  props: CalendarRuleProps,
+  isHidden: (date: Date) => boolean,
+): SelectionRules {
+  return {
+    disabled: props.disabled,
+    excludeDisabled: props.excludeDisabled,
+    max: props.max,
+    min: props.min,
+    modifiersOf: (date, flags) =>
+      dayModifiers(
+        date,
+        {
+          disabled: matchesDate(date, props.disabled),
+          hidden: isHidden(date),
+          outside: false,
+          rangeEnd: false,
+          rangeMiddle: false,
+          rangeStart: false,
+          selected: false,
+          today: sameDay(date, todayOf(props)),
+          ...flags,
+        },
+        props.modifiers,
+      ),
+    required: props.required,
+    resetOnSelect: props.resetOnSelect,
+  };
+}
+
+/**
+ * The dates `disabled` names, as the calendar takes them. Nothing for `true`
+ * or no `disabled`: the calendar's own `disabled` option covers the first.
+ */
+function unavailableDates({ disabled }: CalendarRuleProps) {
+  return typeof disabled === "boolean" || disabled === undefined
+    ? undefined
+    : (isoDate: string) => matchesDate(fromISODate(isoDate), disabled);
+}
+
+/**
+ * Turns the rule props into what the calendar root takes and what each day
+ * needs, and hands back the props that are not rules. `selection` is the
+ * `mode`, `selected` and `onSelect` the calendar runs on, which
+ * `useCalendarSelection` can make from the props.
+ */
+export function calendarRules<TProps extends CalendarRuleProps>(
+  props: TProps,
+  controller: CalendarController,
+  selection: Selection,
+) {
+  const { bounds, isHidden } = hiddenDays(props);
+  const root: RuleOptions = {
+    ...selectionOptions(selection, pressRules(props, isHidden)),
+    disabled: props.disabled === true,
+    max: toISODate(earlierOf(bounds.last, props.toDate)),
+    min: toISODate(laterOf(bounds.first, props.fromDate)),
+    onFocusedChange: skipHiddenDays(controller, isHidden),
+    today: toISODate(props.today),
+    unavailable: unavailableDates(props),
+  };
+  const dayOptions: DayOptions = {
+    flagsOf: (date) => selectionFlags(selection, date),
+    isHidden,
+    modifiers: props.modifiers,
+    modifiersClassNames: props.modifiersClassNames,
+    modifiersStyles: props.modifiersStyles,
+  };
+  return { dayOptions, rest: withoutRules(props), root };
+}
