@@ -477,6 +477,10 @@ type ContentProps = MaterialProps &
     ref?: React.Ref<HTMLDivElement>;
   };
 
+/** Moves a popper-placed list one step away from its trigger. */
+const popperOffsetClass =
+  "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1";
+
 const SelectContent = /* @__PURE__ */ named(
   "SelectContent",
   ({
@@ -491,7 +495,6 @@ const SelectContent = /* @__PURE__ */ named(
     forceMount,
     hideWhenDetached,
     material = "glass",
-
     onCloseAutoFocus,
     onEscapeKeyDown,
     onInteractOutside,
@@ -536,8 +539,7 @@ const SelectContent = /* @__PURE__ */ named(
         alignOffset={alignOffset}
         className={cn(
           "vllnt-glass-floating vllnt-glass-dense relative z-50 bg-transparent p-0 flex max-h-96 min-w-[8rem] flex-col overflow-hidden rounded-md border text-popover-foreground vllnt-radix-select motion-safe:data-[state=open]:animate-in motion-safe:data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
-          popper &&
-            "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
+          popper && popperOffsetClass,
           className,
         )}
         collisionPadding={placement.collisionPadding}
