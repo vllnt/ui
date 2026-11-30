@@ -2,8 +2,8 @@
  * Swipe to dismiss with the directions the `Toaster` gives, or the ones toward
  * the edge a toast sits on. This takes the press over from ui-sdk's own swipe
  * to use sonner's thresholds, and keeps the guards ui-sdk's swipe has: a press
- * on text a mouse can select does not swipe, and only the pointer that pressed
- * can move or release the swipe.
+ * on text a mouse can select does not swipe, and a swipe follows the pointer
+ * that pressed and no other.
  */
 
 type SwipeDirection = "bottom" | "left" | "right" | "top";
@@ -34,40 +34,47 @@ const SPEED = 0.11;
 
 const INTERACTIVE = "a, button, input, textarea, select, [contenteditable]";
 
-/** The node under a point, where the browser can say which one the caret would land in. */
-function nodeAt(document: Document, x: number, y: number) {
-  if (typeof document.caretPositionFromPoint === "function") {
-    return document.caretPositionFromPoint(x, y)?.offsetNode;
+/**
+ * The node under a point, where the browser can say which one the caret would
+ * land in. Safari has `caretRangeFromPoint` alone, which the lint rules mark as
+ * deprecated, so the code looks it up by name.
+ */
+function nodeAt(owner: Document, x: number, y: number) {
+  if (typeof owner.caretPositionFromPoint === "function") {
+    return owner.caretPositionFromPoint(x, y)?.offsetNode;
   }
-  if (typeof document.caretRangeFromPoint === "function") {
-    return document.caretRangeFromPoint(x, y)?.startContainer;
+  const lookup: unknown = Reflect.get(owner, "caretRangeFromPoint");
+  if (typeof lookup !== "function") {
+    return;
   }
-  return;
+  const range: unknown = Reflect.apply(lookup, owner, [x, y]);
+  return range instanceof Range ? range.startContainer : undefined;
+}
+
+/** Whether the page lets a person select text at `element`: the nearest `user-select` that is not `auto` decides. */
+function selectable(element: Element | null): boolean {
+  if (!element) {
+    return true;
+  }
+  const style = getComputedStyle(element);
+  const value =
+    style.getPropertyValue("user-select") ||
+    style.getPropertyValue("-webkit-user-select");
+  if (value === "none") {
+    return false;
+  }
+  return value && value !== "auto" ? true : selectable(element.parentElement);
 }
 
 /** Whether the press lands on a glyph of text that the page lets a person select. */
 function pressedText(event: PointerEvent): boolean {
   const { clientX: x, clientY: y, target } = event;
-  const document_ = target instanceof Element ? target.ownerDocument : document;
-  const node = nodeAt(document_, x, y);
-  if (node?.nodeType !== Node.TEXT_NODE) {
+  const owner = target instanceof Element ? target.ownerDocument : document;
+  const node = nodeAt(owner, x, y);
+  if (node?.nodeType !== Node.TEXT_NODE || !selectable(node.parentElement)) {
     return false;
   }
-  for (
-    let element = node.parentElement;
-    element;
-    element = element.parentElement
-  ) {
-    const { userSelect, webkitUserSelect } = getComputedStyle(element);
-    const value = userSelect || webkitUserSelect;
-    if (value === "none") {
-      return false;
-    }
-    if (value && value !== "auto") {
-      break;
-    }
-  }
-  const range = document_.createRange();
+  const range = owner.createRange();
   range.selectNodeContents(node);
   return [...range.getClientRects()].some(
     (rect) =>
@@ -75,7 +82,7 @@ function pressedText(event: PointerEvent): boolean {
   );
 }
 
-/** Whether any text on the page is selected. Sonner let a selection stop a swipe. */
+/** Whether the page has a text selection. Sonner let a selection stop a swipe. */
 function hasSelection(): boolean {
   return (window.getSelection()?.toString() ?? "") !== "";
 }
@@ -135,18 +142,15 @@ function dismisses(
   );
 }
 
-/** Follows the pointer to its release, then dismisses the toast or snaps it back. */
-function startSwipe({
+/** The move listener of a swipe: the toast follows its pointer along a listed direction. */
+function followWith({
   directions,
   element,
-  onSwipe,
   pointerId,
   x,
   y,
-}: SwipeStart): void {
-  const startedAt = performance.now();
-
-  const follow = (event: PointerEvent): void => {
+}: SwipeStart): (event: PointerEvent) => void {
+  return (event) => {
     if (event.pointerId !== pointerId || hasSelection()) {
       return;
     }
@@ -159,23 +163,37 @@ function startSwipe({
       listed && !move.horizontal ? move.dy : 0,
     );
   };
+}
+
+/** Ends a swipe: the toast snaps back, unless the release went far or fast enough in a listed direction. */
+function settle(
+  { directions, element, onSwipe, x, y }: SwipeStart,
+  event: PointerEvent,
+  elapsed: number,
+): void {
+  clearSwipe(element);
+  if (
+    event.type === "pointerup" &&
+    !hasSelection() &&
+    dismisses(directions, measure(x, y, event), elapsed)
+  ) {
+    onSwipe();
+  }
+}
+
+/** Follows the pointer to its release, then dismisses the toast or snaps it back. */
+function startSwipe(start: SwipeStart): void {
+  const startedAt = performance.now();
+  const follow = followWith(start);
 
   const finish = (event: PointerEvent): void => {
-    if (event.pointerId !== pointerId) {
+    if (event.pointerId !== start.pointerId) {
       return;
     }
     window.removeEventListener("pointermove", follow);
     window.removeEventListener("pointerup", finish);
     window.removeEventListener("pointercancel", finish);
-    clearSwipe(element);
-    const elapsed = performance.now() - startedAt;
-    if (
-      event.type === "pointerup" &&
-      !hasSelection() &&
-      dismisses(directions, measure(x, y, event), elapsed)
-    ) {
-      onSwipe();
-    }
+    settle(start, event, performance.now() - startedAt);
   };
 
   window.addEventListener("pointermove", follow);

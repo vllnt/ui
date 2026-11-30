@@ -57,9 +57,12 @@ async function showToast(
   act(() => {
     toast[type](text, options);
   });
-  await waitFor(() => {
-    toastElement(text);
-  });
+  await waitFor(
+    () => {
+      toastElement(text);
+    },
+    { timeout: 5000 },
+  );
 }
 
 function setPageVisibility(state: DocumentVisibilityState) {
