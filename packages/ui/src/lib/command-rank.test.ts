@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { createCommandRanker } from "./command-rank";
+import { arrangeCommandList, createCommandRanker } from "./command-rank";
 
 const SCORES: Record<string, number> = { a: 1, b: 3, c: 2, d: 0, e: 5, f: 4 };
 
@@ -27,10 +27,12 @@ const ids = (parent: Element) =>
 
 const score = (item: HTMLElement) => SCORES[item.id] ?? 0;
 
-describe("createCommandRanker", () => {
+const written = (item: HTMLElement) => item.id.codePointAt(0) ?? 0;
+
+describe("arrangeCommandList", () => {
   it("orders the items of each parent and leaves the groups where they are", () => {
     const list = build();
-    createCommandRanker().arrange(list, score);
+    arrangeCommandList(list, score, written);
 
     expect(ids(list)).toEqual(["b", "a", "e", "c", "d", "f"]);
     expect(
@@ -47,9 +49,66 @@ describe("createCommandRanker", () => {
     list.innerHTML = `
       <div><div cmdk-item="" id="a"></div></div>
       <div><div cmdk-item="" id="b"></div></div>`;
-    createCommandRanker().arrange(list, score);
+    arrangeCommandList(list, score, written);
 
     expect(ids(list)).toEqual(["b", "a"]);
+  });
+
+  it("writes nothing when the items are already in order", () => {
+    const list = build();
+    arrangeCommandList(list, score, written);
+    const observer = new MutationObserver(vi.fn());
+    observer.observe(list, { childList: true, subtree: true });
+    arrangeCommandList(list, score, written);
+
+    expect(observer.takeRecords()).toHaveLength(0);
+    observer.disconnect();
+    list.remove();
+  });
+
+  it("restores the written order when every score is 0", () => {
+    const list = build();
+    arrangeCommandList(list, score, written);
+    arrangeCommandList(list, () => 0, written);
+
+    expect(ids(list)).toEqual(["a", "b", "c", "d", "e", "f"]);
+    list.remove();
+  });
+
+  it("breaks ties by the written order, not by the order of the last pass", () => {
+    const list = build();
+    arrangeCommandList(list, (item) => (item.id === "b" ? 2 : 1), written);
+    expect(ids(list).slice(0, 2)).toEqual(["b", "a"]);
+    arrangeCommandList(list, () => 1, written);
+
+    expect(ids(list).slice(0, 2)).toEqual(["a", "b"]);
+    list.remove();
+  });
+
+  it("puts an item that left the page and came back in its written place", () => {
+    const list = build();
+    list.querySelector("#a")?.remove();
+    arrangeCommandList(list, () => 0, written);
+    expect(ids(list)).toEqual(["b", "c", "d", "e", "f"]);
+
+    const back = document.createElement("div");
+    back.setAttribute("cmdk-item", "");
+    back.id = "a";
+    list.append(back);
+    arrangeCommandList(list, () => 0, written);
+
+    expect(ids(list)).toEqual(["a", "b", "c", "d", "e", "f"]);
+    list.remove();
+  });
+});
+
+describe("createCommandRanker", () => {
+  it("orders the items of each parent and leaves the groups where they are", () => {
+    const list = build();
+    createCommandRanker().arrange(list, score);
+
+    expect(ids(list)).toEqual(["b", "a", "e", "c", "d", "f"]);
+    list.remove();
   });
 
   it("writes nothing when the items are already in order", () => {
