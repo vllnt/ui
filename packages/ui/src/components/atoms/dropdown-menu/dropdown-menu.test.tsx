@@ -662,3 +662,677 @@ describe("DropdownMenu accessibility attributes", () => {
     );
   });
 });
+
+const menuTrigger = () => screen.getByRole("button", { name: "Menu" });
+const keepOpen = (event: Event) => {
+  event.preventDefault();
+};
+
+describe("DropdownMenu onSelect on checkbox and radio items", () => {
+  it("runs onSelect with an event, still toggles, and closes the menu", () => {
+    const onSelect = vi.fn();
+    const onCheckedChange = vi.fn();
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuCheckboxItem
+            onCheckedChange={onCheckedChange}
+            onSelect={onSelect}
+          >
+            Bold
+          </DropdownMenuCheckboxItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /Bold/ }));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onSelect.mock.calls[0]?.[0]).toBeInstanceOf(Event);
+    expect(onCheckedChange).toHaveBeenCalledTimes(1);
+    expect(menuTrigger()).toHaveAttribute("data-state", "closed");
+  });
+
+  it("keeps the menu open when a checkbox onSelect calls preventDefault, and still toggles", () => {
+    const onCheckedChange = vi.fn();
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuCheckboxItem
+            onCheckedChange={onCheckedChange}
+            onSelect={keepOpen}
+          >
+            Bold
+          </DropdownMenuCheckboxItem>
+          <DropdownMenuItem>Other</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    const box = screen.getByRole("menuitemcheckbox", { name: /Bold/ });
+    fireEvent.click(box);
+    expect(onCheckedChange).toHaveBeenCalledTimes(1);
+    expect(box).toHaveAttribute("data-state", "checked");
+    expect(menuTrigger()).toHaveAttribute("data-state", "open");
+
+    fireEvent.click(item("Other"));
+    expect(menuTrigger()).toHaveAttribute("data-state", "closed");
+  });
+
+  it("keeps the menu open when Enter selects a checkbox item whose onSelect calls preventDefault", () => {
+    const onSelect = vi.fn(keepOpen);
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuCheckboxItem onSelect={onSelect}>
+            Bold
+          </DropdownMenuCheckboxItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    const menu = screen.getByRole("menu");
+    fireEvent.keyDown(menu, { key: "ArrowDown" });
+    fireEvent.keyDown(menu, { key: "Enter" });
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(menuTrigger()).toHaveAttribute("data-state", "open");
+  });
+
+  it("runs a checkbox onSelect when closeOnSelect is false", () => {
+    const onSelect = vi.fn();
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuCheckboxItem closeOnSelect={false} onSelect={onSelect}>
+            Bold
+          </DropdownMenuCheckboxItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /Bold/ }));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(menuTrigger()).toHaveAttribute("data-state", "open");
+  });
+
+  it("runs a radio onSelect, keeps the menu open on preventDefault and still reports the value", () => {
+    const onSelect = vi.fn(keepOpen);
+    const onValueChange = vi.fn();
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuRadioGroup onValueChange={onValueChange} value="a">
+            <DropdownMenuRadioItem value="a">Alpha</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem onSelect={onSelect} value="b">
+              Beta
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /Beta/ }));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onSelect.mock.calls[0]?.[0]).toBeInstanceOf(Event);
+    expect(onValueChange.mock.calls[0]?.[0]).toBe("b");
+    expect(menuTrigger()).toHaveAttribute("data-state", "open");
+  });
+
+  it("runs a radio onSelect when the chosen item is already selected, and keeps the menu open on preventDefault", () => {
+    const onSelect = vi.fn(keepOpen);
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuRadioGroup value="a">
+            <DropdownMenuRadioItem onSelect={onSelect} value="a">
+              Alpha
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /Alpha/ }));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(menuTrigger()).toHaveAttribute("data-state", "open");
+  });
+
+  it("closes the menu after a radio onSelect that does not call preventDefault", () => {
+    const onSelect = vi.fn();
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuRadioGroup value="a">
+            <DropdownMenuRadioItem value="a">Alpha</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem onSelect={onSelect} value="b">
+              Beta
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /Beta/ }));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(menuTrigger()).toHaveAttribute("data-state", "closed");
+  });
+});
+
+describe("DropdownMenu asChild on checkbox and radio items", () => {
+  it("renders the child as a checkbox item and keeps its indicator", () => {
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuCheckboxItem asChild closeOnSelect={false}>
+            <button type="button">Bold</button>
+          </DropdownMenuCheckboxItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    const box = screen.getByRole("menuitemcheckbox", { name: /Bold/ });
+    expect(box.tagName).toBe("BUTTON");
+    expect(box).toHaveAttribute("data-state", "unchecked");
+    expect(box).not.toHaveTextContent("✓");
+
+    fireEvent.click(box);
+
+    expect(box).toHaveAttribute("data-state", "checked");
+    expect(box).toHaveTextContent("✓");
+    expect(box).toHaveTextContent("Bold");
+  });
+
+  it("renders the child as a radio item and keeps its indicator", () => {
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuRadioGroup value="a">
+            <DropdownMenuRadioItem asChild value="a">
+              <a href="#alpha">Alpha</a>
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    const radio = screen.getByRole("menuitemradio", { name: /Alpha/ });
+    expect(radio.tagName).toBe("A");
+    expect(radio).toHaveAttribute("href", "#alpha");
+    expect(radio).toHaveAttribute("data-state", "checked");
+    expect(radio).toHaveTextContent("○");
+  });
+});
+
+describe("DropdownMenu textValue on a sub trigger", () => {
+  it("accepts textValue without putting it on the element", () => {
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger textValue="More tools">
+              Tools
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <DropdownMenuItem>Inner</DropdownMenuItem>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    expect(item("Tools")).not.toHaveAttribute("textvalue");
+    expect(item("Tools")).not.toHaveAttribute("textValue");
+  });
+});
+
+describe("DropdownMenu keyboard navigation and disabled items", () => {
+  it("skips disabled items with the arrow keys, Home and End, like Radix", () => {
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem disabled>Zero</DropdownMenuItem>
+          <DropdownMenuItem>One</DropdownMenuItem>
+          <DropdownMenuItem disabled>Two</DropdownMenuItem>
+          <DropdownMenuItem>Three</DropdownMenuItem>
+          <DropdownMenuItem disabled>Four</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    const menu = screen.getByRole("menu");
+    fireEvent.keyDown(menu, { key: "Home" });
+    expect(item("One")).toHaveAttribute("data-highlighted");
+    fireEvent.keyDown(menu, { key: "ArrowDown" });
+    expect(item("Three")).toHaveAttribute("data-highlighted");
+    expect(item("Two")).not.toHaveAttribute("data-highlighted");
+    fireEvent.keyDown(menu, { key: "ArrowDown" });
+    expect(item("Three")).toHaveAttribute("data-highlighted");
+    expect(item("Four")).not.toHaveAttribute("data-highlighted");
+    fireEvent.keyDown(menu, { key: "ArrowUp" });
+    expect(item("One")).toHaveAttribute("data-highlighted");
+    fireEvent.keyDown(menu, { key: "ArrowUp" });
+    expect(item("One")).toHaveAttribute("data-highlighted");
+    fireEvent.keyDown(menu, { key: "End" });
+    expect(item("Three")).toHaveAttribute("data-highlighted");
+  });
+
+  it("wraps past disabled items with loop", () => {
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent loop>
+          <DropdownMenuItem>One</DropdownMenuItem>
+          <DropdownMenuItem disabled>Two</DropdownMenuItem>
+          <DropdownMenuItem>Three</DropdownMenuItem>
+          <DropdownMenuItem disabled>Four</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    const menu = screen.getByRole("menu");
+    fireEvent.keyDown(menu, { key: "End" });
+    expect(item("Three")).toHaveAttribute("data-highlighted");
+    fireEvent.keyDown(menu, { key: "ArrowDown" });
+    expect(item("One")).toHaveAttribute("data-highlighted");
+    fireEvent.keyDown(menu, { key: "ArrowUp" });
+    expect(item("Three")).toHaveAttribute("data-highlighted");
+  });
+
+  it("starts from the last enabled item when ArrowUp opens the list", () => {
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem>One</DropdownMenuItem>
+          <DropdownMenuItem>Two</DropdownMenuItem>
+          <DropdownMenuItem disabled>Three</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowUp" });
+    expect(item("Two")).toHaveAttribute("data-highlighted");
+  });
+
+  it("skips disabled checkbox and radio items too", () => {
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem>One</DropdownMenuItem>
+          <DropdownMenuCheckboxItem disabled>Two</DropdownMenuCheckboxItem>
+          <DropdownMenuRadioGroup value="a">
+            <DropdownMenuRadioItem disabled value="a">
+              Three
+            </DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="b">Four</DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    const menu = screen.getByRole("menu");
+    fireEvent.keyDown(menu, { key: "Home" });
+    fireEvent.keyDown(menu, { key: "ArrowDown" });
+    expect(screen.getByRole("menuitemradio", { name: /Four/ })).toHaveAttribute(
+      "data-highlighted",
+    );
+  });
+
+  it("does not find disabled items by typeahead", () => {
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem>Cherry</DropdownMenuItem>
+          <DropdownMenuItem disabled>Banana</DropdownMenuItem>
+          <DropdownMenuItem>Blueberry</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "b" });
+    expect(item("Blueberry")).toHaveAttribute("data-highlighted");
+    expect(item("Banana")).not.toHaveAttribute("data-highlighted");
+  });
+});
+
+const indicator = (name: RegExp, role: string) =>
+  screen.getByRole(role, { name }).querySelector("span[aria-hidden]");
+
+describe("DropdownMenu select event and re-choosing, like Radix", () => {
+  it("dispatches a checkbox onSelect on the item, before onCheckedChange", () => {
+    const calls: string[] = [];
+    const seen: (EventTarget | null)[] = [];
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuCheckboxItem
+            onCheckedChange={() => calls.push("change")}
+            onSelect={(event) => {
+              calls.push("select");
+              seen.push(event.target, event.currentTarget);
+            }}
+          >
+            Bold
+          </DropdownMenuCheckboxItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    const box = screen.getByRole("menuitemcheckbox", { name: /Bold/ });
+    fireEvent.click(box);
+    expect(calls).toEqual(["select", "change"]);
+    expect(seen).toEqual([box, box]);
+  });
+
+  it("dispatches a radio onSelect on the item, before onValueChange", () => {
+    const calls: string[] = [];
+    const seen: (EventTarget | null)[] = [];
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuRadioGroup
+            onValueChange={(value) => calls.push(`change ${value}`)}
+            value="a"
+          >
+            <DropdownMenuRadioItem value="a">Alpha</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem
+              onSelect={(event) => {
+                calls.push("select");
+                seen.push(event.target, event.currentTarget);
+              }}
+              value="b"
+            >
+              Beta
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    const radio = screen.getByRole("menuitemradio", { name: /Beta/ });
+    fireEvent.click(radio);
+    expect(calls).toEqual(["select", "change b"]);
+    expect(seen).toEqual([radio, radio]);
+  });
+
+  it("sets the item as the target of a select picked with the keyboard", () => {
+    const seen: (EventTarget | null)[] = [];
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuCheckboxItem
+            onSelect={(event) => seen.push(event.target)}
+          >
+            Bold
+          </DropdownMenuCheckboxItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    const menu = screen.getByRole("menu");
+    const box = screen.getByRole("menuitemcheckbox");
+    fireEvent.keyDown(menu, { key: "ArrowDown" });
+    fireEvent.keyDown(menu, { key: "Enter" });
+    expect(seen).toEqual([box]);
+  });
+
+  it("reports the value again, after onSelect, when the chosen radio item is picked", () => {
+    const calls: string[] = [];
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuRadioGroup
+            onValueChange={(value) => calls.push(`change ${value}`)}
+            value="a"
+          >
+            <DropdownMenuRadioItem
+              onSelect={() => calls.push("select")}
+              value="a"
+            >
+              Alpha
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /Alpha/ }));
+    expect(calls).toEqual(["select", "change a"]);
+    expect(menuTrigger()).toHaveAttribute("data-state", "closed");
+  });
+
+  it("reports the chosen value even when onSelect keeps the menu open", () => {
+    const onValueChange = vi.fn();
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuRadioGroup onValueChange={onValueChange} value="a">
+            <DropdownMenuRadioItem onSelect={keepOpen} value="a">
+              Alpha
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /Alpha/ }));
+    expect(onValueChange.mock.calls[0]?.[0]).toBe("a");
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+    expect(menuTrigger()).toHaveAttribute("data-state", "open");
+  });
+
+  it("reports the chosen value again when Enter picks it", () => {
+    const onValueChange = vi.fn();
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuRadioGroup onValueChange={onValueChange} value="a">
+            <DropdownMenuRadioItem value="a">Alpha</DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    const menu = screen.getByRole("menu");
+    fireEvent.keyDown(menu, { key: "ArrowDown" });
+    fireEvent.keyDown(menu, { key: "Enter" });
+    expect(onValueChange.mock.calls[0]?.[0]).toBe("a");
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("puts the Radix data-state on the item indicators", () => {
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuCheckboxItem checked>Bold</DropdownMenuCheckboxItem>
+          <DropdownMenuCheckboxItem checked="indeterminate">
+            Italic
+          </DropdownMenuCheckboxItem>
+          <DropdownMenuRadioGroup value="a">
+            <DropdownMenuRadioItem value="a">Alpha</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="b">Beta</DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    expect(indicator(/Bold/, "menuitemcheckbox")).toHaveAttribute(
+      "data-state",
+      "checked",
+    );
+    expect(indicator(/Italic/, "menuitemcheckbox")).toHaveAttribute(
+      "data-state",
+      "indeterminate",
+    );
+    expect(indicator(/Alpha/, "menuitemradio")).toHaveAttribute(
+      "data-state",
+      "checked",
+    );
+    expect(indicator(/Beta/, "menuitemradio")).toBeNull();
+  });
+});
+
+describe("DropdownMenu props inherited from the HTML elements, like Radix", () => {
+  it("passes onChange on an item to the element, where a child input reports", () => {
+    const onChange = vi.fn();
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem onChange={onChange}>
+            <input aria-label="Rename" />
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    fireEvent.change(screen.getByLabelText("Rename"), {
+      target: { value: "x" },
+    });
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("passes value and onChange on the trigger to the button", () => {
+    const onChange = vi.fn();
+    render(
+      <DropdownMenu>
+        <DropdownMenuTrigger onChange={onChange} value="tools">
+          <input aria-label="Filter" />
+        </DropdownMenuTrigger>
+      </DropdownMenu>,
+    );
+    expect(screen.getByRole("button")).toHaveAttribute("value", "tools");
+    fireEvent.change(screen.getByLabelText("Filter"), {
+      target: { value: "x" },
+    });
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("passes onChange on a sub trigger to the element", () => {
+    const onChange = vi.fn();
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger onChange={onChange}>
+              <input aria-label="Filter" />
+            </DropdownMenuSubTrigger>
+          </DropdownMenuSub>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    fireEvent.change(screen.getByLabelText("Filter"), {
+      target: { value: "x" },
+    });
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("accepts a number as the radio group defaultValue, as Radix typed it", () => {
+    render(
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuRadioGroup defaultValue={1}>
+            <DropdownMenuRadioItem value="1">One</DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    expect(screen.getByRole("menuitemradio", { name: /One/ })).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
+  });
+});
+
+function renderSubmenu(direction?: "ltr" | "rtl") {
+  return render(
+    <DropdownMenu defaultOpen dir={direction}>
+      <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+      <DropdownMenuContent>
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger>More</DropdownMenuSubTrigger>
+          <DropdownMenuSubContent>
+            <DropdownMenuItem>Nested</DropdownMenuItem>
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+      </DropdownMenuContent>
+    </DropdownMenu>,
+  );
+}
+
+describe("DropdownMenu dir", () => {
+  it("opens the submenu with ArrowLeft, not ArrowRight, when dir is rtl", () => {
+    renderSubmenu("rtl");
+    const subTrigger = screen.getByRole("menuitem", { name: /More/ });
+
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowDown" });
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowRight" });
+    expect(subTrigger).toHaveAttribute("data-state", "closed");
+
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowLeft" });
+    expect(subTrigger).toHaveAttribute("data-state", "open");
+    expect(screen.getByText("Nested")).toBeInTheDocument();
+  });
+
+  it("opens the submenu on the left in rtl and on the right otherwise", () => {
+    const { unmount } = renderSubmenu("rtl");
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowDown" });
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowLeft" });
+    expect(screen.getAllByRole("menu")[1]).toHaveAttribute("data-side", "left");
+    unmount();
+
+    renderSubmenu("ltr");
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowDown" });
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowRight" });
+    expect(screen.getAllByRole("menu")[1]).toHaveAttribute(
+      "data-side",
+      "right",
+    );
+  });
+
+  it("puts dir on the menu and on its submenu, and leaves it off without a dir", () => {
+    const { unmount } = renderSubmenu("rtl");
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowDown" });
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowLeft" });
+    screen.getAllByRole("menu").forEach((menu) => {
+      expect(menu).toHaveAttribute("dir", "rtl");
+    });
+    unmount();
+
+    renderSubmenu();
+    expect(screen.getByRole("menu")).not.toHaveAttribute("dir");
+  });
+
+  it("lets a dir on the content win over the dir of the root", () => {
+    render(
+      <DropdownMenu defaultOpen dir="rtl">
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent dir="ltr">
+          <DropdownMenuItem>Item</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+
+    expect(screen.getByRole("menu")).toHaveAttribute("dir", "ltr");
+  });
+});
+
+describe("DropdownMenuTrigger HTML props", () => {
+  it("puts value on the trigger element", () => {
+    render(
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          defaultValue="fallback"
+          onChange={vi.fn()}
+          onSelect={vi.fn()}
+          value="menu-1"
+        >
+          Menu
+        </DropdownMenuTrigger>
+      </DropdownMenu>,
+    );
+
+    expect(screen.getByRole("button", { name: "Menu" })).toHaveAttribute(
+      "value",
+      "menu-1",
+    );
+  });
+});
