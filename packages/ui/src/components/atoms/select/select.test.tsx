@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
 import {
   Select,
@@ -434,5 +434,46 @@ describe("Select parts Radix kept", () => {
     expect(
       screen.getByRole("listbox").querySelector("[data-radix-select-viewport]"),
     ).toContainElement(screen.getByRole("option", { name: "Apple" }));
+  });
+});
+
+describe("SelectTrigger HTML props", () => {
+  it("types the button props Radix inherited", () => {
+    type TriggerProps = React.ComponentProps<typeof SelectTrigger>;
+    type ButtonProps = React.ComponentPropsWithoutRef<"button">;
+
+    expectTypeOf<TriggerProps["value"]>().toEqualTypeOf<ButtonProps["value"]>();
+    expectTypeOf<TriggerProps["defaultValue"]>().toEqualTypeOf<
+      ButtonProps["defaultValue"]
+    >();
+    expectTypeOf<TriggerProps["onChange"]>().toEqualTypeOf<
+      ButtonProps["onChange"]
+    >();
+    expectTypeOf<TriggerProps["onSelect"]>().toEqualTypeOf<
+      ButtonProps["onSelect"]
+    >();
+  });
+
+  it("puts value on the trigger element", () => {
+    render(
+      <Select>
+        <SelectTrigger
+          defaultValue="fallback"
+          onChange={vi.fn()}
+          onSelect={vi.fn()}
+          value="select-trigger"
+        >
+          <SelectValue placeholder="Pick" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="a">Apple</SelectItem>
+        </SelectContent>
+      </Select>,
+    );
+
+    expect(screen.getByRole("combobox")).toHaveAttribute(
+      "value",
+      "select-trigger",
+    );
   });
 });
