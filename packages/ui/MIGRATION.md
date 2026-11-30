@@ -214,13 +214,19 @@ replace:
   listed in the "Differences from sonner" table in `toast.mdx`. In short:
   - `toast.promise` returns `{ id, unwrap }`. A `description` function gets
     the error on failure, so its argument is typed `unknown`.
-  - Left and right positions are logical (start/end), so they flip in RTL.
+  - Left and right positions are logical (start/end), so they flip in RTL,
+    and so does the side a swipe dismisses toward by default.
   - `[data-sonner-*]` selectors no longer match.
   - The stack also expands on keyboard focus.
   - Timers also pause while the window is out of focus. `Toaster` has no prop
     to turn that off.
   - A `hotkey` letter or digit matches `event.code`. Any other key matches the
-    character it types, so Alt on macOS can change what `Slash` matches.
+    character it types, so Alt on macOS can change what `Slash` matches, Shift
+    with `Slash` never matches `/`, and a `Numpad` code never matches. With
+    toasts in the main region and in one with its own `position`, the
+    `hotkey` focuses the one added last.
+  - A finger swiping a toast does not pause its timer, so a swipe held for
+    longer than the time left lets it close. A mouse pauses it by hovering.
   - `toasterId` is not supported. It is a sonner 2 prop, and 0.3.0 used
     sonner 1.7.4.
   - `toast.dismiss()` and the `cancel` button do not call `onDismiss`, as in

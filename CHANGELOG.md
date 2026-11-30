@@ -35,8 +35,9 @@ Release automation can regenerate this file from Conventional Commits with
   refs are gone, `onResize`, `onCollapse` and `onExpand` are per panel, and
   `onLayoutChange` receives `number[]`.
 - **toast** - `toast` and `Toaster` run on ui-sdk's toast, not `sonner`. The
-  calls and props stay the same, but `toast.promise` returns `{ id, unwrap }`,
-  and `[data-sonner-*]` selectors no longer match.
+  calls stay the same, and the differences, such as the `{ id, unwrap }` that
+  `toast.promise` returns and the `[data-sonner-*]` selectors that no longer
+  match, are listed under `toast` in `MIGRATION.md`.
 - **Carousel** - runs on ui-sdk's carousel, not Embla. `CarouselApi` is a small
   object, `plugins` and other Embla options are ignored, and item spacing uses
   logical classes (`pe-*` and `-me-*` instead of `pl-*` and `-ml-*`).

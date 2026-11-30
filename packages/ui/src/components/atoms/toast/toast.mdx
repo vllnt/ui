@@ -114,7 +114,7 @@ toast.promise(save(), {
 | `duration` | `number` | Milliseconds on screen, 4000 by default. `Infinity` keeps it. Loading toasts stay regardless. |
 | `action`, `cancel` | `{ label, onClick(event) } \| ReactNode` | Buttons, or your own node in their place. `event.preventDefault()` in `action.onClick` keeps the toast open. |
 | `actionButtonStyle`, `cancelButtonStyle` | `CSSProperties` | Style for the action or cancel button of this toast. |
-| `dismissible` | `boolean` | `false` turns off swipe, Escape and the close button. |
+| `dismissible` | `boolean` | `false` turns off swipe, Escape, the close button and the `cancel` button. |
 | `position` | `"top-left" \| "top-center" \| "top-right" \| "bottom-left" \| "bottom-center" \| "bottom-right"` | Shows this toast in another corner than the `Toaster`'s. The `Toaster` adds a region for it, labelled with the position. |
 | `richColors`, `invert` | `boolean` | Colors this toast by its type, or swaps it to the other theme. Each wins over the `Toaster`'s prop. |
 | `unstyled` | `boolean` | Drops the toast's own colors, border and padding, and its buttons' too: only `classNames` style it. |
@@ -139,7 +139,7 @@ toast.promise(save(), {
 | `invert` | `boolean` | `false` | Swaps every toast to the other theme: black on a light one, white on a dark one. |
 | `dir` | `"auto" \| "ltr" \| "rtl"` | `"auto"` | Text direction of the toasts. The region stays where `position` puts it. |
 | `hotkey` | `string[]` | `["altKey", "KeyT"]` | Key codes that move focus to the toasts: modifiers (`altKey`, `ctrlKey`, `metaKey`, `shiftKey`) and one key (`KeyT`, `Digit1`, `F6`, `Slash`, `Backquote`). The hotkey also reaches the regions of toasts with their own `position`. |
-| `swipeDirections` | `("top" \| "right" \| "bottom" \| "left")[]` | toward the edge the stack sits on | The directions a toast can be swiped away in. A swipe of 20px, or a quick flick, dismisses it. |
+| `swipeDirections` | `("top" \| "right" \| "bottom" \| "left")[]` | toward the edge the stack sits on | The directions a toast can be swiped away in. A swipe of 20px, or a quick flick, dismisses it. The default adds the side the stack sits at, which flips in a right-to-left page. A mouse press on text, a press on a button or link, and a text selection do not start a swipe. |
 | `pauseWhenPageIsHidden` | `boolean` | `false` | Pauses the timers while the page is hidden. Off, they keep counting. |
 | `icons` | `{ success, error, info, warning, loading, close }` | | Replaces a type's icon, or the close button's. |
 | `loadingIcon` | `ReactNode` | | The loading icon. `icons.loading` wins over it. |
@@ -169,8 +169,10 @@ toast.promise(save(), {
 | Timers did not react to the window losing focus | They pause while the window is out of focus, and resume on focus. There is no prop to turn this off. |
 | A `hotkey` key matched `event.code`, so `Slash` was the key at that place on any layout | A letter or digit still matches by `event.code`. Any other key matches the character it types, so a layout or modifier that types another character (Alt on macOS) does not match it. |
 | `toasterId` | Not supported. It is a sonner 2 prop, and 0.3.0 used sonner 1.7.4, which had no such prop. |
-
-`toast.dismiss()` does not call `onDismiss`, as in sonner 1.7.4.
 | The stack opened on hover only: a toast focused with Tab left it collapsed | It opens on keyboard focus too. |
 | A promise toast dismissed while loading came back with the result | Stays closed. |
 | Selectors on `[data-sonner-toast]` and its attributes | Use `[data-slot="toast"]`, `data-type`, `data-front` and `data-expanded`, or `classNames`. |
+| Timers paused while a pointer was down on a toast | A mouse already pauses them by hovering. A finger swiping a toast does not: ui-sdk gives no way to pause a toast from outside, so a swipe held for longer than the time left lets the toast close. |
+| The `hotkey` moved focus to the toasts | It moves focus to the newest region only: with toasts in the main region and in one with its own `position`, the hotkey focuses the one added last. Shift with `Slash` types `?`, so it never matches `/`, and a `Numpad` code never matches. |
+
+`toast.dismiss()` does not call `onDismiss`, as in sonner 1.7.4.
