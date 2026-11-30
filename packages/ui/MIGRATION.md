@@ -376,7 +376,8 @@ replace:
   matcher form: a date, a list, `{ from, to }`, `{ before }`, `{ after }`,
   `{ dayOfWeek }`, a function, or an array of these), `modifiers`,
   `modifiersClassNames`, `modifiersStyles`, `required`, `min`/`max`,
-  `excludeDisabled`, `startMonth`/`endMonth`, `fromMonth`/`toMonth`,
+  `excludeDisabled`, `resetOnSelect` (new in `react-day-picker` 9.14),
+  `startMonth`/`endMonth`, `fromMonth`/`toMonth`,
   `fromYear`/`toYear`, `fromDate`/`toDate`, `numberOfMonths`,
   `showOutsideDays` and `initialFocus`. Values stay `Date` objects, and
   `DateRange` has `react-day-picker`'s shape.
@@ -384,16 +385,31 @@ replace:
     `components`, `formatters` and `labels` are gone. `locale` is a language tag
     string such as `"fr-FR"`, or a date-fns locale object (only its `code` and
     `options.weekStartsOn` count).
-  - In `onSelect`, `modifiers.outside` is always `false`.
+  - In `onSelect`, `modifiers.outside` is always `false`, and there is no
+    `focused` key. The `event` is the native DOM `Event`, not a React event, so
+    `e.nativeEvent` and `e.persist()` are gone.
+  - When `required` is set, `onSelect` never hears `undefined`, so its first
+    argument is a `Date`, a `Date[]` or a `DateRange`, as in
+    `react-day-picker`.
   - Days are grid cells, not buttons. A disabled day stays focusable and is
     marked `aria-disabled`.
+  - The markup differs. A day's `data-day` is now `data-value`, a day that is
+    not selected has `aria-selected="false"` (`react-day-picker` left it off),
+    and the `rdp-*`, `day-outside` and `day-range-end` class names are gone.
+    Style days with `modifiersClassNames`, or with the `data-selected` and
+    `data-range-*` attributes.
   - With a selection and no `defaultMonth`, the calendar opens on the selected
     month (it used to open on today).
   - `min` and `max` count nights in `range` mode, and `excludeDisabled`
     starts a range over from the pressed day when it holds a disabled day, as
-    in `react-day-picker`. Pressing a day on a complete range moves its nearest
-    edge, and the first press reports both ends (only the start when `min`
-    asks for nights).
+    in `react-day-picker`. Pressing a day on a complete range moves its start
+    when the day is before the start, and its end when the day is after it
+    (`resetOnSelect` starts a new range at that day instead). The first press
+    reports both ends (only the start when `min` asks for nights). An open
+    range, a start with no end, marks its day `selected` and sets none of
+    `range_start`, `range_middle` and `range_end`.
+  - `timeZone` also says what day `modifiers.today` is in `onSelect`, as it
+    does for the day the calendar marks as today.
   - Without `onSelect`, the calendar keeps its own selection, starting from
     `selected`, as before. With `onSelect`, it shows the `selected` you give.
   - The pickers load the calendar on first open and show a same-size

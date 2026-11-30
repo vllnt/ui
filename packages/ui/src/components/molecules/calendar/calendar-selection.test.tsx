@@ -196,6 +196,7 @@ describe("Calendar range selection", () => {
 
   it.each([
     ["inside the range", 12, { from: nov(10), to: nov(12) }],
+    ["just after the start", 11, { from: nov(10), to: nov(11) }],
     ["before the start", 8, { from: nov(8), to: nov(14) }],
     ["after the end", 16, { from: nov(10), to: nov(16) }],
     ["on the start", 10, { from: nov(10), to: nov(10) }],
@@ -348,18 +349,174 @@ describe("Calendar range selection", () => {
     });
   });
 
-  it("shows the start of an open range as selected", () => {
+  it("shows the day of an open range as selected, and as neither start, middle nor end", () => {
     render(
       <Calendar
         defaultMonth={NOVEMBER}
         mode="range"
-        modifiersClassNames={{ range_end: "is-end", range_start: "is-start" }}
+        modifiersClassNames={{
+          range_end: "is-end",
+          range_middle: "is-middle",
+          range_start: "is-start",
+        }}
         selected={{ from: nov(10) }}
       />,
     );
     expect(selectedDays()).toEqual([10]);
-    expect(day(10).className).toContain("is-start");
+    expect(day(10).className).not.toContain("is-start");
+    expect(day(10).className).not.toContain("is-middle");
     expect(day(10).className).not.toContain("is-end");
+  });
+
+  it("marks the start, middle and end of a complete range", () => {
+    render(
+      <Calendar
+        defaultMonth={NOVEMBER}
+        mode="range"
+        modifiersClassNames={{
+          range_end: "is-end",
+          range_middle: "is-middle",
+          range_start: "is-start",
+        }}
+        selected={{ from: nov(10), to: nov(12) }}
+      />,
+    );
+    expect(day(10).className).toContain("is-start");
+    expect(day(11).className).toContain("is-middle");
+    expect(day(12).className).toContain("is-end");
+  });
+
+  it("starts a new range from any pressed day when resetOnSelect is set and the range is complete", () => {
+    const onSelect = vi.fn();
+    render(
+      <Calendar
+        defaultMonth={NOVEMBER}
+        mode="range"
+        onSelect={onSelect}
+        resetOnSelect
+        selected={{ from: nov(10), to: nov(14) }}
+      />,
+    );
+    fireEvent.click(day(12));
+    fireEvent.click(day(20));
+    fireEvent.click(day(5));
+    expect(onSelect.mock.calls[0]?.[0]).toStrictEqual({
+      from: nov(12),
+      to: undefined,
+    });
+    expect(onSelect.mock.calls[1]?.[0]).toStrictEqual({
+      from: nov(20),
+      to: undefined,
+    });
+    expect(onSelect.mock.calls[2]?.[0]).toStrictEqual({
+      from: nov(5),
+      to: undefined,
+    });
+  });
+
+  it("moves an edge of a complete range when resetOnSelect is off", () => {
+    const onSelect = vi.fn();
+    render(
+      <Calendar
+        defaultMonth={NOVEMBER}
+        mode="range"
+        onSelect={onSelect}
+        resetOnSelect={false}
+        selected={{ from: nov(10), to: nov(14) }}
+      />,
+    );
+    fireEvent.click(day(20));
+    expect(onSelect.mock.calls[0]?.[0]).toEqual({
+      from: nov(10),
+      to: nov(20),
+    });
+  });
+
+  it("starts a range with its first day only when resetOnSelect is set, and closes an open one", () => {
+    const onSelect = vi.fn();
+    const { rerender } = render(
+      <Calendar
+        defaultMonth={NOVEMBER}
+        mode="range"
+        onSelect={onSelect}
+        resetOnSelect
+      />,
+    );
+    fireEvent.click(day(10));
+    expect(onSelect.mock.calls[0]?.[0]).toStrictEqual({
+      from: nov(10),
+      to: undefined,
+    });
+    rerender(
+      <Calendar
+        defaultMonth={NOVEMBER}
+        mode="range"
+        onSelect={onSelect}
+        resetOnSelect
+        selected={{ from: nov(10) }}
+      />,
+    );
+    fireEvent.click(day(14));
+    expect(onSelect.mock.calls[1]?.[0]).toEqual({
+      from: nov(10),
+      to: nov(14),
+    });
+  });
+
+  it("clears a one-day range on its day with resetOnSelect, unless required", () => {
+    const onSelect = vi.fn();
+    const { rerender } = render(
+      <Calendar
+        defaultMonth={NOVEMBER}
+        mode="range"
+        onSelect={onSelect}
+        resetOnSelect
+        selected={{ from: nov(10), to: nov(10) }}
+      />,
+    );
+    fireEvent.click(day(10));
+    expect(onSelect.mock.calls[0]?.[0]).toBeUndefined();
+    rerender(
+      <Calendar
+        defaultMonth={NOVEMBER}
+        mode="range"
+        onSelect={onSelect}
+        required
+        resetOnSelect
+        selected={{ from: nov(10), to: nov(10) }}
+      />,
+    );
+    fireEvent.click(day(10));
+    expect(onSelect.mock.calls[1]?.[0]).toStrictEqual({
+      from: nov(10),
+      to: undefined,
+    });
+  });
+
+  it("skips min and max when resetOnSelect starts a range", () => {
+    const onSelect = vi.fn();
+    render(
+      <Calendar
+        defaultMonth={NOVEMBER}
+        min={2}
+        mode="range"
+        onSelect={onSelect}
+        resetOnSelect
+        selected={{ from: nov(10), to: nov(12) }}
+      />,
+    );
+    fireEvent.click(day(20));
+    expect(onSelect.mock.calls[0]?.[0]).toStrictEqual({
+      from: nov(20),
+      to: undefined,
+    });
+  });
+
+  it("does not put resetOnSelect on the page", () => {
+    const { container } = render(
+      <Calendar defaultMonth={NOVEMBER} mode="range" resetOnSelect />,
+    );
+    expect(container.innerHTML.toLowerCase()).not.toContain("resetonselect");
   });
 
   it("accepts an open range typed with an explicit undefined end", () => {
@@ -434,6 +591,68 @@ describe("Calendar onSelect modifiers", () => {
       range_middle: false,
       selected: false,
     });
+  });
+
+  it("describes the day of an open range as selected, and as neither start, middle nor end", () => {
+    const onSelect = vi.fn();
+    render(
+      <Calendar
+        defaultMonth={NOVEMBER}
+        mode="range"
+        onSelect={onSelect}
+        selected={{ from: nov(10) }}
+      />,
+    );
+    fireEvent.click(day(10));
+    expect(onSelect.mock.calls[0]?.[2]).toMatchObject({
+      range_end: false,
+      range_middle: false,
+      range_start: false,
+      selected: true,
+    });
+  });
+
+  it.each([
+    ["Pacific/Kiritimati", 27, 26],
+    ["Pacific/Pago_Pago", 26, 27],
+  ])(
+    "reads today in the %s time zone",
+    (timeZone, todayNumber, otherNumber) => {
+      vi.setSystemTime(new Date("2026-11-26T23:30:00Z"));
+      const onSelect = vi.fn();
+      render(
+        <Calendar
+          defaultMonth={NOVEMBER}
+          mode="single"
+          onSelect={onSelect}
+          timeZone={timeZone}
+        />,
+      );
+      expect(day(todayNumber).getAttribute("aria-current")).toBe("date");
+      expect(day(otherNumber).hasAttribute("aria-current")).toBe(false);
+      fireEvent.click(day(todayNumber));
+      fireEvent.click(day(otherNumber));
+      expect(onSelect.mock.calls[0]?.[2]).toMatchObject({ today: true });
+      expect(onSelect.mock.calls[1]?.[2]).toMatchObject({ today: false });
+    },
+  );
+
+  it("takes the today prop over the time zone", () => {
+    vi.setSystemTime(new Date("2026-11-26T23:30:00Z"));
+    const onSelect = vi.fn();
+    render(
+      <Calendar
+        defaultMonth={NOVEMBER}
+        mode="single"
+        onSelect={onSelect}
+        timeZone="Pacific/Kiritimati"
+        today={nov(3)}
+      />,
+    );
+    fireEvent.click(day(3));
+    fireEvent.click(day(27));
+    expect(onSelect.mock.calls[0]?.[2]).toMatchObject({ today: true });
+    expect(onSelect.mock.calls[1]?.[2]).toMatchObject({ today: false });
   });
 
   it("describes a pressed multiple day as it was before the press", () => {

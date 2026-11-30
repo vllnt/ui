@@ -61,8 +61,6 @@ export type CalendarProps = Omit<
     onMonthChange?: (month: Date) => void;
     /** Show the days of the months before and after at the edges. */
     showOutsideDays?: boolean;
-    /** The time zone that says what day today is, like `"America/New_York"`. Defaults to the browser's. */
-    timeZone?: string;
     /** The first day of the week, 0 for Sunday. Defaults to the locale's. */
     weekStartsOn?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
   };
@@ -319,7 +317,6 @@ const Calendar = /* @__PURE__ */ named(
       numberOfMonths = 1,
       onMonthChange,
       showOutsideDays = true,
-      timeZone,
       weekStartsOn,
       ...ruleProps
     } = props;
@@ -350,7 +347,7 @@ const Calendar = /* @__PURE__ */ named(
             : undefined
         }
         showOutsideDays={showOutsideDays}
-        timeZone={timeZone}
+        timeZone={ruleProps.timeZone}
         weekStartsOn={weekStartsOn ?? localeWeekStart(locale)}
         {...root}
         value={root.value ?? null}

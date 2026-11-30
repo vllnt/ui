@@ -3,6 +3,7 @@ import {
   type DateRange,
   type Matchers,
   matchesDate,
+  withoutOpenRanges,
 } from "./calendar-matchers";
 
 /** What decides the range a press makes. `min` and `max` count nights. */
@@ -17,6 +18,8 @@ export type RangeRules = {
   min?: number;
   /** Keep a day in the range. */
   required?: boolean;
+  /** Start a new range at the pressed day when the range is complete or has no start. */
+  resetOnSelect?: boolean;
 };
 
 const isBefore = (first: Date, second: Date) =>
@@ -37,7 +40,11 @@ function closeRange(
   return isBefore(date, from) ? { from: date, to: from } : { from, to: date };
 }
 
-/** The range after a press on a range that has both ends: the press moves an edge. */
+/**
+ * The range after a press on a range that has both ends. A day before the
+ * start moves the start, and a day after it moves the end. The start day and
+ * the end day keep an edge of their own.
+ */
 function moveEdge(
   { from, to }: { from: Date; to: Date },
   date: Date,
@@ -70,21 +77,65 @@ function withinLimits(
   return outside ? { from: date, to: undefined } : range;
 }
 
-/** Whether a matcher names a day from `from` to `to`, both included. */
+/**
+ * Whether a matcher names a day from `from` to `to`, both included. A
+ * `{ from }` or `{ to }` alone names no range here, as in react-day-picker,
+ * though it still disables its own day.
+ */
 function rangeHolds(from: Date, to: Date, matcher: Matchers | undefined) {
   const length = dayNumber(to) - dayNumber(from) + 1;
+  const closed = withoutOpenRanges(matcher);
   return Array.from(
     { length },
     (_, offset) =>
       new Date(from.getFullYear(), from.getMonth(), from.getDate() + offset),
-  ).some((day) => matchesDate(day, matcher));
+  ).some((day) => matchesDate(day, closed));
 }
 
 /**
- * The range after a press on `date`, as react-day-picker made it: a press
- * moves the nearest edge of a complete range, closes an open one, or starts
- * one. A range that breaks `min`, `max` or, with `excludeDisabled`, holds a
- * disabled day starts over from the pressed day.
+ * The range `resetOnSelect` starts: the pressed day alone. The one day of a
+ * one-day range clears it unless `required` keeps it.
+ */
+function restart(
+  { from, to }: DateRange,
+  date: Date,
+  required?: boolean,
+): DateRange | undefined {
+  const onlyDay =
+    from !== undefined &&
+    to !== undefined &&
+    sameDay(from, to) &&
+    sameDay(from, date);
+  return onlyDay && required !== true
+    ? undefined
+    : { from: date, to: undefined };
+}
+
+/** The range a press makes, before `min`, `max` and `excludeDisabled` look at it. */
+function followPress(
+  { from, to }: DateRange,
+  date: Date,
+  rules: RangeRules,
+): DateRange | undefined {
+  if (from === undefined && to === undefined) {
+    return { from: date, to: (rules.min ?? 0) > 0 ? undefined : date };
+  }
+  if (from === undefined) {
+    return undefined;
+  }
+  return to === undefined
+    ? closeRange(from, date, rules)
+    : moveEdge({ from, to }, date, rules);
+}
+
+/**
+ * The range after a press on `date`, as react-day-picker made it. A press on
+ * a complete range moves its start when the day comes before the start, and
+ * its end when it comes after. A press on an open range closes it, and a
+ * press on none starts one. With `resetOnSelect`, a press on a complete range
+ * starts a new one at the pressed day. A range that breaks `min`, `max` or,
+ * with `excludeDisabled`, holds a disabled day starts over from the pressed
+ * day.
  */
 export function pressRange(
   selected: DateRange | undefined,
@@ -92,16 +143,14 @@ export function pressRange(
   rules: RangeRules,
 ): DateRange | undefined {
   const { from, to } = selected ?? {};
-  if (from === undefined && to === undefined) {
-    return { from: date, to: (rules.min ?? 0) > 0 ? undefined : date };
-  }
-  if (from === undefined) {
-    return undefined;
+  if (
+    rules.resetOnSelect === true &&
+    (from === undefined || to !== undefined)
+  ) {
+    return restart({ from, to }, date, rules.required);
   }
   const range = withinLimits(
-    to === undefined
-      ? closeRange(from, date, rules)
-      : moveEdge({ from, to }, date, rules),
+    followPress({ from, to }, date, rules),
     date,
     rules,
   );
