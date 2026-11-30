@@ -464,7 +464,12 @@ function iconOf({ icons }: Look, { extras, type }: View): React.ReactNode {
   return type !== "default" && icons[type];
 }
 
-function CloseButton({ look, view }: LookedView) {
+/** The X button. As in sonner, a click does nothing when `dismissible` is false. */
+function CloseButton({
+  look,
+  toast,
+  view,
+}: LookedView & Pick<PartProps, "toast">) {
   const { extras, slot, toastOptions, type, unstyled } = view;
   const shown =
     extras.closeButton ?? toastOptions.closeButton ?? look.closeButton;
@@ -475,6 +480,7 @@ function CloseButton({ look, view }: LookedView) {
     <ToastClose
       aria-label="Close toast"
       className={cn(!unstyled && CLOSE_CLASS, slot("closeButton"))}
+      onClickCapture={toast.dismissible === false ? keepOpen : undefined}
     >
       {look.icons.close ?? <XIcon size={12} strokeWidth={1.5} />}
     </ToastClose>
@@ -514,7 +520,7 @@ function ToastBody({ look, toast, view }: PartProps & { look: Look }) {
 
   return (
     <>
-      <CloseButton look={look} view={view} />
+      <CloseButton look={look} toast={toast} view={view} />
       {icon ? (
         <IconBox
           className={slot("icon")}

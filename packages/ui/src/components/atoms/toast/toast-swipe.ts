@@ -34,21 +34,46 @@ const SPEED = 0.11;
 
 const INTERACTIVE = "a, button, input, textarea, select, [contenteditable]";
 
+/** Whether a value has the shape of a DOM node, in any frame: `instanceof Node` fails for a node from another window. */
+function isNode(value: unknown): value is Node {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "nodeType" in value &&
+    typeof value.nodeType === "number"
+  );
+}
+
+/** The node a caret range starts in, read by shape for the same reason as `isNode`. */
+function startOf(range: unknown) {
+  return typeof range === "object" &&
+    range !== null &&
+    "startContainer" in range &&
+    isNode(range.startContainer)
+    ? range.startContainer
+    : undefined;
+}
+
 /**
  * The node under a point, where the browser can say which one the caret would
  * land in. Safari has `caretRangeFromPoint` alone, which the lint rules mark as
- * deprecated, so the code looks it up by name.
+ * deprecated, so the code looks it up by name. A browser that has both can
+ * still answer `caretPositionFromPoint` with nothing, and then the older call
+ * gets its turn.
  */
 function nodeAt(owner: Document, x: number, y: number) {
-  if (typeof owner.caretPositionFromPoint === "function") {
-    return owner.caretPositionFromPoint(x, y)?.offsetNode;
+  const position =
+    typeof owner.caretPositionFromPoint === "function"
+      ? owner.caretPositionFromPoint(x, y)
+      : undefined;
+  if (position) {
+    return position.offsetNode;
   }
   const lookup: unknown = Reflect.get(owner, "caretRangeFromPoint");
   if (typeof lookup !== "function") {
     return;
   }
-  const range: unknown = Reflect.apply(lookup, owner, [x, y]);
-  return range instanceof Range ? range.startContainer : undefined;
+  return startOf(Reflect.apply(lookup, owner, [x, y]));
 }
 
 /** Whether the page lets a person select text at `element`: the nearest `user-select` that is not `auto` decides. */

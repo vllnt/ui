@@ -527,21 +527,31 @@ describe("swipe distance", () => {
 
 /**
  * jsdom has no layout, so it cannot say which text lies under a point. These
- * stand in for the two browser calls that do, putting the point on `text`.
+ * stand in for the browser calls that do, putting the point on `text`. The
+ * range is a plain object, not a `Range`, as one from another frame is. With
+ * `emptyPosition`, `caretPositionFromPoint` exists and finds nothing.
  */
-function pressLandsOn(text: Text): () => void {
-  const range = document.createRange();
-  range.selectNodeContents(text);
+function pressLandsOn(
+  text: Text,
+  { emptyPosition = false }: { emptyPosition?: boolean } = {},
+): () => void {
   Object.defineProperty(document, "caretRangeFromPoint", {
     configurable: true,
-    value: () => range,
+    value: () => ({ startContainer: text }),
   });
+  if (emptyPosition) {
+    Object.defineProperty(document, "caretPositionFromPoint", {
+      configurable: true,
+      value: vi.fn(),
+    });
+  }
   Object.defineProperty(Range.prototype, "getClientRects", {
     configurable: true,
     value: () => [new DOMRect(0, -10, 500, 20)],
   });
   return () => {
     Reflect.deleteProperty(document, "caretRangeFromPoint");
+    Reflect.deleteProperty(document, "caretPositionFromPoint");
     Reflect.deleteProperty(Range.prototype, "getClientRects");
   };
 }
@@ -560,30 +570,36 @@ describe("swipe on text", () => {
     expect(isShowing("Selected")).toBe(true);
   });
 
-  it("keeps a toast when a mouse presses on its text, so a drag can select it", async () => {
-    render(<Toaster swipeDirections={["left"]} theme="light" />);
-    await showToast("Press the title", { id: "title" });
-    const text = screen
-      .getAllByText("Press the title")
-      .find((candidate) => candidate.closest(TOAST_SELECTOR))?.firstChild;
-    if (!(text instanceof Text)) {
-      throw new TypeError("The title has no text node");
-    }
-    const restore = pressLandsOn(text);
-    try {
-      await swipe(toastElement("Press the title"), {
-        from: 200,
-        pointerType: "mouse",
-        to: 100,
-      });
-      await act(async () => {
-        await wait(100);
-      });
-      expect(isShowing("Press the title")).toBe(true);
-    } finally {
-      restore();
-    }
-  });
+  it.each([
+    ["caretRangeFromPoint alone, as in Safari", false],
+    ["caretPositionFromPoint with no answer, then caretRangeFromPoint", true],
+  ])(
+    "keeps a toast when a mouse presses on its text, so a drag can select it: %s",
+    async (_name, emptyPosition) => {
+      render(<Toaster swipeDirections={["left"]} theme="light" />);
+      await showToast("Press the title", { id: "title" });
+      const text = screen
+        .getAllByText("Press the title")
+        .find((candidate) => candidate.closest(TOAST_SELECTOR))?.firstChild;
+      if (!(text instanceof Text)) {
+        throw new TypeError("The title has no text node");
+      }
+      const restore = pressLandsOn(text, { emptyPosition });
+      try {
+        await swipe(toastElement("Press the title"), {
+          from: 200,
+          pointerType: "mouse",
+          to: 100,
+        });
+        await act(async () => {
+          await wait(100);
+        });
+        expect(isShowing("Press the title")).toBe(true);
+      } finally {
+        restore();
+      }
+    },
+  );
 });
 
 describe("swipe pointers", () => {
@@ -677,6 +693,35 @@ describe("cancel button", () => {
     });
     expect(onClick).not.toHaveBeenCalled();
     expect(isShowing("Pinned")).toBe(true);
+  });
+});
+
+describe("close button", () => {
+  it("closes a toast and reports onDismiss", async () => {
+    const onDismiss = vi.fn();
+    render(<Toaster closeButton theme="light" />);
+    await showToast("Closable", { id: "closable", onDismiss });
+    fireEvent.click(screen.getByRole("button", { name: "Close toast" }));
+    await waitFor(() => {
+      expect(isShowing("Closable")).toBe(false);
+    });
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it("does nothing on a toast that is not dismissible, as sonner did", async () => {
+    const onDismiss = vi.fn();
+    render(<Toaster closeButton theme="light" />);
+    await showToast("Uploading", {
+      dismissible: false,
+      id: "uploading",
+      onDismiss,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Close toast" }));
+    await act(async () => {
+      await wait(100);
+    });
+    expect(isShowing("Uploading")).toBe(true);
+    expect(onDismiss).not.toHaveBeenCalled();
   });
 });
 
