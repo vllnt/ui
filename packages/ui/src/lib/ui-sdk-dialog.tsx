@@ -21,9 +21,12 @@ import {
   withDataAttributes,
 } from "./ui-sdk";
 import {
+  DialogFocusMoveContext,
   DismissContext,
   type DismissHandlers,
+  useDialogFocusMove,
   useDismissRoot,
+  useEndPressAtOnce,
   useFocusOutside,
   useRegisterDismissHandlers,
 } from "./ui-sdk-dismiss";
@@ -229,16 +232,19 @@ function rootPart(Part: LoosePart) {
       PortalContainer | undefined
     >();
     const body = useBodyContainer();
+    const focusMoving = React.useRef(false);
 
     return (
       <DismissContext value={dismiss.ref}>
-        <PortalRegistryContext value={setPortalled}>
-          <Part
-            container={container ?? portalled ?? body}
-            onOpenChange={dismiss.handleOpenChange}
-            {...props}
-          />
-        </PortalRegistryContext>
+        <DialogFocusMoveContext value={focusMoving}>
+          <PortalRegistryContext value={setPortalled}>
+            <Part
+              container={container ?? portalled ?? body}
+              onOpenChange={dismiss.handleOpenChange}
+              {...props}
+            />
+          </PortalRegistryContext>
+        </DialogFocusMoveContext>
       </DismissContext>
     );
   };
@@ -431,8 +437,8 @@ type DialogContentOptions = AsChildProps &
     /**
      * Radix-compatible, no effect. The Radix of 0.3.0 never read it (the prop
      * came with a later dismissable layer): a mouse press outside closed the
-     * dialog on press, a touch press on the click. Here the end of the press
-     * (pointer up) closes it, whatever value you pass.
+     * dialog as it started (pointer down), a touch press on its click. That
+     * still holds here, whatever value you pass.
      */
     deferPointerDownOutside?: boolean;
     /** Keeps the panel in the page while closed, like Radix's `forceMount`. */
@@ -516,6 +522,12 @@ function useDialogPopup<State extends { open: boolean } = { open: boolean }>({
     { onFocusOutside, onInteractOutside },
     () => content.current,
   );
+  useEndPressAtOnce(() => content.current);
+  const markFocusMove = useDialogFocusMove();
+  const pickFocus = openAutoFocus(
+    () => focusTarget?.() ?? content.current,
+    onOpenAutoFocus,
+  );
   const render = withDataAttributes(
     "div",
     (state: State) => ({
@@ -529,10 +541,11 @@ function useDialogPopup<State extends { open: boolean } = { open: boolean }>({
   return {
     closeFocus: closeAutoFocus(onCloseAutoFocus),
     keepMounted: forceMount,
-    openFocus: openAutoFocus(
-      () => focusTarget?.() ?? content.current,
-      onOpenAutoFocus,
-    ),
+    openFocus: () => {
+      markFocusMove();
+
+      return pickFocus();
+    },
     panelChildren: slot.children,
     panelReference: contentReference,
     render: (props, state) => render(mergeProps(props, focus), state),

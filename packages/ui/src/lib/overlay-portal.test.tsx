@@ -1,6 +1,12 @@
 import * as React from "react";
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import {
@@ -442,8 +448,8 @@ function modalWith(popup: React.ReactElement) {
 
 /**
  * Renders the modal and waits until the dialog has taken focus. A user cannot
- * press anything before that happens, and a popup that opens earlier would
- * close when the dialog's focus lands outside it.
+ * press anything before that happens. The tests of a popup that is open
+ * before then are further down.
  */
 async function openModal(popup: React.ReactElement) {
   const view = render(modalWith(popup));
@@ -549,6 +555,151 @@ describe("a popup that opens inside a modal dialog", () => {
       });
     },
   );
+});
+
+type OpenAtMount = [
+  name: string,
+  popup: React.ReactElement,
+  /** What the open popup holds. */
+  find: () => Promise<HTMLElement>,
+];
+
+/** Popups that start open, inside a dialog that starts open. */
+const OPEN_AT_MOUNT: OpenAtMount[] = [
+  [
+    "Select",
+    <Select defaultOpen key="select">
+      <SelectTrigger aria-label="Pick">
+        <SelectValue placeholder="Pick" />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="alpha">Alpha</SelectItem>
+      </SelectContent>
+    </Select>,
+    () => screen.findByRole("option", { name: "Alpha" }),
+  ],
+  [
+    "DropdownMenu",
+    <DropdownMenu defaultOpen key="menu">
+      <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+      <DropdownMenuContent>
+        <DropdownMenuItem>Alpha</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>,
+    () => screen.findByRole("menuitem", { name: "Alpha" }),
+  ],
+  [
+    "Popover",
+    <Popover defaultOpen key="popover">
+      <PopoverTrigger>Open</PopoverTrigger>
+      <PopoverContent>
+        <button type="button">Alpha</button>
+      </PopoverContent>
+    </Popover>,
+    () => screen.findByRole("button", { name: "Alpha" }),
+  ],
+];
+
+describe("a popup that is open before the dialog takes focus", () => {
+  it.each(OPEN_AT_MOUNT)(
+    "stays open when the dialog moves focus into its panel: %s",
+    async (_, popup, find) => {
+      render(modalWith(popup));
+      const item = await find();
+      await waitFor(() => {
+        expect(screen.getByRole("dialog", { name: "Title" })).toHaveFocus();
+      });
+      await act(async () => {
+        await new Promise((resolve) => {
+          setTimeout(resolve, 50);
+        });
+      });
+
+      expect(isPopupOpen(item)).toBe(true);
+      expect(screen.getByRole("dialog", { name: "Title" })).toHaveAttribute(
+        "data-state",
+        "open",
+      );
+    },
+  );
+
+  it("still closes on a later focus move out of the popup", async () => {
+    render(
+      modalWith(
+        <>
+          <Popover defaultOpen>
+            <PopoverTrigger>Open</PopoverTrigger>
+            <PopoverContent>
+              <button type="button">Alpha</button>
+            </PopoverContent>
+          </Popover>
+          <button type="button">Elsewhere</button>
+        </>,
+      ),
+    );
+    const item = await screen.findByRole("button", { name: "Alpha" });
+    await waitFor(() => {
+      expect(screen.getByRole("dialog", { name: "Title" })).toHaveFocus();
+    });
+    await act(async () => {
+      await new Promise((resolve) => {
+        setTimeout(resolve, 50);
+      });
+    });
+    expect(isPopupOpen(item)).toBe(true);
+
+    act(() => {
+      screen.getByRole("button", { name: "Elsewhere" }).focus();
+    });
+
+    await waitFor(() => {
+      expect(isPopupOpen(item)).toBe(false);
+    });
+    expect(screen.getByRole("dialog", { name: "Title" })).toHaveAttribute(
+      "data-state",
+      "open",
+    );
+  });
+});
+
+describe("a custom container inside the app root", () => {
+  function App({ onAct }: { onAct: () => void }) {
+    const [slot, setSlot] = React.useState<HTMLElement | null>(null);
+
+    return (
+      <div data-testid="app">
+        <main>Page</main>
+        <div data-testid="slot" ref={setSlot} />
+        <Dialog container={slot} defaultOpen>
+          <DialogContent>
+            <DialogTitle>Title</DialogTitle>
+            <DialogDescription>Body</DialogDescription>
+            <button onClick={onAct} type="button">
+              Act
+            </button>
+          </DialogContent>
+        </Dialog>
+      </div>
+    );
+  }
+
+  it("stays interactive while a modal dialog is open, and the page next to it does not", async () => {
+    const onAct = vi.fn();
+    render(<App onAct={onAct} />);
+    const slot = screen.getByTestId("slot");
+    await waitFor(() => {
+      expect(slot).toContainElement(screen.getByRole("dialog"));
+    });
+    await waitFor(() => {
+      expect(isInert(screen.getByRole("main", { hidden: true }))).toBe(true);
+    });
+
+    expect(isInert(slot)).toBe(false);
+    expect(isInert(screen.getByTestId("app"))).toBe(false);
+    expect(isInert(screen.getByRole("dialog"))).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Act" }));
+    expect(onAct).toHaveBeenCalledTimes(1);
+  });
 });
 
 /** Whether the page's scroller has `overflow: hidden`, as a modal sets it. */
