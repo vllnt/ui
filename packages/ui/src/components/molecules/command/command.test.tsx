@@ -8,6 +8,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import axe from "axe-core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Dialog, DialogContent, DialogTitle } from "../../atoms/dialog/dialog";
@@ -173,24 +174,62 @@ describe("CommandDialog", () => {
   });
 });
 
+const separatorView = (separator: React.ReactNode) => (
+  <Command>
+    <CommandInput placeholder="Search" />
+    <CommandList>
+      <CommandGroup heading="One">
+        <CommandItem>First</CommandItem>
+      </CommandGroup>
+      {separator}
+      <CommandGroup heading="Two">
+        <CommandItem>Second</CommandItem>
+      </CommandGroup>
+    </CommandList>
+  </Command>
+);
+
+const axeViolations = async (separator: React.ReactNode) => {
+  const { container, unmount } = render(separatorView(separator));
+  const results = await axe.run(container, {
+    runOnly: { type: "rule", values: ["aria-required-children"] },
+  });
+  unmount();
+  return results.violations.map((violation) => violation.id);
+};
+
 describe("CommandSeparator", () => {
-  it("has role separator, as cmdk did, and hides while searching", () => {
+  it("keeps cmdk-separator and role separator, hides from assistive tech, and hides while searching", () => {
     const { container } = render(
-      <Command>
-        <CommandInput placeholder="Search" />
-        <CommandList>
-          <CommandItem>First</CommandItem>
-          <CommandSeparator data-testid="separator" />
-          <CommandItem>Second</CommandItem>
-        </CommandList>
-      </Command>,
+      separatorView(<CommandSeparator data-testid="separator" />),
     );
-    expect(screen.getByRole("separator")).toBe(screen.getByTestId("separator"));
-    expect(screen.getByTestId("separator")).not.toHaveAttribute("aria-hidden");
-    fireEvent.change(screen.getByPlaceholderText("Search"), {
-      target: { value: "fir" },
-    });
+    const separator = screen.getByTestId("separator");
+
+    expect(separator).toHaveAttribute("cmdk-separator");
+    expect(separator).toHaveAttribute("role", "separator");
+    expect(separator).toHaveAttribute("aria-hidden", "true");
+    expect(screen.queryByRole("separator")).toBeNull();
+    expect(screen.getByRole("separator", { hidden: true })).toBe(separator);
+    expect(container.querySelector("[role=separator]")).toBe(separator);
+    type("fir");
     expect(container.querySelector("[data-testid=separator]")).toBeNull();
+  });
+
+  it("opts out of aria-hidden with aria-hidden={false}", () => {
+    render(
+      separatorView(
+        <CommandSeparator aria-hidden={false} data-testid="separator" />,
+      ),
+    );
+
+    expect(screen.getByRole("separator")).toBe(screen.getByTestId("separator"));
+  });
+
+  it("passes axe aria-required-children in the listbox, which a visible separator role does not", async () => {
+    expect(await axeViolations(<CommandSeparator />)).toEqual([]);
+    expect(
+      await axeViolations(<CommandSeparator aria-hidden={false} />),
+    ).toEqual(["aria-required-children"]);
   });
 });
 
@@ -809,6 +848,10 @@ describe("Command parts restored from 0.3.0", () => {
       "separator",
     );
     type("zzz");
+    expect(screen.getByTestId("own-separator")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
     expect(screen.getByTestId("own-empty").tagName).toBe("P");
   });
 
