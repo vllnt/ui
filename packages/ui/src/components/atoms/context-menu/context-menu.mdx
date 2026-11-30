@@ -40,7 +40,22 @@ import {
 ## Usage
 
 ```tsx
-<ContextMenu>ContextMenu content</ContextMenu>
+<ContextMenu>
+  <ContextMenuTrigger
+    className="flex h-36 w-72 items-center justify-center rounded-md border border-dashed px-4 text-center text-sm"
+    tabIndex={0}
+  >
+    Right-click here, or focus and press Shift+F10
+  </ContextMenuTrigger>
+  <ContextMenuContent className="w-56">
+    <ContextMenuItem>
+      Back <ContextMenuShortcut>⌘[</ContextMenuShortcut>
+    </ContextMenuItem>
+    <ContextMenuItem>Reload</ContextMenuItem>
+    <ContextMenuSeparator />
+    <ContextMenuCheckboxItem checked>Show bookmarks</ContextMenuCheckboxItem>
+  </ContextMenuContent>
+</ContextMenu>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
