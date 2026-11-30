@@ -5,6 +5,7 @@ import * as React from "react";
 import { named } from "../../../lib/named";
 
 import type { CalendarProps } from "./calendar";
+import { localeTag, localeWeekStart } from "./calendar-dates";
 import { CalendarFallback } from "./calendar-fallback";
 
 const LoadedCalendar = React.lazy(() =>
@@ -33,10 +34,10 @@ const LazyCalendar = /* @__PURE__ */ named(
         fallback={
           <CalendarFallback
             fixedWeeks={fixedWeeks}
-            locale={locale}
+            locale={localeTag(locale)}
             month={month ?? defaultMonth}
             numberOfMonths={numberOfMonths}
-            weekStartsOn={weekStartsOn}
+            weekStartsOn={weekStartsOn ?? localeWeekStart(locale)}
           />
         }
       >

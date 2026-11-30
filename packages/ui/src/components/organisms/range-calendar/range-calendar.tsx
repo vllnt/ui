@@ -1,7 +1,8 @@
 "use client";
 
 import { useControllableState } from "../../../lib/use-controllable-state";
-import { Calendar, type DateRange } from "../../molecules/calendar/calendar";
+import { Calendar } from "../../molecules/calendar/calendar";
+import type { DateRange } from "../../molecules/calendar/calendar-matchers";
 
 /** Calendar that selects a start and end date as a range. */
 export type RangeCalendarProps = {

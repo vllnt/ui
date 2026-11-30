@@ -13,8 +13,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "../../atoms/popover/popover";
-import type { DateRange } from "../../molecules/calendar/calendar";
 import { LazyCalendar } from "../../molecules/calendar/calendar-lazy";
+import type { DateRange } from "../../molecules/calendar/calendar-matchers";
 
 const rangeFormatter = new Intl.DateTimeFormat("en-US", {
   day: "numeric",

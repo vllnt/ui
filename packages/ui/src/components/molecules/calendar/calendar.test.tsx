@@ -5,6 +5,13 @@ import { Calendar } from "./calendar";
 
 const NOVEMBER = new Date(2026, 10, 1);
 
+/** What `onSelect` also hears after the selection: the pressed day, its modifiers and the event. */
+const pressed = [
+  expect.any(Date),
+  expect.any(Object),
+  expect.any(Event),
+] as const;
+
 /** A day of the month the test shows, by its number, or by its ISO date. */
 const day = (date: number | string) => {
   const isoDate =
@@ -141,7 +148,7 @@ describe("Calendar selection", () => {
       />,
     );
     fireEvent.click(day(5));
-    expect(onSelect).toHaveBeenCalledWith(undefined);
+    expect(onSelect).toHaveBeenCalledWith(undefined, ...pressed);
   });
 
   it("reports every picked day in multiple mode", () => {
@@ -155,37 +162,43 @@ describe("Calendar selection", () => {
       />,
     );
     fireEvent.click(day(12));
-    expect(onSelect).toHaveBeenCalledWith([
-      new Date(2026, 10, 5),
-      new Date(2026, 10, 12),
-    ]);
+    expect(onSelect).toHaveBeenCalledWith(
+      [new Date(2026, 10, 5), new Date(2026, 10, 12)],
+      ...pressed,
+    );
   });
 
-  it("reports an open range after the first press, then the full range", () => {
+  it("reports both ends on the first press, then moves an end on the next", () => {
     const onSelect = vi.fn();
-    render(
-      <Calendar defaultMonth={NOVEMBER} mode="range" onSelect={onSelect} />,
-    );
+    const props = { defaultMonth: NOVEMBER, mode: "range", onSelect } as const;
+    const { rerender } = render(<Calendar {...props} />);
     fireEvent.click(day(10));
-    expect(onSelect).toHaveBeenLastCalledWith({ from: new Date(2026, 10, 10) });
+    const first = { from: new Date(2026, 10, 10), to: new Date(2026, 10, 10) };
+    expect(onSelect).toHaveBeenLastCalledWith(first, ...pressed);
+    rerender(<Calendar {...props} selected={first} />);
     fireEvent.click(day(14));
-    expect(onSelect).toHaveBeenLastCalledWith({
-      from: new Date(2026, 10, 10),
-      to: new Date(2026, 10, 14),
-    });
+    expect(onSelect).toHaveBeenLastCalledWith(
+      { from: new Date(2026, 10, 10), to: new Date(2026, 10, 14) },
+      ...pressed,
+    );
   });
 
   it("orders a range picked backwards", () => {
     const onSelect = vi.fn();
-    render(
-      <Calendar defaultMonth={NOVEMBER} mode="range" onSelect={onSelect} />,
-    );
+    const props = { defaultMonth: NOVEMBER, mode: "range", onSelect } as const;
+    const { rerender } = render(<Calendar {...props} />);
     fireEvent.click(day(14));
+    rerender(
+      <Calendar
+        {...props}
+        selected={{ from: new Date(2026, 10, 14), to: new Date(2026, 10, 14) }}
+      />,
+    );
     fireEvent.click(day(10));
-    expect(onSelect).toHaveBeenLastCalledWith({
-      from: new Date(2026, 10, 10),
-      to: new Date(2026, 10, 14),
-    });
+    expect(onSelect).toHaveBeenLastCalledWith(
+      { from: new Date(2026, 10, 10), to: new Date(2026, 10, 14) },
+      ...pressed,
+    );
   });
 
   it("marks the start, middle and end of a selected range", () => {
@@ -201,18 +214,6 @@ describe("Calendar selection", () => {
     expect(day(11)).toHaveAttribute("data-range-middle");
     expect(day(12)).toHaveAttribute("data-range-end");
     expect(day(13)).not.toHaveAttribute("aria-selected", "true");
-  });
-
-  it("clears an open range with Escape", () => {
-    const onSelect = vi.fn();
-    render(
-      <Calendar defaultMonth={NOVEMBER} mode="range" onSelect={onSelect} />,
-    );
-    const start = day(10);
-    fireEvent.click(start);
-    onSelect.mockClear();
-    press(start, "Escape");
-    expect(onSelect).toHaveBeenCalledWith();
   });
 
   it("only displays the month without a mode", () => {
