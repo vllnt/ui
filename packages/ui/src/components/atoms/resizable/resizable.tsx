@@ -12,7 +12,11 @@ import {
 import { GripVertical } from "lucide-react";
 
 import { named } from "../../../lib/named";
-import { assignRef, withDataAttributes } from "../../../lib/ui-sdk";
+import {
+  assignRef,
+  useLazyElementRef,
+  withDataAttributes,
+} from "../../../lib/ui-sdk";
 import { cn } from "../../../lib/utils";
 
 /**
@@ -24,6 +28,9 @@ import { cn } from "../../../lib/utils";
 type SdkGroupProps = React.ComponentProps<typeof Resizable>;
 type SdkPanelProps = React.ComponentProps<typeof ResizablePanelPart>;
 type SdkHandleProps = React.ComponentProps<typeof ResizableHandlePart>;
+
+/** What moves the panels: the group's own, or the one its `controller` prop gave. */
+type Controller = ReturnType<typeof createResizableController>;
 
 /** What ui-sdk hands `onLayoutChange` after the layout: why it changed, and how to stop it. */
 type LayoutChangeDetails = Parameters<
@@ -224,9 +231,9 @@ function subscribeToViewport(onChange: () => void): () => void {
   };
 }
 
-const unsubscribe = (): void => undefined;
+const noop = (): undefined => undefined;
 
-const ignoreViewport = (): (() => void) => unsubscribe;
+const ignoreViewport = (): (() => void) => noop;
 
 function readViewport(): string {
   const { height, width } = currentViewport();
@@ -280,10 +287,14 @@ function layoutById(
   );
 }
 
-/** The length of an element along the axis the group lays out on. */
+/**
+ * The length of an element along the axis the group lays out on, in whole
+ * pixels as react-resizable-panels measures it. A transform does not scale it.
+ */
 function lengthOf(element: HTMLElement, root: HTMLElement | null): number {
-  const { height, width } = element.getBoundingClientRect();
-  return root?.getAttribute("data-orientation") === "vertical" ? height : width;
+  return root?.getAttribute("data-orientation") === "vertical"
+    ? element.offsetHeight
+    : element.offsetWidth;
 }
 
 /** A panel's size: its percentage in the layout and its length on the page. */
@@ -311,8 +322,7 @@ type PanelEntry = {
 };
 
 type ResizableContextValue = {
-  /** Moves the panels. The group's own, unless its `controller` prop gave one. */
-  controller: ReturnType<typeof createResizableController>;
+  controller: Controller;
   defaultLayout?: Layout;
   panels: Map<string, PanelEntry>;
   root: React.RefObject<HTMLDivElement | null>;
@@ -321,8 +331,6 @@ type ResizableContextValue = {
   /** Changes with every `touch`. */
   version: number;
 };
-
-const noop = (): undefined => undefined;
 
 /** What a panel or handle outside any group sees: a controller with no panels. */
 const detached: ResizableContextValue = {
@@ -348,14 +356,13 @@ function useElement<T extends HTMLElement>(
   ref: React.Ref<T> | undefined,
   elementRef: React.Ref<T> | undefined,
 ): { element: React.RefObject<null | T>; setElement: React.RefCallback<T> } {
-  const element = React.useRef<null | T>(null);
+  const [element, setLazy] = useLazyElementRef<T>(ref);
   const setElement = React.useCallback(
     (node: null | T): void => {
-      element.current = node;
-      assignRef(ref, node);
+      setLazy(node);
       assignRef(elementRef, node);
     },
-    [elementRef, ref],
+    [elementRef, setLazy],
   );
   return { element, setElement };
 }
@@ -371,10 +378,13 @@ function reportSizes(
   }
   panelsOf(root).forEach((panel) => {
     const entry = panels.get(panel.id);
+    if (!entry?.onResize) {
+      return;
+    }
     const size = sizeOf(panel, root, layout);
-    if (entry && !(entry.previous && sameSize(entry.previous, size))) {
+    if (!(entry.previous && sameSize(entry.previous, size))) {
       panels.set(panel.id, { ...entry, previous: size });
-      entry.onResize?.(size, entry.id, entry.previous);
+      entry.onResize(size, entry.id, entry.previous);
     }
   });
 }
@@ -599,7 +609,7 @@ function cycleFocus(
 function resetNeighbour(
   event: React.MouseEvent<HTMLElement>,
   panels: ReadonlyMap<string, PanelEntry>,
-  controller: ResizableContextValue["controller"],
+  controller: Controller,
 ): void {
   const target = firstWithDefault(event.currentTarget, panels);
   const size =
@@ -695,8 +705,6 @@ const ResizableHandle = /* @__PURE__ */ named(
   },
 );
 
-type Controller = ResizableContextValue["controller"];
-
 /** Reads and sets the layout by panel id, as `groupRef` shows it. */
 function useGroupHandle(
   groupRef: GroupProps["groupRef"],
@@ -744,75 +752,124 @@ function useGroupContext(
   );
 }
 
-/** Has the callback run once, with the first layout the panels have. */
-function useFirstLayout(
+/**
+ * Has `report` run with the layout when the group first lays out, and again
+ * when its panels change, as react-resizable-panels does. ui-sdk fires nothing
+ * for either. A panel that comes or goes reaches the page before ui-sdk lays it
+ * out, so this waits for the layout to catch up with the panels.
+ */
+function useReportOnPanelChange(
+  root: React.RefObject<HTMLElement | null>,
   layout: readonly number[],
-  callback: (layout: readonly number[]) => void,
+  report: (layout: readonly number[]) => void,
 ): void {
-  const reported = React.useRef(false);
+  const seen = React.useRef<{ ids: string; layout: readonly number[] }>({
+    ids: "",
+    layout: [],
+  });
   React.useEffect(() => {
-    if (!reported.current && layout.length > 0) {
-      reported.current = true;
-      callback(layout);
+    const ids = panelsOf(root.current).map((panel) => panel.id);
+    const key = JSON.stringify(ids);
+    const caughtUp = layout.length > 0 && layout.length === ids.length;
+    if (
+      caughtUp &&
+      key !== seen.current.ids &&
+      layout !== seen.current.layout
+    ) {
+      seen.current = { ids: key, layout };
+      report(layout);
     }
   });
 }
 
+/** Calls `onChange` when any of the panels changes length. Gives back what stops that. */
+function observe(
+  panels: readonly HTMLElement[],
+  onChange: () => void,
+): () => void {
+  if (panels.length === 0 || typeof ResizeObserver === "undefined") {
+    return noop;
+  }
+  const observer = new ResizeObserver(onChange);
+  panels.forEach((panel) => {
+    observer.observe(panel);
+  });
+  return () => {
+    observer.disconnect();
+  };
+}
+
 /**
- * Tells the panels with an `onResize` their sizes whenever the layout changes,
- * and whenever a panel's length on the page changes while its percentage stays,
- * as it does when the window resizes.
+ * Calls `onChange` when a panel changes length, even when its percentage
+ * stays, as it does when the window resizes. It watches the panels the group
+ * has now, and watches again once a panel comes or goes. Every panel counts,
+ * since a panel can get an `onResize` without the group rendering again.
+ */
+function usePanelObserver(
+  root: React.RefObject<HTMLElement | null>,
+  onChange: () => void,
+): void {
+  const latest = React.useRef(onChange);
+  const watching = React.useRef<{
+    elements: readonly HTMLElement[];
+    stop: () => void;
+  }>({ elements: [], stop: noop });
+  React.useEffect(() => {
+    latest.current = onChange;
+    const elements = panelsOf(root.current);
+    const before = watching.current.elements;
+    if (
+      elements.length !== before.length ||
+      elements.some((element, index) => element !== before[index])
+    ) {
+      watching.current.stop();
+      watching.current = {
+        elements,
+        stop: observe(elements, () => {
+          latest.current();
+        }),
+      };
+    }
+  });
+  React.useEffect(
+    () => () => {
+      watching.current.stop();
+      watching.current = { elements: [], stop: noop };
+    },
+    [],
+  );
+}
+
+/**
+ * Tells the panels with an `onResize` their sizes whenever the layout changes
+ * and whenever a panel's length changes, and tells `onPanelsChange` the layout
+ * when the panels set it.
  */
 function LayoutReporter({
   layout,
-  onFirstLayout,
+  onPanelsChange,
 }: {
   layout: readonly number[];
-  onFirstLayout: (layout: readonly number[]) => void;
+  onPanelsChange: (layout: readonly number[]) => void;
 }): null {
   const { controller, panels, root } = useResizableContext();
-  useFirstLayout(layout, onFirstLayout);
+  useReportOnPanelChange(root, layout, onPanelsChange);
   React.useEffect(() => {
     reportSizes(panels, root.current, layout);
   }, [layout, panels, root]);
-  React.useEffect(() => {
-    if (typeof ResizeObserver === "undefined") {
-      return unsubscribe;
-    }
-    const observer = new ResizeObserver(() => {
-      reportSizes(panels, root.current, controller.getLayout());
-    });
-    panelsOf(root.current).forEach((panel) => {
-      observer.observe(panel);
-    });
-    return () => {
-      observer.disconnect();
-    };
-  }, [controller, layout.length, panels, root]);
+  usePanelObserver(root, () => {
+    reportSizes(panels, root.current, controller.getLayout());
+  });
   return null;
 }
 
-/** What `onLayoutChange` gets when the group first lays out. Code did that, and nothing can cancel it. */
-const FIRST_LAYOUT: LayoutChangeDetails = {
+/** What `onLayoutChange` gets when the panels set the layout, as the group first lays out or a panel comes or goes. Code did that, and nothing can cancel it. */
+const PANELS_LAYOUT: LayoutChangeDetails = {
   cancel: noop,
   canceled: false,
   reason: "imperative",
   source: "programmatic",
 };
-
-/**
- * Tells `onLayoutChange` and `onLayoutChanged` the first layout, as
- * react-resizable-panels does once on mount. No person moved it.
- */
-function reportFirstLayout(
-  root: HTMLElement | null,
-  { onLayoutChange, onLayoutChanged }: GroupCallbacks,
-  layout: readonly number[],
-): void {
-  const byId = layoutById(root, layout);
-  onLayoutChange?.(byId, FIRST_LAYOUT);
-  onLayoutChanged?.(byId, { isUserInteraction: false, requestedLayout: byId });
-}
 
 /** Whether a person moved the layout, with a pointer or a key, and not code. */
 const byPerson = (reason: string): boolean =>
@@ -821,6 +878,56 @@ const byPerson = (reason: string): boolean =>
 /** What `onLayoutChanged` gets once an interaction ends. */
 function changedMeta(layout: Layout, reason: string): LayoutChangedMeta {
   return { isUserInteraction: byPerson(reason), requestedLayout: layout };
+}
+
+/** Whether two layouts give every panel the same size. */
+function sameLayout(a: Layout, b: Layout): boolean {
+  const keys = Object.keys(a);
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => a[key] === b[key])
+  );
+}
+
+type LayoutCallbacks = {
+  handleLayoutChange: (layout: number[], details: LayoutChangeDetails) => void;
+  handleLayoutCommit: (layout: number[], details: { reason: string }) => void;
+  handlePanelsChange: (layout: readonly number[]) => void;
+};
+
+/**
+ * The group's layout callbacks for ui-sdk, with the layout keyed by panel id.
+ * `handlePanelsChange` tells both of the author's callbacks when the panels set
+ * the layout, where ui-sdk fires nothing and react-resizable-panels fires both.
+ * A layout the author already has does not go out again.
+ */
+function useLayoutCallbacks(
+  root: React.RefObject<HTMLElement | null>,
+  { onLayoutChange, onLayoutChanged }: GroupCallbacks,
+): LayoutCallbacks {
+  const told = React.useRef<Layout>({});
+  return {
+    handleLayoutChange: (layout, details) => {
+      told.current = layoutById(root.current, layout);
+      onLayoutChange?.(told.current, details);
+    },
+    handleLayoutCommit: (layout, details) => {
+      const byId = layoutById(root.current, layout);
+      onLayoutChanged?.(byId, changedMeta(byId, details.reason));
+    },
+    handlePanelsChange: (layout) => {
+      const byId = layoutById(root.current, layout);
+      if (sameLayout(told.current, byId)) {
+        return;
+      }
+      told.current = byId;
+      onLayoutChange?.(byId, PANELS_LAYOUT);
+      onLayoutChanged?.(byId, {
+        isUserInteraction: false,
+        requestedLayout: byId,
+      });
+    },
+  };
 }
 
 const ResizablePanelGroup = /* @__PURE__ */ named(
@@ -849,6 +956,8 @@ const ResizablePanelGroup = /* @__PURE__ */ named(
     const active = controller ?? own;
     const context = useGroupContext(active, defaultLayout, root);
     useGroupHandle(groupRef, active, root);
+    const { handleLayoutChange, handleLayoutCommit, handlePanelsChange } =
+      useLayoutCallbacks(root, { onLayoutChange, onLayoutChanged });
     return (
       <ResizableContext.Provider value={context}>
         <Resizable
@@ -861,13 +970,8 @@ const ResizablePanelGroup = /* @__PURE__ */ named(
           data-testid={id === undefined ? undefined : String(id)}
           id={id === undefined ? undefined : String(id)}
           largeStep={largeStep ?? step}
-          onLayoutChange={(layout: number[], details: LayoutChangeDetails) => {
-            onLayoutChange?.(layoutById(root.current, layout), details);
-          }}
-          onLayoutCommit={(layout, details) => {
-            const byId = layoutById(root.current, layout);
-            onLayoutChanged?.(byId, changedMeta(byId, details.reason));
-          }}
+          onLayoutChange={handleLayoutChange}
+          onLayoutCommit={handleLayoutCommit}
           orientation={orientation}
           ref={setElement}
           step={step}
@@ -878,13 +982,7 @@ const ResizablePanelGroup = /* @__PURE__ */ named(
               {typeof children === "function" ? children(state) : children}
               <LayoutReporter
                 layout={state.layout}
-                onFirstLayout={(first) => {
-                  reportFirstLayout(
-                    root.current,
-                    { onLayoutChange, onLayoutChanged },
-                    first,
-                  );
-                }}
+                onPanelsChange={handlePanelsChange}
               />
             </>
           )}

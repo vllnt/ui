@@ -7,10 +7,11 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, type Mock, vi } from "vitest";
 
 import {
   type GroupImperativeHandle,
+  type GroupProps,
   type Layout,
   type PanelImperativeHandle,
   ResizableHandle,
@@ -70,10 +71,34 @@ function rectOf(size: number): DOMRect {
   };
 }
 
+/** The whole-pixel length of an element, which jsdom leaves at 0. */
+function setLength(element: Element, size: number): void {
+  Object.defineProperty(element, "offsetWidth", {
+    configurable: true,
+    value: size,
+  });
+  Object.defineProperty(element, "offsetHeight", {
+    configurable: true,
+    value: size,
+  });
+}
+
+/** The ids of the panels that a live ResizeObserver watches. */
+function watched(): string[] {
+  return panelObservers()
+    .filter((observer) => observer.disconnect.mock.calls.length === 0)
+    .flatMap((observer) =>
+      observer.observed.filter((target) => target.matches(PANEL)),
+    )
+    .map((target) => target.id)
+    .sort();
+}
+
 /** jsdom has no layout, so each panel measures `size` px along both axes. */
 async function measure(container: HTMLElement, size = 500): Promise<void> {
   container.querySelectorAll(PANEL).forEach((panel) => {
     vi.spyOn(panel, "getBoundingClientRect").mockReturnValue(rectOf(size));
+    setLength(panel, size);
   });
   await act(async () => {
     await Promise.resolve();
@@ -111,6 +136,69 @@ async function nudge(): Promise<number> {
   const after = await valueOf();
   expect(after).toBeGreaterThan(before);
   return after;
+}
+
+type Callbacks = Pick<GroupProps, "onLayoutChange" | "onLayoutChanged">;
+
+type LayoutSpy = Mock<(layout: Layout) => void>;
+
+function layoutSpy(): LayoutSpy {
+  return vi.fn<(layout: Layout) => void>();
+}
+
+/** The layout a callback got last. */
+function lastLayout(spy: LayoutSpy): Layout {
+  const layout = spy.mock.lastCall?.[0];
+  if (!layout) {
+    throw new Error("the callback never ran");
+  }
+  return layout;
+}
+
+const total = (layout: Layout): number =>
+  Object.values(layout).reduce((sum, size) => sum + size, 0);
+
+const idsOf = (layout: Layout): string[] => Object.keys(layout).sort();
+
+/** Two panels with a handle between them. */
+function Halves(props: Callbacks): React.JSX.Element {
+  return (
+    <ResizablePanelGroup {...props}>
+      <ResizablePanel defaultSize="50%" id="left" />
+      <ResizableHandle />
+      <ResizablePanel id="right" />
+    </ResizablePanelGroup>
+  );
+}
+
+/** A group whose sidebar a button shows and hides. */
+function Switchable(props: Callbacks): React.JSX.Element {
+  const [open, setOpen] = React.useState(true);
+  return (
+    <>
+      <button
+        onClick={() => {
+          setOpen((value) => !value);
+        }}
+        type="button"
+      >
+        toggle
+      </button>
+      <ResizablePanelGroup {...props}>
+        {open ? (
+          <>
+            <ResizablePanel defaultSize="30%" id="sidebar" />
+            <ResizableHandle />
+          </>
+        ) : undefined}
+        <ResizablePanel id="main" />
+      </ResizablePanelGroup>
+    </>
+  );
+}
+
+function toggle(): void {
+  fireEvent.click(screen.getByRole("button", { name: "toggle" }));
 }
 
 afterEach(() => {
@@ -330,6 +418,207 @@ describe("the first layout", () => {
       expect(screen.getByTestId("sidebar-size")).toHaveTextContent("30");
     });
   });
+
+  it("pin: calls each callback once under StrictMode's double mount", async () => {
+    const onLayoutChange = layoutSpy();
+    const onLayoutChanged = layoutSpy();
+    const { container } = render(
+      <React.StrictMode>
+        <Halves
+          onLayoutChange={onLayoutChange}
+          onLayoutChanged={onLayoutChanged}
+        />
+      </React.StrictMode>,
+    );
+    await measure(container);
+    await valueOf();
+    await measure(container);
+    expect(onLayoutChange).toHaveBeenCalledTimes(1);
+    expect(onLayoutChanged).toHaveBeenCalledTimes(1);
+  });
+
+  it("pin: calls each callback again when the group mounts again, as 4.6.2 does", async () => {
+    const onLayoutChange = layoutSpy();
+    const onLayoutChanged = layoutSpy();
+    const first = render(
+      <Halves
+        onLayoutChange={onLayoutChange}
+        onLayoutChanged={onLayoutChanged}
+      />,
+    );
+    await measure(first.container);
+    await valueOf();
+    first.unmount();
+    const second = render(
+      <Halves
+        onLayoutChange={onLayoutChange}
+        onLayoutChanged={onLayoutChanged}
+      />,
+    );
+    await measure(second.container);
+    await valueOf();
+    await measure(second.container);
+    expect(onLayoutChange).toHaveBeenCalledTimes(2);
+    expect(onLayoutChanged).toHaveBeenCalledTimes(2);
+  });
+
+  it("pin: tells nothing while the group has no panels, and both callbacks once they arrive", async () => {
+    function Late(props: Callbacks): React.JSX.Element {
+      const [ready, setReady] = React.useState(false);
+      return (
+        <>
+          <button
+            onClick={() => {
+              setReady(true);
+            }}
+            type="button"
+          >
+            ready
+          </button>
+          <ResizablePanelGroup {...props}>
+            {ready ? (
+              <>
+                <ResizablePanel defaultSize="50%" id="left" />
+                <ResizableHandle />
+                <ResizablePanel id="right" />
+              </>
+            ) : undefined}
+          </ResizablePanelGroup>
+        </>
+      );
+    }
+    const onLayoutChange = layoutSpy();
+    const onLayoutChanged = layoutSpy();
+    const { container } = render(
+      <Late
+        onLayoutChange={onLayoutChange}
+        onLayoutChanged={onLayoutChanged}
+      />,
+    );
+    await measure(container);
+    expect(onLayoutChange).not.toHaveBeenCalled();
+    expect(onLayoutChanged).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "ready" }));
+    await measure(container);
+    await valueOf();
+    await waitFor(() => {
+      expect(onLayoutChange).toHaveBeenCalledTimes(1);
+    });
+    expect(lastLayout(onLayoutChange)).toEqual({ left: 50, right: 50 });
+    expect(onLayoutChanged).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("panels that come and go", () => {
+  it("tells both callbacks the layout when a panel goes and when it comes back", async () => {
+    const onLayoutChange = layoutSpy();
+    const onLayoutChanged = layoutSpy();
+    const { container } = render(
+      <Switchable
+        onLayoutChange={onLayoutChange}
+        onLayoutChanged={onLayoutChanged}
+      />,
+    );
+    await measure(container);
+    await valueOf();
+    await waitFor(() => {
+      expect(onLayoutChange).toHaveBeenCalledTimes(1);
+    });
+    toggle();
+    await waitFor(() => {
+      expect(onLayoutChange).toHaveBeenCalledTimes(2);
+    });
+    expect(idsOf(lastLayout(onLayoutChange))).toEqual(["main"]);
+    expect(total(lastLayout(onLayoutChange))).toBeCloseTo(100);
+    expect(onLayoutChanged).toHaveBeenCalledTimes(2);
+    expect(onLayoutChanged).toHaveBeenLastCalledWith(
+      lastLayout(onLayoutChange),
+      {
+        isUserInteraction: false,
+        requestedLayout: lastLayout(onLayoutChange),
+      },
+    );
+    toggle();
+    await waitFor(() => {
+      expect(onLayoutChange).toHaveBeenCalledTimes(3);
+    });
+    expect(idsOf(lastLayout(onLayoutChange))).toEqual(["main", "sidebar"]);
+    expect(total(lastLayout(onLayoutChange))).toBeCloseTo(100);
+    expect(onLayoutChanged).toHaveBeenCalledTimes(3);
+  });
+
+  it("keeps an onLayoutChange={setLayout} mirror current when a panel is toggled", async () => {
+    function Listed(): React.JSX.Element {
+      const [layout, setLayout] = React.useState<Layout>({});
+      return (
+        <>
+          <Switchable onLayoutChange={setLayout} />
+          <output data-testid="ids">{idsOf(layout).join(",")}</output>
+        </>
+      );
+    }
+    const { container } = render(<Listed />);
+    await measure(container);
+    await waitFor(() => {
+      expect(screen.getByTestId("ids")).toHaveTextContent("main,sidebar");
+    });
+    toggle();
+    await waitFor(() => {
+      expect(screen.getByTestId("ids")).toHaveTextContent(/^main$/);
+    });
+    toggle();
+    await waitFor(() => {
+      expect(screen.getByTestId("ids")).toHaveTextContent("main,sidebar");
+    });
+  });
+
+  it("watches the panel that comes and stops watching the one that goes", async () => {
+    recordResizes();
+    const { container } = render(<Switchable />);
+    await measure(container);
+    await valueOf();
+    expect(watched()).toEqual(["main", "sidebar"]);
+    toggle();
+    await waitFor(() => {
+      expect(watched()).toEqual(["main"]);
+    });
+    toggle();
+    await waitFor(() => {
+      expect(watched()).toEqual(["main", "sidebar"]);
+    });
+  });
+
+  it("watches the panel that replaces another in the same render", async () => {
+    recordResizes();
+    function Swapped(): React.JSX.Element {
+      const [id, setId] = React.useState("b");
+      return (
+        <>
+          <button
+            onClick={() => {
+              setId("c");
+            }}
+            type="button"
+          >
+            swap
+          </button>
+          <ResizablePanelGroup>
+            <ResizablePanel defaultSize="50%" id="a" />
+            <ResizableHandle />
+            <ResizablePanel id={id} key={id} />
+          </ResizablePanelGroup>
+        </>
+      );
+    }
+    const { container } = render(<Swapped />);
+    await measure(container);
+    await valueOf();
+    expect(watched()).toEqual(["a", "b"]);
+    fireEvent.click(screen.getByRole("button", { name: "swap" }));
+    await waitFor(() => {
+      expect(watched()).toEqual(["a", "c"]);
+    });
+  });
 });
 
 describe("one panel from outside", () => {
@@ -385,10 +674,7 @@ describe("one panel from outside", () => {
     await waitFor(() => {
       expect(onResize).toHaveBeenCalledTimes(1);
     });
-    vi.spyOn(
-      screen.getByTestId("side"),
-      "getBoundingClientRect",
-    ).mockReturnValue(rectOf(300));
+    setLength(screen.getByTestId("side"), 300);
     act(() => {
       panelObservers().forEach((observer) => {
         observer.callback([], observer);
@@ -397,6 +683,38 @@ describe("one panel from outside", () => {
     expect(onResize).toHaveBeenCalledTimes(2);
     expect(onResize).toHaveBeenLastCalledWith(
       { asPercentage: 40, inPixels: 300 },
+      "side",
+      { asPercentage: 40, inPixels: 500 },
+    );
+  });
+
+  it("measures inPixels in whole pixels, as 4.6.2 does, not by the scaled rectangle", async () => {
+    recordResizes();
+    const onResize = vi.fn();
+    const { container } = render(<Pair onResize={onResize} />);
+    await measure(container);
+    await valueOf();
+    await waitFor(() => {
+      expect(onResize).toHaveBeenCalledTimes(1);
+    });
+    vi.spyOn(
+      screen.getByTestId("side"),
+      "getBoundingClientRect",
+    ).mockReturnValue(rectOf(212.5));
+    act(() => {
+      panelObservers().forEach((observer) => {
+        observer.callback([], observer);
+      });
+    });
+    expect(onResize).toHaveBeenCalledTimes(1);
+    setLength(screen.getByTestId("side"), 301);
+    act(() => {
+      panelObservers().forEach((observer) => {
+        observer.callback([], observer);
+      });
+    });
+    expect(onResize).toHaveBeenLastCalledWith(
+      { asPercentage: 40, inPixels: 301 },
       "side",
       { asPercentage: 40, inPixels: 500 },
     );
