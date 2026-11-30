@@ -559,8 +559,9 @@ Release automation can regenerate this file from Conventional Commits with
   `onSelect` again. Inside a form, a change the user makes in a `RadioGroup`,
   `Switch` or `Checkbox` bubbles from its form input, so `<form onChange>` and
   react-hook-form's `register()` on a `RadioGroup` hear it, and a parent's
-  `onClick` hears one click, not two (stop it with `onClick` on the control,
-  as with Radix). A disabled
+  `onClick` hears one click per change, not two (a radio that is already
+  checked changes nothing, so it sends none; stop it with `onClick` on the
+  control, as with Radix). A disabled
   `RadioGroup` sets `disabled` on every item, so the disabled styles dim them,
   and an item with `required` makes its group required. `Slider` `ref` may be
   typed for the `span` Radix rendered, and its `onValueCommit` fires on every

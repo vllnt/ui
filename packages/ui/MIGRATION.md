@@ -172,11 +172,13 @@ Known differences that remain:
   control (use `onValueChange` or `onCheckedChange`). Like Radix, `onChange` on
   `Switch` or `Checkbox` themselves stays on the button and never fires; put it
   on a parent or the form.
-- Inside a form, a parent's `onClick` hears one click from a `Switch`,
-  `Checkbox` or `RadioGroupItem`, as in 0.3.0: the control keeps its own click
-  from rising and the form input's click rises in its place, so `event.target`
-  is that input. An `onClick` on the control that calls `stopPropagation` keeps
-  the click from the parent, and its `onChange` with it.
+- Inside a form, a parent's `onClick` hears one click for each change a
+  `Switch`, `Checkbox` or `RadioGroupItem` makes, as in 0.3.0: the control keeps
+  its own click from rising and the form input's click rises in its place, so
+  `event.target` is that input. A click on a radio that is already checked
+  changes nothing, so the parent hears none. An `onClick` on the control that
+  calls `stopPropagation` keeps the click from the parent, and its `onChange`
+  with it.
 - `Slider` `onValueCommit` fires on every key step, as in 0.3.0, and once at
   the end of a drag.
 - `SegmentedControl` `rovingFocus` is accepted and ignored: the arrow keys always
