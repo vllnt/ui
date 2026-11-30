@@ -52,7 +52,7 @@ import {
 - `onChange(code)` runs on every change. `onComplete(code)` runs when the code goes from short to full, whether it was typed or the parent set it, and not again while a full code is edited. Both receive the code only.
 - `pattern` takes `"digits"`, `"letters"`, `"alphanumeric"`, a `RegExp` that each character must match, or a regular expression string such as `"^\d+$"` that the whole code must match, so `"^(?!000)\d+$"` works. Without a pattern any character is accepted and phones show the numeric keyboard.
 - `className` and `containerClassName` both style the wrapper element. `ref` points at the input.
-- The real input takes the attributes of a text field: `type`, `minLength`, `size`, `min`, `max`, `step`, `list`, `tabIndex`, `inputMode` (`"email"`, `"url"` and `"search"` too) and the rest, plus `data-*` and `aria-*` attributes. They are put on it after the first render. `placeholder` becomes `aria-placeholder` and the `placeholderChar` of each slot in `render`.
+- The real input takes the attributes of a text field: `type`, `minLength`, `size`, `min`, `max`, `step`, `list`, `tabIndex`, `inputMode` (`"email"`, `"url"` and `"search"` too) and the rest, plus `data-*` and `aria-*` attributes. They are put on it after the first render, except `inputMode` (`"text"`, `"none"`, `"tel"`, `"numeric"` and `"decimal"`), which is in the server HTML. `formAction` is a URL string; a function is not supported. The wrapper has `translate="no"`. `placeholder` becomes `aria-placeholder` and the `placeholderChar` of each slot in `render`.
 - Handlers like `onFocus`, `onKeyDown`, `onPaste` and `onSelect` run as the event bubbles up from the input: `event.target` is the input, `event.currentTarget` the wrapper.
 
 ## Custom slots
@@ -76,7 +76,9 @@ import {
 
 ## Paste and password managers
 
-- `pasteTransformer` rewrites the pasted text before it goes in, like `(text) => text.replace(/^G-/, "")`. The result lands where the caret is and has to fit `pattern`.
+- A paste drops spaces and hyphens, so "123-456" fills six slots, and a pasted code as long as the field replaces what was there, even a full code. Nothing changes while the input is read only or disabled.
+- `pasteTransformer` rewrites the pasted text before that, like `(text) => text.replace(/^G-/, "")`. What it returns is pasted the same way, so it has to fit `pattern`.
+- To cancel a paste or a key, call `preventDefault()` and `stopPropagation()` in `onPasteCapture` or `onKeyDownCapture`. `onPaste` and `onKeyDown` run after the input has handled the event.
 - `pushPasswordManagerStrategy` is `"increase-width"` by default: next to a password manager's badge the input grows 40px so the badge does not cover the last slot. `"none"` keeps it as wide as the slots.
 - `noScriptCSSFallback` is the CSS a page without JavaScript gets, inside a `<noscript>` in the wrapper, so the invisible input shows. `null` leaves it out, a string replaces it, and `nonce` goes on its `<style>` tag.
 
@@ -89,11 +91,19 @@ import {
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `containerClassName` | `string` | No | - |
+| `formAction` | `string` | No | - |
+| `nonce` | `string` | No | - |
+| `noScriptCSSFallback` | `null \| string` | No | `null` or `string` |
 | `onChange` | `(value: string) => void` | No | Callback: `(value: string) => void` |
 | `onComplete` | `(value: string) => void` | No | Callback: `(value: string) => void` |
+| `onSelect` | `React.ReactEventHandler<HTMLDivElement>` | No | - |
+| `pasteTransformer` | `(pasted: string) => string` | No | Callback: `(pasted: string) => string` |
 | `pattern` | `SdkPattern \| (string & {})` | No | `SdkPattern` or `(string & {})` |
+| `placeholder` | `string` | No | - |
+| `pushPasswordManagerStrategy` | `"increase-width" \| "none"` | No | `increase-width`, `none` |
+| `render` | `(props: InputOTPRenderProps) => React.ReactNode` | No | Callback: `(props: InputOTPRenderProps) => React.ReactNode` |
 | `textAlign` | `TextAlign` | No | - |
 
-Also accepts the other props of `SdkProps`.
+Also accepts the other native `<input>` element props and the other props of `SdkProps`.
 
 {/* api-table:end */}

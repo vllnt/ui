@@ -40,6 +40,11 @@ const paste = (input: HTMLElement, text: string) => {
   fireEvent.paste(input, { clipboardData: { getData: () => text } });
 };
 
+const cancel = (event: React.ClipboardEvent) => {
+  event.preventDefault();
+  event.stopPropagation();
+};
+
 const renderSlots: React.ComponentProps<typeof InputOTP>["render"] = ({
   slots,
 }) => (
@@ -513,6 +518,88 @@ describe("InputOTP paste", () => {
     paste(screen.getByRole("textbox"), "12-34");
     expect(slotTexts(container)).toEqual(["1", "2", "3", "4"]);
   });
+
+  it("strips spaces and hyphens from transformed text before it counts the length", () => {
+    const onComplete = vi.fn();
+    const { container } = render(
+      <Code onComplete={onComplete} pasteTransformer={(text) => text.trim()} />,
+    );
+    paste(screen.getByRole("textbox"), " 12-34 ");
+    expect(slotTexts(container)).toEqual(["1", "2", "3", "4"]);
+    expect(onComplete).toHaveBeenCalledExactlyOnceWith("1234");
+  });
+
+  it("replaces a full code with a paste, with or without a transformer", () => {
+    const { container, rerender } = render(<Code />);
+    const input = screen.getByRole("textbox");
+    type(input, "1234");
+    paste(input, "5678");
+    expect(slotTexts(container)).toEqual(["5", "6", "7", "8"]);
+    rerender(<Code pasteTransformer={(text) => text} />);
+    paste(input, "9012");
+    expect(slotTexts(container)).toEqual(["9", "0", "1", "2"]);
+  });
+
+  it("takes the same code from a paste with a transformer as without", () => {
+    const pasted = ["1-2", "98765", "  4 3", "A1", ""];
+    pasted.forEach((text) => {
+      const plain = render(<Code />);
+      type(screen.getByRole("textbox"), "56");
+      paste(screen.getByRole("textbox"), text);
+      const expected = slotTexts(plain.container);
+      plain.unmount();
+      const transformed = render(<Code pasteTransformer={(t) => t} />);
+      type(screen.getByRole("textbox"), "56");
+      paste(screen.getByRole("textbox"), text);
+      expect(slotTexts(transformed.container)).toEqual(expected);
+      transformed.unmount();
+    });
+  });
+
+  it("lets onPasteCapture cancel a paste, with or without a transformer", () => {
+    const { container, rerender } = render(<Code onPasteCapture={cancel} />);
+    paste(screen.getByRole("textbox"), "1234");
+    rerender(
+      <Code onPasteCapture={cancel} pasteTransformer={(text) => text} />,
+    );
+    paste(screen.getByRole("textbox"), "1234");
+    expect(slotTexts(container)).toEqual(["", "", "", ""]);
+  });
+
+  it("runs onKeyDown after ui-sdk's input handled the key, so it cannot cancel it", () => {
+    const seen: boolean[] = [];
+    render(
+      <Code
+        onKeyDown={(event) => {
+          seen.push(event.defaultPrevented);
+        }}
+      />,
+    );
+    const input = screen.getByRole("textbox");
+    fireEvent.keyDown(input, { key: "Home" });
+    expect(seen).toEqual([true]);
+  });
+
+  it("ignores a paste while the code is read only, with or without a transformer", () => {
+    const onChange = vi.fn();
+    const onPaste = vi.fn();
+    const { container, rerender } = render(
+      <Code onChange={onChange} onPaste={onPaste} readOnly />,
+    );
+    paste(screen.getByRole("textbox"), "1234");
+    rerender(
+      <Code
+        onChange={onChange}
+        onPaste={onPaste}
+        pasteTransformer={(text) => text}
+        readOnly
+      />,
+    );
+    paste(screen.getByRole("textbox"), "1234");
+    expect(slotTexts(container)).toEqual(["", "", "", ""]);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onPaste).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe("InputOTP render", () => {
@@ -590,6 +677,57 @@ describe("InputOTP no-script fallback", () => {
 
   it("puts the nonce on the style", () => {
     expect(html({ nonce: "abc" })).toContain('<style nonce="abc">');
+  });
+});
+
+it("puts style on the wrapper, not on the input", () => {
+  const { container } = render(<Code style={{ color: "red" }} />);
+  expect(container.firstElementChild).toHaveStyle({ color: "rgb(255, 0, 0)" });
+  expect(inputOf(container).style.color).not.toBe("red");
+});
+
+describe("InputOTP server HTML", () => {
+  const html = (props: CodeProps = {}) =>
+    renderToString(<Code {...props} />).toLowerCase();
+
+  it("asks for the numeric keyboard before any script runs", () => {
+    expect(renderToString(<InputOTP maxLength={6} />).toLowerCase()).toContain(
+      'inputmode="numeric"',
+    );
+    expect(html()).toContain('inputmode="numeric"');
+    expect(html({ pattern: "^[A-Z]+$" })).toContain('inputmode="numeric"');
+  });
+
+  it("lets a keyword pattern and an inputMode ui-sdk knows choose the keyboard", () => {
+    expect(html({ pattern: "letters" })).toContain('inputmode="text"');
+    expect(html({ inputMode: "tel" })).toContain('inputmode="tel"');
+    expect(html({ inputMode: "decimal" })).toContain('inputmode="decimal"');
+    expect(html({ inputMode: "none", pattern: "letters" })).toContain(
+      'inputmode="none"',
+    );
+  });
+
+  it("puts email, url and search on the input after the first render", () => {
+    expect(html({ inputMode: "email" })).not.toContain('inputmode="email"');
+    const { container } = render(<Code inputMode="email" />);
+    expect(inputOf(container)).toHaveAttribute("inputmode", "email");
+  });
+
+  it("follows inputMode as it moves between the two kinds", () => {
+    const { container, rerender } = render(<Code inputMode="tel" />);
+    const keyboards = (
+      ["email", "tel", "url", "decimal", undefined] as const
+    ).map((inputMode) => {
+      rerender(<Code inputMode={inputMode} />);
+      return inputOf(container).getAttribute("inputmode");
+    });
+    expect(keyboards).toEqual(["email", "tel", "url", "decimal", "numeric"]);
+  });
+
+  it("tells translators to leave the code alone", () => {
+    expect(html()).toContain('translate="no"');
+    const { container } = render(<Code />);
+    expect(container.firstElementChild).toHaveAttribute("translate", "no");
   });
 });
 

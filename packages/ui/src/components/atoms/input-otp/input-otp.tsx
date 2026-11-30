@@ -19,6 +19,7 @@ import { cn } from "../../../lib/utils";
 type SdkProps = React.ComponentProps<typeof OTPInput>;
 type SdkPattern = NonNullable<SdkProps["pattern"]>;
 type ChangeDetails = Parameters<NonNullable<SdkProps["onValueChange"]>>[1];
+type SdkInputMode = NonNullable<SdkProps["inputMode"]>;
 type TextAlign = "center" | "end" | "left" | "right" | "start";
 type Keyword = "alphanumeric" | "digits" | "letters";
 
@@ -77,6 +78,13 @@ const KEYWORDS: ReadonlySet<string> = new Set<Keyword>([
   "digits",
   "letters",
 ]);
+const SDK_INPUT_MODES: ReadonlySet<string> = new Set<SdkInputMode>([
+  "decimal",
+  "none",
+  "numeric",
+  "tel",
+  "text",
+]);
 const SDK_ARIA_PROPS = new Set([
   "aria-describedby",
   "aria-invalid",
@@ -132,9 +140,18 @@ type InputOTPProps = Omit<
   NarrowPartProps<SdkProps>,
   "inputMode" | "onValueChange" | "onValueCommit" | "pattern" | "textAlign"
 > &
-  Pick<React.ComponentProps<"input">, InputAttributeName> & {
+  Pick<
+    React.ComponentProps<"input">,
+    Exclude<InputAttributeName, "formAction">
+  > & {
     /** Class names for the wrapper element (the root). Merged with `className`. */
     containerClassName?: string;
+    /**
+     * Where the form posts when this input submits it. Takes a URL string. A
+     * function (a React 19 action) is not supported: React cannot attach it
+     * after the render.
+     */
+    formAction?: string;
     /** Nonce for the no-script `<style>` tag. */
     nonce?: string;
     /**
@@ -176,6 +193,11 @@ type InputOTPProps = Omit<
   };
 
 const isKeyword = (value: string): value is Keyword => KEYWORDS.has(value);
+
+/** ui-sdk puts these on the input itself; `email`, `url` and `search` it does not know. */
+const isSdkInputMode = (
+  mode: InputOTPProps["inputMode"],
+): mode is SdkInputMode => mode !== undefined && SDK_INPUT_MODES.has(mode);
 
 const wholeCodePattern = (pattern: InputOTPProps["pattern"]) =>
   typeof pattern === "string" && !isKeyword(pattern)
@@ -294,19 +316,23 @@ const wantedAttributes = (attributes: Record<string, unknown>) =>
     }),
   );
 
+/** An attribute `InputOTP` set on the input, and what the input had before. */
+type SavedAttribute = { applied: string; original: null | string };
+
 /**
  * Copies attributes onto the real `<input>` after every render. ui-sdk's root
  * is a `<div>` that keeps everything else, and its input takes `id`,
  * `autoFocus` and four `aria-*` props, nothing more. An attribute the code
- * already had comes back when the prop goes. `ref` points at the real input,
- * as in 0.3.0, not at the `<div>` root.
+ * already had comes back when the prop goes, unless ui-sdk wrote it again in
+ * the meantime. `ref` points at the real input, as in 0.3.0, not at the
+ * `<div>` root.
  */
 function useInputAttributes(
   reference: React.Ref<HTMLInputElement> | undefined,
   attributes: Record<string, unknown>,
 ) {
   const root = React.useRef<HTMLDivElement | null>(null);
-  const saved = React.useRef(new Map<string, null | string>());
+  const saved = React.useRef(new Map<string, SavedAttribute>());
 
   React.useLayoutEffect(() => {
     const input = root.current?.querySelector("input");
@@ -316,8 +342,11 @@ function useInputAttributes(
     const wanted = wantedAttributes(attributes);
     [...saved.current]
       .filter(([name]) => !wanted.has(name))
-      .forEach(([name, original]) => {
+      .forEach(([name, { applied, original }]) => {
         saved.current.delete(name);
+        if (input.getAttribute(name) !== applied) {
+          return;
+        }
         if (original === null) {
           input.removeAttribute(name);
         } else {
@@ -325,10 +354,13 @@ function useInputAttributes(
         }
       });
     wanted.forEach((text, name) => {
-      if (!saved.current.has(name)) {
-        saved.current.set(name, input.getAttribute(name));
-      }
-      if (input.getAttribute(name) !== text) {
+      const current = input.getAttribute(name);
+      const before = saved.current.get(name);
+      saved.current.set(name, {
+        applied: text,
+        original: before?.applied === current ? before.original : current,
+      });
+      if (current !== text) {
         input.setAttribute(name, text);
       }
     });
@@ -368,22 +400,24 @@ type PasteHandlers = Pick<
   "onPaste" | "onPasteCapture"
 >;
 
+/** The pastes `pasteInto` made, which `usePaste` must not take a second time. */
+const handedOver = new WeakSet<Event>();
+
 /**
- * Puts `text` where the selection is, as pasting does, and lets ui-sdk take it
- * from there: the same `input` event typing makes.
+ * Hands `text` to ui-sdk's own paste handler on the input, as if it came from
+ * the clipboard. A transformed paste then follows the rules of a plain one:
+ * ui-sdk drops spaces and hyphens, swaps in a code as long as the field,
+ * trims the rest to `maxLength`, and skips an input that is `readOnly` or
+ * disabled.
+ * The event does not bubble, so `onPaste` does not hear it twice.
  */
-function pasteInto(input: HTMLInputElement, text: string, maxLength: number) {
-  const start = input.selectionStart ?? input.value.length;
-  const end = input.selectionEnd ?? start;
-  const next = (
-    input.value.slice(0, start) +
-    text +
-    input.value.slice(end)
-  ).slice(0, maxLength);
-  if (next !== input.value) {
-    input.value = next;
-    input.dispatchEvent(new Event("input", { bubbles: true }));
-  }
+function pasteInto(input: HTMLInputElement, text: string) {
+  const event = new Event("paste", { cancelable: true });
+  Object.defineProperty(event, "clipboardData", {
+    value: { getData: (type: string) => (type === "text/plain" ? text : "") },
+  });
+  handedOver.add(event);
+  input.dispatchEvent(event);
 }
 
 /**
@@ -392,25 +426,23 @@ function pasteInto(input: HTMLInputElement, text: string, maxLength: number) {
  */
 function usePaste(
   transformer: InputOTPProps["pasteTransformer"],
-  maxLength: number,
   { onPaste, onPasteCapture }: PasteHandlers,
 ): PasteHandlers {
   if (!transformer) {
     return { onPaste, onPasteCapture };
   }
   const capture = (event: React.ClipboardEvent<HTMLDivElement>) => {
+    if (handedOver.has(event.nativeEvent)) {
+      return;
+    }
     onPasteCapture?.(event);
     const input = event.target;
-    if (!(input instanceof HTMLInputElement)) {
+    if (event.isPropagationStopped() || !(input instanceof HTMLInputElement)) {
       return;
     }
     event.preventDefault();
     event.stopPropagation();
-    pasteInto(
-      input,
-      transformer(event.clipboardData.getData("text/plain")),
-      maxLength,
-    );
+    pasteInto(input, transformer(event.clipboardData.getData("text/plain")));
     onPaste?.(event);
   };
   return { onPaste, onPasteCapture: capture };
@@ -519,10 +551,12 @@ function CodeInput({
     value,
   });
   const hover = useHover(render !== undefined, others);
-  const paste = usePaste(pasteTransformer, maxLength, others);
+  const paste = usePaste(pasteTransformer, others);
+  const keyboard = inputMode ?? code.inputMode;
+  const sdkKeyboard = isSdkInputMode(keyboard) ? keyboard : undefined;
   const { rest, root } = useInputProps(reference, others, {
     "aria-placeholder": placeholder,
-    inputMode: inputMode ?? code.inputMode,
+    inputMode: sdkKeyboard === undefined ? keyboard : undefined,
   });
 
   return (
@@ -534,11 +568,13 @@ function CodeInput({
           className,
         )}
         defaultValue={defaultValue}
+        inputMode={sdkKeyboard}
         maxLength={maxLength}
         onValueChange={code.handleValueChange}
         pattern={code.pattern}
         ref={root}
         textAlign={textAlign ? SDK_TEXT_ALIGN[textAlign] : undefined}
+        translate="no"
         value={value}
         {...rest}
         {...hover.handlers}

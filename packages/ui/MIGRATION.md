@@ -488,7 +488,22 @@ replace:
     numeric one.
   - `type`, `min`, `size` and the other input attributes, and `data-*` and
     `aria-*` attributes, are put on the input after the first render, so server
-    HTML does not have them.
+    HTML does not have them. `inputMode` is the exception when it is `"text"`,
+    `"none"`, `"tel"`, `"numeric"` or `"decimal"`: the server HTML has it, and
+    the numeric keyboard is the default, as before. `"email"`, `"url"` and
+    `"search"` come after the first render.
+  - `formAction` is a URL string. A function (a React 19 action) was put on the
+    input by `input-otp`; here it is not supported, so use the form's `action`.
+  - `style` goes to the wrapper, like `className`, not to the input.
+  - On a paste, ui-sdk drops spaces and hyphens ("123-456" is "123456"), and a
+    pasted code as long as the field replaces what was there, even a full
+    code. A `pasteTransformer` result is pasted the same way.
+  - `onPaste` and `onKeyDown` run after ui-sdk's listeners on the input, so
+    `preventDefault()` there no longer cancels the paste or the key. Call
+    `preventDefault()` and `stopPropagation()` in `onPasteCapture` or
+    `onKeyDownCapture` instead.
+  - The `experimental-no-flickering` entry point of `input-otp` is not
+    exported.
   - `render`'s `isHovering` is true while the pointer is over the wrapper.
   - The `<noscript>` fallback sits inside the wrapper and aims at ui-sdk's
     input, `[data-slot="otp-input-control"]`.
