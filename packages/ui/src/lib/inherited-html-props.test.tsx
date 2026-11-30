@@ -365,8 +365,8 @@ const CLOSE_PARTS: PartCase[] = [
 /**
  * Triggers this file does not probe with attributes. These cases pass the props
  * as an object and check what reaches the page. `src/menu-triggers.test-d.tsx`
- * checks the types of `DropdownMenuTrigger` and `MenubarTrigger`.
- * `SelectTrigger` does not name the props in its types yet.
+ * checks the types of `DropdownMenuTrigger` and `MenubarTrigger`, and
+ * `src/command-select.test-d.tsx` those of `SelectTrigger`.
  */
 const UNTYPED_TRIGGERS: PartCase[] = [
   [

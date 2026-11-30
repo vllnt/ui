@@ -15,8 +15,11 @@ import {
 } from "@ui-sdk/react/select";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
 
-import { createChangeSignal } from "../../../lib/change-signal";
 import type { MaterialProps } from "../../../lib/material";
+import {
+  createMountedContent,
+  type MountedContent,
+} from "../../../lib/mounted-content";
 import { named } from "../../../lib/named";
 import {
   asChildProps,
@@ -62,7 +65,7 @@ type SelectProps = {
   children?: React.ReactNode;
   defaultOpen?: boolean;
   defaultValue?: string;
-  /** Radix-compatible: accepted, ui-sdk follows the document direction. */
+  /** Direction of the list: `SelectContent` carries it as `dir`. A `dir` on the content wins. */
   dir?: "ltr" | "rtl";
   disabled?: boolean;
   form?: string;
@@ -131,30 +134,17 @@ function collectItemContent(
   return found;
 }
 
-/** The content of the items that have been on screen, by value. */
-function createMountedContent() {
-  const contents = new Map<string, React.ReactNode>();
-  const signal = createChangeSignal();
-
-  return {
-    get: (value: string) => contents.get(value),
-    set(value: string, content: React.ReactNode) {
-      if (contents.get(value) !== content) {
-        contents.set(value, content);
-        signal.notify();
-      }
-    },
-    subscribe: signal.subscribe,
-    version: signal.version,
-  };
-}
-
 type ItemContent = {
   /** What the items in the `Select` you wrote show, read before the list opens. */
   listed: ReadonlyMap<string, React.ReactNode>;
   /** What items show once the list has opened, which covers items a component of your own renders. */
-  mounted: ReturnType<typeof createMountedContent>;
+  mounted: MountedContent;
 };
+
+/** The direction of the select, which its list carries as `dir`. */
+const SelectDirectionContext = React.createContext<"ltr" | "rtl" | undefined>(
+  undefined,
+);
 
 /**
  * What each item shows, by value. The list is not mounted while closed, so
@@ -171,7 +161,6 @@ const Select = /* @__PURE__ */ named(
   ({
     children,
     defaultValue,
-
     dir,
     onOpenChange,
     onValueChange,
@@ -189,19 +178,21 @@ const Select = /* @__PURE__ */ named(
 
     return (
       <DismissContext value={dismiss.ref}>
-        <ItemContentContext value={content}>
-          <SelectRoot
-            defaultValue={toSelection(defaultValue)}
-            onOpenChange={dismiss.handleOpenChange}
-            onValueChange={(next) => {
-              onValueChange?.(next ?? "");
-            }}
-            value={toSelection(value)}
-            {...props}
-          >
-            {children}
-          </SelectRoot>
-        </ItemContentContext>
+        <SelectDirectionContext value={dir}>
+          <ItemContentContext value={content}>
+            <SelectRoot
+              defaultValue={toSelection(defaultValue)}
+              onOpenChange={dismiss.handleOpenChange}
+              onValueChange={(next) => {
+                onValueChange?.(next ?? "");
+              }}
+              value={toSelection(value)}
+              {...props}
+            >
+              {children}
+            </SelectRoot>
+          </ItemContentContext>
+        </SelectDirectionContext>
       </DismissContext>
     );
   },
@@ -242,6 +233,22 @@ type ValueProps = Omit<
   >;
 
 /**
+ * Keeps what the items show for `value` while the trigger shows that value,
+ * after the list closes and its items unmount. Renders nothing.
+ */
+function HoldContent({
+  mounted,
+  value,
+}: {
+  mounted: MountedContent;
+  value: string;
+}) {
+  React.useLayoutEffect(() => mounted.hold(value), [mounted, value]);
+
+  return null;
+}
+
+/**
  * Shows the placeholder until the user picks an item. After that it shows
  * the children, else the item's own children, else the item's text.
  */
@@ -276,7 +283,12 @@ const SelectValue = /* @__PURE__ */ named(
           }
 
           return (
-            mounted.get(state.value) ?? listed.get(state.value) ?? state.label
+            <>
+              <HoldContent mounted={mounted} value={state.value} />
+              {mounted.get(state.value) ??
+                listed.get(state.value) ??
+                state.label}
+            </>
           );
         }}
       </SelectValuePart>
@@ -459,6 +471,19 @@ function SelectViewport({
   );
 }
 
+/**
+ * The list of a `Select`, with the `dir` of the select unless the content has
+ * one of its own, as Radix gave it.
+ */
+function DirectedContent({
+  dir,
+  ...props
+}: React.ComponentProps<typeof SelectContentPart>) {
+  const direction = React.use(SelectDirectionContext);
+
+  return <SelectContentPart dir={dir ?? direction} {...props} />;
+}
+
 type ContentProps = MaterialProps &
   PopperProps &
   Omit<
@@ -532,7 +557,7 @@ const SelectContent = /* @__PURE__ */ named(
     });
 
     return (
-      <SelectContentPart
+      <DirectedContent
         align={align}
         alignItemWithTrigger={!popper}
         alignOffset={alignOffset}
@@ -551,7 +576,7 @@ const SelectContent = /* @__PURE__ */ named(
         {...props}
       >
         <SelectViewport popper={popper}>{slot.children}</SelectViewport>
-      </SelectContentPart>
+      </DirectedContent>
     );
   },
 );
@@ -609,9 +634,10 @@ const SelectItem = /* @__PURE__ */ named(
     const { mounted } = React.use(ItemContentContext);
     const { value } = props;
     const shown = itemContent({ asChild, children });
-    React.useLayoutEffect(() => {
-      mounted.set(value, shown);
-    }, [mounted, shown, value]);
+    React.useLayoutEffect(
+      () => mounted.mount(value, shown),
+      [mounted, shown, value],
+    );
     const slot = fillSlot({ asChild, children }, (content) => (
       <>
         <span className="absolute left-2 flex size-3.5 items-center justify-center">

@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, expectTypeOf, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   Select,
@@ -438,22 +438,6 @@ describe("Select parts Radix kept", () => {
 });
 
 describe("SelectTrigger HTML props", () => {
-  it("types the button props Radix inherited", () => {
-    type TriggerProps = React.ComponentProps<typeof SelectTrigger>;
-    type ButtonProps = React.ComponentPropsWithoutRef<"button">;
-
-    expectTypeOf<TriggerProps["value"]>().toEqualTypeOf<ButtonProps["value"]>();
-    expectTypeOf<TriggerProps["defaultValue"]>().toEqualTypeOf<
-      ButtonProps["defaultValue"]
-    >();
-    expectTypeOf<TriggerProps["onChange"]>().toEqualTypeOf<
-      ButtonProps["onChange"]
-    >();
-    expectTypeOf<TriggerProps["onSelect"]>().toEqualTypeOf<
-      ButtonProps["onSelect"]
-    >();
-  });
-
   it("puts value on the trigger element", () => {
     render(
       <Select>
@@ -475,5 +459,67 @@ describe("SelectTrigger HTML props", () => {
       "value",
       "select-trigger",
     );
+  });
+});
+
+describe("Select dir", () => {
+  const renderSelect = (
+    selectDirection?: "ltr" | "rtl",
+    content?: "ltr" | "rtl",
+  ) =>
+    render(
+      <Select defaultOpen dir={selectDirection}>
+        <SelectTrigger>
+          <SelectValue placeholder="Pick" />
+        </SelectTrigger>
+        <SelectContent dir={content}>
+          <SelectItem value="a">Apple</SelectItem>
+        </SelectContent>
+      </Select>,
+    );
+
+  it("puts the dir of the select on its list, as Radix did", () => {
+    renderSelect("rtl");
+
+    expect(screen.getByRole("listbox")).toHaveAttribute("dir", "rtl");
+  });
+
+  it("lets a dir on the content win over the select", () => {
+    renderSelect("rtl", "ltr");
+
+    expect(screen.getByRole("listbox")).toHaveAttribute("dir", "ltr");
+  });
+
+  it("sets no dir on the list without one", () => {
+    renderSelect();
+
+    expect(screen.getByRole("listbox")).not.toHaveAttribute("dir");
+  });
+});
+
+describe("SelectItem textValue", () => {
+  it("is the text typing finds, not the children", () => {
+    render(
+      <Select defaultOpen>
+        <SelectTrigger>
+          <SelectValue placeholder="Pick" />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem textValue="Apple" value="a">
+            <em>First</em>
+          </SelectItem>
+          <SelectItem textValue="Banana" value="b">
+            <em>Second</em>
+          </SelectItem>
+        </SelectContent>
+      </Select>,
+    );
+    const [apple, banana] = screen.getAllByRole("option");
+
+    fireEvent.keyDown(screen.getByRole("listbox"), { key: "b" });
+    expect(banana).toHaveAttribute("data-highlighted");
+    expect(apple).not.toHaveAttribute("data-highlighted");
+    fireEvent.keyDown(screen.getByRole("listbox"), { key: "f" });
+    expect(banana).toHaveAttribute("data-highlighted");
   });
 });

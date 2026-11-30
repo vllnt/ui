@@ -38,6 +38,10 @@ export { arrangeCommandList, createCommandRanker } from "./lib/command-rank";
 export { commandScore } from "./lib/command-score";
 export { copyText } from "./lib/copy-text";
 export {
+  createMountedContent,
+  type MountedContent,
+} from "./lib/mounted-content";
+export {
   encodeQrMatrix,
   type QrErrorLevel,
   type QrMatrix,
