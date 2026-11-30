@@ -44,15 +44,15 @@ import { Tour } from '@vllnt/ui'
 | ---- | ---- | -------- | ----------- |
 | `defaultStep` | `number` | No | - |
 | `onComplete` | `() => void` | No | Callback function |
-| `onStepChange` | `(stepIndex: number, step: TourStep) => void` | No | Callback: `(stepIndex: number, step: TourStep) => void` |
-| `steps` | `TourStep[]` | Yes | Array of `TourStep` objects |
+| `onStepChange` | `(stepIndex: number, step: `[`TourStep`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/tour/tour.tsx)`) => void` | No | Callback: `(stepIndex: number, step: TourStep) => void` |
+| `steps` | [`TourStep`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/tour/tour.tsx)`[]` | Yes | Array of `TourStep` objects |
 
 ### TourHeader
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `progress` | `number` | Yes | - |
-| `step` | `TourStep` | Yes | `TourStep` object |
+| `step` | [`TourStep`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/tour/tour.tsx) | Yes | `TourStep` object |
 | `stepIndex` | `number` | Yes | - |
 | `totalSteps` | `number` | Yes | - |
 
@@ -65,7 +65,7 @@ import { Tour } from '@vllnt/ui'
 | `isLastStep` | `boolean` | Yes | `true` or `false` |
 | `onComplete` | `() => void` | No | Callback function |
 | `onStepSelect` | `(stepIndex: number) => void` | Yes | Callback: `(stepIndex: number) => void` |
-| `steps` | `TourStep[]` | Yes | Array of `TourStep` objects |
+| `steps` | [`TourStep`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/tour/tour.tsx)`[]` | Yes | Array of `TourStep` objects |
 
 {/* api-table:end */}
 

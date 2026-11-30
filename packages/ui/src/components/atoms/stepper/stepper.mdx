@@ -43,10 +43,10 @@ import { Stepper } from '@vllnt/ui'
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `currentStep` | `number` | Yes | - |
-| `onStepClick` | `(step: StepperStep, stepIndex: number) => void` | No | Callback: `(step: StepperStep, stepIndex: number) => void` |
+| `onStepClick` | `(step: `[`StepperStep`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/stepper/stepper.tsx)`, stepIndex: number) => void` | No | Callback: `(step: StepperStep, stepIndex: number) => void` |
 | `orientation` | `"horizontal" \| "vertical"` | No | `horizontal`, `vertical` |
 | `showNumbers` | `boolean` | No | `true` or `false` |
-| `steps` | `StepperStep[]` | Yes | Array of `StepperStep` objects |
+| `steps` | [`StepperStep`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/stepper/stepper.tsx)`[]` | Yes | Array of `StepperStep` objects |
 
 ### StepperItem
 
@@ -54,9 +54,9 @@ import { Stepper } from '@vllnt/ui'
 | ---- | ---- | -------- | ----------- |
 | `index` | `number` | Yes | - |
 | `isVertical` | `boolean` | Yes | `true` or `false` |
-| `onStepClick` | `(step: StepperStep, stepIndex: number) => void` | No | Callback: `(step: StepperStep, stepIndex: number) => void` |
+| `onStepClick` | `(step: `[`StepperStep`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/stepper/stepper.tsx)`, stepIndex: number) => void` | No | Callback: `(step: StepperStep, stepIndex: number) => void` |
 | `showNumbers` | `boolean` | Yes | `true` or `false` |
-| `step` | `StepperStep` | Yes | `StepperStep` object |
+| `step` | [`StepperStep`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/stepper/stepper.tsx) | Yes | `StepperStep` object |
 | `stepState` | `"complete" \| "current" \| "upcoming"` | Yes | `complete`, `current`, `upcoming` |
 | `totalSteps` | `number` | Yes | - |
 

@@ -88,6 +88,6 @@ Also accepts the other props of the ui-sdk `AlertDialogContent` part, such as `i
 - `onEscapeKeyDown`: call `event.preventDefault()` to keep the dialog open. A press outside never closes an alert dialog.
 - `onFocusOutside`: runs when focus lands outside the dialog. The dialog stays open.
 - `deferPointerDownOutside`: accepted and changes nothing. A press outside never closes an alert dialog, so no press timing applies.
-- `AlertDialogPortal` `container`: an element or a shadow root to render into. The dialog renders into `document.body` by default, and `container={null}` means `document.body` too, as in Radix (a ref's `current` is `null` on the first render). A select, menu or popover inside the dialog renders into the same container, not in place.
+- `AlertDialogPortal` `container`: an element or a shadow root to render into. The dialog renders into `document.body` by default, and `container={null}` means `document.body` too (a ref's `current` is `null` on the first render). A select, menu or popover inside the dialog renders into the same container, not in place.
 - `AlertDialogAction` and `AlertDialogCancel` `value`: a string, a number or a list of strings, written to the button as its `value`.
 - `AlertDialogTrigger`, `AlertDialogAction` and `AlertDialogCancel` take `value`, `defaultValue`, `onChange` and `onSelect` as an HTML button does. `onChange` and `onSelect` hear an event inside an `asChild` child.

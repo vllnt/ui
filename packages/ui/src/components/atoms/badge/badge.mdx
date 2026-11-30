@@ -45,11 +45,11 @@ For a status chip, set a `tone` and a `dot`. The dot carries the status colour; 
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
-| `border` | `BadgeStyle["border"]` | No | - |
+| `border` | `"none" \| "strong"` | No | `none`, `strong` |
 | `dot` | `boolean` | No | `true` or `false` |
-| `size` | `BadgeStyle["size"]` | No | - |
-| `tone` | `BadgeStyle["tone"]` | No | - |
-| `variant` | `BadgeStyle["variant"]` | No | - |
+| `size` | `"default" \| "header" \| "inline" \| "sm"` | No | `default`, `header`, `inline`, `sm` |
+| `tone` | `"danger" \| "danger-solid" \| "danger-tint" \| "info" \| "neutral" \| "primary" \| "solid" \| "success" \| "warning"` | No | `danger`, `danger-solid`, `danger-tint`, `info`, `neutral`, `primary`, `solid`, `success`, `warning` |
+| `variant` | `"default" \| "destructive" \| "outline" \| "secondary" \| "soft"` | No | `default`, `destructive`, `outline`, `secondary`, `soft` |
 
 Also accepts all native `HTMLSpanElement` attributes.
 

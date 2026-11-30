@@ -41,8 +41,8 @@ import { PresenceSyncIndicator } from '@vllnt/ui'
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `label` | `ReactNode` | No | React content (JSX, string, number, etc.) |
-| `labels` | `PresenceSyncIndicatorLabels` | No | `PresenceSyncIndicatorLabels` object |
-| `state` | `PresenceSyncState` | Yes | - |
+| `labels` | [`PresenceSyncIndicatorLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/presence-sync-indicator/presence-sync-indicator.tsx) | No | `PresenceSyncIndicatorLabels` object |
+| `state` | `"error" \| "live" \| "offline" \| "reconnecting" \| "syncing"` | Yes | `error`, `live`, `offline`, `reconnecting`, `syncing` |
 | `status` | `ReactNode` | No | React content (JSX, string, number, etc.) |
 
 Also accepts all native `<div>` element props.

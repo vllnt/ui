@@ -70,6 +70,17 @@ test("tableProblems leaves tables inside code fences alone", () => {
   assert.deepEqual(tableProblems("```md\n| a | b |\n| c |\n```\n"), []);
 });
 
+test("generated props tables show no indexed access and no VariantProps", () => {
+  const unresolved = mdxFiles(COMPONENTS).flatMap((file) => {
+    const generated = readFileSync(file, "utf8").split("{/* api-table:start */}")[1]?.split("{/* api-table:end */}")[0] ?? "";
+    return generated
+      .split("\n")
+      .filter((line) => line.startsWith("|") && /\w\[\s*["']|VariantProps<|keyof typeof/.test(line.replace(/\]\([^)]*\)/g, "")))
+      .map((line) => `${file.slice(COMPONENTS.length + 1)}: ${line.slice(0, 80)}`);
+  });
+  assert.deepEqual(unresolved, []);
+});
+
 test("every table in a component doc compiles as MDX", () => {
   const problems = mdxFiles(COMPONENTS).flatMap((file) =>
     tableProblems(readFileSync(file, "utf8")).map((problem) => `${file.slice(COMPONENTS.length + 1)}: ${problem}`),

@@ -49,8 +49,8 @@ const items = [
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
-| `as` | `HeadingTag` | No | - |
-| `items` | `ChecklistItem[]` | Yes | Array of `ChecklistItem` objects |
+| `as` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | No | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
+| `items` | [`ChecklistItem`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/checklist/checklist.tsx)`[]` | Yes | Array of `ChecklistItem` objects |
 | `onComplete` | `() => void` | No | Callback function |
 | `persistKey` | `string` | No | - |
 | `title` | `string` | No | - |
@@ -60,7 +60,7 @@ const items = [
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `isChecked` | `boolean` | Yes | `true` or `false` |
-| `item` | `ChecklistItem` | Yes | `ChecklistItem` object |
+| `item` | [`ChecklistItem`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/checklist/checklist.tsx) | Yes | `ChecklistItem` object |
 | `onToggle` | `() => void` | Yes | Callback function |
 
 ### ChecklistHeader
@@ -68,7 +68,7 @@ const items = [
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `checked` | `number` | Yes | - |
-| `Heading` | `HeadingTag` | Yes | - |
+| `Heading` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | Yes | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
 | `progress` | `number` | Yes | - |
 | `title` | `string` | No | - |
 | `total` | `number` | Yes | - |

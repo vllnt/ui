@@ -61,10 +61,10 @@ import { PricingTable, PricingPlan } from '@vllnt/ui'
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
-| `defaultPeriod` | `PricingPeriod` | No | - |
-| `onPeriodChange` | `(period: PricingPeriod) => void` | No | Callback: `(period: PricingPeriod) => void` |
-| `period` | `PricingPeriod` | No | - |
-| `periodLabels` | `PeriodLabels` | No | `PeriodLabels` object |
+| `defaultPeriod` | `"annual" \| "monthly"` | No | `annual`, `monthly` |
+| `onPeriodChange` | `(period: "annual" \| "monthly") => void` | No | Callback: `(period: "annual" \| "monthly") => void` |
+| `period` | `"annual" \| "monthly"` | No | `annual`, `monthly` |
+| `periodLabels` | [`PeriodLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/pricing-table/pricing-table.tsx) | No | `PeriodLabels` object |
 | `showPeriodToggle` | `boolean` | No | `true` or `false` |
 
 Also accepts all native `<div>` element props.

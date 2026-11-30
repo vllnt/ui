@@ -54,6 +54,8 @@ export const Static: Story = {
 };
 
 export const SlowRotation: Story = {
+  // Rotates on its own; Static covers the same globe in the visual diff.
+  tags: ["visual-skip"],
   args: {
     autoRotate: true,
     rotationSpeed: 2,

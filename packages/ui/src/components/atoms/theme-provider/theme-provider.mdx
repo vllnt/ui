@@ -24,7 +24,9 @@ import { ThemeProvider } from '@vllnt/ui'
 ## Usage
 
 ```tsx
-<ThemeProvider>ThemeProvider content</ThemeProvider>
+<ThemeProvider attribute="class" defaultTheme="dark">
+  <App />
+</ThemeProvider>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
