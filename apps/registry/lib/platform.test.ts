@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  canonicalPlatformPath,
   forwardedParameters,
   getPlatform,
   withPlatformQuery,
@@ -80,26 +79,5 @@ describe("forwardedParameters", () => {
     expect(
       forwardedParameters(new URLSearchParams("platform=bogus")).toString(),
     ).toBe("");
-  });
-});
-
-describe("canonicalPlatformPath", () => {
-  it("keeps the native variant, which has its own content", () => {
-    expect(canonicalPlatformPath("/components", "native")).toBe(
-      "/components?platform=native",
-    );
-    expect(canonicalPlatformPath("/docs/installation", "native")).toBe(
-      "/docs/installation?platform=native",
-    );
-  });
-
-  it("uses the clean URL for web and for the unfiltered view", () => {
-    expect(canonicalPlatformPath("/components", "web")).toBe("/components");
-    expect(
-      canonicalPlatformPath("/components", getPlatform(undefined, "all")),
-    ).toBe("/components");
-    expect(canonicalPlatformPath("/docs/installation", "web")).toBe(
-      "/docs/installation",
-    );
   });
 });

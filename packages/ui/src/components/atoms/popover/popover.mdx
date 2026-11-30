@@ -29,7 +29,13 @@ import {
 ## Usage
 
 ```tsx
-<Popover>Popover content</Popover>
+<Popover>
+  <PopoverTrigger>Dimensions</PopoverTrigger>
+  <PopoverContent aria-labelledby="dimensions-title">
+    <p id="dimensions-title">Dimensions</p>
+    <p>Set the width and height of the layer.</p>
+  </PopoverContent>
+</Popover>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />

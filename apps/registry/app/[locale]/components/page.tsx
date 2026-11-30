@@ -8,12 +8,7 @@ import { Link, type Locale } from "@/i18n/routing";
 import { getPageContent } from "@/lib/content";
 import { breadcrumbTrailLd, collectionPageLd } from "@/lib/jsonld";
 import { frontmatterPageMetadata, pageMetadata } from "@/lib/og";
-import {
-  canonicalPlatformPath,
-  getPlatform,
-  variantQuery,
-  withPlatformQuery,
-} from "@/lib/platform";
+import { getPlatform, variantQuery, withPlatformQuery } from "@/lib/platform";
 import { registry } from "@/lib/registry";
 import { canonical } from "@/lib/seo";
 import {
@@ -28,6 +23,13 @@ type Props = {
 
 export const revalidate = 86_400;
 
+/**
+ * The catalog's own URL. The `?platform=` variants render other content under
+ * their own title, but they declare this path as canonical, so search engines
+ * index one catalog page, not one per query string.
+ */
+const CATALOG_PATHNAME = "/components";
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, platform } = await params;
   const [{ frontmatter }, t] = await Promise.all([
@@ -36,10 +38,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   ]);
 
   const selectedPlatform = getPlatform(platform, "all");
-  const pathname = canonicalPlatformPath("/components", selectedPlatform);
 
   if (selectedPlatform !== "native") {
-    return frontmatterPageMetadata(frontmatter, { locale, pathname });
+    return frontmatterPageMetadata(frontmatter, {
+      locale,
+      pathname: CATALOG_PATHNAME,
+    });
   }
 
   return pageMetadata({
@@ -49,7 +53,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: t("nativeMetaTitle"),
       type: frontmatter.og?.type ?? frontmatter.type,
     },
-    pathname,
+    pathname: CATALOG_PATHNAME,
   });
 }
 
@@ -78,17 +82,13 @@ export default async function ComponentsPage({ params }: Props) {
     0,
   );
   const nativeFilter = selectedPlatform === "native";
-  const catalogPathname = canonicalPlatformPath(
-    "/components",
-    selectedPlatform,
-  );
   const catalogDescription = t("description", { count: visibleCount });
 
   return (
     <PageShell
       jsonLd={[
         breadcrumbTrailLd(locale, [
-          { name: t("title"), path: catalogPathname },
+          { name: t("title"), path: CATALOG_PATHNAME },
         ]),
         collectionPageLd({
           description: nativeFilter
@@ -101,7 +101,7 @@ export default async function ComponentsPage({ params }: Props) {
             })),
           ),
           title: nativeFilter ? t("nativeMetaTitle") : t("title"),
-          url: canonical(catalogPathname, locale),
+          url: canonical(CATALOG_PATHNAME, locale),
         }),
       ]}
       platform={selectedPlatform}

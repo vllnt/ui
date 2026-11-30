@@ -35,7 +35,17 @@ import {
 ## Usage
 
 ```tsx
-<Sheet>Sheet content</Sheet>
+<Sheet>
+  <SheetTrigger asChild>
+    <button type="button">Open sheet</button>
+  </SheetTrigger>
+  <SheetContent side="left">
+    <SheetHeader>
+      <SheetTitle>Navigation</SheetTitle>
+      <SheetDescription>Left-side navigation panel.</SheetDescription>
+    </SheetHeader>
+  </SheetContent>
+</Sheet>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />

@@ -255,6 +255,8 @@ export {
 export {
   InputOTP,
   InputOTPGroup,
+  type InputOTPRenderProps,
+  type InputOTPRenderSlot,
   InputOTPSeparator,
   InputOTPSlot,
 } from "./atoms/input-otp/input-otp";

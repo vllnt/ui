@@ -35,7 +35,19 @@ import {
 ## Usage
 
 ```tsx
-<Drawer>Drawer content</Drawer>
+<Drawer>
+  <DrawerTrigger>Open drawer</DrawerTrigger>
+  <DrawerContent>
+    <DrawerHeader>
+      <DrawerTitle>Move goal</DrawerTitle>
+      <DrawerDescription>Set your daily activity goal.</DrawerDescription>
+    </DrawerHeader>
+    <DrawerFooter>
+      <button type="button">Save goal</button>
+      <DrawerClose>Cancel</DrawerClose>
+    </DrawerFooter>
+  </DrawerContent>
+</Drawer>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />

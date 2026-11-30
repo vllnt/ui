@@ -41,8 +41,23 @@ import {
 ## Usage
 
 ```tsx
-<Menubar>
-  <Menubar.displayName />
+<Menubar aria-label="Editor">
+  <MenubarMenu>
+    <MenubarTrigger>File</MenubarTrigger>
+    <MenubarContent>
+      <MenubarItem>
+        New tab <MenubarShortcut>⌘T</MenubarShortcut>
+      </MenubarItem>
+      <MenubarSeparator />
+      <MenubarItem>Print</MenubarItem>
+    </MenubarContent>
+  </MenubarMenu>
+  <MenubarMenu>
+    <MenubarTrigger>View</MenubarTrigger>
+    <MenubarContent>
+      <MenubarCheckboxItem checked>Show sidebar</MenubarCheckboxItem>
+    </MenubarContent>
+  </MenubarMenu>
 </Menubar>
 ```
 

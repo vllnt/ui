@@ -40,7 +40,19 @@ import {
 ## Usage
 
 ```tsx
-<DropdownMenu>DropdownMenu content</DropdownMenu>
+<DropdownMenu>
+  <DropdownMenuTrigger asChild>
+    <button type="button">Open menu</button>
+  </DropdownMenuTrigger>
+  <DropdownMenuContent>
+    <DropdownMenuLabel>Actions</DropdownMenuLabel>
+    <DropdownMenuSeparator />
+    <DropdownMenuItem>Edit</DropdownMenuItem>
+    <DropdownMenuItem>Duplicate</DropdownMenuItem>
+    <DropdownMenuSeparator />
+    <DropdownMenuItem>Delete</DropdownMenuItem>
+  </DropdownMenuContent>
+</DropdownMenu>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
