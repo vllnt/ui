@@ -266,12 +266,15 @@ Known differences that remain:
 - `CompletionDialog` sets `aria-modal="true"` when modal, closes on a click
   outside (a press that starts inside and ends outside keeps it open), and in
   non-modal mode hands focus back to the opener only when nothing else took it.
-- `Command` ranks results with cmdk's score and orders the list as cmdk does:
-  the items of a group are ranked among themselves, the items outside a group
-  come before the groups, and the groups follow, the one with the best item
-  first. With `shouldFilter={false}` or an empty search, items and groups stay
-  in the order you render them, as in cmdk. Clearing a search puts that order
-  back (cmdk left the last ranking in place).
+- `Command` ranks results with cmdk's score and orders the list as cmdk 1.1.1
+  does: the items of a group are ranked among themselves, the groups stay in the
+  order you wrote them, and the items outside a group come after the groups. A
+  disabled item stays in front of the ranked items of its list or group. An item
+  that `forceMount` keeps, alone or through its group, ranks as if it scored
+  `0`: it goes after the scored items, and the items of a `forceMount` group
+  keep their order. With `shouldFilter={false}` or an empty search, items and
+  groups stay in the order you render them, as in cmdk. Clearing a search puts
+  that order back (cmdk left the last ranking in place).
 - `Command`: an item a search filters out leaves the document, as in cmdk, and
   comes back in its written place when the search clears. A group none of whose
   items is left stays in the document with `hidden`, as in cmdk. An empty
@@ -296,6 +299,19 @@ Known differences that remain:
     written order. An item you add then counts as last, and items you reorder
     keep their earlier order, also when the search clears. With no search, both
     changes are followed.
+  - Items with equal scores keep the order you wrote. cmdk 1.1.1 keeps the order
+    the page has, so after an earlier search a tie stays where that search put
+    it.
+  - `onValueChange` on `Command` reports every move of the highlight, also
+    while `value` is not controlled, and once when `defaultValue` names an item.
+    In cmdk 1.1.1 it ran only while `value` was controlled.
+  - `CommandSeparator` keeps `role="separator"` and `cmdk-separator`, and adds
+    `aria-hidden="true"`. A separator is not allowed among the children of a
+    listbox, and axe fails `aria-required-children` (critical) on it, so it is
+    out of the accessibility tree. Testing Library's `getByRole("separator")`
+    needs `{ hidden: true }`; `[role=separator]` selectors and styles still
+    match. Pass `aria-hidden={false}` to get cmdk's markup back, and accept the
+    axe finding.
   - `CommandInput defaultValue` is accepted and ignored, as in cmdk 1.1.1: the
     field starts empty. Pass `value` with `onValueChange` to start with text.
 - `Command`, Escape: in a dialog (`CommandDialog`, `Combobox`, `ModelSelector`,

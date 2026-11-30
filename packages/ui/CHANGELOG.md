@@ -213,6 +213,7 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
     (OKLCH channels) instead of JS theme detection. The defaults reach 4.5:1 on
     the background in light and dark mode for the default theme and every
     preset; override the variables to restyle.
+  - CommandSeparator renders an `aria-hidden` divider.
   - Under `prefers-reduced-motion`, components stop their own decorative
     animation and AnimatedText shows its final text at once; loaders marked
     `data-motion="essential"` keep spinning, slower. The stylesheet changes
@@ -418,11 +419,15 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   their types (`AsChildProps`, `NarrowPartProps`, `DataAttributes`,
   `DismissDetails`, `DismissHandlers`, `FocusOutsideEvent`,
   `PointerDownOutsideEvent`, `MenuContentProps`, `MenuLook`).
-- **`commandScore` and `createCommandRanker`** - cmdk's scoring (MIT, ported from
-  cmdk 1.1.1) and the ranker `Command` uses to order its results, so search
-  results keep cmdk's ranking. `arrangeCommandList` is the same ordering with
-  the written order passed in, which `Command` uses to put back an item a
-  search left out. `createChangeSignal`, `createCommandItems`, `CommandItems`,
+- **`commandScore`** - cmdk's scoring (MIT, ported from cmdk 1.1.1), so search
+  results keep cmdk's ranking. `arrangeCommandList` and `createCommandRanker`
+  put a cmdk-style list in that order: each group ranks its own items, groups
+  keep their place, the items outside a group come after the groups, and
+  disabled items stay in front of the ranked items. `Command` calls
+  `arrangeCommandList` with the written order passed in, which it uses to put
+  back an item a search left out; `createCommandRanker` takes the order it
+  first saw the items in instead. `arrangeCommandList`, `createCommandRanker`,
+  `createChangeSignal`, `createCommandItems`, `CommandItems`,
   `CommandItemEntry`, `createMountedContent` and `MountedContent` are building
   blocks for the registry shims of `command` and `select`, with no promise of
   stability.
@@ -749,9 +754,11 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   `shouldFilter={false}` or an empty search, items stay in the order you render
   them, and clearing a search puts that order back. Two items with the same
   `value` stay two items. `CommandSeparator` carries `cmdk-separator` and
-  `role="separator"` again. While a search ranks the list, the items outside a
-  group come first and the groups follow, the group with the best item first,
-  as in cmdk.
+  `role="separator"` again, and stays `aria-hidden`, so axe does not fail it
+  inside the listbox. While a search ranks the list, the groups keep their
+  place and the items outside a group come after them, a disabled item stays
+  in front of the ranked items, and a `forceMount` item ranks as if it scored
+  `0`, as in cmdk.
 - **Select keeps its 0.3.0 props** - the trigger shows the chosen item's own
   children (an icon and a name) again, for items a component of your own renders
   once the list has opened; `SelectValue` takes an element as `placeholder`,
