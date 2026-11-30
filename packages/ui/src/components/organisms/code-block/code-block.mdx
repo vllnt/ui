@@ -24,7 +24,10 @@ import { CodeBlock } from '@vllnt/ui'
 ## Usage
 
 ```tsx
-<CodeBlock>CodeBlock content</CodeBlock>
+<CodeBlock language="typescript" title="greet.ts">
+  {`const greeting = "Hello, world!";
+console.log(greeting);`}
+</CodeBlock>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />

@@ -18,15 +18,16 @@ pnpm dlx shadcn@latest add https://ui.vllnt.com/r/checkbox.json
 ## Import
 
 ```tsx
-import { Checkbox } from '@vllnt/ui'
+import { Checkbox, Label } from '@vllnt/ui'
 ```
 
 ## Usage
 
 ```tsx
-<Checkbox>
-  <Checkbox.displayName />
-</Checkbox>
+<div className="flex items-center gap-2">
+  <Checkbox id="terms" />
+  <Label htmlFor="terms">Accept terms and conditions</Label>
+</div>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />

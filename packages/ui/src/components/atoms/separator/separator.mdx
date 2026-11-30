@@ -24,9 +24,11 @@ import { Separator } from '@vllnt/ui'
 ## Usage
 
 ```tsx
-<Separator>
-  <Separator.displayName />
-</Separator>
+<div className="flex h-8 items-center gap-3 text-sm">
+  Left
+  <Separator orientation="vertical" />
+  Right
+</div>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
