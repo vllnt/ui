@@ -47,6 +47,11 @@ const DialogTrigger = /* @__PURE__ */ dialogTrigger(
   "DialogTrigger",
   DialogTriggerPart,
 );
+/**
+ * Renders its children as they are. `container` picks the element (or
+ * fragment) the dialog renders into instead of `document.body`; `null` means
+ * `document.body`. `forceMount` has no effect here.
+ */
 const DialogPortal = /* @__PURE__ */ dialogPortal("DialogPortal");
 const DialogClose = /* @__PURE__ */ dialogClose("DialogClose", DialogClosePart);
 /**
@@ -124,6 +129,7 @@ const DialogContent = /* @__PURE__ */ named(
     children,
     className,
     closeButton = true,
+    deferPointerDownOutside: _deferPointerDownOutside,
     finalFocus,
     forceMount,
     initialFocus,

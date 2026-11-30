@@ -1,7 +1,7 @@
 # Upgrading from 0.3.0 to 0.4.0
 
 `@vllnt/ui` 0.4.0 keeps the 0.3.0 API: every one of the 1,343 names the root
-entry exports in 0.3.0 is still exported (0.4.0 adds 215, 1,558 in all). What
+entry exports in 0.3.0 is still exported (0.4.0 adds 230, 1,573 in all). What
 changes is the look (a flat, monochrome default theme, with glass opt-in), the
 engine under the interactive components (Vercel's ui-sdk instead of Radix, cmdk
 and vaul), six components that got a new implementation, a few peer ranges, the
@@ -114,11 +114,19 @@ and vaul. Exports, props and class names stay the same, and the Radix-facing DOM
 is kept (`data-state` values, `--radix-*` CSS variables,
 `data-radix-scroll-area-viewport`), so most apps change nothing. Check these:
 
-1. **Selectors on portals.** Popups render in place, in the browser top layer,
-   not at the end of `<body>`. CSS or tests that look for popup content as a
-   direct child of `body`, or for `[data-radix-popper-content-wrapper]`, find it
-   next to its trigger instead. `*Portal` exports still exist and render their
-   children.
+1. **Selectors on portals.** `Dialog`, `AlertDialog`, `Sheet` and `Drawer` still
+   render into `document.body` by default, so they never nest inside a
+   `<form>`. Their `*Portal` takes `container` (an element or a shadow root) to
+   pick another target, and `container={null}` means `document.body`, as in
+   Radix. Every other popup (`Popover`, `Tooltip`, `HoverCard`, the menus,
+   `Select`) renders in place, in the browser top layer, not at the end of
+   `<body>`. CSS or tests that look for that content as a direct child of
+   `body`, or for `[data-radix-popper-content-wrapper]`, find it next to its
+   trigger instead. The exception is a popup inside a dialog panel: ui-sdk
+   hands the dialog's container to every popup in the panel, so a `Select`,
+   menu or `Popover` there renders into `document.body` (or the `container`
+   you gave), still reachable and still closing before the dialog on Escape.
+   Their `*Portal` exports still exist and render their children.
 2. **Scroll lock and the rest of the page.** A modal sets `overflow: hidden` on
    `<html>` and marks everything outside it `inert`. Selectors on
    `body[data-scroll-locked]` or on `aria-hidden` siblings no longer match.
@@ -142,13 +150,56 @@ Known differences that remain:
   the menu.
 - `Slider`: the thumb is a native range input, so it exposes its value through
   the input instead of `aria-valuenow`.
+- `Slider` `preserveThumbOrder` and `RadioGroupItem` `checked` are accepted and
+  ignored: a range slider's thumbs always stop at their neighbours, and the
+  group's `value` decides which item is checked.
+- `asChild` on `Switch`, `Checkbox`, `RadioGroupItem` and `Slider` is new in
+  0.4.0. In 0.3.0 these parts always rendered their own children, which
+  replaced your element, so it never worked. Now your single child becomes the
+  element, and the control's own thumb, check mark or dot goes inside it when
+  that element has no children of its own. Give it children to place them
+  yourself. On `Slider`, your element's own children stay inside it, after the
+  track and thumbs.
+- A range `Slider` is new too: 0.3.0 drew one thumb whatever the value, so a
+  range posted a single `name[]`. Now every value has its own thumb and posts
+  one input named `name[]`, in order. A disabled range `Slider` posts nothing;
+  0.3.0 posted its values anyway.
+- `onChange` on `RadioGroup`, `Switch` and `Checkbox`: as in 0.3.0, inside a
+  form a change the user makes bubbles from the control's form input, so
+  `<form onChange>` and react-hook-form's `register()` on a `RadioGroup` hear
+  it. Outside a form nothing bubbles. It does not fire when the app changes
+  `value` or `checked` itself, nor for an `asChild` element that is not a form
+  control (use `onValueChange` or `onCheckedChange`). Like Radix, `onChange` on
+  `Switch` or `Checkbox` themselves stays on the button and never fires; put it
+  on a parent or the form.
+- Inside a form, a parent's `onClick` hears one click from a `Switch`,
+  `Checkbox` or `RadioGroupItem`, as in 0.3.0: the control keeps its own click
+  from rising and the form input's click rises in its place, so `event.target`
+  is that input. An `onClick` on the control that calls `stopPropagation` keeps
+  the click from the parent, and its `onChange` with it.
+- `Slider` `onValueCommit` fires on every key step, as in 0.3.0, and once at
+  the end of a drag.
 - `NavigationMenu`: the open viewport is drawn by a fixed-position layer, so
   text in it can antialias differently (greyscale instead of subpixel).
 - `Rating` with `readOnly`: its radios carry `aria-disabled` and are left out of
   the tab order, instead of the `disabled` attribute.
 - `Meter` is a client component.
 - Radix-only props that ui-sdk has no counterpart for are accepted and ignored:
-  `dir`, `skipDelayDuration`, and vaul's drawer options.
+  `dir` (on the `DropdownMenu` and `ContextMenu` roots and on `Menubar`: a menu
+  follows the document direction, so `dir="rtl"` on one of them changes
+  nothing), `skipDelayDuration`, and vaul's drawer options except
+  `snapToSequentialPoint`. Of those, `onDrag` and `onRelease` never run,
+  `closeThreshold`, `fadeFromIndex` and `handleOnly` change nothing, and
+  `shouldScaleBackground` no longer scales a `[vaul-drawer-wrapper]` element
+  (ui-sdk drawers decide on their own how far a swipe closes them). The other
+  eight vaul options are dropped for these reasons: `disablePreventScroll`,
+  `noBodyStyles`, `preventScrollRestoration` and `scrollLockTimeout` (ui-sdk
+  owns scroll locking: `overflow: hidden` on `<html>`, with no timeout, body
+  styles or scroll position to restore); `fixed` and `repositionInputs` (vaul
+  workarounds for the on-screen keyboard that ui-sdk has no counterpart for);
+  `nested` (a drawer inside a drawer is a plain second drawer); and
+  `setBackgroundColorOnScale` (it goes with `shouldScaleBackground`, which
+  scales nothing).
 - Popper props on `PopoverContent`, `TooltipContent`, `HoverCardContent`, the
   menu contents (and their `SubContent`) and `SelectContent` with
   `position="popper"`: `avoidCollisions`, `sticky`, `hideWhenDetached`,
@@ -164,7 +215,27 @@ Known differences that remain:
   leave the popper props at their defaults there.
 - A submenu opens on the end side (the left in a right-to-left page), and the
   menus of a vertical `Menubar` open beside their trigger, as in Radix.
-- A press outside a popup dismisses it on pointer up, not pointer down.
+- `deferPointerDownOutside` is accepted on `Dialog`, `AlertDialog`, `Sheet` and
+  `Drawer` content and changes nothing. The Radix of 0.3.0 (dismissable layer
+  1.1.11) never read it; the prop came in 1.2.1. That layer closed a dialog on
+  a mouse press outside as it started, and on the click for a touch press. A
+  dialog here closes when the press ends, on pointer up, for a mouse and a
+  touch press alike (see the note below). On `Popover` content and
+  `NavigationMenuContent` it is accepted and changes nothing too.
+- A close button's `value` (`DialogClose`, `SheetClose`, `DrawerClose`,
+  `AlertDialogAction`, `AlertDialogCancel`) is written to the button again, as
+  a string: a number becomes its text, a list of strings joins with commas.
+- The button parts take `value`, `defaultValue`, `onChange` and `onSelect` as an
+  HTML button does, as Radix let them: the triggers of `Dialog`, `Sheet`,
+  `Drawer`, `AlertDialog`, `Popover`, `Tooltip` and `Collapsible`, the five
+  close parts above, and the `HoverCardTrigger` and `ContextMenuTrigger`
+  (these two without `value`). `onChange` and `onSelect` hear an event from an
+  `asChild` child. `SelectTrigger`, `DropdownMenuTrigger` and `MenubarTrigger`
+  pass them on at run time, but their types do not list them yet.
+- A press outside a `Dialog`, `Sheet` or `Drawer` closes it when the press
+  ends, on pointer up. A press outside a `Popover`, `Select`,
+  `DropdownMenu` or `HoverCard` closes it on the press itself, on pointer down,
+  as before.
 - `Tooltip`: pressing the trigger closes the tooltip on click, not pointer
   down, so a custom `TooltipTrigger asChild` child must pass `onClick` on to
   its element. A closed tooltip stays in the page, hidden, so it can name its
@@ -178,7 +249,9 @@ Known differences that remain:
 - `onEscapeKeyDown`, `onPointerDownOutside`, `onFocusOutside` and
   `onInteractOutside` get the DOM event (with `detail.originalEvent` on the
   outside ones, as in Radix), and `onFocusOutside` is now accepted on `Dialog`,
-  `Sheet` and `Drawer` content too.
+  `AlertDialog`, `Sheet` and `Drawer` content too. Focus that lands outside a
+  dialog runs it, and `onInteractOutside` where the dialog has one, and leaves
+  the dialog open, as in Radix.
 
 ## 6. Breaking changes
 

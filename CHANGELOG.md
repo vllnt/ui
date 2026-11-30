@@ -17,8 +17,10 @@ Release automation can regenerate this file from Conventional Commits with
   `0.1.0-beta.7`). Exports, props and class names are unchanged, and the
   Radix-facing DOM is kept for apps that style it: `data-state` with the Radix
   values, the `--radix-*` CSS variables (aliased to ui-sdk's) and
-  `data-radix-scroll-area-viewport`. What can still break an app: popups render
-  in place in the browser top layer, not in a portal at the end of `<body>`; a
+  `data-radix-scroll-area-viewport`. What can still break an app: popovers,
+  tooltips, hover cards, menus and selects render in place in the browser top
+  layer, not in a portal at the end of `<body>` (dialogs, alert dialogs, sheets
+  and drawers still render into `<body>`, and so do the popups inside them); a
   modal makes the rest of the page `inert` and locks scrolling with
   `overflow: hidden` on `<html>` (there is no `data-scroll-locked` attribute);
   focus enters a popup one animation frame after the press that opens it; and
@@ -98,9 +100,10 @@ Release automation can regenerate this file from Conventional Commits with
   container, built on the kit's own focus, Escape and scroll-lock hooks, since a
   ui-sdk dialog always covers the viewport. `asChild`, `onOpenAutoFocus`,
   `onCloseAutoFocus`, `onEscapeKeyDown`, `onPointerDownOutside`,
-  `onInteractOutside`, `forceMount` and `delayDuration` keep working. Popups
-  render in place in the top layer, and the `*Portal` exports stay and render
-  their children.
+  `onInteractOutside`, `forceMount` and `delayDuration` keep working. Popovers,
+  tooltips, hover cards, menus and selects render in place in the top layer, and
+  their `*Portal` exports stay and render their children. The dialog family
+  renders into `<body>`.
 - **Parts carry ui-sdk attributes too** - `data-slot`, `data-open` /
   `data-closed`, `data-checked`, `data-selected`, `data-side`,
   `data-starting-style` and `data-ending-style` appear next to the Radix ones.
@@ -559,6 +562,32 @@ Release automation can regenerate this file from Conventional Commits with
   nor the `cancel` button calls `onDismiss`. A swipe of 20px dismisses, the
   default offset is 32px, and a `toast.promise` `description` function runs on
   failure too. What still differs from sonner is listed in `MIGRATION.md`.
+- **Form controls take their 0.3.0 props again** - `Label` (so `FormLabel` and
+  `FieldLabel`) and `RadioGroup` accept `asChild` and render their single child
+  as the element. `Switch` and `Checkbox` take a numeric or list `value` (posted
+  as text), and `Switch`, `Checkbox` and each `RadioGroupItem` write it on their
+  button, as Radix did. The parts accept `defaultValue`, `onChange` and
+  `onSelect` again. Inside a form, a change the user makes in a `RadioGroup`,
+  `Switch` or `Checkbox` bubbles from its form input, so `<form onChange>` and
+  react-hook-form's `register()` on a `RadioGroup` hear it, and a parent's
+  `onClick` hears one click, not two (stop it with `onClick` on the control,
+  as with Radix). A disabled
+  `RadioGroup` sets `disabled` on every item, so the disabled styles dim them,
+  and an item with `required` makes its group required. `Slider` `ref` may be
+  typed for the `span` Radix rendered, and its `onValueCommit` fires on every
+  key step again. `Slider` `preserveThumbOrder` and `RadioGroupItem` `checked`
+  are accepted and ignored (see the migration guide).
+- **Form controls: new in 0.4.0** - `asChild` on `Switch`, `Checkbox`,
+  `RadioGroupItem` and `Slider` (0.3.0 rendered the part's own children in place
+  of your element, so it never worked); the control's own thumb, check mark or
+  dot goes inside your element when it has no children of its own. A range
+  `Slider` has one thumb per value and posts one input per thumb, named
+  `name[]` (0.3.0 drew one thumb); a disabled range `Slider` posts nothing
+  (0.3.0 posted its values).
+- **New exports** - `asChildRoot`, `elementValueText`, `useChangeRelay`,
+  `withButtonAttributes` and the types `ElementValue` and `OmittedElementProps`:
+  the helpers the restored parts share, for apps that build their own `asChild`
+  or form-control parts.
 - **Toast colours** - toasts take the popover background, border and text
   colours, and a toast's description follows the page's mode, like the popover
   background it sits on, so a `theme` that differs from the page no longer puts
@@ -585,6 +614,10 @@ Release automation can regenerate this file from Conventional Commits with
   press opens the editor, but no longer when it mounts with no user gesture
   (a preview, or a page that renders it on load). Browsers block that focus in
   embedded frames and log a `focus-without-user-activation` policy violation.
+- **Tailwind preset from CommonJS** - `@vllnt/ui/tailwind-preset` has a
+  `require` condition now (`dist/tailwind-preset.cjs`, types in `.d.cts`).
+  `require("@vllnt/ui/tailwind-preset")` in a `tailwind.config.js` or `.cjs`
+  failed with `ERR_PACKAGE_PATH_NOT_EXPORTED`. The ESM entry is unchanged.
 - **`HeatOverlay` `points` type** - `points` was typed `HeatPoint[] & string`
   (the SVG `points` attribute leaked into the props), so no call type-checked.
   It is `HeatPoint[]` now. Rendering is unchanged.
@@ -674,7 +707,32 @@ Release automation can regenerate this file from Conventional Commits with
 - **Overlays in plain jsdom** - opening a `Dialog`, `Sheet`, `Popover`, menu or
   `Select`, or toggling a `Collapsible` or `Accordion`, no longer throws in a
   test environment without `getAnimations` or `animate`, so consumer tests need
-  no stubs.
+  no stubs. Without the Popover API, a popup is shown by a stand-in that only
+  touches the popup itself: a trigger keeps its own inline `display`, and the
+  stand-in stops watching once the popup unmounts.
+- **Dialogs in a `<form>`** - `Dialog`, `AlertDialog`, `Sheet` and `Drawer`
+  render into `document.body` again, so they no longer nest inside a form. Their
+  `*Portal` takes `container` as an element or a shadow root, and
+  `container={null}` means `document.body`, as in Radix. A select, menu or
+  popover inside the dialog renders into the same container, is not inert, and
+  closes on Escape before the dialog does.
+- **Dialog dismissal and close buttons** - `AlertDialog` takes `onFocusOutside`,
+  every dialog runs `onFocusOutside` and `onInteractOutside` when focus moves
+  outside it (and stays open, as in Radix), but not for the focus that returns
+  to the trigger when it closes. `deferPointerDownOutside` is accepted without a
+  warning and changes nothing, as 0.3.0's Radix never read it. A close
+  button's `value` (a number or a list of strings too) is written to the button
+  again.
+- **Trigger button props** - `DialogTrigger`, `SheetTrigger`, `DrawerTrigger`,
+  `AlertDialogTrigger`, `PopoverTrigger`, `TooltipTrigger` and
+  `CollapsibleTrigger` take `value`, `defaultValue`, `onChange` and `onSelect`
+  again, as an HTML button does. `HoverCardTrigger` and `ContextMenuTrigger`
+  take `defaultValue`, `onChange` and `onSelect`. `DialogClose`, `SheetClose`,
+  `DrawerClose`, `AlertDialogAction` and `AlertDialogCancel` take all four as
+  well. `NavigationMenuContent` takes `defaultValue`, `onChange`, `onSelect` and
+  `deferPointerDownOutside` (accepted, no effect).
+- **`Drawer` `snapToSequentialPoint`** - with it set, a fast swipe moves to the
+  next snap point only, instead of passing over snap points.
 
 ## [0.3.0] - 2026-06-26
 
