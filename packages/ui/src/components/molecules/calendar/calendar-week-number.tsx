@@ -38,13 +38,14 @@ type WeekNumberProperties = {
   reportClick?: CalendarDisplayProps["onWeekNumberClick"];
 };
 
-/** The number of a week, at the start of its row. */
+/** The number of a week, at the start of its row. A number below 10 shows with a leading zero, and its name does not. */
 export function WeekNumberCell({
   dates,
   number,
   reportClick,
 }: WeekNumberProperties) {
   const label = `Week ${number}`;
+  const shown = String(number).padStart(2, "0");
 
   return (
     <th
@@ -65,10 +66,10 @@ export function WeekNumberCell({
           }}
           type="button"
         >
-          {number}
+          {shown}
         </button>
       ) : (
-        number
+        shown
       )}
     </th>
   );

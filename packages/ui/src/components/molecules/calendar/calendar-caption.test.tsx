@@ -178,7 +178,25 @@ describe("Calendar week numbers", () => {
     );
     expect(
       screen.getAllByRole("rowheader").map((row) => row.textContent),
-    ).toEqual(["53", "1", "2", "3", "4"]);
+    ).toEqual(["53", "01", "02", "03", "04"]);
+  });
+
+  it("names a padded week without the pad, and reports it as a number", () => {
+    const onWeekNumberClick =
+      vi.fn<NonNullable<CalendarProps["onWeekNumberClick"]>>();
+    render(
+      <Calendar
+        defaultMonth={new Date(2027, 0, 1)}
+        firstWeekContainsDate={4}
+        onWeekNumberClick={onWeekNumberClick}
+        showWeekNumber
+        weekStartsOn={1}
+      />,
+    );
+    const button = screen.getByRole("button", { name: "Week 1" });
+    expect(button).toHaveTextContent("01");
+    fireEvent.click(button);
+    expect(onWeekNumberClick.mock.calls[0]?.[0]).toBe(1);
   });
 
   it("reads firstWeekContainsDate from a locale object", () => {
@@ -194,7 +212,7 @@ describe("Calendar week numbers", () => {
     );
     expect(
       screen.getAllByRole("rowheader").map((row) => row.textContent),
-    ).toEqual(["53", "1", "2", "3", "4"]);
+    ).toEqual(["53", "01", "02", "03", "04"]);
   });
 
   it("tells onWeekNumberClick the week, its days and the event", () => {
