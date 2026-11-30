@@ -1676,12 +1676,34 @@ describe("Command defaultValue with explicit values", () => {
     expect(optionAt(0)).toHaveAttribute("aria-selected", "false");
   });
 
-  it("does not report the first item before it highlights the named one, as cmdk does not", async () => {
+  it("reports the named item once and never the first item before it", async () => {
     const onValueChange = vi.fn();
     render(view(onValueChange));
 
     await highlightedAs("Xray");
-    expect(onValueChange).not.toHaveBeenCalledWith("alpha");
+    expect(onValueChange.mock.calls).toEqual([["x"]]);
+  });
+});
+
+describe("Command onValueChange without a value prop", () => {
+  it("reports each move of the highlight, which cmdk 1.1.1 reports only while value is controlled", async () => {
+    const onValueChange = vi.fn();
+    render(
+      <Command onValueChange={onValueChange}>
+        <CommandInput placeholder="Search" />
+        <CommandList>
+          <CommandItem value="one">One</CommandItem>
+          <CommandItem value="two">Two</CommandItem>
+          <CommandItem value="three">Three</CommandItem>
+        </CommandList>
+      </Command>,
+    );
+
+    await highlightedAs("One");
+    press("ArrowDown");
+    fireEvent.pointerMove(optionAt(2));
+
+    expect(onValueChange.mock.calls).toEqual([["two"], ["three"]]);
   });
 });
 
