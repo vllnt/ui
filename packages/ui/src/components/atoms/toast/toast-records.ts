@@ -47,26 +47,34 @@ function getToasts(): ToastRecord[] {
 }
 
 /**
- * Says who closes the toast `sdkId` next, for a close that ui-sdk reports as
- * `"imperative"`: a swipe, or a toast that outlived a hidden page.
+ * Says who closes the toast `sdkId` next, whatever reason ui-sdk reports: a
+ * swipe, a toast that outlived a hidden page, or the cancel button. A toast that
+ * is already gone keeps no entry, so a late swipe or timer cannot colour the
+ * next close of a toast that reuses its id.
  */
 function closeAs(sdkId: string, kind: CloseKind): void {
-  closeKinds.set(sdkId, kind);
+  if (showing.has(sdkId)) {
+    closeKinds.set(sdkId, kind);
+  }
 }
 
 /**
- * Who closed the toast, from ui-sdk's reason. A person closes it with the
- * close button, a swipe or Escape; the clock with the timer. A close from
- * `toast.dismiss()` or an action press is neither, as in sonner.
+ * Who closed the toast: who `closeAs` named, else from ui-sdk's reason. A
+ * person closes it with the close button, a swipe or Escape; the clock with
+ * the timer. A close from `toast.dismiss()` or an action press is neither, as
+ * in sonner.
  */
 function closeKindOf(sdkId: string, reason: ToastDismissReason): CloseKind {
   const forced = closeKinds.get(sdkId);
   closeKinds.delete(sdkId);
+  if (forced !== undefined) {
+    return forced;
+  }
   if (reason === "timeout") {
     return "auto";
   }
   if (reason === "imperative") {
-    return forced ?? "none";
+    return "none";
   }
   return reason === "action" ? "none" : "user";
 }

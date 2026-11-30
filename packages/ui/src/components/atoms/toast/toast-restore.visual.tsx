@@ -105,6 +105,27 @@ test.describe("Toast restored, in a real browser", () => {
     await page.screenshot({ path: testInfo.outputPath("offset-mobile.png") });
   });
 
+  test("a toast sits 32px from the edges by default", async ({
+    mount,
+    page,
+  }) => {
+    await page.setViewportSize(DESKTOP);
+    await mount(<ToastRestorePreview calls={[{ title: "Default offset" }]} />);
+    const toast = page.locator(TOAST, { hasText: "Default offset" });
+    await expect(toast).toHaveCSS("opacity", "1");
+    const box = await boxOf(toast);
+    expect(box.x + box.width).toBeCloseTo(DESKTOP.width - 32, 0);
+    expect(box.y + box.height).toBeCloseTo(DESKTOP.height - 32, 0);
+  });
+
+  test("a toast leaves a touch drag to the swipe", async ({ mount, page }) => {
+    await page.setViewportSize(MOBILE);
+    await mount(<ToastRestorePreview calls={[{ title: "Touch drag" }]} />);
+    const toast = page.locator(TOAST, { hasText: "Touch drag" });
+    await expect(toast).toHaveCSS("opacity", "1");
+    await expect(toast).toHaveCSS("touch-action", "none");
+  });
+
   test("gap sets the space between expanded toasts", async ({
     mount,
     page,

@@ -619,7 +619,7 @@ describe("toast.promise", () => {
       resolve = done;
     });
     const handle = toast.promise(pending, {
-      description: (value) => `Got ${value}`,
+      description: (value) => `Got ${String(value)}`,
       loading: "Saving",
       success: (value) => `Saved ${value}`,
     });

@@ -23,8 +23,8 @@ type Move = {
   horizontal: boolean;
 };
 
-/** How far, in px, a swipe has to go to dismiss the toast. */
-const DISTANCE = 45;
+/** How far, in px, a swipe has to go to dismiss the toast: sonner 1.7.4's `SWIPE_THRESHOLD`. */
+const DISTANCE = 20;
 /** How fast, in px/ms, a swipe has to go to dismiss the toast over any distance. */
 const SPEED = 0.11;
 

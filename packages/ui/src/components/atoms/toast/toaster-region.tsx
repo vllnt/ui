@@ -85,7 +85,7 @@ type ToasterProps = Omit<
   pauseWhenPageIsHidden?: boolean;
   position?: ToastPosition;
   richColors?: boolean;
-  /** The directions in which a swipe dismisses a toast. Without it: toward the edge it sits on. */
+  /** The directions in which a swipe dismisses a toast. Without it: toward the edge it sits on, and toward its side. */
   swipeDirections?: SwipeDirection[];
   theme?: ToasterTheme;
   /** What every toast gets, unless the toast sets it itself. */
@@ -187,16 +187,20 @@ const INVERTED = {
 const REGION_CLASS = cn(
   "toaster group group/toaster [font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,Segoe_UI,Roboto,Helvetica_Neue,Arial,Noto_Sans,sans-serif,Apple_Color_Emoji,Segoe_UI_Emoji,Segoe_UI_Symbol,Noto_Color_Emoji]",
   // Wider screens: a fixed-width column at the offset from the edge.
-  "min-[601px]:w-[356px] min-[601px]:data-[align=start]:start-[var(--toaster-offset-left,var(--toaster-offset,24px))] min-[601px]:data-[align=end]:end-[var(--toaster-offset-right,var(--toaster-offset,24px))] min-[601px]:data-[side=bottom]:bottom-[var(--toaster-offset-bottom,var(--toaster-offset,24px))] min-[601px]:data-[side=top]:top-[var(--toaster-offset-top,var(--toaster-offset,24px))]",
+  "min-[601px]:w-[356px] min-[601px]:data-[align=start]:start-[var(--toaster-offset-left,var(--toaster-offset,32px))] min-[601px]:data-[align=end]:end-[var(--toaster-offset-right,var(--toaster-offset,32px))] min-[601px]:data-[side=bottom]:bottom-[var(--toaster-offset-bottom,var(--toaster-offset,32px))] min-[601px]:data-[side=top]:top-[var(--toaster-offset-top,var(--toaster-offset,32px))]",
   // Narrow screens: the full width, 16px from the edges.
   "max-[600px]:w-auto max-[600px]:[translate:none] max-[600px]:[inset-inline-start:var(--toaster-mobile-offset-left,var(--toaster-mobile-offset,16px))] max-[600px]:[inset-inline-end:var(--toaster-mobile-offset-right,var(--toaster-mobile-offset,16px))] max-[600px]:data-[side=bottom]:bottom-[var(--toaster-mobile-offset-bottom,var(--toaster-mobile-offset,16px))] max-[600px]:data-[side=top]:top-[var(--toaster-mobile-offset-top,var(--toaster-mobile-offset,16px))]",
 );
 
-// Toasts stack on top of each other: collapsed, the older ones peek out
-// behind the newest, and expanded they sit in a column. `--y` holds where a
-// toast rests, and starting and ending override it to slide in and out.
+/**
+ * Toasts stack on top of each other: collapsed, the older ones peek out
+ * behind the newest, and expanded they sit in a column. `--y` holds where a
+ * toast rests, and starting and ending override it to slide in and out.
+ * `touch-none` keeps a vertical touch drag a swipe: left to the browser it
+ * scrolls the page and cancels the pointer, as in sonner.
+ */
 const STACK_CLASS = cn(
-  "absolute inset-x-0 [--gap:var(--toaster-gap,14px)] [--lift:-1] [--y:translateY(0)] [transform:var(--y)] [z-index:calc(var(--toast-count,1)-var(--toast-index,0))]",
+  "absolute inset-x-0 touch-none [--gap:var(--toaster-gap,14px)] [--lift:-1] [--y:translateY(0)] [transform:var(--y)] [z-index:calc(var(--toast-count,1)-var(--toast-index,0))]",
   "group-data-[side=bottom]/toaster:bottom-0 group-data-[side=top]/toaster:top-0 group-data-[side=top]/toaster:[--lift:1]",
   "[&:not([data-expanded]):not([data-front])]:[--y:translateY(calc(var(--lift)*var(--gap)*var(--toast-index,0)))_scale(calc(1-var(--toast-index,0)*0.05))] [&:not([data-expanded]):not([data-front])]:h-[var(--toast-front-height,auto)] [&:not([data-expanded]):not([data-front])>*]:opacity-0",
   "data-[expanded]:[--y:translateY(calc(var(--lift)*(var(--toast-offset,0px)+var(--toast-index,0)*var(--gap))))] data-[expanded]:h-[var(--toast-height,auto)] data-[expanded]:after:absolute data-[expanded]:after:bottom-full data-[expanded]:after:left-0 data-[expanded]:after:h-[calc(var(--gap)+1px)] data-[expanded]:after:w-full data-[expanded]:after:content-['']",
@@ -266,6 +270,21 @@ function placeOf(position: ToastPosition) {
     align: ({ center: "center", left: "start", right: "end" } as const)[align],
     side,
   };
+}
+
+const SWIPE_ALONG = {
+  center: [],
+  end: ["right"],
+  start: ["left"],
+} as const;
+
+/**
+ * Where a swipe dismisses a toast unless the `Toaster` says otherwise, as in
+ * sonner: toward the edge it sits on, and toward the side it sits at.
+ */
+function swipeToward(position: ToastPosition): SwipeDirection[] {
+  const { align, side } = placeOf(position);
+  return [side, ...SWIPE_ALONG[align]];
 }
 
 /** `data` is what `toast()` put there: `ToastExtras`, or nothing. */
@@ -351,15 +370,23 @@ function viewOf(look: Look, toast: ToastData<React.ReactNode>): View {
   };
 }
 
+/**
+ * The cancel button runs `cancel.onClick` and closes the toast. ui-sdk reports
+ * that close as a press of the close button, which `onDismiss` hears of; in
+ * sonner the cancel button never did, so `closeAs` says nobody closed it.
+ */
 function Buttons({ toast, view }: PartProps) {
   const { extras, slot, toastOptions, unstyled } = view;
-  const { action, cancel } = toast;
+  const { action, cancel, id } = toast;
   return (
     <>
       {extras.cancelNode ??
         (cancel ? (
           <ToastClose
-            action={cancel.onCancel}
+            action={(event, details) => {
+              closeAs(id, "none");
+              cancel.onCancel?.(event, details);
+            }}
             className={cn(!unstyled && CANCEL_CLASS, slot("cancelButton"))}
             style={extras.cancelButtonStyle ?? toastOptions.cancelButtonStyle}
           >
@@ -587,7 +614,7 @@ function PositionedRegion({
     },
     invert,
     richColors,
-    swipeDirections,
+    swipeDirections: swipeDirections ?? swipeToward(position),
     theme: resolvedTheme,
     toastOptions,
   };
@@ -601,7 +628,7 @@ function PositionedRegion({
       className={cn(REGION_CLASS, className)}
       expanded={expand}
       maxVisible={visibleToasts}
-      shortcut={placed ? null : toShortcut(hotkey)}
+      shortcut={toShortcut(hotkey)}
       side={side}
       style={{
         ...BASE_VARIABLES,

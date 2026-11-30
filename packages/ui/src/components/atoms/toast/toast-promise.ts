@@ -39,7 +39,7 @@ type Outcomes<TValue> = Pick<
 
 type Outcome<TOutcome> = {
   content?: ResultContent<TOutcome>;
-  description: ToastContent;
+  description?: ResultContent<unknown>;
   type: "error" | "success";
   value: TOutcome;
 };
@@ -56,7 +56,7 @@ function failedStatus(value: unknown): number | undefined {
     : undefined;
 }
 
-/** The description to show while loading and on an error: a function waits for the success. */
+/** The description to show while loading: a function waits for the outcome. */
 function staticDescription<TValue>(
   description: ResultContent<TValue> | undefined,
 ): ToastContent {
@@ -93,7 +93,10 @@ function presenterFor(
   };
 }
 
-/** Shows the message of an outcome, or closes the toast when it has none. */
+/**
+ * Shows the message of an outcome, or closes the toast when it has none. A
+ * function `description` gets the success value, or the failure, as in sonner.
+ */
 async function showOutcome<TOutcome>(
   presenter: Presenter,
   { content, description, type, value }: Outcome<TOutcome>,
@@ -102,16 +105,11 @@ async function showOutcome<TOutcome>(
     presenter.close();
     return;
   }
-  presenter.present(type, await resolveResult(content, value), description);
-}
-
-function describeSuccess<TValue>(
-  description: ResultContent<TValue> | undefined,
-  value: TValue,
-): Promise<React.ReactNode> | React.ReactNode {
-  return typeof description === "function"
-    ? resolveResult(description, value)
-    : description;
+  presenter.present(
+    type,
+    await resolveResult(content, value),
+    await resolveResult(description, value),
+  );
 }
 
 /** A React element is the toast, a failed `Response` is an error, anything else a success. */
@@ -126,14 +124,14 @@ async function onResolved<TValue>(
   } else if (status === undefined) {
     await showOutcome(presenter, {
       content: success,
-      description: await describeSuccess(description, value),
+      description,
       type: "success",
       value,
     });
   } else {
     await showOutcome(presenter, {
       content: error,
-      description: staticDescription(description),
+      description,
       type: "error",
       value: `HTTP error! status: ${status}`,
     });
@@ -147,7 +145,7 @@ function onRejected<TValue>(
 ): Promise<void> {
   return showOutcome(presenter, {
     content: error,
-    description: staticDescription(description),
+    description,
     type: "error",
     value: reason,
   });

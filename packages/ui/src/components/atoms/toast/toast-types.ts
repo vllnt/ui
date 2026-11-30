@@ -112,8 +112,8 @@ type ToastRecord = ExternalToast & {
 };
 
 type PromiseData<TValue> = Omit<ExternalToast, "description"> & {
-  /** Under the title. Given the settled value, once the promise settles. */
-  description?: ResultContent<TValue>;
+  /** Under the title. A function gets the settled value, or the error if the promise fails, so its argument is `unknown`. */
+  description?: ResultContent<unknown>;
   error?: ResultContent<unknown>;
   /** Runs once the promise settles. */
   finally?: () => Promise<void> | void;

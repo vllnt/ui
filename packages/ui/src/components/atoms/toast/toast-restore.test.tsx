@@ -8,6 +8,7 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { toast } from "./toast-api";
+import { closeAs, closeKindOf } from "./toast-records";
 import { Toaster } from "./toaster";
 
 /**
@@ -29,6 +30,13 @@ function toastElement(text: string): HTMLElement {
     throw new Error(`No toast around "${text}"`);
   }
   return element;
+}
+
+/** Whether a toast shows `text`. The announcer repeats a title for a while after it closes. */
+function isShowing(text: string): boolean {
+  return screen
+    .queryAllByText(text)
+    .some((candidate) => candidate.closest(TOAST_SELECTOR));
 }
 
 function regionOf(text: string) {
@@ -186,7 +194,7 @@ describe("toast.promise", () => {
   it("waits for result functions that return a promise", async () => {
     render(<Toaster theme="light" />);
     toast.promise(Promise.resolve("file"), {
-      description: (value) => Promise.resolve(`Got ${value}`),
+      description: (value) => Promise.resolve(`Got ${String(value)}`),
       loading: "Saving",
       success: (value) => Promise.resolve(`Saved ${value}`),
     });
@@ -403,7 +411,15 @@ describe("Toaster props", () => {
   });
 });
 
-function swipe(element: HTMLElement, from: number, to: number): void {
+/**
+ * A swipe along `path`, from `from` to `to`. Without a `pause` the swipe is
+ * instant, and the speed rule counts that as fast. A `pause` in ms between
+ * press and release makes the swipe slow, so distance alone decides.
+ */
+async function swipe(
+  element: HTMLElement,
+  { from, pause = 0, to }: { from: number; pause?: number; to: number },
+): Promise<void> {
   fireEvent.pointerDown(element, {
     button: 0,
     clientX: from,
@@ -412,6 +428,11 @@ function swipe(element: HTMLElement, from: number, to: number): void {
     pointerId: 1,
     pointerType: "touch",
   });
+  if (pause > 0) {
+    await act(async () => {
+      await wait(pause);
+    });
+  }
   fireEvent.pointerMove(window, {
     clientX: to,
     clientY: 0,
@@ -431,7 +452,7 @@ describe("swipeDirections", () => {
     const onDismiss = vi.fn();
     render(<Toaster swipeDirections={["left"]} theme="light" />);
     await showToast("Swipe me", { id: "swipe", onDismiss });
-    swipe(toastElement("Swipe me"), 200, 100);
+    await swipe(toastElement("Swipe me"), { from: 200, to: 100 });
     await waitFor(() => {
       expect(screen.queryByText("Swipe me")).not.toBeInTheDocument();
     });
@@ -443,10 +464,121 @@ describe("swipeDirections", () => {
   it("keeps a toast swiped in a direction it does not list", async () => {
     render(<Toaster swipeDirections={["left"]} theme="light" />);
     await showToast("Stay", { id: "stay" });
-    swipe(toastElement("Stay"), 100, 200);
+    await swipe(toastElement("Stay"), { from: 100, to: 200 });
     await act(async () => {
       await wait(100);
     });
     expect(screen.getByText("Stay")).toBeInTheDocument();
+  });
+});
+
+describe("swipe distance", () => {
+  it("dismisses a slow 30 px swipe and keeps a slow 15 px one, as sonner's 20 px threshold did", async () => {
+    render(<Toaster swipeDirections={["left"]} theme="light" />);
+    await showToast("Short", { id: "short" });
+    await swipe(toastElement("Short"), { from: 100, pause: 300, to: 85 });
+    expect(isShowing("Short")).toBe(true);
+    await showToast("Long", { id: "long" });
+    await swipe(toastElement("Long"), { from: 100, pause: 300, to: 70 });
+    await waitFor(() => {
+      expect(isShowing("Long")).toBe(false);
+    });
+    expect(isShowing("Short")).toBe(true);
+  });
+
+  it("swipes toward the edge and the side it sits at by default, with that threshold", async () => {
+    render(<Toaster theme="light" />);
+    await showToast("Default", { id: "default" });
+    await swipe(toastElement("Default"), { from: 100, pause: 300, to: 70 });
+    expect(isShowing("Default")).toBe(true);
+    await swipe(toastElement("Default"), { from: 100, pause: 300, to: 130 });
+    await waitFor(() => {
+      expect(isShowing("Default")).toBe(false);
+    });
+  });
+});
+
+describe("cancel button", () => {
+  it("runs cancel.onClick and closes the toast without onDismiss, as sonner did", async () => {
+    const onClick = vi.fn();
+    const onDismiss = vi.fn();
+    render(<Toaster theme="light" />);
+    await showToast("Deleted", {
+      cancel: { label: "Undo", onClick },
+      id: "deleted",
+      onDismiss,
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => {
+      expect(screen.queryByText("Deleted")).not.toBeInTheDocument();
+    });
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+});
+
+describe("close kinds", () => {
+  it("keeps no close kind for a toast that is gone", () => {
+    closeAs("gone", "user");
+    expect(closeKindOf("gone", "imperative")).toBe("none");
+  });
+});
+
+describe("hotkey", () => {
+  it.each([
+    ["Slash", "/"],
+    ["Backquote", "`"],
+    ["Period", "."],
+  ])("matches the %s key by the character it types", async (code, key) => {
+    render(<Toaster hotkey={["altKey", code]} theme="light" />);
+    await showToast("Punctuation");
+    fireEvent.keyDown(document.body, { altKey: true, code, key });
+    await waitFor(() => {
+      expect(toastElement("Punctuation")).toHaveFocus();
+    });
+  });
+
+  it("moves focus to a toast that has a position of its own", async () => {
+    render(<Toaster hotkey={["altKey", "KeyY"]} theme="light" />);
+    await showToast("Elsewhere", { position: "top-left" });
+    fireEvent.keyDown(document.body, { altKey: true, code: "KeyY", key: "y" });
+    await waitFor(() => {
+      expect(toastElement("Elsewhere")).toHaveFocus();
+    });
+  });
+});
+
+describe("toast.promise description", () => {
+  it("calls a function description with the error when the promise fails, as sonner did", async () => {
+    render(<Toaster theme="light" />);
+    toast.promise(Promise.reject(new Error("boom")), {
+      description: (reason) =>
+        reason instanceof Error ? `Why: ${reason.message}` : "Unknown",
+      error: "Failed",
+      loading: "Saving",
+    });
+    expect(await screen.findByText("Failed")).toBeInTheDocument();
+    expect(await screen.findByText("Why: boom")).toBeInTheDocument();
+  });
+});
+
+describe("window focus", () => {
+  it("pauses the countdown while the window is out of focus, which sonner did not do", async () => {
+    const onAutoClose = vi.fn();
+    render(<Toaster theme="light" />);
+    await showToast("Blurred", { duration: 400, id: "blurred", onAutoClose });
+    act(() => {
+      window.dispatchEvent(new Event("blur"));
+    });
+    await act(async () => {
+      await wait(700);
+    });
+    expect(onAutoClose).not.toHaveBeenCalled();
+    act(() => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    await waitFor(() => {
+      expect(onAutoClose).toHaveBeenCalledTimes(1);
+    });
   });
 });
