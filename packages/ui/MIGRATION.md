@@ -236,8 +236,10 @@ Known differences that remain:
   `DropdownMenu` or `HoverCard` closes it as Radix did: a mouse press closes
   it as it starts, on pointer down, and a touch press closes it on its click
   (not when the finger lands, so a scroll that starts outside keeps it open).
-  `onPointerDownOutside` gets that press in `detail.originalEvent`, and
-  `preventDefault()` there keeps the popup open.
+  `onPointerDownOutside` gets the pointer down in `detail.originalEvent` for a
+  mouse press, and the click for a touch press, and `preventDefault()` there
+  keeps the popup open. A Ctrl+left-click outside a `Dialog`, `Sheet` or
+  `Drawer` keeps it open, as in Radix; a right-click never closed one.
 - `Tooltip`: pressing the trigger closes the tooltip on click, not pointer
   down, so a custom `TooltipTrigger asChild` child must pass `onClick` on to
   its element. A closed tooltip stays in the page, hidden, so it can name its

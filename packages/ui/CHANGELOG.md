@@ -704,13 +704,16 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
 - **Dialog dismiss timing** - a mouse press outside a `Dialog`, `Sheet` or
   `Drawer` closes it as the press starts (pointer down), and a touch press
   closes it on its click, as in Radix; it no longer waits for the pointer up.
-  `onPointerDownOutside` and `onInteractOutside` get that press in
-  `detail.originalEvent`. A `Popover`, `Select`, `DropdownMenu` and `HoverCard`
-  already closed that way.
+  `onPointerDownOutside` and `onInteractOutside` get the pointer down in
+  `detail.originalEvent` for a mouse press, and the click for a touch press.
+  A Ctrl+left-click outside keeps the dialog open, as in Radix (it opens the
+  context menu on macOS); a right-click never closed it. A `Popover`,
+  `Select`, `DropdownMenu` and `HoverCard` already closed that way.
 - **Popups open before their dialog takes focus** - a `Popover` that is open
   when its dialog first moves focus (`<Popover defaultOpen>` in a `Dialog`)
-  stays open, as a `Select` and a menu did. Focus that leaves a popup later
-  still closes it.
+  stays open, as a `Select` and a menu did, however the focus gets there: the
+  dialog's own pick, an `initialFocus` you pass, or a tap on the trigger.
+  Focus that leaves a popup later still closes it.
 - **Trigger button props** - `DialogTrigger`, `SheetTrigger`, `DrawerTrigger`,
   `AlertDialogTrigger`, `PopoverTrigger`, `TooltipTrigger` and
   `CollapsibleTrigger` take `value`, `defaultValue`, `onChange` and `onSelect`
