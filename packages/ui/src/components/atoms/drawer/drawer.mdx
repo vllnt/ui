@@ -50,3 +50,9 @@ import {
 - `overlay`: `"scrim"` (default) dims the page, `"none"` draws no veil. The panel stays modal either way.
 - `onEscapeKeyDown`, `onPointerDownOutside`, `onInteractOutside`, `onFocusOutside`: call `event.preventDefault()` to keep the drawer open.
 - `forceMount`: keeps the panel in the page while closed.
+- `deferPointerDownOutside`: accepted and changes nothing. 0.3.0 never read it (Radix added it after the version 0.3.0 pinned). A mouse press outside closed the drawer on press there; it now closes when the press ends (pointer up), as a touch press always did.
+- `DrawerPortal` `container`: an element or a shadow root to render into. The drawer renders into `document.body` by default, and `container={null}` means `document.body` too, as in Radix (a ref's `current` is `null` on the first render). A select, menu or popover inside the drawer renders into the same container, not in place.
+- `DrawerClose` `value`: a string, a number or a list of strings, written to the button as its `value`.
+- `DrawerTrigger` and `DrawerClose` take `value`, `defaultValue`, `onChange` and `onSelect` as an HTML button does. `onChange` and `onSelect` hear an event inside an `asChild` child.
+- `snapToSequentialPoint` on `Drawer`: a fast swipe moves to the next snap point only, instead of passing over snap points.
+- Vaul options that have no ui-sdk counterpart are accepted and do nothing: `onDrag` and `onRelease` never run, `closeThreshold`, `fadeFromIndex`, `handleOnly`, `fixed`, `nested`, `noBodyStyles`, `disablePreventScroll`, `preventScrollRestoration`, `repositionInputs` and `scrollLockTimeout` change nothing, and `shouldScaleBackground` and `setBackgroundColorOnScale` no longer scale the page behind.
