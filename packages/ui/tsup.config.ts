@@ -96,6 +96,7 @@ export default defineConfig({
     "src/tailwind-preset.ts",
     "src/**/*.{ts,tsx}",
     "!src/**/*.test.*",
+    "!src/**/*.test-d.*",
     "!src/**/*.visual.*",
     "!src/**/*.stories.*",
     "!src/**/__tests__/**",
