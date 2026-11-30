@@ -94,7 +94,7 @@ test.describe("platform-aware component discovery", () => {
     ).toHaveAttribute("aria-current", "page");
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
-      /\/components\?platform=native$/,
+      /\/components$/,
     );
     await expect(page.locator('meta[name="description"]')).toHaveAttribute(
       "content",
