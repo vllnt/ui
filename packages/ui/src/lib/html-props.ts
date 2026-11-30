@@ -31,8 +31,8 @@ type ButtonAttributes = {
  * ui-sdk keeps `value` as the part's key without writing it on the element, and
  * a toggle fixes its type to `"button"`; 0.3.0 wrote `value` and let a toggle
  * take `type="submit"`, so apps read the first back from the DOM and rely on
- * the second. Switch, Checkbox and RadioGroupItem pass only `value`. Attributes
- * left undefined are not written.
+ * the second. Switch, Checkbox and RadioGroupItem pass `value` alone.
+ * Attributes left undefined are not written.
  */
 export function withButtonAttributes<TState>(
   { type, value }: ButtonAttributes,
