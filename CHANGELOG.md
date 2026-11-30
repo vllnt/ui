@@ -660,6 +660,9 @@ Release automation can regenerate this file from Conventional Commits with
   `defaultChecked`, `onSelect` on sub triggers and radio groups, `value` on
   triggers) type-check and reach the element again, and the `ContextMenuTrigger`
   `ref` is a `HTMLSpanElement` again.
+  `dir` on `DropdownMenu`, `ContextMenu` and `Menubar` is read again: it sets the
+  direction of every popup (and of the bar), so a submenu opens on the left and
+  ArrowLeft opens it in `"rtl"`.
 - **Overlay positioning restored** - `PopoverContent`, `TooltipContent`,
   `HoverCardContent`, the menu contents (and their `SubContent`) and
   `SelectContent` with `position="popper"` place the popup again for

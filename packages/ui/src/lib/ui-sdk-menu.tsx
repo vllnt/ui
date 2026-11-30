@@ -343,7 +343,10 @@ type MenuRootProps = Omit<
   React.ComponentProps<typeof MenuRoot>,
   "modal" | "onOpenChange"
 > & {
-  /** Radix-compatible: accepted, ui-sdk follows the document direction. */
+  /**
+   * Reading direction of the menu and its submenus. It sets `dir` on each popup,
+   * so a submenu opens on the end side and ArrowLeft opens it in `"rtl"`.
+   */
   dir?: "ltr" | "rtl";
   /** Whether the menu locks the rest of the page while open. */
   modal?: boolean;
@@ -352,6 +355,15 @@ type MenuRootProps = Omit<
 
 /** Whether the content belongs to a submenu, which opens to the side. */
 const SubmenuContext = React.createContext(false);
+
+/**
+ * The `dir` the popups of a menu carry. ui-sdk reads the direction of the
+ * popup, so the popup holds it: a portal can move the popup out of the tree
+ * that set the direction.
+ */
+const MenuDirectionContext = React.createContext<"ltr" | "rtl" | undefined>(
+  undefined,
+);
 
 /**
  * Where a context menu's last right-click landed. A context menu's content is
@@ -368,17 +380,20 @@ const Root = ({ dir, modal = true, onOpenChange, ...props }: MenuRootProps) => {
     onOpenChange?.(open);
   });
   const pointer = React.useRef<null | PopperPoint>(null);
+  const inherited = React.use(MenuDirectionContext);
 
   return (
     <MenuContentContext value={options.register}>
-      <PointerContext value={pointer}>
-        <MenuRoot
-          loop={options.loop}
-          modal={modal}
-          onOpenChange={options.handleOpenChange}
-          {...props}
-        />
-      </PointerContext>
+      <MenuDirectionContext value={dir ?? inherited}>
+        <PointerContext value={pointer}>
+          <MenuRoot
+            loop={options.loop}
+            modal={modal}
+            onOpenChange={options.handleOpenChange}
+            {...props}
+          />
+        </PointerContext>
+      </MenuDirectionContext>
     </MenuContentContext>
   );
 };
@@ -508,6 +523,7 @@ const Popup = ({
   const register = React.use(MenuContentContext);
   const submenu = React.use(SubmenuContext);
   const pointer = React.use(PointerContext);
+  const direction = React.use(MenuDirectionContext);
   const { popper: popperProps, rest } = splitPopperProps(props);
   const { collisionPadding, ref: contentRef } = usePopper(
     {
@@ -544,6 +560,7 @@ const Popup = ({
       className={cn(look.popup, className)}
       collisionPadding={collisionPadding}
       data-material={material}
+      dir={direction}
       finalFocus={finalFocus ?? closeAutoFocus(onCloseAutoFocus)}
       keepMounted={forceMount}
       onKeyDown={handleKeyDown}
@@ -1033,6 +1050,7 @@ export {
   type MenuCheckboxItemProps,
   MenuContentContext,
   type MenuContentProps,
+  MenuDirectionContext,
   type MenuGroupProps,
   type MenuItemProps,
   type MenuLabelProps,

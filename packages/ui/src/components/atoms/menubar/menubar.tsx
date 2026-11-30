@@ -20,6 +20,7 @@ import {
   type InheritedButtonProps,
   MenuContentContext,
   type MenuContentProps,
+  MenuDirectionContext,
   useMenuContentOptions,
 } from "../../../lib/ui-sdk-menu";
 import { cn } from "../../../lib/utils";
@@ -59,7 +60,11 @@ type MenubarProps = AsChildProps &
   NarrowPartProps<React.ComponentProps<typeof MenubarRoot>> & {
     /** Value of the menu that starts open. */
     defaultValue?: string;
-    /** Radix-compatible: accepted, ui-sdk follows the document direction. */
+    /**
+     * Reading direction of the bar and its menus. Sets `dir` on the bar and on
+     * each popup, so a submenu opens on the end side and ArrowLeft opens it in
+     * `"rtl"`.
+     */
     dir?: "ltr" | "rtl";
     /** Called with the value of the open menu, and `""` once none is open. */
     onValueChange?: (value: string) => void;
@@ -90,18 +95,21 @@ const Menubar = /* @__PURE__ */ named(
 
     return (
       <BarContext value={state}>
-        <MenubarRoot
-          className={cn(
-            "flex h-10 items-center space-x-1 rounded-md border bg-background p-1",
-            className,
-          )}
-          modal={modal}
-          orientation={orientation}
-          render={slot.render}
-          {...props}
-        >
-          {slot.children}
-        </MenubarRoot>
+        <MenuDirectionContext value={dir}>
+          <MenubarRoot
+            className={cn(
+              "flex h-10 items-center space-x-1 rounded-md border bg-background p-1",
+              className,
+            )}
+            dir={dir}
+            modal={modal}
+            orientation={orientation}
+            render={slot.render}
+            {...props}
+          >
+            {slot.children}
+          </MenubarRoot>
+        </MenuDirectionContext>
       </BarContext>
     );
   },

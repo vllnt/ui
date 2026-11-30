@@ -159,7 +159,8 @@ Known differences that remain:
   the tab order, instead of the `disabled` attribute.
 - `Meter` is a client component.
 - Radix-only props that ui-sdk has no counterpart for are accepted and ignored:
-  `dir`, `skipDelayDuration`, and vaul's drawer options.
+  `dir` (except on the menus, see below), `skipDelayDuration`, and vaul's drawer
+  options.
 - Popper props on `PopoverContent`, `TooltipContent`, `HoverCardContent`, the
   menu contents (and their `SubContent`) and `SelectContent` with
   `position="popper"`: `avoidCollisions`, `sticky`, `hideWhenDetached`,
@@ -175,6 +176,12 @@ Known differences that remain:
   leave the popper props at their defaults there.
 - A submenu opens on the end side (the left in a right-to-left page), and the
   menus of a vertical `Menubar` open beside their trigger, as in Radix.
+- `DropdownMenu`, `ContextMenu` and `Menubar` take `dir` again. It sets `dir` on
+  every popup of the menu, so a submenu opens on the left and ArrowLeft opens it
+  in `"rtl"`, and the text inside follows. On `Menubar` it also sets `dir` on
+  the bar, so ArrowLeft and ArrowRight move between triggers the mirrored way.
+  A `dir` on a `*Content` wins over the root's. Without `dir`, a menu follows
+  the direction of the page, as ui-sdk does.
 - A press outside a popup dismisses it on pointer up, not pointer down.
 - `Tooltip`: pressing the trigger closes the tooltip on click, not pointer
   down, so a custom `TooltipTrigger asChild` child must pass `onClick` on to

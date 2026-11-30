@@ -87,6 +87,7 @@ export {
   type InheritedButtonProps,
   MenuContentContext,
   type MenuContentProps,
+  MenuDirectionContext,
   type MenuLook,
   PointerContext,
   useMenuContentOptions,
