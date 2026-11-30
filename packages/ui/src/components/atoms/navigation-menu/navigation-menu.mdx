@@ -44,7 +44,32 @@ import {
 
 <Controls />
 
-`NavigationMenuContent` takes `defaultValue`, `onChange` and `onSelect` as an HTML `div` does, and accepts `deferPointerDownOutside` without effect: 0.3.0 never read it.
+### NavigationMenu
 
-### NavigationMenu.displayName
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `value` | `string` | No | The open item's value, when you control it. |
+| `defaultValue` | `string` | No | The item that is open at first. |
+| `onValueChange` | `(value: string) => void` | No | Runs when an item opens or closes. The value is `""` once all are closed. |
+| `delayDuration` | `number` | No | Milliseconds before a hover opens an item. Defaults to `200`. |
+| `skipDelayDuration` | `number` | No | Accepted and ignored. |
+| `dir` | `"ltr"` \| `"rtl"` | No | Reading direction. |
+| `asChild` | `boolean` | No | Renders the single child as the root element. |
+| `ref` | `React.Ref<HTMLElement>` | No | Ref to the root element. |
+
+Also accepts the other props of the ui-sdk `NavigationMenu` part, plus `onChange` and `onSelect`.
+
+### Other parts
+
+| Part | Renders | Props |
+| ---- | ------- | ----- |
+| `NavigationMenuList` | `<ul>` | `asChild`, `ref`, and the props of the ui-sdk list part. |
+| `NavigationMenuItem` | `<li>` | `asChild`, `ref`, `onChange`, `onSelect`, and the props of the ui-sdk item part. |
+| `NavigationMenuTrigger` | `<button>` | `asChild`, `ref`, and the props of the ui-sdk trigger part. |
+| `NavigationMenuContent` | `<div>` | `forceMount` (`boolean`, keeps the content in the page while closed), `deferPointerDownOutside` (`boolean`), `onEscapeKeyDown`, `onPointerDownOutside`, `onFocusOutside`, `onInteractOutside`, `asChild`, `ref`, and the props of the ui-sdk content part. |
+| `NavigationMenuLink` | `<a>` | `active` (`boolean`, marks the link as the current page and sets `data-active`), `onSelect` (`(event: Event) => void`), `asChild`, `ref`, and the props of the ui-sdk link part. |
+| `NavigationMenuViewport` | `<div>` | `align` (default `"start"`), `side` (default `"bottom"`), `sideOffset` (default `6`), `forceMount` (`true`, accepted and ignored), `asChild`, `ref`. |
+| `NavigationMenuIndicator` | `<div>` | `forceMount` (`true`, accepted and ignored), `asChild`, `ref`, and the props of the ui-sdk indicator part. |
+
+`NavigationMenuContent` takes `defaultValue`, `onChange` and `onSelect` as an HTML `div` does, and accepts `deferPointerDownOutside` without effect: 0.3.0 never read it.
 

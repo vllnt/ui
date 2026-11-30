@@ -35,6 +35,14 @@ import { GlassPanel } from '@vllnt/ui'
 
 <Controls />
 
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `material` | `"glass"` \| `"solid"` | No | Surface material. Defaults to `"glass"`, which is glass inside a glass scope and solid elsewhere; `"solid"` opts out of glass. |
+| `ref` | `React.Ref<HTMLDivElement>` | No | Ref to the `<div>`. |
+
+Also accepts all native `<div>` element props. `className` is merged with the panel's own classes. The panel sets `data-material` to the material, and `data-glass="on"` when the material is `"glass"`.
+
+
 ## Notes
 
 - The panel sets `data-glass="on"` on its own root, so it is glass on any page, even though the default theme is solid. The page-wide switch is `data-glass="on"` on `<html>`.
