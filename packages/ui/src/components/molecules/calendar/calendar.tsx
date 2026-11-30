@@ -89,7 +89,6 @@ const Calendar = /* @__PURE__ */ named(
       canFocus: shown.canFocus,
       selection,
     });
-    );
 
     return (
       <CalendarRoot
