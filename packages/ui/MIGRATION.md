@@ -114,11 +114,19 @@ and vaul. Exports, props and class names stay the same, and the Radix-facing DOM
 is kept (`data-state` values, `--radix-*` CSS variables,
 `data-radix-scroll-area-viewport`), so most apps change nothing. Check these:
 
-1. **Selectors on portals.** Popups render in place, in the browser top layer,
-   not at the end of `<body>`. CSS or tests that look for popup content as a
-   direct child of `body`, or for `[data-radix-popper-content-wrapper]`, find it
-   next to its trigger instead. `*Portal` exports still exist and render their
-   children.
+1. **Selectors on portals.** `Dialog`, `AlertDialog`, `Sheet` and `Drawer` still
+   render into `document.body` by default, so they never nest inside a
+   `<form>`. Their `*Portal` takes `container` (an element or a shadow root) to
+   pick another target, and `container={null}` means `document.body`, as in
+   Radix. Every other popup (`Popover`, `Tooltip`, `HoverCard`, the menus,
+   `Select`) renders in place, in the browser top layer, not at the end of
+   `<body>`. CSS or tests that look for that content as a direct child of
+   `body`, or for `[data-radix-popper-content-wrapper]`, find it next to its
+   trigger instead. The exception is a popup inside a dialog panel: ui-sdk
+   hands the dialog's container to every popup in the panel, so a `Select`,
+   menu or `Popover` there renders into `document.body` (or the `container`
+   you gave), still reachable and still closing before the dialog on Escape.
+   Their `*Portal` exports still exist and render their children.
 2. **Scroll lock and the rest of the page.** A modal sets `overflow: hidden` on
    `<html>` and marks everything outside it `inert`. Selectors on
    `body[data-scroll-locked]` or on `aria-hidden` siblings no longer match.
@@ -159,8 +167,19 @@ Known differences that remain:
   the tab order, instead of the `disabled` attribute.
 - `Meter` is a client component.
 - Radix-only props that ui-sdk has no counterpart for are accepted and ignored:
-  `dir` (except on the menus, see below), `skipDelayDuration`, and vaul's drawer
-  options.
+  `dir` (except on the menus, see below), `skipDelayDuration`, and vaul's
+  drawer options except `snapToSequentialPoint`. Of those, `onDrag` and `onRelease` never run,
+  `closeThreshold`, `fadeFromIndex` and `handleOnly` change nothing, and
+  `shouldScaleBackground` no longer scales a `[vaul-drawer-wrapper]` element
+  (ui-sdk drawers decide on their own how far a swipe closes them). The other
+  eight vaul options are dropped for these reasons: `disablePreventScroll`,
+  `noBodyStyles`, `preventScrollRestoration` and `scrollLockTimeout` (ui-sdk
+  owns scroll locking: `overflow: hidden` on `<html>`, with no timeout, body
+  styles or scroll position to restore); `fixed` and `repositionInputs` (vaul
+  workarounds for the on-screen keyboard that ui-sdk has no counterpart for);
+  `nested` (a drawer inside a drawer is a plain second drawer); and
+  `setBackgroundColorOnScale` (it goes with `shouldScaleBackground`, which
+  scales nothing).
 - Popper props on `PopoverContent`, `TooltipContent`, `HoverCardContent`, the
   menu contents (and their `SubContent`) and `SelectContent` with
   `position="popper"`: `avoidCollisions`, `sticky`, `hideWhenDetached`,
@@ -182,7 +201,28 @@ Known differences that remain:
   the bar, so ArrowLeft and ArrowRight move between triggers the mirrored way.
   A `dir` on a `*Content` wins over the root's. Without `dir`, a menu follows
   the direction of the page, as ui-sdk does.
-- A press outside a popup dismisses it on pointer up, not pointer down.
+- `deferPointerDownOutside` is accepted on `Dialog`, `AlertDialog`, `Sheet` and
+  `Drawer` content and changes nothing. The Radix of 0.3.0 (dismissable layer
+  1.1.11) never read it; the prop came in 1.2.1. That layer closed a dialog on
+  a mouse press outside as it started, and on the click for a touch press. A
+  dialog here closes when the press ends, on pointer up, for a mouse and a
+  touch press alike (see the note below). On `Popover` content and
+  `NavigationMenuContent` it is accepted and changes nothing too.
+- A close button's `value` (`DialogClose`, `SheetClose`, `DrawerClose`,
+  `AlertDialogAction`, `AlertDialogCancel`) is written to the button again, as
+  a string: a number becomes its text, a list of strings joins with commas.
+- The button parts take `value`, `defaultValue`, `onChange` and `onSelect` as an
+  HTML button does, as Radix let them: the triggers of `Dialog`, `Sheet`,
+  `Drawer`, `AlertDialog`, `Popover`, `Tooltip` and `Collapsible`, the five
+  close parts above, and the `HoverCardTrigger` and `ContextMenuTrigger`
+  (these two without `value`). `onChange` and `onSelect` hear an event from an
+  `asChild` child. `DropdownMenuTrigger` and `MenubarTrigger` list them in their
+  types with the button's own types. `SelectTrigger` passes them on at run
+  time, but its type does not list them yet.
+- A press outside a `Dialog`, `Sheet` or `Drawer` closes it when the press
+  ends, on pointer up. A press outside a `Popover`, `Select`,
+  `DropdownMenu` or `HoverCard` closes it on the press itself, on pointer down,
+  as before.
 - `Tooltip`: pressing the trigger closes the tooltip on click, not pointer
   down, so a custom `TooltipTrigger asChild` child must pass `onClick` on to
   its element. A closed tooltip stays in the page, hidden, so it can name its
@@ -196,7 +236,9 @@ Known differences that remain:
 - `onEscapeKeyDown`, `onPointerDownOutside`, `onFocusOutside` and
   `onInteractOutside` get the DOM event (with `detail.originalEvent` on the
   outside ones, as in Radix), and `onFocusOutside` is now accepted on `Dialog`,
-  `Sheet` and `Drawer` content too.
+  `AlertDialog`, `Sheet` and `Drawer` content too. Focus that lands outside a
+  dialog runs it, and `onInteractOutside` where the dialog has one, and leaves
+  the dialog open, as in Radix.
 
 ## 6. Breaking changes
 
