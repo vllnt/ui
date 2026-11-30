@@ -58,6 +58,24 @@ import { GanttChart, type GanttGroup } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `endDate` | `Date \| string` | Yes | `Date` or `string` |
+| `groups` | `GanttGroup[]` | Yes | Array of `GanttGroup` objects |
+| `labels` | `GanttChartLabels` | No | `GanttChartLabels` object |
+| `locale` | `string` | No | - |
+| `milestones` | `GanttMilestone[]` | No | Array of `GanttMilestone` objects |
+| `now` | `Date \| string` | No | `Date` or `string` |
+| `scale` | `GanttScale` | No | - |
+| `startDate` | `Date \| string` | Yes | `Date` or `string` |
+| `taskColumnWidth` | `number` | No | - |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
 ## Scales
 
 `scale` selects the tick interval and axis label format:

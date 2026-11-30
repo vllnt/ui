@@ -50,6 +50,23 @@ import { OrderSummary } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `checkoutLabel` | `string` | No | - |
+| `checkoutLoading` | `boolean` | No | `true` or `false` |
+| `layout` | `OrderSummaryLayout` | No | - |
+| `lines` | `OrderSummaryLine[]` | Yes | Array of `OrderSummaryLine` objects |
+| `onCheckout` | `() => void` | No | Callback function |
+| `promo` | `OrderSummaryPromo` | No | `OrderSummaryPromo` object |
+| `title` | `string` | No | - |
+| `total` | `OrderSummaryLine` | Yes | `OrderSummaryLine` object |
+
+Also accepts the other native `<section>` element props.
+
+{/* api-table:end */}
+
 ## Penpot mapping
 
 Built from the Penpot family `organism / Order summary` (lock 1.x, 6 mains).

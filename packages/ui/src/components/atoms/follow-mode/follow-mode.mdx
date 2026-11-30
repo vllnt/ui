@@ -35,6 +35,19 @@ import { FollowMode } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `color` | `FollowModeColor` | No | - |
+| `labels` | `FollowModeLabels` | No | `FollowModeLabels` object |
+| `name` | `ReactNode` | Yes | React content (JSX, string, number, etc.) |
+| `onStop` | `() => void` | No | Callback function |
+
+Also accepts the other native `<div>` element props.
+
+{/* api-table:end */}
+
 ## Without stop
 
 Drop \`onStop\` to render the chip alone — useful when the host surfaces the stop affordance elsewhere.

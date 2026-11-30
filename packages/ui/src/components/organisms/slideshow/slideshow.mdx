@@ -49,19 +49,24 @@ const sections = [
 
 <Controls />
 
+{/* api-table:start */}
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
-| `completedSections` | `Set&lt;string&gt;` | Yes | - |
+| `as` | `HeadingTag` | No | - |
+| `completedSections` | `Set<string>` | Yes | - |
 | `completionDialogTitle` | `string` | No | - |
 | `currentIndex` | `number` | Yes | - |
 | `labels` | `SlideshowLabels` | No | `SlideshowLabels` object |
-| `onComplete` | `() =&gt; void` | Yes | Callback function |
-| `onExit` | `() =&gt; void` | Yes | Callback function |
-| `onNavigate` | `(index: number) =&gt; void` | Yes | Callback: `(index: number) => void` |
-| `onToggleSection` | `(sectionId: string) =&gt; void` | Yes | Callback: `(sectionId: string) => void` |
-| `renderContent` | `(section: SlideshowSection) =&gt; ReactNode` | Yes | Callback: `(section: SlideshowSection) => ReactNode` |
+| `onComplete` | `() => void` | Yes | Callback function |
+| `onExit` | `() => void` | Yes | Callback function |
+| `onNavigate` | `(index: number) => void` | Yes | Callback: `(index: number) => void` |
+| `onToggleSection` | `(sectionId: string) => void` | Yes | Callback: `(sectionId: string) => void` |
+| `renderContent` | `(section: SlideshowSection) => ReactNode` | Yes | Callback: `(section: SlideshowSection) => ReactNode` |
 | `sections` | `SlideshowSection[]` | Yes | Array of `SlideshowSection` objects |
 | `title` | `string` | Yes | - |
+
+{/* api-table:end */}
 
 ## Type Definitions
 

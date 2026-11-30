@@ -37,6 +37,19 @@ import { OrderBook } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `as` | `HeadingTag` | No | - |
+| `asks` | `OrderBookLevel[]` | Yes | Array of `OrderBookLevel` objects |
+| `bids` | `OrderBookLevel[]` | Yes | Array of `OrderBookLevel` objects |
+| `precision` | `number` | No | - |
+
+Also accepts all native `HTMLDivElement` attributes.
+
+{/* api-table:end */}
+
 ## Notes
 
 - Pair with \`CandlestickChart\` for price action and \`TickerTape\` for the spot strip.

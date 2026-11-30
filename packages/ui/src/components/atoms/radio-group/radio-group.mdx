@@ -35,5 +35,17 @@ import { RadioGroup, RadioGroupItem } from '@vllnt/ui'
 
 <Controls />
 
-### RadioGroup.displayName
+{/* api-table:start */}
 
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `asChild` | `boolean` | No | `true` or `false` |
+| `children` | `React.ReactNode` | No | React content (JSX, string, number, etc.) |
+| `defaultValue` | `string` | No | - |
+| `onValueChange` | `(value: string) => void` | No | Callback: `(value: string) => void` |
+| `orientation` | `"horizontal" \| "vertical"` | No | `horizontal`, `vertical` |
+| `value` | `string` | No | - |
+
+Also accepts the other props of `RadioGroupPrimitive`.
+
+{/* api-table:end */}

@@ -51,20 +51,29 @@ const options = [
 
 <Controls />
 
+{/* api-table:start */}
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
+| `as` | `HeadingTag` | No | - |
 | `explanation` | `ReactNode` | No | React content (JSX, string, number, etc.) |
 | `hint` | `string` | No | - |
-| `onAnswer` | `(correct: boolean) =&gt; void` | No | Callback: `(correct: boolean) => void` |
+| `onAnswer` | `(correct: boolean) => void` | No | Callback: `(correct: boolean) => void` |
 | `options` | `QuizOption[]` | Yes | Array of `QuizOption` objects |
 | `question` | `string` | Yes | - |
+
+### QuizResultIcon
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `d` | `string` | Yes | - |
 
 ### QuizOptionButton
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `index` | `number` | Yes | - |
-| `onSelect` | `(index: number) =&gt; void` | Yes | Callback: `(index: number) => void` |
+| `onSelect` | `(index: number) => void` | Yes | Callback: `(index: number) => void` |
 | `option` | `QuizOption` | Yes | `QuizOption` object |
 | `selectedIndex` | `null \| number` | Yes | `null` or `number` |
 | `submitted` | `boolean` | Yes | `true` or `false` |
@@ -74,7 +83,7 @@ const options = [
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `hint` | `string` | Yes | - |
-| `onShow` | `() =&gt; void` | Yes | Callback function |
+| `onShow` | `() => void` | Yes | Callback function |
 | `showHint` | `boolean` | Yes | `true` or `false` |
 
 ### QuizResult
@@ -83,6 +92,24 @@ const options = [
 | ---- | ---- | -------- | ----------- |
 | `explanation` | `ReactNode` | Yes | React content (JSX, string, number, etc.) |
 | `isCorrect` | `boolean` | Yes | `true` or `false` |
+
+### QuizHeader
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `Heading` | `HeadingTag` | Yes | - |
+| `question` | `string` | Yes | - |
+
+### QuizActions
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `canSubmit` | `boolean` | Yes | `true` or `false` |
+| `onReset` | `() => void` | Yes | Callback function |
+| `onSubmit` | `() => void` | Yes | Callback function |
+| `submitted` | `boolean` | Yes | `true` or `false` |
+
+{/* api-table:end */}
 
 ## Type Definitions
 

@@ -43,6 +43,35 @@ import { AutoReload } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `currency` | `string` | No | - |
+| `currencySymbol` | `string` | No | - |
+| `defaultEnabled` | `boolean` | No | `true` or `false` |
+| `defaultReloadAmountCents` | `number` | No | - |
+| `defaultThresholdCents` | `number` | No | - |
+| `disabled` | `boolean` | No | `true` or `false` |
+| `disabledMessage` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `enabled` | `boolean` | No | `true` or `false` |
+| `isSaving` | `boolean` | No | `true` or `false` |
+| `labels` | `AutoReloadLabels` | No | `AutoReloadLabels` object |
+| `locale` | `string` | No | - |
+| `maxAmountCents` | `number` | No | - |
+| `minAmountCents` | `number` | No | - |
+| `onReloadAmountChange` | `(cents: number) => void` | No | Callback: `(cents: number) => void` |
+| `onSave` | `(payload: AutoReloadSavePayload) => void` | No | Callback: `(payload: AutoReloadSavePayload) => void` |
+| `onThresholdChange` | `(cents: number) => void` | No | Callback: `(cents: number) => void` |
+| `onToggle` | `(enabled: boolean) => void` | No | Callback: `(enabled: boolean) => void` |
+| `reloadAmountCents` | `number` | No | - |
+| `stepCents` | `number` | No | - |
+| `thresholdCents` | `number` | No | - |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
 ## Enabled
 
 The form expands when the toggle is on. The same component handles both controlled and uncontrolled state — pass `enabled` (controlled) or `defaultEnabled` (uncontrolled).

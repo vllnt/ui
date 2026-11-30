@@ -44,6 +44,21 @@ import { MetricCluster } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `anchor` | `MetricClusterAnchor` | No | - |
+| `labels` | `MetricClusterLabels` | No | `MetricClusterLabels` object |
+| `metrics` | `MetricClusterEntry[]` | Yes | Array of `MetricClusterEntry` objects |
+| `title` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `x` | `number` | Yes | - |
+| `y` | `number` | Yes | - |
+
+Also accepts all native `<div>` element props and the props of `MaterialProps`.
+
+{/* api-table:end */}
+
 ## Untitled
 
 Drop \`title\` for an even tighter ambient overlay.

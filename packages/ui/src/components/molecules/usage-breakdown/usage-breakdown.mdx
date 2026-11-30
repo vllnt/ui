@@ -40,6 +40,29 @@ import { UsageBreakdown } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `description` | `string` | No | - |
+| `emptyMessage` | `string` | No | - |
+| `items` | `UsageBreakdownItem[]` | Yes | Array of `UsageBreakdownItem` objects |
+| `maxItems` | `number` | No | - |
+| `title` | `string` | No | - |
+
+Also accepts the props of `Card`.
+
+### UsageBreakdownRow
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `item` | `UsageBreakdownItem` | Yes | `UsageBreakdownItem` object |
+| `maxValue` | `number` | Yes | - |
+| `rank` | `number` | Yes | - |
+| `totalValue` | `number` | Yes | - |
+
+{/* api-table:end */}
+
 ## Notes
 
 - Pair with \`SubscriptionCard\` or \`WalletCard\` for the billing context tile.

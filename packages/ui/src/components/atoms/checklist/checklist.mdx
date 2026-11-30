@@ -45,10 +45,13 @@ const items = [
 
 <Controls />
 
+{/* api-table:start */}
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
+| `as` | `HeadingTag` | No | - |
 | `items` | `ChecklistItem[]` | Yes | Array of `ChecklistItem` objects |
-| `onComplete` | `() =&gt; void` | No | Callback function |
+| `onComplete` | `() => void` | No | Callback function |
 | `persistKey` | `string` | No | - |
 | `title` | `string` | No | - |
 
@@ -58,16 +61,19 @@ const items = [
 | ---- | ---- | -------- | ----------- |
 | `isChecked` | `boolean` | Yes | `true` or `false` |
 | `item` | `ChecklistItem` | Yes | `ChecklistItem` object |
-| `onToggle` | `() =&gt; void` | Yes | Callback function |
+| `onToggle` | `() => void` | Yes | Callback function |
 
 ### ChecklistHeader
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `checked` | `number` | Yes | - |
+| `Heading` | `HeadingTag` | Yes | - |
 | `progress` | `number` | Yes | - |
 | `title` | `string` | No | - |
 | `total` | `number` | Yes | - |
+
+{/* api-table:end */}
 
 ## Type Definitions
 

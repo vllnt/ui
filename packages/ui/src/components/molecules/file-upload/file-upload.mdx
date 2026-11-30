@@ -37,6 +37,33 @@ import { FileUpload } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `browseLabel` | `string` | No | - |
+| `dropzoneText` | `string` | No | - |
+| `files` | `File[]` | No | Array of `File` |
+| `helperText` | `string` | No | - |
+| `onFilesChange` | `(files: File[]) => void` | No | Callback: `(files: File[]) => void` |
+
+Also accepts the other native `<input>` element props.
+
+### FileUploadDropzone
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `browseLabel` | `string` | Yes | - |
+| `children` | `React.ReactNode` | Yes | React content (JSX, string, number, etc.) |
+| `disabled` | `boolean` | No | `true` or `false` |
+| `dropzoneText` | `string` | Yes | - |
+| `helperText` | `string` | Yes | - |
+| `isDragging` | `boolean` | Yes | `true` or `false` |
+| `onDragStateChange` | `(dragging: boolean) => void` | Yes | Callback: `(dragging: boolean) => void` |
+| `onFilesDrop` | `(files: FileList) => void` | Yes | Callback: `(files: FileList) => void` |
+
+{/* api-table:end */}
+
 ## Notes
 
 - Pair with \`Progress\` for per-file upload progress and \`Toast\` for success / error feedback.

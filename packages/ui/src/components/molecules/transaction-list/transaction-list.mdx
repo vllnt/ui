@@ -80,6 +80,29 @@ import {
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `currency` | `string` | No | - |
+| `emptyMessage` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `labels` | `TransactionListLabels` | No | `TransactionListLabels` object |
+| `locale` | `string` | No | - |
+| `transactions` | `Transaction[]` | Yes | Array of `Transaction` objects |
+
+Also accepts all native `<div>` element props.
+
+### TransactionListItem
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `currency` | `string` | No | - |
+| `labels` | `TransactionListLabels` | No | `TransactionListLabels` object |
+| `locale` | `string` | No | - |
+| `transaction` | `Transaction` | Yes | `Transaction` object |
+
+{/* api-table:end */}
+
 ## Transaction types
 
 | Type | Sign | Color |

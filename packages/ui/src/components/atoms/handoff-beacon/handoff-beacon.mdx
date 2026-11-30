@@ -39,6 +39,21 @@ import { HandoffBeacon } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `labels` | `HandoffBeaconLabels` | No | `HandoffBeaconLabels` object |
+| `level` | `HandoffBeaconLevel` | No | - |
+| `message` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `source` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `x` | `number` | Yes | - |
+| `y` | `number` | Yes | - |
+
+Also accepts the other native `<div>` element props.
+
+{/* api-table:end */}
+
 ## Levels
 
 `info` (blue), `request` (amber), `urgent` (red, pulsing).

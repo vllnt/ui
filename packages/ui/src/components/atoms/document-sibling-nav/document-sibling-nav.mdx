@@ -38,6 +38,18 @@ import { DocumentSiblingNav } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `labels` | `LabelDictionary` | No | `LabelDictionary` object |
+| `next` | `DocumentSiblingNavLink` | No | `DocumentSiblingNavLink` object |
+| `previous` | `DocumentSiblingNavLink` | No | `DocumentSiblingNavLink` object |
+
+Also accepts the other native `<nav>` element props.
+
+{/* api-table:end */}
+
 ## Edge cases
 
 Either side may be omitted (first / last item). When **both** are absent, the component renders `null`.

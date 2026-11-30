@@ -55,6 +55,23 @@ import { HistoricTimeline } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `categories` | `HistoricCategory[]` | No | Array of `HistoricCategory` objects |
+| `endYear` | `number` | Yes | - |
+| `eras` | `HistoricEra[]` | No | Array of `HistoricEra` objects |
+| `events` | `HistoricEvent[]` | No | Array of `HistoricEvent` objects |
+| `labels` | `HistoricTimelineLabels` | No | `HistoricTimelineLabels` object |
+| `periods` | `HistoricPeriod[]` | No | Array of `HistoricPeriod` objects |
+| `startYear` | `number` | Yes | - |
+| `tickCount` | `number` | No | - |
+
+Also accepts all native `<section>` element props.
+
+{/* api-table:end */}
+
 ## Categories drive colors + a legend
 
 Pass `categories` to assign each event/period a color and surface a labeled chip row beneath the timeline. Match category ids on `HistoricEvent.category` and `HistoricPeriod.category`.

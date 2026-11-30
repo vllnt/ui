@@ -38,6 +38,39 @@ import { Curriculum } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `defaultExpandedModules` | `string[]` | No | Array of `string` |
+| `expandedModules` | `string[]` | No | Array of `string` |
+| `onExpandedModulesChange` | `(ids: string[]) => void` | No | Callback: `(ids: string[]) => void` |
+| `title` | `string` | Yes | - |
+| `totalHours` | `number` | No | - |
+
+### CurriculumModule
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `description` | `string` | No | - |
+| `estimatedHours` | `number` | No | - |
+| `id` | `string` | Yes | - |
+| `title` | `string` | Yes | - |
+
+### CurriculumLesson
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `difficulty` | `LessonDifficulty` | No | - |
+| `duration` | `string` | No | - |
+| `href` | `string` | No | - |
+| `id` | `string` | No | - |
+| `prerequisites` | `string[]` | No | Array of `string` |
+| `status` | `LessonStatus` | No | - |
+| `title` | `string` | Yes | - |
+
+{/* api-table:end */}
+
 ## Notes
 
 - Pair with \`Flashcard\` for in-lesson review and \`StepByStep\` for tutorial-style walkthroughs.

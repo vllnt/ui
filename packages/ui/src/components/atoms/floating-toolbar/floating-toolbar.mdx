@@ -41,6 +41,19 @@ import { FloatingToolbar } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `actions` | `FloatingToolbarAction[]` | Yes | Array of `FloatingToolbarAction` objects |
+| `labels` | `FloatingToolbarLabels` | No | `FloatingToolbarLabels` object |
+| `x` | `number` | Yes | - |
+| `y` | `number` | Yes | - |
+
+Also accepts the other native `<div>` element props and the other props of `MaterialProps`.
+
+{/* api-table:end */}
+
 ## Variants
 
 `ghost` (default), `primary`, `destructive`. Use `primary` for the dominant action and `destructive` for irreversible deletes.

@@ -44,6 +44,22 @@ import {
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `activeSnapPoint` | `null \| SnapPoint` | No | `null` or `SnapPoint` |
+| `autoFocus` | `boolean` | No | `true` or `false` |
+| `direction` | `DrawerSide` | No | - |
+| `onAnimationEnd` | `(open: boolean) => void` | No | Callback: `(open: boolean) => void` |
+| `onClose` | `() => void` | No | Callback function |
+| `onOpenChange` | `(open: boolean) => void` | No | Callback: `(open: boolean) => void` |
+| `setActiveSnapPoint` | `(snapPoint: null \| SnapPoint) => void` | No | Callback: `(snapPoint: null \| SnapPoint) => void` |
+| `snapToSequentialPoint` | `boolean` | No | `true` or `false` |
+
+Also accepts the other props of `DrawerRootProps` and the other props of `VaulOnlyProps`.
+
+{/* api-table:end */}
 
 ## Options
 
