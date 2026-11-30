@@ -251,6 +251,42 @@ const TRIGGERS: PartCase[] = [
     ),
     false,
   ],
+  [
+    "DropdownMenuTrigger",
+    ({ defaultValue, onChange, onSelect, value }, asChild) => (
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          asChild={asChild}
+          defaultValue={defaultValue}
+          onChange={onChange}
+          onSelect={onSelect}
+          value={value}
+        >
+          {content(asChild, "Open")}
+        </DropdownMenuTrigger>
+      </DropdownMenu>
+    ),
+    true,
+  ],
+  [
+    "MenubarTrigger",
+    ({ defaultValue, onChange, onSelect, value }, asChild) => (
+      <Menubar>
+        <MenubarMenu>
+          <MenubarTrigger
+            asChild={asChild}
+            defaultValue={defaultValue}
+            onChange={onChange}
+            onSelect={onSelect}
+            value={value}
+          >
+            {content(asChild, "Open")}
+          </MenubarTrigger>
+        </MenubarMenu>
+      </Menubar>
+    ),
+    true,
+  ],
 ];
 
 /** The close buttons, each inside the open panel they close. */
@@ -363,10 +399,9 @@ const CLOSE_PARTS: PartCase[] = [
 ];
 
 /**
- * Triggers whose types are not in this file's reach. They live in files the
- * overlay-positioning family owns, and their props do not name `defaultValue`,
- * `onChange`, `onSelect` or `value` yet. These cases pass the props as an
- * object, so `tsc` does not probe them, and check what reaches the page.
+ * Triggers whose props do not name `defaultValue`, `onChange`, `onSelect` or
+ * `value` yet. These cases pass the props as an object, so `tsc` does not probe
+ * them, and check what reaches the page.
  */
 const UNTYPED_TRIGGERS: PartCase[] = [
   [
@@ -375,30 +410,6 @@ const UNTYPED_TRIGGERS: PartCase[] = [
       <Select>
         <SelectTrigger {...props}>{content(asChild, "Open")}</SelectTrigger>
       </Select>
-    ),
-    true,
-  ],
-  [
-    "DropdownMenuTrigger",
-    (props, asChild) => (
-      <DropdownMenu>
-        <DropdownMenuTrigger {...props} asChild={asChild}>
-          {content(asChild, "Open")}
-        </DropdownMenuTrigger>
-      </DropdownMenu>
-    ),
-    true,
-  ],
-  [
-    "MenubarTrigger",
-    (props, asChild) => (
-      <Menubar>
-        <MenubarMenu>
-          <MenubarTrigger {...props} asChild={asChild}>
-            {content(asChild, "Open")}
-          </MenubarTrigger>
-        </MenubarMenu>
-      </Menubar>
     ),
     true,
   ],

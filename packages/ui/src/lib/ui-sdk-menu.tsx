@@ -17,7 +17,7 @@ import { Check, ChevronRight, Circle } from "lucide-react";
 
 import type { MaterialProps } from "./material";
 import type { PopperPoint } from "./popper";
-import type { AsChildProps, NarrowPartProps } from "./ui-sdk";
+import type { AsChildProps, ButtonValueProps, NarrowPartProps } from "./ui-sdk";
 import {
   asChildProps,
   assignRef,
@@ -334,10 +334,8 @@ type InheritedDivProps = Pick<
 >;
 
 /** The same for the `button` a menu trigger renders. */
-type InheritedButtonProps = Pick<
-  React.ComponentPropsWithoutRef<"button">,
-  "defaultChecked" | "defaultValue" | "onChange" | "onSelect" | "value"
->;
+type InheritedButtonProps = ButtonValueProps &
+  Pick<React.ComponentPropsWithoutRef<"button">, "defaultChecked" | "onSelect">;
 
 type MenuRootProps = Omit<
   React.ComponentProps<typeof MenuRoot>,
