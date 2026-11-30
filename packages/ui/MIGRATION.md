@@ -301,14 +301,28 @@ replace:
   calls stay the same: `toast()`, `.success`, `.error`, `.info`, `.warning`,
   `.loading`, `.promise`, `.custom` and `.dismiss`. The differences are
   listed in the "Differences from sonner" table in `toast.mdx`. In short:
-  - `getHistory`, `getToasts`, `unstyled`, `invert`, `gap`,
-    `swipeDirections`, `mobileOffset`, `dir`, `toasterId` and per-toast
-    `position` are gone.
-  - `toast.promise` returns `{ id, unwrap }`.
-  - Left and right positions are logical (start/end), so they flip in RTL.
-  - The hotkey is fixed at Alt+T.
+  - `toast.promise` returns `{ id, unwrap }`. A `description` function gets
+    the error on failure, so its argument is typed `unknown`.
+  - Left and right positions are logical (start/end), so they flip in RTL,
+    and so does the side a swipe dismisses toward by default.
   - `[data-sonner-*]` selectors no longer match.
   - The stack also expands on keyboard focus.
+  - Timers also pause while the window is out of focus. `Toaster` has no prop
+    to turn that off.
+  - A `hotkey` letter or digit matches `event.code`. Any other key matches the
+    character it types, so Alt on macOS can change what `Slash` matches and
+    Shift with `Slash` never matches `/`. `Numpad0` to `Numpad9`,
+    `NumpadDecimal`, `NumpadDivide`, `NumpadMultiply` and `NumpadSubtract`
+    match. Other `Numpad` codes, such as `NumpadAdd` and `NumpadEnter`, never
+    do. With toasts in the main region and in one with its own `position`, the
+    `hotkey` focuses the one added last.
+  - A finger swiping a toast does not pause its timer, so a swipe held for
+    longer than the time left lets it close. ui-sdk's React layer gives no
+    pause handle. This is touch only: a mouse pauses it by hovering.
+  - `toasterId` is not supported. It is a sonner 2 prop, and 0.3.0 used
+    sonner 1.7.4.
+  - `toast.dismiss()` and the `cancel` button do not call `onDismiss`, as in
+    sonner 1.7.4.
 - **`Carousel`** runs on ui-sdk's carousel instead of Embla.
   - `CarouselApi` is a small object with `scrollPrev`, `scrollNext`,
     `scrollTo`, `canScrollPrev`, `canScrollNext`, `selectedScrollSnap`,

@@ -35,10 +35,9 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   refs are gone, `onResize`, `onCollapse` and `onExpand` are per panel, and
   `onLayoutChange` receives `number[]`.
 - **toast** - `toast` and `Toaster` run on ui-sdk's toast, not `sonner`. The
-  calls stay the same, but `getHistory`, `getToasts`, `unstyled`, `invert`,
-  `gap`, `swipeDirections`, `mobileOffset`, `dir`, `toasterId` and per-toast
-  `position` are gone, `toast.promise` returns `{ id, unwrap }`, and
-  `[data-sonner-*]` selectors no longer match.
+  calls stay the same, and the differences, such as the `{ id, unwrap }` that
+  `toast.promise` returns and the `[data-sonner-*]` selectors that no longer
+  match, are listed under `toast` in `MIGRATION.md`.
 - **Carousel** - runs on ui-sdk's carousel, not Embla. `CarouselApi` is a small
   object, `plugins` and other Embla options are ignored, and item spacing uses
   logical classes (`pe-*` and `-me-*` instead of `pl-*` and `-ml-*`).
@@ -538,6 +537,18 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   at its panel, and each panel is a `region` labelled by its trigger. Closed
   panels are `inert`, so screen readers no longer read closed answers and Tab
   skips links inside them. The open and close animation is unchanged.
+- **Toast and Toaster restored** - the sonner features 0.3.0 had work again,
+  without sonner: `toast.getHistory()` and `getToasts()`, a `position` per
+  toast, `invert`, `unstyled`, per-toast `richColors`, `actionButtonStyle` and
+  `cancelButtonStyle`, React nodes as `action` and `cancel`, and `Toaster`
+  `gap`, `hotkey`, `mobileOffset`, an offset per edge, `dir`, `swipeDirections`,
+  `loadingIcon`, `icons.close` and `pauseWhenPageIsHidden` (off by default, as in
+  0.3.0). `toast.promise` shows an error for a resolved `Response` that is not
+  `ok`, shows a resolved React element as the toast, and waits for `loading`.
+  `onDismiss` and `onAutoClose` get the whole toast, and neither `toast.dismiss()`
+  nor the `cancel` button calls `onDismiss`. A swipe of 20px dismisses, the
+  default offset is 32px, and a `toast.promise` `description` function runs on
+  failure too. What still differs from sonner is listed in `MIGRATION.md`.
 - **Form controls take their 0.3.0 props again** - `Label` (so `FormLabel` and
   `FieldLabel`) and `RadioGroup` accept `asChild` and render their single child
   as the element. `Switch` and `Checkbox` take a numeric or list `value` (posted
