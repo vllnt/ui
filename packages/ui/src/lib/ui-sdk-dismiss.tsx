@@ -159,7 +159,8 @@ const DialogFocusMoveContext =
  *
  * The listener sits on the document in the capture phase, ahead of ui-sdk's
  * own. It starts in a layout effect, which runs before the microtask in which
- * ui-sdk moves focus.
+ * ui-sdk moves focus. Unmounting the panel stops the listener and clears the
+ * flag.
  *
  * @param panel - The panel element, once rendered.
  */
@@ -170,6 +171,7 @@ function useDialogFocusMove(panel: React.RefObject<HTMLElement | null>): void {
       return;
     }
     let flagged: HTMLElement | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const flag = (event: FocusEvent): void => {
       const element = panel.current;
       if (
@@ -182,7 +184,7 @@ function useDialogFocusMove(panel: React.RefObject<HTMLElement | null>): void {
       }
       flagged = element;
       moving.current = true;
-      setTimeout(() => {
+      timer = setTimeout(() => {
         moving.current = false;
       });
     };
@@ -190,6 +192,8 @@ function useDialogFocusMove(panel: React.RefObject<HTMLElement | null>): void {
 
     return () => {
       document.removeEventListener("focusin", flag, { capture: true });
+      clearTimeout(timer);
+      moving.current = false;
     };
   }, [moving, panel]);
 }
