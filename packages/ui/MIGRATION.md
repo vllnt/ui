@@ -306,6 +306,23 @@ replace:
   - Code written against the 0.4.0 canaries that passes a number as a
     percentage, like `defaultSize={30}`, must pass `"30%"`: a number is pixels
     again.
+  - `defaultLayout` is an object keyed by panel id, as in 4.x. An array, which
+    the 0.4.0 canaries took, no longer works.
+  - `em` is the font size of the panel, read when the panel mounts. Until then
+    its font size is unknown, and `em` reads as `rem`. 4.6.2 reads it each time
+    it lays out, so a later change of the font size does not move the panel.
+  - Shift with an arrow key moves a handle by `step` (5%), as in 4.6.2. Set
+    `largeStep` to move further. ui-sdk's own default was 10%.
+  - `onLayoutChange` and `onLayoutChanged` also run once when the group first
+    lays out, with `isUserInteraction: false`, as they do in 4.6.2. A double
+    click on a handle counts as a user interaction.
+  - `onResize` on a panel runs when the panel's length changes with its
+    percentage, as it does when the window resizes.
+  - `disableDoubleClick` (4.9.0), `collapsedThreshold` (4.13.0),
+    `groupResizeBehavior` (4.7.0) and the second argument of `onLayoutChanged`
+    (`isUserInteraction` in 4.12.0, `requestedLayout` in 4.14.1) are from later
+    4.x versions than the 4.6.2 that 0.3.0 locked. In 4.6.2, `onLayoutChanged`
+    takes the layout only.
   - ui-sdk's `layout` and `onLayoutCommit` take and give a `number[]`, in panel
     order.
 - **`toast` and `Toaster`** run on ui-sdk's toast instead of `sonner`. The

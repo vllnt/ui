@@ -607,13 +607,19 @@ Release automation can regenerate this file from Conventional Commits with
   to 4.4).
 - **Resizable restored** - the props of `react-resizable-panels` work again,
   without it: a number is pixels (`defaultSize={240}`) and a string without a
-  unit is a percentage, with `em`, `vh` and `vw` too; `defaultLayout`,
-  `onLayoutChange` and `onLayoutChanged` use objects keyed by panel id;
-  `groupRef`, `panelRef`, `elementRef`, panel `onResize` and panel `disabled`
-  work; arrow keys move 5%, F6 cycles the separators, and a double click on a
-  handle resets the panel to its `defaultSize` unless `disableDoubleClick`;
-  handles carry `data-separator`. A number was a percentage in the 0.4.0
-  canaries, so write `"30%"` there.
+  unit is a percentage, with `em`, `vh` and `vw` too (`em` is the panel's own
+  font size); `defaultLayout` is an object keyed by panel id, and so are what
+  `onLayoutChange` and `onLayoutChanged` get, which also run once when the
+  group first lays out; `groupRef`, `panelRef`, `elementRef`, panel `onResize`
+  (it follows the panel's length, so a window resize reports) and panel
+  `disabled` work; arrow keys move 5%, and so does Shift with an arrow unless
+  you set `largeStep`; F6 cycles the separators, and a double click on a handle
+  resets the panel to its `defaultSize` and counts as a user interaction,
+  unless `disableDoubleClick`; handles carry `data-separator`. A number was a
+  percentage in the 0.4.0 canaries, so write `"30%"` there. `disableDoubleClick`
+  (4.9.0), `collapsedThreshold` (4.13.0), `groupResizeBehavior` (4.7.0) and the
+  second argument of `onLayoutChanged` (4.12.0, and `requestedLayout` in
+  4.14.1) come from `react-resizable-panels` 4 versions after 0.3.0's 4.6.2.
 - **Tailwind preset** - `@vllnt/ui/tailwind-preset` imported `tailwindcss-animate`,
   so with 0.3.0 it failed to load unless the app installed that plugin. The
   animation utilities are now built in, and no extra package is needed.
