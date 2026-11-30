@@ -570,17 +570,19 @@ Release automation can regenerate this file from Conventional Commits with
   `onSelect` again. Inside a form, a change the user makes in a `RadioGroup`,
   `Switch` or `Checkbox` bubbles from its form input, so `<form onChange>` and
   react-hook-form's `register()` on a `RadioGroup` hear it, and a parent's
-  `onClick` hears one click, not two (stop it with `onClick` on the control,
-  as with Radix). A disabled
+  `onClick` hears one click per change, not two (a radio that is already
+  checked changes nothing, so it sends none; stop it with `onClick` on the
+  control, as with Radix). A disabled
   `RadioGroup` sets `disabled` on every item, so the disabled styles dim them,
   and an item with `required` makes its group required. `Slider` `ref` may be
   typed for the `span` Radix rendered, and its `onValueCommit` fires on every
   key step again. `Slider` `preserveThumbOrder` and `RadioGroupItem` `checked`
   are accepted and ignored (see the migration guide).
-- **Form controls: new in 0.4.0** - `asChild` on `Switch`, `Checkbox`,
-  `RadioGroupItem` and `Slider` (0.3.0 rendered the part's own children in place
-  of your element, so it never worked); the control's own thumb, check mark or
-  dot goes inside your element when it has no children of its own. A range
+- **asChild and range Slider: new in 0.4.0** - `asChild` on `Switch`,
+  `Checkbox`, `RadioGroupItem`, `Slider` and `ScrollBar` (0.3.0 rendered the
+  part's own children in place of your element, so it never worked); the
+  control's own thumb, check mark, dot or scroll thumb goes inside your element
+  when it has no children of its own. A range
   `Slider` has one thumb per value and posts one input per thumb, named
   `name[]` (0.3.0 drew one thumb); a disabled range `Slider` posts nothing
   (0.3.0 posted its values).
@@ -588,6 +590,15 @@ Release automation can regenerate this file from Conventional Commits with
   `withButtonAttributes` and the types `ElementValue` and `OmittedElementProps`:
   the helpers the restored parts share, for apps that build their own `asChild`
   or form-control parts.
+- **Primitives take their 0.3.0 props again** - `ScrollArea`, `Separator`,
+  `AspectRatio`, `Avatar`, `AvatarImage`, `AvatarFallback`, `ToggleGroup`,
+  `SegmentedControl` and `NavigationMenu` accept `asChild` and render their
+  single child as the element, the child's own children staying the content
+  (`Separator` passed `asChild` on to a `div` before). `Toggle` and
+  `ToggleGroupItem` write `type` (so `type="submit"` submits again) and `value`
+  to the button, and these parts accept `defaultValue`, `onChange` and
+  `onSelect` again. `SegmentedControl` `rovingFocus` is accepted and ignored,
+  since the arrow keys always rove (see the migration guide).
 - **Toast colours** - toasts take the popover background, border and text
   colours, and a toast's description follows the page's mode, like the popover
   background it sits on, so a `theme` that differs from the page no longer puts

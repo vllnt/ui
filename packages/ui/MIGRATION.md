@@ -1,7 +1,7 @@
 # Upgrading from 0.3.0 to 0.4.0
 
 `@vllnt/ui` 0.4.0 keeps the 0.3.0 API: every one of the 1,343 names the root
-entry exports in 0.3.0 is still exported (0.4.0 adds 230, 1,573 in all). What
+entry exports in 0.3.0 is still exported (0.4.0 adds 234, 1,577 in all). What
 changes is the look (a flat, monochrome default theme, with glass opt-in), the
 engine under the interactive components (Vercel's ui-sdk instead of Radix, cmdk
 and vaul), six components that got a new implementation, a few peer ranges, the
@@ -164,13 +164,13 @@ Known differences that remain:
 - `Slider` `preserveThumbOrder` and `RadioGroupItem` `checked` are accepted and
   ignored: a range slider's thumbs always stop at their neighbours, and the
   group's `value` decides which item is checked.
-- `asChild` on `Switch`, `Checkbox`, `RadioGroupItem` and `Slider` is new in
-  0.4.0. In 0.3.0 these parts always rendered their own children, which
-  replaced your element, so it never worked. Now your single child becomes the
-  element, and the control's own thumb, check mark or dot goes inside it when
-  that element has no children of its own. Give it children to place them
-  yourself. On `Slider`, your element's own children stay inside it, after the
-  track and thumbs.
+- `asChild` on `Switch`, `Checkbox`, `RadioGroupItem`, `Slider` and `ScrollBar`
+  is new in 0.4.0. In 0.3.0 these parts always rendered their own children,
+  which replaced your element, so it never worked. Now your single child
+  becomes the element, and the control's own thumb, check mark, dot or scroll
+  thumb goes inside it when that element has no children of its own. Give it
+  children to place them yourself. On `Slider`, your element's own children stay
+  inside it, after the track and thumbs.
 - A range `Slider` is new too: 0.3.0 drew one thumb whatever the value, so a
   range posted a single `name[]`. Now every value has its own thumb and posts
   one input named `name[]`, in order. A disabled range `Slider` posts nothing;
@@ -183,13 +183,17 @@ Known differences that remain:
   control (use `onValueChange` or `onCheckedChange`). Like Radix, `onChange` on
   `Switch` or `Checkbox` themselves stays on the button and never fires; put it
   on a parent or the form.
-- Inside a form, a parent's `onClick` hears one click from a `Switch`,
-  `Checkbox` or `RadioGroupItem`, as in 0.3.0: the control keeps its own click
-  from rising and the form input's click rises in its place, so `event.target`
-  is that input. An `onClick` on the control that calls `stopPropagation` keeps
-  the click from the parent, and its `onChange` with it.
+- Inside a form, a parent's `onClick` hears one click for each change a
+  `Switch`, `Checkbox` or `RadioGroupItem` makes, as in 0.3.0: the control keeps
+  its own click from rising and the form input's click rises in its place, so
+  `event.target` is that input. A click on a radio that is already checked
+  changes nothing, so the parent hears none. An `onClick` on the control that
+  calls `stopPropagation` keeps the click from the parent, and its `onChange`
+  with it.
 - `Slider` `onValueCommit` fires on every key step, as in 0.3.0, and once at
   the end of a drag.
+- `SegmentedControl` `rovingFocus` is accepted and ignored: the arrow keys always
+  move between items.
 - `NavigationMenu`: the open viewport is drawn by a fixed-position layer, so
   text in it can antialias differently (greyscale instead of subpixel).
 - `Rating` with `readOnly`: its radios carry `aria-disabled` and are left out of

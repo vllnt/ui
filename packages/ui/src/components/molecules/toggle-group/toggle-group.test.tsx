@@ -119,3 +119,60 @@ describe("ToggleGroup Radix-compatible modes", () => {
     expect(bold).toHaveAttribute("aria-pressed", "true");
   });
 });
+
+describe("ToggleGroup asChild", () => {
+  it("renders its single child as the group and keeps its items", () => {
+    render(
+      <ToggleGroup aria-label="Align" asChild type="single">
+        <ul data-testid="root">
+          <li>
+            <ToggleGroupItem value="a">A</ToggleGroupItem>
+          </li>
+          <li>
+            <ToggleGroupItem value="b">B</ToggleGroupItem>
+          </li>
+        </ul>
+      </ToggleGroup>,
+    );
+    const root = screen.getByRole("radiogroup", { name: "Align" });
+    expect(root).toBe(screen.getByTestId("root"));
+    expect(root.tagName).toBe("UL");
+    fireEvent.click(screen.getByText("B"));
+    expect(screen.getByText("B")).toHaveAttribute("data-state", "on");
+    expect(screen.getByText("B")).toHaveClass("data-[state=on]:bg-accent");
+  });
+
+  it("lets an item submit its form with type submit and write its value", () => {
+    const handleSubmit = vi.fn((event: { preventDefault: () => void }) => {
+      event.preventDefault();
+    });
+    render(
+      <form onSubmit={handleSubmit}>
+        <ToggleGroup type="multiple">
+          <ToggleGroupItem aria-label="Bold" type="submit" value="bold" />
+        </ToggleGroup>
+      </form>,
+    );
+    const item = screen.getByRole("button", { name: "Bold" });
+    expect(item).toHaveAttribute("value", "bold");
+
+    fireEvent.click(item);
+
+    expect(handleSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it("takes onChange on an item without leaking it or warning", () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(vi.fn());
+    const { container } = render(
+      <ToggleGroup type="multiple">
+        <ToggleGroupItem aria-label="Bold" onChange={vi.fn()} value="bold" />
+      </ToggleGroup>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Bold" }));
+
+    expect(container.querySelector("[onchange]")).toBeNull();
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
+});

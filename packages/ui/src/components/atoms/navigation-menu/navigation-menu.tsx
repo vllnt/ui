@@ -14,6 +14,8 @@ import {
 } from "@ui-sdk/react/navigation-menu";
 import { ChevronDown } from "lucide-react";
 
+import { asChildRoot } from "../../../lib/as-child-root";
+import type { OmittedElementProps } from "../../../lib/html-props";
 import { named } from "../../../lib/named";
 import type { AsChildProps, NarrowPartProps } from "../../../lib/ui-sdk";
 import {
@@ -44,23 +46,25 @@ type ContentEntry = { dismiss: DismissHandlers; element: HTMLElement | null };
 
 const RootContext = React.createContext<null | RootState>(null);
 
-type RootProps = Omit<
-  NarrowPartProps<React.ComponentProps<typeof NavigationMenuRoot>>,
-  "defaultValue" | "onValueChange" | "value"
-> & {
-  defaultValue?: string;
-  /** Milliseconds the pointer rests on a trigger before its panel opens. */
-  delayDuration?: number;
-  /** Radix-compatible: accepted, ui-sdk follows the document direction. */
-  dir?: "ltr" | "rtl";
-  /** Called with the open item's value, and `""` once no panel stays open. */
-  onValueChange?: (value: string) => void;
-  ref?: React.Ref<HTMLElement>;
-  /** Radix-compatible: accepted, ui-sdk decides when a quick return skips the delay. */
-  skipDelayDuration?: number;
-  /** Value of the open item, `""` for none. */
-  value?: string;
-};
+type RootProps = AsChildProps &
+  Omit<
+    NarrowPartProps<React.ComponentProps<typeof NavigationMenuRoot>>,
+    "defaultValue" | "onValueChange" | "value"
+  > &
+  Omit<OmittedElementProps<"nav">, "defaultValue"> & {
+    defaultValue?: string;
+    /** Milliseconds the pointer rests on a trigger before its panel opens. */
+    delayDuration?: number;
+    /** Radix-compatible: accepted, ui-sdk follows the document direction. */
+    dir?: "ltr" | "rtl";
+    /** Called with the open item's value, and `""` once no panel stays open. */
+    onValueChange?: (value: string) => void;
+    ref?: React.Ref<HTMLElement>;
+    /** Radix-compatible: accepted, ui-sdk decides when a quick return skips the delay. */
+    skipDelayDuration?: number;
+    /** Value of the open item, `""` for none. */
+    value?: string;
+  };
 
 const toValue = (value: string | undefined) => (value === "" ? null : value);
 
@@ -118,6 +122,7 @@ function useRootState(
 const NavigationMenu = /* @__PURE__ */ named(
   "NavigationMenu",
   ({
+    asChild,
     children,
     className,
     defaultValue,
@@ -129,6 +134,7 @@ const NavigationMenu = /* @__PURE__ */ named(
     value,
     ...props
   }: RootProps) => {
+    const root = asChildRoot(asChild, children);
     const [anchor, anchorRef] = useElementRef<HTMLElement>(ref);
     const { handleValueChange, state } = useRootState(anchor, onValueChange);
 
@@ -145,10 +151,11 @@ const NavigationMenu = /* @__PURE__ */ named(
           delay={delayDuration}
           onValueChange={handleValueChange}
           ref={anchorRef}
+          render={root.render}
           value={toValue(value)}
           {...props}
         >
-          {children}
+          {root.content}
           <NavigationMenuViewport />
         </NavigationMenuRoot>
       </RootContext>
@@ -182,7 +189,8 @@ const NavigationMenuList = /* @__PURE__ */ named(
 );
 
 type ItemProps = AsChildProps &
-  NarrowPartProps<React.ComponentProps<typeof NavigationMenuItemPart>> & {
+  NarrowPartProps<React.ComponentProps<typeof NavigationMenuItemPart>> &
+  OmittedElementProps<"li"> & {
     ref?: React.Ref<HTMLLIElement>;
   };
 
@@ -244,10 +252,7 @@ type ContentProps = AsChildProps &
       "hiddenUntilFound" | "keepMounted"
     >
   > &
-  Pick<
-    React.HTMLAttributes<HTMLDivElement>,
-    "defaultValue" | "onChange" | "onSelect"
-  > & {
+  OmittedElementProps<"div"> & {
     /** Radix-compatible, no effect: the Radix of 0.3.0 never read it. */
     deferPointerDownOutside?: boolean;
     /** Keeps the content in the page while its item stays closed. */

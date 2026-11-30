@@ -33,3 +33,18 @@ describe("AspectRatio", () => {
     expect(getByTestId("ar").parentElement?.style.paddingBottom).toBe("100%");
   });
 });
+
+describe("AspectRatio asChild", () => {
+  it("renders its single child as the filled content box", () => {
+    const { getByTestId } = render(
+      <AspectRatio asChild data-testid="ar" ratio={2}>
+        <figure />
+      </AspectRatio>,
+    );
+    const content = getByTestId("ar");
+    expect(content.tagName).toBe("FIGURE");
+    expect(content.parentElement?.style.paddingBottom).toBe("50%");
+    expect(content.style.position).toBe("absolute");
+    expect(content).not.toHaveAttribute("aschild");
+  });
+});
