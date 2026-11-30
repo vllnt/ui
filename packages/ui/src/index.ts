@@ -93,6 +93,7 @@ export {
   runDismissHandlers,
   useDismissRoot,
   useRegisterDismissHandlers,
+  useTouchPressRecord,
 } from "./lib/ui-sdk-dismiss";
 export {
   createMenuParts,

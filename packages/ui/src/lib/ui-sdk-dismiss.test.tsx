@@ -10,6 +10,7 @@ import {
   runDismissHandlers,
   useDismissRoot,
   useRegisterDismissHandlers,
+  useTouchPressRecord,
 } from "./ui-sdk-dismiss";
 
 const cancelable = (type: string) =>
@@ -166,6 +167,63 @@ describe("useDismissRoot", () => {
     result.current.handleOpenChange(false, details(false));
     expect(onOpenChange).toHaveBeenCalledTimes(2);
     expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.anything());
+  });
+});
+
+const touch = () => {
+  const press = new PointerEvent("pointerdown", {
+    bubbles: true,
+    pointerType: "touch",
+  });
+  document.body.dispatchEvent(press);
+
+  return press;
+};
+
+/** The event that `onPointerDownOutside` reports for `click`, as `detail.originalEvent`. */
+const reportedFor = (click: Event): unknown => {
+  const seen = vi.fn<(original: unknown) => void>();
+  runDismissHandlers(
+    {
+      onPointerDownOutside: (event) => {
+        seen(event.detail.originalEvent);
+      },
+    },
+    { cancel: vi.fn(), event: click, reason: "outside-press" },
+  );
+
+  return seen.mock.calls[0]?.[0];
+};
+
+describe("useTouchPressRecord", () => {
+  it("gives the click of a touch press the pointer down that started it", () => {
+    const { unmount } = renderHook(useTouchPressRecord);
+    const press = touch();
+
+    expect(reportedFor(cancelable("click"))).toBe(press);
+    unmount();
+  });
+
+  it("keeps the press while another owner still watches", () => {
+    const first = renderHook(useTouchPressRecord);
+    const second = renderHook(useTouchPressRecord);
+    const press = touch();
+
+    first.unmount();
+    expect(reportedFor(cancelable("click"))).toBe(press);
+    second.unmount();
+  });
+
+  it("drops the press when the last owner leaves, so no detached target stays", () => {
+    const first = renderHook(useTouchPressRecord);
+    touch();
+    first.unmount();
+
+    const second = renderHook(useTouchPressRecord);
+    const click = cancelable("click");
+
+    expect(reportedFor(click)).toBe(click);
+    second.unmount();
   });
 });
 

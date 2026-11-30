@@ -29,6 +29,7 @@ import {
   type DismissDetails,
   type DismissHandlers,
   runDismissHandlers,
+  useTouchPressRecord,
 } from "../../../lib/ui-sdk-dismiss";
 import { cn } from "../../../lib/utils";
 import { cva } from "../../../lib/variants";
@@ -78,6 +79,7 @@ function useRootState(
 ) {
   const entriesRef = React.useRef(new Set<ContentEntry>());
   const linkPreventedRef = React.useRef(false);
+  useTouchPressRecord();
   const state = React.useMemo<RootState>(
     () => ({
       anchor,

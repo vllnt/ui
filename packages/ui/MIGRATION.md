@@ -255,10 +255,23 @@ Known differences that remain:
   `DropdownMenu` or `HoverCard` closes it as Radix did: a mouse press closes
   it as it starts, on pointer down, and a touch press closes it on its click
   (not when the finger lands, so a scroll that starts outside keeps it open).
-  `onPointerDownOutside` gets the pointer down in `detail.originalEvent` for a
-  mouse press, and the click for a touch press, and `preventDefault()` there
-  keeps the popup open. A Ctrl+left-click outside a `Dialog`, `Sheet` or
-  `Drawer` keeps it open, as in Radix; a right-click never closed one.
+  `onPointerDownOutside` gets the pointer down in `detail.originalEvent`, for a
+  touch press too (the one from when the finger landed, though the popup closes
+  on the click), and `preventDefault()` there keeps the popup open. A
+  Ctrl+left-click outside a `Dialog`, `Sheet` or `Drawer` keeps it open, as in
+  Radix; a right-click never closed one. A press outside one of them with any
+  button other than the primary one (middle, back, forward) does not close it
+  here, where Radix closed it on every button but the right one: ui-sdk's modal
+  layer reacts to the left button only, and this release does not fork it.
+- ui-sdk ends a mouse press outside a `Dialog`, `Sheet` or `Drawer` on its
+  release. To close the dialog as the press starts, as Radix did, the dialog
+  sends that release itself, at once. The release goes to the page's root
+  element and does not bubble, so only `window` and `document` listeners in the
+  capture phase see it (an extra `pointerup` before the press reaches the
+  page), and so does a listener on the `<html>` element itself, in the target
+  phase; the other elements and the React handlers of the page do not. Radix sent
+  nothing. A browser without `PointerEvent` sends none, and the dialog closes
+  on the real release.
 - `Tooltip`: pressing the trigger closes the tooltip on click, not pointer
   down, so a custom `TooltipTrigger asChild` child must pass `onClick` on to
   its element. A closed tooltip stays in the page, hidden, so it can name its
