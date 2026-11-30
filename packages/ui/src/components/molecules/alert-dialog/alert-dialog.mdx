@@ -45,6 +45,42 @@ import {
 
 <Controls />
 
+### AlertDialog
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `onOpenChange` | `(open: boolean) => void` | No | Runs when the dialog opens or closes. |
+
+Also accepts the other props of the ui-sdk `AlertDialog` part.
+
+### AlertDialogContent
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `overlay` | `"scrim"` \| `"none"` | No | The veil behind the panel. `"scrim"` (default) dims the page; `"none"` draws nothing. The panel stays modal either way. |
+| `forceMount` | `boolean` | No | Keeps the panel in the page while the dialog is closed. |
+| `asChild` | `boolean` | No | Renders the single child as the panel element. |
+| `onOpenAutoFocus` | `(event: Event) => void` | No | Runs as focus moves into the dialog. Call `event.preventDefault()` to keep focus where your handler put it. |
+| `onCloseAutoFocus` | `(event: Event) => void` | No | Runs as focus returns to the trigger. Call `event.preventDefault()` to keep focus where your handler put it. |
+| `onEscapeKeyDown` | `(event: KeyboardEvent) => void` | No | Runs when Escape is pressed. Call `event.preventDefault()` to keep the dialog open. |
+| `onFocusOutside` | `(event: CustomEvent<{ originalEvent: FocusEvent }>) => void` | No | Runs when focus leaves the panel. Call `event.preventDefault()` to keep the dialog open. |
+| `deferPointerDownOutside` | `boolean` | No | Accepted and ignored. |
+| `ref` | `React.Ref<HTMLDivElement>` | No | Ref to the panel. |
+
+Also accepts the other props of the ui-sdk `AlertDialogContent` part, such as `initialFocus` and `finalFocus`. When the dialog opens, focus goes to `AlertDialogCancel`.
+
+### Other parts
+
+| Part | Props |
+| ---- | ----- |
+| `AlertDialogTrigger` | `asChild`, `value`, and the props of the ui-sdk `AlertDialogTrigger` part. Opens the dialog. |
+| `AlertDialogAction` | `asChild`, `value`, and the props of the ui-sdk `AlertDialogClose` part. Closes the dialog and is styled as the default button. |
+| `AlertDialogCancel` | The same props as `AlertDialogAction`. Closes the dialog and is styled as the outline button. |
+| `AlertDialogPortal` | `children`, `container`, `forceMount` (`true`). |
+| `AlertDialogOverlay` | `forceMount` (`true`), `material` (`"glass"` \| `"solid"`), `asChild`, and the props of the ui-sdk `AlertDialogBackdrop` part. |
+| `AlertDialogHeader`, `AlertDialogFooter` | All native `<div>` element props. |
+| `AlertDialogTitle`, `AlertDialogDescription` | `asChild` and the props of the ui-sdk `AlertDialogTitle` and `AlertDialogDescription` parts. |
+
 
 ## Options
 

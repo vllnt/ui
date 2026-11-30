@@ -1,6 +1,12 @@
 import * as React from "react";
 
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import {
@@ -85,6 +91,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "../components/molecules/alert-dialog/alert-dialog";
+
+import { guardElement } from "./web-platform";
 
 /**
  * These tests run in plain jsdom: they first take away the Web Animations
@@ -518,4 +526,99 @@ describe("the stand-in for a missing Popover API", () => {
 
     expect(content?.style.display).toBe("");
   });
+});
+
+/** A div in the page, as a part's ref hands it over: it has no `popover` yet. */
+function popup(): HTMLElement {
+  const element = document.createElement("div");
+  document.body.append(element);
+
+  return element;
+}
+
+describe("guardElement on a popup element", () => {
+  it("shows an element that gains the popover attribute after its ref was set, and hides it again on close", async () => {
+    const element = popup();
+    const stop = guardElement(element);
+
+    element.setAttribute("popover", "manual");
+    await waitFor(() => {
+      expect(element.style.display).toBe("block");
+    });
+
+    element.hidden = true;
+    await waitFor(() => {
+      expect(element.style.display).toBe("");
+    });
+    stop?.();
+    element.remove();
+  });
+
+  it("stops watching an element that gained the attribute once it unmounts", async () => {
+    const element = popup();
+    const stop = guardElement(element);
+    element.setAttribute("popover", "manual");
+    await waitFor(() => {
+      expect(element.style.display).toBe("block");
+    });
+
+    stop?.();
+    element.removeAttribute("popover");
+    element.setAttribute("popover", "manual");
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(element.style.display).toBe("");
+    element.remove();
+  });
+
+  it("keeps the display that a render wrote while the popup was shown", async () => {
+    const element = popup();
+    element.style.setProperty("display", "none");
+    element.setAttribute("popover", "manual");
+    const stop = guardElement(element);
+    expect(element.style.display).toBe("block");
+
+    element.style.setProperty("display", "grid");
+    element.hidden = true;
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(element.style.display).toBe("grid");
+
+    stop?.();
+    expect(element.style.display).toBe("grid");
+    element.remove();
+  });
+
+  it.each([
+    ["none", ""],
+    ["none", "important"],
+  ])(
+    "gives back the inline display %s (%s) it replaced, on close and on unmount",
+    async (display, priority) => {
+      const element = popup();
+      element.style.setProperty("display", display, priority);
+      element.setAttribute("popover", "manual");
+      const stop = guardElement(element);
+      expect(element.style.display).toBe("block");
+
+      element.hidden = true;
+      await waitFor(() => {
+        expect(element.style.getPropertyValue("display")).toBe(display);
+      });
+      expect(element.style.getPropertyPriority("display")).toBe(priority);
+
+      element.hidden = false;
+      await waitFor(() => {
+        expect(element.style.display).toBe("block");
+      });
+      stop?.();
+
+      expect(element.style.getPropertyValue("display")).toBe(display);
+      expect(element.style.getPropertyPriority("display")).toBe(priority);
+      element.remove();
+    },
+  );
 });

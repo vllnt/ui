@@ -33,9 +33,9 @@ Release automation can regenerate this file from Conventional Commits with
   object, and `components` takes five parts, not every one), days are grid
   cells, and a calendar with a selection opens on the selected month.
 - **Resizable** - `ResizablePanelGroup`, `ResizablePanel` and `ResizableHandle`
-  run on ui-sdk's resizable, not `react-resizable-panels`. The imperative panel
-  refs are gone, `onResize`, `onCollapse` and `onExpand` are per panel, and
-  `onLayoutChange` receives `number[]`.
+  run on ui-sdk's resizable, not `react-resizable-panels`. The props stay, and
+  `collapsedThreshold`, `groupResizeBehavior`, `disableCursor` and
+  `resizeTargetMinimumSize` are accepted and ignored.
 - **toast** - `toast` and `Toaster` run on ui-sdk's toast, not `sonner`. The
   calls stay the same, and the differences, such as the `{ id, unwrap }` that
   `toast.promise` returns and the `[data-sonner-*]` selectors that no longer
@@ -433,9 +433,18 @@ Release automation can regenerate this file from Conventional Commits with
   their types (`AsChildProps`, `NarrowPartProps`, `DataAttributes`,
   `DismissDetails`, `DismissHandlers`, `FocusOutsideEvent`,
   `PointerDownOutsideEvent`, `MenuContentProps`, `MenuLook`).
-- **`commandScore` and `createCommandRanker`** - cmdk's scoring (MIT, ported from
-  cmdk 1.1.1) and the ranker `Command` uses to order its results, so search
-  results keep cmdk's ranking.
+- **`commandScore`** - cmdk's scoring (MIT, ported from cmdk 1.1.1), so search
+  results keep cmdk's ranking. `arrangeCommandList` and `createCommandRanker`
+  put a cmdk-style list in that order: each group ranks its own items, groups
+  keep their place, the items outside a group come after the groups, and
+  disabled items stay in front of the ranked items. `Command` calls
+  `arrangeCommandList` with the written order passed in, which it uses to put
+  back an item a search left out; `createCommandRanker` takes the order it
+  first saw the items in instead. `arrangeCommandList`, `createCommandRanker`,
+  `createChangeSignal`, `createCommandItems`, `CommandItems`,
+  `CommandItemEntry`, `createMountedContent`, `MountedContent` and
+  `useTouchPressRecord` are building blocks for the registry shims of
+  `command`, `select` and `navigation-menu`, with no promise of stability.
 - **In-house replacements, exported** - `encodeQrMatrix` (QR codes, matches the
   `qrcode` package module for module), `createSchemaResolver` (react-hook-form
   resolver for any Standard Schema, such as Zod 4), `createCarouselApi`,
@@ -608,17 +617,19 @@ Release automation can regenerate this file from Conventional Commits with
   `onSelect` again. Inside a form, a change the user makes in a `RadioGroup`,
   `Switch` or `Checkbox` bubbles from its form input, so `<form onChange>` and
   react-hook-form's `register()` on a `RadioGroup` hear it, and a parent's
-  `onClick` hears one click, not two (stop it with `onClick` on the control,
-  as with Radix). A disabled
+  `onClick` hears one click per change, not two (a radio that is already
+  checked changes nothing, so it sends none; stop it with `onClick` on the
+  control, as with Radix). A disabled
   `RadioGroup` sets `disabled` on every item, so the disabled styles dim them,
   and an item with `required` makes its group required. `Slider` `ref` may be
   typed for the `span` Radix rendered, and its `onValueCommit` fires on every
   key step again. `Slider` `preserveThumbOrder` and `RadioGroupItem` `checked`
   are accepted and ignored (see the migration guide).
-- **Form controls: new in 0.4.0** - `asChild` on `Switch`, `Checkbox`,
-  `RadioGroupItem` and `Slider` (0.3.0 rendered the part's own children in place
-  of your element, so it never worked); the control's own thumb, check mark or
-  dot goes inside your element when it has no children of its own. A range
+- **asChild and range Slider: new in 0.4.0** - `asChild` on `Switch`,
+  `Checkbox`, `RadioGroupItem`, `Slider` and `ScrollBar` (0.3.0 rendered the
+  part's own children in place of your element, so it never worked); the
+  control's own thumb, check mark, dot or scroll thumb goes inside your element
+  when it has no children of its own. A range
   `Slider` has one thumb per value and posts one input per thumb, named
   `name[]` (0.3.0 drew one thumb); a disabled range `Slider` posts nothing
   (0.3.0 posted its values).
@@ -626,12 +637,40 @@ Release automation can regenerate this file from Conventional Commits with
   `withButtonAttributes` and the types `ElementValue` and `OmittedElementProps`:
   the helpers the restored parts share, for apps that build their own `asChild`
   or form-control parts.
+- **Primitives take their 0.3.0 props again** - `ScrollArea`, `Separator`,
+  `AspectRatio`, `Avatar`, `AvatarImage`, `AvatarFallback`, `ToggleGroup`,
+  `SegmentedControl` and `NavigationMenu` accept `asChild` and render their
+  single child as the element, the child's own children staying the content
+  (`Separator` passed `asChild` on to a `div` before). `Toggle` and
+  `ToggleGroupItem` write `type` (so `type="submit"` submits again) and `value`
+  to the button, and these parts accept `defaultValue`, `onChange` and
+  `onSelect` again. `SegmentedControl` `rovingFocus` is accepted and ignored,
+  since the arrow keys always rove (see the migration guide).
 - **Toast colours** - toasts take the popover background, border and text
   colours, and a toast's description follows the page's mode, like the popover
   background it sits on, so a `theme` that differs from the page no longer puts
   light-mode grey on a dark toast (2:1). The light `richColors` text colours are
   a little darker, so each reaches 4.5:1 on its background (sonner's reached 3.1
   to 4.4).
+- **Resizable restored** - the props of `react-resizable-panels` work again,
+  without it: a number is pixels (`defaultSize={240}`) and a string without a
+  unit is a percentage, with `em`, `vh` and `vw` too (`em` is the panel's own
+  font size); `defaultLayout` is an object keyed by panel id, and so are what
+  `onLayoutChange` and `onLayoutChanged` get, which also run once when the
+  group first lays out and again when a panel comes or goes; `groupRef`,
+  `panelRef`, `elementRef`, panel `onResize` (it follows the panel's length, so
+  a window resize reports, and `inPixels` is the whole `offsetWidth`) and panel
+  `disabled` work; arrow keys move 5%, and so does Shift with an arrow unless
+  you set `largeStep`, while a key with Ctrl, Alt or Meta does nothing; F6
+  cycles the separators, and a double click on a handle resets the panel to its
+  `defaultSize` and counts as a user interaction (4.24.2 does the same), unless
+  `disableDoubleClick`; handles carry `data-separator`. `em` reads as `rem` and
+  `vh` and `vw` as 0px in the server HTML and the hydration render, and `rem`
+  is the root font size, where 4.6.2 used `body`. A number was a
+  percentage in the 0.4.0 canaries, so write `"30%"` there. `disableDoubleClick`
+  (4.9.0), `collapsedThreshold` (4.13.0), `groupResizeBehavior` (4.7.0) and the
+  second argument of `onLayoutChanged` (4.12.0, and `requestedLayout` in
+  4.14.1) come from `react-resizable-panels` 4 versions after 0.3.0's 4.6.2.
 - **Tailwind preset** - `@vllnt/ui/tailwind-preset` imported `tailwindcss-animate`,
   so with 0.3.0 it failed to load unless the app installed that plugin. The
   animation utilities are now built in, and no extra package is needed.
@@ -745,6 +784,41 @@ Release automation can regenerate this file from Conventional Commits with
   `dir` on `DropdownMenu`, `ContextMenu` and `Menubar` is read again: it sets the
   direction of every popup (and of the bar), so a submenu opens on the left and
   ArrowLeft opens it in `"rtl"`.
+- **Command keeps its cmdk props** - `CommandEmpty` takes `className`;
+  `CommandInput`, `CommandList`, `CommandGroup`, `CommandEmpty` and
+  `CommandSeparator` take `asChild`; `CommandGroup` takes `value` and
+  `forceMount`; `CommandItem` takes `forceMount`; `Command` takes `vimBindings`
+  and `disablePointerSelection`. The HTML props cmdk inherited type-check again:
+  `onChange` and `onSelect` on `Command` and `CommandItem`, `defaultValue` on
+  `CommandInput` and `CommandItem`; a `CommandInput` `defaultValue` is ignored,
+  as in cmdk. An item without a `value` reports its text
+  as `data-value` and to `onValueChange`, and two such items with the same text
+  stay apart: each runs its own `onSelect`. Home and End jump to the first and
+  last item, Alt+Arrow jumps to the first item of the next or previous group,
+  and `CommandEmpty` shows while only `forceMount` items remain. One Escape
+  closes a `CommandDialog`, `Combobox`, `ModelSelector`, `SearchDialog`,
+  `MultiSelect` or an alert dialog, with text typed or not, and a dialog
+  `onEscapeKeyDown` that calls `preventDefault` keeps it open with its text. A
+  `Command` outside a dialog clears its text on Escape. An item a search leaves
+  out leaves the page, as in cmdk, and returns in its written place. An empty
+  search keeps every item, whatever a custom `filter` answers. With
+  `shouldFilter={false}` or an empty search, items stay in the order you render
+  them, and clearing a search puts that order back. Two items with the same
+  `value` stay two items. `CommandSeparator` carries `cmdk-separator` and
+  `role="separator"` again, and stays `aria-hidden`, so axe does not fail it
+  inside the listbox. While a search ranks the list, the groups keep their
+  place and the items outside a group come after them, a disabled item stays
+  in front of the ranked items, and a `forceMount` item ranks as if it scored
+  `0`, as in cmdk.
+- **Select keeps its 0.3.0 props** - the trigger shows the chosen item's own
+  children (an icon and a name) again, for items a component of your own renders
+  once the list has opened; `SelectValue` takes an element as `placeholder`,
+  `SelectContent` takes `forceMount` and `onCloseAutoFocus` (accepted and
+  ignored) and marks its list with `data-radix-select-viewport`, and
+  `SelectTrigger` and `SelectItem` take `asChild`, and `Select` takes `dir`,
+  which `SelectContent` carries on its list. The HTML props Radix inherited
+  (`onChange`, `onSelect`, `defaultValue`, and `value` on the trigger)
+  type-check again.
 - **Overlay positioning restored** - `PopoverContent`, `TooltipContent`,
   `HoverCardContent`, the menu contents (and their `SubContent`) and
   `SelectContent` with `position="popper"` place the popup again for
@@ -759,8 +833,11 @@ Release automation can regenerate this file from Conventional Commits with
   `Select`, or toggling a `Collapsible` or `Accordion`, no longer throws in a
   test environment without `getAnimations` or `animate`, so consumer tests need
   no stubs. Without the Popover API, a popup is shown by a stand-in that only
-  touches the popup itself: a trigger keeps its own inline `display`, and the
-  stand-in stops watching once the popup unmounts.
+  touches the popup itself: a trigger keeps its own inline `display`, a popup
+  that gains its `popover` attribute after it renders is shown too, and
+  closing it (or unmounting) gives back the inline `display` it had, such as
+  `display: none`, unless a render wrote a different `display` while the popup
+  was shown, which stays.
 - **Dialogs in a `<form>`** - `Dialog`, `AlertDialog`, `Sheet` and `Drawer`
   render into `document.body` again, so they no longer nest inside a form. Their
   `*Portal` takes `container` as an element or a shadow root, and
@@ -774,6 +851,27 @@ Release automation can regenerate this file from Conventional Commits with
   warning and changes nothing, as 0.3.0's Radix never read it. A close
   button's `value` (a number or a list of strings too) is written to the button
   again.
+- **Dialog dismiss timing** - a mouse press outside a `Dialog`, `Sheet` or
+  `Drawer` closes it as the press starts (pointer down), and a touch press
+  closes it on its click, as in Radix; it no longer waits for the pointer up.
+  `onPointerDownOutside` and `onInteractOutside` get the pointer down in
+  `detail.originalEvent`, for a touch press too (the popup still closes on the
+  click). A Ctrl+left-click outside keeps the dialog open, as in Radix (it opens
+  the context menu on macOS); a right-click never closed it. A press outside
+  with any button other than the primary one (middle, back, forward) does not
+  close a `Dialog`, `Sheet` or `Drawer` here, though Radix closed it: ui-sdk's
+  modal layer reacts to the left button only. A `Popover`, `Select`,
+  `DropdownMenu` and `HoverCard` already closed that way. The release the
+  dialog sends to end the press at once goes to the page's root element
+  without bubbling, so only `window` and `document` capture listeners see it,
+  and a listener on the `<html>` element itself, in the target phase. A browser
+  without `PointerEvent` gets none.
+- **Popups open before their dialog takes focus** - a `Popover` that is open
+  when its dialog first moves focus (`<Popover defaultOpen>` in a `Dialog`)
+  stays open, as a `Select` and a menu did, however the focus gets there: the
+  dialog's own pick, an `initialFocus` you pass, or a tap on the trigger.
+  Focus that leaves a popup later still closes it. A `forceMount` panel does
+  the same each time it opens again.
 - **Trigger button props** - `DialogTrigger`, `SheetTrigger`, `DrawerTrigger`,
   `AlertDialogTrigger`, `PopoverTrigger`, `TooltipTrigger` and
   `CollapsibleTrigger` take `value`, `defaultValue`, `onChange` and `onSelect`

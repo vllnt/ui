@@ -268,6 +268,11 @@ function hiddenInput(control: Element | null): HTMLInputElement | null {
   return input instanceof HTMLInputElement ? input : null;
 }
 
+/** Whether a click on the input changes it: a radio that is already checked stays checked. */
+function changesOnClick(input: HTMLInputElement): boolean {
+  return input.type !== "radio" || !input.checked;
+}
+
 /**
  * Makes a change the user makes in a `Switch`, `Checkbox` or `RadioGroupItem`
  * inside a form reach `onChange` on a parent or the form, as it did with Radix.
@@ -275,10 +280,13 @@ function hiddenInput(control: Element | null): HTMLInputElement | null {
  * React's `onChange` does not hear for a checkbox or radio; this repeats it as
  * the `click` React does.
  *
- * Like Radix, it lets a parent hear one click, not two: the control stops its
- * own click from rising and the repeat rises in its place. If the caller's
- * `onClick` has stopped the click, the repeat stays down too. Outside a form it
- * repeats nothing and the click rises as usual.
+ * Like Radix, it lets a parent hear one click per change, not two: the control
+ * stops its own click from rising and the repeat rises in its place. A click on
+ * a radio that is already checked changes nothing, so the parent hears none. If
+ * the caller's `onClick` has stopped the click, the repeat for that click's
+ * change stays down too; a change no click caused, such as an arrow key in a
+ * radio group, rises as usual. Outside a form it repeats nothing and the click
+ * rises as usual.
  *
  * Attach `setControl` as the `ref` and `handleClick` as the `onClick` of the
  * control, whose hidden input is its next sibling. Both pass the caller's `ref`
@@ -302,8 +310,10 @@ function useChangeRelay<T extends HTMLElement>(
         };
       }
       const relay = () => {
+        const bubbles = !stopped.current;
+        stopped.current = false;
         if (input.form !== null) {
-          relayChange(input, !stopped.current);
+          relayChange(input, bubbles);
         }
       };
       input.addEventListener("change", relay);
@@ -321,8 +331,9 @@ function useChangeRelay<T extends HTMLElement>(
       if (!input?.form) {
         return;
       }
-      stopped.current = event.isPropagationStopped();
-      if (!stopped.current) {
+      const callerStopped = event.isPropagationStopped();
+      stopped.current = callerStopped && changesOnClick(input);
+      if (!callerStopped) {
         event.stopPropagation();
       }
     },

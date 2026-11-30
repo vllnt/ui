@@ -33,6 +33,22 @@ import { CountdownTimer } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `deadline` | `Date \| number \| string` | Yes | `Date` or `number` or `string` |
+| `description` | `string` | No | - |
+| `now` | `Date \| number \| string` | No | `Date` or `number` or `string` |
+| `startedAt` | `Date \| number \| string` | No | `Date` or `number` or `string` |
+| `tickMs` | `number` | No | - |
+| `title` | `string` | No | - |
+| `warningThresholdMs` | `number` | No | - |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
 ## Notes
 
 - Pair with \`StatCard\` to anchor the countdown alongside the launch metric or with \`AnnotatedText\` for inline campaign copy.

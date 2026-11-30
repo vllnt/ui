@@ -31,6 +31,14 @@ import { SiteMain } from '@vllnt/ui'
 
 <Controls />
 
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `children` | `React.ReactNode` | Yes | The page content. |
+| `className` | `string` | No | Classes for the `<main>` element. |
+
+It renders `<main id="main" tabIndex={-1}>`. The skip link of the site frame points at `#main`.
+
+
 ## States
 
 ### In a flex column

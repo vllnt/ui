@@ -33,6 +33,28 @@ import { TickerTape } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `items` | `TickerTapeItem[]` | Yes | Array of `TickerTapeItem` objects |
+| `labels` | `TickerTapeLabels` | No | `TickerTapeLabels` object |
+| `pauseControl` | `boolean` | No | `true` or `false` |
+| `pauseOnHover` | `boolean` | No | `true` or `false` |
+| `speedSeconds` | `number` | No | - |
+
+Also accepts all native `HTMLDivElement` attributes and the props of `MaterialProps`.
+
+### TickerTapePauseToggle
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `labels` | `Required<TickerTapeLabels>` | Yes | - |
+| `onToggle` | `() => void` | Yes | Callback function |
+| `paused` | `boolean` | Yes | `true` or `false` |
+
+{/* api-table:end */}
+
 ## Notes
 
 - Pair with \`MarketTreemap\` and \`CandlestickChart\` for a full market surface.

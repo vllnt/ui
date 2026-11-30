@@ -37,10 +37,15 @@ import { InlineInput } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
-| `onCancel` | `() =&gt; void` | No | Callback function |
-| `onChange` | `(value: string) =&gt; void` | Yes | Callback: `(value: string) => void` |
-| `onCommit` | `(value: string) =&gt; void` | Yes | Callback: `(value: string) => void` |
+| `aria-label` | `string` | No | - |
+| `aria-labelledby` | `string` | No | - |
+| `onCancel` | `() => void` | No | Callback function |
+| `onChange` | `(value: string) => void` | Yes | Callback: `(value: string) => void` |
+| `onCommit` | `(value: string) => void` | Yes | Callback: `(value: string) => void` |
 | `value` | `string` | Yes | - |
 
+{/* api-table:end */}

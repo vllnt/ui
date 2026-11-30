@@ -33,3 +33,8 @@ import { SidebarProvider } from '@vllnt/ui'
 
 <Controls />
 
+| Part | Props |
+| ---- | ----- |
+| `SidebarProvider` | `children` (`React.ReactNode`). The sidebar starts closed. |
+| `useSidebar()` | Returns `{ open: boolean; setOpen: (open: boolean) => void }`. Throws when it is called outside a `SidebarProvider`. |
+

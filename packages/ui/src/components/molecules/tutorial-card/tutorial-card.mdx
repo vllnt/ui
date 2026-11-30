@@ -38,14 +38,17 @@ import { TutorialCard } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
-| `getProgress` | `(id: string) =&gt; null \| TutorialCardProgress` | No | Callback: `(id: string) => null | TutorialCardProgress` |
+| `getProgress` | `(id: string) => null \| TutorialCardProgress` | No | Callback: `(id: string) => null \| TutorialCardProgress` |
 | `href` | `string` | Yes | - |
 | `labels` | `TutorialCardLabels` | Yes | `TutorialCardLabels` object |
-| `linkComponent` | `React.ComponentType&lt;{` | No | - |
-| `href` | `string` | Yes | - |
+| `linkComponent` | `React.ComponentType<{ children: ReactNode; className?: string; href: string; }>` | No | - |
 | `tutorial` | `TutorialCardMeta` | Yes | `TutorialCardMeta` object |
+
+{/* api-table:end */}
 
 ## Type Definitions
 

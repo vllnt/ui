@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { Combobox } from "./combobox";
@@ -137,5 +137,20 @@ describe("Combobox state props", () => {
   it("disables the trigger", () => {
     render(<Combobox disabled options={options} />);
     expect(screen.getByRole("combobox")).toBeDisabled();
+  });
+});
+
+describe("Combobox Escape with text typed", () => {
+  it("closes on one Escape while the search holds text", async () => {
+    render(<Combobox options={options} />);
+    fireEvent.click(screen.getByRole("combobox"));
+    const search = screen.getByPlaceholderText("Search options...");
+
+    fireEvent.change(search, { target: { value: "rea" } });
+    fireEvent.keyDown(search, { key: "Escape" });
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
   });
 });

@@ -60,6 +60,23 @@ import {
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `backdrop` | `string` | No | - |
+| `backdropAlt` | `string` | No | - |
+| `endYear` | `number` | Yes | - |
+| `initialYear` | `number` | No | - |
+| `labels` | `MapTimelineLabels` | No | `MapTimelineLabels` object |
+| `onYearChange` | `(next: number) => void` | No | Callback: `(next: number) => void` |
+| `speed` | `number` | No | - |
+| `startYear` | `number` | Yes | - |
+
+Also accepts the other native `<section>` element props.
+
+{/* api-table:end */}
+
 ## Layers
 
 A `MapTimelineLayer` renders only when `startYear ≤ currentYear ≤ endYear`. Pass `geometry={{ type: 'polygon', polygon: [...] }}` for a single ring or `{ type: 'multipolygon', polygons: [[...], [...]] }` for multi-island geometries.

@@ -47,21 +47,26 @@ const sections = [
 
 <Controls />
 
+{/* api-table:start */}
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
+| `as` | `HeadingTag` | No | - |
 | `closeIcon` | `ReactNode` | No | React content (JSX, string, number, etc.) |
-| `completedSections` | `Set&lt;string&gt;` | Yes | - |
+| `completedSections` | `Set<string>` | Yes | - |
 | `completionCount` | `number` | Yes | - |
 | `currentSectionIndex` | `number` | Yes | - |
-| `isOpen` | `boolean` | Yes | `true` or `false` |
-| `onClose` | `() =&gt; void` | Yes | Callback function |
-| `onReset` | `() =&gt; void` | No | Callback function |
-| `onSelectSection` | `(index: number) =&gt; void` | Yes | Callback: `(index: number) => void` |
+| `onReset` | `() => void` | No | Callback function |
+| `onSelectSection` | `(index: number) => void` | Yes | Callback: `(index: number) => void` |
 | `progressLabel` | `string` | No | - |
 | `resetLabel` | `string` | No | - |
 | `sections` | `TOCSection[]` | Yes | Array of `TOCSection` objects |
 | `title` | `string` | No | - |
 | `totalSections` | `number` | Yes | - |
+
+Also accepts the props of `MaterialProps`.
+
+{/* api-table:end */}
 
 ## Type Definitions
 

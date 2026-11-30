@@ -33,3 +33,19 @@ import { FlowDiagram } from '@vllnt/ui'
 
 <Controls />
 
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `nodes` | `FlowDiagramNode[]` | Yes | The nodes: an `@xyflow/react` `Node` whose `data` is `{ label: string; description?: string }`. |
+| `edges` | `FlowDiagramEdge[]` | Yes | The edges: an `@xyflow/react` `Edge` with an optional `animated` flag. |
+| `title` | `string` | No | A title shown above the diagram. |
+| `height` | `number` \| `string` | No | Height of the diagram. Defaults to `400`. |
+| `showControls` | `boolean` | No | Shows the zoom and fit controls. Defaults to `true`. |
+| `allowFullscreen` | `boolean` | No | Adds a fullscreen button to the controls. Defaults to `true`. |
+| `allowCopy` | `boolean` | No | Adds a copy button to the controls. Defaults to `false`. |
+| `fitView` | `boolean` | No | Fits the diagram to the view when it loads. Defaults to `true`. |
+| `fitViewOptions` | `FitViewOptions` | No | The `@xyflow/react` options for fitting the view. |
+| `onNodeClick` | `(node: FlowDiagramNode) => void` | No | Runs when a node is clicked. |
+| `className` | `string` | No | Classes for the outer element. |
+
+The diagram library loads on demand. A placeholder of the same height shows until it is ready.
+

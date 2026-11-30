@@ -37,6 +37,24 @@ import { Rating } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `allowClear` | `boolean` | No | `true` or `false` |
+| `defaultValue` | `number` | No | - |
+| `label` | `string` | No | - |
+| `max` | `number` | No | - |
+| `onValueChange` | `(value: number) => void` | No | Callback: `(value: number) => void` |
+| `readOnly` | `boolean` | No | `true` or `false` |
+| `showValue` | `boolean` | No | `true` or `false` |
+| `size` | `keyof typeof sizeClasses` | No | - |
+| `value` | `number` | No | - |
+
+Also accepts the other native `<div>` element props.
+
+{/* api-table:end */}
+
 ## Notes
 
 - Drop \`onValueChange\` for a read-only summary — the stars render but no longer respond to clicks.

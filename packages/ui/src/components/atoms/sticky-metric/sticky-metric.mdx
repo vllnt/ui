@@ -44,6 +44,23 @@ import { StickyMetric } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `anchor` | `StickyMetricAnchor` | No | - |
+| `detail` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `label` | `ReactNode` | Yes | React content (JSX, string, number, etc.) |
+| `labels` | `StickyMetricLabels` | No | `StickyMetricLabels` object |
+| `tone` | `StickyMetricTone` | No | - |
+| `value` | `ReactNode` | Yes | React content (JSX, string, number, etc.) |
+| `x` | `number` | Yes | - |
+| `y` | `number` | Yes | - |
+
+Also accepts all native `<div>` element props and the props of `MaterialProps`.
+
+{/* api-table:end */}
+
 ## Danger tone
 
 Pair \`tone="danger"\` with a short label + value when an SLO is breached.

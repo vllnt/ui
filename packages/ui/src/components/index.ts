@@ -637,6 +637,11 @@ export {
   ResizablePanel,
   ResizablePanelGroup,
 } from "./atoms/resizable/resizable";
+export type {
+  GroupImperativeHandle,
+  PanelImperativeHandle,
+  PanelSize,
+} from "./atoms/resizable/resizable";
 export {
   Collapsible,
   CollapsibleContent,

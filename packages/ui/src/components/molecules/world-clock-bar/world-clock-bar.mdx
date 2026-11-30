@@ -41,6 +41,21 @@ import { WorldClockBar } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `as` | `HeadingTag` | No | - |
+| `now` | `Date \| number \| string` | No | `Date` or `number` or `string` |
+| `showDate` | `boolean` | No | `true` or `false` |
+| `title` | `string` | No | - |
+| `updateIntervalMs` | `number` | No | - |
+| `zones` | `WorldClockBarZone[]` | Yes | Array of `WorldClockBarZone` objects |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
 ## Notes
 
 - Pair with \`PresenceStack\` and \`PresenceSyncIndicator\` for collaborative shells where remote-team presence matters.

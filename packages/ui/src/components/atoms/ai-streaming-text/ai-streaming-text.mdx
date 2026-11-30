@@ -35,6 +35,19 @@ import { AIStreamingText } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `cursor` | `string` | No | - |
+| `isStreaming` | `boolean` | No | `true` or `false` |
+| `showCursor` | `boolean` | No | `true` or `false` |
+| `text` | `string` | Yes | - |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
 ## Notes
 
 - The caret renders only while \`streaming\` is true so completed messages stay calm.

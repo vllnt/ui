@@ -43,6 +43,23 @@ import { HeatMapOverlay } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `backdrop` | `string` | No | - |
+| `backdropAlt` | `string` | No | - |
+| `blur` | `number` | No | - |
+| `data` | `HeatMapPoint[]` | Yes | Array of `HeatMapPoint` objects |
+| `gradient` | `HeatGradient` | No | - |
+| `labels` | `HeatMapOverlayLabels` | No | `HeatMapOverlayLabels` object |
+| `opacity` | `number` | No | - |
+| `radius` | `number` | No | - |
+
+Also accepts all native `<section>` element props and the props of `MaterialProps`.
+
+{/* api-table:end */}
+
 ## Tight radius / less blur
 
 Pull `radius` down for distinct hotspots that don't bleed into each other.

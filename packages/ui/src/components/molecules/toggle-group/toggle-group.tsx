@@ -36,14 +36,14 @@ const ToggleGroup = /* @__PURE__ */ named(
   ({ children, className, size, variant, ...props }: ToggleGroupProps) => {
     const contextValue = useMemo(() => ({ size, variant }), [size, variant]);
     return (
-      <UnstyledToggleGroup
-        className={cn("flex items-center justify-center gap-1", className)}
-        {...props}
-      >
-        <ToggleGroupContext.Provider value={contextValue}>
+      <ToggleGroupContext.Provider value={contextValue}>
+        <UnstyledToggleGroup
+          className={cn("flex items-center justify-center gap-1", className)}
+          {...props}
+        >
           {children}
-        </ToggleGroupContext.Provider>
-      </UnstyledToggleGroup>
+        </UnstyledToggleGroup>
+      </ToggleGroupContext.Provider>
     );
   },
 );

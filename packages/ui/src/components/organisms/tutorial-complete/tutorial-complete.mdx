@@ -43,23 +43,26 @@ import { TutorialComplete } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `backHref` | `string` | Yes | - |
-| `completedSections` | `Set&lt;string&gt;` | Yes | - |
+| `completedSections` | `Set<string>` | Yes | - |
 | `completionPercent` | `number` | Yes | - |
 | `labels` | `TutorialCompleteLabels` | Yes | `TutorialCompleteLabels` object |
-| `linkComponent` | `React.ComponentType&lt;{` | No | - |
-| `href` | `string` | Yes | - |
-| `onGoToSection` | `(index: number) =&gt; void` | Yes | Callback: `(index: number) => void` |
-| `onRestart` | `() =&gt; void` | Yes | Callback function |
-| `profile` | `{` | No | - |
-| `imageSource` | `string` | Yes | - |
-| `socialLinks` | `{ href: string; label: string }[]` | Yes | Array of `{ href: string; label: string }` |
+| `linkComponent` | `React.ComponentType<{ children: ReactNode; className?: string; href: string; }>` | No | - |
+| `onGoToSection` | `(index: number) => void` | Yes | Callback: `(index: number) => void` |
+| `onRestart` | `() => void` | Yes | Callback function |
+| `profile` | `{ imageSource: string; socialLinks: { href: string; label: string }[]; }` | No | - |
 | `relatedContent` | `TutorialCompleteRelatedContent[]` | Yes | Array of `TutorialCompleteRelatedContent` objects |
+| `sectionLabelAs` | `HeadingTag` | No | - |
 | `sections` | `TutorialCompleteSection[]` | Yes | Array of `TutorialCompleteSection` objects |
 | `shareUrl` | `string` | Yes | - |
 | `title` | `string` | Yes | - |
+| `titleAs` | `HeadingTag` | No | - |
+
+{/* api-table:end */}
 
 ## Type Definitions
 

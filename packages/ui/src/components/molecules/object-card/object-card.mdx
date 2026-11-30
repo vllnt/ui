@@ -47,6 +47,23 @@ import { ObjectCard } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `actions` | `ObjectCardAction[]` | No | Array of `ObjectCardAction` objects |
+| `footer` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `kind` | `string` | No | - |
+| `metrics` | `ObjectCardMetric[]` | No | Array of `ObjectCardMetric` objects |
+| `ports` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `state` | `"blocked" \| "complete" \| "idle" \| "running"` | No | `blocked`, `complete`, `idle`, `running` |
+| `summary` | `string` | No | - |
+| `title` | `string` | Yes | - |
+
+Also accepts all native `<article>` element props.
+
+{/* api-table:end */}
+
 ## Notes
 
 - Kinds map: \`agent\` ◇ · \`run\` ▶ · \`task\` ▢ · \`artifact\` ◌ · \`input\` ↘ · \`output\` ↗.

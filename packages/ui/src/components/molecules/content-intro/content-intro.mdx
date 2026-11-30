@@ -47,18 +47,54 @@ const sections = [
 
 <Controls />
 
+{/* api-table:start */}
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `additionalContent` | `ReactNode` | No | React content (JSX, string, number, etc.) |
-| `completedSections` | `Set&lt;string&gt;` | Yes | - |
+| `completedSections` | `Set<string>` | Yes | - |
 | `estimatedTime` | `string` | Yes | - |
 | `isLoading` | `boolean` | No | `true` or `false` |
 | `labels` | `ContentIntroLabels` | No | `ContentIntroLabels` object |
-| `onGoToSection` | `(index: number) =&gt; void` | Yes | Callback: `(index: number) => void` |
-| `onStart` | `() =&gt; void` | Yes | Callback function |
-| `renderIntroContent` | `() =&gt; ReactNode` | Yes | Callback function |
+| `material` | `Material` | No | - |
+| `onGoToSection` | `(index: number) => void` | Yes | Callback: `(index: number) => void` |
+| `onStart` | `() => void` | Yes | Callback function |
+| `renderIntroContent` | `() => ReactNode` | Yes | Callback function |
 | `sections` | `ContentIntroSection[]` | Yes | Array of `ContentIntroSection` objects |
 | `title` | `string` | Yes | - |
+| `titleAs` | `HeadingTag` | No | - |
+| `tocLabelAs` | `HeadingTag` | No | - |
+
+### ContentIntroBody
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `source` | `() => ReactNode` | Yes | Callback function |
+
+### ContentIntroToc
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `completedSections` | `Set<string>` | Yes | - |
+| `isLoading` | `boolean` | Yes | `true` or `false` |
+| `label` | `string` | Yes | - |
+| `onGoToSection` | `(index: number) => void` | Yes | Callback: `(index: number) => void` |
+| `sections` | `ContentIntroSection[]` | Yes | Array of `ContentIntroSection` objects |
+| `TocHeading` | `HeadingTag` | Yes | - |
+
+### ContentIntroStickyBar
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `completedCount` | `number` | Yes | - |
+| `estimatedTime` | `string` | Yes | - |
+| `hasProgress` | `boolean` | Yes | `true` or `false` |
+| `labels` | `Required<ContentIntroLabels>` | Yes | - |
+| `material` | `Material` | Yes | - |
+| `onStart` | `() => void` | Yes | Callback function |
+| `sectionCount` | `number` | Yes | - |
+
+{/* api-table:end */}
 
 ## Type Definitions
 

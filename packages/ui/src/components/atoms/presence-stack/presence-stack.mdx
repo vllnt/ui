@@ -43,6 +43,19 @@ import { PresenceStack } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `labels` | `PresenceStackLabels` | No | `PresenceStackLabels` object |
+| `max` | `number` | No | - |
+| `onOverflowActivate` | `() => void` | No | Callback function |
+| `users` | `PresenceUser[]` | Yes | Array of `PresenceUser` objects |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
 ## Solo
 
 A single user renders without overflow.

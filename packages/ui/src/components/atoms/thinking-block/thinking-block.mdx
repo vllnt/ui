@@ -35,10 +35,16 @@ import { ThinkingBlock } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `isStreaming` | `boolean` | No | `true` or `false` |
+| `onOpenChange` | `(open: boolean) => void` | No | Callback: `(open: boolean) => void` |
+| `open` | `boolean` | No | `true` or `false` |
 | `thinking` | `string` | Yes | - |
+
+{/* api-table:end */}
 
 ## Dependencies
 

@@ -70,6 +70,27 @@ import {
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `closeOnEscape` | `boolean` | No | `true` or `false` |
+
+Also accepts all native `<aside>` element props.
+
+### AISidebarProvider
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `defaultOpen` | `boolean` | No | `true` or `false` |
+| `defaultPosition` | `AISidebarPosition` | No | - |
+| `defaultWidth` | `number` | No | - |
+| `labels` | `AISidebarLabels` | No | `AISidebarLabels` object |
+| `onOpenChange` | `(open: boolean) => void` | No | Callback: `(open: boolean) => void` |
+| `open` | `boolean` | No | `true` or `false` |
+
+{/* api-table:end */}
+
 ## Position
 
 `defaultPosition` selects the anchor edge — `"right"` (default) or `"left"`. The panel slides in from that edge.

@@ -38,6 +38,19 @@ import { AIMessageBubble } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `author` | `string` | No | - |
+| `children` | `React.ReactNode` | Yes | React content (JSX, string, number, etc.) |
+| `status` | `string` | No | - |
+| `timestamp` | `string` | No | - |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
 ## Notes
 
 - Roles map: \`user\` (right-aligned, accent fill) · \`assistant\` (left-aligned, muted fill) · \`system\` (muted, full-width).
