@@ -290,6 +290,10 @@ Known differences that remain:
   - The `[cmdk-list-sizer]` element and the `--cmdk-list-height` variable are
     gone, since the list does not measure itself. Size `[cmdk-list]` with its
     own `height` or `max-height`.
+  - While a search is active, `Command` does not follow a change of the
+    written order. An item you add then counts as last, and items you reorder
+    keep their earlier order, also when the search clears. With no search, both
+    changes are followed.
   - `CommandInput defaultValue` is accepted and ignored, as in cmdk 1.1.1: the
     field starts empty. Pass `value` with `onValueChange` to start with text.
 - `Command`, Escape: in a dialog (`CommandDialog`, `Combobox`, `ModelSelector`,
