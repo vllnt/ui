@@ -43,6 +43,18 @@ import { CommandDock } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `actions` | `CommandDockAction[]` | Yes | Array of `CommandDockAction` objects |
+| `labels` | `CommandDockLabels` | No | `CommandDockLabels` object |
+| `onOpenPalette` | `() => void` | No | Callback function |
+
+Also accepts all native `<nav>` element props and the props of `MaterialProps`.
+
+{/* api-table:end */}
+
 ## No palette
 
 Drop \`onOpenPalette\` to render the dock without the trailing ⌘ trigger.

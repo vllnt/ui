@@ -39,6 +39,18 @@ import { AISourceCitation } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `snippet` | `string` | No | - |
+| `source` | `string` | Yes | - |
+| `title` | `string` | Yes | - |
+
+Also accepts all native `<a>` element props.
+
+{/* api-table:end */}
+
 ## Notes
 
 - The chip is rooted in a native anchor element so it inherits keyboard activation, right-click → open in new tab, and screen-reader semantics for free.

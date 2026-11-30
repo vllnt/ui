@@ -48,27 +48,31 @@ The chevron's `rotate-180` relies on Tailwind's transform variables (`--tw-rotat
 
 <Controls />
 
+{/* api-table:start */}
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `defaultValue` | `string \| string[]` | No | `string` or `string[]` |
 | `type` | `"multiple" \| "single"` | No | `multiple`, `single` |
 
-### Accordion.Item
+### AccordionItem
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `value` | `string` | Yes | - |
 
-### Accordion.Trigger
+### AccordionTrigger
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
+| `as` | `HeadingTag` | No | - |
 | `icon` | `ReactNode` | No | React content (JSX, string, number, etc.) |
 | `value` | `string` | Yes | - |
 
-### Accordion.Content
+### AccordionContent
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `value` | `string` | Yes | - |
 
+{/* api-table:end */}

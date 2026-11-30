@@ -35,5 +35,25 @@ import { ScrollArea, ScrollBar } from '@vllnt/ui'
 
 <Controls />
 
-### ScrollArea.displayName
+### ScrollArea
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `asChild` | `boolean` | No | Renders the single child as the root element. |
+| `aria-label` | `string` | No | Names the scrollable region. It goes to the scrolling viewport, which then gets `role="region"`. |
+| `aria-labelledby` | `string` | No | Names the scrollable region by id, like `aria-label`. |
+| `ref` | `React.Ref<HTMLDivElement>` | No | Ref to the root element. |
+
+Also accepts the other props of the ui-sdk `ScrollArea` part. The viewport is focusable (`tabIndex` 0) while its content overflows, so a keyboard can scroll it.
+
+### ScrollBar
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `orientation` | `"vertical"` \| `"horizontal"` | No | The edge the bar sits on. Defaults to `"vertical"`. Without a horizontal bar the area clips the x axis. |
+| `asChild` | `boolean` | No | Renders the single child as the bar element. |
+| `forceMount` | `true` | No | Accepted and ignored. |
+| `ref` | `React.Ref<HTMLDivElement>` | No | Ref to the bar element. |
+
+Also accepts the other props of the ui-sdk `ScrollAreaScrollbar` part.
 

@@ -41,6 +41,16 @@ import { DataList } from '@vllnt/ui'
 
 <Controls />
 
+| Part | Renders | Props |
+| ---- | ------- | ----- |
+| `DataList` | `<dl>` | `density`: `"compact"` \| `"default"` (default `"default"`), and all native `<dl>` element props |
+| `DataListItem` | `<div>` | `density`: `"compact"` \| `"default"` (defaults to the list's `density`), and all native `<div>` element props |
+| `DataListLabel` | `<dt>` | All native `<dt>` element props |
+| `DataListValue` | `<dd>` | All native `<dd>` element props |
+
+Every part takes `ref` as a normal prop and merges `className` with its own classes.
+
+
 ## Notes
 
 - The list pairs well with \`Card\` or \`StatCard\` to bundle a record's headline metric with its supporting details.

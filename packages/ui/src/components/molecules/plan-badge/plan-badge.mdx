@@ -33,6 +33,18 @@ import { PlanBadge } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `label` | `string` | No | - |
+| `state` | `PlanBadgeState` | No | - |
+| `tier` | `PlanBadgeTier` | Yes | - |
+
+Also accepts the other native `<span>` element props.
+
+{/* api-table:end */}
+
 ## Notes
 
 - Pair with \`SubscriptionCard\` for the billing summary tile and \`PricingTable\` for plan comparison surfaces.

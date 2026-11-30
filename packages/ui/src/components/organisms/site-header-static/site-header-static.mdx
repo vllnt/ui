@@ -41,6 +41,19 @@ Pair it with `SiteShellStatic`. Use `SiteHeader` wherever the page can hydrate.
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `currentHref` | `string` | No | - |
+| `labels` | `Omit<SiteHeaderProps["labels"], "close">` | Yes | - |
+| `locale` | `Omit<SiteLocaleLink, "onClick">` | No | - |
+| `status` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+
+Also accepts the other props of `SiteHeaderProps`.
+
+{/* api-table:end */}
+
 `currentHref` is the path of the page in the same form as the hrefs. Without it no link is current, since a server component cannot read the browser path.
 
 ## States

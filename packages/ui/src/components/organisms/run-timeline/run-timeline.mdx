@@ -48,6 +48,22 @@ import { RunTimeline } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `cursor` | `number` | No | - |
+| `end` | `number` | Yes | - |
+| `formatValue` | `(value: number) => ReactNode` | No | Callback: `(value: number) => ReactNode` |
+| `labels` | `RunTimelineLabels` | No | `RunTimelineLabels` object |
+| `lanes` | `RunTimelineLane[]` | No | Array of `RunTimelineLane` objects |
+| `phases` | `RunTimelinePhase[]` | Yes | Array of `RunTimelinePhase` objects |
+| `start` | `number` | Yes | - |
+
+Also accepts all native `<section>` element props.
+
+{/* api-table:end */}
+
 ## Single lane
 
 Drop \`lanes\` to fall back to single-lane mode — phases route to the implicit \`"default"\` lane labelled \`"Run"\`.

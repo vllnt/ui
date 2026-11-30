@@ -51,3 +51,38 @@ Pass `value` and `onValueChange` when the selected values should be driven by pa
 ## API Reference
 
 <Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `defaultOpen` | `boolean` | No | `true` or `false` |
+| `defaultValue` | `string[]` | No | Array of `string` |
+| `emptyText` | `string` | No | - |
+| `onOpenChange` | `(open: boolean) => void` | No | Callback: `(open: boolean) => void` |
+| `onValueChange` | `(value: string[]) => void` | No | Callback: `(value: string[]) => void` |
+| `open` | `boolean` | No | `true` or `false` |
+| `options` | `MultiSelectOption[]` | Yes | Array of `MultiSelectOption` objects |
+| `placeholder` | `string` | No | - |
+| `popoverLabel` | `string` | No | - |
+| `searchable` | `boolean` | No | `true` or `false` |
+| `searchPlaceholder` | `string` | No | - |
+| `value` | `string[]` | No | Array of `string` |
+
+Also accepts the other native `HTMLButtonElement` attributes.
+
+### MultiSelectContent
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `contentId` | `string` | Yes | - |
+| `disabled` | `boolean` | Yes | `true` or `false` |
+| `emptyText` | `string` | Yes | - |
+| `label` | `string` | Yes | - |
+| `onSelect` | `(value: string) => void` | Yes | Callback: `(value: string) => void` |
+| `options` | `MultiSelectOption[]` | Yes | Array of `MultiSelectOption` objects |
+| `searchable` | `boolean` | Yes | `true` or `false` |
+| `searchPlaceholder` | `string` | Yes | - |
+| `selectedValues` | `string[]` | Yes | Array of `string` |
+
+{/* api-table:end */}

@@ -54,14 +54,18 @@ import { Button } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
 | Prop | Type |
 | ---- | ---- |
 | \`asChild\` | \`boolean\` |
+
+{/* api-table:end */}
 `;
 
-test("mdxToMarkdown drops imports and Storybook blocks, keeps text, code and tables", () => {
+test("mdxToMarkdown drops imports, comment lines and Storybook blocks, keeps text, code and tables", () => {
   const markdown = mdxToMarkdown(STORYBOOK_PAGE);
-  assert.doesNotMatch(markdown, /addon-docs|button\.stories|<Meta|<Primary|<Canvas|<Controls|sourceState/);
+  assert.doesNotMatch(markdown, /addon-docs|button\.stories|<Meta|<Primary|<Canvas|<Controls|sourceState|api-table/);
   assert.match(markdown, /^# Button\n\nInteractive button with multiple\nvariants and sizes\.\n/);
   assert.match(markdown, /```tsx\nimport \{ Button \} from '@vllnt\/ui'\n\n<Button>Click me<\/Button>\n```/);
   assert.match(markdown, /\| `asChild` \| `boolean` \|\n$/);

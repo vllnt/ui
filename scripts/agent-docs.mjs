@@ -66,9 +66,9 @@ export const PACKAGES = {
 };
 
 /**
- * Turns a Storybook docs page into plain Markdown: drops the MDX imports and the
- * Storybook blocks (`<Meta />`, `<Canvas />`, `<Controls />`, ...), keeps text,
- * tables and code fences as written.
+ * Turns a Storybook docs page into plain Markdown: drops the MDX imports, comment
+ * lines (`{/* api-table:start *\/}`) and the Storybook blocks (`<Meta />`, `<Canvas />`,
+ * `<Controls />`, ...), keeps text, tables and code fences as written.
  */
 export function mdxToMarkdown(source) {
   const lines = source.split("\n");
@@ -85,7 +85,7 @@ export function mdxToMarkdown(source) {
       inBlock = !/\/>\s*$|<\/[A-Z][\w.]*>\s*$/.test(line);
       continue;
     }
-    if (/^(import|export) /.test(line)) continue;
+    if (/^(import|export) /.test(line) || /^\s*\{\/\*.*\*\/\}\s*$/.test(line)) continue;
     if (/^\s*<\/?[A-Z]/.test(line)) {
       inBlock = !/\/>\s*$|<\/[A-Z][\w.]*>\s*$|^\s*<\/[A-Z]/.test(line);
       continue;

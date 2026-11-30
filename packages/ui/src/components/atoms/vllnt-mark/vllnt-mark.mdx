@@ -40,6 +40,17 @@ The mark is decorative: the link or button that wraps it carries the name.
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `size` | `20 \| 24 \| 32` | No | `20` or `24` or `32` |
+| `title` | `string` | No | - |
+
+Also accepts the other native `<svg>` element props.
+
+{/* api-table:end */}
+
 ## Sizes
 
 `size` is the height of the mark in px: `20`, `24` (the default) or `32`. The width follows from it (the mark is 0.8958 times as wide as it is high), rounded to the hundredth of a px: 17.92, 21.5 and 28.66 px.

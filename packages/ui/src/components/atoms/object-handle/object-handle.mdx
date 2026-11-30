@@ -36,6 +36,17 @@ import { ObjectHandle } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `hint` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `label` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+
+Also accepts the other native `<button>` element props.
+
+{/* api-table:end */}
+
 ## Notes
 
 - The handle does not own drag state — the host's pointer controller resolves moves into transform updates.

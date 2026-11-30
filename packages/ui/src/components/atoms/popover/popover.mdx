@@ -38,6 +38,54 @@ import {
 
 <Controls />
 
+### Popover
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `open` | `boolean` | No | Whether the popover is open, when you control it. |
+| `defaultOpen` | `boolean` | No | Whether it is open at first. |
+| `onOpenChange` | `(open: boolean) => void` | No | Runs when the popover opens or closes. |
+
+Also accepts the other props of the ui-sdk `Popover` part.
+
+### PopoverTrigger
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `asChild` | `boolean` | No | Renders the single child as the button element. |
+| `value`, `defaultValue`, `onChange`, `onSelect` | | No | As on an HTML button. See Dismissal below. |
+
+Also accepts the props of the ui-sdk `PopoverTrigger` part.
+
+### PopoverAnchor
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `asChild` | `boolean` | No | Renders the single child as the anchor element. |
+| `virtualRef` | `React.RefObject<{ getBoundingClientRect(): DOMRect } \| null>` | No | Places the popover against any object that has `getBoundingClientRect()`. The anchor renders nothing then. |
+| `ref` | `React.Ref<HTMLDivElement>` | No | Ref to the anchor element. |
+
+Also accepts all native `<div>` element props. Without an anchor the popover sits against the trigger.
+
+### PopoverContent
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `side` | `"top"` \| `"right"` \| `"bottom"` \| `"left"` | No | The side of the anchor the popover opens on. Defaults to `"bottom"`. |
+| `align` | `"start"` \| `"center"` \| `"end"` | No | Alignment against the anchor. Defaults to `"center"`. |
+| `sideOffset` | `number` | No | Distance from the anchor in pixels. Defaults to `4`. |
+| `material` | `"glass"` \| `"solid"` | No | Surface material. Defaults to `"glass"`. |
+| `forceMount` | `boolean` | No | Keeps the content in the page while closed. |
+| `asChild` | `boolean` | No | Renders the single child as the content element. |
+| `onOpenAutoFocus` | `(event: Event) => void` | No | Runs as focus moves into the popover. Call `event.preventDefault()` to keep focus where your handler put it. |
+| `onCloseAutoFocus` | `(event: Event) => void` | No | Runs as focus returns to the trigger. Call `event.preventDefault()` to keep focus where your handler put it. |
+| `onEscapeKeyDown`, `onPointerDownOutside`, `onFocusOutside`, `onInteractOutside` | | No | Dismissal handlers. See Dismissal below. |
+| `avoidCollisions`, `collisionBoundary`, `collisionPadding`, `hideWhenDetached`, `sticky`, `updatePositionStrategy` | | No | Placement options. See Positioning below. |
+| `deferPointerDownOutside` | `boolean` | No | Accepted and ignored. |
+| `ref` | `React.Ref<HTMLDivElement>` | No | Ref to the content element. |
+
+Also accepts the other props of the ui-sdk `PopoverContent` part, such as `initialFocus`, `finalFocus` and `alignOffset`.
+
 
 ## Dismissal
 

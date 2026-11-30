@@ -36,6 +36,20 @@ import { StatusBoard } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `as` | `HeadingTag` | No | - |
+| `columns` | `2 \| 3 \| 4` | No | `2` or `3` or `4` |
+| `description` | `string` | No | - |
+| `items` | `StatusBoardItem[]` | Yes | Array of `StatusBoardItem` objects |
+| `title` | `string` | No | - |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
 ## Notes
 
 - Pair with \`StatusIndicator\` for individual service rows and \`SeverityBadge\` for incident chips.

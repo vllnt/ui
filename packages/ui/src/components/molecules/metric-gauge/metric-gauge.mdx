@@ -40,6 +40,22 @@ import { MetricGauge } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `description` | `string` | No | - |
+| `label` | `string` | Yes | - |
+| `max` | `number` | Yes | - |
+| `min` | `number` | No | - |
+| `thresholds` | `MetricGaugeThreshold[]` | No | Array of `MetricGaugeThreshold` objects |
+| `unit` | `string` | No | - |
+| `value` | `number` | Yes | - |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
 ## Notes
 
 - Pair with \`StatCard\` and \`OverviewBoard\` to anchor the gauge inside a metric tile.

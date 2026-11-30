@@ -31,6 +31,15 @@ export default defineConfig({
     baseURL: `http://127.0.0.1:${port}`,
     browserName: "chromium",
     deviceScaleFactor: 1,
+    /**
+     * Text is drawn with grayscale anti-aliasing. LCD anti-aliasing paints a
+     * coloured fringe one pixel outside each glyph. In about 1 load in 10, the
+     * fringe left of the first block glyph that AnimatedText's decipher
+     * scramble shows (▓, ░, ▙) was still on screen after the cell had changed
+     * to its letter, so two captures of the same build differed by 4 to 18
+     * pixels in the column left of the text.
+     */
+    launchOptions: { args: ["--disable-lcd-text"] },
     viewport: { height: 720, width: 1024 },
   },
   webServer: {
