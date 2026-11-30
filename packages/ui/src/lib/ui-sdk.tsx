@@ -20,6 +20,16 @@ type NarrowPartProps<Props> = Omit<
   className?: string;
 };
 
+/**
+ * The HTML button props ui-sdk's trigger parts leave out and Radix's triggers
+ * took: `onChange` hears a change inside an `asChild` child, `value` is the
+ * button's attribute, and React ignores `defaultValue` on a button.
+ */
+type ButtonValueProps = Pick<
+  React.ComponentPropsWithoutRef<"button">,
+  "defaultValue" | "onChange" | "value"
+>;
+
 type DataAttributes = Record<
   `aria-${string}` | `data-${string}`,
   string | undefined
@@ -244,6 +254,7 @@ export {
   type AsChildProps,
   asChildProps,
   assignRef,
+  type ButtonValueProps,
   checkedState,
   closeAutoFocus,
   type DataAttributes,

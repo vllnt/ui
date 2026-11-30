@@ -12,6 +12,7 @@ import type { MaterialProps } from "../../../lib/material";
 import { named } from "../../../lib/named";
 import {
   asChildProps,
+  type ButtonValueProps,
   closeAutoFocus,
   type DataAttributes,
   openAutoFocus,
@@ -64,12 +65,10 @@ const Popover = /* @__PURE__ */ named(
   },
 );
 
-type TriggerProps = Omit<
-  React.ComponentProps<typeof PopoverTriggerPart>,
-  "render"
-> & {
-  asChild?: boolean;
-};
+type TriggerProps = ButtonValueProps &
+  Omit<React.ComponentProps<typeof PopoverTriggerPart>, "render"> & {
+    asChild?: boolean;
+  };
 
 const PopoverTrigger = /* @__PURE__ */ named(
   "PopoverTrigger",

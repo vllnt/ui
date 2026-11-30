@@ -4,8 +4,6 @@
  * the API, so no global changes and a real browser pays one type check.
  */
 
-const guarded = new WeakSet<Element>();
-
 type StandInAnimation = {
   cancel: () => void;
   finished: Promise<void>;
@@ -27,23 +25,38 @@ function finishedAnimation(): StandInAnimation {
 /**
  * Without the Popover API the browser's own rule never shows an open popup:
  * jsdom hides every `[popover]`. Show the element while it stays open (it has
- * the attribute and lacks `hidden`) and nothing else shows it.
+ * the attribute and lacks `hidden`) and nothing else shows it. It takes back
+ * the inline `display` it wrote and leaves a `display` the caller set.
+ *
+ * @returns A function that stops watching and gives back the `display` it wrote.
  */
-function showWhileOpen(element: HTMLElement): void {
+function showWhileOpen(element: HTMLElement): () => void {
+  let forced = false;
+  const release = (): void => {
+    if (forced) {
+      element.style.removeProperty("display");
+      forced = false;
+    }
+  };
   const sync = (): void => {
-    element.style.removeProperty("display");
+    release();
     if (
       element.hasAttribute("popover") &&
       !element.hidden &&
       getComputedStyle(element).display === "none"
     ) {
       element.style.display = "block";
+      forced = true;
     }
   };
   sync();
-  new MutationObserver(sync).observe(element, {
-    attributeFilter: ["hidden", "popover"],
-  });
+  const observer = new MutationObserver(sync);
+  observer.observe(element, { attributeFilter: ["hidden", "popover"] });
+
+  return () => {
+    observer.disconnect();
+    release();
+  };
 }
 
 /**
@@ -73,19 +86,24 @@ export function guardAnimations(element: HTMLElement | null): void {
 }
 
 /**
- * Gives a popup element the Web Animations entry points and the visibility
- * ui-sdk relies on, when the environment has none. Safe to call on every
- * render: repeat calls on the same element do nothing.
+ * Gives an element the Web Animations entry points ui-sdk reads, when the
+ * environment has none, and a popup (an element with the `popover` attribute)
+ * the visibility ui-sdk relies on. Any other element, a trigger for one, keeps
+ * its own `display`. Use it as a ref: React calls the returned function when the
+ * element unmounts.
  *
- * @param element - The element a popup part rendered, or `null` on unmount.
+ * @param element - The element a part rendered, or `null` on unmount.
+ * @returns A function that stops what the call started, if it started anything.
  */
-export function guardElement(element: HTMLElement | null): void {
-  if (!element || guarded.has(element)) {
-    return;
+export function guardElement(
+  element: HTMLElement | null,
+): (() => void) | undefined {
+  if (!element) {
+    return undefined;
   }
-  guarded.add(element);
   guardAnimations(element);
-  if (typeof element.showPopover !== "function") {
-    showWhileOpen(element);
-  }
+  return typeof element.showPopover === "function" ||
+    !element.hasAttribute("popover")
+    ? undefined
+    : showWhileOpen(element);
 }
