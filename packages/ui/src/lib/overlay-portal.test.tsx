@@ -66,6 +66,8 @@ import {
 } from "../components/molecules/alert-dialog/alert-dialog";
 import { Combobox } from "../components/organisms/combobox/combobox";
 
+import { DialogFocusMoveContext, useDialogFocusMove } from "./ui-sdk-dismiss";
+
 /**
  * A browser with the Popover API renders a popup in place, in the top layer.
  * jsdom has no top layer and ui-sdk then moves every popup to `document.body`
@@ -704,6 +706,121 @@ describe("a popup that is open before the dialog takes focus", () => {
       "data-state",
       "open",
     );
+  });
+});
+
+/** A `forceMount` dialog that closes and opens again, with a popup that opens with it. */
+function ReopeningDialog() {
+  const [open, setOpen] = React.useState(true);
+  const [popup, setPopup] = React.useState(false);
+
+  return (
+    <>
+      <main>
+        <button
+          onClick={() => {
+            setPopup(true);
+            setOpen(true);
+          }}
+          type="button"
+        >
+          Reopen
+        </button>
+      </main>
+      <Dialog onOpenChange={setOpen} open={open}>
+        <DialogContent forceMount>
+          <DialogTitle>Title</DialogTitle>
+          <DialogDescription>Body</DialogDescription>
+          <Popover onOpenChange={setPopup} open={popup}>
+            <PopoverTrigger>Open</PopoverTrigger>
+            <PopoverContent>
+              <button type="button">Alpha</button>
+            </PopoverContent>
+          </Popover>
+          <button
+            onClick={() => {
+              setPopup(false);
+              setOpen(false);
+            }}
+            type="button"
+          >
+            Done
+          </button>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+describe("a forceMount dialog panel that opens again", () => {
+  it("keeps a popup open that opens with it", async () => {
+    render(<ReopeningDialog />);
+    await dialogHasFocus();
+    const done = screen.getByRole("button", { name: "Done" });
+    fireEvent.click(done);
+    await waitFor(() => {
+      expect(isPopupOpen(done)).toBe(false);
+    });
+    expect(done.closest("[popover]")).toHaveAttribute("data-state", "closed");
+
+    fireEvent.click(
+      screen.getByRole("button", { hidden: true, name: "Reopen" }),
+    );
+    const item = await screen.findByRole("button", { name: "Alpha" });
+    await dialogHasFocus();
+    await settle();
+
+    expect(isPopupOpen(item)).toBe(true);
+  });
+});
+
+describe("the focus flag of a dialog panel", () => {
+  function Panel() {
+    const panel = React.useRef<HTMLDivElement>(null);
+    useDialogFocusMove(panel);
+
+    return (
+      <div ref={panel}>
+        <button type="button">Inside</button>
+      </div>
+    );
+  }
+
+  it("goes down when the panel unmounts, and its timer no longer runs", () => {
+    vi.useFakeTimers({ toFake: ["clearTimeout", "setTimeout"] });
+    const moving = { current: false };
+    const view = render(
+      <DialogFocusMoveContext value={moving}>
+        <Panel />
+      </DialogFocusMoveContext>,
+    );
+
+    fireEvent.focusIn(screen.getByRole("button", { name: "Inside" }));
+    expect(moving.current).toBe(true);
+    view.unmount();
+    expect(moving.current).toBe(false);
+    moving.current = true;
+    vi.runAllTimers();
+    vi.useRealTimers();
+
+    expect(moving.current).toBe(true);
+  });
+
+  it("goes down by itself when the task that raised it ends", () => {
+    vi.useFakeTimers({ toFake: ["clearTimeout", "setTimeout"] });
+    const moving = { current: false };
+    render(
+      <DialogFocusMoveContext value={moving}>
+        <Panel />
+      </DialogFocusMoveContext>,
+    );
+
+    fireEvent.focusIn(screen.getByRole("button", { name: "Inside" }));
+    expect(moving.current).toBe(true);
+    vi.runAllTimers();
+    vi.useRealTimers();
+
+    expect(moving.current).toBe(false);
   });
 });
 
