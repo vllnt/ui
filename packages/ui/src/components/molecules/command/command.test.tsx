@@ -851,8 +851,8 @@ describe("Command parts restored from 0.3.0", () => {
       "aria-hidden",
       "true",
     );
-    expect(screen.getByTestId("own-empty").tagName).toBe("P");
     type("zzz");
+    expect(screen.getByTestId("own-empty").tagName).toBe("P");
   });
 
   it("keeps an asChild empty state presentational inside the list", () => {
