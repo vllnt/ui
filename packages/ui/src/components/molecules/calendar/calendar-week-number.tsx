@@ -68,7 +68,7 @@ type WeekNumberProperties = {
   reportClick?: CalendarDisplayProps["onWeekNumberClick"];
 };
 
-/** The number of a week, at the start of its row. */
+/** The number of a week, at the start of its row. A number below 10 shows with a leading zero, and its name does not. */
 export function WeekNumberCell({
   dates,
   look,
@@ -76,7 +76,8 @@ export function WeekNumberCell({
   reportClick,
 }: WeekNumberProperties) {
   const label = look.labels.labelWeekNumber?.(number) ?? `Week ${number}`;
-  const text = look.formatters.formatWeekNumber?.(number) ?? number;
+  const shown = String(number).padStart(2, "0");
+  const text = look.formatters.formatWeekNumber?.(number) ?? shown;
   const Custom = look.components.WeekNumber;
   const cellProps = {
     "aria-label": label,

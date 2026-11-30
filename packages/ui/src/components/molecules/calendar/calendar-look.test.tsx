@@ -684,7 +684,6 @@ describe("Calendar props that react-day-picker took and this calendar cannot use
         defaultMonth={NOVEMBER}
         noonSafe
         numerals="latn"
-        resetOnSelect
         useAdditionalDayOfYearTokens
         useAdditionalWeekYearTokens
       />,

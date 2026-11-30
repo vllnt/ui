@@ -42,3 +42,9 @@ import {
 ## Dismissal
 
 `TooltipContent` takes `onEscapeKeyDown`, `onPointerDownOutside`, `onInteractOutside` and `onFocusOutside`; call `event.preventDefault()` in one to keep the tooltip open. A closed tooltip stays in the page, hidden, so `forceMount` is accepted and has no effect.
+
+`TooltipTrigger` takes `value`, `defaultValue`, `onChange` and `onSelect` as an HTML button does; `onChange` and `onSelect` hear an event inside an `asChild` child.
+
+## Positioning
+
+`TooltipContent` takes the Radix popper props `avoidCollisions`, `sticky`, `hideWhenDetached`, `collisionBoundary`, `updatePositionStrategy` and a per-side `collisionPadding` (`{ top, right, bottom, left }`). They work as they did with Radix: ui-sdk places the popup itself until one of them is set to something other than its default. `Tooltip` and `TooltipProvider` take `disableHoverableContent`: the tooltip then closes as soon as the pointer leaves the trigger, instead of staying open while the pointer moves onto it.

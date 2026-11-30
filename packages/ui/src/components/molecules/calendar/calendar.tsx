@@ -17,6 +17,7 @@ import { calendarLayout } from "./calendar-layout";
 import type { CalendarLookProps } from "./calendar-look";
 import { CalendarMonths } from "./calendar-month";
 import { type CalendarRuleProps, calendarRules } from "./calendar-rules";
+import { useCalendarSelection } from "./calendar-selection";
 
 export type CalendarProps = Omit<
   React.ComponentProps<"div">,
@@ -85,11 +86,11 @@ const Calendar = /* @__PURE__ */ named(
     const months = Math.max(1, Math.floor(numberOfMonths) || 1);
     useInitialFocus(controller, initialFocus);
     const shown = calendarDisplay(props, controller, months);
-    const { dayOptions, rest, root } = calendarRules(
-      ruleProps,
-      controller,
-      shown.canFocus,
-    );
+    const selection = useCalendarSelection(ruleProps);
+    const { dayOptions, rest, root } = calendarRules(ruleProps, controller, {
+      canFocus: shown.canFocus,
+      selection,
+    });
     const { classNames, styles } = shown.display.look;
 
     return (

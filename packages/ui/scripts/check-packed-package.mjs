@@ -298,6 +298,12 @@ async function assertNodeResolution(manifest, packedDirectory) {
       'if (!entry.endsWith("/dist/index.js")) throw new Error(`Invalid root entry: ${entry}`);',
       'const preset = await import("@vllnt/ui/tailwind-preset");',
       'if (!preset.default) throw new Error("Missing tailwind preset default export.");',
+      // A CommonJS config (Tailwind 3 loads tailwind.config.ts through jiti as
+      // CommonJS) gets the same preset, not a module namespace around it.
+      'const { createRequire } = await import("node:module");',
+      'const required = createRequire(import.meta.url)("@vllnt/ui/tailwind-preset");',
+      'if (JSON.stringify(required.theme) !== JSON.stringify(preset.default.theme)) throw new Error("require(\\"@vllnt/ui/tailwind-preset\\") returns a different preset than import.");',
+      'if (required.plugins?.length !== preset.default.plugins.length) throw new Error("require(\\"@vllnt/ui/tailwind-preset\\") returns a preset with different plugins.");',
       'const { default: manifest } = await import("@vllnt/ui/package.json", { with: { type: "json" } });',
       'if (manifest.name !== "@vllnt/ui") throw new Error(`Invalid package.json export: ${manifest.name}`);',
       // Every subpath resolves to its own entry and exports exactly the
@@ -341,6 +347,64 @@ async function assertNodeResolution(manifest, packedDirectory) {
     ["--import", "./register-css-hooks.mjs", consumer],
     temporaryDirectory,
   );
+  await assertTailwindConfigBuilds();
+}
+
+/**
+ * The setup in the README, run through Tailwind 3's own CLI: a config that loads
+ * the preset and lists the packed components in `content`. The output CSS has the
+ * preset's colours and the classes the packed components use. Two config styles:
+ * the README's `tailwind.config.ts` (an `import`), and a CommonJS config
+ * (`require`), which fails with ERR_PACKAGE_PATH_NOT_EXPORTED when the preset
+ * has no `require` condition.
+ */
+async function assertTailwindConfigBuilds() {
+  const content = '["./node_modules/@vllnt/ui/dist/**/*.js"]';
+  const configs = {
+    "tailwind.config.cjs": [
+      "module.exports = {",
+      '  presets: [require("@vllnt/ui/tailwind-preset")],',
+      `  content: ${content},`,
+      "};",
+      "",
+    ],
+    "tailwind.config.ts": [
+      'import uiPreset from "@vllnt/ui/tailwind-preset";',
+      "",
+      "export default {",
+      "  presets: [uiPreset],",
+      `  content: ${content},`,
+      "};",
+      "",
+    ],
+  };
+  await writeFile(
+    join(temporaryDirectory, "input.css"),
+    "@tailwind utilities;\n",
+  );
+
+  for (const [config, lines] of Object.entries(configs)) {
+    await writeFile(join(temporaryDirectory, config), lines.join("\n"));
+    run(
+      process.execPath,
+      [
+        join(temporaryDirectory, "node_modules", "tailwindcss", "lib", "cli.js"),
+        "--config",
+        config,
+        "--input",
+        "input.css",
+        "--output",
+        `${config}.css`,
+      ],
+      temporaryDirectory,
+    );
+    const output = readFileSync(join(temporaryDirectory, `${config}.css`), "utf8");
+    if (!output.includes("oklch(var(--primary)")) {
+      throw new Error(
+        `The Tailwind CLI output for ${config} has no class that reads the preset's primary colour; the preset or the content glob did not load.`,
+      );
+    }
+  }
 }
 
 /**
@@ -483,6 +547,31 @@ async function assertSubpathTypes(packedDirectory) {
   }
 }
 
+/**
+ * Lints the tarball the way a consumer's tools read it. publint checks the
+ * manifest and the files it points at, strictly, so a warning fails too. attw
+ * (Are the types wrong) checks that each JavaScript entry resolves to types and
+ * code. The package is ESM only on purpose, so attw runs with the esm-only
+ * profile, which skips the node10 and node16-from-CJS resolutions. A CSS entry
+ * has no code or types for attw to resolve, so it is left out of attw's list.
+ */
+function lintPackedTarball(tarballPath, manifest) {
+  run("pnpm", ["exec", "publint", "run", tarballPath, "--strict"]);
+  const cssEntrypoints = Object.keys(manifest.exports).filter((entrypoint) =>
+    entrypoint.endsWith(".css"),
+  );
+  run("pnpm", [
+    "exec",
+    "attw",
+    tarballPath,
+    "--profile",
+    "esm-only",
+    "--no-definitely-typed",
+    "--exclude-entrypoints",
+    ...cssEntrypoints,
+  ]);
+}
+
 try {
   const output = run("pnpm", [
     "pack",
@@ -494,17 +583,14 @@ try {
     throw new Error(`Could not identify packed tarball from: ${output}`);
   }
 
-  run("tar", [
-    "-xzf",
-    resolve(packageDirectory, tarball),
-    "-C",
-    temporaryDirectory,
-  ]);
+  const tarballPath = resolve(packageDirectory, tarball);
+  run("tar", ["-xzf", tarballPath, "-C", temporaryDirectory]);
   const packedDirectory = join(temporaryDirectory, "package");
   const manifest = JSON.parse(
     await readFile(join(packedDirectory, "package.json"), "utf8"),
   );
 
+  lintPackedTarball(tarballPath, manifest);
   assertNoLocalProtocols(manifest);
   assertAgentDocs(packedDirectory);
   assertThirdPartyNotices(packedDirectory);
@@ -520,12 +606,19 @@ try {
   assertExportTargets(manifest.exports, "exports", packedDirectory);
 
   const rootImport = manifest.exports?.["."]?.import;
-  const presetImport = manifest.exports?.["./tailwind-preset"]?.import;
+  const preset = manifest.exports?.["./tailwind-preset"];
   if (rootImport !== "./dist/index.js") {
     throw new Error(`Packed root import target is invalid: ${rootImport}.`);
   }
-  if (presetImport !== "./dist/tailwind-preset.js") {
-    throw new Error(`Packed tailwind preset target is invalid: ${presetImport}.`);
+  if (preset?.import?.default !== "./dist/tailwind-preset.js") {
+    throw new Error(
+      `Packed tailwind preset import target is invalid: ${JSON.stringify(preset?.import)}.`,
+    );
+  }
+  if (preset?.require?.default !== "./dist/tailwind-preset.cjs") {
+    throw new Error(
+      `Packed tailwind preset require target is invalid: ${JSON.stringify(preset?.require)}.`,
+    );
   }
 
   await assertResolvableRelativeSpecifiers(packedDirectory);
@@ -534,7 +627,7 @@ try {
   await assertSubpathTypes(packedDirectory);
 
   console.log(
-    `Packed web package resolves every export, internal ESM specifier, root entry, tailwind preset and subpath (runtime and types) from published files, and the plain exports bundle without tailwind-merge or class-variance-authority (${manifest.version}).`,
+    `Packed web package passes publint and attw (esm-only), resolves every export, internal ESM specifier, root entry, tailwind preset and subpath (runtime and types) from published files, and the plain exports bundle without tailwind-merge or class-variance-authority (${manifest.version}).`,
   );
 } finally {
   await rm(temporaryDirectory, { force: true, recursive: true });

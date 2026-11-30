@@ -169,8 +169,7 @@ export type CalendarDayEventProps = {
 /**
  * Props that react-day-picker took and this calendar accepts without effect:
  * it has no date library to swap, no animation, no broadcast calendar and no
- * other digits. A press after a complete range starts a new range, which is
- * what `resetOnSelect` asked for.
+ * other digits.
  */
 export type IgnoredCalendarProps = {
   animate?: boolean;
@@ -178,7 +177,6 @@ export type IgnoredCalendarProps = {
   dateLib?: object;
   noonSafe?: boolean;
   numerals?: string;
-  resetOnSelect?: boolean;
   useAdditionalDayOfYearTokens?: boolean;
   useAdditionalWeekYearTokens?: boolean;
 };
@@ -269,7 +267,6 @@ function withoutIgnored<TProps extends IgnoredCalendarProps>({
   dateLib,
   noonSafe,
   numerals,
-  resetOnSelect,
   useAdditionalDayOfYearTokens,
   useAdditionalWeekYearTokens,
   ...rest

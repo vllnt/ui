@@ -12,10 +12,11 @@ import {
 } from "./calendar-bounds";
 import { fromISODate, sameDay, toISODate } from "./calendar-dates";
 import { withoutDisplay } from "./calendar-display";
-import { skipHiddenDays } from "./calendar-focus";
+import { steerFocus } from "./calendar-focus";
 import { withoutLook } from "./calendar-look";
 import { type Matchers, matchesDate } from "./calendar-matchers";
 import {
+  type DayFlags,
   dayModifiers,
   type Modifiers,
   type ModifiersClassNames,
@@ -23,6 +24,7 @@ import {
 } from "./calendar-modifiers";
 import {
   type Selection,
+  selectionFlags,
   type SelectionOptions,
   selectionOptions,
   type SelectionRules,
@@ -57,8 +59,9 @@ export type CalendarRuleProps = MonthBoundProps &
     today?: Date;
   };
 
-/** What every day of every month shares: which days hide, and their modifiers. */
+/** What every day of every month shares: what the selection says about a day, which days hide, and their modifiers. */
 export type DayOptions = {
+  flagsOf: (date: Date) => Partial<DayFlags>;
   isHidden: (date: Date) => boolean;
   modifiers?: Modifiers;
   modifiersClassNames?: ModifiersClassNames;
@@ -68,13 +71,7 @@ export type DayOptions = {
 /** The options the calendar root takes from the rules. `value` stays empty for an empty selection. */
 export type RuleOptions = Pick<
   CalendarOptions,
-  | "allowUnavailable"
-  | "disabled"
-  | "max"
-  | "min"
-  | "onFocusedChange"
-  | "today"
-  | "unavailable"
+  "disabled" | "max" | "min" | "onFocusedChange" | "today" | "unavailable"
 > &
   SelectionOptions;
 
@@ -107,13 +104,14 @@ function withoutRules<TProps extends CalendarRuleProps>({
   return rest;
 }
 
-/** The months the calendar can show, and whether a date is one of its hidden days. */
-function hiddenDays(props: CalendarRuleProps) {
+/** The first and last day the calendar can reach, and whether a date is one of its hidden days. */
+function dayLimits(props: CalendarRuleProps) {
   const bounds = monthBounds(props);
   return {
-    bounds,
+    first: laterOf(bounds.first, props.fromDate),
     isHidden: (date: Date) =>
       matchesDate(date, props.hidden) || isBeyondMonths(bounds, date),
+    last: earlierOf(bounds.last, props.toDate),
   };
 }
 
@@ -123,6 +121,8 @@ function pressRules(
   isHidden: (date: Date) => boolean,
 ): SelectionRules {
   return {
+    disabled: props.disabled,
+    excludeDisabled: props.excludeDisabled,
     max: props.max,
     min: props.min,
     modifiersOf: (date, flags) =>
@@ -155,12 +155,20 @@ function unavailableDates({ disabled }: CalendarRuleProps) {
     : (isoDate: string) => matchesDate(fromISODate(isoDate), disabled);
 }
 
-/** What every day shares: which days hide, and the modifiers with their class names and styles. */
+/** What the rules need beyond the props: the selection to run on, and which days focus may reach. */
+type RuleContext = {
+  canFocus?: (date: Date) => boolean;
+  selection: Selection;
+};
+
+/** What every day shares: what the selection says about it, which days hide, and the modifiers with their class names and styles. */
 function dayOptionsOf(
   props: CalendarRuleProps,
+  selection: Selection,
   isHidden: (date: Date) => boolean,
 ): DayOptions {
   return {
+    flagsOf: (date) => selectionFlags(selection, date),
     isHidden,
     modifiers: props.modifiers,
     modifiersClassNames: props.modifiersClassNames,
@@ -170,30 +178,33 @@ function dayOptionsOf(
 
 /**
  * Turns the rule props into what the calendar root takes and what each day
- * needs, and hands back the props that are not rules. Focus stays off hidden
- * days, and off any day `canFocus` refuses.
+ * needs, and hands back the props that are not rules. `selection` is the
+ * `mode`, `selected` and `onSelect` the calendar runs on, which
+ * `useCalendarSelection` can make from the props. Focus stays off hidden
+ * days and off any day `canFocus` refuses, and the keys step over disabled
+ * days.
  */
 export function calendarRules<TProps extends CalendarRuleProps>(
   props: TProps,
   controller: CalendarController,
-  canFocus: (date: Date) => boolean = () => true,
+  { canFocus = () => true, selection }: RuleContext,
 ) {
-  const { bounds, isHidden } = hiddenDays(props);
+  const limits = dayLimits(props);
   const root: RuleOptions = {
-    ...selectionOptions(props, pressRules(props, isHidden)),
-    allowUnavailable: props.excludeDisabled !== true,
+    ...selectionOptions(selection, pressRules(props, limits.isHidden)),
     disabled: props.disabled === true,
-    max: toISODate(earlierOf(bounds.last, props.toDate)),
-    min: toISODate(laterOf(bounds.first, props.fromDate)),
-    onFocusedChange: skipHiddenDays(
-      controller,
-      (date) => isHidden(date) || !canFocus(date),
-    ),
+    max: toISODate(limits.last),
+    min: toISODate(limits.first),
+    onFocusedChange: steerFocus(controller, {
+      ...limits,
+      isDisabled: (date) => matchesDate(date, props.disabled),
+      isHidden: (date) => limits.isHidden(date) || !canFocus(date),
+    }),
     today: toISODate(props.today),
     unavailable: unavailableDates(props),
   };
   return {
-    dayOptions: dayOptionsOf(props, isHidden),
+    dayOptions: dayOptionsOf(props, selection, limits.isHidden),
     rest: withoutLook(withoutDisplay(withoutRules(props))),
     root,
   };

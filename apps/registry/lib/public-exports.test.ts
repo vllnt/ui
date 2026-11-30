@@ -34,6 +34,15 @@ describe("collectPublicExports", () => {
       "useReturnFocus",
       "CHECKLIST_PROGRESS_EVENT",
       "parseChecklistStorageValue",
+      "guardAnimations",
+      "ButtonValueProps",
+      "CloseValueProps",
+      "PointerContext",
+      "PopperAnchorTarget",
+      "PopperMeasurable",
+      "PopperProps",
+      "splitPopperProps",
+      "usePopper",
     ];
     expect(required.filter((name) => !exports.has(name))).toEqual([]);
   });

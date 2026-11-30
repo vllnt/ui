@@ -63,8 +63,9 @@ const [date, setDate] = useState<Date | undefined>()
 
 - `modifiers` names your own groups of days (any matcher). `modifiersClassNames` and `modifiersStyles` add a class or a style to the days of a group. They also take the built-in names: `disabled`, `hidden`, `outside`, `range_end`, `range_middle`, `range_start`, `selected` and `today`. Your own modifier wins over a built-in one with the same name.
 - `startMonth` and `endMonth` (or `fromMonth` and `toMonth`, or `fromYear` and `toYear`) limit the months. Days outside them are hidden. `fromDate` and `toDate` limit the days you can pick.
-- `required` keeps a day selected. `min` and `max` limit how many dates `multiple` mode holds, and how many nights a `range` spans. `excludeDisabled` refuses a range that holds a disabled date.
-- `onSelect(selected, triggerDate, modifiers, event)` also gets the day you pressed, that day's modifiers, and the event. `modifiers.outside` is always `false` there.
+- `required` keeps a day selected. `min` and `max` limit how many dates `multiple` mode holds, and how many nights a `range` spans. A press that goes past a limit starts over from the pressed day: `multiple` mode at `max` days keeps only that day, and a `range` that is too long, too short, or (with `excludeDisabled`) holds a disabled date starts a new range there.
+- In `range` mode a press on a complete range moves its nearest edge, and the first press reports both ends (only the start when `min` asks for nights). Without `onSelect` the calendar keeps its own selection, starting from `selected`.
+- `onSelect(selected, triggerDate, modifiers, event)` also gets the day you pressed, that day's modifiers as they were before the press, and the event. `modifiers.outside` is always `false` there.
 - `locale` takes a language tag or a date-fns locale object (`{ code, options: { weekStartsOn, firstWeekContainsDate } }`). The calendar reads only those fields, so it needs no date-fns.
 
 ## Captions, week numbers and navigation
@@ -86,7 +87,7 @@ const [date, setDate] = useState<Date | undefined>()
 ```
 
 - `captionLayout` is `"label"` (the default), `"dropdown"`, `"dropdown-months"` or `"dropdown-years"`. The selects list the months and years between the month bounds, and turn the first month shown. Several months show a select in the first month only; the others keep a text label. With a year select and no bounds, the years run from 100 years back to the end of this year. `reverseYears` lists them last to first.
-- `showWeekNumber` adds a column with the number of each week. `ISOWeek` numbers the weeks the ISO way (Monday first, week 1 holds 4 January). `firstWeekContainsDate` (`1` or `4`) sets the day of January that week 1 holds, and defaults to the locale's. `onWeekNumberClick(weekNumber, dates, event)` makes each number a button.
+- `showWeekNumber` adds a column with the number of each week. `ISOWeek` numbers the weeks the ISO way (Monday first, week 1 holds 4 January). `firstWeekContainsDate` (`1` or `4`) sets the day of January that week 1 holds, and defaults to the locale's. A week below 10 shows with a leading zero, like "01", and its name stays "Week 1". `onWeekNumberClick(weekNumber, dates, event)` makes each number a button; it is new, because `react-day-picker` accepted the prop and did nothing with it.
 - `navLayout` is `"around"` (Previous before the first month's caption, Next after the last's) or `"after"` (both after the last month's caption). Without it they sit in a bar above the months. `hideNavigation` removes them, and `disableNavigation` keeps the months where they are.
 - `pagedNavigation` turns all the months shown with Previous and Next. `reverseMonths` shows them last to first. `onNextClick(month)` and `onPrevClick(month)` run when Next or Previous turns the months, and `onMonthChange(month)` runs on every change.
 - `hideWeekdays` hides the row of weekday names. `footer` shows content below the months, which screen readers hear when it changes.
@@ -119,22 +120,21 @@ The calendar follows the WAI-ARIA date grid pattern. It has one tab stop: the se
 
 | Key | Action |
 | --- | --- |
-| Arrow keys | Move by a day (left, right) or a week (up, down) |
-| Home, End | First and last day of the week |
+| Arrow keys | Move by a day (left, right) or a week (up, down), over days you disable or hide |
+| Shift + Arrow keys | Move by a month (left, right) or a year (up, down) |
+| Home, End | First and last day of the week. Focus stays when that day is disabled or hidden |
 | Page Up, Page Down | Previous and next month |
 | Shift + Page Up, Page Down | Previous and next year |
 | Enter, Space | Pick the focused day |
-| Escape | Clear a range that has only a start |
 
-Days are `gridcell`s. A day's name starts with its number, like "12, Thursday, November 12, 2026". Today has `aria-current="date"`. Days you disable stay focusable and have `aria-disabled`.
+Days are `gridcell`s. A day's name starts with its number, like "12, Thursday, November 12, 2026". Today has `aria-current="date"`. Days you disable have `aria-disabled`. The keys step over them and a click still focuses them.
 
 ## Moving from react-day-picker
 
 - `classNames`, `styles`, `labels`, `formatters`, `components` and the `onDay*` handlers work as in react-day-picker; see "Class names, labels and your own parts" for what differs. You can also style the day with the `data-selected`, `data-today`, `data-outside`, `data-range-start`, `data-range-middle` and `data-range-end` attributes.
-- `animate`, `broadcastCalendar`, `dateLib`, `noonSafe`, `numerals`, `resetOnSelect`, `useAdditionalDayOfYearTokens` and `useAdditionalWeekYearTokens` are accepted and do nothing. Use `formatters` for numerals.
-- `locale` takes a language tag such as `"fr"`, or a date-fns locale object (only its `code` and `options.weekStartsOn` count). New: `weekStartsOn` and `fixedWeeks`.
+- `animate`, `broadcastCalendar`, `dateLib`, `noonSafe`, `numerals`, `useAdditionalDayOfYearTokens` and `useAdditionalWeekYearTokens` are accepted and do nothing. Use `formatters` for numerals.
+- `locale` takes a language tag such as `"fr"`, or a date-fns locale object (only its `code`, `options.weekStartsOn` and `options.firstWeekContainsDate` count). New: `weekStartsOn` and `fixedWeeks`.
 - Days are gridcells, not buttons. Find them with `getByRole("gridcell", { name })`.
-- In range mode, a press after a full range starts a new range. react-day-picker moved the nearest edge.
 - `initialFocus` focuses the day that holds the tab stop. It replaces `focusCalendarDay`, which is no longer exported.
 
 ## API Reference

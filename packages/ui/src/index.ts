@@ -60,6 +60,7 @@ export {
   type AsChildProps,
   asChildProps,
   assignRef,
+  type ButtonValueProps,
   checkedState,
   closeAutoFocus,
   type DataAttributes,
@@ -67,6 +68,7 @@ export {
   openAutoFocus,
   openState,
   Slot,
+  useChangeRelay,
   useElementRef,
   useLazyElementRef,
   withDataAttributes,
@@ -87,9 +89,19 @@ export {
   MenuContentContext,
   type MenuContentProps,
   type MenuLook,
+  PointerContext,
   useMenuContentOptions,
 } from "./lib/ui-sdk-menu";
 export {
+  type PopperAnchorTarget,
+  type PopperMeasurable,
+  type PopperProps,
+  splitPopperProps,
+  usePopper,
+} from "./lib/use-popper";
+export { guardAnimations } from "./lib/web-platform";
+export {
+  type CloseValueProps,
   dialogBox,
   dialogClose,
   type DialogContentOptions,
@@ -108,6 +120,13 @@ export {
   useDialogPopup,
 } from "./lib/ui-sdk-dialog";
 export { HIT_AREA_24, HIT_AREA_24_RADIO_CHILD } from "./lib/hit-area";
+export { asChildRoot } from "./lib/as-child-root";
+export {
+  type ElementValue,
+  elementValueText,
+  type OmittedElementProps,
+  withButtonAttributes,
+} from "./lib/html-props";
 export { reselectProps } from "./lib/reselect";
 export {
   type ControllableStateOptions,

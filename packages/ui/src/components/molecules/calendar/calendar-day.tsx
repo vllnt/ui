@@ -124,7 +124,7 @@ export type DayCellProperties = {
   showOutsideDays: boolean;
 };
 
-/** The modifiers a day shows with: the calendar's own, then yours. */
+/** The modifiers a day shows with: the calendar's own, the selection's, then yours. */
 function shownModifiers(
   date: Date,
   day: CalendarDayState,
@@ -136,11 +136,12 @@ function shownModifiers(
       disabled: day.disabled,
       hidden: false,
       outside: day.outside,
-      rangeEnd: day.rangeEnd,
-      rangeMiddle: day.inRange && !day.rangeStart && !day.rangeEnd,
-      rangeStart: day.rangeStart,
-      selected: day.selected,
+      rangeEnd: false,
+      rangeMiddle: false,
+      rangeStart: false,
+      selected: false,
       today: day.today,
+      ...dayOptions.flagsOf(date),
     },
     dayOptions.modifiers,
   );
