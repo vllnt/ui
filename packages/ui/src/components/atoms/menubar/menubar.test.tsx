@@ -384,3 +384,292 @@ describe("Menubar accessibility attributes", () => {
     );
   });
 });
+
+describe("Menubar restored from 0.3.0", () => {
+  it("renders the child as the bar with asChild", () => {
+    render(
+      <Menubar asChild>
+        <nav aria-label="Editor">
+          <MenubarMenu value="file">
+            <MenubarTrigger>File</MenubarTrigger>
+            <MenubarContent>
+              <MenubarItem>New tab</MenubarItem>
+            </MenubarContent>
+          </MenubarMenu>
+        </nav>
+      </Menubar>,
+    );
+    const bar = screen.getByRole("menubar");
+    expect(bar.tagName).toBe("NAV");
+    expect(bar).toHaveClass("h-10");
+  });
+
+  it("keeps the menu open when a checkbox onSelect calls preventDefault", () => {
+    const onSelect = vi.fn((event: Event) => {
+      event.preventDefault();
+    });
+    render(
+      <Menubar defaultValue="view">
+        <MenubarMenu value="view">
+          <MenubarTrigger>View</MenubarTrigger>
+          <MenubarContent>
+            <MenubarCheckboxItem onSelect={onSelect}>
+              Sidebar
+            </MenubarCheckboxItem>
+          </MenubarContent>
+        </MenubarMenu>
+      </Menubar>,
+    );
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /Sidebar/ }));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("menuitem", { name: "View" })).toHaveAttribute(
+      "data-state",
+      "open",
+    );
+  });
+
+  it("keeps the menu open when a radio onSelect calls preventDefault", () => {
+    const onSelect = vi.fn((event: Event) => {
+      event.preventDefault();
+    });
+    render(
+      <Menubar defaultValue="view">
+        <MenubarMenu value="view">
+          <MenubarTrigger>View</MenubarTrigger>
+          <MenubarContent>
+            <MenubarRadioGroup value="a">
+              <MenubarRadioItem value="a">Alpha</MenubarRadioItem>
+              <MenubarRadioItem onSelect={onSelect} value="b">
+                Beta
+              </MenubarRadioItem>
+            </MenubarRadioGroup>
+          </MenubarContent>
+        </MenubarMenu>
+      </Menubar>,
+    );
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /Beta/ }));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("menuitem", { name: "View" })).toHaveAttribute(
+      "data-state",
+      "open",
+    );
+  });
+
+  it("renders the child as the item with asChild", () => {
+    render(
+      <Menubar defaultValue="view">
+        <MenubarMenu value="view">
+          <MenubarTrigger>View</MenubarTrigger>
+          <MenubarContent>
+            <MenubarCheckboxItem asChild>
+              <button type="button">Sidebar</button>
+            </MenubarCheckboxItem>
+            <MenubarRadioGroup value="a">
+              <MenubarRadioItem asChild value="a">
+                <button type="button">Alpha</button>
+              </MenubarRadioItem>
+            </MenubarRadioGroup>
+          </MenubarContent>
+        </MenubarMenu>
+      </Menubar>,
+    );
+    expect(
+      screen.getByRole("menuitemcheckbox", { name: /Sidebar/ }).tagName,
+    ).toBe("BUTTON");
+    expect(screen.getByRole("menuitemradio", { name: /Alpha/ }).tagName).toBe(
+      "BUTTON",
+    );
+  });
+
+  it("skips disabled items with the arrow keys", () => {
+    render(
+      <Menubar defaultValue="file">
+        <MenubarMenu value="file">
+          <MenubarTrigger>File</MenubarTrigger>
+          <MenubarContent>
+            <MenubarItem>One</MenubarItem>
+            <MenubarItem disabled>Two</MenubarItem>
+            <MenubarItem>Three</MenubarItem>
+          </MenubarContent>
+        </MenubarMenu>
+      </Menubar>,
+    );
+    const menu = screen.getByRole("menu");
+    fireEvent.keyDown(menu, { key: "Home" });
+    fireEvent.keyDown(menu, { key: "ArrowDown" });
+    expect(screen.getByRole("menuitem", { name: "Three" })).toHaveAttribute(
+      "data-highlighted",
+    );
+  });
+});
+
+describe("Menubar select event and re-choosing, like Radix", () => {
+  it("dispatches onSelect on the item, before onCheckedChange", () => {
+    const calls: string[] = [];
+    const seen: (EventTarget | null)[] = [];
+    render(
+      <Menubar defaultValue="view">
+        <MenubarMenu value="view">
+          <MenubarTrigger>View</MenubarTrigger>
+          <MenubarContent>
+            <MenubarCheckboxItem
+              onCheckedChange={() => calls.push("checked")}
+              onSelect={(event) => {
+                calls.push("select");
+                seen.push(event.target, event.currentTarget);
+              }}
+            >
+              Sidebar
+            </MenubarCheckboxItem>
+          </MenubarContent>
+        </MenubarMenu>
+      </Menubar>,
+    );
+    const box = screen.getByRole("menuitemcheckbox", { name: /Sidebar/ });
+    fireEvent.click(box);
+    expect(calls).toEqual(["select", "checked"]);
+    expect(seen).toEqual([box, box]);
+  });
+
+  it("reports the chosen radio value again and sets the indicator data-state", () => {
+    const calls: string[] = [];
+    render(
+      <Menubar defaultValue="view">
+        <MenubarMenu value="view">
+          <MenubarTrigger>View</MenubarTrigger>
+          <MenubarContent>
+            <MenubarRadioGroup
+              onValueChange={(value) => calls.push(`change ${value}`)}
+              value="a"
+            >
+              <MenubarRadioItem onSelect={() => calls.push("select")} value="a">
+                Alpha
+              </MenubarRadioItem>
+            </MenubarRadioGroup>
+          </MenubarContent>
+        </MenubarMenu>
+      </Menubar>,
+    );
+    const radio = screen.getByRole("menuitemradio", { name: /Alpha/ });
+    expect(radio.querySelector("span[aria-hidden]")).toHaveAttribute(
+      "data-state",
+      "checked",
+    );
+    fireEvent.click(radio);
+    expect(calls).toEqual(["select", "change a"]);
+  });
+});
+
+describe("Menubar props inherited from the HTML elements, like Radix", () => {
+  it("passes onChange on an item and value on a trigger to the elements", () => {
+    const onChange = vi.fn();
+    render(
+      <Menubar>
+        <MenubarMenu value="file">
+          <MenubarTrigger value="tools">File</MenubarTrigger>
+          <MenubarContent forceMount>
+            <MenubarItem onChange={onChange}>
+              <input aria-label="Rename" />
+            </MenubarItem>
+          </MenubarContent>
+        </MenubarMenu>
+      </Menubar>,
+    );
+    expect(screen.getByRole("menuitem", { name: "File" })).toHaveAttribute(
+      "value",
+      "tools",
+    );
+    fireEvent.change(screen.getByLabelText("Rename", { selector: "input" }), {
+      target: { value: "x" },
+    });
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Menubar dir", () => {
+  it("opens a submenu with ArrowLeft, not ArrowRight, when dir is rtl", () => {
+    render(
+      <Menubar defaultValue="file" dir="rtl">
+        <MenubarMenu value="file">
+          <MenubarTrigger>File</MenubarTrigger>
+          <MenubarContent>
+            <MenubarSub>
+              <MenubarSubTrigger>Share</MenubarSubTrigger>
+              <MenubarSubContent>
+                <MenubarItem>Email link</MenubarItem>
+              </MenubarSubContent>
+            </MenubarSub>
+          </MenubarContent>
+        </MenubarMenu>
+      </Menubar>,
+    );
+    const subTrigger = screen.getByRole("menuitem", { name: /Share/ });
+    expect(screen.getByRole("menu")).toHaveAttribute("dir", "rtl");
+
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowDown" });
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowRight" });
+    expect(subTrigger).toHaveAttribute("data-state", "closed");
+
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "ArrowLeft" });
+    expect(subTrigger).toHaveAttribute("data-state", "open");
+    expect(screen.getAllByRole("menu")[1]).toHaveAttribute("data-side", "left");
+  });
+
+  it("puts dir on the bar", () => {
+    render(<Bar dir="rtl" />);
+    expect(screen.getByRole("menubar")).toHaveAttribute("dir", "rtl");
+  });
+
+  it.each([
+    { dir: "rtl", from: "File", key: "ArrowLeft", to: "Edit" },
+    { dir: "rtl", from: "File", key: "ArrowRight", to: "View" },
+    { dir: "ltr", from: "File", key: "ArrowLeft", to: "View" },
+    { dir: "ltr", from: "File", key: "ArrowRight", to: "Edit" },
+  ] as const)(
+    "moves from $from to $to with $key when dir is $dir",
+    ({ dir, from, key, to }) => {
+      render(
+        <Menubar aria-label="Editor" dir={dir}>
+          {["File", "Edit", "View"].map((name) => (
+            <MenubarMenu key={name} value={name}>
+              <MenubarTrigger>{name}</MenubarTrigger>
+              <MenubarContent>
+                <MenubarItem>{name} item</MenubarItem>
+              </MenubarContent>
+            </MenubarMenu>
+          ))}
+        </Menubar>,
+      );
+      const start = screen.getByRole("menuitem", { name: from });
+      start.focus();
+
+      fireEvent.keyDown(start, { key });
+
+      expect(screen.getByRole("menuitem", { name: to })).toHaveFocus();
+    },
+  );
+});
+
+describe("MenubarTrigger HTML props", () => {
+  it("puts value on the trigger element", () => {
+    render(
+      <Menubar aria-label="Editor">
+        <MenubarMenu value="file">
+          <MenubarTrigger
+            defaultValue="fallback"
+            onChange={vi.fn()}
+            onSelect={vi.fn()}
+            value="file-trigger"
+          >
+            File
+          </MenubarTrigger>
+        </MenubarMenu>
+      </Menubar>,
+    );
+
+    expect(screen.getByRole("menuitem", { name: "File" })).toHaveAttribute(
+      "value",
+      "file-trigger",
+    );
+  });
+});

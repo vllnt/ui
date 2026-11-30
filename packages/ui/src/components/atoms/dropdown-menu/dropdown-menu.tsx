@@ -11,7 +11,10 @@ import {
   openState,
   withDataAttributes,
 } from "../../../lib/ui-sdk";
-import type { MenuContentProps } from "../../../lib/ui-sdk-menu";
+import type {
+  InheritedButtonProps,
+  MenuContentProps,
+} from "../../../lib/ui-sdk-menu";
 import { createMenuParts } from "../../../lib/ui-sdk-menu";
 
 const {
@@ -57,6 +60,7 @@ const {
 });
 
 type TriggerProps = AsChildProps &
+  InheritedButtonProps &
   NarrowPartProps<React.ComponentProps<typeof MenuTriggerPart>> & {
     ref?: React.Ref<HTMLButtonElement>;
   };
