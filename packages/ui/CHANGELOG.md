@@ -776,7 +776,8 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   touches the popup itself: a trigger keeps its own inline `display`, a popup
   that gains its `popover` attribute after it renders is shown too, and
   closing it (or unmounting) gives back the inline `display` it had, such as
-  `display: none`.
+  `display: none`, unless a render wrote a different `display` while the popup
+  was shown, which stays.
 - **Dialogs in a `<form>`** - `Dialog`, `AlertDialog`, `Sheet` and `Drawer`
   render into `document.body` again, so they no longer nest inside a form. Their
   `*Portal` takes `container` as an element or a shadow root, and
@@ -796,13 +797,15 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   `onPointerDownOutside` and `onInteractOutside` get the pointer down in
   `detail.originalEvent`, for a touch press too (the popup still closes on the
   click). A Ctrl+left-click outside keeps the dialog open, as in Radix (it opens
-  the context menu on macOS); a right-click never closed it. A middle-click
-  outside does not close a `Dialog`, `Sheet` or `Drawer` here, though Radix
-  closed it: ui-sdk's modal layer reacts to the left button only. A `Popover`,
-  `Select`, `DropdownMenu` and `HoverCard` already closed that way. The
-  release the dialog sends to end the press at once goes to the page's root
-  element without bubbling, so only `window` and `document` capture listeners
-  see it, and a browser without `PointerEvent` gets none.
+  the context menu on macOS); a right-click never closed it. A press outside
+  with any button other than the primary one (middle, back, forward) does not
+  close a `Dialog`, `Sheet` or `Drawer` here, though Radix closed it: ui-sdk's
+  modal layer reacts to the left button only. A `Popover`, `Select`,
+  `DropdownMenu` and `HoverCard` already closed that way. The release the
+  dialog sends to end the press at once goes to the page's root element
+  without bubbling, so only `window` and `document` capture listeners see it,
+  and a listener on the `<html>` element itself, in the target phase. A browser
+  without `PointerEvent` gets none.
 - **Popups open before their dialog takes focus** - a `Popover` that is open
   when its dialog first moves focus (`<Popover defaultOpen>` in a `Dialog`)
   stays open, as a `Select` and a menu did, however the focus gets there: the
