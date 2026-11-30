@@ -31,9 +31,9 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   is a language tag string such as `"fr-FR"`), days are grid cells, and a
   calendar with a selection opens on the selected month.
 - **Resizable** - `ResizablePanelGroup`, `ResizablePanel` and `ResizableHandle`
-  run on ui-sdk's resizable, not `react-resizable-panels`. The imperative panel
-  refs are gone, `onResize`, `onCollapse` and `onExpand` are per panel, and
-  `onLayoutChange` receives `number[]`.
+  run on ui-sdk's resizable, not `react-resizable-panels`. The props stay, and
+  `collapsedThreshold`, `groupResizeBehavior`, `disableCursor` and
+  `resizeTargetMinimumSize` are accepted and ignored.
 - **toast** - `toast` and `Toaster` run on ui-sdk's toast, not `sonner`. The
   calls stay the same, and the differences, such as the `{ id, unwrap }` that
   `toast.promise` returns and the `[data-sonner-*]` selectors that no longer
@@ -597,6 +597,25 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   light-mode grey on a dark toast (2:1). The light `richColors` text colours are
   a little darker, so each reaches 4.5:1 on its background (sonner's reached 3.1
   to 4.4).
+- **Resizable restored** - the props of `react-resizable-panels` work again,
+  without it: a number is pixels (`defaultSize={240}`) and a string without a
+  unit is a percentage, with `em`, `vh` and `vw` too (`em` is the panel's own
+  font size); `defaultLayout` is an object keyed by panel id, and so are what
+  `onLayoutChange` and `onLayoutChanged` get, which also run once when the
+  group first lays out and again when a panel comes or goes; `groupRef`,
+  `panelRef`, `elementRef`, panel `onResize` (it follows the panel's length, so
+  a window resize reports, and `inPixels` is the whole `offsetWidth`) and panel
+  `disabled` work; arrow keys move 5%, and so does Shift with an arrow unless
+  you set `largeStep`, while a key with Ctrl, Alt or Meta does nothing; F6
+  cycles the separators, and a double click on a handle resets the panel to its
+  `defaultSize` and counts as a user interaction (4.24.2 does the same), unless
+  `disableDoubleClick`; handles carry `data-separator`. `em` reads as `rem` and
+  `vh` and `vw` as 0px in the server HTML and the hydration render, and `rem`
+  is the root font size, where 4.6.2 used `body`. A number was a
+  percentage in the 0.4.0 canaries, so write `"30%"` there. `disableDoubleClick`
+  (4.9.0), `collapsedThreshold` (4.13.0), `groupResizeBehavior` (4.7.0) and the
+  second argument of `onLayoutChanged` (4.12.0, and `requestedLayout` in
+  4.14.1) come from `react-resizable-panels` 4 versions after 0.3.0's 4.6.2.
 - **Tailwind preset** - `@vllnt/ui/tailwind-preset` imported `tailwindcss-animate`,
   so with 0.3.0 it failed to load unless the app installed that plugin. The
   animation utilities are now built in, and no extra package is needed.

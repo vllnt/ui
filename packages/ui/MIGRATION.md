@@ -344,12 +344,57 @@ replace:
   - The pickers load the calendar on first open and show a same-size
     placeholder meanwhile.
 - **`ResizablePanelGroup`, `ResizablePanel`, `ResizableHandle`** are built on
-  ui-sdk's resizable instead of `react-resizable-panels`. These still work:
-  `direction`, `defaultSize`, `minSize`, `maxSize`, `collapsible`, `onResize`
-  and `withHandle`.
-  - `onResize`, `onCollapse` and `onExpand` are per panel.
-  - The imperative panel refs are gone.
-  - `onLayoutChange` receives `number[]`.
+  ui-sdk's resizable instead of `react-resizable-panels`, and take its props:
+  sizes (a number is pixels, a string without a unit is a percentage),
+  `defaultLayout`, `onLayoutChange`, `onLayoutChanged`, `groupRef`, `panelRef`,
+  `elementRef`, `onResize`, `disabled` on a panel, `disableDoubleClick` and
+  `withHandle`. What differs:
+  - `collapsedThreshold`, `groupResizeBehavior`, `disableCursor` and
+    `resizeTargetMinimumSize` are accepted and ignored, because ui-sdk decides
+    them.
+  - Code written against the 0.4.0 canaries that passes a number as a
+    percentage, like `defaultSize={30}`, must pass `"30%"`: a number is pixels
+    again.
+  - `defaultLayout` is an object keyed by panel id, as in 4.x. An array, which
+    the 0.4.0 canaries took, no longer works.
+  - `em` is the font size of the panel, read when the panel mounts. Until then
+    its font size is unknown, and `em` reads as `rem`. On a server-rendered
+    page that covers the server HTML and the hydration render, so a panel in
+    `em` can move once the page hydrates. A client-only render reads `em`
+    before the browser paints, so nothing moves. 4.6.2 reads it each time it
+    lays out, so a later change of the font size does not move the panel here.
+  - `vh` and `vw` follow the window. The server does not know the window, so
+    on a server-rendered page they read as 0 px in the server HTML and in the
+    hydration render, and move to their size after that. A client-only render
+    reads the window from the start.
+  - `rem` is the font size of the root element. 4.6.2 used the font size of
+    `body`.
+  - Shift with an arrow key moves a handle by `step` (5%), as in 4.6.2. Set
+    `largeStep` to move further. ui-sdk's own default was 10%.
+  - An arrow, Home, End or Enter pressed with Ctrl, Alt or Meta does nothing.
+    4.6.2 acts on it whatever modifier is down.
+  - `onLayoutChange` and `onLayoutChanged` also run once when the group first
+    lays out, with `isUserInteraction: false`, as they do in 4.6.2. They run
+    again, as in 4.6.2, whenever a panel comes or goes, once the group has laid
+    out the new set of panels, so an `onLayoutChange={setLayout}` mirror follows
+    a toggled sidebar. A layout the callbacks already got is not sent again, and
+    a group with no panels sends nothing. A group that mounts again sends the
+    first layout again.
+  - A double click on a handle counts as a user interaction in `onLayoutChanged`.
+    react-resizable-panels reports it so from 4.24.2, and 4.6.2 does not.
+    ui-sdk has no reason of its own for the reset, so `details.reason` is
+    `"collapse"` in `onLayoutChange`, as for a collapse.
+  - `onResize` on a panel runs when the panel's length changes with its
+    percentage, as it does when the window resizes. `inPixels` is the whole
+    `offsetWidth` or `offsetHeight` of the panel, as in 4.6.2, so a CSS
+    transform does not scale it.
+  - `disableDoubleClick` (4.9.0), `collapsedThreshold` (4.13.0),
+    `groupResizeBehavior` (4.7.0) and the second argument of `onLayoutChanged`
+    (`isUserInteraction` in 4.12.0, `requestedLayout` in 4.14.1) are from later
+    4.x versions than the 4.6.2 that 0.3.0 locked. In 4.6.2, `onLayoutChanged`
+    takes the layout only.
+  - ui-sdk's `layout` and `onLayoutCommit` take and give a `number[]`, in panel
+    order.
 - **`toast` and `Toaster`** run on ui-sdk's toast instead of `sonner`. The
   calls stay the same: `toast()`, `.success`, `.error`, `.info`, `.warning`,
   `.loading`, `.promise`, `.custom` and `.dismiss`. The differences are
