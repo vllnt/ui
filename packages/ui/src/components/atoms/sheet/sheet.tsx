@@ -49,6 +49,11 @@ const SheetTrigger = /* @__PURE__ */ dialogTrigger(
   SheetTriggerPart,
 );
 const SheetClose = /* @__PURE__ */ dialogClose("SheetClose", SheetClosePart);
+/**
+ * Renders its children as they are. `container` picks the element (or
+ * fragment) the sheet renders into instead of `document.body`; `null` means
+ * `document.body`. `forceMount` has no effect here.
+ */
 const SheetPortal = /* @__PURE__ */ dialogPortal("SheetPortal");
 /**
  * Veil behind the panel. It dims the page; pass `material` to draw a glass or
@@ -136,6 +141,7 @@ const SheetContent = /* @__PURE__ */ named(
     children,
     className,
     closeButton = true,
+    deferPointerDownOutside: _deferPointerDownOutside,
     finalFocus,
     forceMount,
     initialFocus,

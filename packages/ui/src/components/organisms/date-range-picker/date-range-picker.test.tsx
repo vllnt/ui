@@ -75,7 +75,7 @@ describe("DateRangePicker", () => {
     expect(await screen.findAllByRole("grid")).toHaveLength(1);
   });
 
-  it("reports an open range, then the full range, and shows it on the button", async () => {
+  it("closes an open range, then moves its end, and shows it on the button", async () => {
     const onValueChange = vi.fn();
     render(
       <DateRangePicker
@@ -89,19 +89,20 @@ describe("DateRangePicker", () => {
       await screen.findByRole("gridcell", { name: /^10, Friday, April 10/ }),
     );
     expect(onValueChange).toHaveBeenLastCalledWith({
-      from: new Date(2026, 3, 10),
+      from: new Date(2026, 3, 1),
+      to: new Date(2026, 3, 10),
     });
     fireEvent.click(
       screen.getByRole("gridcell", { name: /^14, Tuesday, April 14/ }),
     );
     expect(onValueChange).toHaveBeenLastCalledWith({
-      from: new Date(2026, 3, 10),
+      from: new Date(2026, 3, 1),
       to: new Date(2026, 3, 14),
     });
     await waitFor(() => {
       expect(
-        screen.getByRole("button", { name: /Apr 10, 2026/ }),
-      ).toHaveTextContent("Apr 10, 2026 – Apr 14, 2026");
+        screen.getByRole("button", { name: /Apr 1, 2026/ }),
+      ).toHaveTextContent("Apr 1, 2026 – Apr 14, 2026");
     });
   });
 });

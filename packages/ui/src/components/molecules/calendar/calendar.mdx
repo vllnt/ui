@@ -63,8 +63,9 @@ const [date, setDate] = useState<Date | undefined>()
 
 - `modifiers` names your own groups of days (any matcher). `modifiersClassNames` and `modifiersStyles` add a class or a style to the days of a group. They also take the built-in names: `disabled`, `hidden`, `outside`, `range_end`, `range_middle`, `range_start`, `selected` and `today`. Your own modifier wins over a built-in one with the same name.
 - `startMonth` and `endMonth` (or `fromMonth` and `toMonth`, or `fromYear` and `toYear`) limit the months. Days outside them are hidden. `fromDate` and `toDate` limit the days you can pick.
-- `required` keeps a day selected. `min` and `max` limit how many dates `multiple` mode holds, and how many nights a `range` spans. `excludeDisabled` refuses a range that holds a disabled date.
-- `onSelect(selected, triggerDate, modifiers, event)` also gets the day you pressed, that day's modifiers, and the event. `modifiers.outside` is always `false` there.
+- `required` keeps a day selected. `min` and `max` limit how many dates `multiple` mode holds, and how many nights a `range` spans. A press that goes past a limit starts over from the pressed day: `multiple` mode at `max` days keeps only that day, and a `range` that is too long, too short, or (with `excludeDisabled`) holds a disabled date starts a new range there.
+- In `range` mode a press on a complete range moves its nearest edge, and the first press reports both ends (only the start when `min` asks for nights). Without `onSelect` the calendar keeps its own selection, starting from `selected`.
+- `onSelect(selected, triggerDate, modifiers, event)` also gets the day you pressed, that day's modifiers as they were before the press, and the event. `modifiers.outside` is always `false` there.
 - `locale` takes a language tag or a date-fns locale object (`{ code, options: { weekStartsOn, firstWeekContainsDate } }`). The calendar reads only those fields, so it needs no date-fns.
 
 ## Captions, week numbers and navigation
@@ -102,7 +103,6 @@ The calendar follows the WAI-ARIA date grid pattern. It has one tab stop: the se
 | Page Up, Page Down | Previous and next month |
 | Shift + Page Up, Page Down | Previous and next year |
 | Enter, Space | Pick the focused day |
-| Escape | Clear a range that has only a start |
 
 Days are `gridcell`s. A day's name starts with its number, like "12, Thursday, November 12, 2026". Today has `aria-current="date"`. Days you disable stay focusable and have `aria-disabled`.
 
@@ -111,7 +111,6 @@ Days are `gridcell`s. A day's name starts with its number, like "12, Thursday, N
 - `labels`, `classNames`, `components` and `formatters` are gone. Style the day with the `data-selected`, `data-today`, `data-outside`, `data-range-start`, `data-range-middle` and `data-range-end` attributes.
 - `locale` takes a language tag such as `"fr"`, or a date-fns locale object (only its `code` and `options.weekStartsOn` count). New: `weekStartsOn` and `fixedWeeks`.
 - Days are gridcells, not buttons. Find them with `getByRole("gridcell", { name })`.
-- In range mode, a press after a full range starts a new range. react-day-picker moved the nearest edge.
 - `initialFocus` focuses the day that holds the tab stop. It replaces `focusCalendarDay`, which is no longer exported.
 
 ## API Reference
