@@ -555,7 +555,8 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   `Calendar` takes `classNames` (one key per part and state), `styles`,
   `labels`, `formatters`, `components` (`Chevron`, `Day`, `DayButton`, `Footer`
   and `WeekNumber`) and the `onDay*` handlers again, as in 0.3.0, and so do
-  `DatePicker`'s `calendarProps`. `animate`, `broadcastCalendar`, `dateLib`,
+  `DatePicker`'s `calendarProps`. `onDayClick` skips a disabled day, and alone
+  makes the days interactive. `animate`, `broadcastCalendar`, `dateLib`,
   `noonSafe`, `numerals`, `useAdditionalDayOfYearTokens` and
   `useAdditionalWeekYearTokens` are accepted and do nothing. See
   [MIGRATION.md](./MIGRATION.md).

@@ -112,7 +112,7 @@ const [date, setDate] = useState<Date | undefined>()
 - `labels` names the parts for screen readers: `labelDayButton`, `labelGridcell`, `labelGrid`, `labelMonthDropdown`, `labelYearDropdown`, `labelNav`, `labelNext`, `labelPrevious`, `labelWeekday`, `labelWeekNumber` and `labelWeekNumberHeader`.
 - `formatters` writes the text: `formatCaption`, `formatDay`, `formatMonthDropdown`, `formatYearDropdown`, `formatWeekdayName`, `formatWeekNumber` and `formatWeekNumberHeader`.
 - `components` swaps `Chevron`, `Day`, `DayButton`, `Footer` or `WeekNumber` for your own. They get the props of the part they replace, and `Day` and `DayButton` also get `day` (`{ date }`) and `modifiers`. A `DayButton` is for looks: the cell keeps focus and takes the press, so it is `aria-hidden`.
-- `onDayClick`, `onDayFocus`, `onDayBlur`, `onDayKeyDown`, `onDayKeyUp`, `onDayMouseEnter`, `onDayMouseLeave`, `onDayPointerEnter`, `onDayPointerLeave`, `onDayTouchStart`, `onDayTouchMove`, `onDayTouchEnd`, `onDayTouchCancel` and `onDayKeyPress` get `(date, modifiers, event)`. They run on the day's cell, after the calendar's own handler, so a press still selects.
+- `onDayClick`, `onDayFocus`, `onDayBlur`, `onDayKeyDown`, `onDayKeyUp`, `onDayMouseEnter`, `onDayMouseLeave`, `onDayPointerEnter`, `onDayPointerLeave`, `onDayTouchStart`, `onDayTouchMove`, `onDayTouchEnd`, `onDayTouchCancel` and `onDayKeyPress` get `(date, modifiers, event)`. They run on the day's cell, after the calendar's own handler, so a press still selects. `onDayClick` does not run on a disabled day, and `onDayClick` alone, with no `mode`, makes the days interactive. The other handlers run on disabled days too.
 
 ## Keyboard
 
