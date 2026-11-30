@@ -83,6 +83,22 @@ function elementPlaces(entries: Entries, places: Places) {
   return orders;
 }
 
+/** The count of items that match the search, without the items `forceMount` keeps. */
+const shown = (entries: Entries) =>
+  [...entries.values()].filter(({ forced, matches }) => matches && !forced)
+    .length;
+
+/** The elements of the items a search keeps in the list. */
+function forcedElements(entries: Entries) {
+  const forced = new Set<HTMLElement>();
+  entries.forEach((entry) => {
+    if (entry.forced && entry.element) {
+      forced.add(entry.element);
+    }
+  });
+  return forced;
+}
+
 /**
  * The items of one command. ui-sdk keys each item by an id of its own, so
  * items with the same value or text stay apart. This maps a name, the way cmdk
@@ -101,6 +117,7 @@ export function createCommandItems() {
 
   return {
     elementOf: (key: string) => entries.get(key)?.element ?? undefined,
+    forcedElements: () => forcedElements(entries),
     isForced: (key: string) => entries.get(key)?.forced === true,
     keyOf: (name: string) =>
       firstKey(entries, places, (entry) => entry.name === name),
@@ -119,10 +136,7 @@ export function createCommandItems() {
         signal.notify();
       };
     },
-    /** The count of items that match the search, without the items `forceMount` keeps. */
-    shown: () =>
-      [...entries.values()].filter(({ forced, matches }) => matches && !forced)
-        .length,
+    shown: () => shown(entries),
     subscribe: signal.subscribe,
     version: signal.version,
   };

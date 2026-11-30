@@ -3,11 +3,14 @@ const GROUP = "[cmdk-group]";
 
 type ItemNumber = (item: HTMLElement) => number;
 
+const DISABLED = "[aria-disabled='true']";
+
 /**
  * What decides where a node of one parent goes: its best score, its first
- * written place, and whether it holds a group.
+ * written place, and whether a ranking leaves it in its place, as it does a
+ * group and a disabled item.
  */
-type Unit = { group: boolean; order: number; score: number };
+type Unit = { kept: boolean; order: number; score: number };
 
 const unitOf = (node: Element, parent: Element): Element =>
   node.parentElement && node.parentElement !== parent
@@ -24,7 +27,7 @@ function addUnit(parents: Units, { node, parent, unit }: Addition) {
   const target = unitOf(node, parent);
   const known = units.get(target);
   units.set(target, {
-    group: (known?.group ?? false) || unit.group,
+    kept: (known?.kept ?? true) && unit.kept,
     order: Math.min(known?.order ?? Number.MAX_SAFE_INTEGER, unit.order),
     score: Math.max(known?.score ?? 0, unit.score),
   });
@@ -38,14 +41,18 @@ function unitsByParent(
 ): Units {
   const parents: Units = new Map();
   list.querySelectorAll<HTMLElement>(ITEM).forEach((item) => {
-    const unit = { group: false, order: order(item), score: score(item) };
+    const unit = {
+      kept: item.matches(DISABLED),
+      order: order(item),
+      score: score(item),
+    };
     const group = item.closest(GROUP);
     addUnit(parents, { node: item, parent: group ?? list, unit });
     if (group) {
       addUnit(parents, {
         node: group,
         parent: list,
-        unit: { ...unit, group: true },
+        unit: { ...unit, kept: true },
       });
     }
   });
@@ -68,13 +75,14 @@ function place(parent: Element, wanted: Element[]): void {
 
 /**
  * Puts a cmdk-style list in score order by moving its items, as cmdk does,
- * since callers compose the items and ui-sdk leaves their order alone. The
- * items of a group rank among themselves, best score first. In the list, the
- * items outside any group come first, then the groups, the group with the best
- * item first. Equal scores keep the written order, `order` of each item. While
- * no item scores above `0` nothing ranks, so the items and the groups return
- * to the written order, and an item that left the page returns to its written
- * place. A list in order stays untouched.
+ * since callers compose the items and ui-sdk leaves their order alone. In each
+ * parent, the items rank best score first, and equal scores keep the written
+ * order, `order` of each item. Groups never move, and neither do disabled
+ * items: they keep their written order, ahead of the ranked items, so in the
+ * list the items outside any group come after the groups. While no item scores
+ * above `0` nothing ranks, so every node returns to the written order, and an
+ * item that left the page returns to its written place. A list in order stays
+ * untouched.
  *
  * Building block for the registry shims of `command` and `select`, with no
  * promise of stability.
@@ -89,8 +97,8 @@ export function arrangeCommandList(
     [...units.values()].some((unit) => unit.score > 0),
   );
   const before = (first: Unit, second: Unit) =>
-    (ranking ? Number(first.group) - Number(second.group) : 0) ||
-    second.score - first.score ||
+    (ranking ? Number(!first.kept) - Number(!second.kept) : 0) ||
+    (ranking && !first.kept ? second.score - first.score : 0) ||
     first.order - second.order;
 
   parents.forEach((units, parent) => {
@@ -117,6 +125,9 @@ type Ranker = {
  * leaves the page and comes back is a new item to it, and goes last among its
  * equals; `arrangeCommandList` with an `order` of your own does not have that
  * limit.
+ *
+ * Building block for the registry shims of `command` and `select`, with no
+ * promise of stability.
  */
 export function createCommandRanker(): Ranker {
   let seen: Element[] = [];

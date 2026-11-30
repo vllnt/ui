@@ -588,6 +588,11 @@ const type = (value: string) => {
   });
 };
 
+const headings = () =>
+  [...document.querySelectorAll("[cmdk-group-heading]")].map(
+    (heading) => heading.textContent,
+  );
+
 const highlighted = () =>
   screen
     .queryAllByRole("option")
@@ -659,7 +664,7 @@ describe("Command ranking", () => {
     expect(names()[0]).toBe("Profile");
   });
 
-  it("ranks the items of each group, and the groups by their best item, as cmdk does", () => {
+  it("ranks the items of each group and keeps the groups where they are, as cmdk 1.1.1 does", () => {
     render(
       <Palette>
         <CommandGroup heading="Apps">{appItems(apps.slice(0, 3))}</CommandGroup>
@@ -669,17 +674,13 @@ describe("Command ranking", () => {
 
     type("tt");
     expect(names()).toEqual([
+      "Calculator (offline)",
       "Toggle theme",
       "Settings",
       "Profile",
       "Keyboard shortcuts",
-      "Calculator (offline)",
     ]);
-    const headings = [...document.querySelectorAll("[cmdk-group-heading]")];
-    expect(headings.map((heading) => heading.textContent)).toEqual([
-      "System",
-      "Apps",
-    ]);
+    expect(headings()).toEqual(["Apps", "System"]);
   });
 
   it("ranks items that a component renders, and items in a wrapper element", () => {
@@ -1519,11 +1520,29 @@ describe("Command ranking around groups", () => {
     </Command>
   );
 
-  it("puts the items outside a group first, then the groups, best item first, as cmdk does", () => {
+  it("keeps the groups where they are and puts the items outside a group after them, as cmdk 1.1.1 does", () => {
     render(view());
     type("i");
 
-    expect(names()).toEqual(["Mini", "Long item name", "Mi", "Mid"]);
+    expect(headings()).toEqual(["A", "B"]);
+    expect(names()).toEqual(["Mid", "Mi", "Mini", "Long item name"]);
+  });
+
+  it("puts the items outside a group after the groups wherever you wrote them", () => {
+    render(
+      <Command filter={shortestFirst}>
+        <CommandInput placeholder="Search" />
+        <CommandList>
+          <CommandItem value="Lii">Lii</CommandItem>
+          <CommandGroup heading="G">
+            <CommandItem value="Gi">Gi</CommandItem>
+          </CommandGroup>
+        </CommandList>
+      </Command>,
+    );
+    type("i");
+
+    expect(names()).toEqual(["Gi", "Lii"]);
   });
 
   it("puts the groups and the items back in the order you wrote them when the search clears", () => {
@@ -1532,6 +1551,109 @@ describe("Command ranking around groups", () => {
     type("");
 
     expect(names()).toEqual(["Mid", "Mini", "Mi", "Long item name"]);
+  });
+});
+
+type Scores = Record<string, Record<string, number>>;
+
+function Scored({
+  children,
+  scores,
+}: {
+  children: React.ReactNode;
+  scores: Scores;
+}) {
+  return (
+    <Command filter={(value, search) => scores[search]?.[value] ?? 0}>
+      <CommandInput placeholder="Search" />
+      <CommandList>{children}</CommandList>
+    </Command>
+  );
+}
+
+describe("Command ranking details, as cmdk 1.1.1 does", () => {
+  it("leaves a disabled item in front of the ranked items", () => {
+    render(
+      <Scored scores={{ p: { a: 1, b: 3, c: 2, dis: 0.5 } }}>
+        <CommandItem value="a">a</CommandItem>
+        <CommandItem disabled value="dis">
+          dis
+        </CommandItem>
+        <CommandItem value="b">b</CommandItem>
+        <CommandItem value="c">c</CommandItem>
+      </Scored>,
+    );
+    type("p");
+
+    expect(names()).toEqual(["dis", "b", "c", "a"]);
+  });
+
+  it("leaves a disabled item in front of the ranked items of its group", () => {
+    render(
+      <Scored scores={{ p: { g1: 1, g2: 3, gdis: 0.5 } }}>
+        <CommandGroup heading="G">
+          <CommandItem value="g1">g1</CommandItem>
+          <CommandItem disabled value="gdis">
+            gdis
+          </CommandItem>
+          <CommandItem value="g2">g2</CommandItem>
+        </CommandGroup>
+      </Scored>,
+    );
+    type("p");
+
+    expect(names()).toEqual(["gdis", "g2", "g1"]);
+  });
+
+  it("ranks a forceMount item last, as if it scored 0, even when it matches best", () => {
+    render(
+      <Scored scores={{ p: { a: 1, b: 2, pin: 10 } }}>
+        <CommandItem forceMount value="pin">
+          pin
+        </CommandItem>
+        <CommandItem value="a">a</CommandItem>
+        <CommandItem value="b">b</CommandItem>
+      </Scored>,
+    );
+    type("p");
+
+    expect(names()).toEqual(["b", "a", "pin"]);
+  });
+
+  it("does not rank the items of a forceMount group", () => {
+    render(
+      <Scored scores={{ p: { a: 2, x1: 1, x2: 3 } }}>
+        <CommandGroup forceMount heading="F">
+          <CommandItem value="x1">x1</CommandItem>
+          <CommandItem value="x2">x2</CommandItem>
+        </CommandGroup>
+        <CommandItem value="a">a</CommandItem>
+      </Scored>,
+    );
+    type("p");
+
+    expect(headings()).toEqual(["F"]);
+    expect(names()).toEqual(["x1", "x2", "a"]);
+  });
+
+  it("keeps the order you wrote for equal scores, where cmdk keeps the order the page has", () => {
+    render(
+      <Scored
+        scores={{
+          p: { alpha: 1, beta: 3, gamma: 2 },
+          q: { alpha: 1, beta: 1, gamma: 1 },
+        }}
+      >
+        <CommandItem value="alpha">alpha</CommandItem>
+        <CommandItem value="beta">beta</CommandItem>
+        <CommandItem value="gamma">gamma</CommandItem>
+      </Scored>,
+    );
+    type("p");
+    expect(names()).toEqual(["beta", "gamma", "alpha"]);
+    type("q");
+
+    expect(names()).toEqual(["alpha", "beta", "gamma"]);
   });
 });
 

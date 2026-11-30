@@ -516,7 +516,9 @@ type RankedList = {
 };
 
 /**
- * Puts the items of the list in the order a search ranks them, as cmdk does.
+ * Puts the items of the list in the order a search ranks them, as cmdk does:
+ * groups and disabled items keep their place, the other items follow best
+ * score first, and an item that `forceMount` keeps ranks as if it scored `0`.
  * With nothing to rank by, `shouldFilter` off or an empty search, the page
  * keeps the order you render, and the command reads that order from it. An
  * order a search left behind comes back once the search is empty and every
@@ -544,9 +546,10 @@ function useRankedList(
       const onPage = list.querySelectorAll<HTMLElement>("[cmdk-item]");
       if (score && !isBlank(query)) {
         ranked.current = true;
+        const forced = items.forcedElements();
         arrangeCommandList(
           list,
-          (item) => itemScore(item, query, score),
+          (item) => (forced.has(item) ? 0 : itemScore(item, query, score)),
           written,
         );
       } else if (!ranked.current) {
