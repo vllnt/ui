@@ -577,17 +577,19 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   `onSelect` again. Inside a form, a change the user makes in a `RadioGroup`,
   `Switch` or `Checkbox` bubbles from its form input, so `<form onChange>` and
   react-hook-form's `register()` on a `RadioGroup` hear it, and a parent's
-  `onClick` hears one click, not two (stop it with `onClick` on the control,
-  as with Radix). A disabled
+  `onClick` hears one click per change, not two (a radio that is already
+  checked changes nothing, so it sends none; stop it with `onClick` on the
+  control, as with Radix). A disabled
   `RadioGroup` sets `disabled` on every item, so the disabled styles dim them,
   and an item with `required` makes its group required. `Slider` `ref` may be
   typed for the `span` Radix rendered, and its `onValueCommit` fires on every
   key step again. `Slider` `preserveThumbOrder` and `RadioGroupItem` `checked`
   are accepted and ignored (see the migration guide).
-- **Form controls: new in 0.4.0** - `asChild` on `Switch`, `Checkbox`,
-  `RadioGroupItem` and `Slider` (0.3.0 rendered the part's own children in place
-  of your element, so it never worked); the control's own thumb, check mark or
-  dot goes inside your element when it has no children of its own. A range
+- **asChild and range Slider: new in 0.4.0** - `asChild` on `Switch`,
+  `Checkbox`, `RadioGroupItem`, `Slider` and `ScrollBar` (0.3.0 rendered the
+  part's own children in place of your element, so it never worked); the
+  control's own thumb, check mark, dot or scroll thumb goes inside your element
+  when it has no children of its own. A range
   `Slider` has one thumb per value and posts one input per thumb, named
   `name[]` (0.3.0 drew one thumb); a disabled range `Slider` posts nothing
   (0.3.0 posted its values).
@@ -595,6 +597,15 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   `withButtonAttributes` and the types `ElementValue` and `OmittedElementProps`:
   the helpers the restored parts share, for apps that build their own `asChild`
   or form-control parts.
+- **Primitives take their 0.3.0 props again** - `ScrollArea`, `Separator`,
+  `AspectRatio`, `Avatar`, `AvatarImage`, `AvatarFallback`, `ToggleGroup`,
+  `SegmentedControl` and `NavigationMenu` accept `asChild` and render their
+  single child as the element, the child's own children staying the content
+  (`Separator` passed `asChild` on to a `div` before). `Toggle` and
+  `ToggleGroupItem` write `type` (so `type="submit"` submits again) and `value`
+  to the button, and these parts accept `defaultValue`, `onChange` and
+  `onSelect` again. `SegmentedControl` `rovingFocus` is accepted and ignored,
+  since the arrow keys always rove (see the migration guide).
 - **Toast colours** - toasts take the popover background, border and text
   colours, and a toast's description follows the page's mode, like the popover
   background it sits on, so a `theme` that differs from the page no longer puts
@@ -728,8 +739,10 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   `Select`, or toggling a `Collapsible` or `Accordion`, no longer throws in a
   test environment without `getAnimations` or `animate`, so consumer tests need
   no stubs. Without the Popover API, a popup is shown by a stand-in that only
-  touches the popup itself: a trigger keeps its own inline `display`, and the
-  stand-in stops watching once the popup unmounts.
+  touches the popup itself: a trigger keeps its own inline `display`, a popup
+  that gains its `popover` attribute after it renders is shown too, and
+  closing it (or unmounting) gives back the inline `display` it had, such as
+  `display: none`.
 - **Dialogs in a `<form>`** - `Dialog`, `AlertDialog`, `Sheet` and `Drawer`
   render into `document.body` again, so they no longer nest inside a form. Their
   `*Portal` takes `container` as an element or a shadow root, and
@@ -743,6 +756,19 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   warning and changes nothing, as 0.3.0's Radix never read it. A close
   button's `value` (a number or a list of strings too) is written to the button
   again.
+- **Dialog dismiss timing** - a mouse press outside a `Dialog`, `Sheet` or
+  `Drawer` closes it as the press starts (pointer down), and a touch press
+  closes it on its click, as in Radix; it no longer waits for the pointer up.
+  `onPointerDownOutside` and `onInteractOutside` get the pointer down in
+  `detail.originalEvent` for a mouse press, and the click for a touch press.
+  A Ctrl+left-click outside keeps the dialog open, as in Radix (it opens the
+  context menu on macOS); a right-click never closed it. A `Popover`,
+  `Select`, `DropdownMenu` and `HoverCard` already closed that way.
+- **Popups open before their dialog takes focus** - a `Popover` that is open
+  when its dialog first moves focus (`<Popover defaultOpen>` in a `Dialog`)
+  stays open, as a `Select` and a menu did, however the focus gets there: the
+  dialog's own pick, an `initialFocus` you pass, or a tap on the trigger.
+  Focus that leaves a popup later still closes it.
 - **Trigger button props** - `DialogTrigger`, `SheetTrigger`, `DrawerTrigger`,
   `AlertDialogTrigger`, `PopoverTrigger`, `TooltipTrigger` and
   `CollapsibleTrigger` take `value`, `defaultValue`, `onChange` and `onSelect`

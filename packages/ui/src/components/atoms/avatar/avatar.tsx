@@ -10,7 +10,9 @@ import {
 } from "@ui-sdk/react/avatar";
 import type * as React from "react";
 
+import { asChildRoot } from "../../../lib/as-child-root";
 import { named } from "../../../lib/named";
+import { asChildProps } from "../../../lib/ui-sdk";
 import { cn } from "../../../lib/utils";
 import { cva, type VariantProps } from "../../../lib/variants";
 
@@ -101,6 +103,11 @@ export type AvatarProps = Omit<
   React.ComponentProps<typeof AvatarPrimitive>,
   "children" | "onLoadingStatusChange"
 > & {
+  /**
+   * Renders the single child element as the avatar, with the avatar's props
+   * merged in. The child's own children (the image and fallback) go inside it.
+   */
+  asChild?: boolean;
   children?: React.ReactNode;
   /** Status marker drawn at the bottom-right. Omit it for no marker. */
   presence?: AvatarPresence;
@@ -173,17 +180,20 @@ const AvatarPresenceMarker = ({
 const Avatar = /* @__PURE__ */ named(
   "Avatar",
   ({
+    asChild,
     children,
     className,
     presence,
     presenceLabels,
     ref,
+    render,
     shape = "circle",
     size = "md",
     ...props
   }: AvatarProps & {
     ref?: React.Ref<HTMLSpanElement>;
   }) => {
+    const root = asChildRoot(asChild, children);
     const [statusHandler, setStatusHandler] = useState<StatusHandler>();
     const context = useMemo(() => ({ setStatusHandler, shape }), [shape]);
 
@@ -200,9 +210,10 @@ const Avatar = /* @__PURE__ */ named(
             statusHandler?.(status);
           }}
           ref={ref}
+          render={root.render ?? render}
           {...props}
         >
-          {children}
+          {root.content}
           {presence === undefined ? null : (
             <AvatarPresenceMarker
               label={
@@ -227,16 +238,25 @@ const Avatar = /* @__PURE__ */ named(
 const AvatarImage = /* @__PURE__ */ named(
   "AvatarImage",
   ({
+    asChild,
+    children,
     className,
     onLoadingStatusChange,
     ref,
     ...props
-  }: Omit<React.ComponentProps<typeof AvatarImagePrimitive>, "render"> & {
+  }: Omit<
+    React.ComponentProps<typeof AvatarImagePrimitive>,
+    "children" | "render"
+  > & {
+    /** Renders the single child element as the image, with the image's props merged in. */
+    asChild?: boolean;
+    children?: React.ReactNode;
     /** Runs when the image starts loading, loads or fails. */
     onLoadingStatusChange?: (status: AvatarLoadingStatus) => void;
     ref?: React.Ref<HTMLImageElement>;
   }) => {
     const { setStatusHandler, shape } = use(AvatarContext);
+    const slot = asChildProps({ asChild, children });
 
     useEffect(() => {
       // Wrap the function, or React calls it as an updater.
@@ -254,6 +274,7 @@ const AvatarImage = /* @__PURE__ */ named(
           className,
         )}
         ref={ref}
+        render={slot.render}
         {...props}
       />
     );
@@ -270,17 +291,26 @@ const AvatarImage = /* @__PURE__ */ named(
 const AvatarFallback = /* @__PURE__ */ named(
   "AvatarFallback",
   ({
+    asChild,
+    children,
     className,
     delay,
     delayMs,
     ref,
     ...props
-  }: Omit<React.ComponentProps<typeof AvatarFallbackPrimitive>, "render"> & {
+  }: Omit<
+    React.ComponentProps<typeof AvatarFallbackPrimitive>,
+    "children" | "render"
+  > & {
+    /** Renders the single child element as the fallback, with the fallback's props merged in. */
+    asChild?: boolean;
+    children?: React.ReactNode;
     /** Milliseconds to wait before showing the fallback. Same as `delay`. */
     delayMs?: number;
     ref?: React.Ref<HTMLSpanElement>;
   }) => {
     const { shape } = use(AvatarContext);
+    const slot = asChildProps({ asChild, children });
 
     return (
       <AvatarFallbackPrimitive
@@ -291,8 +321,11 @@ const AvatarFallback = /* @__PURE__ */ named(
         )}
         delay={delayMs ?? delay}
         ref={ref}
+        render={slot.render}
         {...props}
-      />
+      >
+        {slot.children}
+      </AvatarFallbackPrimitive>
     );
   },
 );
