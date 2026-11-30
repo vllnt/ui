@@ -754,8 +754,10 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   `Select`, or toggling a `Collapsible` or `Accordion`, no longer throws in a
   test environment without `getAnimations` or `animate`, so consumer tests need
   no stubs. Without the Popover API, a popup is shown by a stand-in that only
-  touches the popup itself: a trigger keeps its own inline `display`, and the
-  stand-in stops watching once the popup unmounts.
+  touches the popup itself: a trigger keeps its own inline `display`, a popup
+  that gains its `popover` attribute after it renders is shown too, and
+  closing it (or unmounting) gives back the inline `display` it had, such as
+  `display: none`.
 - **Dialogs in a `<form>`** - `Dialog`, `AlertDialog`, `Sheet` and `Drawer`
   render into `document.body` again, so they no longer nest inside a form. Their
   `*Portal` takes `container` as an element or a shadow root, and
@@ -769,6 +771,19 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   warning and changes nothing, as 0.3.0's Radix never read it. A close
   button's `value` (a number or a list of strings too) is written to the button
   again.
+- **Dialog dismiss timing** - a mouse press outside a `Dialog`, `Sheet` or
+  `Drawer` closes it as the press starts (pointer down), and a touch press
+  closes it on its click, as in Radix; it no longer waits for the pointer up.
+  `onPointerDownOutside` and `onInteractOutside` get the pointer down in
+  `detail.originalEvent` for a mouse press, and the click for a touch press.
+  A Ctrl+left-click outside keeps the dialog open, as in Radix (it opens the
+  context menu on macOS); a right-click never closed it. A `Popover`,
+  `Select`, `DropdownMenu` and `HoverCard` already closed that way.
+- **Popups open before their dialog takes focus** - a `Popover` that is open
+  when its dialog first moves focus (`<Popover defaultOpen>` in a `Dialog`)
+  stays open, as a `Select` and a menu did, however the focus gets there: the
+  dialog's own pick, an `initialFocus` you pass, or a tap on the trigger.
+  Focus that leaves a popup later still closes it.
 - **Trigger button props** - `DialogTrigger`, `SheetTrigger`, `DrawerTrigger`,
   `AlertDialogTrigger`, `PopoverTrigger`, `TooltipTrigger` and
   `CollapsibleTrigger` take `value`, `defaultValue`, `onChange` and `onSelect`
