@@ -109,6 +109,12 @@ test("describeAccepted lists the keys of a Pick, which takes only those props", 
   );
 });
 
+test("describeAccepted reads a long Pick that never closes in linear time", () => {
+  const started = performance.now();
+  assert.equal(describeAccepted(`Pick<A, "a"${'\t""'.repeat(3000)}`), undefined);
+  assert.ok(performance.now() - started < 1000, "the Pick pattern backtracks");
+});
+
 const PAGE = (apiBody) => `# Card\n\n## API Reference\n\n<Controls />\n${apiBody}\n## Variants\n\nText.\n`;
 
 test("refreshApiTable puts markers and the block after <Controls /> when nothing sat there", () => {

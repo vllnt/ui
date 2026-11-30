@@ -292,7 +292,11 @@ export function describeAccepted(allBases: string): string | undefined {
     if (!parts.includes(text)) parts.push(text);
   };
   let bases = allBases;
-  for (const pick of allBases.matchAll(/\bPick<\s*(\w+)\s*,\s*((?:["'][^"']*["']\s*\|?\s*)+)>/g)) {
+  // Each key follows a mandatory `|`, so a run of spaces can be read one way only and a
+  // pattern that does not close fails in linear time.
+  const quoted = String.raw`["'][^"']*["']`
+  const picks = new RegExp(String.raw`\bPick<\s*(\w+)\s*,\s*(?:\|\s*)?(${quoted}(?:\s*\|\s*${quoted})*)\s*>`, 'g')
+  for (const pick of allBases.matchAll(picks)) {
     const keys = [...(pick[2] ?? "").matchAll(/["']([^"']*)["']/g)].map((key) => `\`${key[1]}\``);
     const last = keys.pop();
     add(`the ${keys.length > 0 ? `${keys.join(", ")} and ` : ""}${last} ${keys.length > 0 ? "props" : "prop"} of \`${pick[1]}\``);
