@@ -7,7 +7,16 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 import {
   Dialog,
@@ -752,42 +761,67 @@ function ReopeningDialog() {
   );
 }
 
+/** Renders the dialog and closes it; returns a button inside its closed panel. */
+async function closeDialog(): Promise<HTMLElement> {
+  render(<ReopeningDialog />);
+  await dialogHasFocus();
+  const done = screen.getByRole("button", { name: "Done" });
+  fireEvent.click(done);
+  await waitFor(() => {
+    expect(isPopupOpen(done)).toBe(false);
+  });
+  expect(done.closest("[popover]")).toHaveAttribute("data-state", "closed");
+
+  return done;
+}
+
+/** Opens the closed dialog again with its popup; returns an item of the popup. */
+async function reopenDialog(): Promise<HTMLElement> {
+  fireEvent.click(screen.getByRole("button", { hidden: true, name: "Reopen" }));
+  const item = await screen.findByRole("button", { name: "Alpha" });
+  await dialogHasFocus();
+  await settle();
+
+  return item;
+}
+
 describe("a forceMount dialog panel that opens again", () => {
   it("keeps a popup open that opens with it", async () => {
-    render(<ReopeningDialog />);
-    await dialogHasFocus();
-    const done = screen.getByRole("button", { name: "Done" });
-    fireEvent.click(done);
-    await waitFor(() => {
-      expect(isPopupOpen(done)).toBe(false);
-    });
-    expect(done.closest("[popover]")).toHaveAttribute("data-state", "closed");
+    await closeDialog();
 
-    fireEvent.click(
-      screen.getByRole("button", { hidden: true, name: "Reopen" }),
-    );
-    const item = await screen.findByRole("button", { name: "Alpha" });
-    await dialogHasFocus();
+    expect(isPopupOpen(await reopenDialog())).toBe(true);
+  });
+
+  it("keeps a popup open when focus landed in the panel while it was closed", async () => {
+    const done = await closeDialog();
+    fireEvent.focusIn(done);
     await settle();
 
-    expect(isPopupOpen(item)).toBe(true);
+    expect(isPopupOpen(await reopenDialog())).toBe(true);
   });
 });
 
 describe("the focus flag of a dialog panel", () => {
-  function Panel() {
+  function Panel({ state = "open" }: { state?: "closed" | "open" }) {
     const panel = React.useRef<HTMLDivElement>(null);
     useDialogFocusMove(panel);
 
     return (
-      <div ref={panel}>
+      <div data-state={state} ref={panel}>
         <button type="button">Inside</button>
       </div>
     );
   }
 
-  it("goes down when the panel unmounts, and its timer no longer runs", () => {
+  beforeEach(() => {
     vi.useFakeTimers({ toFake: ["clearTimeout", "setTimeout"] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("goes down when the panel unmounts, and its timer no longer runs", () => {
     const moving = { current: false };
     const view = render(
       <DialogFocusMoveContext value={moving}>
@@ -801,13 +835,26 @@ describe("the focus flag of a dialog panel", () => {
     expect(moving.current).toBe(false);
     moving.current = true;
     vi.runAllTimers();
-    vi.useRealTimers();
 
     expect(moving.current).toBe(true);
   });
 
+  it("stays down for focus that lands in the panel while it is closed", () => {
+    const moving = { current: false };
+    render(
+      <DialogFocusMoveContext value={moving}>
+        <Panel state="closed" />
+      </DialogFocusMoveContext>,
+    );
+
+    fireEvent.focusIn(
+      screen.getByRole("button", { hidden: true, name: "Inside" }),
+    );
+
+    expect(moving.current).toBe(false);
+  });
+
   it("goes down by itself when the task that raised it ends", () => {
-    vi.useFakeTimers({ toFake: ["clearTimeout", "setTimeout"] });
     const moving = { current: false };
     render(
       <DialogFocusMoveContext value={moving}>
@@ -818,7 +865,6 @@ describe("the focus flag of a dialog panel", () => {
     fireEvent.focusIn(screen.getByRole("button", { name: "Inside" }));
     expect(moving.current).toBe(true);
     vi.runAllTimers();
-    vi.useRealTimers();
 
     expect(moving.current).toBe(false);
   });

@@ -274,6 +274,13 @@ const CONTEXT_PRESSES: [name: string, init: PointerEventInit][] = [
   ["Ctrl+left-click", { button: 0, ctrlKey: true }],
 ];
 
+/** Every button but the primary one; Radix closed on these, ui-sdk's modal layer does not. */
+const SECONDARY_BUTTONS: [name: string, button: number][] = [
+  ["middle", 1],
+  ["back", 3],
+  ["forward", 4],
+];
+
 describe.each(CASES.filter((overlay) => overlay.closesOnOutsidePress))(
   "$name onPointerDownOutside",
   (overlay) => {
@@ -321,15 +328,18 @@ describe.each(CASES.filter((overlay) => overlay.closesOnOutsidePress))(
       },
     );
 
-    it("does not close on a middle click outside, which ui-sdk's modal layer ignores", async () => {
-      render(overlay.render({}));
-      const panel = overlay.panel();
+    it.each(SECONDARY_BUTTONS)(
+      "does not close on a %s click outside, which ui-sdk's modal layer ignores",
+      async (_, button) => {
+        render(overlay.render({}));
+        const panel = overlay.panel();
 
-      pressOutside(document.body, { button: 1 });
-      await settle();
+        pressOutside(document.body, { button });
+        await settle();
 
-      expect(isOpen(panel)).toBe(true);
-    });
+        expect(isOpen(panel)).toBe(true);
+      },
+    );
 
     it("still closes on a plain left click outside", async () => {
       render(overlay.render({}));
@@ -415,6 +425,40 @@ describe("the early release of a press outside a dialog", () => {
 
     expect(afterPress).toEqual(["pointerdown"]);
     expect(seen).toEqual(["pointerdown", "pointerup"]);
+  });
+
+  it("reaches a listener on the html element itself, in the target phase, ahead of the press", async () => {
+    render(dialog);
+    const seen: string[] = [];
+    const listening = new AbortController();
+    const root = document.documentElement;
+    root.addEventListener(
+      "pointerup",
+      (event) => {
+        seen.push(
+          `pointerup ${event.eventPhase === Event.AT_TARGET ? "at target" : "elsewhere"}, ${event.isTrusted ? "trusted" : "untrusted"}`,
+        );
+      },
+      { signal: listening.signal },
+    );
+    root.addEventListener(
+      "pointerdown",
+      (event) => {
+        seen.push(event.type);
+      },
+      { signal: listening.signal },
+    );
+
+    fireEvent.pointerDown(
+      screen.getByRole("button", { hidden: true, name: "outside" }),
+      { button: 0, pointerType: "mouse" },
+    );
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    listening.abort();
+
+    expect(seen).toEqual(["pointerup at target, untrusted", "pointerdown"]);
   });
 
   it("does nothing where PointerEvent does not exist, and closes on the real release", async () => {

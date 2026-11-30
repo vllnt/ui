@@ -64,7 +64,8 @@ function recordTouchPress(press: PointerEvent): void {
 }
 
 /**
- * Records every touch press on the document while `owner` watches.
+ * Records every touch press on the document while `owner` watches. When the
+ * last owner stops, the record goes too, so it holds no detached target.
  *
  * @param owner - Whoever needs the record, like a popup root.
  * @returns A function that stops the watch.
@@ -79,8 +80,19 @@ function watchTouchPresses(owner: object): () => void {
       document.removeEventListener("pointerdown", recordTouchPress, {
         capture: true,
       });
+      touchPress.current = undefined;
     }
   };
+}
+
+/**
+ * Records touch presses for as long as the calling component stays mounted, for a part
+ * that passes outside events to {@link runDismissHandlers} without
+ * {@link useDismissRoot}, like the navigation menu's root.
+ */
+function useTouchPressRecord(): void {
+  const owner = React.useRef({});
+  React.useEffect(() => watchTouchPresses(owner.current), []);
 }
 
 /**
@@ -236,7 +248,8 @@ function watchPanelClose(panel: HTMLElement, onClose: () => void): () => void {
 /**
  * Raises `moving` for the first focus that lands in the panel each time it
  * opens. A panel that stays mounted while closed (`forceMount`) opens again
- * with the same element, so closing it re-arms the flag.
+ * with the same element, so closing it re-arms the flag. Focus that reaches a
+ * closed panel raises nothing.
  *
  * @param panel - The panel element, once rendered.
  * @param moving - The flag the dialog root holds.
@@ -254,6 +267,7 @@ function raiseOnFirstFocus(
     if (
       !element ||
       element === flagged ||
+      element.getAttribute("data-state") !== "open" ||
       !(event.target instanceof Node) ||
       !element.contains(event.target)
     ) {
@@ -323,7 +337,7 @@ function useDismissRoot<Details extends DismissDetails = DismissDetails>(
 ) {
   const ref = React.useRef<DismissHandlers>({});
   const dialogMove = React.use(DialogFocusMoveContext);
-  React.useEffect(() => watchTouchPresses(ref), []);
+  useTouchPressRecord();
 
   return {
     handleOpenChange: (open: boolean, details: Details) => {
@@ -429,8 +443,9 @@ function useFocusOutside(
  * The release goes to the root element of the page, without bubbling, so the
  * elements and the React handlers of the page never see it. The capture
  * listeners of the window and the document do, and ui-sdk's layer is one of
- * them. Where the browser has no `PointerEvent`, the dialog closes on the real
- * release.
+ * them. A listener on the `<html>` element itself hears it too, in the target
+ * phase, as an untrusted `pointerup` ahead of the press. Where the browser has
+ * no `PointerEvent`, the dialog closes on the real release.
  *
  * @param panel - The panel element, once rendered, with `data-state="open"` while open.
  */
@@ -499,4 +514,5 @@ export {
   useEndPressAtOnce,
   useFocusOutside,
   useRegisterDismissHandlers,
+  useTouchPressRecord,
 };
