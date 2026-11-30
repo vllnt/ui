@@ -373,7 +373,10 @@ function reportSizes(
   root: HTMLElement | null,
   layout: readonly number[],
 ): void {
-  if (layout.length === 0) {
+  if (
+    layout.length === 0 ||
+    ![...panels.values()].some((entry) => entry.onResize)
+  ) {
     return;
   }
   panelsOf(root).forEach((panel) => {
@@ -752,31 +755,42 @@ function useGroupContext(
   );
 }
 
+/** The panel ids a change started with, and the layout that was in effect then. */
+type PanelChange = { before: readonly number[]; key: string };
+
+const NO_CHANGE: PanelChange = { before: [], key: "" };
+
 /**
  * Has `report` run with the layout when the group first lays out, and again
  * when its panels change, as react-resizable-panels does. ui-sdk fires nothing
  * for either. A panel that comes or goes reaches the page before ui-sdk lays it
- * out, so this waits for the layout to catch up with the panels.
+ * out, and the layout in effect then still belongs to the old panels. This
+ * reports the first layout that differs from the one in effect when the panels
+ * first changed.
  */
 function useReportOnPanelChange(
   root: React.RefObject<HTMLElement | null>,
   layout: readonly number[],
   report: (layout: readonly number[]) => void,
 ): void {
-  const seen = React.useRef<{ ids: string; layout: readonly number[] }>({
-    ids: "",
-    layout: [],
-  });
+  const reported = React.useRef("");
+  const change = React.useRef(NO_CHANGE);
   React.useEffect(() => {
     const ids = panelsOf(root.current).map((panel) => panel.id);
     const key = JSON.stringify(ids);
+    if (key === reported.current) {
+      change.current = NO_CHANGE;
+      return;
+    }
+    if (change.current.key !== key) {
+      change.current = {
+        before: reported.current === "" ? [] : layout,
+        key,
+      };
+    }
     const caughtUp = layout.length > 0 && layout.length === ids.length;
-    if (
-      caughtUp &&
-      key !== seen.current.ids &&
-      layout !== seen.current.layout
-    ) {
-      seen.current = { ids: key, layout };
+    if (caughtUp && layout !== change.current.before) {
+      reported.current = key;
       report(layout);
     }
   });

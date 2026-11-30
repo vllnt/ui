@@ -201,6 +201,38 @@ function toggle(): void {
   fireEvent.click(screen.getByRole("button", { name: "toggle" }));
 }
 
+/** A group whose second panel a button replaces with one that has a `minSize` of 40%. */
+function Replaceable(
+  props: Callbacks & Pick<GroupProps, "groupRef">,
+): React.JSX.Element {
+  const [id, setId] = React.useState("b");
+  return (
+    <>
+      <button
+        onClick={() => {
+          setId("c");
+        }}
+        type="button"
+      >
+        swap
+      </button>
+      <ResizablePanelGroup {...props}>
+        <ResizablePanel defaultSize="50%" id="a" />
+        <ResizableHandle />
+        <ResizablePanel
+          id={id}
+          key={id}
+          minSize={id === "c" ? "40%" : undefined}
+        />
+      </ResizablePanelGroup>
+    </>
+  );
+}
+
+function swap(): void {
+  fireEvent.click(screen.getByRole("button", { name: "swap" }));
+}
+
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -590,34 +622,48 @@ describe("panels that come and go", () => {
 
   it("watches the panel that replaces another in the same render", async () => {
     recordResizes();
-    function Swapped(): React.JSX.Element {
-      const [id, setId] = React.useState("b");
-      return (
-        <>
-          <button
-            onClick={() => {
-              setId("c");
-            }}
-            type="button"
-          >
-            swap
-          </button>
-          <ResizablePanelGroup>
-            <ResizablePanel defaultSize="50%" id="a" />
-            <ResizableHandle />
-            <ResizablePanel id={id} key={id} />
-          </ResizablePanelGroup>
-        </>
-      );
-    }
-    const { container } = render(<Swapped />);
+    const { container } = render(<Replaceable />);
     await measure(container);
     await valueOf();
     expect(watched()).toEqual(["a", "b"]);
-    fireEvent.click(screen.getByRole("button", { name: "swap" }));
+    swap();
     await waitFor(() => {
       expect(watched()).toEqual(["a", "c"]);
     });
+  });
+
+  it("reports the layout ui-sdk settles on, not the dragged one, when a panel is swapped after a drag", async () => {
+    const groupRef = React.createRef<GroupImperativeHandle>();
+    const onLayoutChange = layoutSpy();
+    const onLayoutChanged = layoutSpy();
+    const { container } = render(
+      <Replaceable
+        groupRef={groupRef}
+        onLayoutChange={onLayoutChange}
+        onLayoutChanged={onLayoutChanged}
+      />,
+    );
+    await measure(container);
+    await valueOf();
+    [1, 2, 3, 4].forEach(() => {
+      press(handleAt(), "ArrowRight");
+    });
+    await waitFor(() => {
+      expect(handleAt()).toHaveAttribute("aria-valuenow", "70");
+    });
+    swap();
+    await waitFor(() => {
+      expect(idsOf(lastLayout(onLayoutChange))).toEqual(["a", "c"]);
+      expect(lastLayout(onLayoutChange)).toEqual(groupRef.current?.getLayout());
+      expect(lastLayout(onLayoutChanged)).toEqual(
+        groupRef.current?.getLayout(),
+      );
+    });
+    expect(lastLayout(onLayoutChange).c).toBeGreaterThanOrEqual(40);
+    expect(onLayoutChange).not.toHaveBeenCalledWith(
+      { a: 70, c: 30 },
+      expect.anything(),
+    );
   });
 });
 
