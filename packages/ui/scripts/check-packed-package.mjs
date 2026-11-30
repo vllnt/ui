@@ -483,6 +483,31 @@ async function assertSubpathTypes(packedDirectory) {
   }
 }
 
+/**
+ * Lints the tarball the way a consumer's tools read it. publint checks the
+ * manifest and the files it points at, strictly, so a warning fails too. attw
+ * (Are the types wrong) checks that each JavaScript entry resolves to types and
+ * code. The package is ESM only on purpose, so attw runs with the esm-only
+ * profile, which skips the node10 and node16-from-CJS resolutions. A CSS entry
+ * has no code or types for attw to resolve, so it is left out of attw's list.
+ */
+function lintPackedTarball(tarballPath, manifest) {
+  run("pnpm", ["exec", "publint", "run", tarballPath, "--strict"]);
+  const cssEntrypoints = Object.keys(manifest.exports).filter((entrypoint) =>
+    entrypoint.endsWith(".css"),
+  );
+  run("pnpm", [
+    "exec",
+    "attw",
+    tarballPath,
+    "--profile",
+    "esm-only",
+    "--no-definitely-typed",
+    "--exclude-entrypoints",
+    ...cssEntrypoints,
+  ]);
+}
+
 try {
   const output = run("pnpm", [
     "pack",
@@ -494,17 +519,14 @@ try {
     throw new Error(`Could not identify packed tarball from: ${output}`);
   }
 
-  run("tar", [
-    "-xzf",
-    resolve(packageDirectory, tarball),
-    "-C",
-    temporaryDirectory,
-  ]);
+  const tarballPath = resolve(packageDirectory, tarball);
+  run("tar", ["-xzf", tarballPath, "-C", temporaryDirectory]);
   const packedDirectory = join(temporaryDirectory, "package");
   const manifest = JSON.parse(
     await readFile(join(packedDirectory, "package.json"), "utf8"),
   );
 
+  lintPackedTarball(tarballPath, manifest);
   assertNoLocalProtocols(manifest);
   assertAgentDocs(packedDirectory);
   assertThirdPartyNotices(packedDirectory);
@@ -534,7 +556,7 @@ try {
   await assertSubpathTypes(packedDirectory);
 
   console.log(
-    `Packed web package resolves every export, internal ESM specifier, root entry, tailwind preset and subpath (runtime and types) from published files, and the plain exports bundle without tailwind-merge or class-variance-authority (${manifest.version}).`,
+    `Packed web package passes publint and attw (esm-only), resolves every export, internal ESM specifier, root entry, tailwind preset and subpath (runtime and types) from published files, and the plain exports bundle without tailwind-merge or class-variance-authority (${manifest.version}).`,
   );
 } finally {
   await rm(temporaryDirectory, { force: true, recursive: true });
