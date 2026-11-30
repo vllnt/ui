@@ -531,6 +531,11 @@ replace:
     `preventDefault()` there no longer cancels the paste or the key. Call
     `preventDefault()` and `stopPropagation()` in `onPasteCapture` or
     `onKeyDownCapture` instead.
+  - With a `pasteTransformer`, the paste no longer reaches the `onPaste` of an
+    element around `InputOTP`, and the `onPasteCapture` of that element runs
+    twice: once for the paste and once for the transformed text, which is handed
+    to ui-sdk as a second paste event. The `onPaste` and `onPasteCapture` you
+    give `InputOTP` itself run once.
   - The `experimental-no-flickering` entry point of `input-otp` is not
     exported.
   - `render`'s `isHovering` is true while the pointer is over the wrapper.

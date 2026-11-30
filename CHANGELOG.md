@@ -45,15 +45,19 @@ Release automation can regenerate this file from Conventional Commits with
   logical classes (`pe-*` and `-me-*` instead of `pl-*` and `-ml-*`).
 - **InputOTP** - runs on ui-sdk's one-time-code input, not `input-otp`, as a
   single labelled field. Its parts and props stay the same, except that
-  `className` styles the wrapper and handlers see the wrapper as
-  `currentTarget`; a `RegExp` `pattern` is tested against each character, not
-  the whole code; `type`, `min`, `size` and the other input attributes are put
-  on the input after the first render; the no-script style aims at ui-sdk's
-  input, `[data-slot="otp-input-control"]`; three password-manager badges are
-  looked for, not four; `onPaste` and `onKeyDown` run after the input has
-  handled the event, so cancel from `onPasteCapture` or `onKeyDownCapture`;
-  `formAction` is a URL string; and `OTPInputContext` and the `REGEXP_ONLY_*`
-  constants are not exported. See `InputOTP` in `MIGRATION.md`.
+  `className` and `style` go to the wrapper, not the input, and handlers see the
+  wrapper as `currentTarget`; a `RegExp` `pattern` is tested against each
+  character, not the whole code; a keyword or `RegExp` `pattern` lets ui-sdk
+  pick the keyboard, where `input-otp` always showed the numeric one; a paste
+  drops spaces and hyphens, and a pasted code as long as the field replaces what
+  was there; `type`, `min`, `size` and the other input attributes are put on the
+  input after the first render; the no-script style aims at ui-sdk's input,
+  `[data-slot="otp-input-control"]`; three password-manager badges are looked
+  for, not four; `onPaste` and `onKeyDown` run after the input has handled the
+  event, so cancel from `onPasteCapture` or `onKeyDownCapture`; `formAction` is
+  a URL string; and `OTPInputContext`, the `REGEXP_ONLY_*` constants and the
+  `experimental-no-flickering` entry are not exported. See `InputOTP` in
+  `MIGRATION.md`.
 - **`cn`** - merges only the class groups the library uses. Classes from other
   groups, such as `columns-*`, now stay side by side instead of replacing each
   other.

@@ -513,6 +513,31 @@ describe("InputOTP paste", () => {
     expect(onPaste).toHaveBeenCalledOnce();
   });
 
+  it("calls onPasteCapture once on a paste with a transformer", () => {
+    const onPasteCapture = vi.fn();
+    render(
+      <Code
+        onPasteCapture={onPasteCapture}
+        pasteTransformer={(text) => text}
+      />,
+    );
+    paste(screen.getByRole("textbox"), "12");
+    expect(onPasteCapture).toHaveBeenCalledOnce();
+  });
+
+  it("keeps a transformed paste from an outer onPaste and shows it twice to an outer onPasteCapture", () => {
+    const onPaste = vi.fn();
+    const onPasteCapture = vi.fn();
+    render(
+      <div onPaste={onPaste} onPasteCapture={onPasteCapture}>
+        <Code pasteTransformer={(text) => text} />
+      </div>,
+    );
+    paste(screen.getByRole("textbox"), "12");
+    expect(onPaste).not.toHaveBeenCalled();
+    expect(onPasteCapture).toHaveBeenCalledTimes(2);
+  });
+
   it("fills the slots from a plain paste", () => {
     const { container } = render(<Code />);
     paste(screen.getByRole("textbox"), "12-34");
@@ -707,21 +732,31 @@ describe("InputOTP server HTML", () => {
     );
   });
 
-  it("puts email, url and search on the input after the first render", () => {
-    expect(html({ inputMode: "email" })).not.toContain('inputmode="email"');
-    const { container } = render(<Code inputMode="email" />);
-    expect(inputOf(container)).toHaveAttribute("inputmode", "email");
-  });
+  it.each(["email", "search", "url"] as const)(
+    "puts inputMode %s on the input after the first render",
+    (inputMode) => {
+      expect(html({ inputMode })).not.toContain(`inputmode="${inputMode}"`);
+      const { container } = render(<Code inputMode={inputMode} />);
+      expect(inputOf(container)).toHaveAttribute("inputmode", inputMode);
+    },
+  );
 
   it("follows inputMode as it moves between the two kinds", () => {
     const { container, rerender } = render(<Code inputMode="tel" />);
     const keyboards = (
-      ["email", "tel", "url", "decimal", undefined] as const
+      ["email", "tel", "search", "url", "decimal", undefined] as const
     ).map((inputMode) => {
       rerender(<Code inputMode={inputMode} />);
       return inputOf(container).getAttribute("inputmode");
     });
-    expect(keyboards).toEqual(["email", "tel", "url", "decimal", "numeric"]);
+    expect(keyboards).toEqual([
+      "email",
+      "tel",
+      "search",
+      "url",
+      "decimal",
+      "numeric",
+    ]);
   });
 
   it("tells translators to leave the code alone", () => {
