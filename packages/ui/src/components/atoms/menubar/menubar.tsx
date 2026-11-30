@@ -17,8 +17,10 @@ import {
 } from "../../../lib/ui-sdk";
 import {
   createMenuParts,
+  type InheritedButtonProps,
   MenuContentContext,
   type MenuContentProps,
+  MenuDirectionContext,
   useMenuContentOptions,
 } from "../../../lib/ui-sdk-menu";
 import { cn } from "../../../lib/utils";
@@ -54,23 +56,28 @@ type BarState = {
 
 const BarContext = React.createContext<BarState>({});
 
-type MenubarProps = NarrowPartProps<
-  React.ComponentProps<typeof MenubarRoot>
-> & {
-  /** Value of the menu that starts open. */
-  defaultValue?: string;
-  /** Radix-compatible: accepted, ui-sdk follows the document direction. */
-  dir?: "ltr" | "rtl";
-  /** Called with the value of the open menu, and `""` once none is open. */
-  onValueChange?: (value: string) => void;
-  ref?: React.Ref<HTMLDivElement>;
-  /** Value of the open menu, `""` for none. Leave out to let the bar decide. */
-  value?: string;
-};
+type MenubarProps = AsChildProps &
+  NarrowPartProps<React.ComponentProps<typeof MenubarRoot>> & {
+    /** Value of the menu that starts open. */
+    defaultValue?: string;
+    /**
+     * Reading direction of the bar and its menus. Sets `dir` on the bar and on
+     * each popup, so a submenu opens on the end side and ArrowLeft opens it in
+     * `"rtl"`.
+     */
+    dir?: "ltr" | "rtl";
+    /** Called with the value of the open menu, and `""` once none is open. */
+    onValueChange?: (value: string) => void;
+    ref?: React.Ref<HTMLDivElement>;
+    /** Value of the open menu, `""` for none. Leave out to let the bar decide. */
+    value?: string;
+  };
 
 const Menubar = /* @__PURE__ */ named(
   "Menubar",
   ({
+    asChild,
+    children,
     className,
     defaultValue,
     dir,
@@ -80,6 +87,7 @@ const Menubar = /* @__PURE__ */ named(
     value,
     ...props
   }: MenubarProps) => {
+    const slot = asChildProps({ asChild, children });
     const state = React.useMemo(
       () => ({ defaultValue, onValueChange, orientation, value }),
       [defaultValue, onValueChange, orientation, value],
@@ -87,15 +95,21 @@ const Menubar = /* @__PURE__ */ named(
 
     return (
       <BarContext value={state}>
-        <MenubarRoot
-          className={cn(
-            "flex h-10 items-center space-x-1 rounded-md border bg-background p-1",
-            className,
-          )}
-          modal={modal}
-          orientation={orientation}
-          {...props}
-        />
+        <MenuDirectionContext value={dir}>
+          <MenubarRoot
+            className={cn(
+              "flex h-10 items-center space-x-1 rounded-md border bg-background p-1",
+              className,
+            )}
+            dir={dir}
+            modal={modal}
+            orientation={orientation}
+            render={slot.render}
+            {...props}
+          >
+            {slot.children}
+          </MenubarRoot>
+        </MenuDirectionContext>
       </BarContext>
     );
   },
@@ -142,6 +156,7 @@ const MenubarMenu = /* @__PURE__ */ named(
 );
 
 type TriggerProps = AsChildProps &
+  InheritedButtonProps &
   NarrowPartProps<React.ComponentProps<typeof MenuTriggerPart>> & {
     ref?: React.Ref<HTMLButtonElement>;
   };

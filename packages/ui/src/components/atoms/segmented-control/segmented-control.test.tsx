@@ -201,3 +201,69 @@ describe("SegmentedControl Radix-compatible behavior", () => {
     expect(handleChange).toHaveBeenLastCalledWith("overview");
   });
 });
+
+describe("SegmentedControl 0.3.0 API", () => {
+  it("renders its single child as the root and keeps its items", () => {
+    render(
+      <SegmentedControl asChild defaultValue="overview">
+        <section aria-label="View mode" data-testid="root">
+          <SegmentedControlItem value="overview">Overview</SegmentedControlItem>
+          <SegmentedControlItem value="details">Details</SegmentedControlItem>
+        </section>
+      </SegmentedControl>,
+    );
+    const root = screen.getByTestId("root");
+    expect(root.tagName).toBe("SECTION");
+    fireEvent.click(screen.getByRole("radio", { name: "Details" }));
+    expect(screen.getByRole("radio", { name: "Details" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+  });
+
+  it.each([true, false])(
+    "moves the tab stop with the arrow keys when rovingFocus is %s",
+    async (rovingFocus) => {
+      const { container } = renderSegmentedControl({
+        defaultValue: "overview",
+        rovingFocus,
+      });
+      const overview = screen.getByRole("radio", { name: "Overview" });
+      const details = screen.getByRole("radio", { name: "Details" });
+
+      await act(async () => {
+        overview.focus();
+        fireEvent.keyDown(overview, { key: "ArrowRight" });
+      });
+
+      await waitFor(() => {
+        expect(details).toHaveAttribute("tabindex", "0");
+      });
+      expect(overview).toHaveAttribute("tabindex", "-1");
+      expect(container.innerHTML.toLowerCase()).not.toContain("rovingfocus");
+    },
+  );
+
+  it("takes onChange and onSelect without leaking them or warning", () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(vi.fn());
+    const handleValueChange = vi.fn();
+    const { container } = render(
+      <SegmentedControl
+        aria-label="View mode"
+        onChange={vi.fn()}
+        onValueChange={handleValueChange}
+      >
+        <SegmentedControlItem onSelect={vi.fn()} value="overview">
+          Overview
+        </SegmentedControlItem>
+      </SegmentedControl>,
+    );
+
+    fireEvent.click(screen.getByRole("radio", { name: "Overview" }));
+
+    expect(handleValueChange).toHaveBeenCalledWith("overview");
+    expect(container.querySelector("[onchange], [onselect]")).toBeNull();
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
+});

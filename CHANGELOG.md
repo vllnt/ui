@@ -37,10 +37,9 @@ Release automation can regenerate this file from Conventional Commits with
   refs are gone, `onResize`, `onCollapse` and `onExpand` are per panel, and
   `onLayoutChange` receives `number[]`.
 - **toast** - `toast` and `Toaster` run on ui-sdk's toast, not `sonner`. The
-  calls stay the same, but `getHistory`, `getToasts`, `unstyled`, `invert`,
-  `gap`, `swipeDirections`, `mobileOffset`, `dir`, `toasterId` and per-toast
-  `position` are gone, `toast.promise` returns `{ id, unwrap }`, and
-  `[data-sonner-*]` selectors no longer match.
+  calls stay the same, and the differences, such as the `{ id, unwrap }` that
+  `toast.promise` returns and the `[data-sonner-*]` selectors that no longer
+  match, are listed under `toast` in `MIGRATION.md`.
 - **Carousel** - runs on ui-sdk's carousel, not Embla. `CarouselApi` is a small
   object, `plugins` and other Embla options are ignored, and item spacing uses
   logical classes (`pe-*` and `-me-*` instead of `pl-*` and `-ml-*`).
@@ -551,6 +550,18 @@ Release automation can regenerate this file from Conventional Commits with
   at its panel, and each panel is a `region` labelled by its trigger. Closed
   panels are `inert`, so screen readers no longer read closed answers and Tab
   skips links inside them. The open and close animation is unchanged.
+- **Toast and Toaster restored** - the sonner features 0.3.0 had work again,
+  without sonner: `toast.getHistory()` and `getToasts()`, a `position` per
+  toast, `invert`, `unstyled`, per-toast `richColors`, `actionButtonStyle` and
+  `cancelButtonStyle`, React nodes as `action` and `cancel`, and `Toaster`
+  `gap`, `hotkey`, `mobileOffset`, an offset per edge, `dir`, `swipeDirections`,
+  `loadingIcon`, `icons.close` and `pauseWhenPageIsHidden` (off by default, as in
+  0.3.0). `toast.promise` shows an error for a resolved `Response` that is not
+  `ok`, shows a resolved React element as the toast, and waits for `loading`.
+  `onDismiss` and `onAutoClose` get the whole toast, and neither `toast.dismiss()`
+  nor the `cancel` button calls `onDismiss`. A swipe of 20px dismisses, the
+  default offset is 32px, and a `toast.promise` `description` function runs on
+  failure too. What still differs from sonner is listed in `MIGRATION.md`.
 - **Form controls take their 0.3.0 props again** - `Label` (so `FormLabel` and
   `FieldLabel`) and `RadioGroup` accept `asChild` and render their single child
   as the element. `Switch` and `Checkbox` take a numeric or list `value` (posted
@@ -559,17 +570,19 @@ Release automation can regenerate this file from Conventional Commits with
   `onSelect` again. Inside a form, a change the user makes in a `RadioGroup`,
   `Switch` or `Checkbox` bubbles from its form input, so `<form onChange>` and
   react-hook-form's `register()` on a `RadioGroup` hear it, and a parent's
-  `onClick` hears one click, not two (stop it with `onClick` on the control,
-  as with Radix). A disabled
+  `onClick` hears one click per change, not two (a radio that is already
+  checked changes nothing, so it sends none; stop it with `onClick` on the
+  control, as with Radix). A disabled
   `RadioGroup` sets `disabled` on every item, so the disabled styles dim them,
   and an item with `required` makes its group required. `Slider` `ref` may be
   typed for the `span` Radix rendered, and its `onValueCommit` fires on every
   key step again. `Slider` `preserveThumbOrder` and `RadioGroupItem` `checked`
   are accepted and ignored (see the migration guide).
-- **Form controls: new in 0.4.0** - `asChild` on `Switch`, `Checkbox`,
-  `RadioGroupItem` and `Slider` (0.3.0 rendered the part's own children in place
-  of your element, so it never worked); the control's own thumb, check mark or
-  dot goes inside your element when it has no children of its own. A range
+- **asChild and range Slider: new in 0.4.0** - `asChild` on `Switch`,
+  `Checkbox`, `RadioGroupItem`, `Slider` and `ScrollBar` (0.3.0 rendered the
+  part's own children in place of your element, so it never worked); the
+  control's own thumb, check mark, dot or scroll thumb goes inside your element
+  when it has no children of its own. A range
   `Slider` has one thumb per value and posts one input per thumb, named
   `name[]` (0.3.0 drew one thumb); a disabled range `Slider` posts nothing
   (0.3.0 posted its values).
@@ -577,6 +590,15 @@ Release automation can regenerate this file from Conventional Commits with
   `withButtonAttributes` and the types `ElementValue` and `OmittedElementProps`:
   the helpers the restored parts share, for apps that build their own `asChild`
   or form-control parts.
+- **Primitives take their 0.3.0 props again** - `ScrollArea`, `Separator`,
+  `AspectRatio`, `Avatar`, `AvatarImage`, `AvatarFallback`, `ToggleGroup`,
+  `SegmentedControl` and `NavigationMenu` accept `asChild` and render their
+  single child as the element, the child's own children staying the content
+  (`Separator` passed `asChild` on to a `div` before). `Toggle` and
+  `ToggleGroupItem` write `type` (so `type="submit"` submits again) and `value`
+  to the button, and these parts accept `defaultValue`, `onChange` and
+  `onSelect` again. `SegmentedControl` `rovingFocus` is accepted and ignored,
+  since the arrow keys always rove (see the migration guide).
 - **Toast colours** - toasts take the popover background, border and text
   colours, and a toast's description follows the page's mode, like the popover
   background it sits on, so a `theme` that differs from the page no longer puts
@@ -683,6 +705,19 @@ Release automation can regenerate this file from Conventional Commits with
 - **Third-party notices** - the `@vllnt/ui` tarball ships
   `THIRD_PARTY_NOTICES.md` with the licence texts for the code ported from
   cmdk, tailwindcss-animate, tailwind-merge and class-variance-authority.
+- **Menus keep their 0.3.0 props** - `DropdownMenu`, `ContextMenu` and `Menubar`
+  checkbox and radio items call `onSelect` again, with an event dispatched on the
+  item (`event.preventDefault()` keeps the menu open), and take `asChild`, as
+  does the `Menubar` root. Picking the radio item that already holds the value
+  reports it to `onValueChange` again, and item indicators carry `data-state`
+  again. Arrow keys, Home, End and typeahead skip disabled items. The HTML props
+  Radix inherited from each element (`onChange`, `defaultValue`,
+  `defaultChecked`, `onSelect` on sub triggers and radio groups, `value` on
+  triggers) type-check and reach the element again, and the `ContextMenuTrigger`
+  `ref` is a `HTMLSpanElement` again.
+  `dir` on `DropdownMenu`, `ContextMenu` and `Menubar` is read again: it sets the
+  direction of every popup (and of the bar), so a submenu opens on the left and
+  ArrowLeft opens it in `"rtl"`.
 - **Overlay positioning restored** - `PopoverContent`, `TooltipContent`,
   `HoverCardContent`, the menu contents (and their `SubContent`) and
   `SelectContent` with `position="popper"` place the popup again for
