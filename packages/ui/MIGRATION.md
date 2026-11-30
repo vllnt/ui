@@ -1,7 +1,7 @@
 # Upgrading from 0.3.0 to 0.4.0
 
 `@vllnt/ui` 0.4.0 keeps the 0.3.0 API: every one of the 1,343 names the root
-entry exports in 0.3.0 is still exported (0.4.0 adds 230, 1,573 in all). What
+entry exports in 0.3.0 is still exported (0.4.0 adds 234, 1,577 in all). What
 changes is the look (a flat, monochrome default theme, with glass opt-in), the
 engine under the interactive components (Vercel's ui-sdk instead of Radix, cmdk
 and vaul), six components that got a new implementation, a few peer ranges, the
@@ -164,13 +164,13 @@ Known differences that remain:
 - `Slider` `preserveThumbOrder` and `RadioGroupItem` `checked` are accepted and
   ignored: a range slider's thumbs always stop at their neighbours, and the
   group's `value` decides which item is checked.
-- `asChild` on `Switch`, `Checkbox`, `RadioGroupItem` and `Slider` is new in
-  0.4.0. In 0.3.0 these parts always rendered their own children, which
-  replaced your element, so it never worked. Now your single child becomes the
-  element, and the control's own thumb, check mark or dot goes inside it when
-  that element has no children of its own. Give it children to place them
-  yourself. On `Slider`, your element's own children stay inside it, after the
-  track and thumbs.
+- `asChild` on `Switch`, `Checkbox`, `RadioGroupItem`, `Slider` and `ScrollBar`
+  is new in 0.4.0. In 0.3.0 these parts always rendered their own children,
+  which replaced your element, so it never worked. Now your single child
+  becomes the element, and the control's own thumb, check mark, dot or scroll
+  thumb goes inside it when that element has no children of its own. Give it
+  children to place them yourself. On `Slider`, your element's own children stay
+  inside it, after the track and thumbs.
 - A range `Slider` is new too: 0.3.0 drew one thumb whatever the value, so a
   range posted a single `name[]`. Now every value has its own thumb and posts
   one input named `name[]`, in order. A disabled range `Slider` posts nothing;
@@ -183,13 +183,17 @@ Known differences that remain:
   control (use `onValueChange` or `onCheckedChange`). Like Radix, `onChange` on
   `Switch` or `Checkbox` themselves stays on the button and never fires; put it
   on a parent or the form.
-- Inside a form, a parent's `onClick` hears one click from a `Switch`,
-  `Checkbox` or `RadioGroupItem`, as in 0.3.0: the control keeps its own click
-  from rising and the form input's click rises in its place, so `event.target`
-  is that input. An `onClick` on the control that calls `stopPropagation` keeps
-  the click from the parent, and its `onChange` with it.
+- Inside a form, a parent's `onClick` hears one click for each change a
+  `Switch`, `Checkbox` or `RadioGroupItem` makes, as in 0.3.0: the control keeps
+  its own click from rising and the form input's click rises in its place, so
+  `event.target` is that input. A click on a radio that is already checked
+  changes nothing, so the parent hears none. An `onClick` on the control that
+  calls `stopPropagation` keeps the click from the parent, and its `onChange`
+  with it.
 - `Slider` `onValueCommit` fires on every key step, as in 0.3.0, and once at
   the end of a drag.
+- `SegmentedControl` `rovingFocus` is accepted and ignored: the arrow keys always
+  move between items.
 - `NavigationMenu`: the open viewport is drawn by a fixed-position layer, so
   text in it can antialias differently (greyscale instead of subpixel).
 - `Rating` with `readOnly`: its radios carry `aria-disabled` and are left out of
@@ -233,10 +237,10 @@ Known differences that remain:
 - `deferPointerDownOutside` is accepted on `Dialog`, `AlertDialog`, `Sheet` and
   `Drawer` content and changes nothing. The Radix of 0.3.0 (dismissable layer
   1.1.11) never read it; the prop came in 1.2.1. That layer closed a dialog on
-  a mouse press outside as it started, and on the click for a touch press. A
-  dialog here closes when the press ends, on pointer up, for a mouse and a
-  touch press alike (see the note below). On `Popover` content and
-  `NavigationMenuContent` it is accepted and changes nothing too.
+  a mouse press outside as it started, and on the click for a touch press, and
+  a dialog here does the same whatever value you pass (see the note below). On
+  `Popover` content and `NavigationMenuContent` it is accepted and changes
+  nothing too.
 - A close button's `value` (`DialogClose`, `SheetClose`, `DrawerClose`,
   `AlertDialogAction`, `AlertDialogCancel`) is written to the button again, as
   a string: a number becomes its text, a list of strings joins with commas.
@@ -248,10 +252,14 @@ Known differences that remain:
   `asChild` child. `DropdownMenuTrigger` and `MenubarTrigger` list them in their
   types with the button's own types. `SelectTrigger` passes them on at run
   time, but its type does not list them yet.
-- A press outside a `Dialog`, `Sheet` or `Drawer` closes it when the press
-  ends, on pointer up. A press outside a `Popover`, `Select`,
-  `DropdownMenu` or `HoverCard` closes it on the press itself, on pointer down,
-  as before.
+- A press outside a `Dialog`, `Sheet`, `Drawer`, `Popover`, `Select`,
+  `DropdownMenu` or `HoverCard` closes it as Radix did: a mouse press closes
+  it as it starts, on pointer down, and a touch press closes it on its click
+  (not when the finger lands, so a scroll that starts outside keeps it open).
+  `onPointerDownOutside` gets the pointer down in `detail.originalEvent` for a
+  mouse press, and the click for a touch press, and `preventDefault()` there
+  keeps the popup open. A Ctrl+left-click outside a `Dialog`, `Sheet` or
+  `Drawer` keeps it open, as in Radix; a right-click never closed one.
 - `Tooltip`: pressing the trigger closes the tooltip on click, not pointer
   down, so a custom `TooltipTrigger asChild` child must pass `onClick` on to
   its element. A closed tooltip stays in the page, hidden, so it can name its

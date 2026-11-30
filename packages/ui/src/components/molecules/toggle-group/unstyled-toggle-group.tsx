@@ -10,7 +10,12 @@ import {
 } from "@ui-sdk/react/toggle";
 import type * as React from "react";
 
+import { asChildRoot } from "../../../lib/as-child-root";
 import { cx } from "../../../lib/cx";
+import {
+  type OmittedElementProps,
+  withButtonAttributes,
+} from "../../../lib/html-props";
 import { named } from "../../../lib/named";
 import { asChildProps } from "../../../lib/ui-sdk";
 
@@ -29,13 +34,19 @@ export type UnstyledToggleGroupProps = Omit<
   | "onValueChange"
   | "render"
   | "value"
-> & {
-  children?: React.ReactNode;
-  className?: string;
-  ref?: React.Ref<HTMLDivElement>;
-  /** Accepted for compatibility and ignored: arrow keys always move focus. */
-  rovingFocus?: boolean;
-} & (
+> &
+  Omit<OmittedElementProps<"div">, "defaultValue"> & {
+    /**
+     * Renders the single child element as the group, with the group's props
+     * merged in. The child's own children are the items.
+     */
+    asChild?: boolean;
+    children?: React.ReactNode;
+    className?: string;
+    ref?: React.Ref<HTMLDivElement>;
+    /** Accepted for compatibility and ignored: arrow keys always move focus. */
+    rovingFocus?: boolean;
+  } & (
     | {
         defaultValue?: string;
         onValueChange?: (value: string) => void;
@@ -54,12 +65,14 @@ export type UnstyledToggleGroupProps = Omit<
 export type UnstyledToggleGroupItemProps = Omit<
   React.ComponentProps<typeof Toggle>,
   "className" | "defaultPressed" | "onPressedChange" | "render" | "value"
-> & {
-  asChild?: boolean;
-  className?: string;
-  ref?: React.Ref<HTMLButtonElement>;
-  value: string;
-};
+> &
+  OmittedElementProps<"button"> &
+  Pick<React.ComponentPropsWithoutRef<"button">, "type"> & {
+    asChild?: boolean;
+    className?: string;
+    ref?: React.Ref<HTMLButtonElement>;
+    value: string;
+  };
 
 /** ui-sdk keeps the pressed values as a list; `""` means none in single mode. */
 const toList = (value: string | undefined) =>
@@ -80,12 +93,14 @@ const toList = (value: string | undefined) =>
 const UnstyledToggleGroup = /* @__PURE__ */ named(
   "UnstyledToggleGroup",
   ({
+    asChild,
     children,
     className,
     ref,
     rovingFocus: _rovingFocus,
     ...props
   }: UnstyledToggleGroupProps) => {
+    const root = asChildRoot(asChild, children);
     const { defaultValue, onValueChange, type, value, ...rest } = props;
     const values =
       type === "single"
@@ -106,7 +121,7 @@ const UnstyledToggleGroup = /* @__PURE__ */ named(
       renderElement(
         "div",
         { ...elementProps, role: type === "single" ? "radiogroup" : "toolbar" },
-        undefined,
+        root.render,
         state,
       );
 
@@ -120,7 +135,7 @@ const UnstyledToggleGroup = /* @__PURE__ */ named(
         {...values}
       >
         <GroupTypeContext.Provider value={type}>
-          {children}
+          {root.content}
         </GroupTypeContext.Provider>
       </ToggleGroupPrimitive>
     );
@@ -135,6 +150,8 @@ const UnstyledToggleGroupItem = /* @__PURE__ */ named(
     children,
     className,
     ref,
+    type,
+    value,
     ...props
   }: UnstyledToggleGroupItemProps) => {
     const single = use(GroupTypeContext) === "single";
@@ -156,7 +173,7 @@ const UnstyledToggleGroupItem = /* @__PURE__ */ named(
             : {}),
           "data-state": state.pressed ? "on" : "off",
         },
-        slot.render,
+        withButtonAttributes({ type, value }, slot.render),
         state,
       );
 
@@ -165,6 +182,7 @@ const UnstyledToggleGroupItem = /* @__PURE__ */ named(
         className={cx(className) || undefined}
         ref={ref}
         render={render}
+        value={value}
         {...props}
       >
         {slot.children}

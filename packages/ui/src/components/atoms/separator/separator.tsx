@@ -1,8 +1,14 @@
 import { named } from "../../../lib/named";
+import { Slot } from "../../../lib/ui-sdk";
 import { cn } from "../../../lib/utils";
 
 /** Props for the {@link Separator} component. */
 export type SeparatorProps = {
+  /**
+   * Renders the single child element as the separator, with the separator's
+   * props merged in, for example an `<hr>`.
+   */
+  asChild?: boolean;
   /**
    * Purely visual line. Hides it from assistive tech (`aria-hidden`); set
    * `false` to expose `role="separator"` with `aria-orientation`.
@@ -45,23 +51,26 @@ const LINE_CLASSES = {
 const Separator = /* @__PURE__ */ named(
   "Separator",
   ({
+    asChild,
     className,
     decorative = true,
     orientation = "horizontal",
     ref,
     variant = "solid",
     ...props
-  }: SeparatorProps) => (
-    <div
-      className={cn("shrink-0", LINE_CLASSES[variant][orientation], className)}
-      data-orientation={orientation}
-      ref={ref}
-      {...(decorative
+  }: SeparatorProps) => {
+    const shared = {
+      className: cn("shrink-0", LINE_CLASSES[variant][orientation], className),
+      "data-orientation": orientation,
+      ref,
+      ...(decorative
         ? { "aria-hidden": true }
-        : { "aria-orientation": orientation, role: "separator" })}
-      {...props}
-    />
-  ),
+        : { "aria-orientation": orientation, role: "separator" }),
+      ...props,
+    };
+
+    return asChild ? <Slot {...shared} /> : <div {...shared} />;
+  },
 );
 
 export { Separator };

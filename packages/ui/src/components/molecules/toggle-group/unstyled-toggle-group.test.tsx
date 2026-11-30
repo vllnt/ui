@@ -167,3 +167,28 @@ describe("UnstyledToggleGroup", () => {
     expect(screen.getByRole("radio")).toBe(itemRef.current);
   });
 });
+
+describe("UnstyledToggleGroup asChild", () => {
+  it("renders its single child as the toolbar and keeps its items", () => {
+    const handleChange = vi.fn();
+    render(
+      <UnstyledToggleGroup
+        aria-label="Format"
+        asChild
+        onValueChange={handleChange}
+        type="multiple"
+      >
+        <ul data-testid="root">
+          <li>
+            <UnstyledToggleGroupItem value="a">A</UnstyledToggleGroupItem>
+          </li>
+        </ul>
+      </UnstyledToggleGroup>,
+    );
+    const root = screen.getByRole("toolbar", { name: "Format" });
+    expect(root).toBe(screen.getByTestId("root"));
+    expect(root.tagName).toBe("UL");
+    fireEvent.click(screen.getByText("A"));
+    expect(handleChange).toHaveBeenCalledWith(["a"], expect.anything());
+  });
+});

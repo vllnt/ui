@@ -8,6 +8,8 @@ import {
 } from "@ui-sdk/react/segmented-control";
 import type * as React from "react";
 
+import { asChildRoot } from "../../../lib/as-child-root";
+import type { OmittedElementProps } from "../../../lib/html-props";
 import { named } from "../../../lib/named";
 import { asChildProps } from "../../../lib/ui-sdk";
 import { cn } from "../../../lib/utils";
@@ -57,11 +59,20 @@ const segmentedControlItemVariants = cva(
 
 export type SegmentedControlProps = Omit<
   React.ComponentProps<typeof SegmentedControlPrimitive>,
-  "defaultValue" | "onValueChange" | "render" | "value"
+  "children" | "defaultValue" | "onValueChange" | "render" | "value"
 > &
+  Omit<OmittedElementProps<"div">, "defaultValue"> &
   VariantProps<typeof segmentedControlVariants> & {
+    /**
+     * Renders the single child element as the control, with the control's props
+     * merged in. The child's own children are the items.
+     */
+    asChild?: boolean;
+    children?: React.ReactNode;
     defaultValue?: string;
     onValueChange?: (value: string) => void;
+    /** Accepted for compatibility and ignored: arrow keys always move focus. */
+    rovingFocus?: boolean;
     value?: string;
   };
 
@@ -69,6 +80,7 @@ export type SegmentedControlItemProps = Omit<
   React.ComponentProps<typeof SegmentedControlItemPrimitive>,
   "render"
 > &
+  Pick<OmittedElementProps<"button">, "onSelect"> &
   VariantProps<typeof segmentedControlItemVariants> & {
     asChild?: boolean;
   };
@@ -114,31 +126,41 @@ function selectOnKey(event: React.KeyboardEvent<HTMLDivElement>): void {
 const SegmentedControl = /* @__PURE__ */ named(
   "SegmentedControl",
   ({
+    asChild,
+    children,
     className,
     fit,
     onKeyDown,
     onValueChange,
     ref,
+    rovingFocus: _rovingFocus,
     size,
     variant,
     ...props
-  }: SegmentedControlProps & { ref?: React.Ref<HTMLDivElement> }) => (
-    <SegmentedControlPrimitive
-      className={cn(
-        segmentedControlVariants({ fit, size, variant }),
-        className,
-      )}
-      onKeyDown={(event) => {
-        onKeyDown?.(event);
-        selectOnKey(event);
-      }}
-      onValueChange={(value) => {
-        onValueChange?.(value ?? "");
-      }}
-      ref={ref}
-      {...props}
-    />
-  ),
+  }: SegmentedControlProps & { ref?: React.Ref<HTMLDivElement> }) => {
+    const root = asChildRoot(asChild, children);
+
+    return (
+      <SegmentedControlPrimitive
+        className={cn(
+          segmentedControlVariants({ fit, size, variant }),
+          className,
+        )}
+        onKeyDown={(event) => {
+          onKeyDown?.(event);
+          selectOnKey(event);
+        }}
+        onValueChange={(value) => {
+          onValueChange?.(value ?? "");
+        }}
+        ref={ref}
+        render={root.render}
+        {...props}
+      >
+        {root.content}
+      </SegmentedControlPrimitive>
+    );
+  },
 );
 
 const SegmentedControlItem = /* @__PURE__ */ named(
