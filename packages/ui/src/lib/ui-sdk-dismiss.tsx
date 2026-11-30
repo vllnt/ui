@@ -147,6 +147,24 @@ const DialogFocusMoveContext =
   React.createContext<null | React.RefObject<boolean>>(null);
 
 /**
+ * Raises a flag for the rest of the current task.
+ *
+ * @param flag - The flag to raise.
+ * @returns A function that lowers the flag and cancels the timer.
+ */
+function raiseUntilTaskEnds(flag: React.RefObject<boolean>): () => void {
+  flag.current = true;
+  const timer = setTimeout(() => {
+    flag.current = false;
+  });
+
+  return () => {
+    clearTimeout(timer);
+    flag.current = false;
+  };
+}
+
+/**
  * The panel's side of {@link DialogFocusMoveContext}. A popup that is already
  * open when its dialog takes focus (`<Popover defaultOpen>` in a dialog) would
  * otherwise close on that first move, which lands outside the popup and is no
@@ -171,7 +189,7 @@ function useDialogFocusMove(panel: React.RefObject<HTMLElement | null>): void {
       return;
     }
     let flagged: HTMLElement | null = null;
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    let lower: (() => void) | undefined;
     const flag = (event: FocusEvent): void => {
       const element = panel.current;
       if (
@@ -183,17 +201,13 @@ function useDialogFocusMove(panel: React.RefObject<HTMLElement | null>): void {
         return;
       }
       flagged = element;
-      moving.current = true;
-      timer = setTimeout(() => {
-        moving.current = false;
-      });
+      lower = raiseUntilTaskEnds(moving);
     };
     document.addEventListener("focusin", flag, { capture: true });
 
     return () => {
       document.removeEventListener("focusin", flag, { capture: true });
-      clearTimeout(timer);
-      moving.current = false;
+      lower?.();
     };
   }, [moving, panel]);
 }
