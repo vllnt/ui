@@ -329,4 +329,96 @@ describe("RadioGroup clicks inside a form", () => {
     expect(handleClick).toHaveBeenCalledTimes(1);
     expect(handleChange).not.toHaveBeenCalled();
   });
+
+  it("tells an ancestor nothing when the user clicks a radio that is already checked", async () => {
+    const handleClick = vi.fn();
+    const handleChange = vi.fn();
+    render(
+      <form onChange={handleChange}>
+        <div onClick={handleClick} role="presentation">
+          <RadioGroup aria-label="Plan" defaultValue="free" name="plan">
+            <RadioGroupItem aria-label="Free" value="free" />
+            <RadioGroupItem aria-label="Pro" value="pro" />
+          </RadioGroup>
+        </div>
+      </form>,
+    );
+
+    fireEvent.click(screen.getByRole("radio", { name: "Free" }));
+
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(handleClick).not.toHaveBeenCalled();
+    expect(handleChange).not.toHaveBeenCalled();
+  });
+
+  it("does not let a stopped click on a checked radio silence a later keyboard change", async () => {
+    const handleChange = vi.fn();
+    render(
+      <form onChange={handleChange}>
+        <RadioGroup aria-label="Plan" defaultValue="free" name="plan">
+          <RadioGroupItem
+            aria-label="Free"
+            onClick={(event) => {
+              event.stopPropagation();
+            }}
+            value="free"
+          />
+          <RadioGroupItem aria-label="Pro" value="pro" />
+        </RadioGroup>
+      </form>,
+    );
+    const free = screen.getByRole("radio", { name: "Free" });
+    const pro = screen.getByRole("radio", { name: "Pro" });
+
+    fireEvent.click(free);
+    fireEvent.click(pro);
+    await waitFor(() => {
+      expect(handleChange).toHaveBeenCalledTimes(1);
+    });
+    pro.focus();
+    fireEvent.keyDown(pro, { key: "ArrowUp" });
+
+    await waitFor(() => {
+      expect(free).toHaveAttribute("aria-checked", "true");
+    });
+    await waitFor(() => {
+      expect(handleChange).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it("toggles once and tells the form once when the user clicks a radio's label", async () => {
+    const handleChange = vi.fn();
+    const handleValueChange = vi.fn();
+    render(
+      <form onChange={handleChange}>
+        <RadioGroup
+          aria-label="Plan"
+          name="plan"
+          onValueChange={handleValueChange}
+        >
+          <label htmlFor="plan-free">
+            <RadioGroupItem id="plan-free" value="free" />
+            Free
+          </label>
+          <label htmlFor="plan-pro">
+            <RadioGroupItem id="plan-pro" value="pro" />
+            Pro
+          </label>
+        </RadioGroup>
+      </form>,
+    );
+
+    fireEvent.click(screen.getByText("Pro"));
+
+    await waitFor(() => {
+      expect(handleChange).toHaveBeenCalledTimes(1);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(handleValueChange).toHaveBeenCalledTimes(1);
+    expect(handleChange).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByRole("radio")[1]).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+  });
 });

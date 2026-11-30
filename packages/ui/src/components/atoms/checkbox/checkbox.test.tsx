@@ -212,4 +212,34 @@ describe("Checkbox clicks inside a form", () => {
     expect(handleClick).toHaveBeenCalledTimes(1);
     expect(handleChange).not.toHaveBeenCalled();
   });
+
+  it("toggles once and tells the form once when the user clicks its label", async () => {
+    const handleChange = vi.fn();
+    const handleCheckedChange = vi.fn();
+    render(
+      <form onChange={handleChange}>
+        <label htmlFor="terms">
+          <Checkbox
+            id="terms"
+            name="terms"
+            onCheckedChange={handleCheckedChange}
+          />
+          Terms
+        </label>
+      </form>,
+    );
+
+    fireEvent.click(screen.getByText("Terms"));
+
+    await waitFor(() => {
+      expect(handleChange).toHaveBeenCalledTimes(1);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(handleCheckedChange).toHaveBeenCalledTimes(1);
+    expect(handleChange).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("checkbox")).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+  });
 });

@@ -91,3 +91,33 @@ describe("ScrollArea x axis", () => {
     expect(viewport).not.toHaveClass("!overflow-x-hidden");
   });
 });
+
+describe("ScrollArea asChild", () => {
+  it("renders its single child as the root and scrolls the child's content", () => {
+    render(
+      <ScrollArea asChild className="custom-class">
+        <section data-testid="root">
+          <p>content</p>
+        </section>
+      </ScrollArea>,
+    );
+    const root = screen.getByTestId("root");
+    expect(root.tagName).toBe("SECTION");
+    expect(root).toHaveClass("custom-class", "overflow-hidden");
+    expect(screen.getByText("content")).toBeInTheDocument();
+    expect(
+      root.querySelector("[data-radix-scroll-area-viewport]"),
+    ).toContainElement(screen.getByText("content"));
+  });
+
+  it("renders its single child as the scrollbar with asChild", () => {
+    render(
+      <ScrollArea>
+        <ScrollBar asChild orientation="horizontal">
+          <aside data-testid="bar" />
+        </ScrollBar>
+      </ScrollArea>,
+    );
+    expect(screen.getByTestId("bar").tagName).toBe("ASIDE");
+  });
+});
