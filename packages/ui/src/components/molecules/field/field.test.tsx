@@ -172,3 +172,20 @@ describe("Field wiring", () => {
     expect(container).not.toHaveTextContent("just text");
   });
 });
+
+describe("FieldLabel asChild", () => {
+  it("renders its single child as the label element", () => {
+    const { container } = render(
+      <Field>
+        <FieldLabel asChild>
+          <span data-testid="field-label">Email</span>
+        </FieldLabel>
+        <FieldControl>
+          <Input />
+        </FieldControl>
+      </Field>,
+    );
+    expect(screen.getByTestId("field-label").tagName).toBe("SPAN");
+    expect(container.querySelector("label")).toBeNull();
+  });
+});
