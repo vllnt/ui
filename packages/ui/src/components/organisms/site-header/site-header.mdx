@@ -57,6 +57,41 @@ import { SiteHeader } from '@vllnt/ui'
 
 <Controls />
 
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `actions` | `ReactNode` | No | One slot for site-specific controls, in the bar before the language link. See Actions slot below. |
+| `brand` | `ReactNode` | Yes | The title of the bar: a wordmark or any lockup. There is no default brand. |
+| `cta` | `{ href: string; label: string }` | No | The button at the right. Without it the bar and the menu have none. |
+| `currentHref` | `string` | No | The path of the page, in the same form as the hrefs. Defaults to the browser path; pass your own when the app rewrites its URLs (a locale prefix). |
+| `homeHref` | `string` | Yes | The root, or the locale root, of the app. Without a `network` the title links to it; with one, the current site's row does. |
+| `items` | `readonly `[`SiteNavItem`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/site-header/nav-parts.tsx)`[]` | Yes | The links, in order. The menu lists every one the bar hides at the current width. See Items below. |
+| `labels` | `{ close: string; external?: string; home: string; menu: string; open: string; primary: string }` | Yes | The accessible names of the header. See Labels below. |
+| `locale` | [`SiteLocaleLink`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/site-header/nav-parts.tsx) | No | The link to the same page in the other language. |
+| `material` | `"glass" \| "solid"` | No | Kept so a header written against an older version keeps compiling. See Material below. |
+| `network` | [`SiteNetwork`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/site-header/network-list.tsx) | No | The sites to switch between. The title becomes the button that opens them. See Network below. |
+
+### Labels
+
+| Field | Notes |
+| ----- | ----- |
+| `close` | Names the menu button while the menu is open. |
+| `external` | Optional. Read after the text of an external link, e.g. `opens in a new tab`. |
+| `home` | Names the link home. Start it with the brand's visible text (brand "Acme", label "Acme home"). A header with a `network` ignores it: its title is a button, named by its own text and `network.label`. A page that runs no script still uses it for the link home. |
+| `menu` | Names the navigation inside the menu. |
+| `open` | Names the menu button while the menu is shut. |
+| `primary` | Names the navigation of the bar. It holds the menu button, so it stays at every width. |
+
+### Locale
+
+| Field | Notes |
+| ----- | ----- |
+| `ariaLabel` | Names the link in the bar, e.g. `FR, Read this page in French`. |
+| `href` | The same page in the other language. |
+| `hrefLang` | The language of the target page, e.g. `fr`. |
+| `label` | The short label, e.g. `FR`. |
+| `name` | The language's own name, shown in the menu, e.g. `Français`. |
+| `onClick` | Optional click handler of the link. |
+
 ### Network
 
 `network` is `{ label, groups }`. Each group is `{ id, heading?, items }` and each item is `{ label, href, current }`. You build the groups from your own list of sites: the library holds none. The row marked `current` is listed first and links to `homeHref`, never to its own `href`. No row carries a `rel`.
