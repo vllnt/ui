@@ -39,6 +39,16 @@ type DismissHandlers = {
   onPointerDownOutside?: (event: PointerDownOutsideEvent) => void;
 };
 
+/**
+ * The mouse press that each synthetic `pointerup` ends (see
+ * {@link useEndPressAtOnce}). A Radix outside event carries the press that
+ * started the dismissal, not the release that ui-sdk closes on.
+ */
+const endedPresses = new WeakMap<Event, PointerEvent>();
+
+/** The presses that already got their synthetic `pointerup`, one per press whatever the number of dialogs. */
+const releasedPresses = new WeakSet<Event>();
+
 /** What ui-sdk hands `onOpenChange` besides the new state. */
 type DismissDetails = {
   cancel: () => void;
@@ -110,7 +120,9 @@ function runDismissHandlers(
     | ((event: Event) => void)[]
     | undefined;
   const overrides =
-    reason === "escape-key" ? {} : { detail: { originalEvent: event } };
+    reason === "escape-key"
+      ? {}
+      : { detail: { originalEvent: endedPresses.get(event) ?? event } };
   if (matching && callPreventDefault(event, matching, overrides)) {
     cancel();
   }
@@ -127,6 +139,79 @@ const DismissContext =
  */
 const closingRoots = new WeakSet<object>();
 
+/**
+ * Where a dialog root keeps its focus-move flag, for the popups under it to
+ * read. Give it a `useRef(false)`. See {@link useDialogFocusMove}.
+ */
+const DialogFocusMoveContext =
+  React.createContext<null | React.RefObject<boolean>>(null);
+
+/**
+ * Raises a flag for the rest of the current task.
+ *
+ * @param flag - The flag to raise.
+ * @returns A function that lowers the flag and cancels the timer.
+ */
+function raiseUntilTaskEnds(flag: React.RefObject<boolean>): () => void {
+  flag.current = true;
+  const timer = setTimeout(() => {
+    flag.current = false;
+  });
+
+  return () => {
+    clearTimeout(timer);
+    flag.current = false;
+  };
+}
+
+/**
+ * The panel's side of {@link DialogFocusMoveContext}. A popup that is already
+ * open when its dialog takes focus (`<Popover defaultOpen>` in a dialog) would
+ * otherwise close on that first move, which lands outside the popup and is no
+ * choice of the user. The first focus that lands in a panel, whoever moves it
+ * (ui-sdk's own initial focus, a touch open, a caller's `initialFocus`, an
+ * `autoFocus` field), flags the move until its event has gone through, and the
+ * popups' roots keep their popup open meanwhile. A later focus move out of the
+ * popup still closes it. A panel that stays mounted while closed has one flag
+ * for its lifetime.
+ *
+ * The listener sits on the document in the capture phase, ahead of ui-sdk's
+ * own. It starts in a layout effect, which runs before the microtask in which
+ * ui-sdk moves focus. Unmounting the panel stops the listener and clears the
+ * flag.
+ *
+ * @param panel - The panel element, once rendered.
+ */
+function useDialogFocusMove(panel: React.RefObject<HTMLElement | null>): void {
+  const moving = React.use(DialogFocusMoveContext);
+  React.useLayoutEffect(() => {
+    if (!moving) {
+      return;
+    }
+    let flagged: HTMLElement | null = null;
+    let lower: (() => void) | undefined;
+    const flag = (event: FocusEvent): void => {
+      const element = panel.current;
+      if (
+        !element ||
+        element === flagged ||
+        !(event.target instanceof Node) ||
+        !element.contains(event.target)
+      ) {
+        return;
+      }
+      flagged = element;
+      lower = raiseUntilTaskEnds(moving);
+    };
+    document.addEventListener("focusin", flag, { capture: true });
+
+    return () => {
+      document.removeEventListener("focusin", flag, { capture: true });
+      lower?.();
+    };
+  }, [moving, panel]);
+}
+
 /** Hands the content's callbacks to the root, which runs them on dismissal. */
 function useRegisterDismissHandlers(handlers: DismissHandlers): void {
   const registryRef = React.use(DismissContext);
@@ -140,15 +225,23 @@ function useRegisterDismissHandlers(handlers: DismissHandlers): void {
 /**
  * The root's side: the `ref` for `DismissContext`, and an `onOpenChange` for
  * the ui-sdk root. It runs the registered callbacks when the popup closes and
- * calls `onOpenChange` unless one of them kept the popup open.
+ * calls `onOpenChange` unless one of them kept the popup open. A popup inside a
+ * dialog also stays open when the dialog's own focus move closes it (see
+ * {@link useDialogFocusMove}).
  */
 function useDismissRoot<Details extends DismissDetails = DismissDetails>(
   onOpenChange?: (open: boolean, details: Details) => void,
 ) {
   const ref = React.useRef<DismissHandlers>({});
+  const dialogMove = React.use(DialogFocusMoveContext);
 
   return {
     handleOpenChange: (open: boolean, details: Details) => {
+      if (!open && details.reason === "focus-out" && dialogMove?.current) {
+        details.cancel();
+
+        return;
+      }
       if (!open) {
         runDismissHandlers(ref.current, details);
       }
@@ -228,15 +321,89 @@ function useFocusOutside(
   };
 }
 
+/**
+ * Closes a modal dialog as a mouse press outside it starts, as Radix did. A
+ * touch press still closes it on its click, as in Radix. ui-sdk's dialog takes
+ * no option for this: its layer records an outside press on the pointer down
+ * and closes on the pointer up, so that a text selection dragged out of a
+ * field does not close the dialog.
+ *
+ * The layer has seen the press by the time it reaches the document, and has
+ * cancelled it when it records a modal outside press. This listener then
+ * sends the layer the `pointerup` that ends that press, at the pressed
+ * element. The layer closes the dialog (or its handlers keep it open) the way
+ * it does for a real release, which then finds no press left to end. A press
+ * on the panel gets nothing, though a popup inside the dialog may have
+ * cancelled it: that press falls inside the dialog. A press the layer ignores
+ * gets nothing either.
+ *
+ * @param panel - The panel element, once rendered, with `data-state="open"` while open.
+ */
+function useEndPressAtOnce(panel: React.RefObject<HTMLElement | null>): void {
+  React.useEffect(() => {
+    const end = (press: PointerEvent): void => {
+      const target = press.composedPath()[0];
+      const element = panel.current;
+      if (
+        !target ||
+        !press.defaultPrevented ||
+        press.pointerType === "touch" ||
+        releasedPresses.has(press) ||
+        element?.getAttribute("data-state") !== "open" ||
+        (target instanceof Node && element.contains(target))
+      ) {
+        return;
+      }
+      releasedPresses.add(press);
+      const release = new PointerEvent("pointerup", {
+        bubbles: true,
+        button: press.button,
+        cancelable: true,
+        clientX: press.clientX,
+        clientY: press.clientY,
+        composed: true,
+        isPrimary: press.isPrimary,
+        pointerId: press.pointerId,
+        pointerType: press.pointerType,
+        view: press.view,
+      });
+      endedPresses.set(release, press);
+      target.dispatchEvent(release);
+    };
+    document.addEventListener("pointerdown", end, { capture: true });
+
+    return () => {
+      document.removeEventListener("pointerdown", end, { capture: true });
+    };
+  }, [panel]);
+}
+
+/**
+ * Keeps a modal dialog open for a Ctrl+left click, which opens the context
+ * menu on macOS, as Radix's did. ui-sdk's dialog layer already ignores every
+ * button but the left one, so a right click never reaches this. Call it from
+ * the `onPointerDownOutside` of the dialog's panel.
+ */
+function keepOpenForCtrlClick(event: PointerDownOutsideEvent): void {
+  const { button, ctrlKey } = event.detail.originalEvent;
+  if (button === 0 && ctrlKey) {
+    event.preventDefault();
+  }
+}
+
 export {
   callPreventDefault,
+  DialogFocusMoveContext,
   DismissContext,
   type DismissDetails,
   type DismissHandlers,
   type FocusOutsideEvent,
+  keepOpenForCtrlClick,
   type PointerDownOutsideEvent,
   runDismissHandlers,
+  useDialogFocusMove,
   useDismissRoot,
+  useEndPressAtOnce,
   useFocusOutside,
   useRegisterDismissHandlers,
 };

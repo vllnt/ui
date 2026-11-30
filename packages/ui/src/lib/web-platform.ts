@@ -22,31 +22,54 @@ function finishedAnimation(): StandInAnimation {
   return animation;
 }
 
+/** An inline `display` the stand-in replaced: its value and its priority. */
+type InlineDisplay = { priority: string; value: string };
+
+/** Puts back the inline `display` the stand-in replaced, or removes the property when the element had none. */
+function restoreDisplay(element: HTMLElement, replaced: InlineDisplay): void {
+  if (replaced.value === "") {
+    element.style.removeProperty("display");
+  } else {
+    element.style.setProperty("display", replaced.value, replaced.priority);
+  }
+}
+
+/** Whether an open popup (it has the attribute and lacks `hidden`) stays hidden by the environment's own rule. */
+function hiddenWhileOpen(element: HTMLElement): boolean {
+  return (
+    element.hasAttribute("popover") &&
+    !element.hidden &&
+    getComputedStyle(element).display === "none"
+  );
+}
+
 /**
  * Without the Popover API the browser's own rule never shows an open popup:
- * jsdom hides every `[popover]`. Show the element while it stays open (it has
- * the attribute and lacks `hidden`) and nothing else shows it. It takes back
- * the inline `display` it wrote and leaves a `display` the caller set.
+ * jsdom hides every `[popover]`. This shows the element while it stays open and
+ * nothing else shows it. ui-sdk can add the attribute after React hands over
+ * the ref, so the stand-in watches every element and writes a `display` on one
+ * that has the attribute. Releasing puts back the inline `display` the stand-in
+ * replaced, with its priority, or removes the property when the element had
+ * none.
  *
- * @returns A function that stops watching and gives back the `display` it wrote.
+ * @returns A function that stops watching and gives back the `display` it replaced.
  */
 function showWhileOpen(element: HTMLElement): () => void {
-  let forced = false;
+  let replaced: InlineDisplay | undefined;
   const release = (): void => {
-    if (forced) {
-      element.style.removeProperty("display");
-      forced = false;
+    if (replaced) {
+      restoreDisplay(element, replaced);
+      replaced = undefined;
     }
   };
   const sync = (): void => {
     release();
-    if (
-      element.hasAttribute("popover") &&
-      !element.hidden &&
-      getComputedStyle(element).display === "none"
-    ) {
-      element.style.display = "block";
-      forced = true;
+    if (hiddenWhileOpen(element)) {
+      replaced = {
+        priority: element.style.getPropertyPriority("display"),
+        value: element.style.getPropertyValue("display"),
+      };
+      element.style.setProperty("display", "block");
     }
   };
   sync();
@@ -87,10 +110,10 @@ export function guardAnimations(element: HTMLElement | null): void {
 
 /**
  * Gives an element the Web Animations entry points ui-sdk reads, when the
- * environment has none, and a popup (an element with the `popover` attribute)
- * the visibility ui-sdk relies on. Any other element, a trigger for one, keeps
- * its own `display`. Use it as a ref: React calls the returned function when the
- * element unmounts.
+ * environment has none, and a popup (an element that has the `popover`
+ * attribute, now or later) the visibility ui-sdk relies on. Any other element,
+ * a trigger for one, keeps its own `display`. Use it as a ref: React calls the
+ * returned function when the element unmounts.
  *
  * @param element - The element a part rendered, or `null` on unmount.
  * @returns A function that stops what the call started, if it started anything.
@@ -102,8 +125,7 @@ export function guardElement(
     return undefined;
   }
   guardAnimations(element);
-  return typeof element.showPopover === "function" ||
-    !element.hasAttribute("popover")
+  return typeof element.showPopover === "function"
     ? undefined
     : showWhileOpen(element);
 }
