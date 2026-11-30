@@ -315,6 +315,11 @@ Known differences that remain:
   - Items with equal scores keep the order you wrote. cmdk 1.1.1 keeps the order
     the page has, so after an earlier search a tie stays where that search put
     it.
+  - An item that a search filters out and then lets back in goes last in cmdk
+    1.1.1, whatever its score. `Command` scores it again and ranks it by that
+    score. With Calendar, Search emoji, Calculator (offline), Profile, Settings,
+    Keyboard shortcuts and Toggle theme, typing `c` and then `tt` puts Toggle
+    theme, the best match for `tt`, last in cmdk and first in `Command`.
   - `onValueChange` on `Command` reports every move of the highlight, also
     while `value` is not controlled, and once when `defaultValue` names an item.
     In cmdk 1.1.1 it ran only while `value` was controlled.
@@ -327,6 +332,12 @@ Known differences that remain:
     axe finding.
   - `CommandInput defaultValue` is accepted and ignored, as in cmdk 1.1.1: the
     field starts empty. Pass `value` with `onValueChange` to start with text.
+  - Only items and groups are ranked. A node between them, such as
+    `<CommandSeparator alwaysRender />`, ends up behind the ranked nodes in
+    `Command`, and in front of them in cmdk 1.1.1, when a loose item is written
+    before a group: a search that matches both turns `[item, separator, group]`
+    into `[group, item, separator]` in `Command` and `[separator, group, item]`
+    in cmdk. With the group written first, both keep `[group, separator, item]`.
 - `Command`, Escape: in a dialog (`CommandDialog`, `Combobox`, `ModelSelector`,
   `SearchDialog`, `MultiSelect` or your own `role="dialog"` or
   `role="alertdialog"`), one Escape goes to the dialog and closes it, with text
