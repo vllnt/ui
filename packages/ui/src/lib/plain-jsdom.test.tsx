@@ -573,6 +573,25 @@ describe("guardElement on a popup element", () => {
     element.remove();
   });
 
+  it("keeps the display that a render wrote while the popup was shown", async () => {
+    const element = popup();
+    element.style.setProperty("display", "none");
+    element.setAttribute("popover", "manual");
+    const stop = guardElement(element);
+    expect(element.style.display).toBe("block");
+
+    element.style.setProperty("display", "grid");
+    element.hidden = true;
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(element.style.display).toBe("grid");
+
+    stop?.();
+    expect(element.style.display).toBe("grid");
+    element.remove();
+  });
+
   it.each([
     ["none", ""],
     ["none", "important"],

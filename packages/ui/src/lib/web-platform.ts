@@ -25,8 +25,24 @@ function finishedAnimation(): StandInAnimation {
 /** An inline `display` the stand-in replaced: its value and its priority. */
 type InlineDisplay = { priority: string; value: string };
 
-/** Puts back the inline `display` the stand-in replaced, or removes the property when the element had none. */
+/** The inline `display` the stand-in writes to show an open popup. */
+const SHOWN_DISPLAY = "block";
+
+/**
+ * Puts back the inline `display` the stand-in replaced, or removes the property
+ * when the element had none. A render can write its own `display` while the
+ * stand-in shows the popup (React sets the value it has now and not the one the
+ * stand-in saved), so this restores when the element still holds the stand-in's
+ * own `block` and leaves any other value, which is the render's.
+ */
 function restoreDisplay(element: HTMLElement, replaced: InlineDisplay): void {
+  const current = element.style;
+  if (
+    current.getPropertyValue("display") !== SHOWN_DISPLAY ||
+    current.getPropertyPriority("display") !== ""
+  ) {
+    return;
+  }
   if (replaced.value === "") {
     element.style.removeProperty("display");
   } else {
@@ -50,7 +66,8 @@ function hiddenWhileOpen(element: HTMLElement): boolean {
  * the ref, so the stand-in watches every element and writes a `display` on one
  * that has the attribute. Releasing puts back the inline `display` the stand-in
  * replaced, with its priority, or removes the property when the element had
- * none.
+ * none. A `display` that a render writes while the stand-in shows the popup
+ * stays.
  *
  * @returns A function that stops watching and gives back the `display` it replaced.
  */
@@ -69,7 +86,7 @@ function showWhileOpen(element: HTMLElement): () => void {
         priority: element.style.getPropertyPriority("display"),
         value: element.style.getPropertyValue("display"),
       };
-      element.style.setProperty("display", "block");
+      element.style.setProperty("display", SHOWN_DISPLAY);
     }
   };
   sync();
