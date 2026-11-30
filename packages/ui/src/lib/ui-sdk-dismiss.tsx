@@ -89,6 +89,9 @@ function watchTouchPresses(owner: object): () => void {
  * Records touch presses for as long as the calling component stays mounted, for a part
  * that passes outside events to {@link runDismissHandlers} without
  * {@link useDismissRoot}, like the navigation menu's root.
+ *
+ * Building block for the registry shim of `navigation-menu`, with no promise of
+ * stability.
  */
 function useTouchPressRecord(): void {
   const owner = React.useRef({});

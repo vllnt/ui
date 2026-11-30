@@ -442,9 +442,9 @@ Release automation can regenerate this file from Conventional Commits with
   back an item a search left out; `createCommandRanker` takes the order it
   first saw the items in instead. `arrangeCommandList`, `createCommandRanker`,
   `createChangeSignal`, `createCommandItems`, `CommandItems`,
-  `CommandItemEntry`, `createMountedContent` and `MountedContent` are building
-  blocks for the registry shims of `command` and `select`, with no promise of
-  stability.
+  `CommandItemEntry`, `createMountedContent`, `MountedContent` and
+  `useTouchPressRecord` are building blocks for the registry shims of
+  `command`, `select` and `navigation-menu`, with no promise of stability.
 - **In-house replacements, exported** - `encodeQrMatrix` (QR codes, matches the
   `qrcode` package module for module), `createSchemaResolver` (react-hook-form
   resolver for any Standard Schema, such as Zod 4), `createCarouselApi`,
