@@ -435,3 +435,18 @@ describe("SearchDialog focus return", () => {
     });
   });
 });
+
+describe("SearchDialog Escape with text typed", () => {
+  it("closes on one Escape while the search holds text", async () => {
+    renderSearchDialog();
+    fireEvent.click(screen.getAllByRole("button")[0]);
+    const search = await screen.findByPlaceholderText("Search components");
+
+    fireEvent.change(search, { target: { value: "but" } });
+    fireEvent.keyDown(search, { key: "Escape" });
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+  });
+});
