@@ -43,7 +43,7 @@ import {
 
 `PopoverContent` takes `onEscapeKeyDown`, `onPointerDownOutside`, `onInteractOutside` and `onFocusOutside`; call `event.preventDefault()` in one to keep the popover open. `forceMount` keeps the content in the page while closed.
 
-`PopoverTrigger` takes `value`, `defaultValue`, `onChange` and `onSelect` as an HTML button does; `onChange` and `onSelect` hear an event inside an `asChild` child. `PopoverContent` accepts `deferPointerDownOutside` and ignores it: 0.3.0 never read it, and a press outside closes the popover on the press itself (pointer down), not on the click that ends it.
+`PopoverTrigger` takes `value`, `defaultValue`, `onChange` and `onSelect` as an HTML button does; `onChange` and `onSelect` hear an event inside an `asChild` child. `PopoverContent` accepts `deferPointerDownOutside` and ignores it: 0.3.0 never read it. A mouse press outside closes the popover as it starts (pointer down); a touch press closes it on its click.
 
 ## Positioning
 
