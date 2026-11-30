@@ -12,29 +12,63 @@ export type CommandItemEntry = {
   matches: boolean;
   /** What the item answers to: its `value`, or its text while it has none. */
   name?: string;
-  /** Where the item stands among the items you wrote, from `claim`. */
-  order: number;
 };
 
 type Entries = Map<string, CommandItemEntry>;
 
 export type CommandItems = ReturnType<typeof createCommandItems>;
 
+/**
+ * Where each item stands among the items you wrote. An item takes the next
+ * place when it first registers, which is its place in the tree on the first
+ * render. `record` reads the places from the page while nothing has ranked it,
+ * so an order you render later, or an item you add in front, is the written
+ * order from then on, and it forgets the items that left.
+ */
+function createPlaces(entries: Entries) {
+  const places = new Map<string, number>();
+  let claimed = 0;
+
+  return {
+    of: (key: string) => places.get(key) ?? Number.MAX_SAFE_INTEGER,
+    record(elements: Iterable<Element>) {
+      const onPage = new Map<Element, number>();
+      [...elements].forEach((element, index) => onPage.set(element, index));
+      const known = new Map(places);
+      places.clear();
+      entries.forEach(({ element }, key) => {
+        places.set(
+          key,
+          (element && onPage.get(element)) ?? known.get(key) ?? claimed++,
+        );
+      });
+    },
+    seed(key: string) {
+      if (!places.has(key)) {
+        places.set(key, claimed++);
+      }
+    },
+  };
+}
+
+type Places = ReturnType<typeof createPlaces>;
+
 /** The key of the item first in written order that passes `test`. */
-const keyWhere = (
+const firstKey = (
   entries: Entries,
+  places: Places,
   test: (entry: CommandItemEntry) => boolean,
 ) =>
   [...entries]
     .filter(([, entry]) => test(entry))
-    .sort(([, first], [, second]) => first.order - second.order)[0]?.[0];
+    .sort(([first], [second]) => places.of(first) - places.of(second))[0]?.[0];
 
 /** The written place of each item that is on the page. */
-function elementOrders(entries: Entries) {
+function elementPlaces(entries: Entries, places: Places) {
   const orders = new Map<HTMLElement, number>();
-  entries.forEach(({ element, order }) => {
+  entries.forEach(({ element }, key) => {
     if (element) {
-      orders.set(element, order);
+      orders.set(element, places.of(key));
     }
   });
   return orders;
@@ -42,29 +76,31 @@ function elementOrders(entries: Entries) {
 
 /**
  * The items of one command. ui-sdk keys each item by an id of its own, so
- * items with the same text stay apart. This maps a name, the way cmdk names
- * an item, to that key and back, counts the items a search leaves, and knows
- * the order you wrote the items in. A name that two items share maps to the
- * first one you wrote. `subscribe` and `version` follow the
+ * items with the same value or text stay apart. This maps a name, the way cmdk
+ * names an item, to that key and back, counts the items a search leaves, and
+ * knows the order you wrote the items in. A name that two items share maps to
+ * the first one you wrote. `subscribe` and `version` follow the
  * `useSyncExternalStore` contract.
  */
 export function createCommandItems() {
   const entries: Entries = new Map();
+  const places = createPlaces(entries);
   const signal = createChangeSignal();
-  let claimed = 0;
 
   return {
-    /** The next place in the written order. The first item to mount claims `0`. */
-    claim: () => claimed++,
     elementOf: (key: string) => entries.get(key)?.element ?? undefined,
     isForced: (key: string) => entries.get(key)?.forced === true,
-    keyOf: (name: string) => keyWhere(entries, (entry) => entry.name === name),
+    keyOf: (name: string) =>
+      firstKey(entries, places, (entry) => entry.name === name),
     keyOfElement: (element: Element) =>
-      keyWhere(entries, (entry) => entry.element === element),
+      firstKey(entries, places, (entry) => entry.element === element),
     nameOf: (key: string) => entries.get(key)?.name,
-    orders: () => elementOrders(entries),
+    orders: () => elementPlaces(entries, places),
+    /** Reads the written order from the elements, in the order the page shows them. */
+    record: places.record,
     register(key: string, entry: CommandItemEntry) {
       entries.set(key, entry);
+      places.seed(key);
       signal.notify();
       return () => {
         entries.delete(key);

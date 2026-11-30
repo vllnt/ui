@@ -55,10 +55,10 @@ type SearchBinding = {
 const SearchContext = React.createContext<null | SearchBinding>(null);
 
 /**
- * A search of nothing, or of spaces, matches every item, so a `filter` of your
- * own never has to answer it.
+ * An empty search matches every item, so a `filter` of your own never has to
+ * answer it. As in cmdk, a search of spaces is still a search.
  */
-const isBlank = (search: string): boolean => search.trim() === "";
+const isBlank = (search: string): boolean => search === "";
 
 /** True inside a `CommandGroup` with `forceMount`: its items stay in the list. */
 const ForceContext = React.createContext(false);
@@ -492,11 +492,8 @@ const keywordSeparator = "\n";
 const itemScore = (
   item: HTMLElement,
   query: string,
-  score?: ItemScore,
+  score: ItemScore,
 ): number => {
-  if (!score || query.trim() === "") {
-    return 0;
-  }
   const value =
     item.dataset.value ?? (item.textContent ?? "").replaceAll(/\s+/g, " ");
   return score(
@@ -512,6 +509,62 @@ const InListContext = React.createContext(false);
 /** The items of a part used outside any `Command`: there are none. */
 const noItems = createCommandItems();
 
+type RankedList = {
+  items: CommandItems;
+  query: string;
+  score?: ItemScore;
+};
+
+/**
+ * Puts the items of the list in the order a search ranks them, as cmdk does.
+ * With nothing to rank by, `shouldFilter` off or an empty search, the page
+ * keeps the order you render, and the command reads that order from it. An
+ * order a search left behind comes back once the search is empty and every
+ * item on the page has registered.
+ */
+function useRankedList(
+  list: HTMLElement | null,
+  { items, query, score }: RankedList,
+): void {
+  const registered = React.useSyncExternalStore(
+    items.subscribe,
+    items.version,
+    items.version,
+  );
+  const ranked = React.useRef(false);
+
+  React.useLayoutEffect(() => {
+    if (!list) {
+      return;
+    }
+    const arrange = () => {
+      const orders = items.orders();
+      const written = (item: HTMLElement) =>
+        orders.get(item) ?? Number.MAX_SAFE_INTEGER;
+      const onPage = list.querySelectorAll<HTMLElement>("[cmdk-item]");
+      if (score && !isBlank(query)) {
+        ranked.current = true;
+        arrangeCommandList(
+          list,
+          (item) => itemScore(item, query, score),
+          written,
+        );
+      } else if (!ranked.current) {
+        items.record(onPage);
+      } else if ([...onPage].every((item) => orders.has(item))) {
+        ranked.current = false;
+        arrangeCommandList(list, () => 0, written);
+      }
+    };
+    arrange();
+    const observer = new MutationObserver(arrange);
+    observer.observe(list, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+    };
+  }, [items, list, query, registered, score]);
+}
+
 const CommandList = /* @__PURE__ */ named(
   "CommandList",
   ({
@@ -525,34 +578,11 @@ const CommandList = /* @__PURE__ */ named(
     const search = React.use(SearchContext);
     const slot = asChildProps({ asChild, children });
     const [list, listReference] = useElementRef(ref);
-    const items = search?.items ?? noItems;
-    const registered = React.useSyncExternalStore(
-      items.subscribe,
-      items.version,
-      items.version,
-    );
-    const query = search?.query ?? "";
-    const score = search?.score;
-
-    React.useLayoutEffect(() => {
-      if (!list) {
-        return;
-      }
-      const arrange = () => {
-        const orders = items.orders();
-        arrangeCommandList(
-          list,
-          (item) => itemScore(item, query, score),
-          (item) => orders.get(item) ?? Number.MAX_SAFE_INTEGER,
-        );
-      };
-      arrange();
-      const observer = new MutationObserver(arrange);
-      observer.observe(list, { childList: true, subtree: true });
-      return () => {
-        observer.disconnect();
-      };
-    }, [items, list, query, registered, score]);
+    useRankedList(list, {
+      items: search?.items ?? noItems,
+      query: search?.query ?? "",
+      score: search?.score,
+    });
 
     return (
       <InListContext value>
@@ -802,30 +832,14 @@ const matchesSearch = (
   isBlank(search.query) ||
   search.score(name, search.query, keywords) > 0;
 
-/**
- * Tells the command where you wrote an item, and what a search makes of it.
- * The item claims its place once, when it first mounts.
- */
+/** Tells the command about an item, and what a search makes of it. */
 function useRegisterItem(
   items: CommandItems | undefined,
   key: string,
-  entry: Omit<CommandItemEntry, "order">,
+  { element, forced, matches, name }: CommandItemEntry,
 ): void {
-  const { element, forced, matches, name } = entry;
-  const order = React.useRef<number>(undefined);
-
-  React.useLayoutEffect(() => {
-    order.current ??= items?.claim();
-  }, [items]);
   React.useLayoutEffect(
-    () =>
-      items?.register(key, {
-        element,
-        forced,
-        matches,
-        name,
-        order: order.current ?? 0,
-      }),
+    () => items?.register(key, { element, forced, matches, name }),
     [element, forced, items, key, matches, name],
   );
 }
@@ -850,10 +864,9 @@ const CommandItem = /* @__PURE__ */ named(
     const [item, itemReference] = useElementRef(ref);
     const [text, setText] = React.useState<string>();
     const slot = asChildProps({ asChild, children });
-    const generated = React.useId();
+    const key = React.useId();
     const trimmed = value?.trim();
     const name = trimmed ?? text;
-    const key = trimmed ?? generated;
     const forced = forceMount ?? inForcedGroup;
     const matches = matchesSearch(search, name, keywords);
 

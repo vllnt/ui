@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -959,24 +960,24 @@ describe("Command blank search", () => {
 
     expect(names()).toEqual(["Apple", "Banana"]);
     expect(screen.queryByText("Nothing found")).not.toBeInTheDocument();
-    type("   ");
-    expect(names()).toEqual(["Apple", "Banana"]);
-    expect(screen.queryByText("Nothing found")).not.toBeInTheDocument();
     type("app");
     expect(names()).toEqual(["Apple"]);
+    type("");
+    expect(names()).toEqual(["Apple", "Banana"]);
   });
 
-  it("keeps every item for a search of spaces with the built-in match", () => {
+  it("treats a search of spaces as a search, as cmdk does", () => {
     render(
       <Palette>
         <CommandEmpty>Nothing found</CommandEmpty>
-        {appItems(["Apple", "Banana"])}
+        {appItems(["Apple", "Search emoji"])}
       </Palette>,
     );
 
-    type("  ");
-    expect(names()).toEqual(["Apple", "Banana"]);
-    expect(screen.queryByText("Nothing found")).not.toBeInTheDocument();
+    type(" ");
+    expect(names()).toEqual(["Search emoji"]);
+    type("");
+    expect(names()).toEqual(["Apple", "Search emoji"]);
   });
 });
 
@@ -1037,6 +1038,69 @@ describe("Command items a search leaves out", () => {
     await highlightedAs("Calendar");
     type("tog");
     await highlightedAs("Toggle theme");
+  });
+});
+
+describe("Command order of items", () => {
+  const fruit = ["Apple", "Banana", "Cherry"];
+  const view = (list: string[], shouldFilter: boolean) => (
+    <Command shouldFilter={shouldFilter}>
+      <CommandInput placeholder="Search" />
+      <CommandList>{appItems(list)}</CommandList>
+    </Command>
+  );
+
+  describe.each([
+    ["shouldFilter is off", false],
+    ["the search is empty", true],
+  ])("while %s", (_when, shouldFilter) => {
+    it("keeps the order you render again", async () => {
+      const { rerender } = render(view(fruit, shouldFilter));
+      await act(async () => {
+        rerender(view(["Cherry", "Apple", "Banana"], shouldFilter));
+      });
+
+      expect(names()).toEqual(["Cherry", "Apple", "Banana"]);
+    });
+
+    it("keeps an item you add in front of the others in front", async () => {
+      const { rerender } = render(view(["Apple", "Banana"], shouldFilter));
+      await act(async () => {
+        rerender(view(fruit.toReversed(), shouldFilter));
+      });
+
+      expect(names()).toEqual(["Cherry", "Banana", "Apple"]);
+    });
+  });
+
+  it("puts the order you render back when a search clears", async () => {
+    const written = apps.toReversed();
+    const { rerender } = render(<Palette>{appItems(apps)}</Palette>);
+    await act(async () => {
+      rerender(<Palette>{appItems(written)}</Palette>);
+    });
+    type("e");
+    type("");
+
+    expect(names()).toEqual(written);
+  });
+});
+
+describe("Command items with the same value", () => {
+  it("keeps the other item, and no empty state, when one of them leaves", () => {
+    const view = (both: boolean) => (
+      <Palette>
+        <CommandEmpty>Nothing found</CommandEmpty>
+        <CommandItem value="same">First</CommandItem>
+        {both ? <CommandItem value="same">Second</CommandItem> : undefined}
+      </Palette>
+    );
+    const { rerender } = render(view(true));
+    expect(names()).toEqual(["First", "Second"]);
+    rerender(view(false));
+
+    expect(names()).toEqual(["First"]);
+    expect(screen.queryByText("Nothing found")).not.toBeInTheDocument();
   });
 });
 
