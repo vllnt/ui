@@ -25,9 +25,8 @@ function finishedAnimation(): StandInAnimation {
 /**
  * Without the Popover API the browser's own rule never shows an open popup:
  * jsdom hides every `[popover]`. Show the element while it stays open (it has
- * the attribute and lacks `hidden`) and nothing else shows it. The only inline
- * `display` it touches is the one it wrote itself, so a `display` the caller
- * set stays.
+ * the attribute and lacks `hidden`) and nothing else shows it. It takes back
+ * the inline `display` it wrote and leaves a `display` the caller set.
  *
  * @returns A function that stops watching and gives back the `display` it wrote.
  */

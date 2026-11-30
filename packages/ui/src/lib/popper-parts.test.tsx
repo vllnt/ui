@@ -537,11 +537,33 @@ describe("the ref a content part hands to the popper", () => {
       observe.mock.calls.filter(([, options]) =>
         options?.attributeFilter?.includes("data-side"),
       ).length;
-    const view = render(<Panel onRef={() => undefined} tick={0} />);
+    const seen: (HTMLElement | null)[] = [];
+    const view = render(
+      <Panel
+        onRef={(node) => {
+          seen.push(node);
+        }}
+        tick={0}
+      />,
+    );
     expect(enginesBuilt()).toBe(1);
 
-    view.rerender(<Panel onRef={() => undefined} tick={1} />);
-    view.rerender(<Panel onRef={() => undefined} tick={2} />);
+    view.rerender(
+      <Panel
+        onRef={(node) => {
+          seen.push(node);
+        }}
+        tick={1}
+      />,
+    );
+    view.rerender(
+      <Panel
+        onRef={(node) => {
+          seen.push(node);
+        }}
+        tick={2}
+      />,
+    );
 
     expect(enginesBuilt()).toBe(1);
     observe.mockRestore();

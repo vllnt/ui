@@ -62,7 +62,10 @@ describe("SelectContent collisionPadding", () => {
       latestPadding({ collisionPadding: 20, position: "item-aligned" }),
     ).toBe(0);
     expect(
-      latestPadding({ collisionPadding: { top: 12 }, position: "item-aligned" }),
+      latestPadding({
+        collisionPadding: { top: 12 },
+        position: "item-aligned",
+      }),
     ).toBe(0);
   });
 });

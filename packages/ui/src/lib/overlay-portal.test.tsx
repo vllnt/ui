@@ -356,7 +356,7 @@ describe("a popup inside a dialog panel", () => {
 });
 
 type Choice = {
-  /** Whether the popup closes once the choice is made. */
+  /** Whether the popup closes after the user chooses. */
   closesOnChoice: boolean;
   name: string;
   /** What the popup offers; a click on it makes the choice. */

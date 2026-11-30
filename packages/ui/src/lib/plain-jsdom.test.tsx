@@ -497,9 +497,9 @@ describe("the stand-in for a missing Popover API", () => {
 
     view.unmount();
 
-    for (const observer of watching) {
-      expect(disconnect.mock.contexts).toContain(observer);
-    }
+    expect(
+      watching.every((observer) => disconnect.mock.contexts.includes(observer)),
+    ).toBe(true);
     observe.mockRestore();
     disconnect.mockRestore();
   });
