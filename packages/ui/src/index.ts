@@ -33,7 +33,11 @@ export {
   type ThemePresetName,
 } from "./lib/theme-presets";
 export { createChangeSignal } from "./lib/change-signal";
-export { type CommandItems, createCommandItems } from "./lib/command-items";
+export {
+  type CommandItemEntry,
+  type CommandItems,
+  createCommandItems,
+} from "./lib/command-items";
 export { arrangeCommandList, createCommandRanker } from "./lib/command-rank";
 export { commandScore } from "./lib/command-score";
 export { copyText } from "./lib/copy-text";
