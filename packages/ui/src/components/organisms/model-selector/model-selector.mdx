@@ -51,25 +51,19 @@ const models = [
 
 <Controls />
 
+{/* api-table:start */}
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
+| `defaultSelectedModelId` | `string` | No | - |
+| `listLabel` | `string` | No | - |
 | `models` | `ModelInfo[]` | Yes | Array of `ModelInfo` objects |
-| `onOpenChange` | `(open: boolean) =&gt; void` | Yes | Callback: `(open: boolean) => void` |
-| `onSelectModel` | `(modelId: string) =&gt; void` | Yes | Callback: `(modelId: string) => void` |
+| `onOpenChange` | `(open: boolean) => void` | Yes | Callback: `(open: boolean) => void` |
+| `onSelectModel` | `(modelId: string) => void` | No | Callback: `(modelId: string) => void` |
 | `open` | `boolean` | Yes | `true` or `false` |
-| `selectedModelId` | `string` | Yes | - |
+| `selectedModelId` | `string` | No | - |
 
-### ModelSelectorFilters
-
-| Prop | Type | Required | Description |
-| ---- | ---- | -------- | ----------- |
-| `modelSearchQuery` | `string` | Yes | - |
-| `onProviderChange` | `(value: string) =&gt; void` | Yes | Callback: `(value: string) => void` |
-| `onSearchChange` | `(value: string) =&gt; void` | Yes | Callback: `(value: string) => void` |
-| `onSortChange` | `(value: SortOption) =&gt; void` | Yes | Callback: `(value: SortOption) => void` |
-| `providerFilter` | `string` | Yes | - |
-| `providers` | `string[]` | Yes | Array of `string` |
-| `sortBy` | `SortOption` | Yes | - |
+{/* api-table:end */}
 
 ## Type Definitions
 

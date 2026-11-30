@@ -35,10 +35,12 @@ import { ContentCard, BlogCard } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
-| `formatDate` | `(date: string, lang: string) =&gt; string` | No | Callback: `(date: string, lang: string) => string` |
-| `getDictValue` | `(dict: Record&lt;string, unknown&gt;, path: string) =&gt; string` | No | Callback: `(dict: Record<string, unknown>, path: string) => string` |
+| `formatDate` | `(date: string, lang: string) => string` | No | Callback: `(date: string, lang: string) => string` |
+| `getDictValue` | `(dict: Record<string, unknown>, path: string) => string` | No | Callback: `(dict: Record<string, unknown>, path: string) => string` |
 | `href` | `string` | Yes | - |
 | `lang` | `string` | No | - |
 | `post` | `ContentCardPost` | Yes | `ContentCardPost` object |
@@ -47,6 +49,8 @@ import { ContentCard, BlogCard } from '@vllnt/ui'
 | `showDate` | `boolean` | No | `true` or `false` |
 | `showReadMore` | `boolean` | No | `true` or `false` |
 | `updatedLabel` | `string` | No | - |
+
+{/* api-table:end */}
 
 ## Type Definitions
 

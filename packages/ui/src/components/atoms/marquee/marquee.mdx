@@ -37,6 +37,35 @@ import { Marquee } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `duration` | `number` | No | - |
+| `fade` | `boolean` | No | `true` or `false` |
+| `gap` | `number \| string` | No | `number` or `string` |
+| `labels` | `MarqueeLabels` | No | `MarqueeLabels` object |
+| `pauseControl` | `boolean` | No | `true` or `false` |
+| `pauseOnHover` | `boolean` | No | `true` or `false` |
+| `repeat` | `number` | No | - |
+| `reverse` | `boolean` | No | `true` or `false` |
+| `speed` | `MarqueeSpeed` | No | - |
+| `vertical` | `boolean` | No | `true` or `false` |
+
+Also accepts all native `<div>` element props.
+
+### MarqueeTrack
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `gap` | `string` | Yes | - |
+| `items` | `React.ReactNode[]` | Yes | Array of `React.ReactNode` |
+| `paused` | `boolean` | Yes | `true` or `false` |
+| `pauseOnHover` | `boolean` | Yes | `true` or `false` |
+| `vertical` | `boolean` | Yes | `true` or `false` |
+
+{/* api-table:end */}
+
 ## Notes
 
 - Pair with \`TickerTape\` for the financial-symbol variant — \`Marquee\` is the generic primitive.

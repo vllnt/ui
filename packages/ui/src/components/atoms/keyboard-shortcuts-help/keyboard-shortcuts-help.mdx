@@ -36,14 +36,19 @@ import { KeyboardShortcutsHelp } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
+| `as` | `HeadingTag` | No | - |
 | `closeIcon` | `ReactNode` | No | React content (JSX, string, number, etc.) |
 | `footer` | `ReactNode` | No | React content (JSX, string, number, etc.) |
-| `isOpen` | `boolean` | Yes | `true` or `false` |
-| `onClose` | `() =&gt; void` | Yes | Callback function |
 | `shortcuts` | `readonly KeyboardShortcut[]` | Yes | Array of `readonly KeyboardShortcut` |
 | `title` | `string` | No | - |
+
+Also accepts the props of `MaterialProps`.
+
+{/* api-table:end */}
 
 ## Type Definitions
 

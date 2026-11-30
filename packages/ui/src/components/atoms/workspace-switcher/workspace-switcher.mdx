@@ -37,6 +37,19 @@ import { WorkspaceSwitcher } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `defaultValue` | `string` | No | - |
+| `onValueChange` | `(value: string) => void` | No | Callback: `(value: string) => void` |
+| `value` | `string` | No | - |
+| `workspaces` | `WorkspaceOption[]` | Yes | Array of `WorkspaceOption` objects |
+
+Also accepts the other native `<div>` element props.
+
+{/* api-table:end */}
+
 ## Notes
 
 - Pair with \`LeftRail\` (typically slotted at the top) or \`TopBar\` to anchor workspace switching.

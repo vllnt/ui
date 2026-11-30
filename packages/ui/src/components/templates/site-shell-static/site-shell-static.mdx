@@ -39,6 +39,17 @@ import { SiteFooter, SiteHeaderStatic, SiteShellStatic } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `footer` | `ReactNode` | Yes | React content (JSX, string, number, etc.) |
+| `header` | `ReactNode` | Yes | React content (JSX, string, number, etc.) |
+| `mainClassName` | `string` | No | - |
+| `skipLabel` | `string` | Yes | - |
+
+{/* api-table:end */}
+
 ## Accessibility
 
 - Same landmarks as `SiteShell`: one skip link first, one `main#main`, the footer outside it.

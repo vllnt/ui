@@ -45,6 +45,19 @@ import { HeatOverlay } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `defaultTone` | `HeatOverlayTone` | No | - |
+| `intensity` | `number` | No | - |
+| `labels` | `HeatOverlayLabels` | No | `HeatOverlayLabels` object |
+| `points` | `HeatPoint[]` | Yes | Array of `HeatPoint` objects |
+
+Also accepts the other native `<svg>` element props.
+
+{/* api-table:end */}
+
 ## Empty
 
 Empty point list returns nothing — pass live state directly without conditional wrapping.

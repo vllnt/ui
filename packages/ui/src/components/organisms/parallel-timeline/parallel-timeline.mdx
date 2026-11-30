@@ -61,6 +61,21 @@ import {
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `endYear` | `number` | Yes | - |
+| `eras` | `ParallelTimelineEra[]` | No | Array of `ParallelTimelineEra` objects |
+| `labels` | `ParallelTimelineLabels` | No | `ParallelTimelineLabels` object |
+| `startYear` | `number` | Yes | - |
+| `tickCount` | `number` | No | - |
+| `tracks` | `ParallelTimelineTrack[]` | Yes | Array of `ParallelTimelineTrack` objects |
+
+Also accepts all native `<section>` element props.
+
+{/* api-table:end */}
+
 ## With era band
 
 `eras` paints background bands behind every track. Use them for shared periods (Antiquity, Renaissance, Cold War, …).

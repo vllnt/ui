@@ -50,6 +50,20 @@ import {
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `backdrop` | `string` | No | - |
+| `backdropAlt` | `string` | No | - |
+| `center` | `GeoPosition` | No | - |
+| `labels` | `Map2DLabels` | No | `Map2DLabels` object |
+| `zoom` | `number` | No | - |
+
+Also accepts all native `<section>` element props.
+
+{/* api-table:end */}
+
 ## Coordinate space
 
 Pass `[longitude, latitude]` (lng then lat). Positive longitudes are east of the prime meridian; positive latitudes are north of the equator. The component projects with a simple **equirectangular** mapping, which is fine for educational use cases up to country / continent scale. For globe-accurate work, swap to a tile-backed map (out of scope for this primitive).

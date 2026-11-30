@@ -1,0 +1,71 @@
+/**
+ * The generated props tables of a component docs page sit between two marker comments, so
+ * `generate-docs --api-only` can refresh them without touching the hand-written text around
+ * them. The markers are MDX comments: Storybook drops them, and `scripts/agent-docs.mjs`
+ * drops them from the packed Markdown.
+ */
+
+export const API_TABLE_START = "{/* api-table:start */}";
+export const API_TABLE_END = "{/* api-table:end */}";
+
+export type ApiRefresh = { changed: boolean; mdx: string } | { reason: string };
+
+/** `block` between the two markers, as written into a page. */
+export function wrapApiTable(block: string): string {
+  return `${API_TABLE_START}\n\n${block}\n\n${API_TABLE_END}`;
+}
+
+/**
+ * Puts `block` into the page's `## API Reference` section.
+ *
+ * - With markers: replaces what sits between them.
+ * - Without markers: wraps the block in markers right after `<Controls />`, replacing what
+ *   followed it, but only when that was nothing, `###` headings and lines the generator
+ *   writes (`isGeneratedLine`, asked for every table line). Any other line is hand-written
+ *   text, so the page is left alone and the reason is returned.
+ */
+export function refreshApiTable(
+  mdx: string,
+  block: string,
+  isGeneratedLine: (line: string) => boolean,
+): ApiRefresh {
+  const wrapped = wrapApiTable(block);
+  const start = mdx.indexOf(API_TABLE_START);
+  const end = mdx.indexOf(API_TABLE_END);
+
+  if (start !== -1 || end !== -1) {
+    const single =
+      start !== -1 &&
+      end > start &&
+      mdx.indexOf(API_TABLE_START, start + 1) === -1 &&
+      mdx.indexOf(API_TABLE_END, end + 1) === -1;
+    if (!single) return { reason: "api-table markers are not one start/end pair" };
+    const next = mdx.slice(0, start) + wrapped + mdx.slice(end + API_TABLE_END.length);
+    return { changed: next !== mdx, mdx: next };
+  }
+
+  const heading = /^## API Reference[ \t]*$/m.exec(mdx);
+  if (!heading) return { reason: "no `## API Reference` section" };
+  const sectionStart = heading.index + heading[0].length;
+  const nextHeading = /^## /m.exec(mdx.slice(sectionStart));
+  const sectionEnd = nextHeading ? sectionStart + nextHeading.index : mdx.length;
+
+  const section = mdx.slice(sectionStart, sectionEnd);
+  const controls = /^<Controls \/>[ \t]*$/m.exec(section);
+  if (!controls) return { reason: "no `<Controls />` in the API Reference section" };
+
+  const generatedShape = (line: string): boolean =>
+    line.trim() === "" || line.startsWith("### ") || (line.startsWith("|") && isGeneratedLine(line));
+  const handWritten = section
+    .slice(controls.index + controls[0].length)
+    .split("\n")
+    .find((line) => !generatedShape(line));
+  if (handWritten !== undefined) {
+    return { reason: `hand-written text in the API Reference section: ${handWritten.trim().slice(0, 50)}` };
+  }
+
+  const before = mdx.slice(0, sectionStart + controls.index + controls[0].length);
+  const after = mdx.slice(sectionEnd);
+  const next = `${before}\n\n${wrapped}\n${after === "" ? "" : `\n${after}`}`;
+  return { changed: next !== mdx, mdx: next };
+}

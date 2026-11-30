@@ -39,6 +39,21 @@ import { NumberInput } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `decrementLabel` | `string` | No | - |
+| `defaultValue` | `number` | No | - |
+| `incrementLabel` | `string` | No | - |
+| `onValueChange` | `(value?: number) => void` | No | Callback: `(value?: number) => void` |
+| `step` | `number` | No | - |
+| `value` | `number` | No | - |
+
+Also accepts the other native `<input>` element props.
+
+{/* api-table:end */}
+
 ## Notes
 
 - The component clamps the value to the \`min\` / \`max\` range and respects \`step\` for the buttons.

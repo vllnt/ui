@@ -38,6 +38,25 @@ import { AIChatInput } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `disabled` | `boolean` | No | `true` or `false` |
+| `helperText` | `string` | No | - |
+| `inputLabel` | `string` | No | - |
+| `isSubmitting` | `boolean` | No | `true` or `false` |
+| `onValueChange` | `(value: string) => void` | No | Callback: `(value: string) => void` |
+| `status` | `string` | No | - |
+| `submitLabel` | `string` | No | - |
+| `textareaProps` | `React.TextareaHTMLAttributes<HTMLTextAreaElement>` | No | - |
+| `toolbar` | `React.ReactNode` | No | React content (JSX, string, number, etc.) |
+| `value` | `string` | No | - |
+
+Also accepts all native `<form>` element props.
+
+{/* api-table:end */}
+
 ## Notes
 
 - The composer is rooted in a native form element so Enter-to-submit + native form events work out of the box.

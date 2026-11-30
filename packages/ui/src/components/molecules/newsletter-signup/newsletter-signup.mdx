@@ -39,6 +39,21 @@ import { NewsletterSignup } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `autoComplete` | `string` | No | - |
+| `labels` | `NewsletterSignupLabels` | No | `NewsletterSignupLabels` object |
+| `onStatusChange` | `(status: NewsletterSignupStatus) => void` | No | Callback: `(status: NewsletterSignupStatus) => void` |
+| `onSubmit` | `(email: string) => Promise<void> \| void` | Yes | Callback: `(email: string) => Promise<void> | void` |
+| `validate` | `(email: string) => string \| true` | No | Callback: `(email: string) => string | true` |
+| `variant` | `NewsletterSignupVariant` | No | - |
+
+Also accepts the other native `<form>` element props.
+
+{/* api-table:end */}
+
 ## State machine
 
 ```

@@ -56,6 +56,8 @@ The **Privacy Guard** check keeps personal addresses and private hostnames out o
    pnpm -F @vllnt/ui storybook:generate-docs
    ```
 
+   The props tables in a docs page are generated from the component's props type and sit between `{/* api-table:start */}` and `{/* api-table:end */}`. After you change a props type, refresh them with `pnpm -F @vllnt/ui storybook:generate-docs --api-only` (add `--dry-run` to preview). Only the text between the markers changes; a table written by hand is left as it is, and a component with no props table needs a short API section written by hand.
+
 3. Run the full gate locally:
 
    ```bash

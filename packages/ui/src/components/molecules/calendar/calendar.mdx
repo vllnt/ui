@@ -70,3 +70,24 @@ Days are `gridcell`s. A day's name starts with its number, like "12, Thursday, N
 ## API Reference
 
 <Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `defaultMonth` | `Date` | No | - |
+| `disabled` | `boolean \| DateMatch \| readonly DateMatch[]` | No | `boolean` or `DateMatch` or `readonly DateMatch[]` |
+| `fixedWeeks` | `boolean` | No | `true` or `false` |
+| `fromDate` | `Date` | No | - |
+| `initialFocus` | `boolean` | No | `true` or `false` |
+| `locale` | `string` | No | - |
+| `month` | `Date` | No | - |
+| `numberOfMonths` | `number` | No | - |
+| `onMonthChange` | `(month: Date) => void` | No | Callback: `(month: Date) => void` |
+| `showOutsideDays` | `boolean` | No | `true` or `false` |
+| `toDate` | `Date` | No | - |
+| `weekStartsOn` | `0 \| 1 \| 2 \| 3 \| 4 \| 5 \| 6` | No | `0` or `1` or `2` or `3` or `4` or `5` or `6` |
+
+Also accepts the other native `<div>` element props.
+
+{/* api-table:end */}

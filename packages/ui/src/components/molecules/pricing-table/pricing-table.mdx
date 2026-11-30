@@ -57,6 +57,20 @@ import { PricingTable, PricingPlan } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `defaultPeriod` | `PricingPeriod` | No | - |
+| `onPeriodChange` | `(period: PricingPeriod) => void` | No | Callback: `(period: PricingPeriod) => void` |
+| `period` | `PricingPeriod` | No | - |
+| `periodLabels` | `PeriodLabels` | No | `PeriodLabels` object |
+| `showPeriodToggle` | `boolean` | No | `true` or `false` |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
 ## Period toggle
 
 Pass `showPeriodToggle` to render a built-in monthly/annual radio group. Use the `period` / `onPeriodChange` props to control the value externally and swap prices.
