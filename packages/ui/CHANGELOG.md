@@ -423,7 +423,10 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   cmdk 1.1.1) and the ranker `Command` uses to order its results, so search
   results keep cmdk's ranking. `arrangeCommandList` is the same ordering with
   the written order passed in, which `Command` uses to put back an item a
-  search left out.
+  search left out. `createChangeSignal`, `createCommandItems`, `CommandItems`,
+  `CommandItemEntry`, `createMountedContent` and `MountedContent` are building
+  blocks for the registry shims of `command` and `select`, with no promise of
+  stability.
 - **In-house replacements, exported** - `encodeQrMatrix` (QR codes, matches the
   `qrcode` package module for module), `createSchemaResolver` (react-hook-form
   resolver for any Standard Schema, such as Zod 4), `createCarouselApi`,
@@ -723,9 +726,11 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   `MultiSelect` or an alert dialog, with text typed or not, and a dialog
   `onEscapeKeyDown` that calls `preventDefault` keeps it open with its text. A
   `Command` outside a dialog clears its text on Escape. An item a search leaves
-  out leaves the page, as in cmdk, and returns in its written place. A search
-  that is empty or only spaces keeps every item, whatever a custom `filter`
-  answers, and `CommandSeparator` carries `cmdk-separator` again.
+  out leaves the page, as in cmdk, and returns in its written place. An empty
+  search keeps every item, whatever a custom `filter` answers. With
+  `shouldFilter={false}` or an empty search, items stay in the order you render
+  them, and clearing a search puts that order back. Two items with the same
+  `value` stay two items. `CommandSeparator` carries `cmdk-separator` again.
 - **Select keeps its 0.3.0 props** - the trigger shows the chosen item's own
   children (an icon and a name) again, for items a component of your own renders
   once the list has opened; `SelectValue` takes an element as `placeholder`,

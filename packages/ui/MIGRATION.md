@@ -262,14 +262,17 @@ Known differences that remain:
 - `CompletionDialog` sets `aria-modal="true"` when modal, closes on a click
   outside (a press that starts inside and ends outside keeps it open), and in
   non-modal mode hands focus back to the opener only when nothing else took it.
-- `Command` ranks results with cmdk's score, but groups keep their written
-  order, items outside a group stay where they are, and clearing the search
-  restores the written order (cmdk left the last sort in place).
+- `Command` ranks results with cmdk's score. The items of a group are ranked
+  among themselves, and so are the items outside a group, but the groups keep
+  their written place (cmdk also ordered the groups by their best item). With
+  `shouldFilter={false}` or an empty search, items stay in the order you render
+  them, as in cmdk. Clearing a search puts that order back (cmdk left the last
+  ranking in place).
 - `Command`: an item a search filters out leaves the document, as in cmdk, and
   comes back in its written place when the search clears. A group none of whose
-  items is left stays in the document with `hidden`, as in cmdk. A search that
-  is empty or only spaces matches every item, and a custom `filter` is not
-  called for it.
+  items is left stays in the document with `hidden`, as in cmdk. An empty
+  search matches every item, and a custom `filter` is not called for it, as in
+  cmdk.
 - `Command` differences that stay:
   - A `CommandGroup` with `forceMount` and no items is hidden. cmdk showed its
     heading. Give the group an item, or `forceMount` that item.
@@ -279,7 +282,7 @@ Known differences that remain:
     `value`, are two items. Each has its own highlight, and Enter runs the one
     highlighted. In cmdk they shared one identity: both looked selected and
     Enter ran the first. `value` and `defaultValue` on `Command` that name such
-    a text highlight the first of them in written order.
+    a value or text highlight the first of them in written order.
   - The `[cmdk-list-sizer]` element and the `--cmdk-list-height` variable are
     gone, since the list does not measure itself. Size `[cmdk-list]` with its
     own `height` or `max-height`.
