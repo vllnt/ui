@@ -287,6 +287,23 @@ const TRIGGERS: PartCase[] = [
     ),
     true,
   ],
+  [
+    "SelectTrigger",
+    ({ defaultValue, onChange, onSelect, value }, asChild) => (
+      <Select>
+        <SelectTrigger
+          asChild={asChild}
+          defaultValue={defaultValue}
+          onChange={onChange}
+          onSelect={onSelect}
+          value={value}
+        >
+          {content(asChild, "Open")}
+        </SelectTrigger>
+      </Select>
+    ),
+    true,
+  ],
 ];
 
 /** The close buttons, each inside the open panel they close. */
@@ -399,23 +416,6 @@ const CLOSE_PARTS: PartCase[] = [
 ];
 
 /**
- * Triggers whose props do not name `defaultValue`, `onChange`, `onSelect` or
- * `value` yet. These cases pass the props as an object, so `tsc` does not probe
- * them, and check what reaches the page.
- */
-const UNTYPED_TRIGGERS: PartCase[] = [
-  [
-    "SelectTrigger",
-    (props, asChild) => (
-      <Select>
-        <SelectTrigger {...props}>{content(asChild, "Open")}</SelectTrigger>
-      </Select>
-    ),
-    true,
-  ],
-];
-
-/**
  * React reports a selection for the focused text field on a key release. A
  * raw `select` event never reaches `onSelect`, so focus the field first.
  */
@@ -431,7 +431,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe.each([...TRIGGERS, ...CLOSE_PARTS, ...UNTYPED_TRIGGERS])(
+describe.each([...TRIGGERS, ...CLOSE_PARTS])(
   "%s inherited HTML props",
   (_, part, hasValue) => {
     it("writes value where the element has one and takes defaultValue without a warning", () => {

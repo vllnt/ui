@@ -20,6 +20,7 @@ import type { MaterialProps } from "../../../lib/material";
 import { named } from "../../../lib/named";
 import {
   asChildProps,
+  type ButtonValueProps,
   type DataAttributes,
   openState,
   Slot,
@@ -49,10 +50,8 @@ type InheritedDivProps = Pick<
   "defaultValue" | "onChange" | "onSelect"
 >;
 
-type InheritedButtonProps = Pick<
-  React.ComponentProps<"button">,
-  "defaultValue" | "onChange" | "onSelect" | "value"
->;
+type InheritedButtonProps = ButtonValueProps &
+  Pick<React.ComponentProps<"button">, "onSelect">;
 
 /** Radix reads an empty string as "nothing selected"; ui-sdk reads `null`. */
 const toSelection = (value: string | undefined) =>

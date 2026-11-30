@@ -216,9 +216,8 @@ Known differences that remain:
   `Drawer`, `AlertDialog`, `Popover`, `Tooltip` and `Collapsible`, the five
   close parts above, and the `HoverCardTrigger` and `ContextMenuTrigger`
   (these two without `value`). `onChange` and `onSelect` hear an event from an
-  `asChild` child. `DropdownMenuTrigger` and `MenubarTrigger` list them in their
-  types with the button's own types. `SelectTrigger` passes them on at run
-  time, but its type does not list them yet.
+  `asChild` child. `DropdownMenuTrigger`, `MenubarTrigger` and `SelectTrigger`
+  list them in their types with the button's own types.
 - A press outside a `Dialog`, `Sheet` or `Drawer` closes it when the press
   ends, on pointer up. A press outside a `Popover`, `Select`,
   `DropdownMenu` or `HoverCard` closes it on the press itself, on pointer down,
