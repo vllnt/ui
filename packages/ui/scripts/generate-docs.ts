@@ -22,7 +22,7 @@
  */
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'fs'
-import { basename, dirname, join, relative } from 'path'
+import { basename, dirname, join, relative, sep } from 'path'
 import { fileURLToPath } from 'url'
 
 import { refreshApiTable, wrapApiTable } from './lib/api-region.ts'
@@ -39,6 +39,7 @@ import {
   toPascalCase,
   type VariantInfo,
 } from './lib/component-source.ts'
+import { SHELL_PART_DIRS } from './lib/shell-parts.ts'
 import { createTypeResolver, splitReferences, splitUnion, type TypeResolution } from './lib/type-resolver.ts'
 
 const __filename = fileURLToPath(import.meta.url)
@@ -535,6 +536,18 @@ function exampleChildren(name: string): string {
   return `${name} content`
 }
 
+/**
+ * A page of a site shell part may not hold this repo's URL (`shell-brand-guard.test.ts`), so
+ * the types that stay named there are not linked: the resolver reports none as declared.
+ */
+function unlinkedInShellParts(
+  dirPath: string,
+  resolveType: (type: string) => TypeResolution
+): (type: string) => TypeResolution {
+  const inShellPart = SHELL_PART_DIRS.includes(relative(COMPONENTS_DIR, dirPath).split(sep).join('/'))
+  return inShellPart ? (type) => ({ ...resolveType(type), declared: {} }) : resolveType
+}
+
 function analyzeComponent(dirPath: string, registryItems: RegistryItem[]): ComponentMeta | null {
   const dirName = basename(dirPath)
   const sources = readdirSync(dirPath).filter(
@@ -598,10 +611,13 @@ function analyzeComponent(dirPath: string, registryItems: RegistryItem[]): Compo
     variants: extractVariants(source),
     props,
     accepts: findPropsType(name, allTypes)?.accepts,
-    resolveType: createTypeResolver(
-      filePath,
-      (path) => (existsSync(path) ? readFileSync(path, 'utf-8') : undefined),
-      sources.map((f) => join(dirPath, f))
+    resolveType: unlinkedInShellParts(
+      dirPath,
+      createTypeResolver(
+        filePath,
+        (path) => (existsSync(path) ? readFileSync(path, 'utf-8') : undefined),
+        sources.map((f) => join(dirPath, f))
+      )
     ),
     exports,
     hasStories,

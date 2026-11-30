@@ -64,11 +64,11 @@ import { SiteHeader } from '@vllnt/ui'
 | `cta` | `{ href: string; label: string }` | No | The button at the right. Without it the bar and the menu have none. |
 | `currentHref` | `string` | No | The path of the page, in the same form as the hrefs. Defaults to the browser path; pass your own when the app rewrites its URLs (a locale prefix). |
 | `homeHref` | `string` | Yes | The root, or the locale root, of the app. Without a `network` the title links to it; with one, the current site's row does. |
-| `items` | `readonly `[`SiteNavItem`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/site-header/nav-parts.tsx)`[]` | Yes | The links, in order. The menu lists every one the bar hides at the current width. See Items below. |
+| `items` | `readonly SiteNavItem[]` | Yes | The links, in order. The menu lists every one the bar hides at the current width. See Items below. |
 | `labels` | `{ close: string; external?: string; home: string; menu: string; open: string; primary: string }` | Yes | The accessible names of the header. See Labels below. |
-| `locale` | [`SiteLocaleLink`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/site-header/nav-parts.tsx) | No | The link to the same page in the other language. |
+| `locale` | `SiteLocaleLink` | No | The link to the same page in the other language. See Locale below. |
 | `material` | `"glass" \| "solid"` | No | Kept so a header written against an older version keeps compiling. See Material below. |
-| `network` | [`SiteNetwork`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/site-header/network-list.tsx) | No | The sites to switch between. The title becomes the button that opens them. See Network below. |
+| `network` | `SiteNetwork` | No | The sites to switch between. The title becomes the button that opens them. See Network below. |
 
 ### Labels
 
