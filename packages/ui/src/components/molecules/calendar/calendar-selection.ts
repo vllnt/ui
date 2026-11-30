@@ -20,19 +20,19 @@ type Select<TValue> = (
   ]
 ) => void;
 
-/** The `mode`, `selected` and `onSelect` props, which go together. */
+/**
+ * The `onSelect` and `required` props, which go together. A selection that is
+ * `required` is never empty, so its `onSelect` never hears `undefined`.
+ */
+type Listener<TValue> =
+  | { onSelect?: Select<TValue>; required: true }
+  | { onSelect?: Select<TValue | undefined>; required?: false };
+
+/** The `mode`, `selected`, `onSelect` and `required` props, which go together. */
 export type Selection =
-  | {
-      mode: "multiple";
-      onSelect?: Select<Date[] | undefined>;
-      selected?: Date[];
-    }
-  | {
-      mode: "range";
-      onSelect?: Select<DateRange | undefined>;
-      selected?: DateRange;
-    }
-  | { mode: "single"; onSelect?: Select<Date | undefined>; selected?: Date }
+  | ({ mode: "multiple"; selected?: Date[] } & Listener<Date[]>)
+  | ({ mode: "range"; selected?: DateRange } & Listener<DateRange>)
+  | ({ mode: "single"; selected?: Date } & Listener<Date>)
   | { mode?: undefined; onSelect?: undefined; selected?: undefined };
 
 /** The rules a selection follows, and how to describe a day you press. */
@@ -99,17 +99,24 @@ export function useCalendarSelection(selection: Selection): Selection {
     : selection;
 }
 
-/** What a range says about a day: whether it starts, ends or holds it. */
+/**
+ * What a range says about a day: whether it holds it, and, once the range has
+ * both ends, whether it starts, ends or runs through it. An open range holds
+ * its one day and marks no start or end, as in react-day-picker.
+ */
 function rangeFlags(
   range: DateRange | undefined,
   date: Date,
 ): Partial<DayFlags> {
-  const start = range?.from !== undefined && sameDay(range.from, date);
-  const end = range?.to !== undefined && sameDay(range.to, date);
+  const from = range?.from;
+  const to = range?.to;
+  const closed = from !== undefined && to !== undefined;
+  const start = closed && sameDay(from, date);
+  const end = closed && sameDay(to, date);
   const selected = matchesDate(date, range);
   return {
     rangeEnd: end,
-    rangeMiddle: selected && !start && !end,
+    rangeMiddle: closed && selected && !start && !end,
     rangeStart: start,
     selected,
   };
@@ -147,18 +154,22 @@ function pressedDate(details: PressDetails): Date | undefined {
   return eventDate(details.event);
 }
 
+/**
+ * Hands each press to `onSelect`. A `required` selection is never empty, so
+ * its `onSelect` hears no empty selection.
+ */
 function reporter<TValue>(
-  onSelect: Select<TValue> | undefined,
+  { onSelect, required }: Listener<TValue>,
   selection: Selection,
   rules: SelectionRules,
-): Report<TValue> {
+): Report<TValue | undefined> {
   return (selected, date, event) => {
-    onSelect?.(
-      selected,
-      date,
-      rules.modifiersOf(date, selectionFlags(selection, date)),
-      event,
-    );
+    const modifiers = rules.modifiersOf(date, selectionFlags(selection, date));
+    if (required !== true) {
+      onSelect?.(selected, date, modifiers, event);
+    } else if (selected !== undefined) {
+      onSelect?.(selected, date, modifiers, event);
+    }
   };
 }
 
@@ -195,8 +206,8 @@ function singleOptions(
   selection: Extract<Selection, { mode: "single" }>,
   rules: SelectionRules,
 ): SelectionOptions {
-  const { onSelect, selected } = selection;
-  const report = reporter(onSelect, selection, rules);
+  const { selected } = selection;
+  const report = reporter(selection, selection, rules);
   return {
     deselectable: true,
     mode: "single",
@@ -218,8 +229,8 @@ function multipleOptions(
   selection: Extract<Selection, { mode: "multiple" }>,
   rules: SelectionRules,
 ): SelectionOptions {
-  const { onSelect, selected = [] } = selection;
-  const report = reporter(onSelect, selection, rules);
+  const { selected = [] } = selection;
+  const report = reporter(selection, selection, rules);
   return {
     mode: "multiple",
     onValueChange: (_value, details) => {
@@ -252,8 +263,8 @@ function rangeOptions(
   selection: Extract<Selection, { mode: "range" }>,
   rules: SelectionRules,
 ): SelectionOptions {
-  const { onSelect, selected } = selection;
-  const report = reporter(onSelect, selection, rules);
+  const { selected } = selection;
+  const report = reporter(selection, selection, rules);
   return {
     mode: "range",
     onAnchorChange: (_anchor, details) => {

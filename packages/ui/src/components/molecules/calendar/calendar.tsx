@@ -38,8 +38,6 @@ export type CalendarProps = Omit<
     numberOfMonths?: number;
     /** Show the days of the months before and after at the edges. */
     showOutsideDays?: boolean;
-    /** The time zone that says what day today is, like `"America/New_York"`. Defaults to the browser's. */
-    timeZone?: string;
   };
 
 /** Focuses the calendar's tab stop once it shows. */
@@ -77,7 +75,6 @@ const Calendar = /* @__PURE__ */ named(
       month,
       numberOfMonths = 1,
       showOutsideDays = true,
-      timeZone,
       ...ruleProps
     } = props;
     const [controller] = React.useState(createCalendarController);
@@ -100,7 +97,7 @@ const Calendar = /* @__PURE__ */ named(
         month={toISOMonth(month)}
         months={months}
         showOutsideDays={showOutsideDays}
-        timeZone={timeZone}
+        timeZone={ruleProps.timeZone}
         {...shown.root}
         {...root}
         value={root.value ?? null}

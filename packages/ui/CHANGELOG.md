@@ -544,8 +544,11 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   emptied one is `[]`; a range that breaks `min` or `max`, or holds a disabled
   day when `excludeDisabled` is set, starts over from the pressed day), the
   first press of a range reports both ends (only the start when `min` asks for
-  nights), a press on a complete range moves its nearest edge, and a
-  `Calendar` without `onSelect` keeps its own selection. Escape no longer
+  nights), a press on a complete range moves its start when the day is before
+  the start and its end when the day is after it (`resetOnSelect` starts a new
+  range instead), an open range marks no start or end, `onSelect` never hears
+  `undefined` when `required` is set, and `modifiers.today` follows `timeZone`.
+  A `Calendar` without `onSelect` keeps its own selection. Escape no longer
   clears a range, as it did not in 0.3.0. The helpers the installed `calendar` file
   imports (`calendarRules`, `calendarDisplay`, `CalendarMonths`,
   `useCalendarSelection`, `localeTag`,

@@ -1,3 +1,4 @@
+import { todayDate } from "@ui-sdk/core/date";
 import type {
   CalendarController,
   CalendarOptions,
@@ -52,9 +53,13 @@ export type CalendarRuleProps = MonthBoundProps &
     modifiersStyles?: ModifiersStyles;
     /** Keep the selection from becoming empty: pressing the selected day again, or Escape, keeps it. */
     required?: boolean;
+    /** In range mode, start a new range at the pressed day when the range is complete or has no start, instead of moving its start or end. */
+    resetOnSelect?: boolean;
+    /** The time zone that says what day today is, like `"America/New_York"`. Defaults to the browser's. */
+    timeZone?: string;
     /** The latest date to pick. */
     toDate?: Date;
-    /** The date to treat as today. Defaults to today. */
+    /** The date to treat as today. Defaults to today in `timeZone`. */
     today?: Date;
   };
 
@@ -92,8 +97,10 @@ function withoutRules<TProps extends CalendarRuleProps>({
   modifiersStyles,
   onSelect,
   required,
+  resetOnSelect,
   selected,
   startMonth,
+  timeZone,
   toDate,
   today,
   toMonth,
@@ -113,6 +120,10 @@ function dayLimits(props: CalendarRuleProps) {
     last: earlierOf(bounds.last, props.toDate),
   };
 }
+
+/** The day to treat as today: the `today` prop, else today in the `timeZone`, as the calendar shows it. */
+const todayOf = ({ timeZone, today }: CalendarRuleProps) =>
+  today ?? fromISODate(todayDate(timeZone));
 
 /** The rules a press follows, and how it describes the day it pressed. */
 function pressRules(
@@ -135,12 +146,13 @@ function pressRules(
           rangeMiddle: false,
           rangeStart: false,
           selected: false,
-          today: sameDay(date, props.today ?? new Date()),
+          today: sameDay(date, todayOf(props)),
           ...flags,
         },
         props.modifiers,
       ),
     required: props.required,
+    resetOnSelect: props.resetOnSelect,
   };
 }
 
