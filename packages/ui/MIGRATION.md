@@ -358,13 +358,15 @@ replace:
   - `defaultLayout` is an object keyed by panel id, as in 4.x. An array, which
     the 0.4.0 canaries took, no longer works.
   - `em` is the font size of the panel, read when the panel mounts. Until then
-    its font size is unknown, and `em` reads as `rem`. That includes the server
-    HTML and the first paint, so a panel in `em` can move once it mounts. 4.6.2
-    reads it each time it lays out, so a later change of the font size does not
-    move the panel here.
+    its font size is unknown, and `em` reads as `rem`. On a server-rendered
+    page that covers the server HTML and the hydration render, so a panel in
+    `em` can move once the page hydrates. A client-only render reads `em`
+    before the browser paints, so nothing moves. 4.6.2 reads it each time it
+    lays out, so a later change of the font size does not move the panel here.
   - `vh` and `vw` follow the window. The server does not know the window, so
-    they read as 0 px in the server HTML and in the first render while the page
-    hydrates, and move to their size after that.
+    on a server-rendered page they read as 0 px in the server HTML and in the
+    hydration render, and move to their size after that. A client-only render
+    reads the window from the start.
   - `rem` is the font size of the root element. 4.6.2 used the font size of
     `body`.
   - Shift with an arrow key moves a handle by `step` (5%), as in 4.6.2. Set

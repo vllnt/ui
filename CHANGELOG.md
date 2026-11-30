@@ -623,8 +623,8 @@ Release automation can regenerate this file from Conventional Commits with
   cycles the separators, and a double click on a handle resets the panel to its
   `defaultSize` and counts as a user interaction (4.24.2 does the same), unless
   `disableDoubleClick`; handles carry `data-separator`. `em` reads as `rem` and
-  `vh` and `vw` as 0px in the server HTML and the first paint, and `rem` is the
-  root font size, where 4.6.2 used `body`. A number was a
+  `vh` and `vw` as 0px in the server HTML and the hydration render, and `rem`
+  is the root font size, where 4.6.2 used `body`. A number was a
   percentage in the 0.4.0 canaries, so write `"30%"` there. `disableDoubleClick`
   (4.9.0), `collapsedThreshold` (4.13.0), `groupResizeBehavior` (4.7.0) and the
   second argument of `onLayoutChanged` (4.12.0, and `requestedLayout` in
