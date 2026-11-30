@@ -522,15 +522,23 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
 
 ### Fixed
 
-- **Calendar matchers and modifiers** - `Calendar` takes `disabled` and
+- **Calendar matchers, modifiers and selection** - `Calendar` takes `disabled` and
   `hidden` in every `react-day-picker` form (`true`, a date, a list,
   `{ from, to }`, `{ before }`, `{ after }`, `{ dayOfWeek }`, a function, or an
   array of these), and an unknown shape no longer throws. `modifiers`, `modifiersClassNames` and
   `modifiersStyles`, `startMonth`/`endMonth`, `fromMonth`/`toMonth`,
-  `fromYear`/`toYear`, `required`, `min`/`max`, `excludeDisabled` and
-  `onSelect(selected, triggerDate, modifiers, event)` work as in 0.3.0, a
+  `fromYear`/`toYear` and `onSelect(selected, triggerDate, modifiers, event)`
+  work as in 0.3.0, and the modifiers are the pressed day's before the press. A
   `locale` date-fns object is accepted, and `DateRange` has
-  `react-day-picker`'s shape again. The helpers the installed `calendar` file
+  `react-day-picker`'s shape again (`to` may be `undefined`). A press follows
+  `react-day-picker` 9's selection rules again: `required`, `min` and `max`
+  (a multiple selection at `max` starts over with the pressed day, and an
+  emptied one is `[]`; a range that breaks `min` or `max`, or holds a disabled
+  day when `excludeDisabled` is set, starts over from the pressed day), the
+  first press of a range reports both ends (only the start when `min` asks for
+  nights), a press on a complete range moves its nearest edge, and a
+  `Calendar` without `onSelect` keeps its own selection. Escape no longer
+  clears a range, as it did not in 0.3.0. The helpers the installed `calendar` file
   imports (`calendarRules`, `dayModifiers`, `modifiersClassName`,
   `modifiersStyle`, `fromISODate`, `localeTag`, `localeWeekStart`,
   `toISOMonth`) are exported from `@vllnt/ui`.

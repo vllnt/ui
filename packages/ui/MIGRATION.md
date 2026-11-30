@@ -249,8 +249,13 @@ replace:
     marked `aria-disabled`.
   - With a selection and no `defaultMonth`, the calendar opens on the selected
     month (it used to open on today).
-  - Pressing a day after a complete range starts a new range. Escape clears a
-    range in progress.
+  - `min` and `max` count nights in `range` mode, and `excludeDisabled`
+    starts a range over from the pressed day when it holds a disabled day, as
+    in `react-day-picker`. Pressing a day on a complete range moves its nearest
+    edge, and the first press reports both ends (only the start when `min`
+    asks for nights).
+  - Without `onSelect`, the calendar keeps its own selection, starting from
+    `selected`, as before. With `onSelect`, it shows the `selected` you give.
   - The pickers load the calendar on first open and show a same-size
     placeholder meanwhile.
 - **`ResizablePanelGroup`, `ResizablePanel`, `ResizableHandle`** are built on
