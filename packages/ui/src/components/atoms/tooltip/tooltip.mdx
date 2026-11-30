@@ -43,7 +43,7 @@ import {
 
 `TooltipContent` takes `onEscapeKeyDown`, `onPointerDownOutside`, `onInteractOutside` and `onFocusOutside`; call `event.preventDefault()` in one to keep the tooltip open. A closed tooltip stays in the page, hidden, so `forceMount` is accepted and has no effect.
 
-`TooltipTrigger` takes `value`, `defaultValue` and `onChange` as an HTML button does; `onChange` hears a change inside an `asChild` child.
+`TooltipTrigger` takes `value`, `defaultValue`, `onChange` and `onSelect` as an HTML button does; `onChange` and `onSelect` hear an event inside an `asChild` child.
 
 ## Positioning
 

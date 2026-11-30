@@ -196,6 +196,13 @@ Known differences that remain:
 - A close button's `value` (`DialogClose`, `SheetClose`, `DrawerClose`,
   `AlertDialogAction`, `AlertDialogCancel`) is written to the button again, as
   a string: a number becomes its text, a list of strings joins with commas.
+- The button parts take `value`, `defaultValue`, `onChange` and `onSelect` as an
+  HTML button does, as Radix let them: the triggers of `Dialog`, `Sheet`,
+  `Drawer`, `AlertDialog`, `Popover`, `Tooltip` and `Collapsible`, the five
+  close parts above, and the `HoverCardTrigger` and `ContextMenuTrigger`
+  (these two without `value`). `onChange` and `onSelect` hear an event from an
+  `asChild` child. `SelectTrigger`, `DropdownMenuTrigger` and `MenubarTrigger`
+  pass them on at run time, but their types do not list them yet.
 - A press outside a `Dialog`, `Sheet` or `Drawer` closes it when the press
   ends, on pointer up. A press outside a `Popover`, `Select`,
   `DropdownMenu` or `HoverCard` closes it on the press itself, on pointer down,

@@ -55,4 +55,4 @@ import {
 - `deferPointerDownOutside`: accepted and changes nothing. 0.3.0 never read it (Radix added it after the version 0.3.0 pinned). A mouse press outside closed the dialog on press there; it now closes when the press ends (pointer up), as a touch press always did.
 - `DialogPortal` `container`: an element or a shadow root to render into. The dialog renders into `document.body` by default, and `container={null}` means `document.body` too, as in Radix (a ref's `current` is `null` on the first render). A select, menu or popover inside the dialog renders into the same container, not in place.
 - `DialogClose` `value`: a string, a number or a list of strings, written to the button as its `value`.
-- `DialogTrigger` `value`, `defaultValue` and `onChange`: as an HTML button takes them. `onChange` hears a change inside an `asChild` child.
+- `DialogTrigger` and `DialogClose` take `value`, `defaultValue`, `onChange` and `onSelect` as an HTML button does. `onChange` and `onSelect` hear an event inside an `asChild` child.
