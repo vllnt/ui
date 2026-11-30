@@ -548,6 +548,92 @@ describe("Calendar onDay handlers", () => {
     expect(onSelect.mock.calls[0]?.[0]).toEqual(new Date(2026, 10, 10));
   });
 
+  it("does not call onDayClick or pick a disabled day", () => {
+    const onDayClick = vi.fn();
+    const onSelect = vi.fn();
+    const { container } = render(
+      <Calendar
+        defaultMonth={NOVEMBER}
+        disabled={new Date(2026, 10, 12)}
+        mode="single"
+        onDayClick={onDayClick}
+        onSelect={onSelect}
+      />,
+    );
+    fireEvent.click(cellOf(container, "2026-11-12"));
+    expect(onDayClick).not.toHaveBeenCalled();
+    expect(onSelect).not.toHaveBeenCalled();
+    fireEvent.click(cellOf(container, "2026-11-13"));
+    expect(onDayClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("still calls the other handlers on a disabled day, as react-day-picker does", () => {
+    const onDayFocus = vi.fn();
+    const onDayMouseEnter = vi.fn();
+    const { container } = render(
+      <Calendar
+        defaultMonth={NOVEMBER}
+        disabled={new Date(2026, 10, 12)}
+        mode="single"
+        onDayFocus={onDayFocus}
+        onDayMouseEnter={onDayMouseEnter}
+      />,
+    );
+    const cell = cellOf(container, "2026-11-12");
+    fireEvent.focus(cell);
+    fireEvent.mouseEnter(cell);
+    expect(onDayFocus).toHaveBeenCalledTimes(1);
+    expect(onDayMouseEnter).toHaveBeenCalledTimes(1);
+  });
+
+  it("calls onSelect before onDayClick", () => {
+    const calls: string[] = [];
+    const { container } = render(
+      <Calendar
+        defaultMonth={NOVEMBER}
+        mode="single"
+        onDayClick={() => calls.push("onDayClick")}
+        onSelect={() => calls.push("onSelect")}
+      />,
+    );
+    fireEvent.click(cellOf(container, "2026-11-10"));
+    expect(calls).toEqual(["onSelect", "onDayClick"]);
+  });
+
+  it("makes the days interactive when only onDayClick is given, as react-day-picker does", () => {
+    const onDayClick = vi.fn();
+    const { container } = render(
+      <Calendar
+        defaultMonth={NOVEMBER}
+        labels={{
+          labelDayButton: (date) => `pick ${date.getDate()}`,
+          labelGridcell: (date) => `cell ${date.getDate()}`,
+        }}
+        onDayClick={onDayClick}
+      />,
+    );
+    const cell = cellOf(container, "2026-11-10");
+    expect(cell).toHaveAttribute("aria-label", "pick 10");
+    expect(cell.querySelector("span")).not.toBeNull();
+    fireEvent.click(cell);
+    expect(onDayClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the days plain with neither mode nor onDayClick", () => {
+    const { container } = render(
+      <Calendar
+        defaultMonth={NOVEMBER}
+        labels={{
+          labelDayButton: (date) => `pick ${date.getDate()}`,
+          labelGridcell: (date) => `cell ${date.getDate()}`,
+        }}
+      />,
+    );
+    const cell = cellOf(container, "2026-11-10");
+    expect(cell).toHaveAttribute("aria-label", "cell 10");
+    expect(cell.querySelector("span")).toBeNull();
+  });
+
   it("still moves focus with the arrow keys when onDayKeyDown runs", () => {
     const onDayKeyDown = vi.fn();
     const { container } = render(

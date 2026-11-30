@@ -113,7 +113,9 @@ const Calendar = /* @__PURE__ */ named(
         <CalendarMonths
           dayOptions={dayOptions}
           display={shown.display}
-          interactive={props.mode !== undefined}
+          interactive={
+            props.mode !== undefined || props.onDayClick !== undefined
+          }
           months={months}
           reverse={props.reverseMonths === true}
           showOutsideDays={showOutsideDays}

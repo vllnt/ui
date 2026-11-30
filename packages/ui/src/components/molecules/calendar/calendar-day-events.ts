@@ -29,9 +29,23 @@ function chain<TEvent>(
   };
 }
 
+/** A handler that stays quiet on a disabled day, as react-day-picker's click does. */
+function whenEnabled<TEvent>(
+  mine: Mine<TEvent> | undefined,
+): Mine<TEvent> | undefined {
+  return (
+    mine &&
+    ((date, modifiers, event) => {
+      if (!modifiers.disabled) {
+        mine(date, modifiers, event);
+      }
+    })
+  );
+}
+
 function pointerEvents(own: Own, mine: CalendarDayEventProps, day: DayInfo) {
   return {
-    onClick: chain(own.onClick, mine.onDayClick, day),
+    onClick: chain(own.onClick, whenEnabled(mine.onDayClick), day),
     onMouseEnter: chain(own.onMouseEnter, mine.onDayMouseEnter, day),
     onMouseLeave: chain(own.onMouseLeave, mine.onDayMouseLeave, day),
     onPointerEnter: chain(own.onPointerEnter, mine.onDayPointerEnter, day),
