@@ -254,7 +254,7 @@ function skipDisabledItems(
   if (items.every(isEnabled)) {
     return;
   }
-  const { activeElement } = document;
+  const { activeElement } = popup.ownerDocument;
   const focused =
     activeElement instanceof HTMLElement ? items.indexOf(activeElement) : -1;
   const current =
