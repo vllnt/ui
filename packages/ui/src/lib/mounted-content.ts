@@ -4,6 +4,12 @@ import { createChangeSignal } from "./change-signal";
 
 type Entry = { content?: React.ReactNode; holders: number };
 
+/**
+ * What `createMountedContent` returns.
+ *
+ * Building block for the registry shims of `command` and `select`, with no
+ * promise of stability.
+ */
 export type MountedContent = ReturnType<typeof createMountedContent>;
 
 /**
@@ -44,6 +50,9 @@ function createHolds() {
  * while an item shows it or the trigger holds it, and values that came and
  * went do not pile up. `subscribe` and `version` follow the
  * `useSyncExternalStore` contract.
+ *
+ * Building block for the registry shims of `command` and `select`, with no
+ * promise of stability.
  */
 export function createMountedContent() {
   const { acquire, entries } = createHolds();

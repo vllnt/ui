@@ -2,6 +2,9 @@ import { createChangeSignal } from "./change-signal";
 
 /**
  * What one `CommandItem` says about itself to the command around it.
+ *
+ * Building block for the registry shims of `command` and `select`, with no
+ * promise of stability.
  */
 export type CommandItemEntry = {
   /** The item's element, or `null` while the search leaves it out of the list. */
@@ -16,6 +19,12 @@ export type CommandItemEntry = {
 
 type Entries = Map<string, CommandItemEntry>;
 
+/**
+ * What `createCommandItems` returns.
+ *
+ * Building block for the registry shims of `command` and `select`, with no
+ * promise of stability.
+ */
 export type CommandItems = ReturnType<typeof createCommandItems>;
 
 /**
@@ -81,6 +90,9 @@ function elementPlaces(entries: Entries, places: Places) {
  * knows the order you wrote the items in. A name that two items share maps to
  * the first one you wrote. `subscribe` and `version` follow the
  * `useSyncExternalStore` contract.
+ *
+ * Building block for the registry shims of `command` and `select`, with no
+ * promise of stability.
  */
 export function createCommandItems() {
   const entries: Entries = new Map();
