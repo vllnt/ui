@@ -6,7 +6,8 @@ import { useTheme } from "next-themes";
 
 import { named } from "../../../lib/named";
 
-import { setDefaultToastDuration } from "./toast-api";
+import { setDefaultToastDuration } from "./toast-options";
+import { setToasterPosition } from "./toast-routing";
 import type { ToasterProps } from "./toaster-region";
 
 // The region is most of the toast code: it loads once the Toaster mounts, not
@@ -25,7 +26,7 @@ function subscribeToNothing(): () => void {
 
 const Toaster = /* @__PURE__ */ named(
   "Toaster",
-  ({ duration, theme: themeProperty, ...props }: ToasterProps) => {
+  ({ duration, position, theme: themeProperty, ...props }: ToasterProps) => {
     const { theme = "system" } = useTheme();
     const mounted = React.useSyncExternalStore(
       subscribeToNothing,
@@ -41,6 +42,13 @@ const Toaster = /* @__PURE__ */ named(
       };
     }, [toastDuration]);
 
+    React.useEffect(() => {
+      setToasterPosition(position);
+      return () => {
+        setToasterPosition(undefined);
+      };
+    }, [position]);
+
     if (!mounted) {
       return null;
     }
@@ -48,6 +56,7 @@ const Toaster = /* @__PURE__ */ named(
     return (
       <React.Suspense fallback={null}>
         <ToasterRegion
+          position={position}
           theme={themeProperty ?? (theme as ToasterProps["theme"])}
           {...props}
         />
