@@ -620,7 +620,7 @@ describe("Command ranking", () => {
     expect(names()[0]).toBe("Profile");
   });
 
-  it("ranks the items of each group and leaves the groups where they are", () => {
+  it("ranks the items of each group, and the groups by their best item, as cmdk does", () => {
     render(
       <Palette>
         <CommandGroup heading="Apps">{appItems(apps.slice(0, 3))}</CommandGroup>
@@ -630,16 +630,16 @@ describe("Command ranking", () => {
 
     type("tt");
     expect(names()).toEqual([
-      "Calculator (offline)",
       "Toggle theme",
       "Settings",
       "Profile",
       "Keyboard shortcuts",
+      "Calculator (offline)",
     ]);
     const headings = [...document.querySelectorAll("[cmdk-group-heading]")];
     expect(headings.map((heading) => heading.textContent)).toEqual([
-      "Apps",
       "System",
+      "Apps",
     ]);
   });
 
@@ -1456,6 +1456,39 @@ describe("Command items with the same text", () => {
     );
 
     await highlightedAs("Search emoji");
+  });
+});
+
+describe("Command ranking around groups", () => {
+  const view = () => (
+    <Command filter={shortestFirst}>
+      <CommandInput placeholder="Search" />
+      <CommandList>
+        <CommandGroup heading="A">
+          <CommandItem value="Mid">Mid</CommandItem>
+        </CommandGroup>
+        <CommandItem value="Mini">Mini</CommandItem>
+        <CommandGroup heading="B">
+          <CommandItem value="Mi">Mi</CommandItem>
+        </CommandGroup>
+        <CommandItem value="Long item name">Long item name</CommandItem>
+      </CommandList>
+    </Command>
+  );
+
+  it("puts the items outside a group first, then the groups, best item first, as cmdk does", () => {
+    render(view());
+    type("i");
+
+    expect(names()).toEqual(["Mini", "Long item name", "Mi", "Mid"]);
+  });
+
+  it("puts the groups and the items back in the order you wrote them when the search clears", () => {
+    render(view());
+    type("i");
+    type("");
+
+    expect(names()).toEqual(["Mid", "Mini", "Mi", "Long item name"]);
   });
 });
 

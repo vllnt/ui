@@ -3,30 +3,51 @@ const GROUP = "[cmdk-group]";
 
 type ItemNumber = (item: HTMLElement) => number;
 
-/** What decides where a node of one parent goes: its best score, and its first written place. */
-type Unit = { order: number; score: number };
+/**
+ * What decides where a node of one parent goes: its best score, its first
+ * written place, and whether it holds a group.
+ */
+type Unit = { group: boolean; order: number; score: number };
 
 const unitOf = (node: Element, parent: Element): Element =>
   node.parentElement && node.parentElement !== parent
     ? unitOf(node.parentElement, parent)
     : node;
 
+type Units = Map<Element, Map<Element, Unit>>;
+
+type Addition = { node: Element; parent: Element; unit: Unit };
+
+/** Adds what `unit` says about `node` to the units of `parent`. */
+function addUnit(parents: Units, { node, parent, unit }: Addition) {
+  const units = parents.get(parent) ?? new Map<Element, Unit>();
+  const target = unitOf(node, parent);
+  const known = units.get(target);
+  units.set(target, {
+    group: (known?.group ?? false) || unit.group,
+    order: Math.min(known?.order ?? Number.MAX_SAFE_INTEGER, unit.order),
+    score: Math.max(known?.score ?? 0, unit.score),
+  });
+  parents.set(parent, units);
+}
+
 function unitsByParent(
   list: HTMLElement,
   score: ItemNumber,
   order: ItemNumber,
-): Map<Element, Map<Element, Unit>> {
-  const parents = new Map<Element, Map<Element, Unit>>();
+): Units {
+  const parents: Units = new Map();
   list.querySelectorAll<HTMLElement>(ITEM).forEach((item) => {
-    const parent = item.closest(GROUP) ?? list;
-    const units = parents.get(parent) ?? new Map<Element, Unit>();
-    const unit = unitOf(item, parent);
-    const known = units.get(unit);
-    units.set(unit, {
-      order: Math.min(known?.order ?? Number.MAX_SAFE_INTEGER, order(item)),
-      score: Math.max(known?.score ?? 0, score(item)),
-    });
-    parents.set(parent, units);
+    const unit = { group: false, order: order(item), score: score(item) };
+    const group = item.closest(GROUP);
+    addUnit(parents, { node: item, parent: group ?? list, unit });
+    if (group) {
+      addUnit(parents, {
+        node: group,
+        parent: list,
+        unit: { ...unit, group: true },
+      });
+    }
   });
   return parents;
 }
@@ -48,22 +69,35 @@ function place(parent: Element, wanted: Element[]): void {
 /**
  * Puts a cmdk-style list in score order by moving its items, as cmdk does,
  * since callers compose the items and ui-sdk leaves their order alone. The
- * items of each group, and the items outside any group, swap places inside
- * their own parent, best score first; groups keep their place. Equal scores
- * keep the written order, `order` of each item, so a score of `0` for every
- * item restores it, and an item that left the page returns to its written
+ * items of a group rank among themselves, best score first. In the list, the
+ * items outside any group come first, then the groups, the group with the best
+ * item first. Equal scores keep the written order, `order` of each item. While
+ * no item scores above `0` nothing ranks, so the items and the groups return
+ * to the written order, and an item that left the page returns to its written
  * place. A list in order stays untouched.
+ *
+ * Building block for the registry shims of `command` and `select`, with no
+ * promise of stability.
  */
 export function arrangeCommandList(
   list: HTMLElement,
   score: ItemNumber,
   order: ItemNumber,
 ): void {
-  unitsByParent(list, score, order).forEach((units, parent) => {
+  const parents = unitsByParent(list, score, order);
+  const ranking = [...parents.values()].some((units) =>
+    [...units.values()].some((unit) => unit.score > 0),
+  );
+  const before = (first: Unit, second: Unit) =>
+    (ranking ? Number(first.group) - Number(second.group) : 0) ||
+    second.score - first.score ||
+    first.order - second.order;
+
+  parents.forEach((units, parent) => {
     place(
       parent,
       [...units]
-        .sort(([, a], [, b]) => b.score - a.score || a.order - b.order)
+        .sort(([, first], [, second]) => before(first, second))
         .map(([node]) => node),
     );
   });

@@ -29,8 +29,30 @@ const score = (item: HTMLElement) => SCORES[item.id] ?? 0;
 
 const written = (item: HTMLElement) => item.id.codePointAt(0) ?? 0;
 
+const MIXED = `
+  <div cmdk-group=""><div cmdk-item="" id="c"></div></div>
+  <div cmdk-item="" id="a"></div>
+  <div cmdk-group=""><div cmdk-item="" id="f"></div></div>`;
+
 describe("arrangeCommandList", () => {
-  it("orders the items of each parent and leaves the groups where they are", () => {
+  it("puts the items outside a group first, then the groups, best item first", () => {
+    const list = document.createElement("div");
+    list.innerHTML = MIXED;
+    arrangeCommandList(list, score, written);
+
+    expect(ids(list)).toEqual(["a", "f", "c"]);
+  });
+
+  it("puts the items and the groups back in written order when nothing scores", () => {
+    const list = document.createElement("div");
+    list.innerHTML = MIXED;
+    arrangeCommandList(list, score, written);
+    arrangeCommandList(list, () => 0, written);
+
+    expect(ids(list)).toEqual(["a", "c", "f"]);
+  });
+
+  it("orders the items of each parent, the items outside a group first", () => {
     const list = build();
     arrangeCommandList(list, score, written);
 
@@ -103,7 +125,15 @@ describe("arrangeCommandList", () => {
 });
 
 describe("createCommandRanker", () => {
-  it("orders the items of each parent and leaves the groups where they are", () => {
+  it("orders the groups by their best item, after the items outside a group", () => {
+    const list = document.createElement("div");
+    list.innerHTML = MIXED;
+    createCommandRanker().arrange(list, score);
+
+    expect(ids(list)).toEqual(["a", "f", "c"]);
+  });
+
+  it("orders the items of each parent, the items outside a group first", () => {
     const list = build();
     createCommandRanker().arrange(list, score);
 
