@@ -156,10 +156,11 @@ Tag the merged commit: `git fetch origin && git tag -a ui-core-vX.Y.Z origin/mai
 - Docs are in sync: component count in `README.md`, family tables in `packages/ui/README.md`, domain references (`ui.vllnt.com` / `storybook.vllnt.com`).
 - The [Rollback](#rollback) plan works with the trusted-publisher setup. The owner checks, once before the first stable and again after any change to it:
   - `GOOD` is written in the release PR, and `npm owner ls @vllnt/ui` shows the owner who would run the commands.
-  - `npm trust list @vllnt/ui` (npm 11.15 or newer, 2FA on) shows a GitHub Actions entry for repository `vllnt/ui`, workflow `publish.yml`, environment `npm-release`.
-  - That setup accepts both jobs of `publish.yml`. The `release` job runs in the environment `npm-release`; the `canary` job runs without an environment. An entry that names an environment may reject the canary job. The first canary after any change must still publish.
-  - The `npm-release` environment has a required reviewer and a deployment rule for `v*.*.*` tags, and the `v*.*.*` tag ruleset is active.
-  - The patch can be published through this path. The pointer moves in the rollback do not use it, because the trusted publisher cannot run them.
+  - `npm trust list @vllnt/ui` (npm 11.15 or newer, 2FA on) shows entries that let both jobs of `publish.yml` publish: the `canary` job, which runs without an environment, and the `release` job, which runs in the environment `npm-release`. Either one entry for repository `vllnt/ui` and workflow `publish.yml` with no environment covers both, or there are two entries, one with no environment and one with `npm-release`. A package can hold up to 10 trusted publishers, and the native packages already keep separate canary and release entries side by side.
+  - Never replace the working canary entry with one that names only `npm-release`: canary publishing then fails at publish time (ENEEDAUTH). The first canary after any change must still publish.
+  - The "Allow npm dist-tag" option is off on every entry, so a workflow cannot move `latest`.
+  - The `npm-release` environment has a required reviewer and a deployment rule for `v*.*.*` tags, and the `v*.*.*` tag ruleset is active. `prevent_self_review` is off, so whoever pushes the tag can approve their own deployment. The owner decides whether a second reviewer is wanted.
+  - The patch can be published through this path. The pointer moves in the rollback do not use it; they run from the owner's own npm login.
 
 ## Post-release verification
 
@@ -248,4 +249,4 @@ The next canary publish moves `canary` again, so this only holds until the rever
 
 No agent runs `npm dist-tag`, `npm deprecate`, `npm unpublish` or `npm trust`, and no agent approves the deployment. An agent may run the read-only commands (`npm view`, `npm dist-tag ls`, `npm owner ls`) to check the state, and may draft the exact commands and the deprecation message for the owner.
 
-The rollback cannot run in CI. A token from the npm trusted publisher can only run `npm publish` and `npm stage publish` (`npm-trust` and `npm-stage` docs), so only publishing the patch goes through GitHub Actions. Do not give a workflow an npm token to change that.
+The rollback does not run in CI. A trusted-publisher token runs `npm publish` and `npm stage publish`. It runs `npm dist-tag` only when the option "Allow npm dist-tag" is on for that entry; that option is off by default and needs npm 11.21.0 or newer, while the publish jobs pin 11.18.0. `npm deprecate` is not in the list of commands trusted publishing supports (docs.npmjs.com/trusted-publishers, read 2026-11-30). Keep the option off, so only publishing the patch goes through GitHub Actions, and do not give a workflow an npm token to change that.
