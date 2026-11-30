@@ -1,7 +1,7 @@
 # Upgrading from 0.3.0 to 0.4.0
 
 `@vllnt/ui` 0.4.0 keeps the 0.3.0 API: every one of the 1,343 names the root
-entry exports in 0.3.0 is still exported (0.4.0 adds 215, 1,558 in all). What
+entry exports in 0.3.0 is still exported (0.4.0 adds 234, 1,577 in all). What
 changes is the look (a flat, monochrome default theme, with glass opt-in), the
 engine under the interactive components (Vercel's ui-sdk instead of Radix, cmdk
 and vaul), six components that got a new implementation, a few peer ranges, the
@@ -114,11 +114,19 @@ and vaul. Exports, props and class names stay the same, and the Radix-facing DOM
 is kept (`data-state` values, `--radix-*` CSS variables,
 `data-radix-scroll-area-viewport`), so most apps change nothing. Check these:
 
-1. **Selectors on portals.** Popups render in place, in the browser top layer,
-   not at the end of `<body>`. CSS or tests that look for popup content as a
-   direct child of `body`, or for `[data-radix-popper-content-wrapper]`, find it
-   next to its trigger instead. `*Portal` exports still exist and render their
-   children.
+1. **Selectors on portals.** `Dialog`, `AlertDialog`, `Sheet` and `Drawer` still
+   render into `document.body` by default, so they never nest inside a
+   `<form>`. Their `*Portal` takes `container` (an element or a shadow root) to
+   pick another target, and `container={null}` means `document.body`, as in
+   Radix. Every other popup (`Popover`, `Tooltip`, `HoverCard`, the menus,
+   `Select`) renders in place, in the browser top layer, not at the end of
+   `<body>`. CSS or tests that look for that content as a direct child of
+   `body`, or for `[data-radix-popper-content-wrapper]`, find it next to its
+   trigger instead. The exception is a popup inside a dialog panel: ui-sdk
+   hands the dialog's container to every popup in the panel, so a `Select`,
+   menu or `Popover` there renders into `document.body` (or the `container`
+   you gave), still reachable and still closing before the dialog on Escape.
+   Their `*Portal` exports still exist and render their children.
 2. **Scroll lock and the rest of the page.** A modal sets `overflow: hidden` on
    `<html>` and marks everything outside it `inert`. Selectors on
    `body[data-scroll-locked]` or on `aria-hidden` siblings no longer match.
@@ -140,15 +148,71 @@ Known differences that remain:
   events on the rest of the page, so a trigger under the pointer keeps its
   hover colour while its menu is open. Radix turned pointer events off outside
   the menu.
+- `DropdownMenu`, `ContextMenu` and `Menubar`: `SubTrigger` accepts `textValue`
+  and ignores it. The ui-sdk sub trigger has no label prop, so typeahead reads
+  the trigger's own text and can still land on a disabled one. Picking the radio
+  item that already holds the value runs its `onSelect` and the group's
+  `onValueChange`, as Radix did, but not with `closeOnSelect={false}` (a
+  ui-sdk prop Radix had no equivalent for): ui-sdk reports nothing then.
+- `Menubar`: Radix's internal `__scopeMenubar` prop is not accepted. It was
+  never public API.
+- Menu radio groups: Radix typed `defaultValue` as the HTML prop and did
+  nothing with it. A string now selects that item, as ui-sdk does. A number or a
+  list is accepted and ignored.
 - `Slider`: the thumb is a native range input, so it exposes its value through
   the input instead of `aria-valuenow`.
+- `Slider` `preserveThumbOrder` and `RadioGroupItem` `checked` are accepted and
+  ignored: a range slider's thumbs always stop at their neighbours, and the
+  group's `value` decides which item is checked.
+- `asChild` on `Switch`, `Checkbox`, `RadioGroupItem`, `Slider` and `ScrollBar`
+  is new in 0.4.0. In 0.3.0 these parts always rendered their own children,
+  which replaced your element, so it never worked. Now your single child
+  becomes the element, and the control's own thumb, check mark, dot or scroll
+  thumb goes inside it when that element has no children of its own. Give it
+  children to place them yourself. On `Slider`, your element's own children stay
+  inside it, after the track and thumbs.
+- A range `Slider` is new too: 0.3.0 drew one thumb whatever the value, so a
+  range posted a single `name[]`. Now every value has its own thumb and posts
+  one input named `name[]`, in order. A disabled range `Slider` posts nothing;
+  0.3.0 posted its values anyway.
+- `onChange` on `RadioGroup`, `Switch` and `Checkbox`: as in 0.3.0, inside a
+  form a change the user makes bubbles from the control's form input, so
+  `<form onChange>` and react-hook-form's `register()` on a `RadioGroup` hear
+  it. Outside a form nothing bubbles. It does not fire when the app changes
+  `value` or `checked` itself, nor for an `asChild` element that is not a form
+  control (use `onValueChange` or `onCheckedChange`). Like Radix, `onChange` on
+  `Switch` or `Checkbox` themselves stays on the button and never fires; put it
+  on a parent or the form.
+- Inside a form, a parent's `onClick` hears one click for each change a
+  `Switch`, `Checkbox` or `RadioGroupItem` makes, as in 0.3.0: the control keeps
+  its own click from rising and the form input's click rises in its place, so
+  `event.target` is that input. A click on a radio that is already checked
+  changes nothing, so the parent hears none. An `onClick` on the control that
+  calls `stopPropagation` keeps the click from the parent, and its `onChange`
+  with it.
+- `Slider` `onValueCommit` fires on every key step, as in 0.3.0, and once at
+  the end of a drag.
+- `SegmentedControl` `rovingFocus` is accepted and ignored: the arrow keys always
+  move between items.
 - `NavigationMenu`: the open viewport is drawn by a fixed-position layer, so
   text in it can antialias differently (greyscale instead of subpixel).
 - `Rating` with `readOnly`: its radios carry `aria-disabled` and are left out of
   the tab order, instead of the `disabled` attribute.
 - `Meter` is a client component.
 - Radix-only props that ui-sdk has no counterpart for are accepted and ignored:
-  `dir`, `skipDelayDuration`, and vaul's drawer options.
+  `dir` (except on the menus, see below), `skipDelayDuration`, and vaul's
+  drawer options except `snapToSequentialPoint`. Of those, `onDrag` and `onRelease` never run,
+  `closeThreshold`, `fadeFromIndex` and `handleOnly` change nothing, and
+  `shouldScaleBackground` no longer scales a `[vaul-drawer-wrapper]` element
+  (ui-sdk drawers decide on their own how far a swipe closes them). The other
+  eight vaul options are dropped for these reasons: `disablePreventScroll`,
+  `noBodyStyles`, `preventScrollRestoration` and `scrollLockTimeout` (ui-sdk
+  owns scroll locking: `overflow: hidden` on `<html>`, with no timeout, body
+  styles or scroll position to restore); `fixed` and `repositionInputs` (vaul
+  workarounds for the on-screen keyboard that ui-sdk has no counterpart for);
+  `nested` (a drawer inside a drawer is a plain second drawer); and
+  `setBackgroundColorOnScale` (it goes with `shouldScaleBackground`, which
+  scales nothing).
 - Popper props on `PopoverContent`, `TooltipContent`, `HoverCardContent`, the
   menu contents (and their `SubContent`) and `SelectContent` with
   `position="popper"`: `avoidCollisions`, `sticky`, `hideWhenDetached`,
@@ -164,7 +228,34 @@ Known differences that remain:
   leave the popper props at their defaults there.
 - A submenu opens on the end side (the left in a right-to-left page), and the
   menus of a vertical `Menubar` open beside their trigger, as in Radix.
-- A press outside a popup dismisses it on pointer up, not pointer down.
+- `DropdownMenu`, `ContextMenu` and `Menubar` take `dir` again. It sets `dir` on
+  every popup of the menu, so a submenu opens on the left and ArrowLeft opens it
+  in `"rtl"`, and the text inside follows. On `Menubar` it also sets `dir` on
+  the bar, so ArrowLeft and ArrowRight move between triggers the mirrored way.
+  A `dir` on a `*Content` wins over the root's. Without `dir`, a menu follows
+  the direction of the page, as ui-sdk does.
+- `deferPointerDownOutside` is accepted on `Dialog`, `AlertDialog`, `Sheet` and
+  `Drawer` content and changes nothing. The Radix of 0.3.0 (dismissable layer
+  1.1.11) never read it; the prop came in 1.2.1. That layer closed a dialog on
+  a mouse press outside as it started, and on the click for a touch press. A
+  dialog here closes when the press ends, on pointer up, for a mouse and a
+  touch press alike (see the note below). On `Popover` content and
+  `NavigationMenuContent` it is accepted and changes nothing too.
+- A close button's `value` (`DialogClose`, `SheetClose`, `DrawerClose`,
+  `AlertDialogAction`, `AlertDialogCancel`) is written to the button again, as
+  a string: a number becomes its text, a list of strings joins with commas.
+- The button parts take `value`, `defaultValue`, `onChange` and `onSelect` as an
+  HTML button does, as Radix let them: the triggers of `Dialog`, `Sheet`,
+  `Drawer`, `AlertDialog`, `Popover`, `Tooltip` and `Collapsible`, the five
+  close parts above, and the `HoverCardTrigger` and `ContextMenuTrigger`
+  (these two without `value`). `onChange` and `onSelect` hear an event from an
+  `asChild` child. `DropdownMenuTrigger` and `MenubarTrigger` list them in their
+  types with the button's own types. `SelectTrigger` passes them on at run
+  time, but its type does not list them yet.
+- A press outside a `Dialog`, `Sheet` or `Drawer` closes it when the press
+  ends, on pointer up. A press outside a `Popover`, `Select`,
+  `DropdownMenu` or `HoverCard` closes it on the press itself, on pointer down,
+  as before.
 - `Tooltip`: pressing the trigger closes the tooltip on click, not pointer
   down, so a custom `TooltipTrigger asChild` child must pass `onClick` on to
   its element. A closed tooltip stays in the page, hidden, so it can name its
@@ -178,7 +269,9 @@ Known differences that remain:
 - `onEscapeKeyDown`, `onPointerDownOutside`, `onFocusOutside` and
   `onInteractOutside` get the DOM event (with `detail.originalEvent` on the
   outside ones, as in Radix), and `onFocusOutside` is now accepted on `Dialog`,
-  `Sheet` and `Drawer` content too.
+  `AlertDialog`, `Sheet` and `Drawer` content too. Focus that lands outside a
+  dialog runs it, and `onInteractOutside` where the dialog has one, and leaves
+  the dialog open, as in Radix.
 
 ## 6. Breaking changes
 
@@ -219,14 +312,28 @@ replace:
   calls stay the same: `toast()`, `.success`, `.error`, `.info`, `.warning`,
   `.loading`, `.promise`, `.custom` and `.dismiss`. The differences are
   listed in the "Differences from sonner" table in `toast.mdx`. In short:
-  - `getHistory`, `getToasts`, `unstyled`, `invert`, `gap`,
-    `swipeDirections`, `mobileOffset`, `dir`, `toasterId` and per-toast
-    `position` are gone.
-  - `toast.promise` returns `{ id, unwrap }`.
-  - Left and right positions are logical (start/end), so they flip in RTL.
-  - The hotkey is fixed at Alt+T.
+  - `toast.promise` returns `{ id, unwrap }`. A `description` function gets
+    the error on failure, so its argument is typed `unknown`.
+  - Left and right positions are logical (start/end), so they flip in RTL,
+    and so does the side a swipe dismisses toward by default.
   - `[data-sonner-*]` selectors no longer match.
   - The stack also expands on keyboard focus.
+  - Timers also pause while the window is out of focus. `Toaster` has no prop
+    to turn that off.
+  - A `hotkey` letter or digit matches `event.code`. Any other key matches the
+    character it types, so Alt on macOS can change what `Slash` matches and
+    Shift with `Slash` never matches `/`. `Numpad0` to `Numpad9`,
+    `NumpadDecimal`, `NumpadDivide`, `NumpadMultiply` and `NumpadSubtract`
+    match. Other `Numpad` codes, such as `NumpadAdd` and `NumpadEnter`, never
+    do. With toasts in the main region and in one with its own `position`, the
+    `hotkey` focuses the one added last.
+  - A finger swiping a toast does not pause its timer, so a swipe held for
+    longer than the time left lets it close. ui-sdk's React layer gives no
+    pause handle. This is touch only: a mouse pauses it by hovering.
+  - `toasterId` is not supported. It is a sonner 2 prop, and 0.3.0 used
+    sonner 1.7.4.
+  - `toast.dismiss()` and the `cancel` button do not call `onDismiss`, as in
+    sonner 1.7.4.
 - **`Carousel`** runs on ui-sdk's carousel instead of Embla.
   - `CarouselApi` is a small object with `scrollPrev`, `scrollNext`,
     `scrollTo`, `canScrollPrev`, `canScrollNext`, `selectedScrollSnap`,

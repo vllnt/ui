@@ -1,8 +1,12 @@
 /**
  * One screenshot per Storybook story, theme and state, for the visual diff
  * (`run.mjs`). Each capture freezes what moves on its own: the clock (timers,
- * animation frames, Date), React's scheduler, Math.random, CSS animations
- * and SVG animations.
+ * animation frames, Date), React's scheduler, Math.random, CSS animations,
+ * SVG animations and user activation. Playwright grants the page about 5 s of
+ * transient user activation on every call into it (evaluate, waitForFunction,
+ * locators), so a component that reads `navigator.userActivation`, like the
+ * focus on mount of InlineInput, would depend on how fast its story mounted.
+ * A capture is a page load, not a gesture, so the page reports none.
  * Two captures of the same build are pixel-identical.
  *
  * Every story gets a light and a dark shot. Stories whose component directory
@@ -142,6 +146,9 @@ const render = async (page: Page, id: string, theme: string) => {
       t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
       return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
     };
+    Object.defineProperty(navigator, "userActivation", {
+      value: { hasBeenActive: false, isActive: false },
+    });
   });
   // Time stands still until settle() moves it, so every run sees the same frames.
   await page.clock.install({ time: FIXED_TIME });

@@ -22,5 +22,10 @@ export default defineConfig({
     // Shared dev hosts: keep test parallelism low.
     maxWorkers: 2,
     setupFiles: ["./src/test-setup.ts"],
+    typecheck: {
+      enabled: true,
+      include: ["src/**/*.test-d.{ts,tsx}"],
+      tsconfig: "./tsconfig.typecheck.json",
+    },
   },
 });

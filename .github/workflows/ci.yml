@@ -92,7 +92,7 @@ jobs:
       - name: Check deep imports in dist resolve under Node ESM
         run: pnpm -F @vllnt/ui check:dist-imports
 
-      - name: Check the packed package resolves its exports
+      - name: Check the packed package (exports, publint, attw)
         run: pnpm -F @vllnt/ui pack:check
 
       - name: Check registry drift
@@ -272,6 +272,16 @@ jobs:
         with:
           name: playwright-report
           path: apps/registry/playwright-report
+          retention-days: 7
+
+      # `trace: on-first-retry` leaves test-results/<test>-retry1/trace.zip for a test that
+      # failed once; `playwright show-trace <trace.zip>` opens it. Nothing is kept on success.
+      - name: Upload Playwright traces
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-traces
+          path: apps/registry/test-results
           retention-days: 7
 
   # One always-reporting check for branch protection: it passes when every lane job either

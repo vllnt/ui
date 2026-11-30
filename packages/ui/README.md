@@ -125,6 +125,16 @@ export default {
 };
 ```
 
+The preset ships as ESM and CommonJS, so a CommonJS config (`tailwind.config.js` or `.cjs`) can load it too:
+
+```js
+// tailwind.config.cjs
+module.exports = {
+  presets: [require("@vllnt/ui/tailwind-preset")],
+  content: ["./src/**/*.{ts,tsx}", "./node_modules/@vllnt/ui/dist/**/*.js"],
+};
+```
+
 The preset configures:
 - **Colors**: `primary`, `secondary`, `muted`, `accent`, `destructive`, `background`, `foreground`, `card`, `popover`, `border`, `input`, `ring` — all as `oklch(var(--name) / <alpha-value>)` for theming
 - **Border radius**: `lg`, `md`, `sm` via `--radius` (0.375rem: 6, 4 and 2 px); `xl`, `2xl` and `3xl` via `--radius-surface` (6 px)

@@ -37,3 +37,15 @@ it("Label leaves a double click on a control inside it alone", () => {
   fireEvent(input, doubleClick);
   expect(doubleClick.defaultPrevented).toBe(false);
 });
+
+it("renders its single child as the label with asChild", () => {
+  const { container } = render(
+    <Label asChild className="custom">
+      <span data-testid="as-child">Email</span>
+    </Label>,
+  );
+  const element = screen.getByTestId("as-child");
+  expect(element.tagName).toBe("SPAN");
+  expect(element).toHaveClass("custom", "text-sm");
+  expect(container.querySelector("label")).toBeNull();
+});

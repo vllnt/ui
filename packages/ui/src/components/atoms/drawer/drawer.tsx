@@ -102,6 +102,12 @@ type DrawerProps = Omit<DrawerRootProps, "onOpenChange"> &
     onOpenChange?: (open: boolean) => void;
     /** Runs when the drawer moves to another snap point. */
     setActiveSnapPoint?: (snapPoint: null | SnapPoint) => void;
+    /**
+     * `true`: a fast swipe moves one snap point at a time. `false` or unset:
+     * a fast swipe can pass over snap points, like a fling to the largest one.
+     * Sets `skipSnapPoints` of `physics`, which wins when you pass both.
+     */
+    snapToSequentialPoint?: boolean;
   };
 
 /**
@@ -122,33 +128,46 @@ const Drawer = /* @__PURE__ */ named(
     onOpenChange,
     onOpenChangeComplete,
     onSnapPointChange,
+    physics,
     setActiveSnapPoint,
     side,
     snapPoint,
+    snapToSequentialPoint,
     ...props
-  }: DrawerProps) => (
-    <AutoFocusContext value={autoFocus}>
-      <DrawerPart
-        {...withoutVaulOnly(props)}
-        onOpenChange={(open) => {
-          onOpenChange?.(open);
-          if (!open) {
-            onClose?.();
+  }: DrawerProps) => {
+    const motion = React.useMemo(
+      () =>
+        snapToSequentialPoint === undefined
+          ? physics
+          : { skipSnapPoints: !snapToSequentialPoint, ...physics },
+      [physics, snapToSequentialPoint],
+    );
+
+    return (
+      <AutoFocusContext value={autoFocus}>
+        <DrawerPart
+          {...withoutVaulOnly(props)}
+          onOpenChange={(open) => {
+            onOpenChange?.(open);
+            if (!open) {
+              onClose?.();
+            }
+          }}
+          onOpenChangeComplete={onOpenChangeComplete ?? onAnimationEnd}
+          onSnapPointChange={
+            onSnapPointChange ??
+            (setActiveSnapPoint &&
+              ((point) => {
+                setActiveSnapPoint(point);
+              }))
           }
-        }}
-        onOpenChangeComplete={onOpenChangeComplete ?? onAnimationEnd}
-        onSnapPointChange={
-          onSnapPointChange ??
-          (setActiveSnapPoint &&
-            ((point) => {
-              setActiveSnapPoint(point);
-            }))
-        }
-        side={side ?? direction}
-        snapPoint={snapPoint ?? activeSnapPoint}
-      />
-    </AutoFocusContext>
-  ),
+          physics={motion}
+          side={side ?? direction}
+          snapPoint={snapPoint ?? activeSnapPoint}
+        />
+      </AutoFocusContext>
+    );
+  },
 );
 
 const DrawerTrigger = /* @__PURE__ */ dialogTrigger(
@@ -156,9 +175,9 @@ const DrawerTrigger = /* @__PURE__ */ dialogTrigger(
   DrawerTriggerPart,
 );
 /**
- * Kept for compatibility. ui-sdk renders a drawer in the browser top layer, so
- * there is nothing to portal and this renders its children as is. `container`
- * and `forceMount` have no effect here.
+ * Renders its children as they are. `container` picks the element (or
+ * fragment) the drawer renders into instead of `document.body`; `null` means
+ * `document.body`. `forceMount` has no effect here.
  */
 const DrawerPortal = /* @__PURE__ */ dialogPortal("DrawerPortal");
 const DrawerClose = /* @__PURE__ */ dialogClose("DrawerClose", DrawerClosePart);
@@ -219,6 +238,7 @@ const DrawerContent = /* @__PURE__ */ named(
     asChild,
     children,
     className,
+    deferPointerDownOutside: _deferPointerDownOutside,
     finalFocus,
     forceMount,
     initialFocus,

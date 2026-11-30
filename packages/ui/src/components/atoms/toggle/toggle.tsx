@@ -3,6 +3,10 @@
 import { Toggle as TogglePrimitive } from "@ui-sdk/react/toggle";
 import type * as React from "react";
 
+import {
+  type OmittedElementProps,
+  withButtonAttributes,
+} from "../../../lib/html-props";
 import { named } from "../../../lib/named";
 import {
   asChildProps,
@@ -40,8 +44,10 @@ const pressedState = (state: { pressed: boolean }): DataAttributes => ({
 
 type ToggleProps = Omit<
   React.ComponentProps<typeof TogglePrimitive>,
-  "render" | "value"
+  "render"
 > &
+  OmittedElementProps<"button"> &
+  Pick<React.ComponentPropsWithoutRef<"button">, "type"> &
   VariantProps<typeof toggleVariants> & {
     asChild?: boolean;
     ref?: React.Ref<HTMLButtonElement>;
@@ -55,6 +61,8 @@ const Toggle = /* @__PURE__ */ named(
     className,
     ref,
     size,
+    type,
+    value,
     variant,
     ...props
   }: ToggleProps) => {
@@ -64,7 +72,12 @@ const Toggle = /* @__PURE__ */ named(
       <TogglePrimitive
         className={cn(toggleVariants({ className, size, variant }))}
         ref={ref}
-        render={withDataAttributes("button", pressedState, slot.render)}
+        render={withDataAttributes(
+          "button",
+          pressedState,
+          withButtonAttributes({ type, value }, slot.render),
+        )}
+        value={value}
         {...props}
       >
         {slot.children}
