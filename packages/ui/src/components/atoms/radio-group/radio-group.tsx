@@ -136,6 +136,7 @@ const RadioGroupItem = /* @__PURE__ */ named(
     checked: _checked,
     children,
     className,
+    onClick,
     ref,
     render,
     required,
@@ -144,7 +145,7 @@ const RadioGroupItem = /* @__PURE__ */ named(
   }: RadioGroupItemProps) => {
     const slot = asChildProps({ asChild, children });
     const registerRequired = use(ItemRequiredContext);
-    const setControl = useChangeRelay(ref);
+    const { handleClick, setControl } = useChangeRelay(ref, onClick);
 
     useEffect(
       () => (required ? registerRequired?.() : undefined),
@@ -158,6 +159,7 @@ const RadioGroupItem = /* @__PURE__ */ named(
           "aspect-square size-4 rounded-full border border-primary text-primary ring-offset-background focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
           className,
         )}
+        onClick={handleClick}
         ref={setControl}
         render={itemRender(value, slot.render ?? render)}
         value={value}

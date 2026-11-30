@@ -1,7 +1,7 @@
 # Upgrading from 0.3.0 to 0.4.0
 
 `@vllnt/ui` 0.4.0 keeps the 0.3.0 API: every one of the 1,343 names the root
-entry exports in 0.3.0 is still exported (0.4.0 adds 221, 1,564 in all). What
+entry exports in 0.3.0 is still exported (0.4.0 adds 230, 1,573 in all). What
 changes is the look (a flat, monochrome default theme, with glass opt-in), the
 engine under the interactive components (Vercel's ui-sdk instead of Radix, cmdk
 and vaul), six components that got a new implementation, a few peer ranges, the
@@ -156,13 +156,19 @@ Known differences that remain:
   range posted a single `name[]`. Now every value has its own thumb and posts
   one input named `name[]`, in order. A disabled range `Slider` posts nothing;
   0.3.0 posted its values anyway.
-- `onChange` on `RadioGroup`, `Switch` and `Checkbox`: as in 0.3.0, a change the
-  user makes bubbles from the control's form input, so `<form onChange>` and
-  react-hook-form's `register()` on a `RadioGroup` hear it. It does not fire when
-  the app changes `value` or `checked` itself, nor for an `asChild` element
-  that is not a form control (use `onValueChange` or `onCheckedChange`). Like
-  Radix, `onChange` on `Switch` or `Checkbox` themselves stays on the button
-  and never fires; put it on a parent or the form.
+- `onChange` on `RadioGroup`, `Switch` and `Checkbox`: as in 0.3.0, inside a
+  form a change the user makes bubbles from the control's form input, so
+  `<form onChange>` and react-hook-form's `register()` on a `RadioGroup` hear
+  it. Outside a form nothing bubbles. It does not fire when the app changes
+  `value` or `checked` itself, nor for an `asChild` element that is not a form
+  control (use `onValueChange` or `onCheckedChange`). Like Radix, `onChange` on
+  `Switch` or `Checkbox` themselves stays on the button and never fires; put it
+  on a parent or the form.
+- Inside a form, a parent's `onClick` hears one click from a `Switch`,
+  `Checkbox` or `RadioGroupItem`, as in 0.3.0: the control keeps its own click
+  from rising and the form input's click rises in its place, so `event.target`
+  is that input. An `onClick` on the control that calls `stopPropagation` keeps
+  the click from the parent, and its `onChange` with it.
 - `Slider` `onValueCommit` fires on every key step, as in 0.3.0, and once at
   the end of a drag.
 - `SegmentedControl` `rovingFocus` is accepted and ignored: the arrow keys always
@@ -173,8 +179,22 @@ Known differences that remain:
   the tab order, instead of the `disabled` attribute.
 - `Meter` is a client component.
 - Radix-only props that ui-sdk has no counterpart for are accepted and ignored:
-  `avoidCollisions`, `sticky`, `dir`, `skipDelayDuration`, and vaul's drawer
-  options.
+  `dir`, `skipDelayDuration`, and vaul's drawer options.
+- Popper props on `PopoverContent`, `TooltipContent`, `HoverCardContent`, the
+  menu contents (and their `SubContent`) and `SelectContent` with
+  `position="popper"`: `avoidCollisions`, `sticky`, `hideWhenDetached`,
+  `collisionBoundary`, `updatePositionStrategy` and a per-side
+  `collisionPadding` work again. A popup is placed by ui-sdk until one of them
+  is set to something other than its default. `hideWhenDetached` hides the
+  popup once its trigger scrolls out of a clipping parent (an `overflow: auto`
+  box), not only out of the viewport. `SelectContent` reads `collisionPadding`
+  with `position="popper"` only. Three gaps remain: a submenu placed this way
+  lines its top edge up with its trigger, not its first item; a context menu
+  opened from the keyboard sits at the last pointer position; and inside a
+  `container` that is scaled or has a transform the popup lands offset, so
+  leave the popper props at their defaults there.
+- A submenu opens on the end side (the left in a right-to-left page), and the
+  menus of a vertical `Menubar` open beside their trigger, as in Radix.
 - A press outside a popup dismisses it on pointer up, not pointer down.
 - `Tooltip`: pressing the trigger closes the tooltip on click, not pointer
   down, so a custom `TooltipTrigger asChild` child must pass `onClick` on to

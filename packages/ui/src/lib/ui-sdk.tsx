@@ -6,6 +6,8 @@ import {
   type RenderProp,
 } from "@ui-sdk/react/primitive";
 
+import { guardElement } from "./web-platform";
+
 /** Radix's `asChild`: render the single child as the part's element. */
 type AsChildProps = { asChild?: boolean };
 
@@ -68,14 +70,26 @@ function asChildProps<Children>({
  * A `render` function that adds the data attributes a part's state maps to,
  * such as the `data-state` values Radix emitted, so selectors written against
  * them keep matching. `render` is the caller's own element or function, if any.
+ * The element also gets the browser APIs ui-sdk reads when its environment
+ * lacks them, like jsdom (see `guardElement`). The result always takes the
+ * function form of a `RenderProp`, so a caller can call it.
  */
 function withDataAttributes<State>(
   tag: string,
   attributes: (state: State) => DataAttributes,
   render?: RenderProp<State>,
-): RenderProp<State> {
+): Extract<RenderProp<State>, (...parameters: never[]) => unknown> {
   return (props, state) =>
-    renderElement(tag, { ...props, ...attributes(state) }, render, state);
+    renderElement(
+      tag,
+      {
+        ...props,
+        ...attributes(state),
+        ref: mergeProps({ ref: props.ref }, { ref: guardElement }).ref,
+      },
+      render,
+      state,
+    );
 }
 
 /**
@@ -217,7 +231,7 @@ function useElementRef<T>(
  * tracked to be stale. ui-sdk keeps that value fresh, so write the old state
  * back through the input, then the new one where React does not look.
  */
-function relayChange(input: HTMLInputElement) {
+function relayChange(input: HTMLInputElement, bubbles: boolean) {
   const setChecked = Object.getOwnPropertyDescriptor(
     HTMLInputElement.prototype,
     "checked",
@@ -228,39 +242,59 @@ function relayChange(input: HTMLInputElement) {
   const { checked } = input;
   input.checked = !checked;
   setChecked.call(input, checked);
-  input.dispatchEvent(new Event("click", { bubbles: true }));
+  input.dispatchEvent(new Event("click", { bubbles }));
 }
 
 /** Elements a form control can label; ui-sdk handles a click on any other one itself. */
 const LABELABLE = "button, input, meter, output, progress, select, textarea";
 
 /**
+ * The hidden form input of a control, its next sibling, or `null`. A labelable
+ * control has one that ui-sdk leaves alone; ui-sdk toggles any other `asChild`
+ * element on a click on the input, so a repeat there would toggle twice.
+ */
+function hiddenInput(control: Element | null): HTMLInputElement | null {
+  const input = control?.matches(LABELABLE) ? control.nextElementSibling : null;
+  return input instanceof HTMLInputElement ? input : null;
+}
+
+/**
  * Makes a change the user makes in a `Switch`, `Checkbox` or `RadioGroupItem`
- * reach `onChange` on a parent or the form, as it did with Radix. ui-sdk fires
- * a native `change` on the control's hidden form input, which React's
- * `onChange` does not hear for a checkbox or radio; this repeats it as the
- * `click` React does. Attach the returned ref to the control, whose hidden
- * input is its next sibling, and still pass `ref` on to the caller.
+ * inside a form reach `onChange` on a parent or the form, as it did with Radix.
+ * ui-sdk fires a native `change` on the control's hidden form input, which
+ * React's `onChange` does not hear for a checkbox or radio; this repeats it as
+ * the `click` React does.
  *
- * It skips an `asChild` element that is not a form control: ui-sdk toggles
- * those on a click on the input, so the repeat would toggle twice.
+ * Like Radix, it lets a parent hear one click, not two: the control stops its
+ * own click from rising and the repeat rises in its place. If the caller's
+ * `onClick` has stopped the click, the repeat stays down too. Outside a form it
+ * repeats nothing and the click rises as usual.
+ *
+ * Attach `setControl` as the `ref` and `handleClick` as the `onClick` of the
+ * control, whose hidden input is its next sibling. Both pass the caller's `ref`
+ * and `onClick` on.
  */
 function useChangeRelay<T extends HTMLElement>(
-  ref?: React.Ref<T>,
-): React.RefCallback<T> {
-  return React.useCallback(
+  ref: React.Ref<T> | undefined,
+  onClick: React.MouseEventHandler<T> | undefined,
+): {
+  handleClick: React.MouseEventHandler<T>;
+  setControl: React.RefCallback<T>;
+} {
+  const stopped = React.useRef(false);
+  const setControl = React.useCallback(
     (control: null | T) => {
       assignRef(ref, control);
-      const input = control?.matches(LABELABLE)
-        ? control.nextElementSibling
-        : null;
-      if (!(input instanceof HTMLInputElement)) {
+      const input = hiddenInput(control);
+      if (!input) {
         return () => {
           assignRef(ref, null);
         };
       }
       const relay = () => {
-        relayChange(input);
+        if (input.form !== null) {
+          relayChange(input, !stopped.current);
+        }
       };
       input.addEventListener("change", relay);
       return () => {
@@ -270,6 +304,21 @@ function useChangeRelay<T extends HTMLElement>(
     },
     [ref],
   );
+  const handleClick = React.useCallback(
+    (event: React.MouseEvent<T>) => {
+      onClick?.(event);
+      const input = hiddenInput(event.currentTarget);
+      if (!input?.form) {
+        return;
+      }
+      stopped.current = event.isPropagationStopped();
+      if (!stopped.current) {
+        event.stopPropagation();
+      }
+    },
+    [onClick],
+  );
+  return { handleClick, setControl };
 }
 
 const openState = (state: { open: boolean }): DataAttributes => ({

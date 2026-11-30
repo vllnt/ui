@@ -166,15 +166,23 @@ describe("RadioGroup 0.3.0 API", () => {
 describe("RadioGroup as a form control", () => {
   it("bubbles a change from the chosen item's input to the group's onChange", async () => {
     const changes: string[] = [];
-    renderPlan({
-      name: "plan",
-      onChange: (event) => {
-        const input = event.target;
-        if (input instanceof HTMLInputElement) {
-          changes.push(`${input.name}=${input.value}:${input.checked}`);
-        }
-      },
-    });
+    render(
+      <form>
+        <RadioGroup
+          aria-label="Plan"
+          name="plan"
+          onChange={(event) => {
+            const input = event.target;
+            if (input instanceof HTMLInputElement) {
+              changes.push(`${input.name}=${input.value}:${input.checked}`);
+            }
+          }}
+        >
+          <RadioGroupItem aria-label="Free" value="free" />
+          <RadioGroupItem aria-label="Pro" value="pro" />
+        </RadioGroup>
+      </form>,
+    );
     fireEvent.click(screen.getByRole("radio", { name: "Pro" }));
     await waitFor(() => {
       expect(changes).toEqual(["plan=pro:true"]);
@@ -221,18 +229,20 @@ describe("RadioGroup as a form control", () => {
     function PlanForm() {
       const { register } = useForm({ defaultValues: { plan: "free" } });
       return (
-        <RadioGroup
-          aria-label="Plan"
-          defaultValue="free"
-          {...register("plan", {
-            onChange: (event: { target: HTMLInputElement }) => {
-              seen.push(`${event.target.name}=${event.target.value}`);
-            },
-          })}
-        >
-          <RadioGroupItem aria-label="Free" value="free" />
-          <RadioGroupItem aria-label="Pro" value="pro" />
-        </RadioGroup>
+        <form>
+          <RadioGroup
+            aria-label="Plan"
+            defaultValue="free"
+            {...register("plan", {
+              onChange: (event: { target: HTMLInputElement }) => {
+                seen.push(`${event.target.name}=${event.target.value}`);
+              },
+            })}
+          >
+            <RadioGroupItem aria-label="Free" value="free" />
+            <RadioGroupItem aria-label="Pro" value="pro" />
+          </RadioGroup>
+        </form>
       );
     }
     render(<PlanForm />);
@@ -240,5 +250,83 @@ describe("RadioGroup as a form control", () => {
     await waitFor(() => {
       expect(seen).toEqual(["plan=pro"]);
     });
+  });
+});
+
+describe("RadioGroup clicks inside a form", () => {
+  it("lets an ancestor hear one click and the form one change", async () => {
+    const handleClick = vi.fn();
+    const handleChange = vi.fn();
+    render(
+      <form onChange={handleChange}>
+        <div onClick={handleClick} role="presentation">
+          <RadioGroup aria-label="Plan" name="plan">
+            <RadioGroupItem aria-label="Free" value="free" />
+            <RadioGroupItem aria-label="Pro" value="pro" />
+          </RadioGroup>
+        </div>
+      </form>,
+    );
+
+    fireEvent.click(screen.getByRole("radio", { name: "Pro" }));
+
+    await waitFor(() => {
+      expect(handleChange).toHaveBeenCalledTimes(1);
+    });
+    expect(handleClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a click the app stops from reaching an ancestor", async () => {
+    const handleClick = vi.fn();
+    const handleChange = vi.fn();
+    render(
+      <form onChange={handleChange}>
+        <div onClick={handleClick} role="presentation">
+          <RadioGroup aria-label="Plan" name="plan">
+            <RadioGroupItem aria-label="Free" value="free" />
+            <RadioGroupItem
+              aria-label="Pro"
+              onClick={(event) => {
+                event.stopPropagation();
+              }}
+              value="pro"
+            />
+          </RadioGroup>
+        </div>
+      </form>,
+    );
+    const pro = screen.getByRole("radio", { name: "Pro" });
+
+    fireEvent.click(pro);
+
+    await waitFor(() => {
+      expect(pro).toHaveAttribute("aria-checked", "true");
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(handleClick).not.toHaveBeenCalled();
+    expect(handleChange).not.toHaveBeenCalled();
+  });
+
+  it("leaves the click alone outside a form, as Radix did", async () => {
+    const handleClick = vi.fn();
+    const handleChange = vi.fn();
+    render(
+      <div onChange={handleChange} onClick={handleClick} role="presentation">
+        <RadioGroup aria-label="Plan" name="plan">
+          <RadioGroupItem aria-label="Free" value="free" />
+          <RadioGroupItem aria-label="Pro" value="pro" />
+        </RadioGroup>
+      </div>,
+    );
+    const pro = screen.getByRole("radio", { name: "Pro" });
+
+    fireEvent.click(pro);
+
+    await waitFor(() => {
+      expect(pro).toHaveAttribute("aria-checked", "true");
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(handleClick).toHaveBeenCalledTimes(1);
+    expect(handleChange).not.toHaveBeenCalled();
   });
 });

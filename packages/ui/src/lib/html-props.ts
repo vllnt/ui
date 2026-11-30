@@ -20,31 +20,24 @@ export function elementValueText(value: ElementValue): string | undefined {
   return value === undefined ? undefined : String(value);
 }
 
-/** The button attributes ui-sdk keeps off a toggle's element. */
+/** The button attributes ui-sdk keeps off a part's element. */
 type ButtonAttributes = {
-  type?: React.ComponentPropsWithoutRef<"button">["type"];
   value?: string;
 };
 
 /**
- * A `render` function that writes the `type` and `value` of a toggle's button.
- * ui-sdk fixes the type to `"button"` so a toggle never submits a form by
- * itself, and keeps `value` as the toggle's key without writing it. 0.3.0 let
- * an app pass `type="submit"` and set the button's `value`; this keeps that
- * working. Attributes left undefined are not written.
+ * A `render` function that writes the `value` of a part's button. ui-sdk keeps
+ * `value` as the part's key without writing it on the element; 0.3.0 wrote it,
+ * so apps read it back from the DOM. An undefined value is not written.
  */
 export function withButtonAttributes<TState>(
-  { type, value }: ButtonAttributes,
+  { value }: ButtonAttributes,
   render?: RenderProp<TState>,
 ): RenderProp<TState> {
   return (props, state) =>
     renderElement(
       "button",
-      {
-        ...props,
-        ...(type === undefined ? {} : { type }),
-        ...(value === undefined ? {} : { value }),
-      },
+      { ...props, ...(value === undefined ? {} : { value }) },
       render,
       state,
     );

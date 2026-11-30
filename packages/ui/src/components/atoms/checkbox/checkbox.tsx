@@ -48,6 +48,7 @@ const Checkbox = /* @__PURE__ */ named(
     asChild,
     children,
     className,
+    onClick,
     ref: reference,
     render,
     value,
@@ -55,7 +56,7 @@ const Checkbox = /* @__PURE__ */ named(
   }: CheckboxProps) => {
     const slot = asChildProps({ asChild, children });
     const text = elementValueText(value);
-    const setControl = useChangeRelay(reference);
+    const { handleClick, setControl } = useChangeRelay(reference, onClick);
 
     return (
       <CheckboxPrimitive
@@ -64,6 +65,7 @@ const Checkbox = /* @__PURE__ */ named(
           "peer size-4 shrink-0 rounded border border-input bg-background ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground data-[state=checked]:border-primary",
           className,
         )}
+        onClick={handleClick}
         ref={setControl}
         render={withButtonAttributes<CheckboxState>(
           { value: text ?? "on" },
