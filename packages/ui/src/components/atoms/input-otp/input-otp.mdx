@@ -98,11 +98,11 @@ import {
 | `onComplete` | `(value: string) => void` | No | Callback: `(value: string) => void` |
 | `onSelect` | `React.ReactEventHandler<HTMLDivElement>` | No | - |
 | `pasteTransformer` | `(pasted: string) => string` | No | Callback: `(pasted: string) => string` |
-| `pattern` | `SdkPattern \| (string & {})` | No | `SdkPattern` or `(string & {})` |
+| `pattern` | [`SdkPattern`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/input-otp/input-otp.tsx)` \| (string & {})` | No | `SdkPattern` or `(string & {})` |
 | `placeholder` | `string` | No | - |
 | `pushPasswordManagerStrategy` | `"increase-width" \| "none"` | No | `increase-width`, `none` |
-| `render` | `(props: InputOTPRenderProps) => React.ReactNode` | No | Callback: `(props: InputOTPRenderProps) => React.ReactNode` |
-| `textAlign` | `TextAlign` | No | - |
+| `render` | `(props: `[`InputOTPRenderProps`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/input-otp/input-otp.tsx)`) => React.ReactNode` | No | Callback: `(props: InputOTPRenderProps) => React.ReactNode` |
+| `textAlign` | `"center" \| "end" \| "left" \| "right" \| "start"` | No | `center`, `end`, `left`, `right`, `start` |
 
 Also accepts the other native `<input>` element props and the other props of `SdkProps`.
 

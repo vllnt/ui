@@ -46,7 +46,7 @@ import { AIToolCallDisplay } from '@vllnt/ui'
 | `duration` | `string` | No | - |
 | `input` | `string` | No | - |
 | `output` | `string` | No | - |
-| `status` | `AIToolCallStatus` | No | - |
+| `status` | `"complete" \| "error" \| "queued" \| "running"` | No | `complete`, `error`, `queued`, `running` |
 | `toolName` | `string` | Yes | - |
 
 Also accepts all native `<div>` element props.

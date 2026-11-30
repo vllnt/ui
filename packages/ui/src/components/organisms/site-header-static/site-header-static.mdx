@@ -46,15 +46,17 @@ Pair it with `SiteShellStatic`. Use `SiteHeader` wherever the page can hydrate.
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `currentHref` | `string` | No | - |
-| `labels` | `Omit<SiteHeaderProps["labels"], "close">` | Yes | - |
+| `labels` | `Omit<{ close: string; external?: string; home: string; menu: string; open: string; primary: string }, "close">` | Yes | - |
 | `locale` | `Omit<SiteLocaleLink, "onClick">` | No | - |
 | `status` | `ReactNode` | No | React content (JSX, string, number, etc.) |
 
-Also accepts the other props of `SiteHeaderProps`.
+Also accepts the `brand`, `cta`, `homeHref`, `items`, `material` and `network` props of `SiteHeaderProps`.
 
 {/* api-table:end */}
 
 `currentHref` is the path of the page in the same form as the hrefs. Without it no link is current, since a server component cannot read the browser path.
+
+`locale` takes the fields listed under Locale on the SiteHeader page (`ariaLabel`, `href`, `hrefLang`, `label` and `name`), without `onClick`.
 
 ## States
 

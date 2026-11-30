@@ -40,10 +40,10 @@ import { KeyboardShortcutsHelp } from '@vllnt/ui'
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
-| `as` | `HeadingTag` | No | - |
+| `as` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | No | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
 | `closeIcon` | `ReactNode` | No | React content (JSX, string, number, etc.) |
 | `footer` | `ReactNode` | No | React content (JSX, string, number, etc.) |
-| `shortcuts` | `readonly KeyboardShortcut[]` | Yes | Array of `readonly KeyboardShortcut` |
+| `shortcuts` | `readonly `[`KeyboardShortcut`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/keyboard-shortcuts-help/keyboard-shortcuts-help.tsx)`[]` | Yes | Array of `readonly KeyboardShortcut` |
 | `title` | `string` | No | - |
 
 Also accepts the props of `MaterialProps`.

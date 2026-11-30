@@ -42,10 +42,10 @@ import { StateBadgeOverlay } from '@vllnt/ui'
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
-| `anchor` | `StateBadgeAnchor` | No | - |
+| `anchor` | `"bottom-left" \| "bottom-right" \| "top-left" \| "top-right"` | No | `bottom-left`, `bottom-right`, `top-left`, `top-right` |
 | `label` | `ReactNode` | No | React content (JSX, string, number, etc.) |
-| `labels` | `StateBadgeOverlayLabels` | No | `StateBadgeOverlayLabels` object |
-| `state` | `StateBadgeState` | Yes | - |
+| `labels` | [`StateBadgeOverlayLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/state-badge-overlay/state-badge-overlay.tsx) | No | `StateBadgeOverlayLabels` object |
+| `state` | `"complete" \| "failed" \| "idle" \| "queued" \| "running" \| "stopped"` | Yes | `complete`, `failed`, `idle`, `queued`, `running`, `stopped` |
 | `x` | `number` | Yes | - |
 | `y` | `number` | Yes | - |
 

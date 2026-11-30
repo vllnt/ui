@@ -77,13 +77,13 @@ Without `onChange` the matrix is read-only. With `onChange`, granted and denied 
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
-| `labels` | `Partial<AccessMatrixLabels>` | No | - |
-| `mode` | `AccessMatrixMode` | No | - |
-| `onChange` | `AccessMatrixChangeHandler` | No | - |
-| `permissions` | `AccessMatrixPermission[]` | Yes | Array of `AccessMatrixPermission` objects |
-| `subjects` | `AccessMatrixSubject[]` | Yes | Array of `AccessMatrixSubject` objects |
+| `labels` | `Partial<`[`AccessMatrixLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/access-matrix/access-matrix.tsx)`>` | No | - |
+| `mode` | `"grid" \| "list"` | No | `grid`, `list` |
+| `onChange` | [`AccessMatrixChangeHandler`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/access-matrix/access-matrix.tsx) | No | - |
+| `permissions` | [`AccessMatrixPermission`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/access-matrix/access-matrix.tsx)`[]` | Yes | Array of `AccessMatrixPermission` objects |
+| `subjects` | [`AccessMatrixSubject`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/access-matrix/access-matrix.tsx)`[]` | Yes | Array of `AccessMatrixSubject` objects |
 | `title` | `string` | No | - |
-| `value` | `AccessMatrixValue` | Yes | - |
+| `value` | [`AccessMatrixValue`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/access-matrix/access-matrix.tsx) | Yes | - |
 
 Also accepts the other native `<section>` element props.
 

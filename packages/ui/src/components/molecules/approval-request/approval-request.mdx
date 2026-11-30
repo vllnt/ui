@@ -47,13 +47,13 @@ import { ApprovalRequest } from '@vllnt/ui'
 | ---- | ---- | -------- | ----------- |
 | `action` | `string` | Yes | - |
 | `detail` | `string` | No | - |
-| `labels` | `ApprovalRequestLabels` | No | `ApprovalRequestLabels` object |
+| `labels` | [`ApprovalRequestLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/approval-request/approval-request.tsx) | No | `ApprovalRequestLabels` object |
 | `onApprove` | `() => void` | Yes | Callback function |
 | `onDeny` | `() => void` | Yes | Callback function |
-| `placement` | `ApprovalRequestPlacement` | No | - |
-| `remember` | `ApprovalRequestRemember` | No | `ApprovalRequestRemember` object |
-| `risk` | `ApprovalRequestRisk` | No | - |
-| `status` | `ApprovalRequestStatus` | No | - |
+| `placement` | `"dialog" \| "hud" \| "inline"` | No | `dialog`, `hud`, `inline` |
+| `remember` | [`ApprovalRequestRemember`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/approval-request/approval-request.tsx) | No | `ApprovalRequestRemember` object |
+| `risk` | `"high" \| "low" \| "medium"` | No | `high`, `low`, `medium` |
+| `status` | `"approved" \| "denied" \| "expired" \| "pending"` | No | `approved`, `denied`, `expired`, `pending` |
 | `title` | `string` | Yes | - |
 
 Also accepts the other native `<fieldset>` element props.
