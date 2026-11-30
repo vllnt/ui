@@ -420,8 +420,9 @@ replace:
     when the day is before the start, and its end when the day is after it
     (`resetOnSelect` starts a new range at that day instead). The first press
     reports both ends (only the start when `min` asks for nights). An open
-    range, a start with no end, marks its day `selected` and sets none of
-    `range_start`, `range_middle` and `range_end`.
+    range, a start with no end, marks its day `selected` and sets none of the
+    `range_start`, `range_middle` and `range_end` modifiers, though its day does
+    have the `data-range-start` attribute.
   - `timeZone` also says what day `modifiers.today` is in `onSelect`, as it
     does for the day the calendar marks as today.
   - Without `onSelect`, the calendar keeps its own selection, starting from
