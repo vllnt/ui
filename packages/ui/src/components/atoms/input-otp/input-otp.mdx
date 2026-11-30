@@ -49,9 +49,36 @@ import {
 ## Behavior
 
 - One real text field holds the code, so it takes one accessible name: pass `aria-label`, `aria-labelledby` or wrap it in a labelled field. The slots, groups and separators only draw the code and are hidden from assistive technology.
-- `onChange(code)` runs on every change and `onComplete(code)` once every slot has a character. Both receive the code only.
-- `pattern` takes `"digits"`, `"letters"`, `"alphanumeric"`, a `RegExp` that each character must match, or a regular expression string such as `"^\d+$"` that must match each single character. Without a pattern any character is accepted and phones show the numeric keyboard.
+- `onChange(code)` runs on every change. `onComplete(code)` runs when the code goes from short to full, whether it was typed or the parent set it, and not again while a full code is edited. Both receive the code only.
+- `pattern` takes `"digits"`, `"letters"`, `"alphanumeric"`, a `RegExp` that each character must match, or a regular expression string such as `"^\d+$"` that the whole code must match, so `"^(?!000)\d+$"` works. Without a pattern any character is accepted and phones show the numeric keyboard.
 - `className` and `containerClassName` both style the wrapper element. `ref` points at the input.
+- The real input takes the attributes of a text field: `type`, `minLength`, `size`, `min`, `max`, `step`, `list`, `tabIndex`, `inputMode` (`"email"`, `"url"` and `"search"` too) and the rest, plus `data-*` and `aria-*` attributes. They are put on it after the first render. `placeholder` becomes `aria-placeholder` and the `placeholderChar` of each slot in `render`.
+- Handlers like `onFocus`, `onKeyDown`, `onPaste` and `onSelect` run as the event bubbles up from the input: `event.target` is the input, `event.currentTarget` the wrapper.
+
+## Custom slots
+
+`render` draws the slots in place of `children`, from the state of each one:
+
+```tsx
+<InputOTP
+  aria-label="One-time code"
+  maxLength={4}
+  placeholder="····"
+  render={({ slots, isFocused, isHovering }) => (
+    <div data-focused={isFocused} data-hovering={isHovering}>
+      {slots.map((slot, index) => (
+        <span key={index}>{slot.char ?? slot.placeholderChar}</span>
+      ))}
+    </div>
+  )}
+/>
+```
+
+## Paste and password managers
+
+- `pasteTransformer` rewrites the pasted text before it goes in, like `(text) => text.replace(/^G-/, "")`. The result lands where the caret is and has to fit `pattern`.
+- `pushPasswordManagerStrategy` is `"increase-width"` by default: next to a password manager's badge the input grows 40px so the badge does not cover the last slot. `"none"` keeps it as wide as the slots.
+- `noScriptCSSFallback` is the CSS a page without JavaScript gets, inside a `<noscript>` in the wrapper, so the invisible input shows. `null` leaves it out, a string replaces it, and `nonce` goes on its `<style>` tag.
 
 ## API Reference
 

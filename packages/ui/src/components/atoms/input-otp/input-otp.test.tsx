@@ -1,6 +1,7 @@
 import { createRef } from "react";
 
 import { fireEvent, render, screen } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -34,6 +35,26 @@ const slotTexts = (container: HTMLElement) =>
   [...container.querySelectorAll('[data-slot="otp-input-slot"]')].map(
     (slot) => slot.textContent,
   );
+
+const paste = (input: HTMLElement, text: string) => {
+  fireEvent.paste(input, { clipboardData: { getData: () => text } });
+};
+
+const renderSlots: React.ComponentProps<typeof InputOTP>["render"] = ({
+  slots,
+}) => (
+  <>
+    {slots.map((slot, index) => (
+      <span data-testid="piece" key={index}>
+        {slot.char ?? slot.placeholderChar ?? "_"}
+        {slot.isActive ? "*" : ""}
+        {slot.hasFakeCaret ? "|" : ""}
+      </span>
+    ))}
+  </>
+);
+
+const pieces = () => screen.getAllByTestId("piece").map((p) => p.textContent);
 
 it("InputOTP renders the input with length, merges both class names on the wrapper, and keeps group children and separator", () => {
   const { container } = render(
@@ -155,7 +176,7 @@ describe("InputOTP pattern", () => {
     expect(slotTexts(container)).toEqual(["a", "1", "-", "B"]);
   });
 
-  it("maps a whole-value regular expression string onto each character", () => {
+  it("tests a regular expression string against the whole code", () => {
     const onChange = vi.fn();
     const { container } = render(
       <Code onChange={onChange} pattern={String.raw`^\d+$`} />,
@@ -165,6 +186,41 @@ describe("InputOTP pattern", () => {
     expect(slotTexts(container)).toEqual(["", "", "", ""]);
     type(screen.getByRole("textbox"), "12");
     expect(slotTexts(container)).toEqual(["1", "2", "", ""]);
+  });
+
+  it.each([
+    ["^(?!000)\\d+$", "0001", "1000"],
+    ["^[A-Z]{2}\\d+$", "ab12", "AB12"],
+  ])(
+    "keeps a code only when the whole code matches %s, as input-otp did",
+    (pattern, refused, accepted) => {
+      const onChange = vi.fn();
+      const { container } = render(
+        <Code onChange={onChange} pattern={pattern} />,
+      );
+      type(screen.getByRole("textbox"), refused);
+      expect(onChange).not.toHaveBeenCalled();
+      expect(slotTexts(container)).toEqual(["", "", "", ""]);
+      type(screen.getByRole("textbox"), accepted);
+      expect(onChange).toHaveBeenLastCalledWith(accepted);
+      expect(slotTexts(container).join("")).toBe(accepted);
+    },
+  );
+
+  it("always lets a whole-code pattern clear the code", () => {
+    const onChange = vi.fn();
+    render(<Code onChange={onChange} pattern={String.raw`^\d+$`} />);
+    type(screen.getByRole("textbox"), "12");
+    type(screen.getByRole("textbox"), "");
+    expect(onChange).toHaveBeenLastCalledWith("");
+  });
+
+  it("holds a pasted code to the whole-code pattern", () => {
+    const { container } = render(<Code pattern={String.raw`^[A-Z]{2}\d+$`} />);
+    fireEvent.paste(screen.getByRole("textbox"), {
+      clipboardData: { getData: () => "AB12" },
+    });
+    expect(slotTexts(container)).toEqual(["A", "B", "1", "2"]);
   });
 
   it("passes keyword and RegExp patterns to ui-sdk unchanged", () => {
@@ -217,5 +273,371 @@ describe("InputOTP element behavior", () => {
     );
     const form = screen.getByRole<HTMLFormElement>("form");
     expect(new FormData(form).get("code")).toBe("1234");
+  });
+});
+
+const inputOf = (container: HTMLElement) => {
+  const input = container.querySelector("input");
+  if (!input) {
+    throw new Error("The code has no input.");
+  }
+  return input;
+};
+
+type CodeProps = React.ComponentProps<typeof InputOTP>;
+
+describe("InputOTP input attributes", () => {
+  const cases: {
+    attribute: string;
+    expected: string;
+    name: string;
+    props: CodeProps;
+  }[] = [
+    {
+      attribute: "type",
+      expected: "password",
+      name: "type",
+      props: { type: "password" },
+    },
+    {
+      attribute: "minlength",
+      expected: "2",
+      name: "minLength",
+      props: { minLength: 2 },
+    },
+    { attribute: "size", expected: "4", name: "size", props: { size: 4 } },
+    { attribute: "min", expected: "1", name: "min", props: { min: 1 } },
+    { attribute: "max", expected: "9", name: "max", props: { max: 9 } },
+    { attribute: "step", expected: "2", name: "step", props: { step: 2 } },
+    {
+      attribute: "list",
+      expected: "codes",
+      name: "list",
+      props: { list: "codes" },
+    },
+    {
+      attribute: "multiple",
+      expected: "",
+      name: "multiple",
+      props: { multiple: true },
+    },
+    {
+      attribute: "accept",
+      expected: "image/*",
+      name: "accept",
+      props: { accept: "image/*" },
+    },
+    {
+      attribute: "formaction",
+      expected: "/verify",
+      name: "formAction",
+      props: { formAction: "/verify" },
+    },
+    {
+      attribute: "formnovalidate",
+      expected: "",
+      name: "formNoValidate",
+      props: { formNoValidate: true },
+    },
+    {
+      attribute: "enterkeyhint",
+      expected: "send",
+      name: "enterKeyHint",
+      props: { enterKeyHint: "send" },
+    },
+    {
+      attribute: "tabindex",
+      expected: "-1",
+      name: "tabIndex",
+      props: { tabIndex: -1 },
+    },
+    {
+      attribute: "inputmode",
+      expected: "email",
+      name: "inputMode",
+      props: { inputMode: "email" },
+    },
+    {
+      attribute: "spellcheck",
+      expected: "true",
+      name: "spellCheck",
+      props: { spellCheck: true },
+    },
+    {
+      attribute: "aria-placeholder",
+      expected: "······",
+      name: "placeholder",
+      props: { placeholder: "······" },
+    },
+  ];
+
+  it.each(cases)(
+    "puts $name on the real input and not on the wrapper",
+    ({ attribute, expected, props }) => {
+      const { container } = render(<Code {...props} />);
+      const input = inputOf(container);
+      expect(input).toHaveAttribute(attribute, expected);
+      expect(input.parentElement).not.toHaveAttribute(attribute);
+    },
+  );
+
+  it("takes an attribute off again, and gives back the one the code had", () => {
+    const { container, rerender } = render(<Code minLength={2} size={4} />);
+    const input = inputOf(container);
+    expect(input).toHaveAttribute("minlength", "2");
+    rerender(<Code />);
+    expect(input).toHaveAttribute("minlength", "4");
+    expect(input).not.toHaveAttribute("size");
+  });
+
+  it("keeps the numeric keyboard for a pattern string and lets inputMode change it", () => {
+    const { container, rerender } = render(<Code pattern="^[A-Z]+$" />);
+    expect(inputOf(container)).toHaveAttribute("inputmode", "numeric");
+    rerender(<Code inputMode="url" pattern="^[A-Z]+$" />);
+    expect(inputOf(container)).toHaveAttribute("inputmode", "url");
+    rerender(<Code pattern="^[A-Z]+$" />);
+    expect(inputOf(container)).toHaveAttribute("inputmode", "numeric");
+  });
+
+  it("puts data and aria attributes on the input, as input-otp did", () => {
+    const { container } = render(
+      <Code
+        aria-errormessage="problem"
+        aria-required="true"
+        data-testid="code-input"
+      />,
+    );
+    const input = screen.getByTestId("code-input");
+    expect(input).toBe(inputOf(container));
+    expect(input).toHaveAttribute("aria-errormessage", "problem");
+    expect(input).toHaveAttribute("aria-required", "true");
+    expect(input).toHaveAttribute("aria-label", "One-time code");
+    expect(input.parentElement).not.toHaveAttribute("aria-required");
+  });
+
+  it("keeps the other wrapper attributes on the wrapper", () => {
+    const { container } = render(<Code id="code" title="Code" />);
+    expect(inputOf(container)).toHaveAttribute("id", "code");
+    expect(inputOf(container).parentElement).toHaveAttribute("title", "Code");
+  });
+
+  it("runs onSelect when the selection in the input changes", () => {
+    const onSelect = vi.fn();
+    const { container } = render(<Code onSelect={onSelect} />);
+    const input = inputOf(container);
+    type(input, "123");
+    input.focus();
+    input.setSelectionRange(1, 2);
+    fireEvent.select(input);
+    fireEvent.keyUp(input);
+    expect(onSelect).toHaveBeenCalled();
+  });
+});
+
+describe("InputOTP onComplete", () => {
+  it("runs when the parent sets a full code", () => {
+    const onComplete = vi.fn();
+    const { rerender } = render(<Code onComplete={onComplete} value="123" />);
+    expect(onComplete).not.toHaveBeenCalled();
+    rerender(<Code onComplete={onComplete} value="1234" />);
+    expect(onComplete).toHaveBeenCalledExactlyOnceWith("1234");
+  });
+
+  it("does not run for a code that starts full", () => {
+    const onComplete = vi.fn();
+    render(<Code defaultValue="1234" onComplete={onComplete} />);
+    expect(onComplete).not.toHaveBeenCalled();
+  });
+
+  it("does not run again while a full code is edited", () => {
+    const onComplete = vi.fn();
+    render(<Code onComplete={onComplete} />);
+    const input = screen.getByRole("textbox");
+    type(input, "1234");
+    type(input, "1235");
+    expect(onComplete).toHaveBeenCalledExactlyOnceWith("1234");
+  });
+
+  it("runs again once the code was shortened and filled again", () => {
+    const onComplete = vi.fn();
+    render(<Code onComplete={onComplete} />);
+    const input = screen.getByRole("textbox");
+    type(input, "1234");
+    type(input, "123");
+    type(input, "1236");
+    expect(onComplete).toHaveBeenCalledTimes(2);
+    expect(onComplete).toHaveBeenLastCalledWith("1236");
+  });
+
+  it("does not run when the parent keeps the code short", () => {
+    const onComplete = vi.fn();
+    render(<Code onComplete={onComplete} value="123" />);
+    type(screen.getByRole("textbox"), "1234");
+    expect(onComplete).not.toHaveBeenCalled();
+  });
+});
+
+describe("InputOTP paste", () => {
+  it("lets pasteTransformer rewrite the pasted text", () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <Code
+        onChange={onChange}
+        pasteTransformer={(text) => text.replace(/^G-/, "")}
+      />,
+    );
+    paste(screen.getByRole("textbox"), "G-1234");
+    expect(slotTexts(container)).toEqual(["1", "2", "3", "4"]);
+    expect(onChange).toHaveBeenLastCalledWith("1234");
+  });
+
+  it("puts the transformed text where the caret is", () => {
+    const { container } = render(
+      <Code pasteTransformer={(text) => text.toUpperCase()} />,
+    );
+    const input = screen.getByRole("textbox");
+    type(input, "A");
+    paste(input, "bc");
+    expect(slotTexts(container)).toEqual(["A", "B", "C", ""]);
+  });
+
+  it("still calls onPaste", () => {
+    const onPaste = vi.fn();
+    render(<Code onPaste={onPaste} pasteTransformer={(text) => text} />);
+    paste(screen.getByRole("textbox"), "12");
+    expect(onPaste).toHaveBeenCalledOnce();
+  });
+
+  it("fills the slots from a plain paste", () => {
+    const { container } = render(<Code />);
+    paste(screen.getByRole("textbox"), "12-34");
+    expect(slotTexts(container)).toEqual(["1", "2", "3", "4"]);
+  });
+});
+
+describe("InputOTP render", () => {
+  it("draws the slots itself, with the state of each one", () => {
+    render(<Code render={renderSlots} />);
+    const input = screen.getByRole("textbox");
+    expect(pieces()).toEqual(["_", "_", "_", "_"]);
+    fireEvent.focus(input);
+    expect(pieces()).toEqual(["_*|", "_", "_", "_"]);
+    type(input, "12");
+    const [first, second] = pieces();
+    expect(first).toMatch(/^1/);
+    expect(second).toMatch(/^2/);
+  });
+
+  it("shows the placeholder characters of an empty code", () => {
+    render(<Code placeholder="abcd" render={renderSlots} />);
+    expect(pieces()).toEqual(["a", "b", "c", "d"]);
+    type(screen.getByRole("textbox"), "1");
+    expect(pieces()).toEqual(["1", "_", "_", "_"]);
+  });
+
+  it("tells whether the input has focus or the pointer is over it", () => {
+    const seen = vi.fn();
+    render(
+      <Code
+        render={(state) => {
+          seen(state.isFocused, state.isHovering);
+          return <span data-testid="piece" />;
+        }}
+      />,
+    );
+    const input = screen.getByRole("textbox");
+    fireEvent.focus(input);
+    expect(seen).toHaveBeenLastCalledWith(true, false);
+    fireEvent.mouseOver(input);
+    expect(seen).toHaveBeenLastCalledWith(true, true);
+    fireEvent.mouseLeave(input.parentElement ?? input);
+    expect(seen).toHaveBeenLastCalledWith(true, false);
+    fireEvent.blur(input);
+    expect(seen).toHaveBeenLastCalledWith(false, false);
+  });
+
+  it("does not report hovering while disabled", () => {
+    const seen = vi.fn();
+    render(
+      <Code
+        disabled
+        render={(state) => {
+          seen(state.isHovering);
+          return <span data-testid="piece" />;
+        }}
+      />,
+    );
+    fireEvent.mouseOver(screen.getByRole("textbox"));
+    expect(seen).toHaveBeenLastCalledWith(false);
+  });
+});
+
+describe("InputOTP no-script fallback", () => {
+  const html = (props: CodeProps = {}) => renderToString(<Code {...props} />);
+
+  it("ships a no-script style that shows the input, as input-otp did", () => {
+    expect(html()).toMatch(
+      /<noscript><style>[^<]*\[data-slot="otp-input-control"\][^<]*<\/style><\/noscript>/,
+    );
+  });
+
+  it("takes your own style, or none with null", () => {
+    expect(html({ noScriptCSSFallback: "input{color:red}" })).toContain(
+      "<noscript><style>input{color:red}</style></noscript>",
+    );
+    expect(html({ noScriptCSSFallback: null })).not.toContain("<noscript>");
+  });
+
+  it("puts the nonce on the style", () => {
+    expect(html({ nonce: "abc" })).toContain('<style nonce="abc">');
+  });
+});
+
+describe("InputOTP password managers", () => {
+  it("keeps the input as wide as the code with pushPasswordManagerStrategy none", () => {
+    const { container, rerender } = render(<Code />);
+    expect(container.firstElementChild?.className).not.toContain(
+      "otp-input-control",
+    );
+    rerender(<Code pushPasswordManagerStrategy="none" />);
+    expect(container.firstElementChild?.className).toContain(
+      "[&>[data-slot=otp-input-control]]:!w-full",
+    );
+    expect(container.firstElementChild?.className).toContain(
+      "[&>[data-slot=otp-input-control]]:![clip-path:none]",
+    );
+  });
+
+  it("leaves the wrapper alone with increase-width, the default", () => {
+    const { container } = render(
+      <Code pushPasswordManagerStrategy="increase-width" />,
+    );
+    expect(container.firstElementChild?.className).not.toContain(
+      "otp-input-control",
+    );
+  });
+});
+
+describe("InputOTPSlot div props", () => {
+  it("takes the div props input-otp's slot took", () => {
+    const onSelect = vi.fn();
+    const { container } = render(
+      <InputOTP aria-label="Code" maxLength={2}>
+        <InputOTPGroup>
+          <InputOTPSlot
+            defaultValue="x"
+            index={0}
+            onChange={vi.fn()}
+            onSelect={onSelect}
+          />
+        </InputOTPGroup>
+      </InputOTP>,
+    );
+    const slot = container.querySelector('[data-slot="otp-input-slot"]');
+    expect(slot).not.toHaveAttribute("defaultvalue");
+    if (slot) {
+      fireEvent.select(slot);
+    }
+    expect(slot?.tagName).toBe("DIV");
   });
 });
