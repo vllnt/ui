@@ -154,3 +154,15 @@ describe("ModelSelector list label", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("ModelSelector Escape with text typed", () => {
+  it("closes on one Escape while the search holds text", () => {
+    const { onOpenChange } = renderModelSelector();
+    const search = screen.getByPlaceholderText("Search models or providers...");
+
+    fireEvent.change(search, { target: { value: "gpt" } });
+    fireEvent.keyDown(search, { key: "Escape" });
+
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+});

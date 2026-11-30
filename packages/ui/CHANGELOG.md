@@ -421,7 +421,12 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   `PointerDownOutsideEvent`, `MenuContentProps`, `MenuLook`).
 - **`commandScore` and `createCommandRanker`** - cmdk's scoring (MIT, ported from
   cmdk 1.1.1) and the ranker `Command` uses to order its results, so search
-  results keep cmdk's ranking.
+  results keep cmdk's ranking. `arrangeCommandList` is the same ordering with
+  the written order passed in, which `Command` uses to put back an item a
+  search left out. `createChangeSignal`, `createCommandItems`, `CommandItems`,
+  `CommandItemEntry`, `createMountedContent` and `MountedContent` are building
+  blocks for the registry shims of `command` and `select`, with no promise of
+  stability.
 - **In-house replacements, exported** - `encodeQrMatrix` (QR codes, matches the
   `qrcode` package module for module), `createSchemaResolver` (react-hook-form
   resolver for any Standard Schema, such as Zod 4), `createCarouselApi`,
@@ -724,6 +729,36 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   `dir` on `DropdownMenu`, `ContextMenu` and `Menubar` is read again: it sets the
   direction of every popup (and of the bar), so a submenu opens on the left and
   ArrowLeft opens it in `"rtl"`.
+- **Command keeps its cmdk props** - `CommandEmpty` takes `className`;
+  `CommandInput`, `CommandList`, `CommandGroup`, `CommandEmpty` and
+  `CommandSeparator` take `asChild`; `CommandGroup` takes `value` and
+  `forceMount`; `CommandItem` takes `forceMount`; `Command` takes `vimBindings`
+  and `disablePointerSelection`. The HTML props cmdk inherited type-check again:
+  `onChange` and `onSelect` on `Command` and `CommandItem`, `defaultValue` on
+  `CommandInput` and `CommandItem`; a `CommandInput` `defaultValue` is ignored,
+  as in cmdk. An item without a `value` reports its text
+  as `data-value` and to `onValueChange`, and two such items with the same text
+  stay apart: each runs its own `onSelect`. Home and End jump to the first and
+  last item, Alt+Arrow jumps to the first item of the next or previous group,
+  and `CommandEmpty` shows while only `forceMount` items remain. One Escape
+  closes a `CommandDialog`, `Combobox`, `ModelSelector`, `SearchDialog`,
+  `MultiSelect` or an alert dialog, with text typed or not, and a dialog
+  `onEscapeKeyDown` that calls `preventDefault` keeps it open with its text. A
+  `Command` outside a dialog clears its text on Escape. An item a search leaves
+  out leaves the page, as in cmdk, and returns in its written place. An empty
+  search keeps every item, whatever a custom `filter` answers. With
+  `shouldFilter={false}` or an empty search, items stay in the order you render
+  them, and clearing a search puts that order back. Two items with the same
+  `value` stay two items. `CommandSeparator` carries `cmdk-separator` again.
+- **Select keeps its 0.3.0 props** - the trigger shows the chosen item's own
+  children (an icon and a name) again, for items a component of your own renders
+  once the list has opened; `SelectValue` takes an element as `placeholder`,
+  `SelectContent` takes `forceMount` and `onCloseAutoFocus` (accepted and
+  ignored) and marks its list with `data-radix-select-viewport`, and
+  `SelectTrigger` and `SelectItem` take `asChild`, and `Select` takes `dir`,
+  which `SelectContent` carries on its list. The HTML props Radix inherited
+  (`onChange`, `onSelect`, `defaultValue`, and `value` on the trigger)
+  type-check again.
 - **Overlay positioning restored** - `PopoverContent`, `TooltipContent`,
   `HoverCardContent`, the menu contents (and their `SubContent`) and
   `SelectContent` with `position="popper"` place the popup again for
