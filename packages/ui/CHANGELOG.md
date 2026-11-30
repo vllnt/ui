@@ -528,7 +528,7 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   at its panel, and each panel is a `region` labelled by its trigger. Closed
   panels are `inert`, so screen readers no longer read closed answers and Tab
   skips links inside them. The open and close animation is unchanged.
-- **Toast and Toaster restored** - everything sonner had in 0.3.0 works again,
+- **Toast and Toaster restored** - the sonner features 0.3.0 had work again,
   without sonner: `toast.getHistory()` and `getToasts()`, a `position` per
   toast, `invert`, `unstyled`, per-toast `richColors`, `actionButtonStyle` and
   `cancelButtonStyle`, React nodes as `action` and `cancel`, and `Toaster`
@@ -536,8 +536,10 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   `loadingIcon`, `icons.close` and `pauseWhenPageIsHidden` (off by default, as in
   0.3.0). `toast.promise` shows an error for a resolved `Response` that is not
   `ok`, shows a resolved React element as the toast, and waits for `loading`.
-  `onDismiss` and `onAutoClose` get the whole toast, and `toast.dismiss()` no
-  longer calls `onDismiss`.
+  `onDismiss` and `onAutoClose` get the whole toast, and neither `toast.dismiss()`
+  nor the `cancel` button calls `onDismiss`. A swipe of 20px dismisses, the
+  default offset is 32px, and a `toast.promise` `description` function runs on
+  failure too. What still differs from sonner is listed in `MIGRATION.md`.
 - **Toast colours** - toasts take the popover background, border and text
   colours, and a toast's description follows the page's mode, like the popover
   background it sits on, so a `theme` that differs from the page no longer puts

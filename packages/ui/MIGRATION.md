@@ -198,10 +198,19 @@ replace:
   calls stay the same: `toast()`, `.success`, `.error`, `.info`, `.warning`,
   `.loading`, `.promise`, `.custom` and `.dismiss`. The differences are
   listed in the "Differences from sonner" table in `toast.mdx`. In short:
-  - `toast.promise` returns `{ id, unwrap }`.
+  - `toast.promise` returns `{ id, unwrap }`. A `description` function gets
+    the error on failure, so its argument is typed `unknown`.
   - Left and right positions are logical (start/end), so they flip in RTL.
   - `[data-sonner-*]` selectors no longer match.
   - The stack also expands on keyboard focus.
+  - Timers also pause while the window is out of focus. `Toaster` has no prop
+    to turn that off.
+  - A `hotkey` letter or digit matches `event.code`. Any other key matches the
+    character it types, so Alt on macOS can change what `Slash` matches.
+  - `toasterId` is not supported. It is a sonner 2 prop, and 0.3.0 used
+    sonner 1.7.4.
+  - `toast.dismiss()` and the `cancel` button do not call `onDismiss`, as in
+    sonner 1.7.4.
 - **`Carousel`** runs on ui-sdk's carousel instead of Embla.
   - `CarouselApi` is a small object with `scrollPrev`, `scrollNext`,
     `scrollTo`, `canScrollPrev`, `canScrollNext`, `selectedScrollSnap`,
