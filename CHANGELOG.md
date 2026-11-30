@@ -30,8 +30,8 @@ Release automation can regenerate this file from Conventional Commits with
   `DateRangePicker` run on ui-sdk's calendar, not `react-day-picker`. The common
   props keep working, but `CalendarProps` is no longer react-day-picker's props
   (`classNames`, `components`, `formatters` and `labels` are gone, and `locale`
-  is a language tag string such as `"fr-FR"`), days are grid cells, and a
-  calendar with a selection opens on the selected month.
+  is a language tag string such as `"fr-FR"` or a date-fns locale object), days
+  are grid cells, and a calendar with a selection opens on the selected month.
 - **Resizable** - `ResizablePanelGroup`, `ResizablePanel` and `ResizableHandle`
   run on ui-sdk's resizable, not `react-resizable-panels`. The props stay, and
   `collapsedThreshold`, `groupResizeBehavior`, `disableCursor` and
@@ -543,6 +543,29 @@ Release automation can regenerate this file from Conventional Commits with
 
 ### Fixed
 
+- **Calendar matchers, modifiers and selection** - `Calendar` takes `disabled` and
+  `hidden` in every `react-day-picker` form (`true`, a date, a list,
+  `{ from, to }`, `{ before }`, `{ after }`, `{ dayOfWeek }`, a function, or an
+  array of these), and an unknown shape no longer throws. `modifiers`, `modifiersClassNames` and
+  `modifiersStyles`, `startMonth`/`endMonth`, `fromMonth`/`toMonth`,
+  `fromYear`/`toYear` and `onSelect(selected, triggerDate, modifiers, event)`
+  work as in 0.3.0, and the modifiers are the pressed day's before the press. A
+  `locale` date-fns object is accepted, and `DateRange` has
+  `react-day-picker`'s shape again (`to` may be `undefined`). A press follows
+  `react-day-picker` 9's selection rules again: `required`, `min` and `max`
+  (a multiple selection at `max` starts over with the pressed day, and an
+  emptied one is `[]`; a range that breaks `min` or `max`, or holds a disabled
+  day when `excludeDisabled` is set, starts over from the pressed day), the
+  first press of a range reports both ends (only the start when `min` asks for
+  nights), a press on a complete range moves its start when the day is before
+  the start and its end when the day is after it (`resetOnSelect` starts a new
+  range instead), an open range marks no start or end, `onSelect` never hears
+  `undefined` when `required` is set, and `modifiers.today` follows `timeZone`.
+  A `Calendar` without `onSelect` keeps its own selection. Escape no longer
+  clears a range, as it did not in 0.3.0. The helpers the installed `calendar` file
+  imports (`calendarRules`, `dayModifiers`, `modifiersClassName`,
+  `modifiersStyle`, `fromISODate`, `localeTag`, `localeWeekStart`,
+  `toISOMonth`) are exported from `@vllnt/ui`.
 - **Accessibility** - `AlertDialog` focuses Cancel first even when Action
   comes first; `CompletionDialog`'s one-key shortcuts ignore typing in fields
   and modified keys; `Combobox` announces its label and chosen value and marks

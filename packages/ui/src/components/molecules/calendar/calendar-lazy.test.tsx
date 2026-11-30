@@ -73,6 +73,17 @@ describe("LazyCalendar", () => {
     expect(container.querySelectorAll("table")).toHaveLength(2);
   });
 
+  it("takes a date-fns style locale object, for the placeholder and the calendar", async () => {
+    const locale = { code: "fr", options: { weekStartsOn: 1 } };
+    const { container } = render(
+      <LazyCalendar defaultMonth={NOVEMBER} locale={locale} />,
+    );
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(6);
+    await screen.findByRole("grid");
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(6);
+    expect(container.querySelector("thead th")).toHaveTextContent(/^lu/i);
+  });
+
   it("passes its props to the calendar", async () => {
     render(<LazyCalendar className="custom-class" defaultMonth={NOVEMBER} />);
     const grid = await screen.findByRole("grid");
