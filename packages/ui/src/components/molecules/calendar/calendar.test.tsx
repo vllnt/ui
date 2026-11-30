@@ -581,14 +581,26 @@ describe("Calendar keyboard, as in react-day-picker", () => {
   });
 
   it.each([
-    ["multiple", "true"],
-    ["range", "true"],
-    ["single", null],
-    [undefined, null],
-  ] as const)(
+    [
+      "multiple",
+      <Calendar defaultMonth={NOVEMBER} key="m" mode="multiple" />,
+      "true",
+    ],
+    [
+      "range",
+      <Calendar defaultMonth={NOVEMBER} key="r" mode="range" />,
+      "true",
+    ],
+    [
+      "single",
+      <Calendar defaultMonth={NOVEMBER} key="s" mode="single" />,
+      null,
+    ],
+    ["no", <Calendar defaultMonth={NOVEMBER} key="n" />, null],
+  ])(
     "sets aria-multiselectable on the grid in %s mode",
-    (mode, expected) => {
-      render(<Calendar defaultMonth={NOVEMBER} mode={mode} />);
+    (_name, calendar, expected) => {
+      render(calendar);
       expect(
         screen.getByRole("grid").getAttribute("aria-multiselectable"),
       ).toBe(expected);
