@@ -196,11 +196,9 @@ const REGION_CLASS = cn(
  * Toasts stack on top of each other: collapsed, the older ones peek out
  * behind the newest, and expanded they sit in a column. `--y` holds where a
  * toast rests, and starting and ending override it to slide in and out.
- * `touch-none` keeps a vertical touch drag a swipe: left to the browser it
- * scrolls the page and cancels the pointer, as in sonner.
  */
 const STACK_CLASS = cn(
-  "absolute inset-x-0 touch-none [--gap:var(--toaster-gap,14px)] [--lift:-1] [--y:translateY(0)] [transform:var(--y)] [z-index:calc(var(--toast-count,1)-var(--toast-index,0))]",
+  "absolute inset-x-0 [--gap:var(--toaster-gap,14px)] [--lift:-1] [--y:translateY(0)] [transform:var(--y)] [z-index:calc(var(--toast-count,1)-var(--toast-index,0))]",
   "group-data-[side=bottom]/toaster:bottom-0 group-data-[side=top]/toaster:top-0 group-data-[side=top]/toaster:[--lift:1]",
   "[&:not([data-expanded]):not([data-front])]:[--y:translateY(calc(var(--lift)*var(--gap)*var(--toast-index,0)))_scale(calc(1-var(--toast-index,0)*0.05))] [&:not([data-expanded]):not([data-front])]:h-[var(--toast-front-height,auto)] [&:not([data-expanded]):not([data-front])>*]:opacity-0",
   "data-[expanded]:[--y:translateY(calc(var(--lift)*(var(--toast-offset,0px)+var(--toast-index,0)*var(--gap))))] data-[expanded]:h-[var(--toast-height,auto)] data-[expanded]:after:absolute data-[expanded]:after:bottom-full data-[expanded]:after:left-0 data-[expanded]:after:h-[calc(var(--gap)+1px)] data-[expanded]:after:w-full data-[expanded]:after:content-['']",
