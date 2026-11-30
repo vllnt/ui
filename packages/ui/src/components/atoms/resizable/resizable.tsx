@@ -83,9 +83,9 @@ type PanelImperativeHandle = {
 
 type GroupProps = Omit<
   SdkGroupProps,
-  "defaultLayout" | "id" | "onLayoutChange"
+  "defaultLayout" | "id" | "largeStep" | "onLayoutChange"
 > & {
-  /** Each panel's size in percent at first, by panel id. Panels without an entry use their `defaultSize`. */
+  /** Each panel's size in percent at first, by panel id. A panel without an entry uses its `defaultSize`. */
   defaultLayout?: Layout;
   /** The direction the panels lay out in. Same as `orientation`. */
   direction?: "horizontal" | "vertical";
@@ -97,13 +97,17 @@ type GroupProps = Omit<
   groupRef?: React.Ref<GroupImperativeHandle>;
   /** The element's id, and its `data-testid` when you set none. */
   id?: number | string;
-  /** Runs while the layout changes, with the layout by panel id. */
+  /** How far Shift with an arrow key moves a handle, in percent. As in react-resizable-panels, the same as `step` unless you set it. */
+  largeStep?: number;
+  /** Runs while the layout changes, with the layout by panel id, and once when the group first lays out. */
   onLayoutChange?: (layout: Layout, details: LayoutChangeDetails) => void;
-  /** Runs once an interaction that changed the layout ends. For saving. */
+  /** Runs once an interaction that changed the layout ends, and once when the group first lays out. For saving. */
   onLayoutChanged?: (layout: Layout, meta: LayoutChangedMeta) => void;
   /** Accepted, and ignored: ui-sdk sizes the hit area of a handle itself. */
   resizeTargetMinimumSize?: { coarse: number; fine: number };
 };
+
+type GroupCallbacks = Pick<GroupProps, "onLayoutChange" | "onLayoutChanged">;
 
 type PanelProps = Omit<
   SdkPanelProps,
@@ -153,17 +157,26 @@ type Viewport = {
   width: number;
 };
 
+/** What a size in `em`, `vh` or `vw` scales with. */
+type Units = {
+  /** The panel's font size in pixels, once the panel is on the page. */
+  fontSize?: number;
+  viewport: Viewport;
+};
+
 const SIZE = /^(-?\d*\.?\d+)\s*(px|%|rem|em|vh|vw)?$/;
 const VIEWPORT_UNIT = /v[hw]\s*$/;
+const EM_UNIT = /[\d\s]em\s*$/;
 
 /**
  * A size in ui-sdk's units. A number is pixels and a string without a unit is a
- * percentage, as in react-resizable-panels. `em` reads as `rem`, and `vh` and
- * `vw` become pixels of the current viewport.
+ * percentage, as in react-resizable-panels. `em` becomes pixels of the panel's
+ * font size, and `vh` and `vw` become pixels of the current viewport. Before the
+ * panel is on the page its font size is not known, and `em` reads as `rem`.
  */
 function toSdkSize(
   size: PanelSizeInput | undefined,
-  viewport: Viewport,
+  { fontSize, viewport }: Units,
 ): SdkSize | undefined {
   if (typeof size === "number") {
     return `${size}px`;
@@ -177,6 +190,9 @@ function toSdkSize(
   }
   const amount = Number(match[1]);
   const unit = match[2] ?? "%";
+  if (unit === "em" && fontSize !== undefined) {
+    return `${amount * fontSize}px`;
+  }
   if (unit === "em" || unit === "rem") {
     return `${amount}rem`;
   }
@@ -187,6 +203,14 @@ function toSdkSize(
     return `${(amount * viewport.width) / 100}px`;
   }
   return unit === "px" ? `${amount}px` : `${amount}%`;
+}
+
+/** An element's font size in pixels, or `undefined` while it has none to read. */
+function fontSizeOf(element: Element | null): number | undefined {
+  const size = element
+    ? Number.parseFloat(getComputedStyle(element).fontSize)
+    : Number.NaN;
+  return size > 0 ? size : undefined;
 }
 
 function currentViewport(): Viewport {
@@ -214,6 +238,11 @@ function usesViewport(sizes: (PanelSizeInput | undefined)[]): boolean {
   return sizes.some(
     (size) => typeof size === "string" && VIEWPORT_UNIT.test(size),
   );
+}
+
+/** Whether any of the sizes is in `em`, which follows the panel's font size. */
+function usesEm(sizes: (PanelSizeInput | undefined)[]): boolean {
+  return sizes.some((size) => typeof size === "string" && EM_UNIT.test(size));
 }
 
 /** The viewport's size, followed while `active`, so other panels do not render on every resize. */
@@ -370,7 +399,10 @@ function usePanelHandle(
         sizeOf(element.current, root.current, controller.getLayout()),
       isCollapsed: () => controller.isCollapsed(key),
       resize: (size) => {
-        const next = toSdkSize(size, currentViewport());
+        const next = toSdkSize(size, {
+          fontSize: fontSizeOf(element.current),
+          viewport: currentViewport(),
+        });
         if (next !== undefined) {
           controller.resize(key, next);
         }
@@ -418,6 +450,23 @@ function useTouchOnDisabled(disabled: boolean): void {
   }, [disabled, touch]);
 }
 
+/**
+ * The panel's font size in pixels, which its `em` sizes follow. The panel reads
+ * it when it mounts, and again when `active` changes.
+ */
+function useFontSize(
+  active: boolean,
+  element: React.RefObject<HTMLElement | null>,
+): number | undefined {
+  const [fontSize, setFontSize] = React.useState<number>();
+  React.useLayoutEffect(() => {
+    if (active) {
+      setFontSize(fontSizeOf(element.current));
+    }
+  }, [active, element]);
+  return fontSize;
+}
+
 const ResizablePanel = /* @__PURE__ */ named(
   "ResizablePanel",
   ({
@@ -440,9 +489,10 @@ const ResizablePanel = /* @__PURE__ */ named(
     const generated = React.useId();
     const key = id === undefined ? generated : String(id);
     const { element, setElement } = useElement(ref, elementRef);
-    const viewport = useViewport(
-      usesViewport([collapsedSize, defaultSize, maxSize, minSize]),
-    );
+    const sizes = [collapsedSize, defaultSize, maxSize, minSize];
+    const viewport = useViewport(usesViewport(sizes));
+    const fontSize = useFontSize(usesEm(sizes), element);
+    const units: Units = { fontSize, viewport };
     const fromLayout = defaultLayout?.[key];
     usePanelEntry(key, { defaultSize, id, onResize });
     usePanelHandle(panelRef, key, element);
@@ -450,18 +500,18 @@ const ResizablePanel = /* @__PURE__ */ named(
     return (
       <ResizablePanelPart
         className={cn("overflow-auto", className)}
-        collapsedSize={toSdkSize(collapsedSize, viewport)}
+        collapsedSize={toSdkSize(collapsedSize, units)}
         data-disabled={disabled || undefined}
         data-panel
         data-testid={id === undefined ? undefined : key}
         defaultSize={
           fromLayout === undefined
-            ? toSdkSize(defaultSize, viewport)
+            ? toSdkSize(defaultSize, units)
             : `${fromLayout}%`
         }
         id={key}
-        maxSize={toSdkSize(maxSize, viewport)}
-        minSize={toSdkSize(minSize, viewport)}
+        maxSize={toSdkSize(maxSize, units)}
+        minSize={toSdkSize(minSize, units)}
         ref={setElement}
         {...props}
       />
@@ -510,14 +560,14 @@ function useNeighbourLock(
 function firstWithDefault(
   handle: Element,
   panels: ReadonlyMap<string, PanelEntry>,
-): undefined | { defaultSize: PanelSizeInput; key: string } {
+): undefined | { defaultSize: PanelSizeInput; key: string; panel: Element } {
   const found = [
     handle.previousElementSibling,
     handle.nextElementSibling,
   ].flatMap((side) => {
     const defaultSize = side ? panels.get(side.id)?.defaultSize : undefined;
     return side && defaultSize !== undefined
-      ? [{ defaultSize, key: side.id }]
+      ? [{ defaultSize, key: side.id, panel: side }]
       : [];
   });
   return found[0];
@@ -542,16 +592,27 @@ function cycleFocus(
   });
 }
 
-/** Puts the first panel next to the handle back to its `defaultSize`. */
+/**
+ * Puts the first panel next to the handle back to its `defaultSize`. A person
+ * double-clicked, so it reports the reason ui-sdk's own double-click does.
+ */
 function resetNeighbour(
-  handle: Element,
+  event: React.MouseEvent<HTMLElement>,
   panels: ReadonlyMap<string, PanelEntry>,
   controller: ResizableContextValue["controller"],
 ): void {
-  const target = firstWithDefault(handle, panels);
-  const size = target && toSdkSize(target.defaultSize, currentViewport());
+  const target = firstWithDefault(event.currentTarget, panels);
+  const size =
+    target &&
+    toSdkSize(target.defaultSize, {
+      fontSize: fontSizeOf(target.panel),
+      viewport: currentViewport(),
+    });
   if (target && size) {
-    controller.resize(target.key, size);
+    controller.resize(target.key, size, {
+      event: event.nativeEvent,
+      reason: "collapse",
+    });
   }
 }
 
@@ -605,7 +666,7 @@ const ResizableHandle = /* @__PURE__ */ named(
           }
           event.preventDefault();
           if (!disableDoubleClick && !disabled && !locked) {
-            resetNeighbour(event.currentTarget, panels, controller);
+            resetNeighbour(event, panels, controller);
           }
         }}
         onFocus={(event) => {
@@ -683,18 +744,84 @@ function useGroupContext(
   );
 }
 
-/** Tells the panels with an `onResize` their sizes whenever the layout changes. */
-function LayoutReporter({ layout }: { layout: readonly number[] }): null {
-  const { panels, root } = useResizableContext();
+/** Has the callback run once, with the first layout the panels have. */
+function useFirstLayout(
+  layout: readonly number[],
+  callback: (layout: readonly number[]) => void,
+): void {
+  const reported = React.useRef(false);
+  React.useEffect(() => {
+    if (!reported.current && layout.length > 0) {
+      reported.current = true;
+      callback(layout);
+    }
+  });
+}
+
+/**
+ * Tells the panels with an `onResize` their sizes whenever the layout changes,
+ * and whenever a panel's length on the page changes while its percentage stays,
+ * as it does when the window resizes.
+ */
+function LayoutReporter({
+  layout,
+  onFirstLayout,
+}: {
+  layout: readonly number[];
+  onFirstLayout: (layout: readonly number[]) => void;
+}): null {
+  const { controller, panels, root } = useResizableContext();
+  useFirstLayout(layout, onFirstLayout);
   React.useEffect(() => {
     reportSizes(panels, root.current, layout);
   }, [layout, panels, root]);
+  React.useEffect(() => {
+    if (typeof ResizeObserver === "undefined") {
+      return unsubscribe;
+    }
+    const observer = new ResizeObserver(() => {
+      reportSizes(panels, root.current, controller.getLayout());
+    });
+    panelsOf(root.current).forEach((panel) => {
+      observer.observe(panel);
+    });
+    return () => {
+      observer.disconnect();
+    };
+  }, [controller, layout.length, panels, root]);
   return null;
+}
+
+/** What `onLayoutChange` gets when the group first lays out. Code did that, and nothing can cancel it. */
+const FIRST_LAYOUT: LayoutChangeDetails = {
+  cancel: noop,
+  canceled: false,
+  reason: "imperative",
+  source: "programmatic",
+};
+
+/**
+ * Tells `onLayoutChange` and `onLayoutChanged` the first layout, as
+ * react-resizable-panels does once on mount. No person moved it.
+ */
+function reportFirstLayout(
+  root: HTMLElement | null,
+  { onLayoutChange, onLayoutChanged }: GroupCallbacks,
+  layout: readonly number[],
+): void {
+  const byId = layoutById(root, layout);
+  onLayoutChange?.(byId, FIRST_LAYOUT);
+  onLayoutChanged?.(byId, { isUserInteraction: false, requestedLayout: byId });
 }
 
 /** Whether a person moved the layout, with a pointer or a key, and not code. */
 const byPerson = (reason: string): boolean =>
   reason === "drag" || reason === "step-key" || reason === "collapse";
+
+/** What `onLayoutChanged` gets once an interaction ends. */
+function changedMeta(layout: Layout, reason: string): LayoutChangedMeta {
+  return { isUserInteraction: byPerson(reason), requestedLayout: layout };
+}
 
 const ResizablePanelGroup = /* @__PURE__ */ named(
   "ResizablePanelGroup",
@@ -708,6 +835,7 @@ const ResizablePanelGroup = /* @__PURE__ */ named(
     elementRef,
     groupRef,
     id,
+    largeStep,
     onLayoutChange,
     onLayoutChanged,
     orientation = direction,
@@ -732,16 +860,13 @@ const ResizablePanelGroup = /* @__PURE__ */ named(
           data-group
           data-testid={id === undefined ? undefined : String(id)}
           id={id === undefined ? undefined : String(id)}
+          largeStep={largeStep ?? step}
           onLayoutChange={(layout: number[], details: LayoutChangeDetails) => {
             onLayoutChange?.(layoutById(root.current, layout), details);
           }}
           onLayoutCommit={(layout, details) => {
             const byId = layoutById(root.current, layout);
-            const meta: LayoutChangedMeta = {
-              isUserInteraction: byPerson(details.reason),
-              requestedLayout: byId,
-            };
-            onLayoutChanged?.(byId, meta);
+            onLayoutChanged?.(byId, changedMeta(byId, details.reason));
           }}
           orientation={orientation}
           ref={setElement}
@@ -751,7 +876,16 @@ const ResizablePanelGroup = /* @__PURE__ */ named(
           {(state) => (
             <>
               {typeof children === "function" ? children(state) : children}
-              <LayoutReporter layout={state.layout} />
+              <LayoutReporter
+                layout={state.layout}
+                onFirstLayout={(first) => {
+                  reportFirstLayout(
+                    root.current,
+                    { onLayoutChange, onLayoutChanged },
+                    first,
+                  );
+                }}
+              />
             </>
           )}
         </Resizable>

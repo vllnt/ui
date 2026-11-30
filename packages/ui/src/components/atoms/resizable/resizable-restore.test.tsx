@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   type GroupImperativeHandle,
+  type Layout,
   type PanelImperativeHandle,
   ResizableHandle,
   ResizablePanel,
@@ -19,6 +20,41 @@ import {
 } from "./resizable";
 
 const PANEL = '[data-slot="resizable-panel"]';
+
+const observers: RecordedObserver[] = [];
+
+/** A ResizeObserver that keeps what it watches, so a test can say a size changed. */
+class RecordedObserver implements ResizeObserver {
+  readonly callback: ResizeObserverCallback;
+  readonly disconnect = vi.fn();
+  readonly observed: Element[] = [];
+
+  constructor(callback: ResizeObserverCallback) {
+    this.callback = callback;
+    observers.push(this);
+  }
+
+  observe(target: Element): void {
+    this.observed.push(target);
+  }
+
+  unobserve(): void {
+    return;
+  }
+}
+
+/** Swaps in the recording ResizeObserver, and forgets the ones an earlier test made. */
+function recordResizes(): void {
+  observers.length = 0;
+  vi.stubGlobal("ResizeObserver", RecordedObserver);
+}
+
+/** The observers that watch panels, which are the ones that tell `onResize`. */
+function panelObservers(): RecordedObserver[] {
+  return observers.filter((observer) =>
+    observer.observed.some((target) => target.matches(PANEL)),
+  );
+}
 
 function rectOf(size: number): DOMRect {
   return {
@@ -66,6 +102,15 @@ async function valueOf(index = 0): Promise<number> {
 function press(handle: HTMLElement, key: string, init = {}): void {
   fireEvent.keyDown(handle, { key, ...init });
   fireEvent.keyUp(handle, { key, ...init });
+}
+
+/** Moves the first handle one step right, whatever the step is, and gives the new size. */
+async function nudge(): Promise<number> {
+  const before = await valueOf();
+  press(handleAt(), "ArrowRight");
+  const after = await valueOf();
+  expect(after).toBeGreaterThan(before);
+  return after;
 }
 
 afterEach(() => {
@@ -126,17 +171,36 @@ describe("sizes keep the units react-resizable-panels read", () => {
     expect(handles()[0]).toHaveAttribute("aria-valuemin", "10");
   });
 
-  it("reads em as rem", async () => {
+  it("reads vh against the window", async () => {
+    vi.stubGlobal("innerHeight", 500);
     const { container } = render(
       <ResizablePanelGroup>
-        <ResizablePanel defaultSize="50%" id="a" minSize="10em" />
+        <ResizablePanel defaultSize="50%" id="a" minSize="20vh" />
         <ResizableHandle />
         <ResizablePanel id="b" />
       </ResizablePanelGroup>,
     );
     await measure(container);
     await valueOf();
-    expect(handles()[0]).toHaveAttribute("aria-valuemin", "16");
+    expect(handles()[0]).toHaveAttribute("aria-valuemin", "10");
+  });
+
+  it("reads em against the font size of the panel, not of the page", async () => {
+    const { container } = render(
+      <ResizablePanelGroup>
+        <ResizablePanel
+          defaultSize="15em"
+          id="a"
+          minSize="10em"
+          style={{ fontSize: "20px" }}
+        />
+        <ResizableHandle />
+        <ResizablePanel id="b" />
+      </ResizablePanelGroup>,
+    );
+    await measure(container);
+    expect(await valueOf()).toBe(30);
+    expect(handles()[0]).toHaveAttribute("aria-valuemin", "20");
   });
 });
 
@@ -183,6 +247,7 @@ describe("the layout as an object", () => {
     await measure(container);
     const handle = handleAt();
     await valueOf();
+    onLayoutChanged.mockClear();
     fireEvent.keyDown(handle, { key: "ArrowRight" });
     expect(onLayoutChanged).not.toHaveBeenCalled();
     fireEvent.keyUp(handle, { key: "ArrowRight" });
@@ -212,6 +277,58 @@ describe("the layout as an object", () => {
       });
     });
     expect(await valueOf()).toBe(60);
+  });
+});
+
+describe("the first layout", () => {
+  function Mirror(): React.JSX.Element {
+    const [layout, setLayout] = React.useState<Layout>({});
+    return (
+      <>
+        <ResizablePanelGroup onLayoutChange={setLayout}>
+          <ResizablePanel defaultSize="30%" id="sidebar" />
+          <ResizableHandle />
+          <ResizablePanel id="main" />
+        </ResizablePanelGroup>
+        <output data-testid="sidebar-size">{layout.sidebar}</output>
+      </>
+    );
+  }
+
+  it("calls onLayoutChange and onLayoutChanged once, before anyone drags", async () => {
+    const onLayoutChange = vi.fn();
+    const onLayoutChanged = vi.fn();
+    const { container } = render(
+      <ResizablePanelGroup
+        onLayoutChange={onLayoutChange}
+        onLayoutChanged={onLayoutChanged}
+      >
+        <ResizablePanel defaultSize="50%" id="left" />
+        <ResizableHandle />
+        <ResizablePanel id="right" />
+      </ResizablePanelGroup>,
+    );
+    await measure(container);
+    await valueOf();
+    await measure(container);
+    expect(onLayoutChange).toHaveBeenCalledTimes(1);
+    expect(onLayoutChange).toHaveBeenCalledWith(
+      { left: 50, right: 50 },
+      expect.objectContaining({ canceled: false }),
+    );
+    expect(onLayoutChanged).toHaveBeenCalledTimes(1);
+    expect(onLayoutChanged).toHaveBeenCalledWith(
+      { left: 50, right: 50 },
+      { isUserInteraction: false, requestedLayout: { left: 50, right: 50 } },
+    );
+  });
+
+  it("lets onLayoutChange={setLayout} know every size before the first drag", async () => {
+    const { container } = render(<Mirror />);
+    await measure(container);
+    await waitFor(() => {
+      expect(screen.getByTestId("sidebar-size")).toHaveTextContent("30");
+    });
   });
 });
 
@@ -259,6 +376,61 @@ describe("one panel from outside", () => {
     });
   });
 
+  it("calls onResize when the panel changes length and its percentage stays", async () => {
+    recordResizes();
+    const onResize = vi.fn();
+    const { container } = render(<Pair onResize={onResize} />);
+    await measure(container);
+    await valueOf();
+    await waitFor(() => {
+      expect(onResize).toHaveBeenCalledTimes(1);
+    });
+    vi.spyOn(
+      screen.getByTestId("side"),
+      "getBoundingClientRect",
+    ).mockReturnValue(rectOf(300));
+    act(() => {
+      panelObservers().forEach((observer) => {
+        observer.callback([], observer);
+      });
+    });
+    expect(onResize).toHaveBeenCalledTimes(2);
+    expect(onResize).toHaveBeenLastCalledWith(
+      { asPercentage: 40, inPixels: 300 },
+      "side",
+      { asPercentage: 40, inPixels: 500 },
+    );
+  });
+
+  it("does not call onResize again when the observer fires and nothing changed", async () => {
+    recordResizes();
+    const onResize = vi.fn();
+    const { container } = render(<Pair onResize={onResize} />);
+    await measure(container);
+    await valueOf();
+    await waitFor(() => {
+      expect(onResize).toHaveBeenCalledTimes(1);
+    });
+    act(() => {
+      panelObservers().forEach((observer) => {
+        observer.callback([], observer);
+      });
+    });
+    expect(onResize).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops watching the panels when the group goes", async () => {
+    recordResizes();
+    const { container, unmount } = render(<Pair onResize={vi.fn()} />);
+    await measure(container);
+    await valueOf();
+    expect(panelObservers().length).toBeGreaterThan(0);
+    unmount();
+    panelObservers().forEach((observer) => {
+      expect(observer.disconnect).toHaveBeenCalled();
+    });
+  });
+
   it("collapses, expands and resizes through panelRef", async () => {
     const panelRef = React.createRef<PanelImperativeHandle>();
     const { container } = render(<Pair panelRef={panelRef} />);
@@ -301,6 +473,74 @@ describe("the keyboard", () => {
     press(handleAt(), "ArrowLeft");
     expect(await valueOf()).toBe(50);
   });
+
+  it("moves a handle by the same 5% with Shift, as 4.6.2 does", async () => {
+    const { container } = render(
+      <ResizablePanelGroup>
+        <ResizablePanel defaultSize="50%" id="a" />
+        <ResizableHandle />
+        <ResizablePanel id="b" />
+      </ResizablePanelGroup>,
+    );
+    await measure(container);
+    await valueOf();
+    press(handleAt(), "ArrowRight", { shiftKey: true });
+    expect(await valueOf()).toBe(55);
+  });
+
+  it("moves a handle by largeStep with Shift when you set one", async () => {
+    const { container } = render(
+      <ResizablePanelGroup largeStep={20}>
+        <ResizablePanel defaultSize="50%" id="a" />
+        <ResizableHandle />
+        <ResizablePanel id="b" />
+      </ResizablePanelGroup>,
+    );
+    await measure(container);
+    await valueOf();
+    press(handleAt(), "ArrowRight", { shiftKey: true });
+    expect(await valueOf()).toBe(70);
+  });
+
+  it("moves a handle to the smallest and largest size with Home and End", async () => {
+    const { container } = render(
+      <ResizablePanelGroup>
+        <ResizablePanel defaultSize="50%" id="a" maxSize="80%" minSize="10%" />
+        <ResizableHandle />
+        <ResizablePanel id="b" />
+      </ResizablePanelGroup>,
+    );
+    await measure(container);
+    await valueOf();
+    press(handleAt(), "End");
+    expect(await valueOf()).toBe(80);
+    press(handleAt(), "Home");
+    expect(await valueOf()).toBe(10);
+  });
+
+  it.each([
+    { direction: "vertical" as const },
+    { orientation: "vertical" as const },
+  ])(
+    "moves a vertical handle with the up and down keys only: %o",
+    async (axis) => {
+      const { container } = render(
+        <ResizablePanelGroup {...axis}>
+          <ResizablePanel defaultSize="50%" id="a" />
+          <ResizableHandle />
+          <ResizablePanel id="b" />
+        </ResizablePanelGroup>,
+      );
+      await measure(container);
+      await valueOf();
+      press(handleAt(), "ArrowRight");
+      expect(await valueOf()).toBe(50);
+      press(handleAt(), "ArrowDown");
+      expect(await valueOf()).toBeGreaterThan(50);
+      press(handleAt(), "ArrowUp");
+      expect(await valueOf()).toBe(50);
+    },
+  );
 
   it("moves focus to the next separator with F6, and back with Shift+F6", async () => {
     const { container } = render(
@@ -346,38 +586,71 @@ describe("a double click on a handle", () => {
     const { container } = render(<Sidebar />);
     await measure(container);
     await valueOf();
-    press(handleAt(), "ArrowRight");
-    expect(await valueOf()).toBe(35);
+    await nudge();
     fireEvent.doubleClick(handleAt());
     expect(await valueOf()).toBe(30);
   });
+
+  function Guarded(props: { cancel: boolean }): React.JSX.Element {
+    const { cancel } = props;
+    return (
+      <ResizablePanelGroup>
+        <ResizablePanel defaultSize="30%" id="a" />
+        <ResizableHandle
+          onDoubleClick={(event) => {
+            if (cancel) {
+              event.preventDefault();
+            }
+          }}
+        />
+        <ResizablePanel id="b" />
+      </ResizablePanelGroup>
+    );
+  }
 
   it("does nothing with disableDoubleClick, not even collapse", async () => {
     const { container } = render(<Sidebar disableDoubleClick />);
     await measure(container);
     await valueOf();
-    press(handleAt(), "ArrowRight");
+    const moved = await nudge();
     fireEvent.doubleClick(handleAt());
-    expect(await valueOf()).toBe(35);
+    expect(await valueOf()).toBe(moved);
   });
 
-  it("still lets the author's onDoubleClick run first, and cancel the reset", async () => {
-    const onDoubleClick = vi.fn((event: React.MouseEvent) => {
-      event.preventDefault();
-    });
+  it("lets the author's onDoubleClick cancel the reset, and resets without that", async () => {
+    const { container, rerender } = render(<Guarded cancel={false} />);
+    await measure(container);
+    await valueOf();
+    await nudge();
+    fireEvent.doubleClick(handleAt());
+    expect(await valueOf()).toBe(30);
+    const moved = await nudge();
+    rerender(<Guarded cancel />);
+    fireEvent.doubleClick(handleAt());
+    expect(await valueOf()).toBe(moved);
+  });
+
+  it("counts as a user interaction in onLayoutChanged", async () => {
+    const onLayoutChanged = vi.fn();
     const { container } = render(
-      <ResizablePanelGroup>
+      <ResizablePanelGroup onLayoutChanged={onLayoutChanged}>
         <ResizablePanel defaultSize="30%" id="a" />
-        <ResizableHandle onDoubleClick={onDoubleClick} />
+        <ResizableHandle />
         <ResizablePanel id="b" />
       </ResizablePanelGroup>,
     );
     await measure(container);
     await valueOf();
     press(handleAt(), "ArrowRight");
+    onLayoutChanged.mockClear();
     fireEvent.doubleClick(handleAt());
-    expect(onDoubleClick).toHaveBeenCalledTimes(1);
-    expect(await valueOf()).toBe(35);
+    await waitFor(() => {
+      expect(onLayoutChanged).toHaveBeenCalledTimes(1);
+    });
+    expect(onLayoutChanged).toHaveBeenCalledWith(
+      { a: 30, b: 70 },
+      { isUserInteraction: true, requestedLayout: { a: 30, b: 70 } },
+    );
   });
 });
 
@@ -405,12 +678,37 @@ describe("a disabled panel", () => {
     const { container, rerender } = render(<Locked disabled />);
     await measure(container);
     await valueOf();
+    expect(handles()[0]).toHaveAttribute("aria-disabled", "true");
     rerender(<Locked disabled={false} />);
     await waitFor(() => {
       expect(handles()[0]).not.toHaveAttribute("aria-disabled");
     });
+    const before = await valueOf();
     press(handleAt(), "ArrowRight");
-    expect(await valueOf()).toBe(55);
+    expect(await valueOf()).toBeGreaterThan(before);
+  });
+
+  it("locks every handle of a disabled group, until it is enabled", async () => {
+    const { container, rerender } = render(
+      <ResizablePanelGroup disabled>
+        <ResizablePanel defaultSize="50%" id="a" />
+        <ResizableHandle />
+        <ResizablePanel id="b" />
+      </ResizablePanelGroup>,
+    );
+    await measure(container);
+    await valueOf();
+    press(handleAt(), "ArrowRight");
+    expect(await valueOf()).toBe(50);
+    rerender(
+      <ResizablePanelGroup>
+        <ResizablePanel defaultSize="50%" id="a" />
+        <ResizableHandle />
+        <ResizablePanel id="b" />
+      </ResizablePanelGroup>,
+    );
+    press(handleAt(), "ArrowRight");
+    expect(await valueOf()).toBeGreaterThan(50);
   });
 });
 
