@@ -8,6 +8,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import axe from "axe-core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Dialog, DialogContent, DialogTitle } from "../../atoms/dialog/dialog";
@@ -173,29 +174,62 @@ describe("CommandDialog", () => {
   });
 });
 
+const separatorView = (separator: React.ReactNode) => (
+  <Command>
+    <CommandInput placeholder="Search" />
+    <CommandList>
+      <CommandGroup heading="One">
+        <CommandItem>First</CommandItem>
+      </CommandGroup>
+      {separator}
+      <CommandGroup heading="Two">
+        <CommandItem>Second</CommandItem>
+      </CommandGroup>
+    </CommandList>
+  </Command>
+);
+
+const axeViolations = async (separator: React.ReactNode) => {
+  const { container, unmount } = render(separatorView(separator));
+  const results = await axe.run(container, {
+    runOnly: { type: "rule", values: ["aria-required-children"] },
+  });
+  unmount();
+  return results.violations.map((violation) => violation.id);
+};
+
 describe("CommandSeparator", () => {
-  it("keeps the listbox free of separator roles and hides while searching", () => {
+  it("keeps cmdk-separator and role separator, hides from assistive tech, and hides while searching", () => {
     const { container } = render(
-      <Command>
-        <CommandInput placeholder="Search" />
-        <CommandList>
-          <CommandItem>First</CommandItem>
-          <CommandSeparator data-testid="separator" />
-          <CommandItem>Second</CommandItem>
-        </CommandList>
-      </Command>,
+      separatorView(<CommandSeparator data-testid="separator" />),
     );
-    expect(
-      screen.getByRole("listbox").querySelector("[role=separator]"),
-    ).toBeNull();
-    expect(screen.getByTestId("separator")).toHaveAttribute(
-      "aria-hidden",
-      "true",
-    );
-    fireEvent.change(screen.getByPlaceholderText("Search"), {
-      target: { value: "fir" },
-    });
+    const separator = screen.getByTestId("separator");
+
+    expect(separator).toHaveAttribute("cmdk-separator");
+    expect(separator).toHaveAttribute("role", "separator");
+    expect(separator).toHaveAttribute("aria-hidden", "true");
+    expect(screen.queryByRole("separator")).toBeNull();
+    expect(screen.getByRole("separator", { hidden: true })).toBe(separator);
+    expect(container.querySelector("[role=separator]")).toBe(separator);
+    type("fir");
     expect(container.querySelector("[data-testid=separator]")).toBeNull();
+  });
+
+  it("opts out of aria-hidden with aria-hidden={false}", () => {
+    render(
+      separatorView(
+        <CommandSeparator aria-hidden={false} data-testid="separator" />,
+      ),
+    );
+
+    expect(screen.getByRole("separator")).toBe(screen.getByTestId("separator"));
+  });
+
+  it("passes axe aria-required-children in the listbox, which a visible separator role does not", async () => {
+    expect(await axeViolations(<CommandSeparator />)).toEqual([]);
+    expect(
+      await axeViolations(<CommandSeparator aria-hidden={false} />),
+    ).toEqual(["aria-required-children"]);
   });
 });
 
@@ -554,6 +588,11 @@ const type = (value: string) => {
   });
 };
 
+const headings = () =>
+  [...document.querySelectorAll("[cmdk-group-heading]")].map(
+    (heading) => heading.textContent,
+  );
+
 const highlighted = () =>
   screen
     .queryAllByRole("option")
@@ -625,7 +664,7 @@ describe("Command ranking", () => {
     expect(names()[0]).toBe("Profile");
   });
 
-  it("ranks the items of each group and leaves the groups where they are", () => {
+  it("ranks the items of each group and keeps the groups where they are, as cmdk 1.1.1 does", () => {
     render(
       <Palette>
         <CommandGroup heading="Apps">{appItems(apps.slice(0, 3))}</CommandGroup>
@@ -641,11 +680,7 @@ describe("Command ranking", () => {
       "Profile",
       "Keyboard shortcuts",
     ]);
-    const headings = [...document.querySelectorAll("[cmdk-group-heading]")];
-    expect(headings.map((heading) => heading.textContent)).toEqual([
-      "Apps",
-      "System",
-    ]);
+    expect(headings()).toEqual(["Apps", "System"]);
   });
 
   it("ranks items that a component renders, and items in a wrapper element", () => {
@@ -809,6 +844,10 @@ describe("Command parts restored from 0.3.0", () => {
       screen.getByRole("option", { name: "Apple" }),
     );
     expect(screen.getByTestId("own-separator").tagName).toBe("HR");
+    expect(screen.getByTestId("own-separator")).toHaveAttribute(
+      "role",
+      "separator",
+    );
     expect(screen.getByTestId("own-separator")).toHaveAttribute(
       "aria-hidden",
       "true",
@@ -1461,6 +1500,395 @@ describe("Command items with the same text", () => {
     );
 
     await highlightedAs("Search emoji");
+  });
+});
+
+describe("Command ranking around groups", () => {
+  const view = () => (
+    <Command filter={shortestFirst}>
+      <CommandInput placeholder="Search" />
+      <CommandList>
+        <CommandGroup heading="A">
+          <CommandItem value="Mid">Mid</CommandItem>
+        </CommandGroup>
+        <CommandItem value="Mini">Mini</CommandItem>
+        <CommandGroup heading="B">
+          <CommandItem value="Mi">Mi</CommandItem>
+        </CommandGroup>
+        <CommandItem value="Long item name">Long item name</CommandItem>
+      </CommandList>
+    </Command>
+  );
+
+  it("keeps the groups where they are and puts the items outside a group after them, as cmdk 1.1.1 does", () => {
+    render(view());
+    type("i");
+
+    expect(headings()).toEqual(["A", "B"]);
+    expect(names()).toEqual(["Mid", "Mi", "Mini", "Long item name"]);
+  });
+
+  it("puts the items outside a group after the groups wherever you wrote them", () => {
+    render(
+      <Command filter={shortestFirst}>
+        <CommandInput placeholder="Search" />
+        <CommandList>
+          <CommandItem value="Lii">Lii</CommandItem>
+          <CommandGroup heading="G">
+            <CommandItem value="Gi">Gi</CommandItem>
+          </CommandGroup>
+        </CommandList>
+      </Command>,
+    );
+    type("i");
+
+    expect(names()).toEqual(["Gi", "Lii"]);
+  });
+
+  it("puts the groups and the items back in the order you wrote them when the search clears", () => {
+    render(view());
+    type("i");
+    type("");
+
+    expect(names()).toEqual(["Mid", "Mini", "Mi", "Long item name"]);
+  });
+});
+
+type Scores = Record<string, Record<string, number>>;
+
+function Scored({
+  children,
+  scores,
+}: {
+  children: React.ReactNode;
+  scores: Scores;
+}) {
+  return (
+    <Command filter={(value, search) => scores[search]?.[value] ?? 0}>
+      <CommandInput placeholder="Search" />
+      <CommandList>{children}</CommandList>
+    </Command>
+  );
+}
+
+describe("Command ranking details, as cmdk 1.1.1 does", () => {
+  it("leaves a disabled item in front of the ranked items", () => {
+    render(
+      <Scored scores={{ p: { a: 1, b: 3, c: 2, dis: 0.5 } }}>
+        <CommandItem value="a">a</CommandItem>
+        <CommandItem disabled value="dis">
+          dis
+        </CommandItem>
+        <CommandItem value="b">b</CommandItem>
+        <CommandItem value="c">c</CommandItem>
+      </Scored>,
+    );
+    type("p");
+
+    expect(names()).toEqual(["dis", "b", "c", "a"]);
+  });
+
+  it("leaves a disabled item in front of the ranked items of its group", () => {
+    render(
+      <Scored scores={{ p: { g1: 1, g2: 3, gdis: 0.5 } }}>
+        <CommandGroup heading="G">
+          <CommandItem value="g1">g1</CommandItem>
+          <CommandItem disabled value="gdis">
+            gdis
+          </CommandItem>
+          <CommandItem value="g2">g2</CommandItem>
+        </CommandGroup>
+      </Scored>,
+    );
+    type("p");
+
+    expect(names()).toEqual(["gdis", "g2", "g1"]);
+  });
+
+  it("ranks a forceMount item last, as if it scored 0, even when it matches best", () => {
+    render(
+      <Scored scores={{ p: { a: 1, b: 2, pin: 10 } }}>
+        <CommandItem forceMount value="pin">
+          pin
+        </CommandItem>
+        <CommandItem value="a">a</CommandItem>
+        <CommandItem value="b">b</CommandItem>
+      </Scored>,
+    );
+    type("p");
+
+    expect(names()).toEqual(["b", "a", "pin"]);
+  });
+
+  it("does not rank the items of a forceMount group", () => {
+    render(
+      <Scored scores={{ p: { a: 2, x1: 1, x2: 3 } }}>
+        <CommandGroup forceMount heading="F">
+          <CommandItem value="x1">x1</CommandItem>
+          <CommandItem value="x2">x2</CommandItem>
+        </CommandGroup>
+        <CommandItem value="a">a</CommandItem>
+      </Scored>,
+    );
+    type("p");
+
+    expect(headings()).toEqual(["F"]);
+    expect(names()).toEqual(["x1", "x2", "a"]);
+  });
+
+  it("keeps the order you wrote for equal scores, where cmdk keeps the order the page has", () => {
+    render(
+      <Scored
+        scores={{
+          p: { alpha: 1, beta: 3, gamma: 2 },
+          q: { alpha: 1, beta: 1, gamma: 1 },
+        }}
+      >
+        <CommandItem value="alpha">alpha</CommandItem>
+        <CommandItem value="beta">beta</CommandItem>
+        <CommandItem value="gamma">gamma</CommandItem>
+      </Scored>,
+    );
+    type("p");
+    expect(names()).toEqual(["beta", "gamma", "alpha"]);
+    type("q");
+
+    expect(names()).toEqual(["alpha", "beta", "gamma"]);
+  });
+});
+
+describe("Command defaultValue with explicit values", () => {
+  const view = (onValueChange?: (value: string) => void) => (
+    <Command defaultValue="x" onValueChange={onValueChange}>
+      <CommandInput placeholder="Search" />
+      <CommandList>
+        <CommandItem value="alpha">Alpha</CommandItem>
+        <CommandItem value="x">Xray</CommandItem>
+        <CommandItem value="zulu">Zulu</CommandItem>
+      </CommandList>
+    </Command>
+  );
+
+  it("highlights the item the defaultValue names", async () => {
+    render(view());
+
+    await highlightedAs("Xray");
+    expect(optionAt(0)).toHaveAttribute("aria-selected", "false");
+  });
+
+  it("reports the named item once and never the first item before it", async () => {
+    const onValueChange = vi.fn();
+    render(view(onValueChange));
+
+    await highlightedAs("Xray");
+    expect(onValueChange.mock.calls).toEqual([["x"]]);
+  });
+});
+
+describe("Command onValueChange without a value prop", () => {
+  it("reports each move of the highlight, which cmdk 1.1.1 reports only while value is controlled", async () => {
+    const onValueChange = vi.fn();
+    render(
+      <Command onValueChange={onValueChange}>
+        <CommandInput placeholder="Search" />
+        <CommandList>
+          <CommandItem value="one">One</CommandItem>
+          <CommandItem value="two">Two</CommandItem>
+          <CommandItem value="three">Three</CommandItem>
+        </CommandList>
+      </Command>,
+    );
+
+    await highlightedAs("One");
+    press("ArrowDown");
+    fireEvent.pointerMove(optionAt(2));
+
+    expect(onValueChange.mock.calls).toEqual([["two"], ["three"]]);
+  });
+});
+
+describe("Command items with the same explicit value", () => {
+  const view = (
+    handles: { handleFirst?: () => void; handleSecond?: () => void } = {},
+    props: React.ComponentProps<typeof Command> = {},
+  ) => (
+    <Command {...props}>
+      <CommandInput placeholder="Search" />
+      <CommandList>
+        <CommandItem onSelect={handles.handleFirst} value="same">
+          First
+        </CommandItem>
+        <CommandItem onSelect={handles.handleSecond} value="same">
+          Second
+        </CommandItem>
+        <CommandItem value="other">Third</CommandItem>
+      </CommandList>
+    </Command>
+  );
+
+  it("highlights one item at a time with the keyboard, and Enter runs the highlighted one", async () => {
+    const first = vi.fn();
+    const second = vi.fn();
+    const onValueChange = vi.fn();
+    render(
+      view({ handleFirst: first, handleSecond: second }, { onValueChange }),
+    );
+
+    await highlightedAs("First");
+    press("ArrowDown");
+    expect(highlighted()).toBe("Second");
+    expect(onValueChange).toHaveBeenLastCalledWith("same");
+    press("Enter");
+    expect(second).toHaveBeenCalledTimes(1);
+    expect(first).not.toHaveBeenCalled();
+    press("ArrowDown");
+    expect(highlighted()).toBe("Third");
+    expect(onValueChange).toHaveBeenLastCalledWith("other");
+  });
+
+  it("highlights the one under the pointer", async () => {
+    render(view());
+
+    await highlightedAs("First");
+    fireEvent.pointerMove(optionAt(1));
+    expect(highlighted()).toBe("Second");
+    fireEvent.pointerMove(optionAt(0));
+    expect(highlighted()).toBe("First");
+  });
+
+  describe("with a controlled value", () => {
+    function Controlled({ onChange }: { onChange: (value: string) => void }) {
+      const [value, setValue] = useState("same");
+      return (
+        <>
+          <button
+            onClick={() => {
+              setValue("other");
+            }}
+            type="button"
+          >
+            Pick other
+          </button>
+          <button
+            onClick={() => {
+              setValue("same");
+            }}
+            type="button"
+          >
+            Pick same
+          </button>
+          {view(
+            {},
+            {
+              onValueChange: (next) => {
+                onChange(next);
+                setValue(next);
+              },
+              value,
+            },
+          )}
+        </>
+      );
+    }
+
+    it("highlights the first written one, and follows the value", async () => {
+      render(<Controlled onChange={vi.fn()} />);
+
+      await highlightedAs("First");
+      expect(optionAt(1)).toHaveAttribute("aria-selected", "false");
+      fireEvent.click(screen.getByText("Pick other"));
+      await highlightedAs("Third");
+      fireEvent.click(screen.getByText("Pick same"));
+      await highlightedAs("First");
+    });
+
+    it("reports the shared value when the pointer moves to the other one", async () => {
+      const onChange = vi.fn();
+      render(<Controlled onChange={onChange} />);
+
+      await highlightedAs("First");
+      fireEvent.pointerMove(optionAt(1));
+      expect(onChange).toHaveBeenLastCalledWith("same");
+      expect(highlighted()).toBe("First");
+    });
+
+    it("stays on the first written one when the keyboard moves to the other", async () => {
+      const onChange = vi.fn();
+      render(<Controlled onChange={onChange} />);
+
+      await highlightedAs("First");
+      press("ArrowDown");
+      expect(onChange).toHaveBeenLastCalledWith("same");
+      expect(highlighted()).toBe("First");
+    });
+  });
+});
+
+const itemsOf = (list: string[], forceMount = false) =>
+  list.map((name) => (
+    <CommandItem forceMount={forceMount} key={name} value={name}>
+      {name}
+    </CommandItem>
+  ));
+
+describe.each([
+  ["outside a group", (items: React.ReactNode) => items],
+  [
+    "inside a CommandGroup",
+    (items: React.ReactNode) => (
+      <CommandGroup heading="Items">{items}</CommandGroup>
+    ),
+  ],
+])("Command order changes while a search is active, %s", (_where, wrap) => {
+  it("does not follow items you reorder, also when the search clears", async () => {
+    const { rerender } = render(
+      <Palette>{wrap(itemsOf(["Item one", "Item two"]))}</Palette>,
+    );
+    type("item");
+    await act(async () => {
+      rerender(<Palette>{wrap(itemsOf(["Item two", "Item one"]))}</Palette>);
+    });
+
+    expect(names()).toEqual(["Item one", "Item two"]);
+    type("");
+    expect(names()).toEqual(["Item one", "Item two"]);
+  });
+
+  it("puts an item you add in front last, also when the search clears", async () => {
+    const { rerender } = render(
+      <Palette>{wrap(itemsOf(["Item one", "Item two"]))}</Palette>,
+    );
+    type("item");
+    await act(async () => {
+      rerender(
+        <Palette>
+          {wrap(itemsOf(["Item new", "Item one", "Item two"]))}
+        </Palette>,
+      );
+    });
+
+    expect(names()).toEqual(["Item one", "Item two", "Item new"]);
+    type("");
+    expect(names()).toEqual(["Item one", "Item two", "Item new"]);
+  });
+
+  it("does not follow forceMount items you reorder", async () => {
+    const view = (matching: string[], pinned: string[]) => (
+      <Palette>
+        {wrap([...itemsOf(matching), ...itemsOf(pinned, true)])}
+      </Palette>
+    );
+    const { rerender } = render(
+      view(["Item one", "Item two"], ["Pin a", "Pin b"]),
+    );
+    type("item");
+    await act(async () => {
+      rerender(view(["Item two", "Item one"], ["Pin b", "Pin a"]));
+    });
+
+    expect(names()).toEqual(["Item one", "Item two", "Pin a", "Pin b"]);
+    type("");
+    expect(names()).toEqual(["Item one", "Item two", "Pin a", "Pin b"]);
   });
 });
 

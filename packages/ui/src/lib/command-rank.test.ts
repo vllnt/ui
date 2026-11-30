@@ -29,12 +29,34 @@ const score = (item: HTMLElement) => SCORES[item.id] ?? 0;
 
 const written = (item: HTMLElement) => item.id.codePointAt(0) ?? 0;
 
+const MIXED = `
+  <div cmdk-group=""><div cmdk-item="" id="c"></div></div>
+  <div cmdk-item="" id="a"></div>
+  <div cmdk-group=""><div cmdk-item="" id="f"></div></div>`;
+
 describe("arrangeCommandList", () => {
-  it("orders the items of each parent and leaves the groups where they are", () => {
+  it("keeps the groups where they are and puts the items outside a group after them, as cmdk does", () => {
+    const list = document.createElement("div");
+    list.innerHTML = MIXED;
+    arrangeCommandList(list, score, written);
+
+    expect(ids(list)).toEqual(["c", "f", "a"]);
+  });
+
+  it("puts the items and the groups back in written order when nothing scores", () => {
+    const list = document.createElement("div");
+    list.innerHTML = MIXED;
+    arrangeCommandList(list, score, written);
+    arrangeCommandList(list, () => 0, written);
+
+    expect(ids(list)).toEqual(["a", "c", "f"]);
+  });
+
+  it("ranks the items of each parent and leaves the groups in written order", () => {
     const list = build();
     arrangeCommandList(list, score, written);
 
-    expect(ids(list)).toEqual(["b", "a", "e", "c", "d", "f"]);
+    expect(ids(list)).toEqual(["e", "c", "d", "f", "b", "a"]);
     expect(
       [...list.querySelectorAll("[cmdk-group]")].map((group) => ids(group)),
     ).toEqual([["e", "c", "d"], ["f"]]);
@@ -42,6 +64,26 @@ describe("arrangeCommandList", () => {
       "Heading",
     );
     list.remove();
+  });
+
+  it("leaves a disabled item in front of the ranked items, in a group too", () => {
+    const list = document.createElement("div");
+    list.innerHTML = `
+      <div cmdk-item="" id="a"></div>
+      <div cmdk-item="" id="b" aria-disabled="true"></div>
+      <div cmdk-item="" id="c"></div>
+      <div cmdk-group="">
+        <div cmdk-item="" id="d"></div>
+        <div cmdk-item="" id="e" aria-disabled="true"></div>
+        <div cmdk-item="" id="f"></div>
+      </div>`;
+    arrangeCommandList(
+      list,
+      (item) => ({ a: 1, b: 0.5, c: 3, d: 1, e: 0.5, f: 3 })[item.id] ?? 0,
+      written,
+    );
+
+    expect(ids(list)).toEqual(["b", "e", "f", "d", "c", "a"]);
   });
 
   it("moves the wrapper of an item with the item", () => {
@@ -78,10 +120,10 @@ describe("arrangeCommandList", () => {
   it("breaks ties by the written order, not by the order of the last pass", () => {
     const list = build();
     arrangeCommandList(list, (item) => (item.id === "b" ? 2 : 1), written);
-    expect(ids(list).slice(0, 2)).toEqual(["b", "a"]);
+    expect(ids(list).slice(-2)).toEqual(["b", "a"]);
     arrangeCommandList(list, () => 1, written);
 
-    expect(ids(list).slice(0, 2)).toEqual(["a", "b"]);
+    expect(ids(list).slice(-2)).toEqual(["a", "b"]);
     list.remove();
   });
 
@@ -103,11 +145,19 @@ describe("arrangeCommandList", () => {
 });
 
 describe("createCommandRanker", () => {
-  it("orders the items of each parent and leaves the groups where they are", () => {
+  it("keeps the groups where they are, with the items outside a group after them", () => {
+    const list = document.createElement("div");
+    list.innerHTML = MIXED;
+    createCommandRanker().arrange(list, score);
+
+    expect(ids(list)).toEqual(["c", "f", "a"]);
+  });
+
+  it("ranks the items of each parent and leaves the groups in written order", () => {
     const list = build();
     createCommandRanker().arrange(list, score);
 
-    expect(ids(list)).toEqual(["b", "a", "e", "c", "d", "f"]);
+    expect(ids(list)).toEqual(["e", "c", "d", "f", "b", "a"]);
     list.remove();
   });
 
@@ -138,10 +188,10 @@ describe("createCommandRanker", () => {
     const list = build();
     const ranker = createCommandRanker();
     ranker.arrange(list, (item) => (item.id === "b" ? 2 : 1));
-    expect(ids(list).slice(0, 2)).toEqual(["b", "a"]);
+    expect(ids(list).slice(-2)).toEqual(["b", "a"]);
     ranker.arrange(list, () => 1);
 
-    expect(ids(list).slice(0, 2)).toEqual(["a", "b"]);
+    expect(ids(list).slice(-2)).toEqual(["a", "b"]);
     list.remove();
   });
 });

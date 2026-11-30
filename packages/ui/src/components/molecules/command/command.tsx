@@ -516,7 +516,9 @@ type RankedList = {
 };
 
 /**
- * Puts the items of the list in the order a search ranks them, as cmdk does.
+ * Puts the items of the list in the order a search ranks them, as cmdk does:
+ * groups and disabled items keep their place, the other items follow best
+ * score first, and an item that `forceMount` keeps ranks as if it scored `0`.
  * With nothing to rank by, `shouldFilter` off or an empty search, the page
  * keeps the order you render, and the command reads that order from it. An
  * order a search left behind comes back once the search is empty and every
@@ -544,9 +546,10 @@ function useRankedList(
       const onPage = list.querySelectorAll<HTMLElement>("[cmdk-item]");
       if (score && !isBlank(query)) {
         ranked.current = true;
+        const forced = items.forcedElements();
         arrangeCommandList(
           list,
-          (item) => itemScore(item, query, score),
+          (item) => (forced.has(item) ? 0 : itemScore(item, query, score)),
           written,
         );
       } else if (!ranked.current) {
@@ -749,10 +752,12 @@ type CommandSeparatorProps = AsChildProps &
   React.ComponentProps<"div"> & { alwaysRender?: boolean };
 
 /**
- * Visual divider between groups. It renders as a hidden decoration rather
- * than `role="separator"`, which a listbox may not contain (WAI-ARIA 1.2).
- * Like cmdk's separator it hides while a search query is active unless you
- * pass `alwaysRender`.
+ * Visual divider between groups. As in cmdk it has `role="separator"` and
+ * `cmdk-separator`, so selectors and styles keep working. Unlike cmdk's, it
+ * also carries `aria-hidden`: WAI-ARIA 1.2 does not list a separator among the
+ * children of a listbox, and axe fails `aria-required-children` on one. Pass
+ * `aria-hidden={false}` or your own `role` to opt out. Like cmdk's separator, it
+ * hides while a search query is active unless you pass `alwaysRender`.
  */
 const CommandSeparator = /* @__PURE__ */ named(
   "CommandSeparator",
@@ -770,11 +775,12 @@ const CommandSeparator = /* @__PURE__ */ named(
     return renderElement(
       "div",
       {
-        "aria-hidden": "true",
+        "aria-hidden": true,
         children: slot.children,
         className: cn("-mx-1 h-px bg-border", className),
         "cmdk-separator": "",
         ref,
+        role: "separator",
         ...props,
       },
       slot.render,
