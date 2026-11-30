@@ -53,6 +53,44 @@ import {
 
 <Controls />
 
+Every part merges `className` with its own classes. The parts below share one implementation with `ContextMenu`; only the trigger, the placement defaults and the popup styles differ.
+
+| Part | Props |
+| ---- | ----- |
+| `DropdownMenu` | `dir` (`"ltr"` \| `"rtl"`), `modal` (`boolean`), `onOpenChange` (`(open: boolean) => void`), and the other props of the ui-sdk menu root. |
+| `DropdownMenuTrigger` | `asChild`, `ref` (`React.Ref<HTMLButtonElement>`), `value`, `defaultValue`, `defaultChecked`, `onChange`, `onSelect`, and the props of the ui-sdk `MenuTrigger` part. |
+| `DropdownMenuContent` | See the table below. Defaults: `align="center"`, `sideOffset={4}`. |
+| `DropdownMenuSubContent` | The same props as `DropdownMenuContent`. Default `sideOffset={0}`. |
+| `DropdownMenuItem` | `asChild`, `inset` (`boolean`), `textValue` (`string`), `onSelect`, and the props of the ui-sdk menu item. |
+| `DropdownMenuCheckboxItem` | `checked` (`boolean` \| `"indeterminate"`), `onSelect` (`(event: Event) => void`), `textValue`, `asChild`, and the props of the ui-sdk checkbox item. |
+| `DropdownMenuRadioGroup` | `asChild`, `defaultValue`, `onChange`, `onSelect`, and the props of the ui-sdk radio group. |
+| `DropdownMenuRadioItem` | `onSelect` (`(event: Event) => void`), `textValue`, `asChild`, and the props of the ui-sdk radio item. |
+| `DropdownMenuSub` | `onOpenChange` (`(open: boolean) => void`), and the other props of the ui-sdk submenu root. |
+| `DropdownMenuSubTrigger` | `asChild`, `inset`, `textValue`, `onSelect`. |
+| `DropdownMenuLabel` | `asChild`, `inset`, and all native `<div>` element props. |
+| `DropdownMenuSeparator` | `asChild` and all native `<div>` element props. |
+| `DropdownMenuShortcut` | All native `<span>` element props. |
+| `DropdownMenuGroup` | `asChild` and the props of the ui-sdk menu group. |
+| `DropdownMenuPortal` | `children`, `container`, `forceMount` (`true`). |
+
+### DropdownMenuContent
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `loop` | `boolean` | No | Wraps keyboard focus from the last item to the first. Defaults to `false`. |
+| `material` | `"glass"` \| `"solid"` | No | Surface material. Defaults to `"glass"`. |
+| `forceMount` | `boolean` | No | Keeps the content in the page while the menu is closed. |
+| `asChild` | `boolean` | No | Renders the single child as the content element. |
+| `onEscapeKeyDown` | `(event: KeyboardEvent) => void` | No | Runs when Escape is pressed. Call `event.preventDefault()` to keep the menu open. |
+| `onPointerDownOutside` | `(event: CustomEvent<{ originalEvent: PointerEvent }>) => void` | No | Runs on a press outside the menu. Call `event.preventDefault()` to keep it open. |
+| `onFocusOutside` | `(event: CustomEvent<{ originalEvent: FocusEvent }>) => void` | No | Runs when focus leaves the menu. Call `event.preventDefault()` to keep it open. |
+| `onInteractOutside` | `(event: CustomEvent) => void` | No | Runs for either of the two outside events above. |
+| `onCloseAutoFocus` | `(event: Event) => void` | No | Runs as focus returns to the trigger after the menu closes. Call `event.preventDefault()` to keep focus where your handler put it. |
+| `avoidCollisions`, `collisionBoundary`, `collisionPadding`, `hideWhenDetached`, `sticky`, `updatePositionStrategy` | | No | Placement options, as on `PopoverContent`. |
+| `ref` | `React.Ref<HTMLDivElement>` | No | Ref to the content element. |
+
+Also accepts the other props of the ui-sdk menu content part, such as `side`, `align` and `sideOffset`.
+
 
 ## Positioning
 

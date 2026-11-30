@@ -37,6 +37,53 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@vllnt/ui'
 
 <Controls />
 
+### ResizablePanelGroup
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `direction` | `"horizontal"` \| `"vertical"` | No | The direction the panels lay out in. Same as `orientation`. |
+| `defaultLayout` | `Record<string, number>` | No | Each panel's size in percent at first, by panel id. A panel without an entry uses its `defaultSize`. |
+| `onLayoutChange` | `(layout: Record<string, number>, details: LayoutChangeDetails) => void` | No | Runs while the layout changes, and once when the group first lays out. `details` is what ui-sdk passes, including `reason`. |
+| `onLayoutChanged` | `(layout: Record<string, number>, meta: { isUserInteraction: boolean; requestedLayout?: Record<string, number> }) => void` | No | Runs once an interaction that changed the layout ends, and once when the group first lays out. Save from this one. |
+| `groupRef` | `React.Ref<{ getLayout: () => Record<string, number>; setLayout: (layout: Record<string, number>) => Record<string, number> }>` | No | Reads and sets the layout from outside. |
+| `elementRef` | `React.Ref<HTMLDivElement>` | No | Gets the group's element. |
+| `id` | `number` \| `string` | No | The element's id, and its `data-testid` when you set none. |
+| `largeStep` | `number` | No | How far Shift with an arrow key moves a handle, in percent. The same as `step` unless you set it. |
+| `disableCursor` | `boolean` | No | Accepted and ignored. |
+| `resizeTargetMinimumSize` | `{ coarse: number; fine: number }` | No | Accepted and ignored. |
+
+Also accepts the other props of the ui-sdk `Resizable` group, such as `orientation`, `step` and `disabled`.
+
+### ResizablePanel
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `defaultSize` | `number` \| `string` | No | Where the panel starts. A number is pixels, a string without a unit is a percentage. |
+| `minSize` | `number` \| `string` | No | The panel's smallest size while open. |
+| `maxSize` | `number` \| `string` | No | The panel's largest size. |
+| `collapsedSize` | `number` \| `string` | No | The size a collapsible panel collapses to. |
+| `disabled` | `boolean` | No | Locks the panel's size against a drag, directly or through the panel next to it. |
+| `onResize` | `(size: { asPercentage: number; inPixels: number }, id: number \| string \| undefined, previous: { asPercentage: number; inPixels: number } \| undefined) => void` | No | Runs when the panel's size changes, and once when the group first lays out. |
+| `panelRef` | `React.Ref<{ collapse: () => void; expand: () => void; getSize: () => { asPercentage: number; inPixels: number }; isCollapsed: () => boolean; resize: (size: number \| string) => void }>` | No | Resizes the panel from outside. |
+| `elementRef` | `React.Ref<HTMLDivElement>` | No | Gets the panel's element. |
+| `id` | `number` \| `string` | No | The element's id, and its `data-testid` when you set none. Give panels an `id` to use layouts. |
+| `collapsedThreshold` | `number` \| `string` | No | Accepted and ignored. |
+| `groupResizeBehavior` | `"preserve-pixel-size"` \| `"preserve-relative-size"` | No | Accepted and ignored. |
+
+Also accepts the other props of the ui-sdk `ResizablePanel` part, such as `collapsible`.
+
+### ResizableHandle
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `withHandle` | `boolean` | No | Shows a grip on the handle. |
+| `disableDoubleClick` | `boolean` | No | Stops a double click from resetting the panel next to the handle to its `defaultSize`. |
+| `elementRef` | `React.Ref<HTMLDivElement>` | No | Gets the handle's element. |
+| `id` | `number` \| `string` | No | The element's id, and its `data-testid` when you set none. |
+
+Also accepts the other props of the ui-sdk `ResizableHandle` part.
+
+
 ## Notes
 
 - `direction` is `"horizontal"` or `"vertical"`. `orientation` does the same. Vertical groups stack their panels.

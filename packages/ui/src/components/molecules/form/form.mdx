@@ -80,3 +80,34 @@ Call `form.setError()` in `onValidSubmit` when the API rejects a field. `FormMes
 ## API Reference
 
 <Controls />
+
+### Form
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `onValidSubmit` | `(values: TFieldValues, form: UseFormReturn<TFieldValues>) => Promise<void> \| void` | No | Runs with the values once the form is valid. |
+| `onError` | `(errors: FieldErrors<TFieldValues>, form: UseFormReturn<TFieldValues>) => Promise<void> \| void` | No | Runs when validation fails. |
+| `schema` | `{ _zod: { input: FieldValues; output: unknown } }` | No | A Zod schema that validates the form. Builds the resolver for you, and wins over `resolver` when both are set. |
+| `resolver` | `Resolver<TFieldValues>` | No | A react-hook-form resolver. |
+| `defaultValues` | `DefaultValues<TFieldValues>` | No | Starting values. |
+| `values` | `TFieldValues` | No | Values the form follows when they change. |
+| `form` | `UseFormReturn<TFieldValues>` | No | A form you made with `useForm`. Use it instead of `defaultValues`, `resolver`, `schema` and `values`; the types do not allow both. |
+| `children` | `React.ReactNode` \| `(form: UseFormReturn<TFieldValues>) => React.ReactNode` | No | The fields, or a function that gets the form. |
+| `disabled` | `boolean` | No | Disables every field. Defaults to `false`. A `FormItem` can override it. |
+| `invalid` | `boolean` | No | Marks every field invalid. Defaults to `false`. A `FormItem` can override it. |
+| `required` | `boolean` | No | Marks every field required. Defaults to `false`. A `FormItem` can override it. |
+| `controlId`, `descriptionId`, `messageId` | `string` | No | Bases for the ids of each field's control, description and message. |
+
+Also accepts all native `<form>` element props except `children`.
+
+### Other parts
+
+| Part | Props |
+| ---- | ----- |
+| `FormField` | The props of react-hook-form's `ControllerProps`; `name` is required. |
+| `FormItem` | `disabled`, `invalid`, `required` (each `boolean`, each defaults to the form's value), `ref`, and all native `<div>` element props. |
+| `FormLabel` | The props of `Label`. `htmlFor` defaults to the field's control id. |
+| `FormControl` | `disabled`, `required` (`boolean`), and the props of `Slot`. |
+| `FormDescription` | All native `<p>` element props. `id` is set by the form. |
+| `FormMessage` | All native `<p>` element props. Shows the field's error message, or its children when there is no error. Renders nothing when both are empty. `id` is set by the form. |
+
