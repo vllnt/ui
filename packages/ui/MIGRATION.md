@@ -196,7 +196,7 @@ Known differences that remain:
   the tab order, instead of the `disabled` attribute.
 - `Meter` is a client component.
 - Radix-only props that ui-sdk has no counterpart for are accepted and ignored:
-  `dir` (except on the menus, see below), `skipDelayDuration`, and vaul's
+  `dir` (except on the menus and `Select`, see below), `skipDelayDuration`, and vaul's
   drawer options except `snapToSequentialPoint`. Of those, `onDrag` and `onRelease` never run,
   `closeThreshold`, `fadeFromIndex` and `handleOnly` change nothing, and
   `shouldScaleBackground` no longer scales a `[vaul-drawer-wrapper]` element
@@ -261,15 +261,30 @@ Known differences that remain:
 - `Command` ranks results with cmdk's score, but groups keep their written
   order, items outside a group stay where they are, and clearing the search
   restores the written order (cmdk left the last sort in place).
-- `Command`: an item a search filters out keeps `hidden` and stays in the
-  document, where cmdk removed it. The ranking moves the live nodes and reads
-  their written order from them, so mounting them again would lose that order.
-  Test for a visible item (`toBeVisible`, or `:not([hidden])`), not for none in
-  the DOM.
+- `Command`: an item a search filters out leaves the document, as in cmdk, and
+  comes back in its written place when the search clears. A group none of whose
+  items is left stays in the document with `hidden`, as in cmdk. A search that
+  is empty or only spaces matches every item, and a custom `filter` is not
+  called for it.
+- `Command` differences that stay:
+  - A `CommandGroup` with `forceMount` and no items is hidden. cmdk showed its
+    heading. Give the group an item, or `forceMount` that item.
+  - `CommandGroup value` only sets `data-value`. It does not name the group for
+    the search or the highlight.
+  - Two items with the same `value`, or the same text when they have no
+    `value`, are two items. Each has its own highlight, and Enter runs the one
+    highlighted. In cmdk they shared one identity: both looked selected and
+    Enter ran the first. `value` and `defaultValue` on `Command` that name such
+    a text highlight the first of them in written order.
+  - The `[cmdk-list-sizer]` element and the `--cmdk-list-height` variable are
+    gone, since the list does not measure itself. Size `[cmdk-list]` with its
+    own `height` or `max-height`.
+  - `CommandInput defaultValue` is accepted and ignored, as in cmdk 1.1.1: the
+    field starts empty. Pass `value` with `onValueChange` to start with text.
 - `Command`, Escape: in a dialog (`CommandDialog`, `Combobox`, `ModelSelector`,
-  `SearchDialog`, `MultiSelect` or your own `role="dialog"`), one Escape goes to
-  the dialog and closes it, with text typed or not, and `onOpenChange(false)`
-  runs once. The dialog gets a fresh Escape keydown on the document, not the
+  `SearchDialog`, `MultiSelect` or your own `role="dialog"` or
+  `role="alertdialog"`), one Escape goes to the dialog and closes it, with text
+  typed or not, and `onOpenChange(false)` runs once. The dialog gets a fresh Escape keydown on the document, not the
   one from the input: its target is the document and it carries no modifier
   key. A dialog `onEscapeKeyDown` that calls `preventDefault` keeps the dialog
   open and keeps the typed text. Outside a dialog, Escape clears the typed
@@ -281,7 +296,10 @@ Known differences that remain:
   and does not change the trigger. `SelectContent` accepts `onCloseAutoFocus`
   and ignores it: ui-sdk's select has no prop for where focus goes on close.
   `SelectTrigger asChild` and `SelectItem asChild` keep the chevron and the
-  check inside your element.
+  check inside your element. `Select` takes `dir` again: `SelectContent` carries
+  it as the `dir` attribute of the list, and the text inside follows. A `dir` on
+  `SelectContent` wins over the one on `Select`. Without `dir`, the list follows
+  the direction of the page.
 - `onEscapeKeyDown`, `onPointerDownOutside`, `onFocusOutside` and
   `onInteractOutside` get the DOM event (with `detail.originalEvent` on the
   outside ones, as in Radix), and `onFocusOutside` is now accepted on `Dialog`,
