@@ -111,13 +111,17 @@ function restart(
     : { from: date, to: undefined };
 }
 
-/** The range a press makes, before `min`, `max` and `excludeDisabled` look at it. */
+/**
+ * The range a press makes, before `min`, `max` and `excludeDisabled` look at
+ * it. A range with an end and no start gives no selection, unless `required`
+ * keeps one: then the press starts a range, as on an empty one.
+ */
 function followPress(
   { from, to }: DateRange,
   date: Date,
   rules: RangeRules,
 ): DateRange | undefined {
-  if (from === undefined && to === undefined) {
+  if (from === undefined && (to === undefined || rules.required === true)) {
     return { from: date, to: (rules.min ?? 0) > 0 ? undefined : date };
   }
   if (from === undefined) {

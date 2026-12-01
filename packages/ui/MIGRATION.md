@@ -380,11 +380,25 @@ replace:
   `startMonth`/`endMonth`, `fromMonth`/`toMonth`,
   `fromYear`/`toYear`, `fromDate`/`toDate`, `numberOfMonths`,
   `showOutsideDays` and `initialFocus`. Values stay `Date` objects, and
-  `DateRange` has `react-day-picker`'s shape.
+  `DateRange` has `react-day-picker`'s shape. The caption and navigation props
+  work too: `captionLayout` (`"label"`, `"dropdown"`, `"dropdown-months"`,
+  `"dropdown-years"`), `reverseYears`, `showWeekNumber`, `ISOWeek`,
+  `firstWeekContainsDate`, `hideWeekdays`, `footer`, `hideNavigation`,
+  `disableNavigation`, `navLayout`, `pagedNavigation`, `reverseMonths`,
+  `onNextClick` and `onPrevClick`. `onWeekNumberClick` is new: in
+  `react-day-picker` it did nothing, here it reports the week number and its
+  days.
   - `CalendarProps` is no longer `react-day-picker`'s props. `classNames`,
     `components`, `formatters` and `labels` are gone. `locale` is a language tag
-    string such as `"fr-FR"`, or a date-fns locale object (only its `code` and
-    `options.weekStartsOn` count).
+    string such as `"fr-FR"`, or a date-fns locale object (only its `code`,
+    `options.weekStartsOn` and `options.firstWeekContainsDate` count).
+  - With a month or year select, only the first of several months shows it, as
+    the select turns the first month. With a year select and no bounds, the
+    years run from 100 years back to the end of this year, as in
+    `react-day-picker`.
+  - With `disableNavigation`, arrow keys stay on the days of the months shown;
+    the days of the neighbouring months that show at the edges are not
+    reachable by key.
   - In `onSelect`, `modifiers.outside` is always `false`, and there is no
     `focused` key. The `event` is the native DOM `Event`, not a React event, so
     `e.nativeEvent` and `e.persist()` are gone.
@@ -406,8 +420,9 @@ replace:
     when the day is before the start, and its end when the day is after it
     (`resetOnSelect` starts a new range at that day instead). The first press
     reports both ends (only the start when `min` asks for nights). An open
-    range, a start with no end, marks its day `selected` and sets none of
-    `range_start`, `range_middle` and `range_end`.
+    range, a start with no end, marks its day `selected` and sets none of the
+    `range_start`, `range_middle` and `range_end` modifiers, though its day does
+    have the `data-range-start` attribute.
   - `timeZone` also says what day `modifiers.today` is in `onSelect`, as it
     does for the day the calendar marks as today.
   - Without `onSelect`, the calendar keeps its own selection, starting from
