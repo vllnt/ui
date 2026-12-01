@@ -368,6 +368,45 @@ describe("Calendar range selection", () => {
     expect(day(10).className).not.toContain("is-end");
   });
 
+  it.each([
+    {
+      expected: { 10: "", 11: "", 12: "" },
+      name: "an open range",
+      selected: { from: nov(10) },
+    },
+    {
+      expected: { 10: "c-start", 11: "c-middle", 12: "c-end" },
+      name: "a complete range",
+      selected: { from: nov(10), to: nov(12) },
+    },
+  ])(
+    "puts the range_start, range_middle and range_end class names of classNames on the days of $name as the range modifiers do",
+    ({ expected, selected }) => {
+      render(
+        <Calendar
+          classNames={{
+            range_end: "c-end",
+            range_middle: "c-middle",
+            range_start: "c-start",
+          }}
+          defaultMonth={NOVEMBER}
+          mode="range"
+          selected={selected}
+        />,
+      );
+      const marks = Object.fromEntries(
+        [10, 11, 12].map((number) => [
+          number,
+          day(number)
+            .className.split(" ")
+            .filter((name) => name.startsWith("c-"))
+            .join(" "),
+        ]),
+      );
+      expect(marks).toEqual(expected);
+    },
+  );
+
   it("marks the start, middle and end of a complete range", () => {
     render(
       <Calendar
