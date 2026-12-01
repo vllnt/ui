@@ -42,6 +42,8 @@ describe("collectPublicExports", () => {
       "PopperMeasurable",
       "PopperProps",
       "splitPopperProps",
+      "useMagnetic",
+      "usePointerTransform",
       "usePopper",
       "usePrefersReducedMotion",
     ];
