@@ -9,6 +9,10 @@ import type {
 } from "./components/atoms/avatar/avatar";
 import type { NavigationMenu } from "./components/atoms/navigation-menu/navigation-menu";
 import type {
+  ResizableHandle,
+  ResizablePanelGroup,
+} from "./components/atoms/resizable/resizable";
+import type {
   ScrollArea,
   ScrollBar,
 } from "./components/atoms/scroll-area/scroll-area";
@@ -34,6 +38,8 @@ type SegmentedControlItemProps = React.ComponentProps<
   typeof SegmentedControlItem
 >;
 type NavigationMenuProps = React.ComponentProps<typeof NavigationMenu>;
+type ResizableGroupProps = React.ComponentProps<typeof ResizablePanelGroup>;
+type ResizableHandleProps = React.ComponentProps<typeof ResizableHandle>;
 
 describe("primitives keep the 0.3.0 prop types", () => {
   it("lets a part render its child with asChild", () => {
@@ -86,6 +92,19 @@ describe("primitives keep the 0.3.0 prop types", () => {
     expectTypeOf<NavigationMenuProps["activationMode"]>().toEqualTypeOf<
       "automatic" | "manual" | undefined
     >();
+  });
+
+  it("leaves out the deferred resize preview that react-resizable-panels added in 4.13", () => {
+    const group: Partial<ResizableGroupProps> = {
+      // @ts-expect-error ui-sdk has no deferred preview, so the group does not type it
+      resizePreviewMode: "deferred",
+    };
+    const handle: Partial<ResizableHandleProps> = {
+      // @ts-expect-error ui-sdk has no deferred preview, so the handle does not type it
+      preview: true,
+    };
+    expectTypeOf(group).toBeObject();
+    expectTypeOf(handle).toBeObject();
   });
 
   it("names the segmented control's Radix-only prop", () => {
