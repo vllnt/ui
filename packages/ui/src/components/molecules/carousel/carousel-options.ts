@@ -49,7 +49,11 @@ type CarouselOptionsHandler = {
   optionsMediaQueries: (optionsList: CarouselOptions[]) => MediaQueryList[];
 };
 
-/** What the DOM binding watches, kept to values that compare by `===`. */
+/**
+ * What the DOM binding watches, kept to values that compare by `===`.
+ *
+ * @internal Plumbing for `Carousel`, not part of the API.
+ */
 type CarouselWatch = {
   focus: boolean;
   resize: boolean;
@@ -57,15 +61,51 @@ type CarouselWatch = {
   threshold: string;
 };
 
+/**
+ * What `reInit` left in force, next to the `opts` it saw at the time. `opts`
+ * that differ now came later, so they win for the options they set.
+ */
+type CarouselApplied = {
+  given: CarouselOptions;
+  options: CarouselOptions;
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function breakpointsOf(options?: object): Record<string, unknown> {
+  const breakpoints =
+    options && "breakpoints" in options ? options.breakpoints : undefined;
+  return isRecord(breakpoints) ? breakpoints : {};
+}
+
+/** The breakpoints of both, merged query by query, as Embla merged them. */
+function mergedBreakpoints(
+  base: object,
+  extra?: object,
+): { breakpoints?: Record<string, unknown> } {
+  const first = breakpointsOf(base);
+  const second = breakpointsOf(extra);
+  const queries = new Set([...Object.keys(first), ...Object.keys(second)]);
+  return queries.size === 0
+    ? {}
+    : {
+        breakpoints: Object.fromEntries(
+          [...queries].map((query) => [
+            query,
+            Object.assign({}, first[query], second[query]),
+          ]),
+        ),
+      };
+}
+
+/** `extra` wins option by option, and `breakpoints` merge query by query. */
 function mergeOptions<TOptions extends object>(
   base: TOptions,
   extra?: Partial<TOptions>,
 ): TOptions {
-  return Object.assign({}, base, extra);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+  return Object.assign({}, base, extra, mergedBreakpoints(base, extra));
 }
 
 /** Compares options by value: arrays and plain objects deeply, the rest by identity. */
@@ -164,14 +204,34 @@ function useMatchingQueries(
 }
 
 /**
- * The options in force: the `opts` prop, then what `reInit` passed, then the
- * breakpoints that match right now.
+ * The options before the breakpoints: the `opts` prop as `reInit` left it. The
+ * prop wins when it has changed since the `reInit`, and what `reInit` set for
+ * other options stays, as when Embla's React wrapper called `reInit(opts)`.
+ */
+function resolveOptions(
+  given: CarouselOptions | undefined,
+  applied?: CarouselApplied,
+): CarouselOptions {
+  const current = given ?? {};
+  if (!applied) {
+    return current;
+  }
+  return areOptionsEqual(current, applied.given)
+    ? applied.options
+    : mergeOptions(applied.options, current);
+}
+
+/**
+ * The options in force: the `opts` prop and what `reInit` passed, whichever
+ * came last, then the breakpoints that match right now.
+ *
+ * @internal Plumbing for `Carousel`, not part of the API.
  */
 function useCarouselOptions(
   options: CarouselOptions | undefined,
-  overrides: CarouselOptions,
+  applied?: CarouselApplied,
 ): CarouselBaseOptions {
-  const merged = mergeOptions<CarouselOptions>(options ?? {}, overrides);
+  const merged = resolveOptions(options, applied);
   const matching = useMatchingQueries(merged.breakpoints);
   return applyBreakpoints(merged, matching);
 }
@@ -187,6 +247,9 @@ type CarouselPrimitiveOptions = {
   slidesPerPage?: CarouselBaseOptions["slidesToScroll"];
 };
 
+/**
+ * @internal Plumbing for `Carousel`, not part of the API.
+ */
 function carouselPrimitiveOptions(
   options: CarouselBaseOptions,
   destroyed: boolean,
@@ -204,6 +267,9 @@ function carouselPrimitiveOptions(
   };
 }
 
+/**
+ * @internal Plumbing for `Carousel`, not part of the API.
+ */
 function carouselWatch(options: CarouselBaseOptions): CarouselWatch {
   return {
     focus: options.watchFocus !== false,
@@ -215,6 +281,7 @@ function carouselWatch(options: CarouselBaseOptions): CarouselWatch {
 
 export {
   areOptionsEqual,
+  type CarouselApplied,
   type CarouselBaseOptions,
   type CarouselOptions,
   type CarouselOptionsHandler,
@@ -223,5 +290,6 @@ export {
   carouselWatch,
   mergeOptions,
   optionsHandler,
+  resolveOptions,
   useCarouselOptions,
 };

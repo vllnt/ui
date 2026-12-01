@@ -5,11 +5,13 @@ import {
 
 import {
   areOptionsEqual,
+  type CarouselApplied,
   type CarouselBaseOptions,
   type CarouselOptions,
   type CarouselOptionsHandler,
   mergeOptions,
   optionsHandler,
+  resolveOptions,
 } from "./carousel-options";
 
 type CarouselEvent =
@@ -73,11 +75,16 @@ type CarouselApi = {
 };
 
 type CarouselSnapshot = {
+  /** What the last `reInit` left in force; none before the first. */
+  applied?: CarouselApplied;
   destroyed: boolean;
-  overrides: CarouselOptions;
 };
 
-/** What the carousel parts use to reach the api, the controller and the events. */
+/**
+ * What the carousel parts use to reach the api, the controller and the events.
+ *
+ * @internal Plumbing for `Carousel`, not part of the API.
+ */
 type CarouselApiHandle = {
   api: CarouselApi;
   attach: (viewport: HTMLElement) => void;
@@ -92,13 +99,21 @@ type CarouselApiHandle = {
     setApi?: (api: CarouselApi) => void,
   ) => void;
   subscribe: (listener: () => void) => () => void;
-  /** Reports the page count and options in force; a change runs `reInit`. */
-  update: (pageCount: null | number, options: CarouselBaseOptions) => void;
+  /**
+   * Reports the page count, the options in force and the `opts` as given; a
+   * change of the first two runs `reInit`.
+   */
+  update: (
+    pageCount: null | number,
+    options: CarouselBaseOptions,
+    given: CarouselOptions,
+  ) => void;
 };
 
 type CarouselEvents = {
   clear: () => void;
   emit: (api: CarouselApi, event: CarouselEvent) => void;
+  listenersOf: (event: CarouselEvent) => CarouselListener[];
   off: (event: CarouselEvent, listener: CarouselListener) => void;
   on: (event: CarouselEvent, listener: CarouselListener) => void;
 };
@@ -115,11 +130,19 @@ type CarouselPluginSet = {
   sync: (next: CarouselPlugin[]) => void;
 };
 
+type CarouselTimers = {
+  cancel: () => void;
+  later: (event: CarouselEvent) => void;
+};
+
 type CarouselCore = {
   config: {
     delivered: WeakSet<(api: CarouselApi) => void>;
+    given: CarouselOptions;
+    heard: WeakSet<CarouselListener>;
     options: CarouselBaseOptions;
     plugins: CarouselPlugin[];
+    ready: boolean;
     started: boolean;
   };
   controller: CarouselController;
@@ -127,6 +150,7 @@ type CarouselCore = {
   nodes: { viewport?: HTMLElement };
   plugins: CarouselPluginSet;
   store: CarouselStore;
+  timers: CarouselTimers;
   track: {
     count: number;
     inView: number[];
@@ -146,6 +170,9 @@ function createEvents(): CarouselEvents {
         listener(api, event);
       });
     },
+    listenersOf(event) {
+      return [...(listeners.get(event) ?? [])];
+    },
     off(event, listener) {
       listeners.get(event)?.delete(listener);
     },
@@ -158,7 +185,7 @@ function createEvents(): CarouselEvents {
 
 function createStore(): CarouselStore {
   const listeners = new Set<() => void>();
-  let snapshot: CarouselSnapshot = { destroyed: false, overrides: {} };
+  let snapshot: CarouselSnapshot = { destroyed: false };
   return {
     get: () => snapshot,
     set(patch) {
@@ -208,19 +235,68 @@ function createPluginSet(getApi: () => CarouselApi): CarouselPluginSet {
   };
 }
 
-function createCore(getApi: () => CarouselApi): CarouselCore {
+/**
+ * Emits `init` and `reInit` on a later task. A call that comes before the
+ * event ran starts the wait again, so a burst of changes emits once, after the
+ * last one, when the slides have laid out again.
+ */
+function createTimers(emit: (event: CarouselEvent) => void): CarouselTimers {
+  const pending = new Map<CarouselEvent, ReturnType<typeof setTimeout>>();
   return {
-    config: {
-      delivered: new WeakSet(),
-      options: {},
-      plugins: [],
-      started: false,
+    cancel() {
+      pending.forEach((timer) => {
+        clearTimeout(timer);
+      });
+      pending.clear();
     },
+    later(event) {
+      clearTimeout(pending.get(event));
+      pending.set(
+        event,
+        setTimeout(() => {
+          pending.delete(event);
+          emit(event);
+        }, 0),
+      );
+    },
+  };
+}
+
+/** Marks `init` as run, and the listeners it reaches as having heard it. */
+function markInit(
+  config: CarouselCore["config"],
+  events: CarouselEvents,
+): void {
+  config.ready = true;
+  events.listenersOf("init").forEach((listener) => {
+    config.heard.add(listener);
+  });
+}
+
+function createCore(getApi: () => CarouselApi): CarouselCore {
+  const events = createEvents();
+  const config: CarouselCore["config"] = {
+    delivered: new WeakSet(),
+    given: {},
+    heard: new WeakSet(),
+    options: {},
+    plugins: [],
+    ready: false,
+    started: false,
+  };
+  return {
+    config,
     controller: createCarouselController(),
-    events: createEvents(),
+    events,
     nodes: {},
     plugins: createPluginSet(getApi),
     store: createStore(),
+    timers: createTimers((event) => {
+      if (event === "init") {
+        markInit(config, events);
+      }
+      events.emit(getApi(), event);
+    }),
     track: { count: 0, inView: [], previous: 0, selected: 0 },
   };
 }
@@ -317,10 +393,32 @@ function trackingApi(
 
 type EventsApi = Pick<CarouselApi, "emit" | "off" | "on">;
 
-function eventsApi(
-  { events }: CarouselCore,
+/**
+ * Tells a listener that joined `init` late, once per listener, on a microtask.
+ * It skips a listener that left by then or that heard `init` already, so a
+ * listener that joins twice, or again after a render, hears it once.
+ */
+function replayInit(
+  { config, events }: CarouselCore,
   getApi: () => CarouselApi,
-): EventsApi {
+  listener: CarouselListener,
+): void {
+  queueMicrotask(() => {
+    const waiting = events.listenersOf("init").includes(listener);
+    if (waiting && !config.heard.has(listener)) {
+      config.heard.add(listener);
+      listener(getApi(), "init");
+    }
+  });
+}
+
+/**
+ * A listener that joins `init` after it ran hears it once, on a microtask, as
+ * long as the carousel lives. An effect that waits for the api to arrive from
+ * `setApi` adds its listener a render or two after `init` ran.
+ */
+function eventsApi(core: CarouselCore, getApi: () => CarouselApi): EventsApi {
+  const { config, events } = core;
   return {
     emit(event) {
       events.emit(getApi(), event);
@@ -332,6 +430,9 @@ function eventsApi(
     },
     on(event, listener) {
       events.on(event, listener);
+      if (event === "init" && config.ready && !config.heard.has(listener)) {
+        replayInit(core, getApi, listener);
+      }
       return getApi();
     },
   };
@@ -341,35 +442,56 @@ type LifecycleApi = Pick<CarouselApi, "destroy" | "plugins" | "reInit">;
 
 /**
  * `destroy` clears the listeners and the plugins and turns swiping off.
- * `reInit` brings them back, with the options and plugins you pass.
+ * `reInit` brings them back, with the options and plugins you pass, and runs
+ * the `reInit` event once the slides lay out again.
  */
+function reInitOf({
+  config,
+  controller,
+  plugins,
+  store,
+  timers,
+}: CarouselCore): CarouselApi["reInit"] {
+  return (options, next) => {
+    config.plugins = next ?? config.plugins;
+    store.set({
+      applied: {
+        given: config.given,
+        options: mergeOptions(
+          resolveOptions(config.given, store.get().applied),
+          options,
+        ),
+      },
+      destroyed: false,
+    });
+    if (options?.startIndex !== undefined) {
+      controller.setPage(options.startIndex + 1);
+    }
+    plugins.sync(config.plugins);
+    timers.later("reInit");
+  };
+}
+
 function lifecycleApi(
-  { config, controller, events, plugins, store }: CarouselCore,
+  core: CarouselCore,
   getApi: () => CarouselApi,
 ): LifecycleApi {
+  const { config, events, plugins, store, timers } = core;
   return {
     destroy() {
       if (store.get().destroyed) {
         return;
       }
+      config.ready = false;
+      config.heard = new WeakSet();
+      timers.cancel();
       events.emit(getApi(), "destroy");
       plugins.destroy();
       events.clear();
       store.set({ destroyed: true });
     },
     plugins: plugins.list,
-    reInit(options, next) {
-      config.plugins = next ?? config.plugins;
-      store.set({
-        destroyed: false,
-        overrides: mergeOptions(store.get().overrides, options),
-      });
-      if (options?.startIndex !== undefined) {
-        controller.setPage(options.startIndex + 1);
-      }
-      plugins.sync(config.plugins);
-      events.emit(getApi(), "reInit");
-    },
+    reInit: reInitOf(core),
   };
 }
 
@@ -392,30 +514,34 @@ function sameIndices(first: number[], second: number[]): boolean {
 }
 
 /**
- * Starts the carousel once: sets up the plugins, runs `init`, then hands the
- * api over. A later call brings the plugins up to date and hands the api to a
- * `setApi` that is new.
+ * Starts the carousel once: sets up the plugins, hands the api over, and runs
+ * `init` on the next task, as Embla did, so a listener `setApi` adds hears it.
+ * A later call brings the plugins up to date and hands the api to a `setApi`
+ * that is new.
  */
 function startOf(
   core: CarouselCore,
   api: CarouselApi,
 ): CarouselApiHandle["start"] {
-  const { config, controller, events, plugins, store, track } = core;
+  const { config, controller, plugins, store, timers, track } = core;
   return (list, setApi) => {
     if (store.get().destroyed) {
       return;
     }
     config.plugins = list ?? [];
     plugins.sync(config.plugins);
-    if (!config.started) {
+    const first = !config.started;
+    if (first) {
       config.started = true;
       track.selected = controller.getPage() - 1;
       track.previous = track.selected;
-      events.emit(api, "init");
     }
     if (setApi && !config.delivered.has(setApi)) {
       config.delivered.add(setApi);
       setApi(api);
+    }
+    if (first) {
+      timers.later("init");
     }
   };
 }
@@ -444,26 +570,41 @@ function trackHandleOf(
   };
 }
 
-/** No pages means ui-sdk has not measured a slide, which counts as zero. */
-function updateOf(
-  { config, events, track }: CarouselCore,
-  api: CarouselApi,
-): CarouselApiHandle["update"] {
-  return (pageCount, options) => {
+/**
+ * No pages means ui-sdk has not measured a slide, which counts as zero. A
+ * change of pages or options shares its `reInit` with the one `api.reInit`
+ * asks for, so the event runs once. Once `api.reInit` set options, each change
+ * of the `opts` prop folds into them, so the latest call wins and `opts` that
+ * go back to an earlier value apply again.
+ */
+function updateOf({
+  config,
+  store,
+  timers,
+  track,
+}: CarouselCore): CarouselApiHandle["update"] {
+  return (pageCount, options, given) => {
     const count = pageCount ?? 0;
     const changed =
       config.started &&
       (track.count !== count || !areOptionsEqual(config.options, options));
     track.count = count;
     config.options = options;
+    config.given = given;
+    const { applied } = store.get();
+    if (applied && !areOptionsEqual(applied.given, given)) {
+      store.set({
+        applied: { given, options: mergeOptions(applied.options, given) },
+      });
+    }
     if (changed) {
-      events.emit(api, "reInit");
+      timers.later("reInit");
     }
   };
 }
 
 function handleOf(core: CarouselCore, api: CarouselApi): CarouselApiHandle {
-  const { config, controller, events, nodes, plugins, store } = core;
+  const { config, controller, events, nodes, plugins, store, timers } = core;
   return {
     api,
     attach(viewport) {
@@ -471,11 +612,14 @@ function handleOf(core: CarouselCore, api: CarouselApi): CarouselApiHandle {
     },
     controller,
     deactivate() {
+      timers.cancel();
       events.emit(api, "destroy");
       plugins.destroy();
       events.clear();
+      config.ready = false;
       config.started = false;
       config.delivered = new WeakSet();
+      config.heard = new WeakSet();
     },
     emit(event) {
       events.emit(api, event);
@@ -484,7 +628,7 @@ function handleOf(core: CarouselCore, api: CarouselApi): CarouselApiHandle {
     ...trackHandleOf(core, api),
     start: startOf(core, api),
     subscribe: store.subscribe,
-    update: updateOf(core, api),
+    update: updateOf(core),
   };
 }
 

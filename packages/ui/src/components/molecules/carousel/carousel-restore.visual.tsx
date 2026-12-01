@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/experimental-ct-react";
 
-import { CarouselRestorePreview } from "./carousel-restore.visual.fixture";
+import {
+  CarouselEffectPreview,
+  CarouselRestorePreview,
+} from "./carousel-restore.visual.fixture";
 
 /**
  * What embla did in 0.3.0 that jsdom cannot show: slides in view from a real
@@ -137,6 +140,27 @@ for (const [name, viewport] of [
     });
   });
 }
+
+test("an effect that waits for the api hears init, and one reInit follows a regrouping, after layout", async ({
+  mount,
+  page,
+}) => {
+  await page.setViewportSize(DESKTOP);
+  await mount(<CarouselEffectPreview />);
+  const events = async (): Promise<string[]> =>
+    (await logOf(page)).map((entry) => entry.split(":")[0] ?? "");
+  await expect.poll(events).toEqual(["init"]);
+
+  await page.getByRole("button", { name: "Group by two" }).click();
+  await expect.poll(events).toEqual(["init", "reInit"]);
+  await page.waitForTimeout(300);
+  expect(await events()).toEqual(["init", "reInit"]);
+
+  const [first, second] = (await logOf(page)).map((entry) =>
+    Number(entry.split(":")[1]),
+  );
+  expect(second).toBeLessThan(first ?? 0);
+});
 
 test("a breakpoint follows the window, and the change runs reInit", async ({
   mount,

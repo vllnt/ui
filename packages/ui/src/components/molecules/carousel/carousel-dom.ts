@@ -61,6 +61,23 @@ function reportInView(
   };
 }
 
+/** Watches the slides there are now, and reports none in view when none remain. */
+function observeSlides(
+  handle: CarouselApiHandle,
+  observer: IntersectionObserver,
+  visible: Set<Element>,
+): void {
+  visible.clear();
+  observer.disconnect();
+  const slides = handle.api.slideNodes();
+  slides.forEach((slide) => {
+    observer.observe(slide);
+  });
+  if (slides.length === 0) {
+    handle.setInView([]);
+  }
+}
+
 /**
  * Follows which slides show. A slide is in view once the smallest
  * `inViewThreshold` of it shows. `sync` watches the slides there are now.
@@ -84,11 +101,7 @@ function watchInView(
       observer.disconnect();
     },
     sync() {
-      visible.clear();
-      observer.disconnect();
-      handle.api.slideNodes().forEach((slide) => {
-        observer.observe(slide);
-      });
+      observeSlides(handle, observer, visible);
     },
   };
 }
@@ -197,6 +210,8 @@ function bindCarousel(
 /**
  * Hands the viewport to the api and turns what happens in it into events. The
  * content is the one child of the viewport, as `CarouselContent` renders it.
+ *
+ * @internal Plumbing for `Carousel`, not part of the API.
  */
 function useCarouselDom(
   handle: CarouselApiHandle,
@@ -213,10 +228,24 @@ function useCarouselDom(
   return viewportRef;
 }
 
+/** A key with a modifier, or one another handler took, is not the carousel's. */
+function isPlainKey(event: React.KeyboardEvent<HTMLElement>): boolean {
+  return !(
+    event.defaultPrevented ||
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey
+  );
+}
+
 /**
  * ArrowRight and ArrowLeft page a vertical carousel, as they did in 0.3.0,
  * next to the ArrowUp and ArrowDown ui-sdk handles. Keys that land on the
- * viewport itself count, so a field in a slide keeps its caret keys.
+ * viewport itself count, so a field in a slide keeps its caret keys, and so do
+ * keys with no modifier that nothing else took (Alt+ArrowLeft stays "back").
+ *
+ * @internal Plumbing for `Carousel`, not part of the API.
  */
 function useCarouselVerticalKeys(
   handle: CarouselApiHandle,
@@ -225,6 +254,9 @@ function useCarouselVerticalKeys(
   return React.useCallback(
     (event) => {
       if (!vertical || event.target !== event.currentTarget) {
+        return;
+      }
+      if (!isPlainKey(event)) {
         return;
       }
       if (event.key === "ArrowRight") {
