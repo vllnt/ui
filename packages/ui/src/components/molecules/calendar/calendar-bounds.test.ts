@@ -122,9 +122,32 @@ describe("initialMonths", () => {
       props: { selected: new Date(2026, 8, 1) },
     },
     {
-      expected: new Date(2026, 6, 1),
-      name: "the month of the first date of a multiple selection",
+      expected: new Date(2026, 2, 1),
+      name: "the month of the earliest date of a multiple selection",
       props: { selected: [new Date(2026, 6, 1), new Date(2026, 2, 1)] },
+    },
+    {
+      expected: new Date(2026, 2, 1),
+      name: "the month of the earliest valid date of a multiple selection",
+      props: {
+        selected: [
+          new Date("nope"),
+          new Date(2026, 6, 1),
+          new Date(2026, 2, 1),
+        ],
+      },
+    },
+    {
+      expected: new Date(2026, 10, 1),
+      name: "this month when a selection of dates is empty",
+      props: { selected: [] },
+    },
+    {
+      expected: new Date(2026, 7, 1),
+      name: "the month of the earlier end of a range that runs backwards",
+      props: {
+        selected: { from: new Date(2026, 8, 1), to: new Date(2026, 7, 1) },
+      },
     },
     {
       expected: new Date(2026, 7, 1),

@@ -129,15 +129,24 @@ export type InitialMonthProps = MonthBoundProps & {
   today?: Date;
 };
 
-/** The first of the dates a selection holds, which a calendar opens on when you name no month. */
-function firstSelected(selected: Selection["selected"]): Date | undefined {
+/** The dates a selection holds, in the order you gave them. */
+function selectedDates(selected: Selection["selected"]) {
   if (selected instanceof Date) {
-    return selected;
+    return [selected];
   }
-  const dates = Array.isArray(selected)
-    ? selected
-    : [selected?.from, selected?.to];
-  return dates.find(isValidDate);
+  return Array.isArray(selected) ? selected : [selected?.from, selected?.to];
+}
+
+/**
+ * The earliest of the dates a selection holds, which a calendar opens on when
+ * you name no month: the first day of a list of dates or a range, as `ui-sdk`
+ * sorts them.
+ */
+function firstSelected(selected: Selection["selected"]): Date | undefined {
+  const [first] = selectedDates(selected)
+    .filter(isValidDate)
+    .sort((one, other) => one.getTime() - other.getTime());
+  return first;
 }
 
 /**
