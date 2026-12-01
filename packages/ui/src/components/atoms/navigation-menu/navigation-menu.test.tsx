@@ -197,6 +197,51 @@ describe("NavigationMenu panels", () => {
     expect(guides).toHaveAttribute("data-state", "closed");
   });
 
+  describe("activationMode and openOnHover", () => {
+    const stateAfterHover = (props: Props) => {
+      vi.useFakeTimers();
+      render(<Menu delayDuration={200} {...props} />);
+      const guides = trigger("Guides");
+
+      act(() => {
+        fireEvent.pointerEnter(guides, { pointerType: "mouse" });
+        fireEvent.pointerMove(guides, { pointerType: "mouse" });
+        vi.advanceTimersByTime(1000);
+      });
+
+      return guides.getAttribute("data-state");
+    };
+
+    it.each<[string, Props, string]>([
+      [
+        "manual with openOnHover",
+        { activationMode: "manual", openOnHover: true },
+        "closed",
+      ],
+      [
+        "automatic without openOnHover",
+        { activationMode: "automatic", openOnHover: false },
+        "open",
+      ],
+    ])(
+      "lets activationMode win over openOnHover: %s",
+      (_name, props, state) => {
+        expect(stateAfterHover(props)).toBe(state);
+      },
+    );
+
+    it.each<[string, Props, string]>([
+      ["openOnHover false", { openOnHover: false }, "closed"],
+      ["openOnHover true", { openOnHover: true }, "open"],
+      ["neither prop", {}, "open"],
+    ])(
+      "falls back to openOnHover when activationMode is unset: %s",
+      (_name, props, state) => {
+        expect(stateAfterHover(props)).toBe(state);
+      },
+    );
+  });
+
   it("closes on Escape, unless onEscapeKeyDown calls preventDefault", () => {
     const onEscapeKeyDown = vi.fn((event: KeyboardEvent) => {
       event.preventDefault();

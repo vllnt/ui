@@ -61,6 +61,7 @@ type RootProps = AsChildProps &
     /**
      * `"manual"` opens a panel on a press and ignores a hover, so
      * `delayDuration` has no effect. `"automatic"` also opens it on a hover.
+     * When you set it, it wins over `openOnHover`.
      */
     activationMode?: "automatic" | "manual";
     defaultValue?: string;
@@ -134,7 +135,7 @@ function useRootState(
 const NavigationMenu = /* @__PURE__ */ named(
   "NavigationMenu",
   ({
-    activationMode = "automatic",
+    activationMode,
     asChild,
     children,
     className,
@@ -142,6 +143,7 @@ const NavigationMenu = /* @__PURE__ */ named(
     delayDuration = 200,
     dir,
     onValueChange,
+    openOnHover,
     ref,
     skipDelayDuration,
     value,
@@ -163,7 +165,11 @@ const NavigationMenu = /* @__PURE__ */ named(
           defaultValue={toValue(defaultValue)}
           delay={delayDuration}
           onValueChange={handleValueChange}
-          openOnHover={activationMode !== "manual"}
+          openOnHover={
+            activationMode === undefined
+              ? openOnHover
+              : activationMode !== "manual"
+          }
           ref={anchorRef}
           render={root.render}
           value={toValue(value)}
