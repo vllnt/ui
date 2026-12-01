@@ -167,5 +167,6 @@ export {
   useThemePreset,
   type UseThemePresetResult,
 } from "./lib/use-theme-preset";
+export { useViewportBelow } from "./lib/use-viewport-below";
 export { cn } from "./lib/utils";
 export { cx } from "./lib/cx";

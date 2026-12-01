@@ -47,6 +47,7 @@ describe("collectPublicExports", () => {
       "usePointerTransform",
       "usePopper",
       "usePrefersReducedMotion",
+      "useViewportBelow",
     ];
     expect(required.filter((name) => !exports.has(name))).toEqual([]);
   });
