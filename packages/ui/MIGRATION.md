@@ -195,7 +195,11 @@ Known differences that remain:
 - `SegmentedControl` `rovingFocus` is accepted and ignored: the arrow keys always
   move between items.
 - `NavigationMenu`: the open viewport is drawn by a fixed-position layer, so
-  text in it can antialias differently (greyscale instead of subpixel).
+  text in it can antialias differently (greyscale instead of subpixel). With the
+  default `activationMode="automatic"`, a panel opened by a press stays open
+  after the pointer leaves (Radix closed it about 150 ms later, unless the
+  pointer reached the panel). A mouse or touch press on a panel that a hover
+  opened keeps it open (Radix closed it); a keyboard press still closes it.
 - `Rating` with `readOnly`: its radios carry `aria-disabled` and are left out of
   the tab order, instead of the `disabled` attribute.
 - `Meter` is a client component.
@@ -246,11 +250,13 @@ Known differences that remain:
   a string: a number becomes its text, a list of strings joins with commas.
 - The button parts take `value`, `defaultValue`, `onChange` and `onSelect` as an
   HTML button does, as Radix let them: the triggers of `Dialog`, `Sheet`,
-  `Drawer`, `AlertDialog`, `Popover`, `Tooltip` and `Collapsible`, the five
-  close parts above, and the `HoverCardTrigger` and `ContextMenuTrigger`
-  (these two without `value`). `onChange` and `onSelect` hear an event from an
-  `asChild` child. `DropdownMenuTrigger`, `MenubarTrigger` and `SelectTrigger`
-  list them in their types with the button's own types.
+  `Drawer`, `AlertDialog`, `Popover`, `Tooltip`, `Collapsible` and
+  `NavigationMenu`, the five close parts above, and the `HoverCardTrigger` and
+  `ContextMenuTrigger` (these two without `value`). `onChange` and `onSelect`
+  hear an event from an `asChild` child. `DropdownMenuTrigger`,
+  `MenubarTrigger` and `SelectTrigger` list them in their types with the
+  button's own types. A `NavigationMenuTrigger`'s `value` is the button's
+  attribute only: the item it opens is the `NavigationMenuItem` it sits in.
 - A press outside a `Dialog`, `Sheet`, `Drawer`, `Popover`, `Select`,
   `DropdownMenu` or `HoverCard` closes it as Radix did: a mouse press closes
   it as it starts, on pointer down, and a touch press closes it on its click
@@ -469,6 +475,11 @@ replace:
   - `collapsedThreshold`, `groupResizeBehavior`, `disableCursor` and
     `resizeTargetMinimumSize` are accepted and ignored, because ui-sdk decides
     them.
+  - `resizePreviewMode` on the group and `preview` on a handle are not
+    supported, and no longer typed: panels resize as you drag, and ui-sdk has no
+    deferred preview. `react-resizable-panels` added both in 4.13, after 0.3.0
+    shipped, so only an app that installed 4.13 or later next to 0.3.0 could
+    have used them. Remove them.
   - Code written against the 0.4.0 canaries that passes a number as a
     percentage, like `defaultSize={30}`, must pass `"30%"`: a number is pixels
     again.
@@ -569,6 +580,9 @@ replace:
     `"search"` come after the first render.
   - `formAction` is a URL string. A function (a React 19 action) was put on the
     input by `input-otp`; here it is not supported, so use the form's `action`.
+  - `defaultValue` is typed as a string only. 0.3.0 also typed a number or a
+    list of strings, but `input-otp` read only a string and left the field empty
+    for anything else, so no working code changes: pass the code as a string.
   - `style` goes to the wrapper, like `className`, not to the input.
   - On a paste, ui-sdk drops spaces and hyphens ("123-456" is "123456"), and a
     pasted code as long as the field replaces what was there, even a full

@@ -35,7 +35,9 @@ Release automation can regenerate this file from Conventional Commits with
 - **Resizable** - `ResizablePanelGroup`, `ResizablePanel` and `ResizableHandle`
   run on ui-sdk's resizable, not `react-resizable-panels`. The props stay, and
   `collapsedThreshold`, `groupResizeBehavior`, `disableCursor` and
-  `resizeTargetMinimumSize` are accepted and ignored.
+  `resizeTargetMinimumSize` are accepted and ignored. `resizePreviewMode` and
+  `preview`, which `react-resizable-panels` added in 4.13, are not supported:
+  panels resize live as you drag.
 - **toast** - `toast` and `Toaster` run on ui-sdk's toast, not `sonner`. The
   calls stay the same, and the differences, such as the `{ id, unwrap }` that
   `toast.promise` returns and the `[data-sonner-*]` selectors that no longer
@@ -55,7 +57,9 @@ Release automation can regenerate this file from Conventional Commits with
   `[data-slot="otp-input-control"]`; three password-manager badges are looked
   for, not four; `onPaste` and `onKeyDown` run after the input has handled the
   event, so cancel from `onPasteCapture` or `onKeyDownCapture`; `formAction` is
-  a URL string; and `OTPInputContext`, the `REGEXP_ONLY_*` constants and the
+  a URL string; `defaultValue` is typed as a string only (0.3.0 also typed a
+  number or a list, which `input-otp` ignored); and `OTPInputContext`, the
+  `REGEXP_ONLY_*` constants and the
   `experimental-no-flickering` entry are not exported. See `InputOTP` in
   `MIGRATION.md`.
 - **`cn`** - merges only the class groups the library uses. Classes from other
@@ -906,6 +910,14 @@ Release automation can regenerate this file from Conventional Commits with
   `div`. A `pattern` string is tested against the whole code, and `onComplete`
   runs when the code goes from short to full, whether typed or set by the
   parent, and not when a full code is edited.
+- **`NavigationMenu` `activationMode` and `NavigationMenuTrigger` `value`** -
+  `NavigationMenu` takes `activationMode`, which 0.3.0 passed on to its
+  navigation-menu package (1.3 and later): `"manual"` opens a panel on a press
+  only, so a hover does nothing and `delayDuration` has no effect, and
+  `"automatic"` (the default) also opens on a hover. `NavigationMenuTrigger`
+  takes the button's own `value` (a string, a number or a list of strings) and
+  writes it on the button, as 0.3.0 did, where it read a string as the item to
+  open: the item is always the `NavigationMenuItem` the trigger sits in.
 
 ## [0.3.0] - 2026-06-26
 
