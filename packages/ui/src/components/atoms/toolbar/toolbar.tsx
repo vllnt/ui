@@ -4,6 +4,7 @@ import { type FocusEvent, useCallback, useEffect, useRef } from "react";
 
 import { named } from "../../../lib/named";
 import { moveRovingFocus } from "../../../lib/roving-focus";
+import { assignRef } from "../../../lib/ui-sdk";
 import { cn } from "../../../lib/utils";
 
 const FOCUSABLE_SELECTOR = [
@@ -73,11 +74,7 @@ const Toolbar = /* @__PURE__ */ named(
     const setRef = useCallback(
       (node: HTMLDivElement | null) => {
         toolbarRef.current = node;
-        if (typeof ref === "function") {
-          ref(node);
-        } else if (ref) {
-          ref.current = node;
-        }
+        assignRef(ref, node);
       },
       [ref],
     );

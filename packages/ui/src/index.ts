@@ -152,7 +152,10 @@ export { useEventCallback } from "./lib/use-event-callback";
 export { useFocusContainment } from "./lib/use-focus-containment";
 export { useHorizontalScroll } from "./lib/use-horizontal-scroll";
 export { useLiveDate } from "./lib/use-live-date";
+export { useMagnetic } from "./lib/use-magnetic";
 export { useMounted } from "./lib/use-mounted";
+export { usePointerTransform } from "./lib/use-pointer-transform";
+export { usePrefersReducedMotion } from "./lib/use-prefers-reduced-motion";
 export {
   type ReturnFocusHandlers,
   useReturnFocus,

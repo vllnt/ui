@@ -3,6 +3,8 @@
 import * as React from "react";
 
 import { named } from "../../../lib/named";
+import { assignRef } from "../../../lib/ui-sdk";
+import { usePrefersReducedMotion } from "../../../lib/use-prefers-reduced-motion";
 import { cn } from "../../../lib/utils";
 
 /** Props for {@link BlurReveal}. */
@@ -10,33 +12,6 @@ export type BlurRevealProps = React.ComponentPropsWithoutRef<"div"> & {
   /** Delay in milliseconds before the reveal begins. Defaults to `0`. */
   delay?: number;
 };
-
-function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = React.useState(false);
-
-  React.useEffect(() => {
-    if (
-      typeof window === "undefined" ||
-      typeof window.matchMedia !== "function"
-    ) {
-      return;
-    }
-
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const onChange = (): void => {
-      setReduced(query.matches);
-    };
-
-    onChange();
-    query.addEventListener("change", onChange);
-
-    return () => {
-      query.removeEventListener("change", onChange);
-    };
-  }, []);
-
-  return reduced;
-}
 
 function useInView(): [React.RefObject<HTMLDivElement | null>, boolean] {
   const elementRef = React.useRef<HTMLDivElement>(null);
@@ -91,11 +66,7 @@ export const BlurReveal = /* @__PURE__ */ named(
     const revealed = reduced || inView;
     const setReferences = (node: HTMLDivElement | null): void => {
       elementRef.current = node;
-      if (typeof ref === "function") {
-        ref(node);
-      } else if (ref) {
-        ref.current = node;
-      }
+      assignRef(ref, node);
     };
 
     return (

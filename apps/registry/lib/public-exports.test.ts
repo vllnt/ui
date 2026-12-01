@@ -42,7 +42,10 @@ describe("collectPublicExports", () => {
       "PopperMeasurable",
       "PopperProps",
       "splitPopperProps",
+      "useMagnetic",
+      "usePointerTransform",
       "usePopper",
+      "usePrefersReducedMotion",
     ];
     expect(required.filter((name) => !exports.has(name))).toEqual([]);
   });
