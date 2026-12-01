@@ -11,8 +11,7 @@ import {
 import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 
-import { boundedMonth, monthBounds } from "./calendar-bounds";
-import { type DateLocale, localeTag, toISOMonth } from "./calendar-dates";
+import { type DateLocale, localeTag } from "./calendar-dates";
 import { calendarDisplay, type CalendarDisplayProps } from "./calendar-display";
 import { calendarLayout } from "./calendar-layout";
 import type { CalendarLookProps } from "./calendar-look";
@@ -71,18 +70,15 @@ const Calendar = /* @__PURE__ */ named(
   function Calendar(props: CalendarProps) {
     const {
       className,
-      defaultMonth,
       fixedWeeks,
       initialFocus,
       locale,
-      month,
       numberOfMonths = 1,
       showOutsideDays = true,
       ...ruleProps
     } = props;
     const [controller] = React.useState(createCalendarController);
     const months = Math.max(1, Math.floor(numberOfMonths) || 1);
-    const bounds = monthBounds(props);
     useInitialFocus(controller, initialFocus);
     const shown = calendarDisplay(props, controller, months);
     const selection = useCalendarSelection(ruleProps);
@@ -96,10 +92,8 @@ const Calendar = /* @__PURE__ */ named(
       <CalendarRoot
         className={cn(calendarLayout.root, classNames.root, className)}
         controller={controller}
-        defaultMonth={toISOMonth(boundedMonth(defaultMonth, bounds, months))}
         fixedWeeks={fixedWeeks}
         locale={localeTag(locale)}
-        month={toISOMonth(boundedMonth(month, bounds, months))}
         months={months}
         showOutsideDays={showOutsideDays}
         timeZone={ruleProps.timeZone}

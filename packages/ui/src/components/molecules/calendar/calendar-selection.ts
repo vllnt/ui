@@ -251,9 +251,8 @@ function rangeValue(range?: DateRange): [string, string] | undefined {
   const ends = [range?.from, range?.to]
     .flatMap((date) => toISODate(date) ?? [])
     .sort();
-  const [first] = ends;
-  const last = ends.at(-1);
-  return first === undefined || last === undefined ? undefined : [first, last];
+  const [first, second] = ends;
+  return first === undefined ? undefined : [first, second ?? first];
 }
 
 /**

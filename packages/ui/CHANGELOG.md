@@ -581,8 +581,7 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   A `Calendar` without `onSelect` keeps its own selection. Escape no longer
   clears a range, as it did not in 0.3.0. The helpers the installed `calendar` file
   imports (`calendarRules`, `calendarDisplay`, `CalendarMonths`,
-  `useCalendarSelection`, `localeTag`, `toISOMonth`, `boundedMonth`,
-  `monthBounds`) are exported from `@vllnt/ui`.
+  `useCalendarSelection`, `localeTag`) are exported from `@vllnt/ui`.
 - **Calendar captions, week numbers and navigation** - `Calendar` takes
   `captionLayout` (`"dropdown"`, `"dropdown-months"`, `"dropdown-years"`) with
   `reverseYears`, `showWeekNumber` with `ISOWeek` and `firstWeekContainsDate`,

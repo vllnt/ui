@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Calendar, type CalendarProps } from "./calendar";
+import { weekRowKeys } from "./calendar-week-number";
 
 const NOVEMBER = new Date(2026, 10, 1);
 
@@ -606,6 +607,92 @@ describe("Calendar keyboard, as in react-day-picker", () => {
       ).toBe(expected);
     },
   );
+});
+
+const weekButton = () => screen.getByRole("button", { name: "Week 46" });
+
+describe("Calendar week number keys", () => {
+  const setup = (buttons = true) => {
+    render(
+      <Calendar
+        defaultMonth={NOVEMBER}
+        onWeekNumberClick={buttons ? vi.fn() : undefined}
+        showWeekNumber
+      />,
+    );
+    const start = day(8);
+    start.focus();
+    return start;
+  };
+
+  it("moves to the week number button with Home on the first day of the week", async () => {
+    const start = setup();
+    press(start, "Home");
+    await waitFor(() => {
+      expect(focused()).toBe(weekButton());
+    });
+    expect(weekButton().tagName).toBe("BUTTON");
+  });
+
+  it.each(["ArrowRight", "End"])(
+    "moves from the button back to the first day with %s",
+    async (key) => {
+      const start = setup();
+      press(start, "Home");
+      await waitFor(() => {
+        expect(focused()).toBe(weekButton());
+      });
+      press(weekButton(), key);
+      await expectFocus(8);
+      press(focused(), "ArrowRight");
+      await expectFocus(9);
+    },
+  );
+
+  it("moves to the button from the first day that shows when the days before it are hidden", async () => {
+    render(
+      <Calendar
+        defaultMonth={new Date(2026, 11, 1)}
+        onWeekNumberClick={vi.fn()}
+        showWeekNumber
+      />,
+    );
+    const [firstButton] = screen.getAllByRole("button", { name: /^Week/ });
+    day("2026-12-01").focus();
+    press(day("2026-12-01"), "Home");
+    await waitFor(() => {
+      expect(focused()).toBe(firstButton);
+    });
+  });
+
+  it("keeps Home on the first day when no week number is a button", () => {
+    const start = setup(false);
+    press(start, "Home");
+    expect(focused()).toBe(start);
+  });
+
+  it("leaves Home alone on the first day of a row that holds no button", () => {
+    render(
+      <table>
+        <tbody>
+          <tr onKeyDown={weekRowKeys}>
+            <td data-testid="first" tabIndex={0} />
+          </tr>
+        </tbody>
+      </table>,
+    );
+    const notPrevented = fireEvent.keyDown(screen.getByTestId("first"), {
+      key: "Home",
+    });
+    expect(notPrevented).toBe(true);
+  });
+
+  it("keeps Home going to the first day from a later day of the week", async () => {
+    setup();
+    day(11).focus();
+    press(day(11), "Home");
+    await expectFocus(8);
+  });
 });
 
 describe("Calendar initialFocus", () => {
