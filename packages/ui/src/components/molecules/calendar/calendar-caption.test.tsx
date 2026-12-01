@@ -183,6 +183,67 @@ describe("Calendar captionLayout", () => {
     expect(gridNames()).toEqual(["June 2026"]);
   });
 
+  it("opens early enough to show every month when today is after the end bound", () => {
+    render(<Calendar endMonth={new Date(2020, 5, 1)} numberOfMonths={2} />);
+    expect(gridNames()).toEqual(["May 2020", "June 2020"]);
+  });
+
+  it("opens on the first month when today is before the start bound", () => {
+    render(<Calendar numberOfMonths={2} startMonth={new Date(2028, 0, 1)} />);
+    expect(gridNames()).toEqual(["January 2028", "February 2028"]);
+  });
+
+  it("opens on the month of toDate when today is after it and no month bounds it", () => {
+    render(<Calendar toDate={new Date(2020, 5, 10)} />);
+    expect(gridNames()).toEqual(["June 2020"]);
+  });
+
+  it.each([
+    {
+      name: "single",
+      props: { mode: "single", selected: new Date(2027, 5, 1) },
+    },
+    {
+      name: "multiple",
+      props: { mode: "multiple", selected: [new Date(2027, 5, 1)] },
+    },
+    {
+      name: "range",
+      props: {
+        mode: "range",
+        selected: { from: new Date(2027, 5, 1), to: new Date(2027, 5, 3) },
+      },
+    },
+  ] satisfies { name: string; props: CalendarProps }[])(
+    "opens on the last month, not an empty one, when a $name selection is after the end bound",
+    ({ props }) => {
+      render(<Calendar endMonth={new Date(2026, 11, 1)} {...props} />);
+      expect(gridNames()).toEqual(["December 2026"]);
+    },
+  );
+
+  it("opens on the month of the selection when it is inside the bounds", () => {
+    render(
+      <Calendar
+        endMonth={new Date(2026, 11, 1)}
+        mode="single"
+        selected={new Date(2026, 5, 9)}
+      />,
+    );
+    expect(gridNames()).toEqual(["June 2026"]);
+  });
+
+  it("ignores an invalid defaultMonth and opens on the selection", () => {
+    render(
+      <Calendar
+        defaultMonth={new Date("nope")}
+        mode="single"
+        selected={new Date(2026, 5, 9)}
+      />,
+    );
+    expect(gridNames()).toEqual(["June 2026"]);
+  });
+
   it("disables both selects with disableNavigation", () => {
     render(
       <Calendar

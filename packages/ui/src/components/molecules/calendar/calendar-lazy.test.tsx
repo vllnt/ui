@@ -60,7 +60,31 @@ const SIZES: {
     props: { captionLayout: "dropdown" },
     size: { columns: 7, headers: 7, rows: 5, select: true },
   },
+  {
+    name: "no month, endMonth before today, two months",
+    props: {
+      defaultMonth: undefined,
+      endMonth: new Date(2020, 5, 1),
+      numberOfMonths: 2,
+    },
+    size: { columns: 7, headers: 14, rows: 11, select: false },
+  },
+  {
+    name: "selected after endMonth",
+    props: {
+      defaultMonth: undefined,
+      endMonth: new Date(2026, 1, 1),
+      mode: "single",
+      selected: new Date(2027, 5, 1),
+    },
+    size: { columns: 7, headers: 7, rows: 4, select: false },
+  },
 ];
+
+const GRIDS = SIZES.reduce(
+  (total, { props }) => total + (props.numberOfMonths ?? 1),
+  0,
+);
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -95,7 +119,7 @@ describe("LazyCalendar", () => {
     // The first import of the calendar module is slow on a busy machine.
     await waitFor(
       () => {
-        expect(screen.getAllByRole("grid")).toHaveLength(SIZES.length);
+        expect(screen.getAllByRole("grid")).toHaveLength(GRIDS);
       },
       { timeout: 15_000 },
     );

@@ -673,10 +673,6 @@ export {
 } from "./organisms/activity-heatmap/activity-heatmap";
 export { Calendar, type CalendarProps } from "./molecules/calendar/calendar";
 export {
-  boundedMonth,
-  monthBounds,
-} from "./molecules/calendar/calendar-bounds";
-export {
   type DateLocale,
   localeTag,
   toISOMonth,
