@@ -417,7 +417,14 @@ replace:
   - With a month or year select, only the first of several months shows it, as
     the select turns the first month. With a year select and no bounds, the
     years run from 100 years back to the end of this year, as in
-    `react-day-picker`.
+    `react-day-picker`. The month and year selects keep one order, the month
+    first, where `react-day-picker` followed the locale's order.
+  - A `month` or `defaultMonth` outside the month bounds opens on the nearest
+    month inside them, as in `react-day-picker`, with room for all the
+    `numberOfMonths` before the last month.
+  - With `onWeekNumberClick`, each week number is a button, which is not a Tab
+    stop: the calendar keeps one Tab stop, for the days. A press or a screen
+    reader reaches the button.
   - With `disableNavigation`, arrow keys stay on the days of the months shown;
     the days of the neighbouring months that show at the edges are not
     reachable by key.
@@ -426,7 +433,9 @@ replace:
     `e.nativeEvent` and `e.persist()` are gone.
   - When `required` is set, `onSelect` never hears `undefined`, so its first
     argument is a `Date`, a `Date[]` or a `DateRange`, as in
-    `react-day-picker`.
+    `react-day-picker`. A controlled range with an end and no start counts as
+    empty then, so a press starts a new range, where `react-day-picker` calls
+    `onSelect(undefined)`.
   - Days are grid cells, not buttons. A disabled day stays focusable and is
     marked `aria-disabled`.
   - The markup differs. A day's `data-day` is now `data-value`, a day that is
@@ -443,8 +452,8 @@ replace:
     (`resetOnSelect` starts a new range at that day instead). The first press
     reports both ends (only the start when `min` asks for nights). An open
     range, a start with no end, marks its day `selected` and sets none of the
-    `range_start`, `range_middle` and `range_end` modifiers, though its day does
-    have the `data-range-start` attribute.
+    `range_start`, `range_middle` and `range_end` modifiers, though its day has
+    both the `data-range-start` and the `data-range-end` attributes.
   - `timeZone` also says what day `modifiers.today` is in `onSelect`, as it
     does for the day the calendar marks as today.
   - Without `onSelect`, the calendar keeps its own selection, starting from
