@@ -588,8 +588,8 @@ import type {
 
 - React >= 19.0.0
 - Tailwind CSS ^3.4.0 (`size-*`, `text-balance` and `has-[...]` utilities need 3.4; Tailwind 4 is not supported)
-- `next-themes` >= 0.4.0 (required peer)
-- Next.js >= 15.0.0 (optional peer, but the root entry imports `next/*`; see Peer Dependencies for the no-Next workaround). Next 14 only supports React 18.
+- `next-themes` >= 0.4.0 (required peer: `ThemeProvider`, `Toaster`, `ThemeBar`, `ThemeToggle` and `FlowDiagram` import it, and a build without it fails)
+- Next.js >= 15.0.0 (optional peer, but the root entry imports `next/*`; see Peer Dependencies for the no-Next workaround). Next 14 peers React 18, and with React 19 its app router fails to prerender `Dialog` and `Carousel`. See [MIGRATION.md](./MIGRATION.md) for how each range was checked.
 
 ## License
 

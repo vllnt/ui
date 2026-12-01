@@ -27,6 +27,26 @@ pnpm add @vllnt/ui@0.4.0 next-themes@latest
 The root entry imports `next/link`, `next/image` and `next/navigation`. Apps
 that do not use Next.js alias them (see the README).
 
+The 0.3.0 ranges are not coming back. Each one was tried against the packed
+0.4.0 in a consumer app, and none gives an app that works:
+
+- **`next` `>=14.0.0`.** Next 14.2 peers React 18 and ui-sdk needs React 19, so
+  no supported setup exists. With React 19 anyway, its app router prerenders
+  Card, Button, Badge, Tabs and Pagination but fails on Dialog and Carousel
+  (`TypeError: i is not a function`), and its pages router cannot build the
+  root entry (`Global CSS cannot be imported from within node_modules`, from
+  the FlowDiagram stylesheet). Next 15.0.0 and 16.4 build and prerender a page
+  with Card, Tabs, Dialog, Carousel and Pagination, so `>=15.0.0` stays.
+- **`tailwindcss` `>=3.0.0`.** Tailwind 3.0, 3.1, 3.2 and 3.3 build the preset
+  and `styles.css`, but their CSS lacks the 20 `size-*` rules, 6 `has-[...]`
+  rules and the `text-balance` rule the components need. Tailwind 3.0 also
+  leaves 98 `<alpha-value>` placeholders in the colours.
+- **`next-themes` as an optional peer.** `ThemeProvider`, `Toaster`,
+  `ThemeBar`, `ThemeToggle` and `FlowDiagram` import it at module level.
+  Without it a webpack build of the root entry fails on all five with
+  "Can't resolve 'next-themes'", and a Turbopack build fails as soon as the
+  app imports one of them.
+
 ## 2. Load the stylesheet
 
 The theme tokens and font variables live in `@vllnt/ui/styles.css`. Import it

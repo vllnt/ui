@@ -568,6 +568,14 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
 
 ### Fixed
 
+- **Peer ranges checked against consumer builds** - a packed 0.4.0 was built in
+  consumer apps against the wider 0.3.0 ranges, and none of them held, so the
+  ranges stay as they are. `next` stays `>=15.0.0` (on Next 14.2 the app router
+  fails to prerender `Dialog` and `Carousel`, and the pages router cannot build
+  the root entry). `tailwindcss` stays `^3.4.0` (3.0 to 3.3 build but lack
+  `size-*`, `has-[]` and `text-balance`). `next-themes` stays required (five
+  components import it, and a build without it fails). The migration guide
+  lists the evidence, and a test keeps `package.json` equal to its table.
 - **Carousel restored** - the Embla API of 0.3.0 works again on ui-sdk's
   carousel. `opts` takes `active`, `breakpoints`, `inViewThreshold`,
   `watchFocus`, `watchResize` and `watchSlides` as well as the options it took
