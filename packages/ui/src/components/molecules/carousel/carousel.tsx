@@ -26,8 +26,8 @@ import { useCarouselDom, useCarouselVerticalKeys } from "./carousel-dom";
 import {
   type CarouselBaseOptions,
   type CarouselOptions,
-  type CarouselWatch,
   carouselPrimitiveOptions,
+  type CarouselWatch,
   carouselWatch,
   useCarouselOptions,
 } from "./carousel-options";
@@ -81,13 +81,17 @@ function CarouselLifecycle({
   }, [handle, options, pageCount]);
 
   React.useEffect(() => {
-    const run = (): void => {
-      handle.start(plugins, setApi);
-    };
     if (measured) {
-      run();
+      handle.start(plugins, setApi);
     }
-    const timer = measured ? undefined : setTimeout(run, 0);
+  }, [handle, measured, plugins, setApi]);
+
+  React.useEffect(() => {
+    const timer = setTimeout(() => {
+      if (!measured) {
+        handle.start(plugins, setApi);
+      }
+    }, 0);
     return () => {
       clearTimeout(timer);
     };
@@ -198,7 +202,10 @@ const CarouselContent = /* @__PURE__ */ named(
     }
     const { handle, orientation, watch } = context;
     const viewportRef = useCarouselDom(handle, watch);
-    const handleKeyDown = useCarouselVerticalKeys(handle, orientation === "vertical");
+    const handleKeyDown = useCarouselVerticalKeys(
+      handle,
+      orientation === "vertical",
+    );
 
     return (
       <CarouselViewport

@@ -306,10 +306,12 @@ function trackingApi(
   return {
     previousScrollSnap: () => track.previous,
     slidesInView: () => [...track.inView],
-    slidesNotInView: () =>
-      slideNodes().flatMap((_, index) =>
-        track.inView.includes(index) ? [] : [index],
-      ),
+    slidesNotInView: () => {
+      const inView = new Set(track.inView);
+      return slideNodes().flatMap((_, index) =>
+        inView.has(index) ? [] : [index],
+      );
+    },
   };
 }
 
