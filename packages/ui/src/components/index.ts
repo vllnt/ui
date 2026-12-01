@@ -675,7 +675,6 @@ export { Calendar, type CalendarProps } from "./molecules/calendar/calendar";
 export {
   type DateLocale,
   localeTag,
-  toISOMonth,
 } from "./molecules/calendar/calendar-dates";
 export {
   calendarDisplay,
