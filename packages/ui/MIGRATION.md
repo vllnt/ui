@@ -417,9 +417,16 @@ replace:
     makes the days interactive.
   - `labelWeekday` and `formatWeekdayName` get the dates of the month's first
     week.
+  - A function in `labels` or `formatters` gets the arguments its name says,
+    such as the date and the modifiers for `labelDayButton`, and no longer
+    `react-day-picker`'s trailing `options` and `dateLib` arguments. One that
+    reads them gets `undefined`.
   - These props are accepted and do nothing: `animate`, `broadcastCalendar`,
-    `dateLib`, `noonSafe`, `numerals` (use `formatters`),
-    `useAdditionalDayOfYearTokens` and `useAdditionalWeekYearTokens`.
+    `dateLib`, `noonSafe`, `numerals`, `useAdditionalDayOfYearTokens` and
+    `useAdditionalWeekYearTokens`. The days show the digits their `locale`
+    gives them (Arabic-Indic for `"ar-EG"`) and the week numbers always show
+    Latin digits, so a `numerals` choice has no effect; return other digits
+    from `formatters.formatDay` and `formatters.formatWeekNumber`.
   - With a month or year select, only the first of several months shows it, as
     the select turns the first month. With a year select and no bounds, the
     years run from 100 years back to the end of this year, as in
@@ -429,8 +436,11 @@ replace:
     month inside them, as in `react-day-picker`, with room for all the
     `numberOfMonths` before the last month.
   - With `onWeekNumberClick`, each week number is a button, which is not a Tab
-    stop: the calendar keeps one Tab stop, for the days. A press or a screen
-    reader reaches the button.
+    stop: the calendar keeps one Tab stop, for the days. By key, Home on the
+    first day of a week that takes focus moves to its button, Right Arrow or
+    End moves back, and Enter or Space presses it. A week whose first day is
+    disabled has no key path, since keys step over a disabled day; a press or
+    a screen reader still reaches its button.
   - With `disableNavigation`, arrow keys stay on the days of the months shown;
     the days of the neighbouring months that show at the edges are not
     reachable by key.

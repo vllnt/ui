@@ -87,7 +87,7 @@ const [date, setDate] = useState<Date | undefined>()
 ```
 
 - `captionLayout` is `"label"` (the default), `"dropdown"`, `"dropdown-months"` or `"dropdown-years"`. The selects list the months and years between the month bounds, and turn the first month shown. Several months show a select in the first month only; the others keep a text label. With a year select and no bounds, the years run from 100 years back to the end of this year. `reverseYears` lists them last to first.
-- `showWeekNumber` adds a column with the number of each week. `ISOWeek` numbers the weeks the ISO way (Monday first, week 1 holds 4 January). `firstWeekContainsDate` (`1` or `4`) sets the day of January that week 1 holds, and defaults to the locale's. A week below 10 shows with a leading zero, like "01", and its name stays "Week 1". `onWeekNumberClick(weekNumber, dates, event)` makes each number a button; it is new, because `react-day-picker` accepted the prop and did nothing with it.
+- `showWeekNumber` adds a column with the number of each week. `ISOWeek` numbers the weeks the ISO way (Monday first, week 1 holds 4 January). `firstWeekContainsDate` (`1` or `4`) sets the day of January that week 1 holds, and defaults to the locale's. A week below 10 shows with a leading zero, like "01", and its name stays "Week 1". `onWeekNumberClick(weekNumber, dates, event)` makes each number a button; it is new, because `react-day-picker` accepted the prop and did nothing with it. A button is no Tab stop, since the days keep the one; Home on the first day of a week moves to its button, Right Arrow or End moves back, and Enter or Space presses it. A week whose first day is disabled has no key path.
 - `navLayout` is `"around"` (Previous before the first month's caption, Next after the last's) or `"after"` (both after the last month's caption). Without it they sit in a bar above the months. `hideNavigation` removes them, and `disableNavigation` keeps the months where they are.
 - `pagedNavigation` turns all the months shown with Previous and Next. `reverseMonths` shows them last to first. `onNextClick(month)` and `onPrevClick(month)` run when Next or Previous turns the months, and `onMonthChange(month)` runs on every change.
 - `hideWeekdays` hides the row of weekday names. `footer` shows content below the months, which screen readers hear when it changes.
@@ -111,6 +111,7 @@ const [date, setDate] = useState<Date | undefined>()
 - `classNames` and `styles` take one key per part: `root`, `months`, `month`, `month_caption`, `caption_label`, `dropdowns`, `dropdown`, `months_dropdown`, `years_dropdown`, `nav`, `button_next`, `button_previous`, `chevron`, `month_grid`, `weekdays`, `weekday`, `weeks`, `week`, `week_number`, `week_number_header`, `day`, `day_button`, `footer` and `hidden`. `dropdown_root` and `focused` are accepted and do nothing. A key replaces the calendar's own classes of that part, except `root`, which adds to them. The state keys `today`, `outside`, `selected` and `disabled` replace the calendar's colours for that state, and `range_start`, `range_middle` and `range_end` add to them.
 - `labels` names the parts for screen readers: `labelDayButton`, `labelGridcell`, `labelGrid`, `labelMonthDropdown`, `labelYearDropdown`, `labelNav`, `labelNext`, `labelPrevious`, `labelWeekday`, `labelWeekNumber` and `labelWeekNumberHeader`.
 - `formatters` writes the text: `formatCaption`, `formatDay`, `formatMonthDropdown`, `formatYearDropdown`, `formatWeekdayName`, `formatWeekNumber` and `formatWeekNumberHeader`.
+- A function in `labels` or `formatters` gets the arguments its name says, such as the date and the modifiers for `labelDayButton`, and no longer `react-day-picker`'s trailing `options` and `dateLib` arguments.
 - `components` swaps `Chevron`, `Day`, `DayButton`, `Footer` or `WeekNumber` for your own. They get the props of the part they replace, and `Day` and `DayButton` also get `day` (`{ date }`) and `modifiers`. A `DayButton` is for looks: the cell keeps focus and takes the press, so it is `aria-hidden`.
 - `onDayClick`, `onDayFocus`, `onDayBlur`, `onDayKeyDown`, `onDayKeyUp`, `onDayMouseEnter`, `onDayMouseLeave`, `onDayPointerEnter`, `onDayPointerLeave`, `onDayTouchStart`, `onDayTouchMove`, `onDayTouchEnd`, `onDayTouchCancel` and `onDayKeyPress` get `(date, modifiers, event)`. They run on the day's cell, after the calendar's own handler, so a press still selects. `onDayClick` does not run on a disabled day, and `onDayClick` alone, with no `mode`, makes the days interactive. The other handlers run on disabled days too.
 
@@ -132,7 +133,7 @@ Days are `gridcell`s. A day's name starts with its number, like "12, Thursday, N
 ## Moving from react-day-picker
 
 - `classNames`, `styles`, `labels`, `formatters`, `components` and the `onDay*` handlers work as in react-day-picker; see "Class names, labels and your own parts" for what differs. You can also style the day with the `data-selected`, `data-today`, `data-outside`, `data-range-start`, `data-range-middle` and `data-range-end` attributes.
-- `animate`, `broadcastCalendar`, `dateLib`, `noonSafe`, `numerals`, `useAdditionalDayOfYearTokens` and `useAdditionalWeekYearTokens` are accepted and do nothing. Use `formatters` for numerals.
+- `animate`, `broadcastCalendar`, `dateLib`, `noonSafe`, `numerals`, `useAdditionalDayOfYearTokens` and `useAdditionalWeekYearTokens` are accepted and do nothing. The days show the digits their `locale` gives them and the week numbers always show Latin digits, so `numerals` has no effect; return other digits from `formatters.formatDay` and `formatters.formatWeekNumber`.
 - `locale` takes a language tag such as `"fr"`, or a date-fns locale object (only its `code`, `options.weekStartsOn` and `options.firstWeekContainsDate` count). New: `weekStartsOn` and `fixedWeeks`.
 - Days are gridcells, not buttons. Find them with `getByRole("gridcell", { name })`.
 - `initialFocus` focuses the day that holds the tab stop. It replaces `focusCalendarDay`, which is no longer exported.
@@ -153,6 +154,6 @@ Days are `gridcell`s. A day's name starts with its number, like "12, Thursday, N
 | `numberOfMonths` | `number` | No | - |
 | `showOutsideDays` | `boolean` | No | `true` or `false` |
 
-Also accepts the other native `<div>` element props, the other props of `CalendarRuleProps` and the other props of `CalendarDisplayProps`.
+Also accepts the other native `<div>` element props, the other props of `CalendarRuleProps`, the other props of `CalendarDisplayProps` and the other props of `CalendarLookProps`.
 
 {/* api-table:end */}
