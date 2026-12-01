@@ -79,6 +79,31 @@ export function monthBounds({
   };
 }
 
+const monthNumber = (date: Date) => date.getFullYear() * 12 + date.getMonth();
+
+/**
+ * The first month a calendar shows, kept inside the bounds as
+ * react-day-picker's `getInitialMonth` does: a last month with no room for all
+ * `months` pulls it back, then a first month after it pushes it forward. No
+ * month stays none, and the calendar picks its own.
+ */
+export function boundedMonth(
+  month: Date | undefined,
+  { first, last }: MonthBounds,
+  months: number,
+): Date | undefined {
+  if (!isValidDate(month)) {
+    return month;
+  }
+  const pulled =
+    last !== undefined && monthNumber(last) - monthNumber(month) < months - 1
+      ? new Date(last.getFullYear(), last.getMonth() - (months - 1), 1)
+      : month;
+  return first !== undefined && monthNumber(pulled) < monthNumber(first)
+    ? firstOfMonth(first)
+    : firstOfMonth(pulled);
+}
+
 /** Whether a date lies before the first month or after the last one. */
 export function isBeyondMonths(
   { first, last }: MonthBounds,
