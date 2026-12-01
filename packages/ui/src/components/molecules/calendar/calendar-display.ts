@@ -8,6 +8,7 @@ import {
   type CaptionLayout,
   type InitialMonthProps,
   initialMonths,
+  monthBounds,
 } from "./calendar-bounds";
 import {
   type DateLocale,
@@ -76,6 +77,8 @@ export type MonthDisplay = {
   footer?: React.ReactNode;
   hideNavigation: boolean;
   hideWeekdays: boolean;
+  /** The last month the calendar can show, like "2026-12". Months after it stay off. */
+  lastMonth?: string;
   /** What the parts look like and say. */
   look: CalendarLook;
   navLayout?: NavLayout;
@@ -101,6 +104,7 @@ function monthDisplay(props: DisplayInput): MonthDisplay {
     footer: props.footer,
     hideNavigation: props.hideNavigation === true,
     hideWeekdays: props.hideWeekdays === true,
+    lastMonth: toISOMonth(monthBounds(props).last),
     look: calendarLook(props),
     navLayout: props.navLayout,
     onWeekNumberClick: props.onWeekNumberClick,

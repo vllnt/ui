@@ -467,6 +467,54 @@ describe("Calendar navigation", () => {
     expect(gridNames()).toEqual(["December 2026", "January 2027"]);
   });
 
+  it("shows no month past endMonth when a page of months turns to the end bound", () => {
+    render(
+      <Calendar
+        defaultMonth={new Date(2026, 9, 1)}
+        endMonth={new Date(2026, 11, 1)}
+        numberOfMonths={2}
+        pagedNavigation
+      />,
+    );
+    expect(gridNames()).toEqual(["October 2026", "November 2026"]);
+    fireEvent.click(nextButton());
+    expect(gridNames()).toEqual(["December 2026"]);
+    expect(nextButton()).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(previousButton());
+    expect(gridNames()).toEqual(["October 2026", "November 2026"]);
+  });
+
+  it.each([
+    { name: "the bar above the months", props: {} },
+    { name: 'navLayout "around"', props: { navLayout: "around" } },
+    { name: 'navLayout "after"', props: { navLayout: "after" } },
+    {
+      name: 'navLayout "around" and reverseMonths',
+      props: { navLayout: "around", reverseMonths: true },
+    },
+    {
+      name: 'navLayout "after" and reverseMonths',
+      props: { navLayout: "after", reverseMonths: true },
+    },
+  ] satisfies { name: string; props: CalendarProps }[])(
+    "keeps Previous and Next on the month it still shows at the end bound, with $name",
+    ({ props }) => {
+      render(
+        <Calendar
+          defaultMonth={new Date(2026, 9, 1)}
+          endMonth={new Date(2026, 11, 1)}
+          numberOfMonths={2}
+          pagedNavigation
+          {...props}
+        />,
+      );
+      fireEvent.click(nextButton());
+      expect(gridNames()).toEqual(["December 2026"]);
+      expect(nextButton()).toHaveAttribute("aria-disabled", "true");
+      expect(previousButton()).not.toHaveAttribute("aria-disabled", "true");
+    },
+  );
+
   it("lists the months the other way round with reverseMonths", () => {
     render(
       <Calendar defaultMonth={NOVEMBER} numberOfMonths={2} reverseMonths />,
