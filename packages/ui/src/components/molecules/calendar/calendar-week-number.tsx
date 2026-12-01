@@ -79,7 +79,8 @@ export function weekRowKeys(event: React.KeyboardEvent<HTMLTableRowElement>) {
   const row = event.currentTarget;
   const button = row.querySelector<HTMLElement>("th button");
   const firstDay = row.querySelector<HTMLElement>("td[tabindex]");
-  const toButton = event.key === "Home" && event.target === firstDay;
+  const toButton =
+    button !== null && event.key === "Home" && event.target === firstDay;
   const toDay =
     (event.key === "ArrowRight" || event.key === "End") &&
     event.target === button;

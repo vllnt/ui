@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Calendar, type CalendarProps } from "./calendar";
+import { weekRowKeys } from "./calendar-week-number";
 
 const NOVEMBER = new Date(2026, 10, 1);
 
@@ -668,6 +669,22 @@ describe("Calendar week number keys", () => {
     const start = setup(false);
     press(start, "Home");
     expect(focused()).toBe(start);
+  });
+
+  it("leaves Home alone on the first day of a row that holds no button", () => {
+    render(
+      <table>
+        <tbody>
+          <tr onKeyDown={weekRowKeys}>
+            <td data-testid="first" tabIndex={0} />
+          </tr>
+        </tbody>
+      </table>,
+    );
+    const notPrevented = fireEvent.keyDown(screen.getByTestId("first"), {
+      key: "Home",
+    });
+    expect(notPrevented).toBe(true);
   });
 
   it("keeps Home going to the first day from a later day of the week", async () => {
