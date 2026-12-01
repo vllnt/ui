@@ -1,7 +1,7 @@
 "use client";
 
 import { act, render, type RenderResult } from "@testing-library/react";
-import { vi } from "vitest";
+import { type Mock, vi } from "vitest";
 
 import {
   Carousel,
@@ -10,7 +10,7 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from "../carousel";
-import type { CarouselApi } from "../carousel-api";
+import type { CarouselApi, CarouselPlugin } from "../carousel-api";
 
 export const SLIDE_WIDTH = 100;
 
@@ -110,12 +110,50 @@ export function Example({
   );
 }
 
+/**
+ * Waits, lets React run what the wait queued, then waits one more task for
+ * the timers that work started (`init` and `reInit` run on a later task).
+ */
 export async function pause(milliseconds = 50): Promise<void> {
-  await act(async () => {
-    await new Promise((resolve) => {
-      setTimeout(resolve, milliseconds);
+  const wait = async (time: number): Promise<void> => {
+    await act(async () => {
+      await new Promise((resolve) => {
+        setTimeout(resolve, time);
+      });
     });
+  };
+  await wait(milliseconds);
+  await wait(0);
+}
+
+export function apiOf(handle: { current?: CarouselApi }): CarouselApi {
+  if (!handle.current) {
+    throw new Error("setApi was not called");
+  }
+  return handle.current;
+}
+
+/** Runs a change, then lets the microtask that reports it go. */
+export async function step(run: () => void): Promise<void> {
+  act(run);
+  await act(async () => {
+    await Promise.resolve();
   });
+}
+
+export function makePlugin(
+  name = "probe",
+  options: Record<string, unknown> = {},
+): CarouselPlugin & {
+  destroy: Mock<CarouselPlugin["destroy"]>;
+  init: Mock<CarouselPlugin["init"]>;
+} {
+  return {
+    destroy: vi.fn<CarouselPlugin["destroy"]>(),
+    init: vi.fn<CarouselPlugin["init"]>(),
+    name,
+    options,
+  };
 }
 
 export async function renderMeasured(
@@ -213,6 +251,29 @@ export class FakeResizeObserver {
 
   unobserve(target: Element): void {
     this.observed.delete(target);
+  }
+}
+
+/** A MutationObserver that records what it watches and reports nothing. */
+export class FakeMutationObserver {
+  static instances: FakeMutationObserver[] = [];
+
+  readonly observed = new Set<Node>();
+
+  constructor(readonly callback: MutationCallback) {
+    FakeMutationObserver.instances.push(this);
+  }
+
+  disconnect(): void {
+    this.observed.clear();
+  }
+
+  observe(target: Node): void {
+    this.observed.add(target);
+  }
+
+  takeRecords(): MutationRecord[] {
+    return [];
   }
 }
 

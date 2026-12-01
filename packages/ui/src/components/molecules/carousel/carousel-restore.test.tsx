@@ -1,29 +1,24 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  type Mock,
-  vi,
-} from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  apiOf,
   contentOf,
   Example,
   FakeIntersectionObserver,
   FakeResizeObserver,
+  makePlugin,
   mockLayout,
   pause,
   renderMeasured,
   slideAt,
   slidesOf,
+  step,
   stubMatchMedia,
   viewportOf,
 } from "./__tests__/carousel-harness";
 import { Carousel, CarouselContent, CarouselItem } from "./carousel";
-import type { CarouselApi, CarouselPlugin } from "./carousel-api";
+import type { CarouselApi } from "./carousel-api";
 
 let restoreLayout: () => void;
 
@@ -37,36 +32,6 @@ afterEach(() => {
   restoreLayout();
   vi.unstubAllGlobals();
 });
-
-function apiOf(handle: { current?: CarouselApi }): CarouselApi {
-  if (!handle.current) {
-    throw new Error("setApi was not called");
-  }
-  return handle.current;
-}
-
-/** Runs a change, then lets the microtask that reports it go. */
-async function step(run: () => void): Promise<void> {
-  act(run);
-  await act(async () => {
-    await Promise.resolve();
-  });
-}
-
-function makePlugin(
-  name = "probe",
-  options: Record<string, unknown> = {},
-): CarouselPlugin & {
-  destroy: Mock<CarouselPlugin["destroy"]>;
-  init: Mock<CarouselPlugin["init"]>;
-} {
-  return {
-    destroy: vi.fn<CarouselPlugin["destroy"]>(),
-    init: vi.fn<CarouselPlugin["init"]>(),
-    name,
-    options,
-  };
-}
 
 function carouselObserver(): FakeIntersectionObserver {
   const own = FakeIntersectionObserver.instances.find(
@@ -182,6 +147,21 @@ describe("slides in view", () => {
     rerender(<Example count={5} />);
     await pause();
     expect(carouselObserver().observed.size).toBe(5);
+  });
+
+  it("slidesInView empties, and runs, when the last slide goes", async () => {
+    const { api, rerender } = await renderMeasured();
+    act(() => {
+      carouselObserver().report({ 0: 1, 1: 1 });
+    });
+    const onChange = vi.fn();
+    apiOf(api).on("slidesInView", onChange);
+
+    rerender(<Example count={0} />);
+    await pause();
+
+    expect(apiOf(api).slidesInView()).toEqual([]);
+    expect(onChange).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -307,7 +287,35 @@ describe("reInit and destroy", () => {
     });
     await pause();
     expect(apiOf(api).scrollSnapList()).toHaveLength(2);
-    expect(onReInit.mock.calls.length).toBeGreaterThan(0);
+    expect(onReInit).toHaveBeenCalledTimes(1);
+  });
+
+  it("reInit runs once, after the new options have laid the pages out", async () => {
+    const { api } = await renderMeasured();
+    const pages: number[] = [];
+    apiOf(api).on("reInit", (source) => {
+      pages.push(source.scrollSnapList().length);
+    });
+
+    await step(() => {
+      apiOf(api).reInit({ slidesToScroll: 2 });
+    });
+    await pause();
+
+    expect(pages).toEqual([2]);
+  });
+
+  it("reInit with a startIndex runs once too", async () => {
+    const { api } = await renderMeasured();
+    const onReInit = vi.fn();
+    apiOf(api).on("reInit", onReInit);
+
+    await step(() => {
+      apiOf(api).reInit({ startIndex: 2 });
+    });
+    await pause();
+
+    expect(onReInit).toHaveBeenCalledTimes(1);
   });
 
   it("reInit turns loop on while the carousel stays where it is", async () => {
@@ -335,6 +343,7 @@ describe("reInit and destroy", () => {
     await step(() => {
       apiOf(api).reInit();
     });
+    await pause();
     expect(onReInit).toHaveBeenCalledTimes(1);
     expect(apiOf(api).selectedScrollSnap()).toBe(0);
   });
