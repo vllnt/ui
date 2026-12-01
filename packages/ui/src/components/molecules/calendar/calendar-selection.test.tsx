@@ -538,7 +538,7 @@ describe("Calendar range selection", () => {
     });
   });
 
-  it("marks the day of an open range data-range-start, though range_start is false", () => {
+  it("marks the day of an open range data-range-start and data-range-end, though no range modifier is set", () => {
     render(
       <Calendar
         defaultMonth={NOVEMBER}
@@ -547,7 +547,10 @@ describe("Calendar range selection", () => {
       />,
     );
     expect(day(10)).toHaveAttribute("data-range-start");
+    expect(day(10)).toHaveAttribute("data-range-end");
     expect(day(10)).toHaveAttribute("aria-selected", "true");
+    expect(day(11)).not.toHaveAttribute("data-range-start");
+    expect(day(11)).not.toHaveAttribute("data-range-end");
   });
 
   it("accepts an open range typed with an explicit undefined end", () => {
