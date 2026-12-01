@@ -169,6 +169,20 @@ export function initialMonths(props: InitialMonthProps, months: number) {
   };
 }
 
+/**
+ * The number of the `months` side by side that a calendar shows from `first`
+ * on: the months after the last month stay off, but one always shows.
+ */
+export function shownMonths(
+  first: Date | undefined,
+  { last }: MonthBounds,
+  months: number,
+): number {
+  return first && last
+    ? Math.max(1, Math.min(months, monthNumber(last) - monthNumber(first) + 1))
+    : months;
+}
+
 /** Whether a date lies before the first month or after the last one. */
 export function isBeyondMonths(
   { first, last }: MonthBounds,

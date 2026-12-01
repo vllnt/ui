@@ -5,7 +5,7 @@ import * as React from "react";
 import { named } from "../../../lib/named";
 
 import type { CalendarProps } from "./calendar";
-import { initialMonths } from "./calendar-bounds";
+import { initialMonths, monthBounds, shownMonths } from "./calendar-bounds";
 import { localeTag } from "./calendar-dates";
 import { firstWeekday } from "./calendar-display";
 import { CalendarFallback } from "./calendar-fallback";
@@ -27,6 +27,7 @@ const LazyCalendar = /* @__PURE__ */ named(
     const { numberOfMonths, showWeekNumber } = props;
     const months = Math.max(1, Math.floor(numberOfMonths ?? 1) || 1);
     const opening = initialMonths(props, months);
+    const month = opening.month ?? opening.defaultMonth;
 
     return (
       <React.Suspense
@@ -38,9 +39,9 @@ const LazyCalendar = /* @__PURE__ */ named(
             hideNavigation={hideNavigation}
             hideWeekdays={hideWeekdays}
             locale={localeTag(locale)}
-            month={opening.month ?? opening.defaultMonth}
+            month={month}
             navLayout={navLayout}
-            numberOfMonths={numberOfMonths}
+            numberOfMonths={shownMonths(month, monthBounds(props), months)}
             showWeekNumber={showWeekNumber}
             weekStartsOn={firstWeekday(props)}
           />

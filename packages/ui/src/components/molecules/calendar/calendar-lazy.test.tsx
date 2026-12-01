@@ -20,10 +20,11 @@ const measure = (root: Element) => ({
   headers: root.querySelectorAll("thead th").length,
   rows: root.querySelectorAll("tbody tr").length,
   select: root.querySelector(".h-8") !== null,
+  tables: root.querySelectorAll("table").length,
 });
 
-/** The measures of a calendar with no `hideNavigation`, `navLayout` or `footer`. */
-const PLAIN = { bar: true, footer: false };
+/** The measures of a calendar with one month and no `hideNavigation`, `navLayout` or `footer`. */
+const PLAIN = { bar: true, footer: false, tables: 1 };
 
 /** The first child of a root: the attribute that hides a placeholder from screen readers, and the padding the calendar shares with it. */
 const rootOf = (root: Element) => ({
@@ -79,7 +80,16 @@ const SIZES: {
       endMonth: new Date(2020, 5, 1),
       numberOfMonths: 2,
     },
-    size: { columns: 7, headers: 14, rows: 11, select: false },
+    size: { columns: 7, headers: 14, rows: 11, select: false, tables: 2 },
+  },
+  {
+    name: "numberOfMonths past endMonth",
+    props: {
+      endMonth: new Date(2026, 10, 1),
+      numberOfMonths: 3,
+      startMonth: new Date(2026, 9, 1),
+    },
+    size: { columns: 7, headers: 14, rows: 10, select: false, tables: 2 },
   },
   {
     name: "selected after endMonth",
@@ -114,7 +124,7 @@ const SIZES: {
 ];
 
 const GRIDS = SIZES.reduce(
-  (total, { props }) => total + (props.numberOfMonths ?? 1),
+  (total, { size }) => total + (size.tables ?? PLAIN.tables),
   0,
 );
 
