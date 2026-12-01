@@ -15,7 +15,11 @@ import type { MonthDisplay } from "./calendar-display";
 import { calendarLayout } from "./calendar-layout";
 import { partProps } from "./calendar-look";
 import { CaptionNavigation, NavigationBar } from "./calendar-navigation";
-import { WeekdaysRow, WeekNumberCell } from "./calendar-week-number";
+import {
+  WeekdaysRow,
+  WeekNumberCell,
+  weekRowKeys,
+} from "./calendar-week-number";
 import { weekNumber } from "./calendar-weeks";
 
 type SharedDayProperties = Omit<DayCellProperties, "cell" | "look">;
@@ -33,8 +37,13 @@ function WeekRow({ display, shared, week, weekStart }: WeekRowProperties) {
   const dates = week.map((cell) => fromISODate(cell.date));
   const [first] = dates;
 
+  const keyed = display.showWeekNumber && display.onWeekNumberClick;
+
   return (
-    <tr {...partProps(display.look, "week", calendarLayout.week)}>
+    <tr
+      {...partProps(display.look, "week", calendarLayout.week)}
+      onKeyDown={keyed ? weekRowKeys : undefined}
+    >
       {display.showWeekNumber && first ? (
         <WeekNumberCell
           dates={dates}

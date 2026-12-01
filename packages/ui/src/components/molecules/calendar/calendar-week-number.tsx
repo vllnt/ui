@@ -1,6 +1,7 @@
 "use client";
 
 import { CalendarWeekday, CalendarWeekdays } from "@ui-sdk/react/calendar";
+import type * as React from "react";
 
 import { cn } from "../../../lib/utils";
 import { buttonVariants } from "../../atoms/button/button";
@@ -69,10 +70,31 @@ type WeekNumberProperties = {
 };
 
 /**
+ * The keys between a week's first day and its number button, which no Tab
+ * reaches. Home on the first day that takes focus, where it has nowhere else
+ * to go, moves to the button; Right Arrow or End on the button moves back.
+ * Enter and Space press the button as they press any button.
+ */
+export function weekRowKeys(event: React.KeyboardEvent<HTMLTableRowElement>) {
+  const row = event.currentTarget;
+  const button = row.querySelector<HTMLElement>("th button");
+  const firstDay = row.querySelector<HTMLElement>("td[tabindex]");
+  const toButton = event.key === "Home" && event.target === firstDay;
+  const toDay =
+    (event.key === "ArrowRight" || event.key === "End") &&
+    event.target === button;
+  if (toButton || toDay) {
+    event.preventDefault();
+    (toButton ? button : firstDay)?.focus();
+  }
+}
+
+/**
  * The number of a week, at the start of its row. A number below 10 shows with
  * a leading zero, and its name does not. A button here is no Tab stop, since
- * the calendar keeps one for the days; a press or a screen reader reaches it.
- * The name sits on the button, or on the cell when no button holds it.
+ * the calendar keeps one for the days; `weekRowKeys` and a screen reader
+ * reach it. The name sits on the button, or on the cell when no button holds
+ * it.
  */
 export function WeekNumberCell({
   dates,
