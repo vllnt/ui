@@ -1,4 +1,5 @@
 import { act, render, renderHook } from "@testing-library/react";
+import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -39,6 +40,7 @@ function Probe() {
 }
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -88,5 +90,30 @@ describe("usePrefersReducedMotion", () => {
   it("renders false on the server, whatever the setting", () => {
     mockMatchMedia(true);
     expect(renderToString(<Probe />)).toContain("full");
+  });
+
+  it("hydrates server HTML made with false and ends on the real value", async () => {
+    vi.stubGlobal("matchMedia", null);
+    const html = renderToString(<Probe />);
+    expect(html).toContain("full");
+    mockMatchMedia(true);
+    const container = document.createElement("div");
+    container.innerHTML = html;
+    document.body.append(container);
+    const consoleError = vi.spyOn(console, "error");
+    const onRecoverableError = vi.fn();
+
+    let root: ReturnType<typeof hydrateRoot> | undefined;
+    await act(async () => {
+      root = hydrateRoot(container, <Probe />, { onRecoverableError });
+    });
+
+    expect(container.textContent).toBe("reduced");
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    expect(consoleError).not.toHaveBeenCalled();
+    await act(async () => {
+      root?.unmount();
+    });
+    container.remove();
   });
 });
