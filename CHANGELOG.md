@@ -10,6 +10,8 @@ Release automation can regenerate this file from Conventional Commits with
 
 ## [Unreleased]
 
+## [0.4.0] - Unreleased
+
 ### Breaking
 
 - **Built on ui-sdk, not Radix, cmdk and vaul** - the interactive components sit
