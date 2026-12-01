@@ -61,7 +61,7 @@ import {
 - Space slides with end padding on `CarouselItem` and a matching negative end margin on `CarouselContent` (`pe-4` and `-me-4` by default; `pb-4` and `-mb-4` when vertical). Override both together.
 - Give a vertical carousel a height, for example `className="h-[200px]"` on `CarouselContent`.
 - A breakpoint in `opts.breakpoints` applies while its media query matches and follows it. A change of the options in force, or of the page count, runs `reInit`.
-- `init` runs on the task after `setApi`, so a listener added in `setApi` hears it, and one that joins later, such as an effect that waits for the api, hears it once on a microtask. `reInit` runs once per change, after the slides are laid out again, whether `reInit()` or a new `opts` caused it.
+- `init` runs on the task after `setApi`, so a listener added in `setApi` hears it, and one that joins later, such as an effect that waits for the api, hears it once on a microtask, however often it joins. `reInit` runs once per change, after the slides are laid out again, whether `reInit()` or a new `opts` caused it.
 - Of `opts` and `reInit(options)`, the one that came last wins for an option they both set, and what `reInit` set for other options stays. `breakpoints` merge query by query.
 - `active: false` and `watchDrag: false` turn swiping off, and the buttons and keys keep working. Unlike Embla, `active: false` does not switch the carousel off, so slides do not lay out as a grid.
 - `axis` does nothing, as in 0.3.0: `orientation` sets the axis. `containScroll`, `direction`, `dragThreshold` and `duration` are accepted and change nothing: ui-sdk contains the scroll itself, the browser follows CSS `dir`, and ui-sdk times its own motion.

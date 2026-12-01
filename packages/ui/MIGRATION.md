@@ -599,8 +599,9 @@ replace:
     reports a slide that took focus, and the browser brings it into view.
   - `init` runs on the task after `setApi`, as it did in Embla, so a listener
     added in `setApi` hears it. A listener that joins later, such as an effect
-    that waits for the api, hears it once, on a microtask (Embla does not
-    replay it). A plugin's own `init` still runs before `setApi`.
+    that waits for the api, hears it once, on a microtask, however often it
+    joins (Embla does not replay it). A plugin's own `init` still runs before
+    `setApi`.
   - `reInit(options, plugins)` merges the options into the ones in force and
     swaps the plugins, as before. It runs the `reInit` event once, after the
     slides are laid out again, however many changes it made. `destroy()`
