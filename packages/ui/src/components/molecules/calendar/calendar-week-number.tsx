@@ -68,7 +68,12 @@ type WeekNumberProperties = {
   reportClick?: CalendarDisplayProps["onWeekNumberClick"];
 };
 
-/** The number of a week, at the start of its row. A number below 10 shows with a leading zero, and its name does not. */
+/**
+ * The number of a week, at the start of its row. A number below 10 shows with
+ * a leading zero, and its name does not. A button here is no Tab stop, since
+ * the calendar keeps one for the days; a press or a screen reader reaches it.
+ * The name sits on the button, or on the cell when no button holds it.
+ */
 export function WeekNumberCell({
   dates,
   look,
@@ -80,7 +85,7 @@ export function WeekNumberCell({
   const text = look.formatters.formatWeekNumber?.(number) ?? shown;
   const Custom = look.components.WeekNumber;
   const cellProps = {
-    "aria-label": label,
+    ...(reportClick ? {} : { "aria-label": label }),
     role: "rowheader",
     scope: "row",
     ...partProps(look, "week_number", calendarLayout.weekNumber),
@@ -95,6 +100,7 @@ export function WeekNumberCell({
       onClick={(event) => {
         reportClick(number, dates, event);
       }}
+      tabIndex={-1}
       type="button"
     >
       {text}

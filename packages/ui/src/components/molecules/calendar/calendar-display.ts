@@ -105,7 +105,7 @@ function monthDisplay(props: DisplayInput): MonthDisplay {
 }
 
 /** The first day of the week: Monday for ISO weeks, else your `weekStartsOn`, else the locale's. */
-function firstWeekday(props: {
+export function firstWeekday(props: {
   ISOWeek?: boolean;
   locale?: DateLocale | string;
   weekStartsOn?: number;
@@ -145,8 +145,8 @@ type MonthChangeProps = Pick<
 
 /**
  * What runs when the months want to change. Without navigation nothing
- * changes. Otherwise Next and Previous report the month they turn to, and
- * every change reports it to `onMonthChange`.
+ * changes. Otherwise every change reports its month to `onMonthChange`, then
+ * Next and Previous report the month they turn to, as react-day-picker does.
  */
 function monthChanged({
   disableNavigation,
@@ -160,12 +160,12 @@ function monthChanged({
       return;
     }
     const month = fromISODate(`${value}-01`);
+    onMonthChange?.(month);
     if (details.reason === "next-press") {
       onNextClick?.(month);
     } else if (details.reason === "previous-press") {
       onPrevClick?.(month);
     }
-    onMonthChange?.(month);
   };
 }
 
