@@ -16,73 +16,107 @@ import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 import { Button } from "../../atoms/button/button";
 
-import { type CarouselApi, createCarouselApi } from "./carousel-api";
+import {
+  type CarouselApi,
+  type CarouselApiHandle,
+  type CarouselPlugin,
+  createCarouselApi,
+} from "./carousel-api";
+import { useCarouselDom, useCarouselVerticalKeys } from "./carousel-dom";
+import {
+  type CarouselBaseOptions,
+  type CarouselOptions,
+  type CarouselWatch,
+  carouselPrimitiveOptions,
+  carouselWatch,
+  useCarouselOptions,
+} from "./carousel-options";
 
 type CarouselOrientation = "horizontal" | "vertical";
 
-/** The embla options that ui-sdk's carousel honors. */
-type CarouselOptions = {
-  align?: "center" | "end" | "start";
-  dragFree?: boolean;
-  loop?: boolean;
-  skipSnaps?: boolean;
-  /** Slides per page: the count one step moves. */
-  slidesToScroll?: "auto" | number;
-  /** The slide the carousel starts on, from 0. */
-  startIndex?: number;
-  /** `false` turns swiping and dragging off; the buttons and keys still work. */
-  watchDrag?: boolean;
-};
-
 export type CarouselProps = {
+  /** The Embla options of 0.3.0. See `CarouselOptions` for what each one does. */
   opts?: CarouselOptions;
   orientation?: CarouselOrientation;
+  /** Embla plugins; the ones that need Embla's engine cannot run. */
+  plugins?: CarouselPlugin[];
   setApi?: (api: CarouselApi) => void;
 };
 
-const OrientationContext =
-  React.createContext<CarouselOrientation>("horizontal");
+type CarouselContextValue = {
+  handle: CarouselApiHandle;
+  orientation: CarouselOrientation;
+  watch: CarouselWatch;
+};
 
-type CarouselApiSyncProps = {
-  api: CarouselApi;
-  emit: (event: "reInit") => void;
+const CarouselContext = React.createContext<CarouselContextValue | undefined>(
+  undefined,
+);
+
+type CarouselLifecycleProps = {
+  handle: CarouselApiHandle;
+  options: CarouselBaseOptions;
   pageCount: null | number;
+  plugins?: CarouselPlugin[];
   setApi?: (api: CarouselApi) => void;
 };
 
 /**
- * Calls `setApi` once the carousel has measured its slides, so
- * `scrollSnapList()` is ready, and reports a later change in the page count as
- * `reInit`.
+ * Starts the carousel once ui-sdk has measured its slides, or on the next task
+ * when there are none to measure: the plugins set up, `init` runs, then
+ * `setApi` gets the api. It reports a later change of page count or options as
+ * `reInit`, and tears the plugins down on unmount.
  */
-function CarouselApiSync({
-  api,
-  emit,
+function CarouselLifecycle({
+  handle,
+  options,
   pageCount,
+  plugins,
   setApi,
-}: CarouselApiSyncProps) {
+}: CarouselLifecycleProps) {
   const measured = pageCount !== null;
 
   React.useEffect(() => {
-    if (measured) {
-      // react-doctor-disable-next-line react-doctor/no-pass-data-to-parent, react-doctor/no-pass-live-state-to-parent -- setApi is the documented public contract; the parent receives the api once the carousel has measured its slides
-      setApi?.(api);
-    }
-  }, [api, measured, setApi]);
+    handle.update(pageCount, options);
+  }, [handle, options, pageCount]);
 
-  const previousCount = React.useRef(pageCount);
   React.useEffect(() => {
-    if (
-      measured &&
-      previousCount.current !== null &&
-      previousCount.current !== pageCount
-    ) {
-      emit("reInit");
+    const run = (): void => {
+      handle.start(plugins, setApi);
+    };
+    if (measured) {
+      run();
     }
-    previousCount.current = pageCount;
-  }, [emit, measured, pageCount]);
+    const timer = measured ? undefined : setTimeout(run, 0);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [handle, measured, plugins, setApi]);
+
+  React.useEffect(
+    () => () => {
+      handle.deactivate();
+    },
+    [handle],
+  );
 
   return null;
+}
+
+function useCarouselContext(
+  handle: CarouselApiHandle,
+  options: CarouselBaseOptions,
+  orientation: CarouselOrientation,
+): CarouselContextValue {
+  const { focus, resize, slides, threshold } = carouselWatch(options);
+  return React.useMemo(
+    () => ({
+      handle,
+      orientation,
+      watch: { focus, resize, slides, threshold },
+    }),
+    [handle, orientation, focus, resize, slides, threshold],
+  );
 }
 
 const Carousel = /* @__PURE__ */ named(
@@ -92,6 +126,7 @@ const Carousel = /* @__PURE__ */ named(
     className,
     opts,
     orientation = "horizontal",
+    plugins,
     ref,
     setApi,
     ...props
@@ -99,53 +134,55 @@ const Carousel = /* @__PURE__ */ named(
     React.HTMLAttributes<HTMLDivElement> & {
       ref?: React.Ref<HTMLDivElement>;
     }) => {
-    const [{ api, controller, emit }] = React.useState(createCarouselApi);
+    const [handle] = React.useState(createCarouselApi);
+    const { destroyed, overrides } = React.useSyncExternalStore(
+      handle.subscribe,
+      handle.getSnapshot,
+      handle.getSnapshot,
+    );
+    const options = useCarouselOptions(opts, overrides);
+    const context = useCarouselContext(handle, options, orientation);
 
     return (
-      <OrientationContext value={orientation}>
+      <CarouselContext value={context}>
         <CarouselPrimitive
-          align={opts?.align}
+          {...carouselPrimitiveOptions(options, destroyed)}
           className={cn("relative", className)}
-          controller={controller}
-          defaultPage={
-            opts?.startIndex === undefined ? undefined : opts.startIndex + 1
-          }
-          drag={opts?.watchDrag}
-          dragFree={opts?.dragFree}
-          loop={opts?.loop}
-          onPageChange={() => {
-            // The page store updates right after this callback.
-            queueMicrotask(() => {
-              emit("select");
-            });
+          controller={handle.controller}
+          onPageChange={(page) => {
+            handle.select(page);
+          }}
+          onPageChangeComplete={() => {
+            handle.emit("settle");
           }}
           orientation={orientation}
           ref={ref}
-          skipSnaps={opts?.skipSnaps}
-          slidesPerPage={opts?.slidesToScroll}
           {...props}
         >
           {({ pageCount }) => (
             <>
-              <CarouselApiSync
-                api={api}
-                emit={emit}
+              <CarouselLifecycle
+                handle={handle}
+                options={options}
                 pageCount={pageCount}
+                plugins={plugins}
                 setApi={setApi}
               />
               {children}
             </>
           )}
         </CarouselPrimitive>
-      </OrientationContext>
+      </CarouselContext>
     );
   },
 );
 
-// Slides carry their gap as end padding, and the content takes it back with a
-// negative end margin: ui-sdk pages by slide boxes, so padding at the start
-// would offset every page after the first. The content stays on its own
-// layer, as embla's inline transform kept it, so text renders as it did.
+/**
+ * Slides carry their gap as end padding, and the content takes it back with a
+ * negative end margin: ui-sdk pages by slide boxes, so padding at the start
+ * would offset every page after the first. The content stays on its own
+ * layer, as embla's inline transform kept it, so text renders as it did.
+ */
 const CarouselContent = /* @__PURE__ */ named(
   "CarouselContent",
   ({
@@ -155,10 +192,20 @@ const CarouselContent = /* @__PURE__ */ named(
   }: React.HTMLAttributes<HTMLDivElement> & {
     ref?: React.Ref<HTMLDivElement>;
   }) => {
-    const orientation = React.use(OrientationContext);
+    const context = React.use(CarouselContext);
+    if (!context) {
+      throw new Error("CarouselContent has to be inside a Carousel");
+    }
+    const { handle, orientation, watch } = context;
+    const viewportRef = useCarouselDom(handle, watch);
+    const handleKeyDown = useCarouselVerticalKeys(handle, orientation === "vertical");
 
     return (
-      <CarouselViewport className="ring-offset-background [scrollbar-width:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 [&::-webkit-scrollbar]:hidden">
+      <CarouselViewport
+        className="ring-offset-background [scrollbar-width:none] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 [&::-webkit-scrollbar]:hidden"
+        onKeyDown={handleKeyDown}
+        ref={viewportRef}
+      >
         <CarouselContentPrimitive
           className={cn(
             "flex transform-gpu",
@@ -182,7 +229,7 @@ const CarouselItem = /* @__PURE__ */ named(
   }: React.HTMLAttributes<HTMLDivElement> & {
     ref?: React.Ref<HTMLDivElement>;
   }) => {
-    const orientation = React.use(OrientationContext);
+    const orientation = React.use(CarouselContext)?.orientation ?? "horizontal";
 
     return (
       <CarouselItemPrimitive
@@ -209,7 +256,7 @@ const CarouselPrevious = /* @__PURE__ */ named(
   }: React.ComponentProps<typeof Button> & {
     ref?: React.Ref<HTMLButtonElement>;
   }) => {
-    const orientation = React.use(OrientationContext);
+    const orientation = React.use(CarouselContext)?.orientation ?? "horizontal";
 
     return (
       <CarouselPreviousPrimitive
@@ -247,7 +294,7 @@ const CarouselNext = /* @__PURE__ */ named(
   }: React.ComponentProps<typeof Button> & {
     ref?: React.Ref<HTMLButtonElement>;
   }) => {
-    const orientation = React.use(OrientationContext);
+    const orientation = React.use(CarouselContext)?.orientation ?? "horizontal";
 
     return (
       <CarouselNextPrimitive
