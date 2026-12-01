@@ -195,7 +195,11 @@ Known differences that remain:
 - `SegmentedControl` `rovingFocus` is accepted and ignored: the arrow keys always
   move between items.
 - `NavigationMenu`: the open viewport is drawn by a fixed-position layer, so
-  text in it can antialias differently (greyscale instead of subpixel).
+  text in it can antialias differently (greyscale instead of subpixel). With the
+  default `activationMode="automatic"`, a panel opened by a press stays open
+  after the pointer leaves (Radix closed it about 150 ms later, unless the
+  pointer reached the panel). A mouse or touch press on a panel that a hover
+  opened keeps it open (Radix closed it); a keyboard press still closes it.
 - `Rating` with `readOnly`: its radios carry `aria-disabled` and are left out of
   the tab order, instead of the `disabled` attribute.
 - `Meter` is a client component.
