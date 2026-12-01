@@ -42,6 +42,7 @@ describe("collectPublicExports", () => {
       "PopperMeasurable",
       "PopperProps",
       "splitPopperProps",
+      "containTab",
       "useMagnetic",
       "usePointerTransform",
       "usePopper",

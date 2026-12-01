@@ -149,7 +149,7 @@ export { useBodyScrollLock } from "./lib/use-body-scroll-lock";
 export { useDebounce } from "./lib/use-debounce";
 export { useEscapeKey } from "./lib/use-escape-key";
 export { useEventCallback } from "./lib/use-event-callback";
-export { useFocusContainment } from "./lib/use-focus-containment";
+export { containTab, useFocusContainment } from "./lib/use-focus-containment";
 export { useHorizontalScroll } from "./lib/use-horizontal-scroll";
 export { useLiveDate } from "./lib/use-live-date";
 export { useMagnetic } from "./lib/use-magnetic";
