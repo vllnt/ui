@@ -113,7 +113,7 @@ type CarouselApiHandle = {
 type CarouselEvents = {
   clear: () => void;
   emit: (api: CarouselApi, event: CarouselEvent) => void;
-  has: (event: CarouselEvent, listener: CarouselListener) => boolean;
+  listenersOf: (event: CarouselEvent) => CarouselListener[];
   off: (event: CarouselEvent, listener: CarouselListener) => void;
   on: (event: CarouselEvent, listener: CarouselListener) => void;
 };
@@ -139,6 +139,7 @@ type CarouselCore = {
   config: {
     delivered: WeakSet<(api: CarouselApi) => void>;
     given: CarouselOptions;
+    heard: WeakSet<CarouselListener>;
     options: CarouselBaseOptions;
     plugins: CarouselPlugin[];
     ready: boolean;
@@ -169,8 +170,8 @@ function createEvents(): CarouselEvents {
         listener(api, event);
       });
     },
-    has(event, listener) {
-      return listeners.get(event)?.has(listener) ?? false;
+    listenersOf(event) {
+      return [...(listeners.get(event) ?? [])];
     },
     off(event, listener) {
       listeners.get(event)?.delete(listener);
@@ -261,11 +262,23 @@ function createTimers(emit: (event: CarouselEvent) => void): CarouselTimers {
   };
 }
 
+/** Marks `init` as run, and the listeners it reaches as having heard it. */
+function markInit(
+  config: CarouselCore["config"],
+  events: CarouselEvents,
+): void {
+  config.ready = true;
+  events.listenersOf("init").forEach((listener) => {
+    config.heard.add(listener);
+  });
+}
+
 function createCore(getApi: () => CarouselApi): CarouselCore {
   const events = createEvents();
   const config: CarouselCore["config"] = {
     delivered: new WeakSet(),
     given: {},
+    heard: new WeakSet(),
     options: {},
     plugins: [],
     ready: false,
@@ -279,7 +292,9 @@ function createCore(getApi: () => CarouselApi): CarouselCore {
     plugins: createPluginSet(getApi),
     store: createStore(),
     timers: createTimers((event) => {
-      config.ready = config.ready || event === "init";
+      if (event === "init") {
+        markInit(config, events);
+      }
       events.emit(getApi(), event);
     }),
     track: { count: 0, inView: [], previous: 0, selected: 0 },
@@ -379,14 +394,31 @@ function trackingApi(
 type EventsApi = Pick<CarouselApi, "emit" | "off" | "on">;
 
 /**
+ * Tells a listener that joined `init` late, once per listener, on a microtask.
+ * It skips a listener that left by then or that heard `init` already, so a
+ * listener that joins twice, or again after a render, hears it once.
+ */
+function replayInit(
+  { config, events }: CarouselCore,
+  getApi: () => CarouselApi,
+  listener: CarouselListener,
+): void {
+  queueMicrotask(() => {
+    const waiting = events.listenersOf("init").includes(listener);
+    if (waiting && !config.heard.has(listener)) {
+      config.heard.add(listener);
+      listener(getApi(), "init");
+    }
+  });
+}
+
+/**
  * A listener that joins `init` after it ran hears it once, on a microtask, as
  * long as the carousel lives. An effect that waits for the api to arrive from
  * `setApi` adds its listener a render or two after `init` ran.
  */
-function eventsApi(
-  { config, events }: CarouselCore,
-  getApi: () => CarouselApi,
-): EventsApi {
+function eventsApi(core: CarouselCore, getApi: () => CarouselApi): EventsApi {
+  const { config, events } = core;
   return {
     emit(event) {
       events.emit(getApi(), event);
@@ -398,12 +430,8 @@ function eventsApi(
     },
     on(event, listener) {
       events.on(event, listener);
-      if (event === "init" && config.ready) {
-        queueMicrotask(() => {
-          if (events.has(event, listener)) {
-            listener(getApi(), event);
-          }
-        });
+      if (event === "init" && config.ready && !config.heard.has(listener)) {
+        replayInit(core, getApi, listener);
       }
       return getApi();
     },
@@ -455,6 +483,7 @@ function lifecycleApi(
         return;
       }
       config.ready = false;
+      config.heard = new WeakSet();
       timers.cancel();
       events.emit(getApi(), "destroy");
       plugins.destroy();
@@ -544,10 +573,13 @@ function trackHandleOf(
 /**
  * No pages means ui-sdk has not measured a slide, which counts as zero. A
  * change of pages or options shares its `reInit` with the one `api.reInit`
- * asks for, so the event runs once.
+ * asks for, so the event runs once. Once `api.reInit` set options, each change
+ * of the `opts` prop folds into them, so the latest call wins and `opts` that
+ * go back to an earlier value apply again.
  */
 function updateOf({
   config,
+  store,
   timers,
   track,
 }: CarouselCore): CarouselApiHandle["update"] {
@@ -559,6 +591,12 @@ function updateOf({
     track.count = count;
     config.options = options;
     config.given = given;
+    const { applied } = store.get();
+    if (applied && !areOptionsEqual(applied.given, given)) {
+      store.set({
+        applied: { given, options: mergeOptions(applied.options, given) },
+      });
+    }
     if (changed) {
       timers.later("reInit");
     }
@@ -581,6 +619,7 @@ function handleOf(core: CarouselCore, api: CarouselApi): CarouselApiHandle {
       config.ready = false;
       config.started = false;
       config.delivered = new WeakSet();
+      config.heard = new WeakSet();
     },
     emit(event) {
       events.emit(api, event);

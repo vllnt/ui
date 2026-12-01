@@ -1,4 +1,4 @@
-import { StrictMode } from "react";
+import { Activity, StrictMode, useEffect } from "react";
 
 import { fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -31,6 +31,7 @@ beforeEach(() => {
 
 afterEach(() => {
   restoreLayout();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -57,6 +58,23 @@ function listenersOn(spy: SpiedListeners, node: Node): unknown[][] {
   return spy.mock.calls
     .filter((_, index) => spy.mock.contexts[index] === node)
     .map(([type, listener]) => [type, listener]);
+}
+
+type SubscriberProps = {
+  api: CarouselApi;
+  handler: Parameters<CarouselApi["on"]>[1];
+  version?: number;
+};
+
+/** The usual consumer: an effect that waits for the api and listens to `init`. */
+function Subscriber({ api, handler, version = 0 }: SubscriberProps) {
+  useEffect(() => {
+    api.on("init", handler);
+    return () => {
+      api.off("init", handler);
+    };
+  }, [api, handler, version]);
+  return <span data-version={version} />;
 }
 
 describe("init", () => {
@@ -103,6 +121,63 @@ describe("init", () => {
     expect(onInit).toHaveBeenCalledTimes(1);
   });
 
+  it("reaches a listener that joins twice just once", async () => {
+    const { api } = await renderMeasured();
+    const onInit = vi.fn();
+    apiOf(api).on("init", onInit).on("init", onInit);
+    await step(vi.fn());
+    expect(onInit).toHaveBeenCalledTimes(1);
+  });
+
+  it("reaches a listener that joins, leaves and joins again just once", async () => {
+    const { api } = await renderMeasured();
+    const onInit = vi.fn();
+    apiOf(api).on("init", onInit).off("init", onInit).on("init", onInit);
+    await step(vi.fn());
+    expect(onInit).toHaveBeenCalledTimes(1);
+  });
+
+  it("reaches an effect that StrictMode subscribes twice just once", async () => {
+    const { api } = await renderMeasured();
+    const onInit = vi.fn();
+    render(
+      <StrictMode>
+        <Subscriber api={apiOf(api)} handler={onInit} />
+      </StrictMode>,
+    );
+    await step(vi.fn());
+    expect(onInit).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not replay to an effect that subscribes again after a render", async () => {
+    const { api } = await renderMeasured();
+    const onInit = vi.fn();
+    const view = render(
+      <Subscriber api={apiOf(api)} handler={onInit} version={1} />,
+    );
+    await step(vi.fn());
+    view.rerender(<Subscriber api={apiOf(api)} handler={onInit} version={2} />);
+    await step(vi.fn());
+    expect(onInit).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not replay to a listener that heard the real init and comes back", async () => {
+    const onInit = vi.fn();
+    const api: { current?: CarouselApi } = {};
+    render(
+      <Example
+        setApi={(next) => {
+          next.on("init", onInit);
+          api.current = next;
+        }}
+      />,
+    );
+    await pause();
+    apiOf(api).off("init", onInit).on("init", onInit);
+    await step(vi.fn());
+    expect(onInit).toHaveBeenCalledTimes(1);
+  });
+
   it("skips a late listener that left before the microtask ran", async () => {
     const { api } = await renderMeasured();
     const onInit = vi.fn();
@@ -141,7 +216,7 @@ describe("init", () => {
 });
 
 describe("StrictMode and unmount", () => {
-  it("StrictMode sets up once: one init event, one live plugin, no observer more than a plain render keeps", async () => {
+  it("StrictMode sets up once, and again after a hide and show: one init event, one live plugin, the observers a plain render keeps", async () => {
     stubObservers();
     const plain = render(<Example />);
     await pause();
@@ -153,23 +228,35 @@ describe("StrictMode and unmount", () => {
 
     const plugin = makePlugin();
     const onInit = vi.fn();
-    const view = render(
+    const setApi = (api: CarouselApi): void => {
+      api.on("init", onInit);
+    };
+    const live = (): number =>
+      plugin.init.mock.calls.length - plugin.destroy.mock.calls.length;
+    const tree = (mode: "hidden" | "visible") => (
       <StrictMode>
-        <Example
-          plugins={[plugin]}
-          setApi={(api) => {
-            api.on("init", onInit);
-          }}
-        />
-      </StrictMode>,
+        <Activity mode={mode}>
+          <Example plugins={[plugin]} setApi={setApi} />
+        </Activity>
+      </StrictMode>
     );
+    const view = render(tree("visible"));
     await pause();
 
     expect(onInit).toHaveBeenCalledTimes(1);
-    expect(
-      plugin.init.mock.calls.length - plugin.destroy.mock.calls.length,
-    ).toBe(1);
+    expect(live()).toBe(1);
     expect(baseline).toBeGreaterThan(0);
+    expect(watching()).toBe(baseline);
+
+    view.rerender(tree("hidden"));
+    await pause();
+    expect(live()).toBe(0);
+    expect(watching()).toBe(0);
+
+    view.rerender(tree("visible"));
+    await pause();
+    expect(onInit).toHaveBeenCalledTimes(2);
+    expect(live()).toBe(1);
     expect(watching()).toBe(baseline);
 
     view.unmount();
@@ -247,6 +334,30 @@ describe("options that reInit and the opts prop both set", () => {
 
     expect(apiOf(api).canScrollPrev()).toBe(true);
     expect(apiOf(api).scrollSnapList()).toHaveLength(2);
+  });
+
+  it("a prop that goes A, B, A after a reInit follows the props", async () => {
+    const { api, rerender } = await renderMeasured({ opts: { loop: false } });
+    await step(() => {
+      apiOf(api).reInit({ loop: true });
+    });
+    expect(apiOf(api).canScrollPrev()).toBe(true);
+
+    await step(() => {
+      rerender(<Example opts={{ align: "end", loop: false }} />);
+    });
+    await pause();
+    expect(apiOf(api).canScrollPrev()).toBe(false);
+
+    const onReInit = vi.fn();
+    apiOf(api).on("reInit", onReInit);
+    await step(() => {
+      rerender(<Example opts={{ loop: false }} />);
+    });
+    await pause();
+
+    expect(apiOf(api).canScrollPrev()).toBe(false);
+    expect(onReInit).not.toHaveBeenCalled();
   });
 
   it("a prop that comes back equal does not undo a reInit (pin)", async () => {
