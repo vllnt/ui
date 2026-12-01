@@ -474,6 +474,15 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
 - **New hooks** - `useFocusContainment` (trap Tab inside a custom modal and
   restore focus on close) and `useEventCallback` (stable callback that always
   calls the latest closure). Registry items import them from `@vllnt/ui`.
+- **Motion and pointer hooks** - `usePrefersReducedMotion` (whether the user
+  asks for reduced motion: `false` on the server, the real value on the first
+  client render, and it follows the setting as it changes), `useMagnetic`
+  (pointer handlers that pull an element toward the pointer, as `Magnetic` and
+  `MagneticButton` do) and `usePointerTransform` (a pointer-driven `transform`
+  written once per animation frame, with no re-render, as `Magnetic`,
+  `MagneticButton` and `TiltCard` do). The components that follow the reduced
+  motion setting now read it on their first client render instead of after an
+  effect. Registry items import the hooks from `@vllnt/ui`.
 - **New exports** - `moveRovingFocus` (+ `RovingFocusOptions`,
   `RovingOrientation`), `useReturnFocus` (+ `ReturnFocusHandlers`),
   `CHECKLIST_PROGRESS_EVENT`, `parseChecklistStorageValue`, `MarqueeLabels`,
