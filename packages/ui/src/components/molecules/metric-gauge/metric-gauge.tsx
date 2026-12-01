@@ -1,5 +1,6 @@
 import * as React from "react";
 
+import { clamp } from "../../../lib/clamp";
 import { named } from "../../../lib/named";
 import { keyByOccurrence } from "../../../lib/occurrence-keys";
 import { cn } from "../../../lib/utils";
@@ -39,10 +40,6 @@ const DEFAULT_THRESHOLDS: MetricGaugeThreshold[] = [
   { colorClassName: "text-destructive", label: "Critical", value: 100 },
 ];
 const GAUGE_CENTER: Point = { x: 100, y: 100 };
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
-}
 
 function polarToCartesian(radius: number, angle: number, center: Point): Point {
   const radians = ((angle - 90) * Math.PI) / 180;

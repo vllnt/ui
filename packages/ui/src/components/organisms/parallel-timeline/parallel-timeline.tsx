@@ -3,6 +3,7 @@
 import { type ComponentPropsWithoutRef, type ReactNode, useMemo } from "react";
 
 import { named } from "../../../lib/named";
+import { formatEraYear, yearToPercent } from "../../../lib/timeline-year";
 import { cn } from "../../../lib/utils";
 
 const DEFAULT_TICK_COUNT = 8;
@@ -149,21 +150,6 @@ export type ParallelTimelineProps = {
   tracks: ParallelTimelineTrack[];
 } & ComponentPropsWithoutRef<"section">;
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
-}
-
-function formatYear(year: number): string {
-  if (year < 0) return `${Math.abs(year).toString()} BCE`;
-  return `${year.toString()} CE`;
-}
-
-function yearToPercent(year: number, start: number, end: number): number {
-  const span = end - start;
-  if (span <= 0) return 0;
-  return clamp(((year - start) / span) * 100, 0, 100);
-}
-
 function buildTicks(
   start: number,
   end: number,
@@ -176,7 +162,7 @@ function buildTicks(
   return Array.from({ length: safeCount }).map((_, index) => {
     const year = Math.round(start + step * index);
     return {
-      label: formatYear(year),
+      label: formatEraYear(year),
       offset: yearToPercent(year, start, end),
     };
   });
@@ -255,7 +241,7 @@ function EventMarker({
   const palette = COLOR_CLASSES[color];
   const titleText = typeof event.title === "string" ? event.title : "";
   const ariaLabel = titleText
-    ? `${titleText}, ${formatYear(event.year)}`
+    ? `${titleText}, ${formatEraYear(event.year)}`
     : undefined;
   return (
     <div
@@ -277,7 +263,7 @@ function EventMarker({
           {event.title}
         </p>
         <p className="truncate text-[10px] text-muted-foreground">
-          {formatYear(event.year)}
+          {formatEraYear(event.year)}
           {event.meta ? <span> · {event.meta}</span> : null}
         </p>
       </div>

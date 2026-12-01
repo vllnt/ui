@@ -15,6 +15,7 @@ import {
 
 import type { MaterialProps } from "../../../lib/material";
 import { named } from "../../../lib/named";
+import { projectEquirectangular } from "../../../lib/project-equirectangular";
 import { cn } from "../../../lib/utils";
 
 const VIEWBOX_WIDTH = 1000;
@@ -107,20 +108,14 @@ function useQuizContext(): QuizCtx {
   return ctx;
 }
 
-function projectEquirectangular(position: GeoPosition): {
-  x: number;
-  y: number;
-} {
-  const [lng, lat] = position;
-  const x = ((lng + 180) / 360) * VIEWBOX_WIDTH;
-  const y = ((90 - lat) / 180) * VIEWBOX_HEIGHT;
-  return { x, y };
-}
-
 function regionPath(region: QuizRegion): string {
   const points = region.coordinates
     .map((coord, index) => {
-      const projected = projectEquirectangular(coord);
+      const projected = projectEquirectangular(
+        coord,
+        VIEWBOX_WIDTH,
+        VIEWBOX_HEIGHT,
+      );
       return `${index === 0 ? "M" : "L"}${projected.x.toString()},${projected.y.toString()}`;
     })
     .join(" ");

@@ -16,6 +16,7 @@ import { usePathname } from "next/navigation";
 
 import type { MaterialProps } from "../../../lib/material";
 import { keyByOccurrence } from "../../../lib/occurrence-keys";
+import { containTab } from "../../../lib/use-focus-containment";
 import { useMounted } from "../../../lib/use-mounted";
 import { cn } from "../../../lib/utils";
 import { useSidebar } from "../../atoms/sidebar-provider/sidebar-provider";
@@ -74,7 +75,7 @@ const getServerMobileSnapshot = () => false;
  * Tracks the viewport class. The drawer opens on desktop and closes on mobile,
  * once on subscribe and again each time a resize crosses the breakpoint.
  */
-function useMobile(setOpen: (open: boolean) => void) {
+function useViewportDrawer(setOpen: (open: boolean) => void) {
   const subscribe = useCallback(
     (onStoreChange: () => void) => {
       let wasMobile = getMobileSnapshot();
@@ -461,36 +462,7 @@ function useMobileFocusTrap({
       const sidebar = sidebarReference.current;
       if (!sidebar) return;
 
-      const focusable = [
-        ...sidebar.querySelectorAll<HTMLElement>(
-          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-        ),
-      ].filter((element) => !element.closest("[hidden]") && !element.inert);
-      const first = focusable[0];
-      const last = focusable.at(-1);
-      if (!first || !last) {
-        event.preventDefault();
-        scrollContainerReference.current?.focus();
-        return;
-      }
-
-      const activeElement = document.activeElement;
-      if (!sidebar.contains(activeElement)) {
-        event.preventDefault();
-        (event.shiftKey ? last : first).focus();
-      } else if (event.shiftKey && activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      } else if (
-        event.shiftKey &&
-        activeElement === scrollContainerReference.current
-      ) {
-        event.preventDefault();
-        last.focus();
-      }
+      containTab(event, sidebar, scrollContainerReference.current);
     };
 
     document.addEventListener("keydown", containFocus);
@@ -738,7 +710,7 @@ export function Sidebar({
   const routerPathname = usePathname();
   const pathname = pathnameOverride ?? routerPathname;
   const { open, setOpen } = useSidebar();
-  const isMobile = useMobile(setOpen);
+  const isMobile = useViewportDrawer(setOpen);
   const mounted = useMounted();
   const returnFocusReference = useRef<HTMLElement | null>(null);
   const scrollContainerReference = useRef<HTMLElement>(null);

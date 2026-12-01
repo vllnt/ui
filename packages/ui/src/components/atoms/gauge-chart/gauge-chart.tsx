@@ -1,5 +1,6 @@
 import * as React from "react";
 
+import { clamp } from "../../../lib/clamp";
 import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 
@@ -34,10 +35,6 @@ const DEFAULT_THICKNESS = 16;
 
 type Point = { x: number; y: number };
 type ArcGeom = { center: Point; end: number; radius: number; start: number };
-
-function clamp(value: number, low: number, high: number): number {
-  return Math.min(Math.max(value, low), high);
-}
 
 function polar(center: Point, radius: number, degrees: number): Point {
   const radians = (degrees * Math.PI) / 180;

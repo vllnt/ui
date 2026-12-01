@@ -40,6 +40,7 @@ export {
 } from "./lib/command-items";
 export { arrangeCommandList, createCommandRanker } from "./lib/command-rank";
 export { commandScore } from "./lib/command-score";
+export { clamp } from "./lib/clamp";
 export { copyText } from "./lib/copy-text";
 export {
   createMountedContent,
@@ -59,6 +60,8 @@ export {
   type StatusTone,
 } from "./lib/status-dot";
 export { keyByOccurrence } from "./lib/occurrence-keys";
+export { projectEquirectangular } from "./lib/project-equirectangular";
+export { formatEraYear, yearToPercent } from "./lib/timeline-year";
 export {
   moveRovingFocus,
   type RovingFocusOptions,
@@ -149,7 +152,7 @@ export { useBodyScrollLock } from "./lib/use-body-scroll-lock";
 export { useDebounce } from "./lib/use-debounce";
 export { useEscapeKey } from "./lib/use-escape-key";
 export { useEventCallback } from "./lib/use-event-callback";
-export { useFocusContainment } from "./lib/use-focus-containment";
+export { containTab, useFocusContainment } from "./lib/use-focus-containment";
 export { useHorizontalScroll } from "./lib/use-horizontal-scroll";
 export { useLiveDate } from "./lib/use-live-date";
 export { useMagnetic } from "./lib/use-magnetic";
@@ -167,5 +170,6 @@ export {
   useThemePreset,
   type UseThemePresetResult,
 } from "./lib/use-theme-preset";
+export { useViewportBelow } from "./lib/use-viewport-below";
 export { cn } from "./lib/utils";
 export { cx } from "./lib/cx";

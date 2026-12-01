@@ -9,6 +9,7 @@ import {
 
 import type { MaterialProps } from "../../../lib/material";
 import { named } from "../../../lib/named";
+import { projectEquirectangular } from "../../../lib/project-equirectangular";
 import { cn } from "../../../lib/utils";
 
 const VIEWBOX_WIDTH = 1000;
@@ -109,16 +110,6 @@ const DEFAULT_LABELS = {
   region: "Route map",
 } as const satisfies Required<RouteMapLabels>;
 
-function projectEquirectangular(position: GeoPosition): {
-  x: number;
-  y: number;
-} {
-  const [lng, lat] = position;
-  const x = ((lng + 180) / 360) * VIEWBOX_WIDTH;
-  const y = ((90 - lat) / 180) * VIEWBOX_HEIGHT;
-  return { x, y };
-}
-
 /**
  * Props for {@link RouteMap}.
  *
@@ -155,7 +146,11 @@ type ProjectedWaypoint = {
 
 function projectWaypoints(waypoints: RouteWaypoint[]): ProjectedWaypoint[] {
   return waypoints.map((waypoint, index) => {
-    const point = projectEquirectangular(waypoint.position);
+    const point = projectEquirectangular(
+      waypoint.position,
+      VIEWBOX_WIDTH,
+      VIEWBOX_HEIGHT,
+    );
     return {
       ordinal: waypoint.order ?? index + 1,
       raw: waypoint,

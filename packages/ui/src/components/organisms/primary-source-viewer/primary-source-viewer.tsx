@@ -11,6 +11,7 @@ import {
   useState,
 } from "react";
 
+import { clamp } from "../../../lib/clamp";
 import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 
@@ -122,10 +123,6 @@ function useViewerContext(): ViewerCtx {
     throw new Error("PrimarySourceViewer subcomponent used outside its root.");
   }
   return ctx;
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
 }
 
 function useViewerState(

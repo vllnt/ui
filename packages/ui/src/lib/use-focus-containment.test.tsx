@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { useFocusContainment } from "./use-focus-containment";
+import { containTab, useFocusContainment } from "./use-focus-containment";
 
 function Harness() {
   const [open, setOpen] = useState(false);
@@ -230,5 +230,116 @@ describe("useFocusContainment", () => {
     render(<Skip />);
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Tab" });
     expect(screen.getByRole("button", { name: "only" })).toHaveFocus();
+  });
+});
+
+function tabEvent(shiftKey = false): KeyboardEvent {
+  return new KeyboardEvent("keydown", {
+    cancelable: true,
+    key: "Tab",
+    shiftKey,
+  });
+}
+
+function renderPanel(withButtons = true) {
+  render(
+    <div data-testid="panel">
+      <section aria-label="scroller" tabIndex={-1}>
+        {withButtons ? (
+          <>
+            <button type="button">one</button>
+            <button type="button">two</button>
+            <button type="button">three</button>
+          </>
+        ) : null}
+      </section>
+    </div>,
+  );
+  return {
+    panel: screen.getByTestId("panel"),
+    scroller: screen.getByLabelText("scroller"),
+  };
+}
+
+describe("containTab", () => {
+  it("wraps Tab from the last element to the first", () => {
+    const { panel } = renderPanel();
+    screen.getByRole("button", { name: "three" }).focus();
+    const event = tabEvent();
+    containTab(event, panel);
+    expect(event.defaultPrevented).toBe(true);
+    expect(screen.getByRole("button", { name: "one" })).toHaveFocus();
+  });
+
+  it("wraps Shift+Tab from the first element to the last", () => {
+    const { panel } = renderPanel();
+    screen.getByRole("button", { name: "one" }).focus();
+    const event = tabEvent(true);
+    containTab(event, panel);
+    expect(event.defaultPrevented).toBe(true);
+    expect(screen.getByRole("button", { name: "three" })).toHaveFocus();
+  });
+
+  it("leaves Tab between two elements to the browser", () => {
+    const { panel } = renderPanel();
+    screen.getByRole("button", { name: "one" }).focus();
+    const event = tabEvent();
+    containTab(event, panel);
+    expect(event.defaultPrevented).toBe(false);
+    expect(screen.getByRole("button", { name: "one" })).toHaveFocus();
+  });
+
+  it("pulls focus in from outside, to the first or the last element", () => {
+    const { panel } = renderPanel();
+    document.body.focus();
+    containTab(tabEvent(), panel);
+    expect(screen.getByRole("button", { name: "one" })).toHaveFocus();
+    document.body.focus();
+    containTab(tabEvent(true), panel);
+    expect(screen.getByRole("button", { name: "three" })).toHaveFocus();
+  });
+
+  it("goes from the fallback to the last element on Shift+Tab", () => {
+    const { panel, scroller } = renderPanel();
+    scroller.focus();
+    const event = tabEvent(true);
+    containTab(event, panel, scroller);
+    expect(event.defaultPrevented).toBe(true);
+    expect(screen.getByRole("button", { name: "three" })).toHaveFocus();
+  });
+
+  it("does not treat the fallback as an edge without being given it", () => {
+    const { panel, scroller } = renderPanel();
+    scroller.focus();
+    const event = tabEvent(true);
+    containTab(event, panel);
+    expect(event.defaultPrevented).toBe(false);
+    expect(scroller).toHaveFocus();
+  });
+
+  it("leaves Tab from the fallback to the browser", () => {
+    const { panel, scroller } = renderPanel();
+    scroller.focus();
+    const event = tabEvent();
+    containTab(event, panel, scroller);
+    expect(event.defaultPrevented).toBe(false);
+    expect(scroller).toHaveFocus();
+  });
+
+  it("keeps focus on the fallback when nothing inside can take it", () => {
+    const { panel, scroller } = renderPanel(false);
+    document.body.focus();
+    const event = tabEvent();
+    containTab(event, panel, scroller);
+    expect(event.defaultPrevented).toBe(true);
+    expect(scroller).toHaveFocus();
+  });
+
+  it("only stops the key when nothing can take focus and there is no fallback", () => {
+    const { panel } = renderPanel(false);
+    const event = tabEvent();
+    containTab(event, panel);
+    expect(event.defaultPrevented).toBe(true);
+    expect(document.body).toHaveFocus();
   });
 });
