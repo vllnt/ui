@@ -17,6 +17,7 @@ import {
 } from "react";
 
 import { named } from "../../../lib/named";
+import { projectEquirectangular } from "../../../lib/project-equirectangular";
 import { assignRef } from "../../../lib/ui-sdk";
 import { cn } from "../../../lib/utils";
 
@@ -113,15 +114,8 @@ function useStoryMapContext(): Ctx {
   return ctx;
 }
 
-function projectEquirectangular(position: GeoPosition): {
-  x: number;
-  y: number;
-} {
-  const [lng, lat] = position;
-  return {
-    x: ((lng + 180) / 360) * VIEWBOX_WIDTH,
-    y: ((90 - lat) / 180) * VIEWBOX_HEIGHT,
-  };
+function projectToStage(position: GeoPosition) {
+  return projectEquirectangular(position, VIEWBOX_WIDTH, VIEWBOX_HEIGHT);
 }
 
 /**
@@ -274,7 +268,7 @@ function Stage({
   const innerWidth = VIEWBOX_WIDTH / zoom;
   const innerHeight = VIEWBOX_HEIGHT / zoom;
   const center = active
-    ? projectEquirectangular(active.center)
+    ? projectToStage(active.center)
     : { x: VIEWBOX_WIDTH / 2, y: VIEWBOX_HEIGHT / 2 };
   const viewX = center.x - innerWidth / 2;
   const viewY = center.y - innerHeight / 2;
@@ -306,7 +300,7 @@ function Stage({
         />
       ) : null}
       {markers.map((marker) => {
-        const point = projectEquirectangular(marker.center);
+        const point = projectToStage(marker.center);
         const isActive = marker.id === activeId;
         return (
           <g

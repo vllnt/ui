@@ -2,6 +2,7 @@
 
 import { type ComponentPropsWithoutRef, type ReactNode, useMemo } from "react";
 
+import { clamp } from "../../../lib/clamp";
 import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 
@@ -158,10 +159,6 @@ export type GanttChartProps = {
 
 function toDate(value: Date | string): Date {
   return value instanceof Date ? new Date(value.getTime()) : new Date(value);
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
 }
 
 function diffInDays(later: Date, earlier: Date): number {

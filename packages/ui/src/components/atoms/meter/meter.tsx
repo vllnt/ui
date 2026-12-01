@@ -2,6 +2,7 @@
 
 import { Meter as MeterPrimitive, MeterIndicator } from "@ui-sdk/react/meter";
 
+import { clamp } from "../../../lib/clamp";
 import { named } from "../../../lib/named";
 import { withDataAttributes } from "../../../lib/ui-sdk";
 import { cn } from "../../../lib/utils";
@@ -19,10 +20,6 @@ const meterFillVariants = cva("h-full transition-all", {
     },
   },
 });
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
-}
 
 /** Props for the {@link Meter} component. */
 export type MeterProps = {

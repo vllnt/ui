@@ -17,6 +17,7 @@ import {
   useState,
 } from "react";
 
+import { clamp } from "../../../lib/clamp";
 import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 
@@ -73,10 +74,6 @@ type Vec3 = { x: number; y: number; z: number };
 
 function toRadians(degrees: number): number {
   return (degrees * Math.PI) / 180;
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
 }
 
 function rotate(vector: Vec3, lngOffset: number, latOffset: number): Vec3 {

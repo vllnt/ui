@@ -3,6 +3,7 @@ import { Children, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { Globe } from "lucide-react";
 
 import { named } from "../../../lib/named";
+import { formatEraYear } from "../../../lib/timeline-year";
 import { cn } from "../../../lib/utils";
 import { Badge } from "../../atoms/badge/badge";
 
@@ -125,11 +126,6 @@ const DEFAULT_LABELS = {
   peakPopulation: "Peak population",
   timeline: "Era timeline",
 } as const satisfies Required<CivilizationCardLabels>;
-
-function formatEraYear(year: number): string {
-  if (year < 0) return `${Math.abs(year).toString()} BCE`;
-  return `${year.toString()} CE`;
-}
 
 function formatEra(era: CivilizationCardEra): string {
   const start = formatEraYear(era.start);

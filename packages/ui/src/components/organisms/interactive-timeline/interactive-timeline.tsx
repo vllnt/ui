@@ -15,6 +15,7 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import { clamp } from "../../../lib/clamp";
 import { named } from "../../../lib/named";
 import { useMounted } from "../../../lib/use-mounted";
 import { cn } from "../../../lib/utils";
@@ -204,10 +205,6 @@ function useTimelineContext(): TimelineCtx {
     throw new Error("InteractiveTimeline subcomponent used outside its root.");
   }
   return ctx;
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
 }
 
 function dateToOffset(date: Date, start: number, span: number): number {

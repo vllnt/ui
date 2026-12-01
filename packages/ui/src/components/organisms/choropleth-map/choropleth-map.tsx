@@ -11,8 +11,10 @@ import {
   useState,
 } from "react";
 
+import { clamp } from "../../../lib/clamp";
 import type { MaterialProps } from "../../../lib/material";
 import { named } from "../../../lib/named";
+import { projectEquirectangular } from "../../../lib/project-equirectangular";
 import { cn } from "../../../lib/utils";
 
 const VIEWBOX_WIDTH = 1000;
@@ -105,21 +107,6 @@ function useChoroplethContext(): ChoroplethCtx {
     throw new Error("ChoroplethMap subcomponent used outside its root.");
   }
   return ctx;
-}
-
-function projectEquirectangular(
-  position: GeoPosition,
-  width: number,
-  height: number,
-): { x: number; y: number } {
-  const [lng, lat] = position;
-  const x = ((lng + 180) / 360) * width;
-  const y = ((90 - lat) / 180) * height;
-  return { x, y };
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
 }
 
 function parseHex(color: string): [number, number, number] | undefined {

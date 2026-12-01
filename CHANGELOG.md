@@ -497,6 +497,18 @@ Release automation can regenerate this file from Conventional Commits with
   `MagneticButton` and `TiltCard` do). The components that follow the reduced
   motion setting now read it on their first client render instead of after an
   effect. Registry items import the hooks from `@vllnt/ui`.
+- **Focus, viewport and small helpers** - `containTab` (the Tab wrap that
+  `useFocusContainment` uses, for a drawer or panel that handles its own focus
+  on open and close; an optional third argument names the element, such as a
+  scroll container, that Shift+Tab leaves for the last focusable element),
+  `useViewportBelow` (whether `window.innerWidth` is below a width, `false` on
+  the server and the first client render), `clamp`, `projectEquirectangular`
+  (a `[longitude, latitude]` on a flat map of a given width and height),
+  `formatEraYear` (`44 BCE`, `1969 CE`) and `yearToPercent` (a year on a
+  timeline, 0 to 100). `Sidebar`, `NavbarSaas`, `SocialFab`, the timelines, the
+  maps and the gauges build on them. They are building blocks for the kit's own
+  components and registry items, which import them from `@vllnt/ui`, with no
+  promise of stability.
 - **New exports** - `moveRovingFocus` (+ `RovingFocusOptions`,
   `RovingOrientation`), `useReturnFocus` (+ `ReturnFocusHandlers`),
   `CHECKLIST_PROGRESS_EVENT`, `parseChecklistStorageValue`, `MarqueeLabels`,

@@ -41,13 +41,17 @@ describe("collectPublicExports", () => {
       "PopperAnchorTarget",
       "PopperMeasurable",
       "PopperProps",
+      "projectEquirectangular",
       "splitPopperProps",
+      "clamp",
       "containTab",
+      "formatEraYear",
       "useMagnetic",
       "usePointerTransform",
       "usePopper",
       "usePrefersReducedMotion",
       "useViewportBelow",
+      "yearToPercent",
     ];
     expect(required.filter((name) => !exports.has(name))).toEqual([]);
   });

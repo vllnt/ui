@@ -7,8 +7,10 @@ import {
   useMemo,
 } from "react";
 
+import { clamp } from "../../../lib/clamp";
 import type { MaterialProps } from "../../../lib/material";
 import { named } from "../../../lib/named";
+import { projectEquirectangular } from "../../../lib/project-equirectangular";
 import { cn } from "../../../lib/utils";
 
 const VIEWBOX_WIDTH = 1000;
@@ -58,19 +60,6 @@ const DEFAULT_LABELS = {
   region: "Heat map",
 } as const satisfies Required<HeatMapOverlayLabels>;
 
-function projectEquirectangular(
-  lng: number,
-  lat: number,
-): { x: number; y: number } {
-  const x = ((lng + 180) / 360) * VIEWBOX_WIDTH;
-  const y = ((90 - lat) / 180) * VIEWBOX_HEIGHT;
-  return { x, y };
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
-}
-
 function gradientStops(
   gradient: HeatGradient,
 ): { color: string; offset: number }[] {
@@ -113,7 +102,11 @@ type ProjectedPoint = {
 
 function projectPoints(points: HeatMapPoint[]): ProjectedPoint[] {
   return points.map((point) => {
-    const { x, y } = projectEquirectangular(point.lng, point.lat);
+    const { x, y } = projectEquirectangular(
+      [point.lng, point.lat],
+      VIEWBOX_WIDTH,
+      VIEWBOX_HEIGHT,
+    );
     return {
       raw: point,
       weight: clamp(point.weight ?? 1, 0, 1),

@@ -14,7 +14,10 @@ import {
   useState,
 } from "react";
 
+import { clamp } from "../../../lib/clamp";
 import { named } from "../../../lib/named";
+import { projectEquirectangular } from "../../../lib/project-equirectangular";
+import { formatEraYear } from "../../../lib/timeline-year";
 import { cn } from "../../../lib/utils";
 
 const VIEWBOX_WIDTH = 1000;
@@ -120,30 +123,14 @@ function useTimelineContext(): Ctx {
   return ctx;
 }
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
-}
-
-function projectEquirectangular(position: GeoPosition): {
-  x: number;
-  y: number;
-} {
-  const [lng, lat] = position;
-  return {
-    x: ((lng + 180) / 360) * VIEWBOX_WIDTH,
-    y: ((90 - lat) / 180) * VIEWBOX_HEIGHT,
-  };
-}
-
-function formatYear(year: number): string {
-  if (year < 0) return `${Math.abs(year).toString()} BCE`;
-  return `${year.toString()} CE`;
-}
-
 function ringToPath(ring: GeoPosition[]): string {
   return ring
     .map((position, index) => {
-      const projected = projectEquirectangular(position);
+      const projected = projectEquirectangular(
+        position,
+        VIEWBOX_WIDTH,
+        VIEWBOX_HEIGHT,
+      );
       return `${index === 0 ? "M" : "L"}${projected.x.toString()},${projected.y.toString()}`;
     })
     .join(" ");
@@ -192,7 +179,11 @@ function ringCentroid(ring: GeoPosition[]): { x: number; y: number } {
   if (ring.length === 0) return { x: 0, y: 0 };
   const total = ring.reduce<{ x: number; y: number }>(
     (accumulator, position) => {
-      const projected = projectEquirectangular(position);
+      const projected = projectEquirectangular(
+        position,
+        VIEWBOX_WIDTH,
+        VIEWBOX_HEIGHT,
+      );
       return { x: accumulator.x + projected.x, y: accumulator.y + projected.y };
     },
     { x: 0, y: 0 },
@@ -307,7 +298,11 @@ export const MapTimelineEvent = /* @__PURE__ */ named(
     const visible = Math.abs(year - eventYear) <= toleranceYears;
     if (!visible) return null;
     const palette = PALETTE[color];
-    const projected = projectEquirectangular(position);
+    const projected = projectEquirectangular(
+      position,
+      VIEWBOX_WIDTH,
+      VIEWBOX_HEIGHT,
+    );
     return (
       <g
         data-event-id={id}
@@ -396,7 +391,7 @@ export const MapTimelineSlider = /* @__PURE__ */ named(
     };
     return (
       <div className="flex flex-1 items-center gap-2 text-xs font-medium text-muted-foreground">
-        <span aria-hidden="true">{formatYear(startYear)}</span>
+        <span aria-hidden="true">{formatEraYear(startYear)}</span>
         <input
           aria-label={labels.slider}
           aria-valuemax={endYear}
@@ -412,12 +407,12 @@ export const MapTimelineSlider = /* @__PURE__ */ named(
           value={year}
           {...rest}
         />
-        <span aria-hidden="true">{formatYear(endYear)}</span>
+        <span aria-hidden="true">{formatEraYear(endYear)}</span>
         <span
           className="ml-2 inline-flex min-w-20 justify-center rounded-md border border-border bg-background px-2 py-0.5 text-foreground"
           data-current-year={year}
         >
-          {formatYear(year)}
+          {formatEraYear(year)}
         </span>
       </div>
     );
