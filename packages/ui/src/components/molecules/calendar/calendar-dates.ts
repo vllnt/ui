@@ -1,3 +1,5 @@
+import { todayDate } from "@ui-sdk/core/date";
+
 const MS_PER_DAY = 86_400_000;
 
 const pad = (value: number, length = 2) => String(value).padStart(length, "0");
@@ -35,6 +37,15 @@ export function fromISODate(isoDate: string): Date {
   const [year = 0, month = 1, day = 1] = isoDate.split("-").map(Number);
   return new Date(year, month - 1, day);
 }
+
+/** The day to treat as today: a real `today` date, else today in the `timeZone`, as the calendar shows it. */
+export const todayOf = ({
+  timeZone,
+  today,
+}: {
+  timeZone?: string;
+  today?: Date;
+}) => (isValidDate(today) ? today : fromISODate(todayDate(timeZone)));
 
 /** A local `Date`'s month, as `YYYY-MM`. */
 export const toISOMonth = (date?: Date) => toISODate(date)?.slice(0, 7);

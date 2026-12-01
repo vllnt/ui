@@ -25,3 +25,15 @@ export const calendarLayout = {
     "flex size-9 items-center justify-center text-[0.8rem] font-normal text-muted-foreground",
   weekNumberHeader: "w-9",
 } as const;
+
+/**
+ * Whether a bar of Previous and Next leads the months. It does not with
+ * `hideNavigation`, nor when a `navLayout` puts the buttons in the captions.
+ */
+export const hasNavigationBar = ({
+  hideNavigation,
+  navLayout,
+}: {
+  hideNavigation?: boolean;
+  navLayout?: string;
+}) => hideNavigation !== true && navLayout === undefined;

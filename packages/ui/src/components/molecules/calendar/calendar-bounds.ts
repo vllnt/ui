@@ -1,4 +1,5 @@
-import { dayNumber, isValidDate } from "./calendar-dates";
+import { dayNumber, isValidDate, todayOf } from "./calendar-dates";
+import type { Selection } from "./calendar-selection";
 
 /** How a month's caption shows the month and year: as a label, or with a select for the month, the year, or both. */
 export type CaptionLayout =
@@ -102,6 +103,84 @@ export function boundedMonth(
   return first !== undefined && monthNumber(pulled) < monthNumber(first)
     ? firstOfMonth(first)
     : firstOfMonth(pulled);
+}
+
+/** The first and last day a calendar can reach: the month bounds, narrowed by `fromDate` and `toDate`. */
+export function dayBounds(
+  bounds: MonthBounds,
+  { fromDate, toDate }: { fromDate?: Date; toDate?: Date },
+): MonthBounds {
+  return {
+    first: laterOf(bounds.first, fromDate),
+    last: earlierOf(bounds.last, toDate),
+  };
+}
+
+/** The props that say which month a calendar opens on. */
+export type InitialMonthProps = MonthBoundProps & {
+  /** The first month to show, when uncontrolled. */
+  defaultMonth?: Date;
+  fromDate?: Date;
+  /** The first month to show, when controlled. */
+  month?: Date;
+  selected?: Selection["selected"];
+  timeZone?: string;
+  toDate?: Date;
+  today?: Date;
+};
+
+/** The dates a selection holds, in the order you gave them. */
+function selectedDates(selected: Selection["selected"]) {
+  if (selected instanceof Date) {
+    return [selected];
+  }
+  return Array.isArray(selected) ? selected : [selected?.from, selected?.to];
+}
+
+/**
+ * The earliest of the dates a selection holds, which a calendar opens on when
+ * you name no month: the first day of a list of dates or a range, as `ui-sdk`
+ * sorts them.
+ */
+function firstSelected(selected: Selection["selected"]): Date | undefined {
+  const [first] = selectedDates(selected)
+    .filter(isValidDate)
+    .sort((one, other) => one.getTime() - other.getTime());
+  return first;
+}
+
+/**
+ * The month a calendar opens on and the month you control it with, each kept
+ * inside the bounds as react-day-picker's `getInitialMonth` does. A calendar
+ * opens on its `defaultMonth`, else on its first selected date, else on today
+ * clamped between `fromDate` and `toDate`, as `ui-sdk` does. `month` stays
+ * none for a calendar you leave uncontrolled.
+ */
+export function initialMonths(props: InitialMonthProps, months: number) {
+  const bounds = monthBounds(props);
+  const { first, last } = dayBounds(bounds, props);
+  const named = [props.defaultMonth, firstSelected(props.selected)].find(
+    isValidDate,
+  );
+  const opening = named ?? earlierOf(laterOf(todayOf(props), first), last);
+  return {
+    defaultMonth: boundedMonth(opening, bounds, months),
+    month: boundedMonth(props.month, bounds, months),
+  };
+}
+
+/**
+ * The number of the `months` side by side that a calendar shows from `first`
+ * on: the months after the last month stay off, but one always shows.
+ */
+export function shownMonths(
+  first: Date | undefined,
+  { last }: MonthBounds,
+  months: number,
+): number {
+  return first && last
+    ? Math.max(1, Math.min(months, monthNumber(last) - monthNumber(first) + 1))
+    : months;
 }
 
 /** Whether a date lies before the first month or after the last one. */

@@ -1,17 +1,15 @@
-import { todayDate } from "@ui-sdk/core/date";
 import type {
   CalendarController,
   CalendarOptions,
 } from "@ui-sdk/react/calendar";
 
 import {
-  earlierOf,
+  dayBounds,
   isBeyondMonths,
-  laterOf,
   type MonthBoundProps,
   monthBounds,
 } from "./calendar-bounds";
-import { fromISODate, sameDay, toISODate } from "./calendar-dates";
+import { fromISODate, sameDay, todayOf, toISODate } from "./calendar-dates";
 import { withoutDisplay } from "./calendar-display";
 import { steerFocus } from "./calendar-focus";
 import { withoutLook } from "./calendar-look";
@@ -115,16 +113,11 @@ function withoutRules<TProps extends CalendarRuleProps>({
 function dayLimits(props: CalendarRuleProps) {
   const bounds = monthBounds(props);
   return {
-    first: laterOf(bounds.first, props.fromDate),
+    ...dayBounds(bounds, props),
     isHidden: (date: Date) =>
       matchesDate(date, props.hidden) || isBeyondMonths(bounds, date),
-    last: earlierOf(bounds.last, props.toDate),
   };
 }
-
-/** The day to treat as today: the `today` prop, else today in the `timeZone`, as the calendar shows it. */
-const todayOf = ({ timeZone, today }: CalendarRuleProps) =>
-  today ?? fromISODate(todayDate(timeZone));
 
 /** The rules a press follows, and how it describes the day it pressed. */
 function pressRules(

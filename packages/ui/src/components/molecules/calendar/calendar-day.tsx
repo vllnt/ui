@@ -37,9 +37,18 @@ function stateClassName(day: CalendarDayState, classNames: CalendarClassNames) {
     day.outside && (classNames.outside ?? "text-muted-foreground"),
     day.selected && (classNames.selected ?? selected),
     day.disabled && (classNames.disabled ?? "text-muted-foreground opacity-50"),
-    day.rangeStart && classNames.range_start,
     middle && classNames.range_middle,
-    day.rangeEnd && classNames.range_end,
+  );
+}
+
+/** The class names of the ends of a range, on the days the range modifiers mark: a range with no end marks none. */
+function rangeEndsClassName(
+  modifiers: DayModifiers,
+  { range_end, range_start }: CalendarClassNames,
+) {
+  return cn(
+    modifiers.range_start && range_start,
+    modifiers.range_end && range_end,
   );
 }
 
@@ -217,11 +226,14 @@ export function DayCell({
     shownModifiers(date, day, dayOptions);
   const textOf = (day: CalendarDayState) =>
     look.formatters.formatDay?.(date) ?? day.label;
-  const classNameOf = (day: CalendarDayState) =>
-    cn(
+  const classNameOf = (day: CalendarDayState) => {
+    const modifiers = modifiersOf(day);
+    return cn(
       dayCellClassName(day, interactive, look),
-      modifiersClassName(modifiersOf(day), dayOptions.modifiersClassNames),
+      rangeEndsClassName(modifiers, look.classNames),
+      modifiersClassName(modifiers, dayOptions.modifiersClassNames),
     );
+  };
   const styleOf = (day: CalendarDayState) => ({
     ...look.styles.day,
     ...modifiersStyle(modifiersOf(day), look.styles),

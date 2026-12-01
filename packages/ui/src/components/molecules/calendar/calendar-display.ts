@@ -4,12 +4,18 @@ import type {
 } from "@ui-sdk/react/calendar";
 import type * as React from "react";
 
-import type { CaptionLayout } from "./calendar-bounds";
+import {
+  type CaptionLayout,
+  type InitialMonthProps,
+  initialMonths,
+  monthBounds,
+} from "./calendar-bounds";
 import {
   type DateLocale,
   fromISODate,
   localeFirstWeek,
   localeWeekStart,
+  toISOMonth,
 } from "./calendar-dates";
 import { inShownMonths } from "./calendar-focus";
 import {
@@ -71,6 +77,8 @@ export type MonthDisplay = {
   footer?: React.ReactNode;
   hideNavigation: boolean;
   hideWeekdays: boolean;
+  /** The last month the calendar can show, like "2026-12". Months after it stay off. */
+  lastMonth?: string;
   /** What the parts look like and say. */
   look: CalendarLook;
   navLayout?: NavLayout;
@@ -80,8 +88,8 @@ export type MonthDisplay = {
 };
 
 type DisplayInput = CalendarDisplayProps &
-  CalendarLookProps & {
-    captionLayout?: CaptionLayout;
+  CalendarLookProps &
+  InitialMonthProps & {
     locale?: DateLocale | string;
   };
 
@@ -96,6 +104,7 @@ function monthDisplay(props: DisplayInput): MonthDisplay {
     footer: props.footer,
     hideNavigation: props.hideNavigation === true,
     hideWeekdays: props.hideWeekdays === true,
+    lastMonth: toISOMonth(monthBounds(props).last),
     look: calendarLook(props),
     navLayout: props.navLayout,
     onWeekNumberClick: props.onWeekNumberClick,
@@ -115,14 +124,16 @@ export function firstWeekday(props: {
     : (props.weekStartsOn ?? localeWeekStart(props.locale));
 }
 
-/** The props that are not about the months' look, left for the calendar's root element. */
+/** The props that are not about the months, left for the calendar's root element. */
 export function withoutDisplay<TProps extends DisplayInput>({
+  defaultMonth,
   disableNavigation,
   firstWeekContainsDate,
   footer,
   hideNavigation,
   hideWeekdays,
   ISOWeek,
+  month,
   navLayout,
   onMonthChange,
   onNextClick,
@@ -134,7 +145,10 @@ export function withoutDisplay<TProps extends DisplayInput>({
   showWeekNumber,
   weekStartsOn,
   ...rest
-}: TProps): Omit<TProps, keyof CalendarDisplayProps> {
+}: TProps): Omit<
+  TProps,
+  "defaultMonth" | "month" | keyof CalendarDisplayProps
+> {
   return rest;
 }
 
@@ -174,25 +188,31 @@ export type CalendarDisplay = {
   /** Says no to the days keys must stay off. Missing when keys may go to every day. */
   canFocus?: (date: Date) => boolean;
   display: MonthDisplay;
-  root: Pick<CalendarOptions, "onMonthChange" | "pageBy" | "weekStartsOn">;
+  root: Pick<
+    CalendarOptions,
+    "defaultMonth" | "month" | "onMonthChange" | "pageBy" | "weekStartsOn"
+  >;
 };
 
 /**
- * Reads the display props of a calendar that shows `months` months: how the
- * months turn and where the week starts for its root, and what each month
- * draws.
+ * Reads the display props of a calendar that shows `months` months: the month
+ * it opens on, kept inside the month bounds, how the months turn and where the
+ * week starts for its root, and what each month draws.
  */
 export function calendarDisplay(
   props: DisplayInput,
   controller: CalendarController,
   months: number,
 ): CalendarDisplay {
+  const { defaultMonth, month } = initialMonths(props, months);
   return {
     canFocus: props.disableNavigation
       ? (date) => inShownMonths(controller, months, date)
       : undefined,
     display: monthDisplay(props),
     root: {
+      defaultMonth: toISOMonth(defaultMonth),
+      month: toISOMonth(month),
       onMonthChange: monthChanged(props),
       pageBy: props.pagedNavigation ? "page" : "month",
       weekStartsOn: firstWeekday(props),
