@@ -153,6 +153,7 @@ export { useFocusContainment } from "./lib/use-focus-containment";
 export { useHorizontalScroll } from "./lib/use-horizontal-scroll";
 export { useLiveDate } from "./lib/use-live-date";
 export { useMounted } from "./lib/use-mounted";
+export { usePrefersReducedMotion } from "./lib/use-prefers-reduced-motion";
 export {
   type ReturnFocusHandlers,
   useReturnFocus,

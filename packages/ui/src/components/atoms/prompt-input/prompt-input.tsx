@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { LoaderCircle, SendHorizontal } from "lucide-react";
 
 import { named } from "../../../lib/named";
+import { assignRef } from "../../../lib/ui-sdk";
 import { cn } from "../../../lib/utils";
 
 const SUBMIT_KEY = "Enter";
@@ -44,34 +45,21 @@ export type PromptInputProps = {
   value?: string;
 };
 
-function applyRef(
-  ref: React.Ref<HTMLTextAreaElement> | undefined,
-  node: HTMLTextAreaElement | null,
-): void {
-  if (typeof ref === "function") {
-    ref(node);
-    return;
-  }
-  if (ref) {
-    ref.current = node;
-  }
-}
-
 function useMergedRef(ref: React.Ref<HTMLTextAreaElement> | undefined): {
-  assignRef: (node: HTMLTextAreaElement | null) => void;
   innerRef: React.RefObject<HTMLTextAreaElement | null>;
+  mergedRef: (node: HTMLTextAreaElement | null) => void;
 } {
   const innerRef = useRef<HTMLTextAreaElement>(null);
 
-  const assignRef = useCallback(
+  const mergedRef = useCallback(
     (node: HTMLTextAreaElement | null) => {
       innerRef.current = node;
-      applyRef(ref, node);
+      assignRef(ref, node);
     },
     [ref],
   );
 
-  return { assignRef, innerRef };
+  return { innerRef, mergedRef };
 }
 
 function usePromptInput({
@@ -89,7 +77,7 @@ function usePromptInput({
   ref?: React.Ref<HTMLTextAreaElement>;
   value?: string;
 }) {
-  const { assignRef, innerRef } = useMergedRef(ref);
+  const { innerRef, mergedRef } = useMergedRef(ref);
   const [internalValue, setInternalValue] = useState(defaultValue);
   const currentValue = isControlled ? (value ?? "") : internalValue;
 
@@ -136,11 +124,11 @@ function usePromptInput({
   );
 
   return {
-    assignRef,
     currentValue,
     handleChange,
     handleFormSubmit,
     handleKeyDown,
+    mergedRef,
   };
 }
 
@@ -206,11 +194,11 @@ export const PromptInput = /* @__PURE__ */ named(
   }: PromptInputProps & { ref?: React.Ref<HTMLTextAreaElement> }) => {
     const isControlled = value !== undefined;
     const {
-      assignRef,
       currentValue,
       handleChange,
       handleFormSubmit,
       handleKeyDown,
+      mergedRef,
     } = usePromptInput({
       defaultValue,
       isControlled,
@@ -237,7 +225,7 @@ export const PromptInput = /* @__PURE__ */ named(
           onChange={handleChange}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
-          ref={assignRef}
+          ref={mergedRef}
           style={{
             maxHeight: `${maxRows * REM_PER_ROW}rem`,
             minHeight: `${minRows * REM_PER_ROW}rem`,

@@ -3,6 +3,7 @@
 import * as React from "react";
 
 import { named } from "../../../lib/named";
+import { usePrefersReducedMotion } from "../../../lib/use-prefers-reduced-motion";
 import { cn } from "../../../lib/utils";
 
 /** Props for {@link TiltCard}. */
@@ -10,33 +11,6 @@ export type TiltCardProps = React.ComponentPropsWithoutRef<"div"> & {
   /** Peak rotation in degrees applied at the card edges. Defaults to `12`. */
   maxTilt?: number;
 };
-
-function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = React.useState(false);
-
-  React.useEffect(() => {
-    if (
-      typeof window === "undefined" ||
-      typeof window.matchMedia !== "function"
-    ) {
-      return;
-    }
-
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const onChange = (): void => {
-      setReduced(query.matches);
-    };
-
-    onChange();
-    query.addEventListener("change", onChange);
-
-    return () => {
-      query.removeEventListener("change", onChange);
-    };
-  }, []);
-
-  return reduced;
-}
 
 function clamp(value: number, max: number): number {
   return Math.min(Math.max(value, -max), max);

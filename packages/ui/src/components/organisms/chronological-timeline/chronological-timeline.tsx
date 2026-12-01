@@ -15,6 +15,7 @@ import {
 } from "react";
 
 import { named } from "../../../lib/named";
+import { assignRef } from "../../../lib/ui-sdk";
 import { cn } from "../../../lib/utils";
 
 /**
@@ -313,8 +314,7 @@ export const ChronoEvent = /* @__PURE__ */ named(
       (node: HTMLElement | null) => {
         ref.current = node;
         registerEvent(eventId, node);
-        if (typeof forwardedRef === "function") forwardedRef(node);
-        else if (forwardedRef) forwardedRef.current = node;
+        assignRef(forwardedRef, node);
       },
       [eventId, forwardedRef, registerEvent],
     );

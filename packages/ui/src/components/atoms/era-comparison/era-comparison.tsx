@@ -5,21 +5,13 @@ import {
   type ComponentPropsWithoutRef,
   createContext,
   type ReactNode,
-  type Ref,
   use,
   useMemo,
 } from "react";
 
 import { named } from "../../../lib/named";
+import { assignRef } from "../../../lib/ui-sdk";
 import { cn } from "../../../lib/utils";
-
-function assignRef<T>(ref: Ref<T> | undefined, node: null | T): void {
-  if (typeof ref === "function") {
-    ref(node);
-  } else if (ref) {
-    ref.current = node;
-  }
-}
 
 /**
  * Color theme for an {@link EraColumn} accent strip.

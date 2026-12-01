@@ -3,6 +3,8 @@
 import * as React from "react";
 
 import { named } from "../../../lib/named";
+import { assignRef } from "../../../lib/ui-sdk";
+import { usePrefersReducedMotion } from "../../../lib/use-prefers-reduced-motion";
 import { cn } from "../../../lib/utils";
 
 /** Props for {@link TextReveal}. */
@@ -10,33 +12,6 @@ export type TextRevealProps = React.ComponentPropsWithoutRef<"div"> & {
   /** Text whose words brighten as the block scrolls through the viewport. */
   children: string;
 };
-
-function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = React.useState(false);
-
-  React.useEffect(() => {
-    if (
-      typeof window === "undefined" ||
-      typeof window.matchMedia !== "function"
-    ) {
-      return;
-    }
-
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const onChange = (): void => {
-      setReduced(query.matches);
-    };
-
-    onChange();
-    query.addEventListener("change", onChange);
-
-    return () => {
-      query.removeEventListener("change", onChange);
-    };
-  }, []);
-
-  return reduced;
-}
 
 function clamp(value: number): number {
   return Math.min(Math.max(value, 0), 1);
@@ -119,11 +94,7 @@ export const TextReveal = /* @__PURE__ */ named(
         className={cn("flex flex-wrap gap-x-[0.25em]", className)}
         ref={(node) => {
           nodeRef.current = node;
-          if (typeof ref === "function") {
-            ref(node);
-          } else if (ref) {
-            ref.current = node;
-          }
+          assignRef(ref, node);
         }}
         {...props}
       >

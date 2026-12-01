@@ -3,6 +3,7 @@
 import * as React from "react";
 
 import { named } from "../../../lib/named";
+import { usePrefersReducedMotion } from "../../../lib/use-prefers-reduced-motion";
 import { cn } from "../../../lib/utils";
 
 export type NumberTickerProps = React.ComponentPropsWithoutRef<"span"> & {
@@ -26,35 +27,6 @@ function getNumberTickerFormatter(
     NUMBER_FORMATTER_CACHE.set(key, formatter);
   }
   return formatter;
-}
-
-const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
-
-function subscribeReducedMotion(onChange: () => void): () => void {
-  const query =
-    typeof window.matchMedia === "function"
-      ? window.matchMedia(REDUCED_MOTION_QUERY)
-      : undefined;
-  query?.addEventListener("change", onChange);
-  return () => {
-    query?.removeEventListener("change", onChange);
-  };
-}
-
-function getReducedMotion(): boolean {
-  return (
-    typeof window.matchMedia === "function" &&
-    window.matchMedia(REDUCED_MOTION_QUERY).matches
-  );
-}
-
-/** Whether the user asks for reduced motion; `false` on the server. */
-function usePrefersReducedMotion(): boolean {
-  return React.useSyncExternalStore(
-    subscribeReducedMotion,
-    getReducedMotion,
-    () => false,
-  );
 }
 
 export const NumberTicker = /* @__PURE__ */ named(

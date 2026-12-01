@@ -3,6 +3,8 @@
 import * as React from "react";
 
 import { named } from "../../../lib/named";
+import { assignRef } from "../../../lib/ui-sdk";
+import { usePrefersReducedMotion } from "../../../lib/use-prefers-reduced-motion";
 import { cn } from "../../../lib/utils";
 
 /** Slide-in origin for the reveal. */
@@ -17,33 +19,6 @@ export type RevealTextProps = React.ComponentPropsWithoutRef<"div"> & {
   /** Origin the content slides from. Defaults to `"up"`. */
   direction?: RevealDirection;
 };
-
-function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = React.useState(false);
-
-  React.useEffect(() => {
-    if (
-      typeof window === "undefined" ||
-      typeof window.matchMedia !== "function"
-    ) {
-      return;
-    }
-
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const onChange = (): void => {
-      setReduced(query.matches);
-    };
-
-    onChange();
-    query.addEventListener("change", onChange);
-
-    return () => {
-      query.removeEventListener("change", onChange);
-    };
-  }, []);
-
-  return reduced;
-}
 
 function useInView(nodeRef: React.RefObject<HTMLDivElement | null>): boolean {
   const [inView, setInView] = React.useState(
@@ -107,11 +82,7 @@ export const RevealText = /* @__PURE__ */ named(
         className={cn("overflow-hidden", className)}
         ref={(node) => {
           nodeRef.current = node;
-          if (typeof ref === "function") {
-            ref(node);
-          } else if (ref) {
-            ref.current = node;
-          }
+          assignRef(ref, node);
         }}
         {...props}
       >

@@ -17,6 +17,7 @@ import {
 } from "react";
 
 import { named } from "../../../lib/named";
+import { assignRef } from "../../../lib/ui-sdk";
 import { cn } from "../../../lib/utils";
 
 const VIEWBOX_WIDTH = 1000;
@@ -225,8 +226,7 @@ export const StoryMapChapter = /* @__PURE__ */ named(
       (node: HTMLElement | null) => {
         localRef.current = node;
         registerChapter(chapterId, node);
-        if (typeof forwardedRef === "function") forwardedRef(node);
-        else if (forwardedRef) forwardedRef.current = node;
+        assignRef(forwardedRef, node);
       },
       [chapterId, forwardedRef, registerChapter],
     );

@@ -43,6 +43,7 @@ describe("collectPublicExports", () => {
       "PopperProps",
       "splitPopperProps",
       "usePopper",
+      "usePrefersReducedMotion",
     ];
     expect(required.filter((name) => !exports.has(name))).toEqual([]);
   });
