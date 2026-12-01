@@ -189,8 +189,8 @@ describe("Calendar captionLayout", () => {
   });
 
   it("opens on the first month when today is before the start bound", () => {
-    render(<Calendar numberOfMonths={2} startMonth={new Date(2028, 0, 1)} />);
-    expect(gridNames()).toEqual(["January 2028", "February 2028"]);
+    render(<Calendar numberOfMonths={2} startMonth={new Date(2100, 0, 1)} />);
+    expect(gridNames()).toEqual(["January 2100", "February 2100"]);
   });
 
   it("opens on the month of toDate when today is after it and no month bounds it", () => {
