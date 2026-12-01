@@ -39,7 +39,7 @@ const asText = (describe?: Describe) =>
 function optionsOf(describe: Describe | undefined, reverse: boolean) {
   return describe || reverse
     ? (state: CalendarSelectState) =>
-        (reverse ? state.options.toReversed() : state.options).map((option) => (
+        (reverse ? [...state.options].reverse() : state.options).map((option) => (
           <option
             disabled={option.disabled}
             key={option.value}

@@ -207,7 +207,7 @@ export function CalendarMonths({
         {display.hideNavigation || display.navLayout ? null : (
           <NavigationBar display={display} />
         )}
-        {(reverse ? offsets.toReversed() : offsets).map((offset, position) => (
+        {(reverse ? [...offsets].reverse() : offsets).map((offset, position) => (
           <CalendarMonth
             {...month}
             first={position === 0}
