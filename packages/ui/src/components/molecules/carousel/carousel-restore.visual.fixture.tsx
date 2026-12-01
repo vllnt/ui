@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import {
   Carousel,
@@ -54,11 +54,72 @@ type CarouselRestorePreviewProps = {
   orientation?: "horizontal" | "vertical";
 };
 
+function listenTo(
+  api: CarouselApi,
+  listener: (source: CarouselApi, event: CarouselEvent) => void,
+): () => void {
+  api.on("init", listener);
+  api.on("reInit", listener);
+  return () => {
+    api.off("init", listener);
+    api.off("reInit", listener);
+  };
+}
+
+/**
+ * The usual React consumer: `setApi` keeps the api in state, and an effect that
+ * waits for it listens to `init` and `reInit`. The log holds each event with
+ * the page count at that moment, and the button asks for two slides a page.
+ */
+export function CarouselEffectPreview() {
+  const [api, setApi] = useState<CarouselApi>();
+  const [log, setLog] = useState<string[]>([]);
+
+  useEffect(
+    () =>
+      api
+        ? listenTo(api, (source, event) => {
+            setLog((current) => [
+              ...current,
+              `${event}:${source.scrollSnapList().length}`,
+            ]);
+          })
+        : undefined,
+    [api],
+  );
+
+  const handleGroup = (): void => {
+    api?.reInit({ slidesToScroll: 2 });
+  };
+
+  return (
+    <div className="mx-12 w-64">
+      <Carousel aria-label="Release stages" setApi={setApi}>
+        <CarouselContent>
+          {Array.from({ length: 5 }, (_, index) => (
+            <CarouselItem className="basis-1/2" key={index}>
+              <div className="flex h-32 items-center justify-center rounded-lg border bg-card text-2xl font-semibold">
+                {index + 1}
+              </div>
+            </CarouselItem>
+          ))}
+        </CarouselContent>
+        <CarouselPrevious />
+        <CarouselNext />
+      </Carousel>
+      <button onClick={handleGroup} type="button">
+        Group by two
+      </button>
+      <output data-testid="log">{log.join("|")}</output>
+    </div>
+  );
+}
+
 /**
  * A carousel of half-width slides, wired the way a consumer wires `setApi`:
- * `setApi` listens to every event (`init` runs before it, so the log starts
- * later). The page shows the api's answers and the events it heard, because
- * Playwright CT passes props as plain data.
+ * `setApi` listens to every event (`init` comes on the task after it, so the
+ * log has it). The page shows the api's answers and the events it heard,
+ * because Playwright CT passes props as plain data.
  */
 export function CarouselRestorePreview({
   count = 5,
