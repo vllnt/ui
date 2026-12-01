@@ -97,3 +97,4 @@ Also accepts the other props of the ui-sdk `ResizableHandle` part.
 - Handles carry `data-separator`, which is `inactive`, `hover`, `active`, `focus` or `disabled`. Groups carry `data-group` and panels `data-panel`. `id` also sets `data-testid`, unless one is given.
 - Handles have the name "Resize". Pass `aria-label` to name them for your layout.
 - Accepted and ignored, because ui-sdk decides them: `collapsedThreshold` (a panel collapses past half the way to its minimum), `groupResizeBehavior` (panels keep their percentage when the group resizes), `disableCursor` and `resizeTargetMinimumSize`.
+- Not supported: `resizePreviewMode` on the group and `preview` on a handle. react-resizable-panels added them in 4.13, and ui-sdk has no deferred preview, so panels resize as you drag.

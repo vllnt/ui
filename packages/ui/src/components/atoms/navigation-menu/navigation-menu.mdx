@@ -72,6 +72,7 @@ import {
 | `value` | `string` | No | The open item's value, when you control it. |
 | `defaultValue` | `string` | No | The item that is open at first. |
 | `onValueChange` | `(value: string) => void` | No | Runs when an item opens or closes. The value is `""` once all are closed. |
+| `activationMode` | `"automatic"` \| `"manual"` | No | How an item opens. `"automatic"` (the default) opens it on a hover or a press. `"manual"` opens it on a press only, so a hover does nothing and `delayDuration` has no effect. |
 | `delayDuration` | `number` | No | Milliseconds before a hover opens an item. Defaults to `200`. |
 | `skipDelayDuration` | `number` | No | Accepted and ignored. |
 | `dir` | `"ltr"` \| `"rtl"` | No | Reading direction. |
@@ -86,7 +87,7 @@ Also accepts the other props of the ui-sdk `NavigationMenu` part, plus `onChange
 | ---- | ------- | ----- |
 | `NavigationMenuList` | `<ul>` | `asChild`, `ref`, and the props of the ui-sdk list part. |
 | `NavigationMenuItem` | `<li>` | `asChild`, `ref`, `onChange`, `onSelect`, and the props of the ui-sdk item part. |
-| `NavigationMenuTrigger` | `<button>` | `asChild`, `ref`, and the props of the ui-sdk trigger part. |
+| `NavigationMenuTrigger` | `<button>` | `value` (the button's `value` attribute: a string, a number or a list of strings; the item it opens is the `NavigationMenuItem` it sits in), `asChild`, `ref`, and the props of the ui-sdk trigger part. |
 | `NavigationMenuContent` | `<div>` | `forceMount` (`boolean`, keeps the content in the page while closed), `deferPointerDownOutside` (`boolean`), `onEscapeKeyDown`, `onPointerDownOutside`, `onFocusOutside`, `onInteractOutside`, `asChild`, `ref`, and the props of the ui-sdk content part. |
 | `NavigationMenuLink` | `<a>` | `active` (`boolean`, marks the link as the current page and sets `data-active`), `onSelect` (`(event: Event) => void`), `asChild`, `ref`, and the props of the ui-sdk link part. |
 | `NavigationMenuViewport` | `<div>` | `align` (default `"start"`), `side` (default `"bottom"`), `sideOffset` (default `6`), `forceMount` (`true`, accepted and ignored), `asChild`, `ref`. |
