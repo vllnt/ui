@@ -560,6 +560,16 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   `jump` flag cannot work on ui-sdk, and `containScroll`, `direction`,
   `dragThreshold` and `duration` change nothing. See `Carousel` in
   [MIGRATION.md](./MIGRATION.md).
+- **Carousel restore follow-ups** - `init` runs on the task after `setApi`, as
+  in Embla, so a listener added in `setApi` or in an effect that waits for the
+  api hears it, a late one once on a microtask (a plugin's `init` still runs
+  before `setApi`). `reInit` runs the
+  event once, after the slides are laid out again, not up to three times. A
+  change of `opts` after a `reInit` applies, where the `reInit` options used to
+  win for good, and `breakpoints` merge query by query, in `reInit` and in a
+  plugin's `mergeOptions`. A vertical carousel leaves ArrowLeft and ArrowRight
+  alone with Alt, Ctrl, Meta or Shift, or when another handler took the key,
+  and `slidesInView()` empties when the last slide goes.
 - **Calendar matchers, modifiers and selection** - `Calendar` takes `disabled` and
   `hidden` in every `react-day-picker` form (`true`, a date, a list,
   `{ from, to }`, `{ before }`, `{ after }`, `{ dayOfWeek }`, a function, or an

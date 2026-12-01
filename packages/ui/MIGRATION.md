@@ -566,7 +566,10 @@ replace:
     `inViewThreshold`, `loop`, `skipSnaps`, `slidesToScroll`, `startIndex`,
     `watchDrag`, `watchFocus`, `watchResize` and `watchSlides`. A breakpoint
     applies while its media query matches, and follows it. A change of `opts`
-    runs `reInit`, as it did.
+    runs `reInit`, as it did. Whichever of `opts` and `reInit(options)` came
+    last wins for an option they both set, and what `reInit` set for other
+    options stays. `breakpoints` merge query by query, in `reInit` and in a
+    plugin's `mergeOptions`.
   - `active: false` and `watchDrag: false` turn swiping off, and the buttons
     and keys keep working. `active: false` did more in Embla: it switched the
     carousel off, so slides could lay out as a grid. ui-sdk cannot do that.
@@ -584,19 +587,31 @@ replace:
     `slidesNotInView`. The `jump` flag of `scrollTo`, `scrollNext` and
     `scrollPrev` is accepted and changes nothing: ui-sdk animates every move,
     and jumps when the user prefers reduced motion.
+  - `scrollSnapList()` has one entry per page, spaced evenly from 0 to 1.
+    Embla's entries sat where each snap was, so they were uneven when slides
+    differed in width or the scroll was contained. Use its length for the page
+    count, and `scrollProgress()` for the position.
   - `on` and `off` take all 13 events: `init`, `pointerDown`, `pointerUp`,
     `slidesChanged`, `slidesInView`, `scroll`, `select`, `settle`, `destroy`,
     `reInit`, `resize`, `slideFocusStart` and `slideFocus`. The listener gets
     `(api, event)`. `resize` and `slidesChanged` do not also run `reInit`;
     `reInit` runs when the page count or the options change. `slideFocus`
     reports a slide that took focus, and the browser brings it into view.
+  - `init` runs on the task after `setApi`, as it did in Embla, so a listener
+    added in `setApi` hears it. A listener that joins later, such as an effect
+    that waits for the api, hears it once, on a microtask, however often it
+    joins (Embla does not replay it). A plugin's own `init` still runs before
+    `setApi`.
   - `reInit(options, plugins)` merges the options into the ones in force and
-    swaps the plugins, as before. `destroy()` clears the listeners and the
-    plugins and turns swiping off, and `reInit()` brings them back. The
-    Previous and Next buttons and the keys keep working after `destroy()`.
+    swaps the plugins, as before. It runs the `reInit` event once, after the
+    slides are laid out again, however many changes it made. `destroy()`
+    clears the listeners and the plugins and turns swiping off, and `reInit()`
+    brings them back. The Previous and Next buttons and the keys keep working
+    after `destroy()`.
   - `plugins` takes the Embla plugin shape: `{ name, options, init, destroy }`.
     `init` gets the api and an options handler (`mergeOptions`,
-    `optionsAtMedia`, `optionsMediaQueries`), and runs before `setApi`. A
+    `optionsAtMedia`, `optionsMediaQueries`), and a plugin sets up before
+    `setApi`. A
     plugin that comes back equal is kept, and a changed one is swapped. The
     official Embla plugins, such as Autoplay, call `internalEngine()`, which
     ui-sdk does not have, so they cannot run, and their types do not fit.
@@ -605,7 +620,8 @@ replace:
     yet gets its api on the next task, with an empty `scrollSnapList()`, and
     `reInit` runs when the slides arrive.
   - A vertical carousel pages with ArrowLeft and ArrowRight as well as ArrowUp
-    and ArrowDown, while the viewport has focus.
+    and ArrowDown, while the viewport has focus. A key with Alt, Ctrl, Meta or
+    Shift, or one another handler already took, is left alone.
   - Item spacing uses logical classes (`pe-*`/`-me-*` instead of
     `pl-*`/`-ml-*`).
   - Previous and Next stay focusable and use `aria-disabled` at the ends.

@@ -56,6 +56,7 @@ const CarouselContext = React.createContext<CarouselContextValue | undefined>(
 type CarouselLifecycleProps = {
   handle: CarouselApiHandle;
   options: CarouselBaseOptions;
+  opts?: CarouselOptions;
   pageCount: null | number;
   plugins?: CarouselPlugin[];
   setApi?: (api: CarouselApi) => void;
@@ -63,13 +64,14 @@ type CarouselLifecycleProps = {
 
 /**
  * Starts the carousel once ui-sdk has measured its slides, or on the next task
- * when there are none to measure: the plugins set up, `init` runs, then
- * `setApi` gets the api. It reports a later change of page count or options as
- * `reInit`, and tears the plugins down on unmount.
+ * when there are none to measure: the plugins set up, `setApi` gets the api,
+ * and `init` runs on the task after. It reports a later change of page count
+ * or options as `reInit`, and tears the plugins down on unmount.
  */
 function CarouselLifecycle({
   handle,
   options,
+  opts,
   pageCount,
   plugins,
   setApi,
@@ -77,8 +79,8 @@ function CarouselLifecycle({
   const measured = pageCount !== null;
 
   React.useEffect(() => {
-    handle.update(pageCount, options);
-  }, [handle, options, pageCount]);
+    handle.update(pageCount, options, opts ?? {});
+  }, [handle, options, opts, pageCount]);
 
   React.useEffect(() => {
     if (measured) {
@@ -139,12 +141,12 @@ const Carousel = /* @__PURE__ */ named(
       ref?: React.Ref<HTMLDivElement>;
     }) => {
     const [handle] = React.useState(createCarouselApi);
-    const { destroyed, overrides } = React.useSyncExternalStore(
+    const { applied, destroyed } = React.useSyncExternalStore(
       handle.subscribe,
       handle.getSnapshot,
       handle.getSnapshot,
     );
-    const options = useCarouselOptions(opts, overrides);
+    const options = useCarouselOptions(opts, applied);
     const context = useCarouselContext(handle, options, orientation);
 
     return (
@@ -168,6 +170,7 @@ const Carousel = /* @__PURE__ */ named(
               <CarouselLifecycle
                 handle={handle}
                 options={options}
+                opts={opts}
                 pageCount={pageCount}
                 plugins={plugins}
                 setApi={setApi}
