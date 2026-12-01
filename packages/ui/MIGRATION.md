@@ -559,11 +559,53 @@ replace:
     sonner 1.7.4.
   - `toast.dismiss()` and the `cancel` button do not call `onDismiss`, as in
     sonner 1.7.4.
-- **`Carousel`** runs on ui-sdk's carousel instead of Embla.
-  - `CarouselApi` is a small object with `scrollPrev`, `scrollNext`,
-    `scrollTo`, `canScrollPrev`, `canScrollNext`, `selectedScrollSnap`,
-    `scrollSnapList`, `on` and `off` (`select`, `reInit`).
-  - `plugins` and other Embla options are ignored.
+- **`Carousel`** runs on ui-sdk's carousel instead of Embla. `opts`, `plugins`,
+  `setApi` and the whole `CarouselApi` of 0.3.0 work, except for what is listed
+  here.
+  - `opts` takes `active`, `align`, `breakpoints`, `dragFree`,
+    `inViewThreshold`, `loop`, `skipSnaps`, `slidesToScroll`, `startIndex`,
+    `watchDrag`, `watchFocus`, `watchResize` and `watchSlides`. A breakpoint
+    applies while its media query matches, and follows it. A change of `opts`
+    runs `reInit`, as it did.
+  - `active: false` and `watchDrag: false` turn swiping off, and the buttons
+    and keys keep working. `active: false` did more in Embla: it switched the
+    carousel off, so slides could lay out as a grid. ui-sdk cannot do that.
+  - `axis` does nothing: `orientation` sets the axis, as in 0.3.0.
+    `containScroll`, `direction`, `dragThreshold` and `duration` are accepted
+    and change nothing: ui-sdk contains the scroll itself, the browser follows
+    CSS `dir`, and ui-sdk times its own motion.
+  - `container`, `slides` and the function forms of `align`, `watchDrag` and
+    the `watch*` options are not taken. Pass a value.
+  - `CarouselApi` has every Embla member but `internalEngine`:
+    `canScrollNext`, `canScrollPrev`, `containerNode`, `destroy`, `emit`,
+    `off`, `on`, `plugins`, `previousScrollSnap`, `reInit`, `rootNode`,
+    `scrollNext`, `scrollPrev`, `scrollProgress`, `scrollSnapList`,
+    `scrollTo`, `selectedScrollSnap`, `slideNodes`, `slidesInView` and
+    `slidesNotInView`. The `jump` flag of `scrollTo`, `scrollNext` and
+    `scrollPrev` is accepted and changes nothing: ui-sdk animates every move,
+    and jumps when the user prefers reduced motion.
+  - `on` and `off` take all 13 events: `init`, `pointerDown`, `pointerUp`,
+    `slidesChanged`, `slidesInView`, `scroll`, `select`, `settle`, `destroy`,
+    `reInit`, `resize`, `slideFocusStart` and `slideFocus`. The listener gets
+    `(api, event)`. `resize` and `slidesChanged` do not also run `reInit`;
+    `reInit` runs when the page count or the options change. `slideFocus`
+    reports a slide that took focus, and the browser brings it into view.
+  - `reInit(options, plugins)` merges the options into the ones in force and
+    swaps the plugins, as before. `destroy()` clears the listeners and the
+    plugins and turns swiping off, and `reInit()` brings them back. The
+    Previous and Next buttons and the keys keep working after `destroy()`.
+  - `plugins` takes the Embla plugin shape: `{ name, options, init, destroy }`.
+    `init` gets the api and an options handler (`mergeOptions`,
+    `optionsAtMedia`, `optionsMediaQueries`), and runs before `setApi`. A
+    plugin that comes back equal is kept, and a changed one is swapped. The
+    official Embla plugins, such as Autoplay, call `internalEngine()`, which
+    ui-sdk does not have, so they cannot run, and their types do not fit.
+    ui-sdk's carousel can rotate, but this component does not expose it yet.
+  - `setApi` is called once the slides are measured. A carousel with no slides
+    yet gets its api on the next task, with an empty `scrollSnapList()`, and
+    `reInit` runs when the slides arrive.
+  - A vertical carousel pages with ArrowLeft and ArrowRight as well as ArrowUp
+    and ArrowDown, while the viewport has focus.
   - Item spacing uses logical classes (`pe-*`/`-me-*` instead of
     `pl-*`/`-ml-*`).
   - Previous and Next stay focusable and use `aria-disabled` at the ends.

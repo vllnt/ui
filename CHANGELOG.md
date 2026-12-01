@@ -560,6 +560,19 @@ Release automation can regenerate this file from Conventional Commits with
 
 ### Fixed
 
+- **Carousel restored** - the Embla API of 0.3.0 works again on ui-sdk's
+  carousel. `opts` takes `active`, `breakpoints`, `inViewThreshold`,
+  `watchFocus`, `watchResize` and `watchSlides` as well as the options it took
+  before, and a change of `opts` runs `reInit`. `CarouselApi` has
+  `scrollProgress`, `previousScrollSnap`, `rootNode`, `containerNode`,
+  `slideNodes`, `slidesInView`, `slidesNotInView`, `emit`, `reInit` and
+  `destroy`, and `on` and `off` take all 13 events. `plugins` takes Embla's
+  plugin shape, with `init` before `setApi`. `setApi` also runs for a carousel
+  with no slides yet, and a vertical carousel pages with ArrowLeft and
+  ArrowRight again. `internalEngine` (so the official Embla plugins) and the
+  `jump` flag cannot work on ui-sdk, and `containScroll`, `direction`,
+  `dragThreshold` and `duration` change nothing. See `Carousel` in the
+  [migration guide](https://github.com/vllnt/ui/blob/main/packages/ui/MIGRATION.md).
 - **Calendar matchers, modifiers and selection** - `Calendar` takes `disabled` and
   `hidden` in every `react-day-picker` form (`true`, a date, a list,
   `{ from, to }`, `{ before }`, `{ after }`, `{ dayOfWeek }`, a function, or an

@@ -4,95 +4,19 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  Example,
+  mockLayout,
+  pause,
+  renderMeasured,
+  viewportOf,
+} from "./__tests__/carousel-harness";
+import {
   Carousel,
   CarouselContent,
   CarouselItem,
-  CarouselNext,
   CarouselPrevious,
 } from "./carousel";
 import type { CarouselApi } from "./carousel-api";
-
-const SLIDE_WIDTH = 100;
-
-// jsdom has no layout. ui-sdk reads offsets, client and scroll sizes and the
-// computed width, so give the viewport and its slides a 100px-wide grid.
-function mockLayout(slideCount: number) {
-  const offsetLeft = vi
-    .spyOn(HTMLElement.prototype, "offsetLeft", "get")
-    .mockImplementation(function offsetLeftOf(this: HTMLElement) {
-      return Number(this.dataset.left ?? 0);
-    });
-  const clientWidth = vi
-    .spyOn(HTMLElement.prototype, "clientWidth", "get")
-    .mockReturnValue(SLIDE_WIDTH);
-  const scrollWidth = vi
-    .spyOn(HTMLElement.prototype, "scrollWidth", "get")
-    .mockReturnValue(slideCount * SLIDE_WIDTH);
-  return () => {
-    offsetLeft.mockRestore();
-    clientWidth.mockRestore();
-    scrollWidth.mockRestore();
-  };
-}
-
-function viewportOf() {
-  const viewport = document.querySelector<HTMLElement>(
-    '[data-slot="carousel-viewport"]',
-  );
-  if (!viewport) {
-    throw new Error("Carousel viewport not found");
-  }
-  return viewport;
-}
-
-function Slides({ count = 4 }: { count?: number }) {
-  return Array.from({ length: count }, (_, index) => (
-    <CarouselItem
-      data-left={index * SLIDE_WIDTH}
-      key={index}
-      style={{ width: SLIDE_WIDTH }}
-    >
-      Slide {index + 1}
-    </CarouselItem>
-  ));
-}
-
-function Example({
-  count = 4,
-  ...props
-}: Omit<React.ComponentProps<typeof Carousel>, "children"> & {
-  count?: number;
-}) {
-  return (
-    <Carousel aria-label="Release stages" {...props}>
-      <CarouselContent>
-        <Slides count={count} />
-      </CarouselContent>
-      <CarouselPrevious />
-      <CarouselNext />
-    </Carousel>
-  );
-}
-
-async function renderMeasured(
-  properties: React.ComponentProps<typeof Example> = {},
-) {
-  const api: { current?: CarouselApi } = {};
-  const view = render(
-    <Example
-      setApi={(next) => {
-        api.current = next;
-      }}
-      {...properties}
-    />,
-  );
-  await act(async () => {
-    await new Promise((resolve) => {
-      setTimeout(resolve, 50);
-    });
-  });
-  return { api, ...view };
-}
 
 describe("Carousel", () => {
   it("renders a visible root that merges className and forwards ref", () => {
@@ -216,11 +140,7 @@ describe("Carousel api", () => {
     const setApi = vi.fn();
     render(<Example setApi={setApi} />);
     expect(setApi).not.toHaveBeenCalled();
-    await act(async () => {
-      await new Promise((resolve) => {
-        setTimeout(resolve, 50);
-      });
-    });
+    await pause();
     expect(setApi).toHaveBeenCalledTimes(1);
     const [api] = setApi.mock.calls[0] as [CarouselApi];
     expect(api.scrollSnapList()).toHaveLength(4);
@@ -319,11 +239,7 @@ describe("Carousel api", () => {
         }}
       />,
     );
-    await act(async () => {
-      await new Promise((resolve) => {
-        setTimeout(resolve, 50);
-      });
-    });
+    await pause();
     expect(api.current?.scrollSnapList()).toHaveLength(5);
     expect(onReInit).toHaveBeenCalledTimes(1);
   });

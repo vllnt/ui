@@ -658,8 +658,24 @@ export {
 } from "./molecules/carousel/carousel";
 export {
   type CarouselApi,
+  type CarouselApiHandle,
+  type CarouselEvent,
+  type CarouselPlugin,
   createCarouselApi,
 } from "./molecules/carousel/carousel-api";
+export {
+  useCarouselDom,
+  useCarouselVerticalKeys,
+} from "./molecules/carousel/carousel-dom";
+export {
+  type CarouselBaseOptions,
+  type CarouselOptions,
+  type CarouselOptionsHandler,
+  carouselPrimitiveOptions,
+  type CarouselWatch,
+  carouselWatch,
+  useCarouselOptions,
+} from "./molecules/carousel/carousel-options";
 
 // New shadcn primitives - Utilities
 export {

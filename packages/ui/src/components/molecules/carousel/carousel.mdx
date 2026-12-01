@@ -48,48 +48,111 @@ import {
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
-| `opts` | `CarouselOptions` | No | `align`, `dragFree`, `loop`, `skipSnaps`, `slidesToScroll`, `startIndex`, `watchDrag` |
+| `opts` | `CarouselOptions` | No | The Embla options of 0.3.0. See `CarouselOptions` below |
 | `orientation` | `"horizontal" \| "vertical"` | No | `horizontal`, `vertical` |
-| `setApi` | `(api: CarouselApi) => void` | No | Called once the slides are measured |
+| `plugins` | `CarouselPlugin[]` | No | Embla plugins. They set up before `setApi` runs |
+| `setApi` | `(api: CarouselApi) => void` | No | Called once the slides are measured, or on the next task when there are no slides yet |
 
 ## Behavior
 
 - The carousel is a labelled region: pass `aria-label`. Each slide is a group with the role description "slide" and the name "n of N" unless you set `aria-label`. Slides out of view are `inert`.
-- The viewport scrolls natively with scroll snapping. It takes focus, and the arrow keys (up and down when vertical) page it while it has focus.
+- The viewport scrolls natively with scroll snapping. It takes focus, and the arrow keys page it while it has focus: left and right, or up and down when vertical (a vertical carousel takes the left and right arrows too).
 - The previous and next buttons are `aria-disabled` at either end and stay focusable.
 - Space slides with end padding on `CarouselItem` and a matching negative end margin on `CarouselContent` (`pe-4` and `-me-4` by default; `pb-4` and `-mb-4` when vertical). Override both together.
 - Give a vertical carousel a height, for example `className="h-[200px]"` on `CarouselContent`.
+- A breakpoint in `opts.breakpoints` applies while its media query matches and follows it. A change of the options in force, or of the page count, runs `reInit`.
+- `active: false` and `watchDrag: false` turn swiping off, and the buttons and keys keep working. Unlike Embla, `active: false` does not switch the carousel off, so slides do not lay out as a grid.
+- `axis` does nothing, as in 0.3.0: `orientation` sets the axis. `containScroll`, `direction`, `dragThreshold` and `duration` are accepted and change nothing: ui-sdk contains the scroll itself, the browser follows CSS `dir`, and ui-sdk times its own motion.
+- The `jump` flag of `scrollTo`, `scrollNext` and `scrollPrev` changes nothing. ui-sdk animates every move, and jumps when the user prefers reduced motion.
+- Plugins that call Embla's `internalEngine()`, such as the official Autoplay, cannot run: ui-sdk has no such engine. Write a plugin against `CarouselApi` instead.
+- `destroy()` clears the listeners and the plugins and turns swiping off. The previous and next buttons and the keys keep working. `reInit()` brings it back.
 
 ## Type Definitions
 
 ### CarouselOptions
 
 ```tsx
-type CarouselOptions = {
+type CarouselBaseOptions = {
+  active?: boolean
   align?: "center" | "end" | "start"
+  axis?: "x" | "y"
+  containScroll?: "keepSnaps" | "trimSnaps" | false
+  direction?: "ltr" | "rtl"
   dragFree?: boolean
+  dragThreshold?: number
+  duration?: number
+  inViewThreshold?: number | number[]
   loop?: boolean
   skipSnaps?: boolean
   slidesToScroll?: "auto" | number
   startIndex?: number
   watchDrag?: boolean
+  watchFocus?: boolean
+  watchResize?: boolean
+  watchSlides?: boolean
+}
+
+type CarouselOptions = CarouselBaseOptions & {
+  breakpoints?: Record<string, CarouselBaseOptions>
 }
 ```
+
+`watchFocus`, `watchResize` and `watchSlides` set `false` to stop the `slideFocusStart` and `slideFocus`, `resize` and `slidesChanged` events. `inViewThreshold` is how much of a slide has to show for `slidesInView`.
 
 ### CarouselApi
 
 ```tsx
+type CarouselEvent =
+  | "destroy" | "init" | "pointerDown" | "pointerUp" | "reInit" | "resize"
+  | "scroll" | "select" | "settle" | "slideFocus" | "slideFocusStart"
+  | "slidesChanged" | "slidesInView"
+
 type CarouselApi = {
   canScrollNext: () => boolean
   canScrollPrev: () => boolean
-  off: (event: "reInit" | "select", listener: (api: CarouselApi) => void) => CarouselApi
-  on: (event: "reInit" | "select", listener: (api: CarouselApi) => void) => CarouselApi
-  scrollNext: () => void
-  scrollPrev: () => void
+  containerNode: () => HTMLElement
+  destroy: () => void
+  emit: (event: CarouselEvent) => CarouselApi
+  off: (event: CarouselEvent, listener: (api: CarouselApi, event: CarouselEvent) => void) => CarouselApi
+  on: (event: CarouselEvent, listener: (api: CarouselApi, event: CarouselEvent) => void) => CarouselApi
+  plugins: () => Record<string, CarouselPlugin>
+  previousScrollSnap: () => number
+  reInit: (options?: CarouselOptions, plugins?: CarouselPlugin[]) => void
+  rootNode: () => HTMLElement
+  scrollNext: (jump?: boolean) => void
+  scrollPrev: (jump?: boolean) => void
+  scrollProgress: () => number
   scrollSnapList: () => number[]
-  scrollTo: (index: number) => void
+  scrollTo: (index: number, jump?: boolean) => void
   selectedScrollSnap: () => number
+  slideNodes: () => HTMLElement[]
+  slidesInView: () => number[]
+  slidesNotInView: () => number[]
 }
 ```
 
-`scrollSnapList()` has one entry per page, spaced evenly from 0 to 1.
+`scrollSnapList()` has one entry per page, spaced evenly from 0 to 1. `slidesInView()` lists the slides that show at least the smallest `inViewThreshold`. `resize` and `slidesChanged` do not also run `reInit`. `slideFocus` reports a slide that took focus, and the browser brings it into view.
+
+### CarouselPlugin
+
+```tsx
+type CarouselPlugin = {
+  destroy: () => void
+  init: (api: CarouselApi, optionsHandler: CarouselOptionsHandler) => void
+  name: string
+  options: object
+}
+```
+
+`optionsHandler` has `mergeOptions(base, extra)`, `optionsAtMedia(options)` (the options with the matching breakpoints applied) and `optionsMediaQueries(list)`. A plugin that comes back equal, by name and options, is kept, and a changed one is swapped.
+
+```tsx
+const logSelect: CarouselPlugin = {
+  name: 'logSelect',
+  options: {},
+  init: (api) => api.on('select', () => console.log(api.selectedScrollSnap())),
+  destroy: () => undefined,
+}
+
+<Carousel aria-label="Release stages" plugins={[logSelect]}>…</Carousel>
+```
