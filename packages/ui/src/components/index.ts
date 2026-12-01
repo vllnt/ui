@@ -673,6 +673,10 @@ export {
 } from "./organisms/activity-heatmap/activity-heatmap";
 export { Calendar, type CalendarProps } from "./molecules/calendar/calendar";
 export {
+  boundedMonth,
+  monthBounds,
+} from "./molecules/calendar/calendar-bounds";
+export {
   type DateLocale,
   localeTag,
   toISOMonth,
@@ -682,6 +686,14 @@ export {
   type CalendarDisplayProps,
 } from "./molecules/calendar/calendar-display";
 export { calendarLayout } from "./molecules/calendar/calendar-layout";
+export type {
+  CalendarClassNames,
+  CalendarComponents,
+  CalendarFormatters,
+  CalendarLabels,
+  CalendarLookProps,
+  CalendarStyles,
+} from "./molecules/calendar/calendar-look";
 export { LazyCalendar } from "./molecules/calendar/calendar-lazy";
 export type {
   DateAfter,

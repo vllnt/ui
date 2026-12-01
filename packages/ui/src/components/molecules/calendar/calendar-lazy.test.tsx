@@ -1,9 +1,66 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { CalendarProps } from "./calendar";
 import { LazyCalendar } from "./calendar-lazy";
 
 const NOVEMBER = new Date(2026, 10, 1);
+
+/** What a calendar of November 2026 draws: its week rows, its columns and header cells, and whether the caption has selects. */
+const measure = (root: Element) => ({
+  columns: root.querySelector("tbody tr")?.children.length,
+  headers: root.querySelectorAll("thead th").length,
+  rows: root.querySelectorAll("tbody tr").length,
+  select: root.querySelector(".h-8") !== null,
+});
+
+/** The first child of a root: the attribute that hides a placeholder from screen readers, and the padding the calendar shares with it. */
+const rootOf = (root: Element) => ({
+  hidden: root.firstElementChild?.getAttribute("aria-hidden"),
+  padded: root.firstElementChild?.classList.contains("p-3"),
+});
+
+const SIZES: {
+  name: string;
+  props: CalendarProps;
+  size: ReturnType<typeof measure>;
+}[] = [
+  {
+    name: "default",
+    props: { mode: "single" },
+    size: { columns: 7, headers: 7, rows: 5, select: false },
+  },
+  {
+    name: "ISOWeek",
+    props: { ISOWeek: true },
+    size: { columns: 7, headers: 7, rows: 6, select: false },
+  },
+  {
+    name: "weekStartsOn",
+    props: { weekStartsOn: 1 },
+    size: { columns: 7, headers: 7, rows: 6, select: false },
+  },
+  {
+    name: "showWeekNumber",
+    props: { showWeekNumber: true },
+    size: { columns: 8, headers: 8, rows: 5, select: false },
+  },
+  {
+    name: "ISOWeek with showWeekNumber",
+    props: { ISOWeek: true, showWeekNumber: true },
+    size: { columns: 8, headers: 8, rows: 6, select: false },
+  },
+  {
+    name: "endMonth before defaultMonth",
+    props: { endMonth: new Date(2026, 1, 1) },
+    size: { columns: 7, headers: 7, rows: 4, select: false },
+  },
+  {
+    name: "captionLayout",
+    props: { captionLayout: "dropdown" },
+    size: { columns: 7, headers: 7, rows: 5, select: true },
+  },
+];
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -18,33 +75,35 @@ afterEach(() => {
 // it loaded already, so this one alone sees the placeholder.
 describe("LazyCalendar", () => {
   it("holds the calendar's place with a hidden placeholder of the same size", async () => {
-    const { container } = render(
-      <LazyCalendar defaultMonth={NOVEMBER} mode="single" />,
+    render(
+      <>
+        {SIZES.map(({ name, props }) => (
+          <div data-testid={name} key={name}>
+            <LazyCalendar defaultMonth={NOVEMBER} {...props} />
+          </div>
+        ))}
+      </>,
     );
 
-    const placeholder = container.firstElementChild;
+    const roots = SIZES.map(({ name }) => screen.getByTestId(name));
+    const before = roots.map((root) => measure(root));
     expect(screen.queryByRole("grid")).not.toBeInTheDocument();
-    expect(placeholder).toHaveAttribute("aria-hidden", "true");
-    expect(placeholder).toHaveClass("p-3");
-    const before = {
-      cells: container.querySelectorAll("tbody td").length,
-      headers: container.querySelectorAll("thead th").length,
-      rows: container.querySelectorAll("tbody tr").length,
-    };
+    expect(roots.map((root) => rootOf(root))).toEqual(
+      SIZES.map(() => ({ hidden: "true", padded: true })),
+    );
 
     // The first import of the calendar module is slow on a busy machine.
-    await screen.findByRole(
-      "grid",
-      { name: "November 2026" },
+    await waitFor(
+      () => {
+        expect(screen.getAllByRole("grid")).toHaveLength(SIZES.length);
+      },
       { timeout: 15_000 },
     );
-    expect(container.firstElementChild).toHaveClass("p-3");
-    expect({
-      cells: container.querySelectorAll("tbody td").length,
-      headers: container.querySelectorAll("thead th").length,
-      rows: container.querySelectorAll("tbody tr").length,
-    }).toEqual(before);
-    expect(before).toEqual({ cells: 35, headers: 7, rows: 5 });
+    expect(roots.map((root) => rootOf(root).padded)).toEqual(
+      SIZES.map(() => true),
+    );
+    expect(roots.map((root) => measure(root))).toEqual(before);
+    expect(before).toEqual(SIZES.map(({ size }) => size));
   }, 30_000);
 
   it.each([

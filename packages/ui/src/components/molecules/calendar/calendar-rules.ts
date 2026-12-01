@@ -14,6 +14,7 @@ import {
 import { fromISODate, sameDay, toISODate } from "./calendar-dates";
 import { withoutDisplay } from "./calendar-display";
 import { steerFocus } from "./calendar-focus";
+import { withoutLook } from "./calendar-look";
 import { type Matchers, matchesDate } from "./calendar-matchers";
 import {
   type DayFlags,
@@ -172,6 +173,21 @@ type RuleContext = {
   selection: Selection;
 };
 
+/** What every day shares: what the selection says about it, which days hide, and the modifiers with their class names and styles. */
+function dayOptionsOf(
+  props: CalendarRuleProps,
+  selection: Selection,
+  isHidden: (date: Date) => boolean,
+): DayOptions {
+  return {
+    flagsOf: (date) => selectionFlags(selection, date),
+    isHidden,
+    modifiers: props.modifiers,
+    modifiersClassNames: props.modifiersClassNames,
+    modifiersStyles: props.modifiersStyles,
+  };
+}
+
 /**
  * Turns the rule props into what the calendar root takes and what each day
  * needs, and hands back the props that are not rules. `selection` is the
@@ -199,12 +215,9 @@ export function calendarRules<TProps extends CalendarRuleProps>(
     today: toISODate(props.today),
     unavailable: unavailableDates(props),
   };
-  const dayOptions: DayOptions = {
-    flagsOf: (date) => selectionFlags(selection, date),
-    isHidden: limits.isHidden,
-    modifiers: props.modifiers,
-    modifiersClassNames: props.modifiersClassNames,
-    modifiersStyles: props.modifiersStyles,
+  return {
+    dayOptions: dayOptionsOf(props, selection, limits.isHidden),
+    rest: withoutLook(withoutDisplay(withoutRules(props))),
+    root,
   };
-  return { dayOptions, rest: withoutDisplay(withoutRules(props)), root };
 }

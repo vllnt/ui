@@ -92,6 +92,28 @@ const [date, setDate] = useState<Date | undefined>()
 - `pagedNavigation` turns all the months shown with Previous and Next. `reverseMonths` shows them last to first. `onNextClick(month)` and `onPrevClick(month)` run when Next or Previous turns the months, and `onMonthChange(month)` runs on every change.
 - `hideWeekdays` hides the row of weekday names. `footer` shows content below the months, which screen readers hear when it changes.
 
+## Class names, labels and your own parts
+
+```tsx
+<Calendar
+  mode="single"
+  selected={date}
+  onSelect={setDate}
+  classNames={{ day: "size-10", selected: "bg-emerald-600 text-white" }}
+  styles={{ caption_label: { fontWeight: 700 } }}
+  labels={{ labelNext: () => "Next month" }}
+  formatters={{ formatWeekdayName: (day) => day.toLocaleDateString("en", { weekday: "short" }) }}
+  components={{ Footer: (props) => <p {...props} /> }}
+  onDayClick={(day, modifiers, event) => track(day, modifiers.selected)}
+/>
+```
+
+- `classNames` and `styles` take one key per part: `root`, `months`, `month`, `month_caption`, `caption_label`, `dropdowns`, `dropdown`, `months_dropdown`, `years_dropdown`, `nav`, `button_next`, `button_previous`, `chevron`, `month_grid`, `weekdays`, `weekday`, `weeks`, `week`, `week_number`, `week_number_header`, `day`, `day_button`, `footer` and `hidden`. `dropdown_root` and `focused` are accepted and do nothing. A key replaces the calendar's own classes of that part, except `root`, which adds to them. The state keys `today`, `outside`, `selected` and `disabled` replace the calendar's colours for that state, and `range_start`, `range_middle` and `range_end` add to them.
+- `labels` names the parts for screen readers: `labelDayButton`, `labelGridcell`, `labelGrid`, `labelMonthDropdown`, `labelYearDropdown`, `labelNav`, `labelNext`, `labelPrevious`, `labelWeekday`, `labelWeekNumber` and `labelWeekNumberHeader`.
+- `formatters` writes the text: `formatCaption`, `formatDay`, `formatMonthDropdown`, `formatYearDropdown`, `formatWeekdayName`, `formatWeekNumber` and `formatWeekNumberHeader`.
+- `components` swaps `Chevron`, `Day`, `DayButton`, `Footer` or `WeekNumber` for your own. They get the props of the part they replace, and `Day` and `DayButton` also get `day` (`{ date }`) and `modifiers`. A `DayButton` is for looks: the cell keeps focus and takes the press, so it is `aria-hidden`.
+- `onDayClick`, `onDayFocus`, `onDayBlur`, `onDayKeyDown`, `onDayKeyUp`, `onDayMouseEnter`, `onDayMouseLeave`, `onDayPointerEnter`, `onDayPointerLeave`, `onDayTouchStart`, `onDayTouchMove`, `onDayTouchEnd`, `onDayTouchCancel` and `onDayKeyPress` get `(date, modifiers, event)`. They run on the day's cell, after the calendar's own handler, so a press still selects. `onDayClick` does not run on a disabled day, and `onDayClick` alone, with no `mode`, makes the days interactive. The other handlers run on disabled days too.
+
 ## Keyboard
 
 The calendar follows the WAI-ARIA date grid pattern. It has one tab stop: the selected day, else today.
@@ -109,8 +131,9 @@ Days are `gridcell`s. A day's name starts with its number, like "12, Thursday, N
 
 ## Moving from react-day-picker
 
-- `labels`, `classNames`, `components` and `formatters` are gone. Style the day with the `data-selected`, `data-today`, `data-outside`, `data-range-start`, `data-range-middle` and `data-range-end` attributes.
-- `locale` takes a language tag such as `"fr"`, or a date-fns locale object (only its `code` and `options.weekStartsOn` count). New: `weekStartsOn` and `fixedWeeks`.
+- `classNames`, `styles`, `labels`, `formatters`, `components` and the `onDay*` handlers work as in react-day-picker; see "Class names, labels and your own parts" for what differs. You can also style the day with the `data-selected`, `data-today`, `data-outside`, `data-range-start`, `data-range-middle` and `data-range-end` attributes.
+- `animate`, `broadcastCalendar`, `dateLib`, `noonSafe`, `numerals`, `useAdditionalDayOfYearTokens` and `useAdditionalWeekYearTokens` are accepted and do nothing. Use `formatters` for numerals.
+- `locale` takes a language tag such as `"fr"`, or a date-fns locale object (only its `code`, `options.weekStartsOn` and `options.firstWeekContainsDate` count). New: `weekStartsOn` and `fixedWeeks`.
 - Days are gridcells, not buttons. Find them with `getByRole("gridcell", { name })`.
 - `initialFocus` focuses the day that holds the tab stop. It replaces `focusCalendarDay`, which is no longer exported.
 

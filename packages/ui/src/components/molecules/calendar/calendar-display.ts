@@ -12,6 +12,11 @@ import {
   localeWeekStart,
 } from "./calendar-dates";
 import { inShownMonths } from "./calendar-focus";
+import {
+  type CalendarLook,
+  calendarLook,
+  type CalendarLookProps,
+} from "./calendar-look";
 
 /** Where the Previous and Next buttons sit: around the first and last month's caption, or after the last month's caption. */
 export type NavLayout = "after" | "around";
@@ -62,18 +67,23 @@ export type MonthDisplay = {
   disableNavigation: boolean;
   /** The day of January that week 1 holds. */
   firstWeek: 1 | 4;
+  /** Content below the months. */
+  footer?: React.ReactNode;
   hideNavigation: boolean;
   hideWeekdays: boolean;
+  /** What the parts look like and say. */
+  look: CalendarLook;
   navLayout?: NavLayout;
   onWeekNumberClick?: CalendarDisplayProps["onWeekNumberClick"];
   reverseYears: boolean;
   showWeekNumber: boolean;
 };
 
-type DisplayInput = CalendarDisplayProps & {
-  captionLayout?: CaptionLayout;
-  locale?: DateLocale | string;
-};
+type DisplayInput = CalendarDisplayProps &
+  CalendarLookProps & {
+    captionLayout?: CaptionLayout;
+    locale?: DateLocale | string;
+  };
 
 /** Reads what the months look like from the calendar's props. */
 function monthDisplay(props: DisplayInput): MonthDisplay {
@@ -83,8 +93,10 @@ function monthDisplay(props: DisplayInput): MonthDisplay {
     firstWeek: props.ISOWeek
       ? 4
       : (props.firstWeekContainsDate ?? localeFirstWeek(props.locale) ?? 1),
+    footer: props.footer,
     hideNavigation: props.hideNavigation === true,
     hideWeekdays: props.hideWeekdays === true,
+    look: calendarLook(props),
     navLayout: props.navLayout,
     onWeekNumberClick: props.onWeekNumberClick,
     reverseYears: props.reverseYears === true,
@@ -93,7 +105,7 @@ function monthDisplay(props: DisplayInput): MonthDisplay {
 }
 
 /** The first day of the week: Monday for ISO weeks, else your `weekStartsOn`, else the locale's. */
-function firstWeekday(props: {
+export function firstWeekday(props: {
   ISOWeek?: boolean;
   locale?: DateLocale | string;
   weekStartsOn?: number;
@@ -133,8 +145,8 @@ type MonthChangeProps = Pick<
 
 /**
  * What runs when the months want to change. Without navigation nothing
- * changes. Otherwise Next and Previous report the month they turn to, and
- * every change reports it to `onMonthChange`.
+ * changes. Otherwise every change reports its month to `onMonthChange`, then
+ * Next and Previous report the month they turn to, as react-day-picker does.
  */
 function monthChanged({
   disableNavigation,
@@ -148,12 +160,12 @@ function monthChanged({
       return;
     }
     const month = fromISODate(`${value}-01`);
+    onMonthChange?.(month);
     if (details.reason === "next-press") {
       onNextClick?.(month);
     } else if (details.reason === "previous-press") {
       onPrevClick?.(month);
     }
-    onMonthChange?.(month);
   };
 }
 

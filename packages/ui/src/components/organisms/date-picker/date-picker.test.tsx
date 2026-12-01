@@ -90,6 +90,61 @@ describe("DatePicker", () => {
   });
 });
 
+describe("DatePicker calendarProps", () => {
+  it("passes the look props to its calendar", async () => {
+    const onDayClick = vi.fn();
+    render(
+      <DatePicker
+        calendarProps={{
+          classNames: { day: "picker-day" },
+          labels: { labelGrid: () => "Pick a day" },
+          onDayClick,
+        }}
+        value={new Date(2026, 3, 19)}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button"));
+    expect(
+      await screen.findByRole("grid", { name: "Pick a day" }),
+    ).toBeInTheDocument();
+    const cell = await screen.findByRole("gridcell", {
+      name: /^22, Wednesday, April 22/,
+    });
+    expect(cell).toHaveClass("picker-day");
+    fireEvent.click(cell);
+    expect(onDayClick).toHaveBeenCalledWith(
+      new Date(2026, 3, 22),
+      expect.objectContaining({ selected: false }),
+      expect.anything(),
+    );
+  });
+});
+
+describe("DatePicker calendarProps bounds", () => {
+  it("passes the caption, week number and month bound props, and opens inside the bounds", async () => {
+    render(
+      <DatePicker
+        calendarProps={{
+          captionLayout: "dropdown",
+          endMonth: new Date(2026, 11, 1),
+          showWeekNumber: true,
+        }}
+        value={new Date(2027, 5, 15)}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button"));
+    expect(
+      await screen.findByRole("grid", { name: "December 2026" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("combobox", { name: "Choose the Year" }),
+    ).toHaveDisplayValue("2026");
+    expect(
+      screen.getByRole("columnheader", { name: "Week Number" }),
+    ).toBeInTheDocument();
+  });
+});
+
 describe("DatePicker defaultValue", () => {
   it("shows the default date and keeps it uncontrolled", () => {
     render(<DatePicker defaultValue={new Date(2026, 3, 19)} />);

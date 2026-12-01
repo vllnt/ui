@@ -11,9 +11,11 @@ import {
 import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 
+import { boundedMonth, monthBounds } from "./calendar-bounds";
 import { type DateLocale, localeTag, toISOMonth } from "./calendar-dates";
 import { calendarDisplay, type CalendarDisplayProps } from "./calendar-display";
 import { calendarLayout } from "./calendar-layout";
+import type { CalendarLookProps } from "./calendar-look";
 import { CalendarMonths } from "./calendar-month";
 import { type CalendarRuleProps, calendarRules } from "./calendar-rules";
 import { useCalendarSelection } from "./calendar-selection";
@@ -23,7 +25,8 @@ export type CalendarProps = Omit<
   "children" | "defaultValue" | "hidden" | "onSelect"
 > &
   CalendarRuleProps &
-  CalendarDisplayProps & {
+  CalendarDisplayProps &
+  CalendarLookProps & {
     /** The first month to show, when uncontrolled. Defaults to the selected date's month, else this month. */
     defaultMonth?: Date;
     /** Show six weeks in every month, so the calendar keeps its height. */
@@ -79,6 +82,7 @@ const Calendar = /* @__PURE__ */ named(
     } = props;
     const [controller] = React.useState(createCalendarController);
     const months = Math.max(1, Math.floor(numberOfMonths) || 1);
+    const bounds = monthBounds(props);
     useInitialFocus(controller, initialFocus);
     const shown = calendarDisplay(props, controller, months);
     const selection = useCalendarSelection(ruleProps);
@@ -86,15 +90,16 @@ const Calendar = /* @__PURE__ */ named(
       canFocus: shown.canFocus,
       selection,
     });
+    const { classNames, styles } = shown.display.look;
 
     return (
       <CalendarRoot
-        className={cn(calendarLayout.root, className)}
+        className={cn(calendarLayout.root, classNames.root, className)}
         controller={controller}
-        defaultMonth={toISOMonth(defaultMonth)}
+        defaultMonth={toISOMonth(boundedMonth(defaultMonth, bounds, months))}
         fixedWeeks={fixedWeeks}
         locale={localeTag(locale)}
-        month={toISOMonth(month)}
+        month={toISOMonth(boundedMonth(month, bounds, months))}
         months={months}
         showOutsideDays={showOutsideDays}
         timeZone={ruleProps.timeZone}
@@ -102,24 +107,18 @@ const Calendar = /* @__PURE__ */ named(
         {...root}
         value={root.value ?? null}
         {...rest}
+        style={{ ...styles.root, ...props.style }}
       >
         <CalendarMonths
           dayOptions={dayOptions}
           display={shown.display}
-          interactive={props.mode !== undefined}
+          interactive={
+            props.mode !== undefined || props.onDayClick !== undefined
+          }
           months={months}
           reverse={props.reverseMonths === true}
           showOutsideDays={showOutsideDays}
         />
-        {props.footer ? (
-          <div
-            aria-live="polite"
-            className={calendarLayout.footer}
-            role="status"
-          >
-            {props.footer}
-          </div>
-        ) : null}
       </CalendarRoot>
     );
   },

@@ -185,11 +185,24 @@ export default [
     },
   },
   {
-    // `ISOWeek` is react-day-picker's prop name, kept so 0.3.0 call sites
-    // compile, so it cannot be camelCase.
-    files: ['src/components/molecules/calendar/calendar-display.ts'],
+    // `ISOWeek`, the class name keys like `button_next` and the component
+    // names like `DayButton` are react-day-picker's names, kept so 0.3.0
+    // call sites compile, so they cannot be camelCase.
+    files: [
+      'src/components/molecules/calendar/calendar-display.ts',
+      'src/components/molecules/calendar/calendar-look.test.tsx',
+      'src/components/molecules/calendar/calendar-look.ts',
+    ],
     rules: {
       '@typescript-eslint/naming-convention': 'off',
+    },
+  },
+  {
+    // `onDayKeyPress` is react-day-picker's prop, and it hears React's
+    // `keypress`, which React deprecated.
+    files: ['src/components/molecules/calendar/calendar-day-events.ts'],
+    rules: {
+      '@typescript-eslint/no-deprecated': 'off',
     },
   },
   {

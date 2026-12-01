@@ -133,6 +133,86 @@ describe("Calendar captionLayout", () => {
     expect(screen.getByText("November")).toBeInTheDocument();
   });
 
+  it.each([
+    ["defaultMonth", { defaultMonth: new Date(2027, 5, 1) }],
+    ["month", { month: new Date(2027, 5, 1) }],
+  ] as const)(
+    "starts on the last month when %s is after the end bound",
+    (_name, props) => {
+      render(<Calendar captionLayout="dropdown" {...props} />);
+      expect(
+        screen.getByRole("grid", { name: "December 2026" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("combobox", { name: "Choose the Year" }),
+      ).toHaveDisplayValue("2026");
+    },
+  );
+
+  it("starts on the first month when defaultMonth is before startMonth", () => {
+    render(
+      <Calendar
+        defaultMonth={new Date(2020, 0, 1)}
+        startMonth={new Date(2024, 2, 1)}
+      />,
+    );
+    expect(
+      screen.getByRole("grid", { name: "March 2024" }),
+    ).toBeInTheDocument();
+  });
+
+  it("starts early enough to show every month when the end bound is near", () => {
+    render(
+      <Calendar
+        defaultMonth={new Date(2026, 11, 1)}
+        endMonth={new Date(2026, 11, 1)}
+        numberOfMonths={2}
+      />,
+    );
+    expect(gridNames()).toEqual(["November 2026", "December 2026"]);
+  });
+
+  it("keeps a month inside the bounds as it is", () => {
+    render(
+      <Calendar
+        defaultMonth={new Date(2026, 5, 20)}
+        endMonth={new Date(2026, 11, 1)}
+        startMonth={new Date(2024, 2, 1)}
+      />,
+    );
+    expect(gridNames()).toEqual(["June 2026"]);
+  });
+
+  it("disables both selects with disableNavigation", () => {
+    render(
+      <Calendar
+        captionLayout="dropdown"
+        defaultMonth={NOVEMBER}
+        disableNavigation
+      />,
+    );
+    expect(
+      screen.getByRole("combobox", { name: "Choose the Month" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("combobox", { name: "Choose the Year" }),
+    ).toBeDisabled();
+  });
+
+  it("gives only the first of the months its selects, and the others a text label", () => {
+    render(
+      <Calendar
+        captionLayout="dropdown"
+        defaultMonth={NOVEMBER}
+        numberOfMonths={2}
+      />,
+    );
+    expect(screen.getAllByRole("combobox")).toHaveLength(2);
+    expect(
+      screen.getByText("December 2026", { selector: '[role="status"]' }),
+    ).toBeInTheDocument();
+  });
+
   it('shows no select with "label", the default', () => {
     render(<Calendar captionLayout="label" defaultMonth={NOVEMBER} />);
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
@@ -232,7 +312,20 @@ describe("Calendar week numbers", () => {
     expect(call?.[1]).toEqual(
       [8, 9, 10, 11, 12, 13, 14].map((day) => new Date(2026, 10, day)),
     );
-    expect(call?.[2]).toBeInstanceOf(Object);
+    expect(call?.[2].type).toBe("click");
+  });
+
+  it("is no Tab stop, and the button holds the name that the cell does not repeat", () => {
+    render(
+      <Calendar
+        defaultMonth={NOVEMBER}
+        onWeekNumberClick={vi.fn()}
+        showWeekNumber
+      />,
+    );
+    const button = screen.getByRole("button", { name: "Week 46" });
+    expect(button).toHaveAttribute("tabindex", "-1");
+    expect(button.closest("th")).not.toHaveAttribute("aria-label");
   });
 
   it("shows no week number by default", () => {
@@ -336,6 +429,40 @@ describe("Calendar navigation", () => {
     fireEvent.click(previousButton());
     expect(onPreviousClick).toHaveBeenNthCalledWith(1, new Date(2026, 10, 1));
     expect(onPreviousClick).toHaveBeenNthCalledWith(2, new Date(2026, 9, 1));
+  });
+
+  it("tells onMonthChange before onNextClick and onPrevClick, as react-day-picker does", () => {
+    const calls: string[] = [];
+    render(
+      <Calendar
+        defaultMonth={NOVEMBER}
+        onMonthChange={() => calls.push("month")}
+        onNextClick={() => calls.push("next")}
+        onPrevClick={() => calls.push("previous")}
+      />,
+    );
+    fireEvent.click(nextButton());
+    fireEvent.click(previousButton());
+    expect(calls).toEqual(["month", "next", "month", "previous"]);
+  });
+
+  it("keeps the keys off the outside days it shows with disableNavigation", () => {
+    render(
+      <Calendar defaultMonth={NOVEMBER} disableNavigation mode="single" />,
+    );
+    const last = document.querySelector<HTMLElement>(
+      '[data-value="2026-11-30"]',
+    );
+    last?.focus();
+    fireEvent.keyDown(last ?? document.body, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(last);
+    expect(
+      screen.getByRole("grid", { name: "November 2026" }),
+    ).toBeInTheDocument();
+    fireEvent.keyDown(last ?? document.body, { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(
+      document.querySelector('[data-value="2026-11-29"]'),
+    );
   });
 
   it("tells onNextClick the first month of the next page with pagedNavigation", () => {

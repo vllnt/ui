@@ -29,9 +29,9 @@ Release automation can regenerate this file from Conventional Commits with
 - **Dates and Calendar** - `Calendar`, `RangeCalendar`, `DatePicker` and
   `DateRangePicker` run on ui-sdk's calendar, not `react-day-picker`. The common
   props keep working, but `CalendarProps` is no longer react-day-picker's props
-  (`classNames`, `components`, `formatters` and `labels` are gone, and `locale`
-  is a language tag string such as `"fr-FR"` or a date-fns locale object), days
-  are grid cells, and a calendar with a selection opens on the selected month.
+  (`locale` is a language tag string such as `"fr-FR"` or a date-fns locale
+  object, and `components` takes five parts, not every one), days are grid
+  cells, and a calendar with a selection opens on the selected month.
 - **Resizable** - `ResizablePanelGroup`, `ResizablePanel` and `ResizableHandle`
   run on ui-sdk's resizable, not `react-resizable-panels`. The props stay, and
   `collapsedThreshold`, `groupResizeBehavior`, `disableCursor` and
@@ -581,8 +581,8 @@ Release automation can regenerate this file from Conventional Commits with
   A `Calendar` without `onSelect` keeps its own selection. Escape no longer
   clears a range, as it did not in 0.3.0. The helpers the installed `calendar` file
   imports (`calendarRules`, `calendarDisplay`, `CalendarMonths`,
-  `useCalendarSelection`, `localeTag`,
-  `toISOMonth`) are exported from `@vllnt/ui`.
+  `useCalendarSelection`, `localeTag`, `toISOMonth`, `boundedMonth`,
+  `monthBounds`) are exported from `@vllnt/ui`.
 - **Calendar captions, week numbers and navigation** - `Calendar` takes
   `captionLayout` (`"dropdown"`, `"dropdown-months"`, `"dropdown-years"`) with
   `reverseYears`, `showWeekNumber` with `ISOWeek` and `firstWeekContainsDate`,
@@ -592,6 +592,15 @@ Release automation can regenerate this file from Conventional Commits with
   `react-day-picker`. The arrow keys with Shift move by a month or a year, and
   the keys step over disabled and hidden days. `onWeekNumberClick` is new: it
   reports the week number and its days when a week number is pressed.
+- **Calendar classNames, styles, labels, formatters and components** -
+  `Calendar` takes `classNames` (one key per part and state), `styles`,
+  `labels`, `formatters`, `components` (`Chevron`, `Day`, `DayButton`, `Footer`
+  and `WeekNumber`) and the `onDay*` handlers again, as in 0.3.0, and so do
+  `DatePicker`'s `calendarProps`. `onDayClick` skips a disabled day, and alone
+  makes the days interactive. `animate`, `broadcastCalendar`, `dateLib`,
+  `noonSafe`, `numerals`, `useAdditionalDayOfYearTokens` and
+  `useAdditionalWeekYearTokens` are accepted and do nothing. See
+  [MIGRATION.md](./MIGRATION.md).
 - **Accessibility** - `AlertDialog` focuses Cancel first even when Action
   comes first; `CompletionDialog`'s one-key shortcuts ignore typing in fields
   and modified keys; `Combobox` announces its label and chosen value and marks

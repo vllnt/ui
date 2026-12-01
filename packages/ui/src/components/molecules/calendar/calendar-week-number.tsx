@@ -5,27 +5,56 @@ import { CalendarWeekday, CalendarWeekdays } from "@ui-sdk/react/calendar";
 import { cn } from "../../../lib/utils";
 import { buttonVariants } from "../../atoms/button/button";
 
-import type { CalendarDisplayProps } from "./calendar-display";
+import type { CalendarDisplayProps, MonthDisplay } from "./calendar-display";
 import { calendarLayout } from "./calendar-layout";
+import { type CalendarLook, partProps } from "./calendar-look";
 
-/** The row of weekday names, with a blank header over the week numbers when they show. */
-export function WeekdaysRow({ showWeekNumber }: { showWeekNumber: boolean }) {
+type WeekdaysProperties = {
+  /** The days of the month's first week, in the order of the columns. */
+  dates: Date[];
+  display: Pick<MonthDisplay, "look" | "showWeekNumber">;
+};
+
+/** The row of weekday names, with a header over the week numbers when they show. */
+export function WeekdaysRow({ dates, display }: WeekdaysProperties) {
+  const { look, showWeekNumber } = display;
+  const { formatWeekdayName, formatWeekNumberHeader } = look.formatters;
+  const { labelWeekday, labelWeekNumberHeader } = look.labels;
+
   return (
-    <CalendarWeekdays className={calendarLayout.weekdays}>
-      {(index) => (
-        <>
-          {showWeekNumber && index === 0 ? (
-            <th
-              aria-label="Week Number"
-              className={calendarLayout.weekNumberHeader}
-              scope="col"
-            />
-          ) : null}
-          <CalendarWeekday className={calendarLayout.weekday} index={index}>
-            {(weekday) => weekday.label.slice(0, 2)}
-          </CalendarWeekday>
-        </>
-      )}
+    <CalendarWeekdays {...partProps(look, "weekdays", calendarLayout.weekdays)}>
+      {(index) => {
+        const date = dates[index];
+        const name =
+          date && labelWeekday ? { "aria-label": labelWeekday(date) } : {};
+        const written =
+          date && formatWeekdayName ? formatWeekdayName(date) : undefined;
+
+        return (
+          <>
+            {showWeekNumber && index === 0 ? (
+              <th
+                aria-label={labelWeekNumberHeader?.() ?? "Week Number"}
+                scope="col"
+                {...partProps(
+                  look,
+                  "week_number_header",
+                  calendarLayout.weekNumberHeader,
+                )}
+              >
+                {formatWeekNumberHeader?.()}
+              </th>
+            ) : null}
+            <CalendarWeekday
+              index={index}
+              {...partProps(look, "weekday", calendarLayout.weekday)}
+              {...name}
+            >
+              {(weekday) => written ?? weekday.label.slice(0, 2)}
+            </CalendarWeekday>
+          </>
+        );
+      }}
     </CalendarWeekdays>
   );
 }
@@ -33,44 +62,61 @@ export function WeekdaysRow({ showWeekNumber }: { showWeekNumber: boolean }) {
 type WeekNumberProperties = {
   /** The seven days of the week. */
   dates: Date[];
+  look: CalendarLook;
   number: number;
   /** Makes the number a button that reports the click. */
   reportClick?: CalendarDisplayProps["onWeekNumberClick"];
 };
 
-/** The number of a week, at the start of its row. A number below 10 shows with a leading zero, and its name does not. */
+/**
+ * The number of a week, at the start of its row. A number below 10 shows with
+ * a leading zero, and its name does not. A button here is no Tab stop, since
+ * the calendar keeps one for the days; a press or a screen reader reaches it.
+ * The name sits on the button, or on the cell when no button holds it.
+ */
 export function WeekNumberCell({
   dates,
+  look,
   number,
   reportClick,
 }: WeekNumberProperties) {
-  const label = `Week ${number}`;
+  const label = look.labels.labelWeekNumber?.(number) ?? `Week ${number}`;
   const shown = String(number).padStart(2, "0");
-
-  return (
-    <th
+  const text = look.formatters.formatWeekNumber?.(number) ?? shown;
+  const Custom = look.components.WeekNumber;
+  const cellProps = {
+    ...(reportClick ? {} : { "aria-label": label }),
+    role: "rowheader",
+    scope: "row",
+    ...partProps(look, "week_number", calendarLayout.weekNumber),
+  };
+  const content = reportClick ? (
+    <button
       aria-label={label}
-      className={calendarLayout.weekNumber}
-      role="rowheader"
-      scope="row"
-    >
-      {reportClick ? (
-        <button
-          aria-label={label}
-          className={cn(
-            buttonVariants({ variant: "ghost" }),
-            "size-9 p-0 text-[0.8rem] font-normal text-muted-foreground",
-          )}
-          onClick={(event) => {
-            reportClick(number, dates, event);
-          }}
-          type="button"
-        >
-          {shown}
-        </button>
-      ) : (
-        shown
+      className={cn(
+        buttonVariants({ variant: "ghost" }),
+        "size-9 p-0 text-[0.8rem] font-normal text-muted-foreground",
       )}
-    </th>
+      onClick={(event) => {
+        reportClick(number, dates, event);
+      }}
+      tabIndex={-1}
+      type="button"
+    >
+      {text}
+    </button>
+  ) : (
+    text
+  );
+
+  return Custom ? (
+    <Custom
+      {...cellProps}
+      week={{ days: dates.map((date) => ({ date })), weekNumber: number }}
+    >
+      {content}
+    </Custom>
+  ) : (
+    <th {...cellProps}>{content}</th>
   );
 }
