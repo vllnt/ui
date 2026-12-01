@@ -5,7 +5,9 @@ import * as React from "react";
 import { named } from "../../../lib/named";
 
 import type { CalendarProps } from "./calendar";
-import { localeTag, localeWeekStart } from "./calendar-dates";
+import { boundedMonth, monthBounds } from "./calendar-bounds";
+import { localeTag } from "./calendar-dates";
+import { firstWeekday } from "./calendar-display";
 import { CalendarFallback } from "./calendar-fallback";
 
 const LoadedCalendar = React.lazy(() =>
@@ -20,24 +22,26 @@ const LoadedCalendar = React.lazy(() =>
 const LazyCalendar = /* @__PURE__ */ named(
   "LazyCalendar",
   function LazyCalendar(props: CalendarProps) {
-    const {
-      defaultMonth,
-      fixedWeeks,
-      locale,
-      month,
-      numberOfMonths,
-      weekStartsOn,
-    } = props;
+    const { captionLayout, defaultMonth, fixedWeeks, locale, month } = props;
+    const { numberOfMonths, showWeekNumber } = props;
+    const months = Math.max(1, Math.floor(numberOfMonths ?? 1) || 1);
+    const shown = boundedMonth(
+      month ?? defaultMonth,
+      monthBounds(props),
+      months,
+    );
 
     return (
       <React.Suspense
         fallback={
           <CalendarFallback
+            captionLayout={captionLayout}
             fixedWeeks={fixedWeeks}
             locale={localeTag(locale)}
-            month={month ?? defaultMonth}
+            month={shown}
             numberOfMonths={numberOfMonths}
-            weekStartsOn={weekStartsOn ?? localeWeekStart(locale)}
+            showWeekNumber={showWeekNumber}
+            weekStartsOn={firstWeekday(props)}
           />
         }
       >
