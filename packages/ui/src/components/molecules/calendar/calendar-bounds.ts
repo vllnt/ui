@@ -1,7 +1,16 @@
 import { dayNumber, isValidDate } from "./calendar-dates";
 
+/** How a month's caption shows the month and year: as a label, or with a select for the month, the year, or both. */
+export type CaptionLayout =
+  | "dropdown"
+  | "dropdown-months"
+  | "dropdown-years"
+  | "label";
+
 /** The props that say which months a calendar can show. */
 export type MonthBoundProps = {
+  /** How the caption shows the month and year. A year select with no bounds given offers the last 100 years, up to the end of this year. */
+  captionLayout?: CaptionLayout;
   /** The last month to show. Wins over `toMonth` and `toYear`. */
   endMonth?: Date;
   /** The first month to show, when you give no `startMonth`. Wins over `fromYear`. */
@@ -19,27 +28,51 @@ export type MonthBoundProps = {
 /** The first and last day of the months a calendar can show. */
 export type MonthBounds = { first?: Date; last?: Date };
 
+/** Years a year select reaches back when you give no first month. */
+const YEARS_BACK = 100;
+
 const firstOfMonth = (date: Date) =>
   new Date(date.getFullYear(), date.getMonth(), 1);
 
 const lastOfMonth = (date: Date) =>
   new Date(date.getFullYear(), date.getMonth() + 1, 0);
 
+/** The first month a year select reaches when no bound says: 100 years back. */
+function defaultStart(today: Date, yearSelect: boolean) {
+  return yearSelect
+    ? new Date(today.getFullYear() - YEARS_BACK, 0, 1)
+    : undefined;
+}
+
+/** The last month a year select reaches when no bound says: this year's December. */
+function defaultEnd(today: Date, yearSelect: boolean) {
+  return yearSelect ? new Date(today.getFullYear(), 11, 1) : undefined;
+}
+
 /** The first and last day of the months the bound props allow. */
 export function monthBounds({
+  captionLayout,
   endMonth,
   fromMonth,
   fromYear,
   startMonth,
+  today,
   toMonth,
   toYear,
-}: MonthBoundProps): MonthBounds {
+}: MonthBoundProps & { today?: Date }): MonthBounds {
+  const now = isValidDate(today) ? today : new Date();
+  const yearSelect =
+    captionLayout === "dropdown" || captionLayout === "dropdown-years";
   const start =
     [startMonth, fromMonth].find(isValidDate) ??
-    (fromYear === undefined ? undefined : new Date(fromYear, 0, 1));
+    (fromYear === undefined
+      ? defaultStart(now, yearSelect)
+      : new Date(fromYear, 0, 1));
   const end =
     [endMonth, toMonth].find(isValidDate) ??
-    (toYear === undefined ? undefined : new Date(toYear, 11, 1));
+    (toYear === undefined
+      ? defaultEnd(now, yearSelect)
+      : new Date(toYear, 11, 1));
   return {
     first: start ? firstOfMonth(start) : undefined,
     last: end ? lastOfMonth(end) : undefined,

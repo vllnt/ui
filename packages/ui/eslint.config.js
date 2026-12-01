@@ -185,6 +185,14 @@ export default [
     },
   },
   {
+    // `ISOWeek` is react-day-picker's prop name, kept so 0.3.0 call sites
+    // compile, so it cannot be camelCase.
+    files: ['src/components/molecules/calendar/calendar-display.ts'],
+    rules: {
+      '@typescript-eslint/naming-convention': 'off',
+    },
+  },
+  {
     files: ['**/cookie-consent/cookie-consent.tsx'],
     rules: {
       'max-lines-per-function': 'off',

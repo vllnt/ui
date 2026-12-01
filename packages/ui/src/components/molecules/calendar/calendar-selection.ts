@@ -156,7 +156,8 @@ function pressedDate(details: PressDetails): Date | undefined {
 
 /**
  * Hands each press to `onSelect`. A `required` selection is never empty, so
- * its `onSelect` hears no empty selection.
+ * its `onSelect` hears no empty selection. The two calls stay apart because
+ * each branch gives `onSelect` its own type, which one joined test would lose.
  */
 function reporter<TValue>(
   { onSelect, required }: Listener<TValue>,

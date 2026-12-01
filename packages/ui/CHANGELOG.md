@@ -567,9 +567,18 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   `undefined` when `required` is set, and `modifiers.today` follows `timeZone`.
   A `Calendar` without `onSelect` keeps its own selection. Escape no longer
   clears a range, as it did not in 0.3.0. The helpers the installed `calendar` file
-  imports (`calendarRules`, `dayModifiers`, `modifiersClassName`,
-  `modifiersStyle`, `fromISODate`, `localeTag`, `localeWeekStart`,
+  imports (`calendarRules`, `calendarDisplay`, `CalendarMonths`,
+  `useCalendarSelection`, `localeTag`,
   `toISOMonth`) are exported from `@vllnt/ui`.
+- **Calendar captions, week numbers and navigation** - `Calendar` takes
+  `captionLayout` (`"dropdown"`, `"dropdown-months"`, `"dropdown-years"`) with
+  `reverseYears`, `showWeekNumber` with `ISOWeek` and `firstWeekContainsDate`,
+  `hideWeekdays`, `footer`, `hideNavigation`, `disableNavigation`, `navLayout`,
+  `pagedNavigation`, `reverseMonths`, `onNextClick` and `onPrevClick` again, as
+  in 0.3.0. A week number below 10 shows with a leading zero, as in
+  `react-day-picker`. The arrow keys with Shift move by a month or a year, and
+  the keys step over disabled and hidden days. `onWeekNumberClick` is new: it
+  reports the week number and its days when a week number is pressed.
 - **Accessibility** - `AlertDialog` focuses Cancel first even when Action
   comes first; `CompletionDialog`'s one-key shortcuts ignore typing in fields
   and modified keys; `Combobox` announces its label and chosen value and marks

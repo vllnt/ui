@@ -11,6 +11,8 @@ export type DateLocale = {
   /** The language tag, like `"fr"` or `"en-US"`. */
   code?: string;
   options?: {
+    /** The day of January that week 1 holds: 1 for the week of 1 January, 4 for ISO weeks. */
+    firstWeekContainsDate?: 1 | 4;
     /** The first day of the week, 0 for Sunday. */
     weekStartsOn?: number;
   };
@@ -72,4 +74,13 @@ export function localeWeekStart(
   locale: DateLocale | string | undefined,
 ): number | undefined {
   return typeof locale === "string" ? undefined : locale?.options?.weekStartsOn;
+}
+
+/** The day of January that week 1 holds, as a locale object asks. */
+export function localeFirstWeek(
+  locale: DateLocale | string | undefined,
+): 1 | 4 | undefined {
+  return typeof locale === "string"
+    ? undefined
+    : locale?.options?.firstWeekContainsDate;
 }

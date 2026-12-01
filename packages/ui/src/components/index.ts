@@ -674,11 +674,13 @@ export {
 export { Calendar, type CalendarProps } from "./molecules/calendar/calendar";
 export {
   type DateLocale,
-  fromISODate,
   localeTag,
-  localeWeekStart,
   toISOMonth,
 } from "./molecules/calendar/calendar-dates";
+export {
+  calendarDisplay,
+  type CalendarDisplayProps,
+} from "./molecules/calendar/calendar-display";
 export { calendarLayout } from "./molecules/calendar/calendar-layout";
 export { LazyCalendar } from "./molecules/calendar/calendar-lazy";
 export type {
@@ -690,19 +692,16 @@ export type {
   Matcher,
   Matchers,
 } from "./molecules/calendar/calendar-matchers";
-export {
-  dayModifiers,
-  type DayModifiers,
-  type Modifiers,
-  modifiersClassName,
-  type ModifiersClassNames,
-  modifiersStyle,
-  type ModifiersStyles,
+export { CalendarMonths } from "./molecules/calendar/calendar-month";
+export type {
+  DayModifiers,
+  Modifiers,
+  ModifiersClassNames,
+  ModifiersStyles,
 } from "./molecules/calendar/calendar-modifiers";
 export {
   type CalendarRuleProps,
   calendarRules,
-  type DayOptions,
 } from "./molecules/calendar/calendar-rules";
 export { useCalendarSelection } from "./molecules/calendar/calendar-selection";
 export {

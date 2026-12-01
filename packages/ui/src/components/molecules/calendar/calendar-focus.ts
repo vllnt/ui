@@ -3,49 +3,71 @@ import type {
   CalendarOptions,
 } from "@ui-sdk/react/calendar";
 
-import { eventDate, fromISODate, toISODate } from "./calendar-dates";
+import { eventDate, fromISODate, sameDay, toISODate } from "./calendar-dates";
+import { type KeyRules, keyTarget } from "./calendar-keys";
 
-/** More than a year of days, so a search for a shown day always ends. */
-const MAX_STEPS = 400;
+/** Whether a date falls in one of the months the calendar shows now. */
+export function inShownMonths(
+  controller: CalendarController,
+  months: number,
+  date: Date,
+): boolean {
+  const first = fromISODate(`${controller.getMonth()}-01`);
+  const apart =
+    (date.getFullYear() - first.getFullYear()) * 12 +
+    date.getMonth() -
+    first.getMonth();
+  return apart >= 0 && apart < months;
+}
 
-/** The first shown day from `from` in a direction, as an ISO date. */
-function nextShown(
-  from: Date,
-  step: -1 | 1,
-  isHidden: (date: Date) => boolean,
-): string | undefined {
-  return toISODate(
-    Array.from(
-      { length: MAX_STEPS },
-      (_, offset) =>
-        new Date(
-          from.getFullYear(),
-          from.getMonth(),
-          from.getDate() + step * offset,
-        ),
-    ).find((date) => !isHidden(date)),
-  );
+/** The days focus may reach, and the range the keys stay in. */
+export type FocusRules = {
+  /** The earliest day a key reaches. */
+  first?: Date;
+  /** Days keys step over. A pointer may still focus them. */
+  isDisabled: (date: Date) => boolean;
+  /** Days focus never reaches. */
+  isHidden: (date: Date) => boolean;
+  /** The latest day a key reaches. */
+  last?: Date;
+};
+
+type FocusChange = Parameters<
+  NonNullable<CalendarOptions["onFocusedChange"]>
+>[1];
+
+/** The day focus goes to: the one the calendar reached, or the one react-day-picker picks for a key. */
+function wantedDay(reached: Date, change: FocusChange, rules: KeyRules) {
+  const from =
+    change.reason === "list-navigation" ? eventDate(change.event) : undefined;
+  return from
+    ? keyTarget({ event: change.event, from, reached }, rules)
+    : reached;
 }
 
 /**
- * Keeps focus off hidden days. A key that would land on one stays where it
- * was, then focus goes to the next shown day the way the key was heading.
+ * Moves focus the way react-day-picker does. Arrow keys with Shift go by a
+ * month or a year. A key steps over disabled and hidden days, and focus
+ * stays put when a key finds none. Nothing else puts focus on a hidden day.
  */
-export function skipHiddenDays(
+export function steerFocus(
   controller: CalendarController,
-  isHidden: (date: Date) => boolean,
+  rules: FocusRules,
 ): NonNullable<CalendarOptions["onFocusedChange"]> {
+  const keyRules = {
+    first: rules.first,
+    isBlocked: (date: Date) => rules.isHidden(date) || rules.isDisabled(date),
+    last: rules.last,
+  };
   return (isoDate, details) => {
-    const target = fromISODate(isoDate);
-    if (!isHidden(target)) {
+    const reached = fromISODate(isoDate);
+    const wanted = wantedDay(reached, details, keyRules);
+    const stays = wanted !== undefined && sameDay(wanted, reached);
+    if (stays && !rules.isHidden(reached)) {
       return;
     }
     details.cancel();
-    if (details.reason !== "list-navigation") {
-      return;
-    }
-    const from = eventDate(details.event);
-    const next = nextShown(target, from && from > target ? -1 : 1, isHidden);
+    const next = wanted && !stays ? toISODate(wanted) : undefined;
     if (next) {
       queueMicrotask(() => {
         controller.focus(next);
