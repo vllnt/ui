@@ -207,15 +207,17 @@ export function CalendarMonths({
         {display.hideNavigation || display.navLayout ? null : (
           <NavigationBar display={display} />
         )}
-        {(reverse ? [...offsets].reverse() : offsets).map((offset, position) => (
-          <CalendarMonth
-            {...month}
-            first={position === 0}
-            key={offset}
-            last={position === months - 1}
-            offset={offset}
-          />
-        ))}
+        {(reverse ? [...offsets].reverse() : offsets).map(
+          (offset, position) => (
+            <CalendarMonth
+              {...month}
+              first={position === 0}
+              key={offset}
+              last={position === months - 1}
+              offset={offset}
+            />
+          ),
+        )}
       </div>
       <MonthsFooter display={display} />
     </>
