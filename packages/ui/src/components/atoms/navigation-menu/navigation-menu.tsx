@@ -15,7 +15,12 @@ import {
 import { ChevronDown } from "lucide-react";
 
 import { asChildRoot } from "../../../lib/as-child-root";
-import type { OmittedElementProps } from "../../../lib/html-props";
+import {
+  type ElementValue,
+  elementValueText,
+  type OmittedElementProps,
+  withButtonAttributes,
+} from "../../../lib/html-props";
 import { named } from "../../../lib/named";
 import type { AsChildProps, NarrowPartProps } from "../../../lib/ui-sdk";
 import {
@@ -53,6 +58,11 @@ type RootProps = AsChildProps &
     "defaultValue" | "onValueChange" | "value"
   > &
   Omit<OmittedElementProps<"nav">, "defaultValue"> & {
+    /**
+     * `"manual"` opens a panel on a press and ignores a hover, so
+     * `delayDuration` has no effect. `"automatic"` also opens it on a hover.
+     */
+    activationMode?: "automatic" | "manual";
     defaultValue?: string;
     /** Milliseconds the pointer rests on a trigger before its panel opens. */
     delayDuration?: number;
@@ -124,6 +134,7 @@ function useRootState(
 const NavigationMenu = /* @__PURE__ */ named(
   "NavigationMenu",
   ({
+    activationMode = "automatic",
     asChild,
     children,
     className,
@@ -152,6 +163,7 @@ const NavigationMenu = /* @__PURE__ */ named(
           defaultValue={toValue(defaultValue)}
           delay={delayDuration}
           onValueChange={handleValueChange}
+          openOnHover={activationMode !== "manual"}
           ref={anchorRef}
           render={root.render}
           value={toValue(value)}
@@ -218,19 +230,30 @@ const navigationMenuTriggerStyle = cva(
 );
 
 type TriggerProps = AsChildProps &
-  NarrowPartProps<React.ComponentProps<typeof NavigationMenuTriggerPart>> & {
+  Omit<
+    NarrowPartProps<React.ComponentProps<typeof NavigationMenuTriggerPart>>,
+    "value"
+  > & {
     ref?: React.Ref<HTMLButtonElement>;
+    /**
+     * The button's `value` attribute, as in 0.3.0. It never names the item the
+     * trigger opens: that is the `NavigationMenuItem` it sits in.
+     */
+    value?: ElementValue;
   };
 
 const NavigationMenuTrigger = /* @__PURE__ */ named(
   "NavigationMenuTrigger",
-  ({ asChild, children, className, ...props }: TriggerProps) => {
+  ({ asChild, children, className, value, ...props }: TriggerProps) => {
     const slot = asChildProps({ asChild, children });
 
     return (
       <NavigationMenuTriggerPart
         className={cn(navigationMenuTriggerStyle(), "group", className)}
-        render={withDataAttributes("button", openState, slot.render)}
+        render={withButtonAttributes(
+          { value: elementValueText(value) },
+          withDataAttributes("button", openState, slot.render),
+        )}
         {...props}
       >
         {slot.children}{" "}

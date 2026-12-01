@@ -82,6 +82,12 @@ describe("primitives keep the 0.3.0 prop types", () => {
     expectTypeOf<NavigationMenuProps>().toHaveProperty("onChange");
   });
 
+  it("lets a navigation menu pick how a panel opens", () => {
+    expectTypeOf<NavigationMenuProps["activationMode"]>().toEqualTypeOf<
+      "automatic" | "manual" | undefined
+    >();
+  });
+
   it("names the segmented control's Radix-only prop", () => {
     expectTypeOf<SegmentedControlProps["rovingFocus"]>().toEqualTypeOf<
       boolean | undefined

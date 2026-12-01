@@ -165,6 +165,38 @@ describe("NavigationMenu panels", () => {
     expect(guides).toHaveAttribute("data-state", "open");
   });
 
+  it("opens on hover with activationMode automatic, as it does by default", () => {
+    vi.useFakeTimers();
+    render(<Menu activationMode="automatic" delayDuration={200} />);
+    const guides = trigger("Guides");
+
+    act(() => {
+      fireEvent.pointerEnter(guides, { pointerType: "mouse" });
+      fireEvent.pointerMove(guides, { pointerType: "mouse" });
+      vi.advanceTimersByTime(300);
+    });
+    expect(guides).toHaveAttribute("data-state", "open");
+  });
+
+  it("opens only on a press, and a second press closes it, with activationMode manual", () => {
+    vi.useFakeTimers();
+    render(<Menu activationMode="manual" delayDuration={200} />);
+    const guides = trigger("Guides");
+
+    act(() => {
+      fireEvent.pointerEnter(guides, { pointerType: "mouse" });
+      fireEvent.pointerMove(guides, { pointerType: "mouse" });
+      vi.advanceTimersByTime(1000);
+    });
+    expect(guides).toHaveAttribute("data-state", "closed");
+
+    fireEvent.click(guides);
+    expect(guides).toHaveAttribute("data-state", "open");
+
+    fireEvent.click(guides);
+    expect(guides).toHaveAttribute("data-state", "closed");
+  });
+
   it("closes on Escape, unless onEscapeKeyDown calls preventDefault", () => {
     const onEscapeKeyDown = vi.fn((event: KeyboardEvent) => {
       event.preventDefault();
@@ -344,5 +376,48 @@ describe("NavigationMenu root asChild", () => {
     expect(root).toBe(screen.getByTestId("root"));
     fireEvent.click(trigger("Guides"));
     expect(screen.getByText("Installation")).toBeInTheDocument();
+  });
+});
+
+describe("NavigationMenuTrigger value", () => {
+  type TriggerValue = React.ComponentProps<
+    typeof NavigationMenuTrigger
+  >["value"];
+
+  const ValueMenu = ({ value }: { value?: TriggerValue }) => (
+    <NavigationMenu>
+      <NavigationMenuList>
+        <NavigationMenuItem value="guides">
+          <NavigationMenuTrigger value={value}>Guides</NavigationMenuTrigger>
+          <NavigationMenuContent>
+            <NavigationMenuLink href="#install">
+              Installation
+            </NavigationMenuLink>
+          </NavigationMenuContent>
+        </NavigationMenuItem>
+      </NavigationMenuList>
+    </NavigationMenu>
+  );
+
+  it.each([
+    ["a string", "save", "save"],
+    ["a number", 5, "5"],
+    ["a list of strings", ["a", "b"], "a,b"],
+  ] as const)(
+    "writes %s on the button, as 0.3.0 did, and still opens the item it sits in",
+    (_name, value, text) => {
+      render(<ValueMenu value={value} />);
+
+      expect(trigger("Guides")).toHaveAttribute("value", text);
+      fireEvent.click(trigger("Guides"));
+      expect(trigger("Guides")).toHaveAttribute("data-state", "open");
+      expect(screen.getByText("Installation")).toBeInTheDocument();
+    },
+  );
+
+  it("writes no value attribute when it has none", () => {
+    render(<ValueMenu />);
+
+    expect(trigger("Guides")).not.toHaveAttribute("value");
   });
 });
