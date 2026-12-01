@@ -611,13 +611,12 @@ describe("Calendar keyboard, as in react-day-picker", () => {
 const weekButton = () => screen.getByRole("button", { name: "Week 46" });
 
 describe("Calendar week number keys", () => {
-  const setup = (props: Partial<CalendarProps> = {}) => {
+  const setup = (buttons = true) => {
     render(
       <Calendar
         defaultMonth={NOVEMBER}
-        onWeekNumberClick={vi.fn()}
+        onWeekNumberClick={buttons ? vi.fn() : undefined}
         showWeekNumber
-        {...props}
       />,
     );
     const start = day(8);
@@ -666,7 +665,7 @@ describe("Calendar week number keys", () => {
   });
 
   it("keeps Home on the first day when no week number is a button", () => {
-    const start = setup({ onWeekNumberClick: undefined });
+    const start = setup(false);
     press(start, "Home");
     expect(focused()).toBe(start);
   });
