@@ -22,7 +22,8 @@ const LoadedCalendar = React.lazy(() =>
 const LazyCalendar = /* @__PURE__ */ named(
   "LazyCalendar",
   function LazyCalendar(props: CalendarProps) {
-    const { captionLayout, fixedWeeks, locale } = props;
+    const { captionLayout, fixedWeeks, footer, locale } = props;
+    const { hideNavigation, hideWeekdays, navLayout } = props;
     const { numberOfMonths, showWeekNumber } = props;
     const months = Math.max(1, Math.floor(numberOfMonths ?? 1) || 1);
     const opening = initialMonths(props, months);
@@ -33,8 +34,12 @@ const LazyCalendar = /* @__PURE__ */ named(
           <CalendarFallback
             captionLayout={captionLayout}
             fixedWeeks={fixedWeeks}
+            footer={Boolean(footer)}
+            hideNavigation={hideNavigation}
+            hideWeekdays={hideWeekdays}
             locale={localeTag(locale)}
             month={opening.month ?? opening.defaultMonth}
+            navLayout={navLayout}
             numberOfMonths={numberOfMonths}
             showWeekNumber={showWeekNumber}
             weekStartsOn={firstWeekday(props)}

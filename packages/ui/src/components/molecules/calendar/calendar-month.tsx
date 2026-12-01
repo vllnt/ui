@@ -12,7 +12,7 @@ import { MonthCaption } from "./calendar-caption";
 import { fromISODate } from "./calendar-dates";
 import { DayCell, type DayCellProperties } from "./calendar-day";
 import type { MonthDisplay } from "./calendar-display";
-import { calendarLayout } from "./calendar-layout";
+import { calendarLayout, hasNavigationBar } from "./calendar-layout";
 import { partProps } from "./calendar-look";
 import { CaptionNavigation, NavigationBar } from "./calendar-navigation";
 import {
@@ -281,9 +281,7 @@ export function CalendarMonths({
   return (
     <>
       <div {...partProps(display.look, "months", calendarLayout.months)}>
-        {display.hideNavigation || display.navLayout ? null : (
-          <NavigationBar display={display} />
-        )}
+        {hasNavigationBar(display) ? <NavigationBar display={display} /> : null}
         {(reverse ? [...offsets].reverse() : offsets).map((offset) => (
           <CalendarMonth
             {...month}

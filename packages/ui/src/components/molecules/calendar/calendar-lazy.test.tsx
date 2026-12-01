@@ -6,13 +6,24 @@ import { LazyCalendar } from "./calendar-lazy";
 
 const NOVEMBER = new Date(2026, 10, 1);
 
-/** What a calendar of November 2026 draws: its week rows, its columns and header cells, and whether the caption has selects. */
+/**
+ * What a calendar of November 2026 draws: whether a bar of Previous and Next
+ * leads the months, its week rows, its columns and header cells, whether a
+ * footer follows the months, and whether the caption has selects.
+ */
 const measure = (root: Element) => ({
+  bar:
+    root.firstElementChild?.firstElementChild?.firstElementChild?.tagName ===
+    "NAV",
   columns: root.querySelector("tbody tr")?.children.length,
+  footer: root.querySelector(".pt-2.text-sm") !== null,
   headers: root.querySelectorAll("thead th").length,
   rows: root.querySelectorAll("tbody tr").length,
   select: root.querySelector(".h-8") !== null,
 });
+
+/** The measures of a calendar with no `hideNavigation`, `navLayout` or `footer`. */
+const PLAIN = { bar: true, footer: false };
 
 /** The first child of a root: the attribute that hides a placeholder from screen readers, and the padding the calendar shares with it. */
 const rootOf = (root: Element) => ({
@@ -23,7 +34,8 @@ const rootOf = (root: Element) => ({
 const SIZES: {
   name: string;
   props: CalendarProps;
-  size: ReturnType<typeof measure>;
+  size: Omit<ReturnType<typeof measure>, keyof typeof PLAIN> &
+    Partial<typeof PLAIN>;
 }[] = [
   {
     name: "default",
@@ -79,6 +91,26 @@ const SIZES: {
     },
     size: { columns: 7, headers: 7, rows: 4, select: false },
   },
+  {
+    name: "hideWeekdays",
+    props: { hideWeekdays: true },
+    size: { columns: 7, headers: 0, rows: 5, select: false },
+  },
+  {
+    name: "footer",
+    props: { footer: "Pick a day" },
+    size: { columns: 7, footer: true, headers: 7, rows: 5, select: false },
+  },
+  {
+    name: "navLayout after",
+    props: { navLayout: "after" },
+    size: { bar: false, columns: 7, headers: 7, rows: 5, select: false },
+  },
+  {
+    name: "hideNavigation",
+    props: { hideNavigation: true },
+    size: { bar: false, columns: 7, headers: 7, rows: 5, select: false },
+  },
 ];
 
 const GRIDS = SIZES.reduce(
@@ -127,7 +159,7 @@ describe("LazyCalendar", () => {
       SIZES.map(() => true),
     );
     expect(roots.map((root) => measure(root))).toEqual(before);
-    expect(before).toEqual(SIZES.map(({ size }) => size));
+    expect(before).toEqual(SIZES.map(({ size }) => ({ ...PLAIN, ...size })));
   }, 30_000);
 
   it.each([
