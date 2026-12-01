@@ -40,12 +40,12 @@ import { ThresholdRing } from '@vllnt/ui'
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `centerLabel` | `ReactNode` | No | React content (JSX, string, number, etc.) |
-| `labels` | `ThresholdRingLabels` | No | `ThresholdRingLabels` object |
+| `labels` | [`ThresholdRingLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/threshold-ring/threshold-ring.tsx) | No | `ThresholdRingLabels` object |
 | `max` | `number` | No | - |
 | `size` | `number` | No | - |
 | `stroke` | `number` | No | - |
 | `threshold` | `number` | No | - |
-| `tone` | `ThresholdRingTone` | No | - |
+| `tone` | `"danger" \| "neutral" \| "success" \| "warn" \| "warning"` | No | `danger`, `neutral`, `success`, `warn`, `warning` |
 | `value` | `number` | Yes | - |
 
 Also accepts all native `<svg>` element props.

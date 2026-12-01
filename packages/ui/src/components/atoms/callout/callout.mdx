@@ -24,7 +24,9 @@ import { Callout } from '@vllnt/ui'
 ## Usage
 
 ```tsx
-<Callout>Callout content</Callout>
+<Callout title="Before you upgrade" variant="warning">
+  Back up your data first. The migration cannot be undone.
+</Callout>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
@@ -39,6 +41,6 @@ import { Callout } from '@vllnt/ui'
 | ---- | ---- | -------- | ----------- |
 | `icon` | `ReactNode` | No | React content (JSX, string, number, etc.) |
 | `title` | `string` | No | - |
-| `variant` | `CalloutVariant` | No | - |
+| `variant` | `"danger" \| "info" \| "note" \| "success" \| "tip" \| "warning"` | No | `danger`, `info`, `note`, `success`, `tip`, `warning` |
 
 {/* api-table:end */}

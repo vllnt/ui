@@ -31,7 +31,13 @@ import {
 ## Usage
 
 ```tsx
-<Toast>Toast content</Toast>
+<Toast>
+  <div className="grid gap-1">
+    <ToastTitle>Update available</ToastTitle>
+    <ToastDescription>A new version is ready to install.</ToastDescription>
+  </div>
+  <ToastAction altText="Update now">Update</ToastAction>
+</Toast>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />

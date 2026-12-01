@@ -19,6 +19,7 @@ pnpm dlx shadcn@latest add https://ui.vllnt.com/r/select.json
 
 ```tsx
 import {
+  Label,
   Select,
   SelectContent,
   SelectGroup,
@@ -35,7 +36,22 @@ import {
 ## Usage
 
 ```tsx
-<Select>Select content</Select>
+<div className="grid w-56 gap-2">
+  <Label htmlFor="fruit">Fruit</Label>
+  <Select defaultValue="apple">
+    <SelectTrigger id="fruit">
+      <SelectValue placeholder="Select a fruit" />
+    </SelectTrigger>
+    <SelectContent>
+      <SelectGroup>
+        <SelectLabel>Fruits</SelectLabel>
+        <SelectItem value="apple">Apple</SelectItem>
+        <SelectItem value="banana">Banana</SelectItem>
+        <SelectItem value="blueberry">Blueberry</SelectItem>
+      </SelectGroup>
+    </SelectContent>
+  </Select>
+</div>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
@@ -85,4 +101,4 @@ The closed trigger shows what the chosen item shows, such as an icon and a name.
 
 ## Positioning
 
-`SelectContent` takes the Radix popper props `avoidCollisions`, `sticky`, `hideWhenDetached`, `collisionBoundary`, `updatePositionStrategy` and a per-side `collisionPadding` (`{ top, right, bottom, left }`). They work as they did with Radix: ui-sdk places the popup itself until one of them is set to something other than its default. They apply with `position="popper"` only; `position="item-aligned"` keeps ui-sdk's placement.
+`SelectContent` takes the placement props `avoidCollisions`, `sticky`, `hideWhenDetached`, `collisionBoundary`, `updatePositionStrategy` and a per-side `collisionPadding` (`{ top, right, bottom, left }`). They work as they did in 0.3.0: ui-sdk places the popup itself until one of them is set to something other than its default. They apply with `position="popper"` only; `position="item-aligned"` keeps ui-sdk's placement.

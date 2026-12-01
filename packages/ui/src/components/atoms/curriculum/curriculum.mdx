@@ -61,12 +61,12 @@ import { Curriculum } from '@vllnt/ui'
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
-| `difficulty` | `LessonDifficulty` | No | - |
+| `difficulty` | `"advanced" \| "beginner" \| "intermediate"` | No | `advanced`, `beginner`, `intermediate` |
 | `duration` | `string` | No | - |
 | `href` | `string` | No | - |
 | `id` | `string` | No | - |
 | `prerequisites` | `string[]` | No | Array of `string` |
-| `status` | `LessonStatus` | No | - |
+| `status` | `"available" \| "completed" \| "in-progress" \| "locked"` | No | `available`, `completed`, `in-progress`, `locked` |
 | `title` | `string` | Yes | - |
 
 {/* api-table:end */}

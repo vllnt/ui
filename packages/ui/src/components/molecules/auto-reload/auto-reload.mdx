@@ -56,12 +56,12 @@ import { AutoReload } from '@vllnt/ui'
 | `disabledMessage` | `ReactNode` | No | React content (JSX, string, number, etc.) |
 | `enabled` | `boolean` | No | `true` or `false` |
 | `isSaving` | `boolean` | No | `true` or `false` |
-| `labels` | `AutoReloadLabels` | No | `AutoReloadLabels` object |
+| `labels` | [`AutoReloadLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/auto-reload/auto-reload.tsx) | No | `AutoReloadLabels` object |
 | `locale` | `string` | No | - |
 | `maxAmountCents` | `number` | No | - |
 | `minAmountCents` | `number` | No | - |
 | `onReloadAmountChange` | `(cents: number) => void` | No | Callback: `(cents: number) => void` |
-| `onSave` | `(payload: AutoReloadSavePayload) => void` | No | Callback: `(payload: AutoReloadSavePayload) => void` |
+| `onSave` | `(payload: `[`AutoReloadSavePayload`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/auto-reload/auto-reload.tsx)`) => void` | No | Callback: `(payload: AutoReloadSavePayload) => void` |
 | `onThresholdChange` | `(cents: number) => void` | No | Callback: `(cents: number) => void` |
 | `onToggle` | `(enabled: boolean) => void` | No | Callback: `(enabled: boolean) => void` |
 | `reloadAmountCents` | `number` | No | - |

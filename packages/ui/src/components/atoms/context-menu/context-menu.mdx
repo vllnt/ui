@@ -40,7 +40,22 @@ import {
 ## Usage
 
 ```tsx
-<ContextMenu>ContextMenu content</ContextMenu>
+<ContextMenu>
+  <ContextMenuTrigger
+    className="flex h-36 w-72 items-center justify-center rounded-md border border-dashed px-4 text-center text-sm"
+    tabIndex={0}
+  >
+    Right-click here, or focus and press Shift+F10
+  </ContextMenuTrigger>
+  <ContextMenuContent className="w-56">
+    <ContextMenuItem>
+      Back <ContextMenuShortcut>⌘[</ContextMenuShortcut>
+    </ContextMenuItem>
+    <ContextMenuItem>Reload</ContextMenuItem>
+    <ContextMenuSeparator />
+    <ContextMenuCheckboxItem checked>Show bookmarks</ContextMenuCheckboxItem>
+  </ContextMenuContent>
+</ContextMenu>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
@@ -94,4 +109,4 @@ Also accepts the other props of the ui-sdk menu content part, such as `side`, `a
 
 ## Positioning
 
-`ContextMenuContent` and `ContextMenuSubContent` take the Radix popper props `avoidCollisions`, `sticky`, `hideWhenDetached`, `collisionBoundary`, `updatePositionStrategy` and a per-side `collisionPadding` (`{ top, right, bottom, left }`). They work as they did with Radix: ui-sdk places the popup itself until one of them is set to something other than its default.
+`ContextMenuContent` and `ContextMenuSubContent` take the placement props `avoidCollisions`, `sticky`, `hideWhenDetached`, `collisionBoundary`, `updatePositionStrategy` and a per-side `collisionPadding` (`{ top, right, bottom, left }`). They work as they did in 0.3.0: ui-sdk places the popup itself until one of them is set to something other than its default.

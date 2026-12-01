@@ -49,9 +49,9 @@ import { CommentPin } from '@vllnt/ui'
 | ---- | ---- | -------- | ----------- |
 | `authorInitial` | `ReactNode` | No | React content (JSX, string, number, etc.) |
 | `color` | `string` | No | - |
-| `labels` | `CommentPinLabels` | No | `CommentPinLabels` object |
+| `labels` | [`CommentPinLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/comment-pin/comment-pin.tsx) | No | `CommentPinLabels` object |
 | `onActivate` | `() => void` | No | Callback function |
-| `state` | `CommentPinState` | No | - |
+| `state` | `"open" \| "resolved"` | No | `open`, `resolved` |
 | `unread` | `number` | No | - |
 | `x` | `number` | Yes | - |
 | `y` | `number` | Yes | - |

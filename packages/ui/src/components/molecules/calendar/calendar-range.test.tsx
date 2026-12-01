@@ -49,6 +49,21 @@ describe("pressRange on a range with only an end", () => {
     expect(range).toBeUndefined();
   });
 
+  it("starts a range when required, as it does on an empty one", () => {
+    const only = { from: undefined, to: nov(14) };
+    expect(pressRange(only, nov(10), { required: true })).toStrictEqual({
+      from: nov(10),
+      to: nov(10),
+    });
+    expect(pressRange(only, nov(16), { required: true })).toStrictEqual({
+      from: nov(16),
+      to: nov(16),
+    });
+    expect(pressRange(only, nov(10), { min: 2, required: true })).toStrictEqual(
+      { from: nov(10), to: undefined },
+    );
+  });
+
   it("starts as an empty range when both ends are undefined", () => {
     const range = pressRange({ from: undefined, to: undefined }, nov(10), {});
     expect(range).toStrictEqual({ from: nov(10), to: nov(10) });

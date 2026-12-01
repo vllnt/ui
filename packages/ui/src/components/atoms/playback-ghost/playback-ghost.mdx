@@ -44,9 +44,9 @@ import { PlaybackGhost } from '@vllnt/ui'
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
-| `kind` | `PlaybackGhostKind` | No | - |
+| `kind` | `"agent" \| "artifact" \| "input" \| "output" \| "run" \| "task"` | No | `agent`, `artifact`, `input`, `output`, `run`, `task` |
 | `label` | `ReactNode` | No | React content (JSX, string, number, etc.) |
-| `labels` | `PlaybackGhostLabels` | No | `PlaybackGhostLabels` object |
+| `labels` | [`PlaybackGhostLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/playback-ghost/playback-ghost.tsx) | No | `PlaybackGhostLabels` object |
 | `opacity` | `number` | No | - |
 | `size` | `number` | No | - |
 | `x` | `number` | Yes | - |

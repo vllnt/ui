@@ -519,6 +519,37 @@ describe("Calendar range selection", () => {
     expect(container.innerHTML.toLowerCase()).not.toContain("resetonselect");
   });
 
+  it("starts a range from a controlled range with only an end when required", () => {
+    const onSelect = vi.fn();
+    render(
+      <Calendar
+        defaultMonth={NOVEMBER}
+        mode="range"
+        onSelect={onSelect}
+        required
+        selected={{ from: undefined, to: nov(14) }}
+      />,
+    );
+    fireEvent.click(day(10));
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    expect(onSelect.mock.calls[0]?.[0]).toEqual({
+      from: nov(10),
+      to: nov(10),
+    });
+  });
+
+  it("marks the day of an open range data-range-start, though range_start is false", () => {
+    render(
+      <Calendar
+        defaultMonth={NOVEMBER}
+        mode="range"
+        selected={{ from: nov(10) }}
+      />,
+    );
+    expect(day(10)).toHaveAttribute("data-range-start");
+    expect(day(10)).toHaveAttribute("aria-selected", "true");
+  });
+
   it("accepts an open range typed with an explicit undefined end", () => {
     const open: DateRange = { from: nov(10), to: undefined };
     render(<Calendar defaultMonth={NOVEMBER} mode="range" selected={open} />);

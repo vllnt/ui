@@ -41,9 +41,9 @@ import { OrderBook } from '@vllnt/ui'
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
-| `as` | `HeadingTag` | No | - |
-| `asks` | `OrderBookLevel[]` | Yes | Array of `OrderBookLevel` objects |
-| `bids` | `OrderBookLevel[]` | Yes | Array of `OrderBookLevel` objects |
+| `as` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | No | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
+| `asks` | [`OrderBookLevel`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/order-book/order-book.tsx)`[]` | Yes | Array of `OrderBookLevel` objects |
+| `bids` | [`OrderBookLevel`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/order-book/order-book.tsx)`[]` | Yes | Array of `OrderBookLevel` objects |
 | `precision` | `number` | No | - |
 
 Also accepts all native `HTMLDivElement` attributes.

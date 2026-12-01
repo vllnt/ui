@@ -44,10 +44,10 @@ import { AlertPulse } from '@vllnt/ui'
 | ---- | ---- | -------- | ----------- |
 | `cx` | `number` | Yes | - |
 | `cy` | `number` | Yes | - |
-| `labels` | `AlertPulseLabels` | No | `AlertPulseLabels` object |
+| `labels` | [`AlertPulseLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/alert-pulse/alert-pulse.tsx) | No | `AlertPulseLabels` object |
 | `radius` | `number` | No | - |
 | `reducedMotion` | `boolean` | No | `true` or `false` |
-| `severity` | `AlertPulseSeverity` | No | - |
+| `severity` | `"error" \| "info" \| "warn" \| "warning"` | No | `error`, `info`, `warn`, `warning` |
 
 Also accepts all native `<svg>` element props.
 

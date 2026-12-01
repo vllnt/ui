@@ -37,8 +37,8 @@ import { TickerTape } from '@vllnt/ui'
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
-| `items` | `TickerTapeItem[]` | Yes | Array of `TickerTapeItem` objects |
-| `labels` | `TickerTapeLabels` | No | `TickerTapeLabels` object |
+| `items` | [`TickerTapeItem`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/ticker-tape/ticker-tape.tsx)`[]` | Yes | Array of `TickerTapeItem` objects |
+| `labels` | [`TickerTapeLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/ticker-tape/ticker-tape.tsx) | No | `TickerTapeLabels` object |
 | `pauseControl` | `boolean` | No | `true` or `false` |
 | `pauseOnHover` | `boolean` | No | `true` or `false` |
 | `speedSeconds` | `number` | No | - |
@@ -49,7 +49,7 @@ Also accepts all native `HTMLDivElement` attributes and the props of `MaterialPr
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
-| `labels` | `Required<TickerTapeLabels>` | Yes | - |
+| `labels` | `Required<`[`TickerTapeLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/ticker-tape/ticker-tape.tsx)`>` | Yes | - |
 | `onToggle` | `() => void` | Yes | Callback function |
 | `paused` | `boolean` | Yes | `true` or `false` |
 

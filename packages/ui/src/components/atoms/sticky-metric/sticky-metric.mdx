@@ -48,11 +48,11 @@ import { StickyMetric } from '@vllnt/ui'
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
-| `anchor` | `StickyMetricAnchor` | No | - |
+| `anchor` | `"bottom-left" \| "bottom-right" \| "top-left" \| "top-right"` | No | `bottom-left`, `bottom-right`, `top-left`, `top-right` |
 | `detail` | `ReactNode` | No | React content (JSX, string, number, etc.) |
 | `label` | `ReactNode` | Yes | React content (JSX, string, number, etc.) |
-| `labels` | `StickyMetricLabels` | No | `StickyMetricLabels` object |
-| `tone` | `StickyMetricTone` | No | - |
+| `labels` | [`StickyMetricLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/sticky-metric/sticky-metric.tsx) | No | `StickyMetricLabels` object |
+| `tone` | `"danger" \| "neutral" \| "success" \| "warn" \| "warning"` | No | `danger`, `neutral`, `success`, `warn`, `warning` |
 | `value` | `ReactNode` | Yes | React content (JSX, string, number, etc.) |
 | `x` | `number` | Yes | - |
 | `y` | `number` | Yes | - |
