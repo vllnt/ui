@@ -252,7 +252,8 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
 - **Hidden form inputs** - each `SegmentedControl` item holds a hidden native
   radio (`aria-hidden="true"`, 1 px, no label, `tabindex="-1"`) so the control
   takes part in forms. The 0.3.0 `ToggleGroup` it was built on had none.
-  `Checkbox`, `Switch` and `RadioGroup` hold one too. A test that checks touch
+  `Checkbox`, `Switch` and `RadioGroup` hold one too, now outside a form as
+  well (Radix rendered theirs only inside one). A test that checks touch
   targets or counts focusable elements should skip `[aria-hidden="true"]`.
 
 ### Added
