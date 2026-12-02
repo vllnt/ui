@@ -192,6 +192,7 @@ const Breadcrumb = /* @__PURE__ */ named(
     ref?: React.Ref<HTMLElement>;
   }): React.ReactElement => {
     const lastIndex = items.length - 1;
+    const visible = getVisibleEntries(items, overflow);
 
     return (
       <nav
@@ -199,12 +200,15 @@ const Breadcrumb = /* @__PURE__ */ named(
         className={cn("flex min-w-0 items-center space-x-1 text-sm", className)}
         ref={ref}
       >
-        {/* min-w-0 down the chain lets a long current crumb truncate instead of
-            widening the page on a narrow screen. */}
+        {/* The current crumb shrinks and the crumbs before it do not: a long
+            title truncates instead of widening the page on a narrow screen. */}
         <ol className="flex min-w-0 items-center space-x-1">
-          {getVisibleEntries(items, overflow).map((entry, position) => (
+          {visible.map((entry, position) => (
             <li
-              className="flex min-w-0 items-center"
+              className={cn(
+                "flex items-center",
+                position === visible.length - 1 ? "min-w-0" : "shrink-0",
+              )}
               key={
                 entry
                   ? `${typeof entry.item.label === "string" ? entry.item.label : "breadcrumb"}-${entry.index.toString()}`

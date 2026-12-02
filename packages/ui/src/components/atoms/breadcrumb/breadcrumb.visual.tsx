@@ -10,6 +10,8 @@ const TRAIL = [
   { label: "Breadcrumb" },
 ];
 
+const LONG_TITLE = "Slow-roast shoulder of lamb, white beans";
+
 test.describe("Breadcrumb Visual", () => {
   test("default", async ({ mount, page }) => {
     await mount(<Breadcrumb items={TRAIL.slice(0, 3)} />);
@@ -73,5 +75,48 @@ test.describe("Breadcrumb Visual", () => {
     ).toBe(true);
     await expect(page).toHaveScreenshot("breadcrumb-mobile.png");
     expect(errors).toEqual([]);
+  });
+
+  test("a long current title truncates and the crumbs before it keep their text whole", async ({
+    mount,
+  }) => {
+    const component = await mount(
+      <div style={{ width: 358 }}>
+        <Breadcrumb
+          items={[
+            { href: "/", label: "Home" },
+            { href: "/recipes", label: "Recipes" },
+            { label: LONG_TITLE },
+          ]}
+        />
+      </div>,
+    );
+    const crumbs = await component.locator("li").evaluateAll((items) =>
+      items.map((item) => {
+        const crumb = item.lastElementChild;
+        const label = crumb?.lastElementChild;
+        if (!crumb || !label) throw new Error("A crumb lost its label");
+        const text = document.createRange();
+        text.selectNodeContents(label);
+        return {
+          box: crumb.getBoundingClientRect().width,
+          clipped: label.scrollWidth > label.clientWidth,
+          current: crumb.getAttribute("aria-current") === "page",
+          text: text.getBoundingClientRect().width,
+        };
+      }),
+    );
+    const earlier = crumbs.filter((crumb) => !crumb.current);
+    const current = crumbs.find((crumb) => crumb.current);
+
+    expect(earlier).toHaveLength(2);
+    for (const crumb of earlier) {
+      expect(crumb.text).toBeLessThanOrEqual(crumb.box + 0.5);
+      expect(crumb.clipped).toBe(false);
+    }
+    expect(current?.clipped).toBe(true);
+    expect(
+      await component.evaluate((root) => root.scrollWidth <= root.clientWidth),
+    ).toBe(true);
   });
 });

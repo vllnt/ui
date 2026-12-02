@@ -223,6 +223,11 @@ Known differences that remain:
   the end of a drag.
 - `SegmentedControl` `rovingFocus` is accepted and ignored: the arrow keys always
   move between items.
+- `SegmentedControl` holds a hidden native radio in each item
+  (`aria-hidden="true"`, 1 px, no label, `tabindex="-1"`) so it takes part in
+  forms; the 0.3.0 `ToggleGroup` it was built on had none. `Checkbox`, `Switch`
+  and `RadioGroup` hold one too. A test that checks touch targets or counts
+  focusable elements should skip `[aria-hidden="true"]`.
 - `NavigationMenu`: the open viewport is drawn by a fixed-position layer, so
   text in it can antialias differently (greyscale instead of subpixel). With the
   default `activationMode="automatic"`, a panel opened by a press stays open
