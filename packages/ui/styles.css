@@ -847,13 +847,16 @@
 }
 
 /*
- * A popup that has closed takes no pointer while it plays its exit. Its veil
- * must not catch a press that is meant for the page: the user may press a
- * button or open the next overlay at once. ui-sdk writes `inert` and
- * `data-ending-style` on a popup that exits, but it takes them off a veil whose
- * own animation ended before the panel's, such as a sheet's. `data-state` stays.
+ * The veil of a modal that has closed takes no pointer while the modal plays
+ * its exit. It must not catch a press that is meant for the page: the user may
+ * press a button or open the next overlay at once. ui-sdk writes `inert` and
+ * `data-ending-style` on every popup that exits, and a browser skips an inert
+ * element when it looks for what a press hits, so the panel needs no rule. But
+ * ui-sdk takes both off a veil whose own animation ends before the panel's, as
+ * a sheet's does (150 ms against 300 ms), and the veil takes the pointer again
+ * until the panel is gone. `data-state` stays closed for the whole exit.
  */
-[popover][data-state="closed"] {
+[data-slot$="-backdrop"][popover][data-state="closed"] {
   pointer-events: none;
 }
 

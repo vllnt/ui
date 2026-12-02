@@ -1,4 +1,6 @@
 import * as React from "react";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import {
@@ -70,6 +72,9 @@ afterAll(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  document.head.querySelectorAll('style[data-test="veil"]').forEach((style) => {
+    style.remove();
+  });
 });
 
 const EXIT = 150;
@@ -237,6 +242,14 @@ function Page({
       <button onClick={onOutside} type="button">
         Projects
       </button>
+      <button
+        onClick={() => {
+          setOpen(true);
+        }}
+        type="button"
+      >
+        Reopen
+      </button>
       <Sheet>
         <SheetTrigger>Open navigation</SheetTrigger>
         <SheetContent>
@@ -273,6 +286,28 @@ function Page({
     </>
   );
 }
+
+/**
+ * The rule of `styles.css` that keeps the veil of a closed modal off the
+ * pointer. jsdom has no layout, but it matches a selector against the real
+ * element and reads the property that matches. The test fails when the file
+ * has no such rule.
+ */
+function veilRule(): string {
+  const css = readFileSync(join(__dirname, "../../styles.css"), "utf8");
+  const rule =
+    /\[data-slot\$="-backdrop"\]\[popover\]\[data-state="closed"\]\s*\{[^}]*\}/.exec(
+      css,
+    );
+  if (!rule) {
+    throw new Error("styles.css has no rule for the veil of a closed modal");
+  }
+
+  return rule[0];
+}
+
+const pointerOf = (element: Element | null): string =>
+  element ? getComputedStyle(element).pointerEvents : "no element";
 
 const panel = (): HTMLElement | null =>
   document.querySelector('[aria-modal="true"]');
@@ -352,5 +387,194 @@ describe("a page while a modal runs its exit", () => {
         screen.queryByRole("textbox", { name: "Secret" }),
       ).not.toBeInTheDocument();
     });
+
+    it("takes the veil off the pointer once the modal has closed, and not before", async () => {
+      placeOnScreen();
+      runExit();
+      const style = document.createElement("style");
+      style.dataset.test = "veil";
+      style.textContent = veilRule();
+      document.head.append(style);
+      const onOutside = vi.fn();
+      render(<Page onOutside={onOutside} overlay={overlay} />);
+      await screen.findByRole("textbox", { name: "Secret" });
+      const veil = document.querySelector('[data-slot$="-backdrop"]');
+      expect(pointerOf(veil)).not.toBe("none");
+
+      fireEvent.keyDown(panel() ?? document.body, { key: "Escape" });
+      await pause(50);
+
+      expect(closing()).not.toBeNull();
+      expect(pointerOf(veil)).toBe("none");
+    });
+
+    it("opens again when the page asks during the exit, hides the page again and still closes with Escape", async () => {
+      placeOnScreen();
+      runExit();
+      await closeWithEscape(overlay);
+
+      press(screen.getByRole("button", { name: "Reopen" }), OUTSIDE);
+      await pause(EXIT + 150);
+
+      const reopened = panel();
+      expect(reopened).toHaveAttribute("data-state", "open");
+      expect(reopened).not.toHaveAttribute("aria-hidden");
+      expect(reopened).toHaveProperty("inert", false);
+      expect(screen.getByRole("textbox", { name: "Secret" })).toBeVisible();
+      expect(
+        screen.queryByRole("button", { name: "Projects" }),
+      ).not.toBeInTheDocument();
+      fireEvent.keyDown(reopened ?? document.body, { key: "Escape" });
+      await pause(50);
+      expect(closing()).not.toBeNull();
+      expect(
+        screen.getByRole("button", { name: "Projects" }),
+      ).toBeInTheDocument();
+    });
+  });
+});
+
+/** An outer dialog that opens a sheet from inside, and a button on each side. */
+function Nested({ onOuter }: { onOuter: () => void }) {
+  const [outer, setOuter] = React.useState(true);
+  const [inner, setInner] = React.useState(false);
+
+  return (
+    <>
+      <button type="button">Projects</button>
+      <Dialog onOpenChange={setOuter} open={outer}>
+        <DialogContent>
+          <DialogTitle>Outer</DialogTitle>
+          <DialogDescription>Body</DialogDescription>
+          <button onClick={onOuter} type="button">
+            Outer action
+          </button>
+          <button
+            onClick={() => {
+              setInner(true);
+            }}
+            type="button"
+          >
+            Open inner
+          </button>
+          <Sheet onOpenChange={setInner} open={inner}>
+            <SheetContent>
+              <SheetTitle>Inner</SheetTitle>
+              <SheetDescription>Body</SheetDescription>
+            </SheetContent>
+          </Sheet>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+/** A dialog that stays mounted while closed, and a button that opens it again. */
+function Kept() {
+  const [open, setOpen] = React.useState(true);
+
+  return (
+    <>
+      <button type="button">Projects</button>
+      <button
+        onClick={() => {
+          setOpen(true);
+        }}
+        type="button"
+      >
+        Reopen
+      </button>
+      <Dialog onOpenChange={setOpen} open={open}>
+        <DialogContent forceMount>
+          <DialogTitle>Title</DialogTitle>
+          <DialogDescription>Body</DialogDescription>
+          <input aria-label="Secret" type="text" />
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+describe("a modal inside another modal", () => {
+  it("leaves the outer modal open and reachable while the inner one runs its exit", async () => {
+    placeOnScreen();
+    runExit();
+    const onOuter = vi.fn();
+    render(<Nested onOuter={onOuter} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Open inner" }));
+    await screen.findByRole("dialog", { name: "Inner" });
+    expect(
+      screen.queryByRole("button", { name: "Outer action" }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await pause(50);
+
+    const leaving = closing();
+    expect(leaving).toHaveTextContent("Inner");
+    const outer = document.querySelector(
+      '[aria-modal="true"]:not([data-ending-style])',
+    );
+    expect(outer).toHaveTextContent("Outer");
+    expect(outer).toHaveAttribute("data-state", "open");
+    expect(outer).not.toHaveAttribute("aria-hidden");
+    expect(
+      screen.queryByRole("button", { name: "Projects" }),
+    ).not.toBeInTheDocument();
+    const left = press(
+      screen.getByRole("button", { name: "Outer action" }),
+      OUTSIDE,
+    );
+    expect(left).toBe(true);
+    expect(onOuter).toHaveBeenCalledTimes(1);
+
+    await pause(EXIT + 150);
+
+    expect(panel()).toHaveTextContent("Outer");
+    expect(panel()).toHaveAttribute("data-state", "open");
+    expect(document.querySelectorAll('[aria-modal="true"]')).toHaveLength(1);
+    expect(
+      screen.queryByRole("button", { name: "Projects" }),
+    ).not.toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await pause(50);
+    expect(closing()).toHaveTextContent("Outer");
+  });
+});
+
+describe("a dialog that stays mounted while closed", () => {
+  it("gives the page back when it has closed, and takes it again when it opens", async () => {
+    placeOnScreen();
+    runExit();
+    render(<Kept />);
+    await screen.findByRole("textbox", { name: "Secret" });
+    expect(
+      screen.queryByRole("button", { name: "Projects" }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await pause(EXIT + 150);
+
+    expect(
+      screen.getByRole("button", { name: "Projects" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("textbox", { name: "Secret" }),
+    ).not.toBeInTheDocument();
+
+    press(screen.getByRole("button", { name: "Reopen" }), OUTSIDE);
+    await pause(EXIT + 150);
+
+    const reopened = panel();
+    expect(reopened).toHaveAttribute("data-state", "open");
+    expect(reopened).not.toHaveAttribute("aria-hidden");
+    expect(reopened).toHaveProperty("inert", false);
+    expect(screen.getByRole("textbox", { name: "Secret" })).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Projects" }),
+    ).not.toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await pause(50);
+    expect(closing()).not.toBeNull();
   });
 });
