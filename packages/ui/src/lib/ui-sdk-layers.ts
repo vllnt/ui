@@ -12,21 +12,28 @@ function layerStack(): unknown[] {
   return Array.isArray(stack) ? stack : [];
 }
 
-/** Whether the layer belongs to the panel and is closing: no longer open, not yet unmounted. */
-function isClosingLayerOf(panel: Element): (layer: unknown) => boolean {
-  return (layer) => {
-    if (
-      !isRecord(layer) ||
-      !(layer.el instanceof Element) ||
-      !layer.el.contains(panel) ||
-      typeof layer.exiting !== "function"
-    ) {
-      return false;
-    }
+/** Whether the layer is closing: no longer open, not yet unmounted. A layer that throws is not. */
+function isClosing(layer: Record<PropertyKey, unknown>): boolean {
+  if (typeof layer.exiting !== "function") {
+    return false;
+  }
+  try {
     const closing: unknown = Reflect.apply(layer.exiting, layer, []);
 
     return closing === true;
-  };
+  } catch {
+    return false;
+  }
+}
+
+/** The element of a layer that is closing and holds the panel. */
+function closingElementOf(layer: unknown, panel: Element): Element | undefined {
+  return isRecord(layer) &&
+    layer.el instanceof Element &&
+    layer.el.contains(panel) &&
+    isClosing(layer)
+    ? layer.el
+    : undefined;
 }
 
 /**
@@ -39,12 +46,25 @@ function isClosingLayerOf(panel: Element): (layer: unknown) => boolean {
  * shared stack and does nothing when the stack has another shape. ui-sdk still
  * removes the layer itself when the exit ends.
  *
+ * Layers can nest: a popup rendered inside another popup's element holds the
+ * panel too. The helper takes the innermost layer that is closing and holds
+ * the panel, which is the layer whose element is the panel when there is one.
+ *
  * @param panel - The panel of the modal that is closing.
  */
 export function releaseClosingLayer(panel: Element): void {
   const stack = layerStack();
-  const index = stack.findIndex(isClosingLayerOf(panel));
-  if (index !== -1) {
-    stack.splice(index, 1);
+  const holding = stack.flatMap((layer, index) => {
+    const element = closingElementOf(layer, panel);
+
+    return element ? [{ element, index }] : [];
+  });
+  const innermost = holding.find(({ element }) =>
+    holding.every(
+      (other) => other.element === element || !element.contains(other.element),
+    ),
+  );
+  if (innermost) {
+    stack.splice(innermost.index, 1);
   }
 }
