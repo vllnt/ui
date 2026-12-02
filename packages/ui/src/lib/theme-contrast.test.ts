@@ -158,59 +158,59 @@ describe.each(CASES)("%s theme (%s) contrast contract", (preset, mode) => {
   });
 });
 
-/** What each default dark token renders as: Maia's flat monochrome column (issue #768), as 8-bit sRGB. */
-const DARK_RENDERED: Readonly<Record<string, readonly number[]>> = {
-  accent: [24, 24, 24],
-  background: [0, 0, 0],
-  border: [30, 30, 30],
-  card: [0, 0, 0],
-  muted: [20, 20, 20],
-  popover: [10, 10, 10],
-  secondary: [20, 20, 20],
-};
+/*
+ * Dark is pure black (owner decision of 16 Nov 2026, DESIGN.md "Dark surfaces
+ * are pure black"). Every surface is #000000, and the edge of a surface is a
+ * #262626 hairline. Grey is for text, borders, inputs and the hover, selected
+ * and active fills. A lighter step for depth reads as cheap and is not allowed.
+ */
+const BLACK_SURFACES = [
+  "background",
+  "muted",
+  "card",
+  "popover",
+  "sidebar",
+  "pill",
+] as const;
+const GREY_FILLS = ["secondary", "accent", "border", "pill-border"] as const;
 
-/** Rendered sRGB of every named token that is not what `expected` says. */
+/** Rendered sRGB of every named token that is not `expected`. */
 function offColor(
   colors: Palette,
-  expected: Readonly<Record<string, readonly number[]>>,
+  names: readonly string[],
+  expected: readonly number[],
 ): string[] {
-  return Object.entries(expected)
+  return names
     .filter(
-      ([name, rgb]) =>
-        oklchToRgb(token(colors, name)).join(",") !== rgb.join(","),
+      (name) =>
+        oklchToRgb(token(colors, name)).join(",") !== expected.join(","),
     )
-    .map(([name]) => `${name}: ${oklchToRgb(token(colors, name)).join(",")}`);
+    .map((name) => `${name}: ${oklchToRgb(token(colors, name)).join(",")}`);
 }
 
-describe("default dark theme is flat black with hairline borders", () => {
+describe("default dark theme is pure black with hairline borders", () => {
   const colors = palette("default", "dark");
 
-  it("renders background and card as #000000, the popover as #0A0A0A", () => {
-    expect(
-      offColor(colors, {
-        background: DARK_RENDERED.background ?? [],
-        card: DARK_RENDERED.card ?? [],
-        popover: DARK_RENDERED.popover ?? [],
-      }),
-    ).toEqual([]);
+  it("renders background, muted, card, popover, sidebar and pill as #000000", () => {
+    expect(offColor(colors, BLACK_SURFACES, [0, 0, 0])).toEqual([]);
   });
 
-  it("renders muted and secondary as #141414, accent as #181818 and the border as #1E1E1E", () => {
-    expect(
-      offColor(colors, {
-        accent: DARK_RENDERED.accent ?? [],
-        border: DARK_RENDERED.border ?? [],
-        muted: DARK_RENDERED.muted ?? [],
-        secondary: DARK_RENDERED.secondary ?? [],
-      }),
-    ).toEqual([]);
+  it("renders hover, selected and active fills and the border as #262626", () => {
+    expect(offColor(colors, GREY_FILLS, [38, 38, 38])).toEqual([]);
+  });
+
+  it("renders muted text as #A3A3A3, which keeps 4.5:1 on the #262626 fills", () => {
+    expect(offColor(colors, ["muted-foreground"], [163, 163, 163])).toEqual([]);
   });
 
   it("matches PaaS, which has no color overrides of its own", () => {
     const paas = palette("paas", "dark");
-    const different = [...Object.keys(DARK_RENDERED), "input"].filter(
-      (name) => token(paas, name) !== token(colors, name),
-    );
+    const different = [
+      ...BLACK_SURFACES,
+      ...GREY_FILLS,
+      "muted-foreground",
+      "input",
+    ].filter((name) => token(paas, name) !== token(colors, name));
     expect(different).toEqual([]);
   });
 
@@ -290,5 +290,30 @@ describe.each(CASES)("%s theme (%s): site shell", (preset, mode) => {
 
   it("keeps the shell text at 4.5:1 on its panel and current row", () => {
     expect(failures(colors, SHELL_TEXT_PAIRS, 4.5)).toEqual([]);
+  });
+});
+
+/*
+ * Text on the fills that mark hover, selected and active state. Dark
+ * `secondary` and `accent` are #262626, and a muted text of #8a8a8a misses 4.5:1
+ * on them (4.38:1), so `muted-foreground` stays at #a3a3a3 in dark. The default
+ * and the product themes share these roles; presets set their own fills.
+ */
+const STATE_FILL_TEXT_PAIRS: readonly Pair[] = [
+  ["foreground", "secondary"],
+  ["foreground", "accent"],
+  ["muted-foreground", "secondary"],
+  ["muted-foreground", "accent"],
+];
+
+describe.each(
+  ["default", ...PRODUCT_THEMES].flatMap((name) =>
+    (["light", "dark"] as const).map((mode) => [name, mode] as const),
+  ),
+)("%s theme (%s): state fills", (theme, mode) => {
+  it("keeps text on the hover, selected and active fills at 4.5:1", () => {
+    expect(failures(palette(theme, mode), STATE_FILL_TEXT_PAIRS, 4.5)).toEqual(
+      [],
+    );
   });
 });
