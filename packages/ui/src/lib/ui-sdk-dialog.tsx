@@ -34,6 +34,7 @@ import {
   useFocusOutside,
   useRegisterDismissHandlers,
 } from "./ui-sdk-dismiss";
+import { releaseClosingLayer } from "./ui-sdk-layers";
 import { cn } from "./utils";
 
 /**
@@ -565,6 +566,15 @@ function isModalLayer(element: HTMLElement): boolean {
   );
 }
 
+/** The veil right before the popup that holds the panel, when there is one. */
+function veilOf(panel: HTMLElement): HTMLElement | undefined {
+  const before = panel.closest("[popover]")?.previousElementSibling;
+
+  return before instanceof HTMLElement && before.matches(MODAL_VEIL)
+    ? before
+    : undefined;
+}
+
 /**
  * What lies outside a modal panel, as Radix's `hideOthers` saw it: the
  * siblings along the path from the panel up to `body`. The path to a live
@@ -584,8 +594,7 @@ function outsideOf(panel: HTMLElement): HTMLElement[] {
   const targets: Element[] = [panel, ...liveRegions];
   const path = targets.flatMap((target) => pathToBody(target, body));
   const kept = new Set<Node>(path);
-  const before = panel.closest("[popover]")?.previousElementSibling;
-  const own = before?.matches(MODAL_VEIL) ? before : undefined;
+  const own = veilOf(panel);
   const siblings = path.flatMap((node) => [
     ...(node.parentNode?.children ?? []),
   ]);
@@ -651,23 +660,45 @@ function isOpenModal(panel: HTMLElement): boolean {
   );
 }
 
+/** Hides a panel that is closing, with its veil, from assistive technology. */
+function hideClosing(panel: HTMLElement): () => void {
+  const closing = [panel, veilOf(panel)].filter(
+    (element): element is HTMLElement => element !== undefined,
+  );
+  closing.forEach(hideFromReaders);
+
+  return () => {
+    closing.forEach(showToReaders);
+  };
+}
+
 /**
  * Keeps the page hidden from assistive technology while the panel is an open
  * modal. A panel that stays mounted while closed (`forceMount`) hides it each
  * time it opens.
+ *
+ * The page is back as soon as the modal starts to close, and so is its
+ * pointer: the closing panel and its veil go out of reach instead, for readers
+ * as well as for the pointer, and ui-sdk's layer for them no longer swallows
+ * a press. What the user does during the exit reaches the page.
  *
  * @param panel - The panel element, once rendered.
  * @returns A function that stops watching and gives the page back.
  */
 function hideOutsideWhileOpen(panel: HTMLElement): () => void {
   let release: (() => void) | undefined;
+  let leave: (() => void) | undefined;
   const sync = (): void => {
     const open = isOpenModal(panel);
     if (open && !release) {
+      leave?.();
+      leave = undefined;
       release = hideOutside(panel);
     } else if (!open && release) {
       release();
       release = undefined;
+      releaseClosingLayer(panel);
+      leave = hideClosing(panel);
     }
   };
   sync();
@@ -677,6 +708,7 @@ function hideOutsideWhileOpen(panel: HTMLElement): () => void {
   return () => {
     observer.disconnect();
     release?.();
+    leave?.();
   };
 }
 
@@ -742,7 +774,9 @@ function useHiddenPage(): React.RefCallback<HTMLElement> {
  *
  * A panel copied before this change gives ui-sdk the old `closeFocus`, which
  * runs the handler as the dialog starts to close. That call marks the handler
- * as run, and the panel does not run it again after the exit.
+ * as run, and the panel does not run it again after the exit. An inline `ref`
+ * attaches the same element again on each render, and that keeps the mark. A
+ * new element clears it.
  *
  * @param options - The ref callback the panel passes on, the caller's handler, if any, and whether it gave a `finalFocus`.
  * @returns The ref callback of the panel, the old `closeFocus`, and the `finalFocus` for the content part.
@@ -776,7 +810,9 @@ function usePanelLifecycle({
       contentReference(node);
       clearTimeout(timer.current);
       if (node) {
-        handled.current = false;
+        if (panel.current !== node) {
+          handled.current = false;
+        }
         panel.current = node;
         opener.current = focusedOutside(node) ?? opener.current;
 

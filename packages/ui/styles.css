@@ -152,15 +152,15 @@
     --foreground: 1 0 0;
     --card: 0 0 0;
     --card-foreground: 1 0 0;
-    --popover: 0.1448 0 0;
+    --popover: 0 0 0;
     --popover-foreground: 0.9461 0 0;
     --primary: 1 0 0;
     --primary-foreground: 0 0 0;
-    --secondary: 0.1913 0 0;
+    --secondary: 0.2686 0 0;
     --secondary-foreground: 0.9461 0 0;
-    --muted: 0.1913 0 0;
-    --muted-foreground: 0.6334 0 0;
-    --accent: 0.209 0 0;
+    --muted: 0 0 0;
+    --muted-foreground: 0.7153 0 0;
+    --accent: 0.2686 0 0;
     --accent-foreground: 0.9461 0 0;
     --destructive: 0.7 0.18 25.721;
     --destructive-foreground: 0.2044 0 0;
@@ -172,11 +172,11 @@
     --info-foreground: 0.2044 0 0;
     --diff-added: 0.26 0.05 150;
     --diff-removed: 0.26 0.055 25;
-    --border: 0.235 0 0;
+    --border: 0.2686 0 0;
     --input: 0.5208 0 0;
     --ring: 0.8697 0 0;
-    --sidebar: 0.1448 0 0;
-    --pill: 0.1913 0 0;
+    --sidebar: 0 0 0;
+    --pill: 0 0 0;
     --pill-border: 0.2686 0 0;
     --composer-border: 0.285 0 0;
     --status-needs-you: 0.795 0.162 86.05;
@@ -844,6 +844,20 @@
   .safe-bottom {
     padding-bottom: max(1rem, env(safe-area-inset-bottom, 0));
   }
+}
+
+/*
+ * The veil of a modal that has closed takes no pointer while the modal plays
+ * its exit. It must not catch a press that is meant for the page: the user may
+ * press a button or open the next overlay at once. ui-sdk writes `inert` and
+ * `data-ending-style` on every popup that exits, and a browser skips an inert
+ * element when it looks for what a press hits, so the panel needs no rule. But
+ * ui-sdk takes both off a veil whose own animation ends before the panel's, as
+ * a sheet's does (150 ms against 300 ms), and the veil takes the pointer again
+ * until the panel is gone. `data-state` stays closed for the whole exit.
+ */
+[data-slot$="-backdrop"][popover][data-state="closed"] {
+  pointer-events: none;
 }
 
 /*

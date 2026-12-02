@@ -45,15 +45,12 @@ const [designTokens, componentContracts] = await Promise.all([
 // now. The native base palette keeps its #050505 page and the lifted card,
 // popover and muted values, because native components draw tracks and
 // skeletons with `muted` alone and would vanish on a near-black page.
-// `mutedForeground` stays the lighter grey: the web value is 4.38:1 on the
-// lifted muted, below the 4.5:1 text minimum.
 const nativeColorOverrides = {
   dark: {
     background: "#050505",
     card: "#0a0a0a",
     popover: "#0a0a0a",
     muted: "#262626",
-    mutedForeground: "#a3a3a3",
   },
   light: {},
 };

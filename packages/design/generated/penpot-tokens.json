@@ -514,7 +514,7 @@
         "$type": "color"
       },
       "popover": {
-        "$value": "#0A0A0A",
+        "$value": "#000000",
         "$type": "color"
       },
       "popover-foreground": {
@@ -530,7 +530,7 @@
         "$type": "color"
       },
       "secondary": {
-        "$value": "#141414",
+        "$value": "#262626",
         "$type": "color"
       },
       "secondary-foreground": {
@@ -538,15 +538,15 @@
         "$type": "color"
       },
       "muted": {
-        "$value": "#141414",
+        "$value": "#000000",
         "$type": "color"
       },
       "muted-foreground": {
-        "$value": "#8A8A8A",
+        "$value": "#A3A3A3",
         "$type": "color"
       },
       "accent": {
-        "$value": "#181818",
+        "$value": "#262626",
         "$type": "color"
       },
       "accent-foreground": {
@@ -594,7 +594,7 @@
         "$type": "color"
       },
       "border": {
-        "$value": "#1E1E1E",
+        "$value": "#262626",
         "$type": "color"
       },
       "input": {
@@ -606,11 +606,11 @@
         "$type": "color"
       },
       "sidebar": {
-        "$value": "#0A0A0A",
+        "$value": "#000000",
         "$type": "color"
       },
       "pill": {
-        "$value": "#141414",
+        "$value": "#000000",
         "$type": "color"
       },
       "pill-border": {
@@ -1021,7 +1021,7 @@
         "$type": "color"
       },
       "popover": {
-        "$value": "#0A0A0A",
+        "$value": "#000000",
         "$type": "color"
       },
       "popover-foreground": {
@@ -1037,7 +1037,7 @@
         "$type": "color"
       },
       "secondary": {
-        "$value": "#141414",
+        "$value": "#262626",
         "$type": "color"
       },
       "secondary-foreground": {
@@ -1045,15 +1045,15 @@
         "$type": "color"
       },
       "muted": {
-        "$value": "#141414",
+        "$value": "#000000",
         "$type": "color"
       },
       "muted-foreground": {
-        "$value": "#8A8A8A",
+        "$value": "#A3A3A3",
         "$type": "color"
       },
       "accent": {
-        "$value": "#181818",
+        "$value": "#262626",
         "$type": "color"
       },
       "accent-foreground": {
@@ -1101,7 +1101,7 @@
         "$type": "color"
       },
       "border": {
-        "$value": "#1E1E1E",
+        "$value": "#262626",
         "$type": "color"
       },
       "input": {
@@ -1113,11 +1113,11 @@
         "$type": "color"
       },
       "sidebar": {
-        "$value": "#0A0A0A",
+        "$value": "#000000",
         "$type": "color"
       },
       "pill": {
-        "$value": "#141414",
+        "$value": "#000000",
         "$type": "color"
       },
       "pill-border": {

@@ -76,10 +76,13 @@ screen looks different. Update visual snapshots, and check these:
    `shadow-lg` draws nothing in the default theme. Draw a surface edge with
    `border`; a theme that sets the three tokens brings shadows back.
 4. **Type.** Headings weigh 500. Body is 14 px, h1 20 px, display 28 px.
-5. **Colours.** Light foreground and primary are `#000`; dark are `#fff`. In dark,
-   `--background` and `--card` are `#000`, `--popover` is `#0a0a0a`, `--muted`
-   and `--secondary` `#141414`, `--accent` `#181818` and `--border` `#1e1e1e`.
-   Your own `bg-card` or `bg-popover` panels need a `border` to show their edge.
+5. **Colours.** Light foreground and primary are `#000`; dark are `#fff`. Dark
+   surfaces are pure black: `--background`, `--card`, `--popover`, `--muted`,
+   `--sidebar` and `--pill` are `#000`, and `--secondary`, `--accent` and
+   `--border` are `#262626`. `--muted-foreground` is `#a3a3a3` in dark, which
+   keeps AA on those fills. Your own `bg-card` or `bg-popover` panels need a
+   `border` to show their edge, and a skeleton, track or handle needs
+   `bg-secondary`, not `bg-muted`, which is the page color in dark.
 6. **Contrast tokens.** In light, `--muted-foreground`, `--destructive` and
    `--input` are darker; in dark, `--destructive` and `--input` are lighter. Text
    and control borders reach WCAG AA.
@@ -224,6 +227,12 @@ Known differences that remain:
   the end of a drag.
 - `SegmentedControl` `rovingFocus` is accepted and ignored: the arrow keys always
   move between items.
+- `SegmentedControl` holds a hidden native radio in each item
+  (`aria-hidden="true"`, 1 px, no label, `tabindex="-1"`) so it takes part in
+  forms; the 0.3.0 `ToggleGroup` it was built on had none. `Checkbox`, `Switch`
+  and `RadioGroup` hold one too, now outside a form as well (Radix rendered
+  theirs only inside one). A test that checks touch targets or counts
+  focusable elements should skip `[aria-hidden="true"]`.
 - `NavigationMenu`: the open viewport is drawn by a fixed-position layer, so
   text in it can antialias differently (greyscale instead of subpixel). With the
   default `activationMode="automatic"`, a panel opened by a press stays open
