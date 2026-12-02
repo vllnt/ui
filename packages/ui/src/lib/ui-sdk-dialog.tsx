@@ -571,14 +571,16 @@ function isModalLayer(element: HTMLElement): boolean {
  * draws in the top layer, such as a menu or a select: one that opens from
  * inside the panel must stay reachable, and one that is open already looks the
  * same. A modal below the panel is another matter. It goes, with its veil, as
- * Radix hid the dialog under a sheet; the veil of the panel itself stays.
+ * Radix hid the dialog under a sheet; the veil of the panel itself stays. A
+ * live region inside the panel belongs to the panel and adds no path: its
+ * siblings are the panel's own content.
  */
 function outsideOf(panel: HTMLElement): HTMLElement[] {
   const { body } = panel.ownerDocument;
-  const targets: Element[] = [
-    panel,
+  const liveRegions = [
     ...panel.ownerDocument.querySelectorAll(LIVE_REGIONS),
-  ];
+  ].filter((region) => !panel.contains(region));
+  const targets: Element[] = [panel, ...liveRegions];
   const path = targets.flatMap((target) => pathToBody(target, body));
   const kept = new Set<Node>(path);
   const before = panel.closest("[popover]")?.previousElementSibling;

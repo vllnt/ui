@@ -40,6 +40,7 @@ import {
   AlertDialogDescription,
   AlertDialogTitle,
 } from "../components/molecules/alert-dialog/alert-dialog";
+import { CopyButton } from "../components/molecules/copy-button/copy-button";
 
 /**
  * A browser with the Popover API renders a popup in place, in the top layer.
@@ -203,6 +204,37 @@ describe("the page behind a modal", () => {
       expect(
         screen.getByRole("button", { name: "Inside" }).closest("[aria-hidden]"),
       ).toBeNull();
+    });
+
+    it("keeps what sits beside a live region inside the panel reachable", async () => {
+      render(
+        <Page open overlay={overlay}>
+          <span aria-live="polite" role="status" />
+          <button type="button">Beside</button>
+        </Page>,
+      );
+      await waitFor(() => {
+        expect(outside()).toBeNull();
+      });
+
+      expect(screen.getByRole("button", { name: "Beside" })).toBeVisible();
+      expect(screen.getByRole("button", { name: "Inside" })).toBeVisible();
+      expect(
+        screen.getByText("Body", { ignore: "[aria-hidden]" }),
+      ).toBeInTheDocument();
+    });
+
+    it("keeps a copy button reachable beside the live region it renders", async () => {
+      render(
+        <Page open overlay={overlay}>
+          <CopyButton value="KEY" variant="button" />
+        </Page>,
+      );
+      await waitFor(() => {
+        expect(outside()).toBeNull();
+      });
+
+      expect(screen.getByRole("button", { name: "Copy" })).toBeVisible();
     });
 
     it("keeps a popover that opens from inside reachable", async () => {
