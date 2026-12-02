@@ -3,6 +3,14 @@ import type { ComponentProps, ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  contrast,
+  type Mode,
+  oklchToRgb,
+  palette,
+  token,
+} from "../../../lib/__tests__/theme-colors";
+
+import {
   AgentActivity,
   AgentStep,
   AgentStepDetail,
@@ -171,4 +179,35 @@ describe("AgentActivity", () => {
       "0",
     );
   });
+});
+
+/**
+ * Contrast of a row's muted text over the page background, with the text's
+ * opacity (`text-muted-foreground/80` is 80%) blended per sRGB channel the way
+ * a browser draws it.
+ */
+function mutedTextContrast(className: string, mode: Mode): number {
+  const colors = palette("default", mode);
+  const surface = oklchToRgb(token(colors, "background"));
+  const alpha =
+    Number(/text-muted-foreground\/(\d+)/.exec(className)?.[1] ?? 100) / 100;
+  const text = oklchToRgb(token(colors, "muted-foreground")).map(
+    (channel, index) => channel * alpha + (surface[index] ?? 0) * (1 - alpha),
+  );
+  return contrast(text, surface);
+}
+
+describe("AgentStep contrast", () => {
+  it.each(["light", "dark"] as const)(
+    "reads a skipped step at 4.5:1 or more on the %s background",
+    (mode) => {
+      render(activity({ status: "skipped" }));
+      const row = screen.getByText("Step").closest("li");
+
+      expect(row).toHaveClass("text-muted-foreground");
+      expect(
+        mutedTextContrast(row?.className ?? "", mode),
+      ).toBeGreaterThanOrEqual(4.5);
+    },
+  );
 });

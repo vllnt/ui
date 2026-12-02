@@ -71,7 +71,7 @@ const STATUS_CLASSES: Record<
   skipped: {
     iconClass: "text-muted-foreground/60",
     ringClass: "ring-border",
-    rowClass: "border-border bg-background text-muted-foreground/80",
+    rowClass: "border-border bg-background text-muted-foreground",
   },
 };
 
