@@ -690,8 +690,9 @@ event)`, after the calendar's own handler. As in `react-day-picker`,
     If you pass `Autoplay` in `plugins` (TS2322), remove it and the
     `embla-carousel-autoplay` dependency: 0.4.0 has no auto-advance. Until it
     does, keep the api that `setApi` hands you in state, call `api.scrollNext()`
-    from a timer in an effect, and clear the timer in the effect's cleanup.
-    `api.canScrollNext()` is false on the last slide.
+    from a timer in an effect that lists `api` in its dependencies, and clear
+    the timer in the effect's cleanup. Without `loop`, `api.canScrollNext()` is
+    false on the last slide; call `api.scrollTo(0)` there to wrap.
   - `setApi` is called once the slides are measured. A carousel with no slides
     yet gets its api on the next task, with an empty `scrollSnapList()`, and
     `reInit` runs when the slides arrive.
