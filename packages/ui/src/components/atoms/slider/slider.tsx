@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 
 import {
   Slider as SliderPrimitive,
@@ -133,7 +133,31 @@ type ThumbProps = {
   count: number;
   index: number;
   label?: string;
+  max: number;
+  min: number;
+  now?: number;
 };
+
+/**
+ * Writes `aria-valuenow`, and the slider's own `aria-valuemin` and
+ * `aria-valuemax`, on the thumb's range input, as Radix's thumb carried them.
+ * ui-sdk leaves them off, since a native range says its value and its bounds,
+ * which stop at the neighbouring thumb. React does not manage these attributes,
+ * so it leaves them alone.
+ */
+function useAriaValues(
+  thumb: React.RefObject<HTMLElement | null>,
+  { max, min, now }: Pick<ThumbProps, "max" | "min" | "now">,
+) {
+  useLayoutEffect(() => {
+    const input = thumb.current?.querySelector("input[type='range']");
+    if (now !== undefined) {
+      input?.setAttribute("aria-valuenow", String(now));
+    }
+    input?.setAttribute("aria-valuemin", String(min));
+    input?.setAttribute("aria-valuemax", String(max));
+  }, [max, min, now, thumb]);
+}
 
 function Thumb({
   ariaDescribedBy,
@@ -143,9 +167,14 @@ function Thumb({
   count,
   index,
   label,
+  max,
+  min,
+  now,
 }: ThumbProps) {
   const suffix = count === 2 ? RANGE_SUFFIXES[index] : undefined;
   const suffixId = `${baseId}-thumb-${index}`;
+  const thumb = useRef<HTMLDivElement>(null);
+  useAriaValues(thumb, { max, min, now });
 
   return (
     <SliderThumb
@@ -156,6 +185,7 @@ function Thumb({
         "block size-5 rounded-full border-2 border-primary bg-background ring-offset-background transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 data-[orientation=horizontal]:[transform:translateX(calc(50%_-_var(--slider-thumb-position)))] data-[orientation=vertical]:[transform:translateY(calc(var(--slider-thumb-position)_-_50%))] forced-colors:border-[color:ButtonText] forced-colors:bg-[color:ButtonFace]",
       )}
       index={index}
+      ref={thumb}
     >
       {label === undefined &&
       ariaLabelledBy !== undefined &&
@@ -197,7 +227,7 @@ function ThumbInputs({
       ));
 }
 
-type BodyProps = Omit<ThumbProps, "index" | "label"> &
+type BodyProps = Omit<ThumbProps, "index" | "label" | "now"> &
   Parameters<typeof ThumbInputs>[0] & { thumbLabels?: string[] };
 
 /** The track, the thumbs and, for a range, the form inputs. */
@@ -223,6 +253,7 @@ function SliderBody({
             index={index}
             key={index}
             label={thumbLabels?.[index]}
+            now={toList(value)[index]}
           />
         ))}
       </SliderControl>
@@ -257,6 +288,7 @@ const Slider = /* @__PURE__ */ named(
     dir,
     form,
     inverted,
+    max = 100,
     min = 0,
     name,
     onValueChange,
@@ -284,6 +316,7 @@ const Slider = /* @__PURE__ */ named(
         defaultValue={value === undefined ? values : undefined}
         dir={direction}
         form={form}
+        max={max}
         min={min}
         name={isRange ? undefined : name}
         {...listHandlers({ onValueChange, onValueCommit })}
@@ -302,6 +335,8 @@ const Slider = /* @__PURE__ */ named(
               count={values.length}
               disabled={state.disabled}
               form={form}
+              max={max}
+              min={min}
               name={name}
               thumbLabels={thumbLabels}
               value={state.value}

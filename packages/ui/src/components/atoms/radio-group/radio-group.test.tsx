@@ -422,3 +422,49 @@ describe("RadioGroup clicks inside a form", () => {
     );
   });
 });
+
+describe("RadioGroup Enter key, as in 0.3.0", () => {
+  it.each([true, false])(
+    "keeps Enter from submitting the form (submit button: %s)",
+    (withButton) => {
+      const handleSubmit = vi.fn((event: React.SyntheticEvent) => {
+        event.preventDefault();
+      });
+      render(
+        <form onSubmit={handleSubmit}>
+          <RadioGroup aria-label="Plan">
+            <RadioGroupItem aria-label="Free" value="free" />
+            <RadioGroupItem aria-label="Pro" value="pro" />
+          </RadioGroup>
+          {withButton ? <button type="submit">Go</button> : null}
+        </form>,
+      );
+      const free = screen.getByRole("radio", { name: "Free" });
+
+      const notPrevented = fireEvent.keyDown(free, { key: "Enter" });
+
+      expect(handleSubmit).not.toHaveBeenCalled();
+      expect(notPrevented).toBe(false);
+      expect(free).toHaveAttribute("aria-checked", "false");
+    },
+  );
+
+  it("lets the app's own key handler hear Enter", () => {
+    const handleKeyDown = vi.fn();
+    render(
+      <RadioGroup aria-label="Plan">
+        <RadioGroupItem
+          aria-label="Free"
+          onKeyDown={handleKeyDown}
+          value="free"
+        />
+      </RadioGroup>,
+    );
+
+    fireEvent.keyDown(screen.getByRole("radio", { name: "Free" }), {
+      key: "Enter",
+    });
+
+    expect(handleKeyDown).toHaveBeenCalledTimes(1);
+  });
+});

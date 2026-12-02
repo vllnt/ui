@@ -15,10 +15,9 @@ describe("Slider", () => {
     const { container } = render(
       <Slider defaultValue={[40]} max={100} step={1} />,
     );
-    // The thumb is a native range input: its value is the value now, and
-    // ui-sdk adds the text form instead of aria-valuenow.
     const thumb = container.querySelector("[role='slider']");
     expect(thumb).toHaveValue("40");
+    expect(thumb).toHaveAttribute("aria-valuenow", "40");
     expect(thumb).toHaveAttribute("aria-valuetext", "40");
   });
 
@@ -448,5 +447,75 @@ describe("Slider 0.3.0 API", () => {
       target: { value: "55" },
     });
     expect(handleChange).toHaveBeenCalled();
+  });
+});
+
+const ariaOf = (thumb: HTMLElement) => ({
+  max: thumb.getAttribute("aria-valuemax"),
+  min: thumb.getAttribute("aria-valuemin"),
+  now: thumb.getAttribute("aria-valuenow"),
+});
+
+describe("Slider aria values, as in 0.3.0", () => {
+  it("gives a single thumb its value and the slider's own bounds", () => {
+    render(
+      <Slider aria-label="Rollout" defaultValue={[40]} max={90} min={10} />,
+    );
+
+    expect(ariaOf(screen.getByRole("slider"))).toEqual({
+      max: "90",
+      min: "10",
+      now: "40",
+    });
+  });
+
+  it("gives each thumb of a range the slider's bounds, not its neighbour's", () => {
+    render(<Slider aria-label="Price" defaultValue={[20, 80]} />);
+
+    const thumbs = screen.getAllByRole("slider");
+
+    expect(thumbs.map(ariaOf)).toEqual([
+      { max: "100", min: "0", now: "20" },
+      { max: "100", min: "0", now: "80" },
+    ]);
+    expect(thumbs.map((thumb) => thumb.getAttribute("max"))).toEqual([
+      "80",
+      "100",
+    ]);
+  });
+
+  it("follows the keys of an uncontrolled slider", () => {
+    render(<Slider aria-label="Rollout" defaultValue={[40]} />);
+    const thumb = screen.getByRole("slider");
+
+    fireEvent.keyDown(thumb, { key: "ArrowRight" });
+    fireEvent.keyDown(thumb, { key: "ArrowRight" });
+
+    expect(thumb).toHaveAttribute("aria-valuenow", "42");
+  });
+
+  it("follows the value of a controlled slider", () => {
+    const { rerender } = render(<Slider aria-label="Rollout" value={[25]} />);
+    expect(screen.getByRole("slider")).toHaveAttribute("aria-valuenow", "25");
+
+    rerender(<Slider aria-label="Rollout" value={[70]} />);
+
+    expect(screen.getByRole("slider")).toHaveAttribute("aria-valuenow", "70");
+  });
+
+  it("follows both thumbs of a controlled range", () => {
+    const { rerender } = render(<Slider aria-label="Price" value={[10, 60]} />);
+
+    rerender(<Slider aria-label="Price" value={[30, 90]} />);
+
+    expect(
+      screen.getAllByRole("slider").map((thumb) => ariaOf(thumb).now),
+    ).toEqual(["30", "90"]);
+  });
+
+  it("keeps ui-sdk's aria-valuetext", () => {
+    render(<Slider aria-label="Rollout" defaultValue={[40]} />);
+
+    expect(screen.getByRole("slider")).toHaveAttribute("aria-valuetext", "40");
   });
 });

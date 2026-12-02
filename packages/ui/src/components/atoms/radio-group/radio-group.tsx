@@ -129,6 +129,22 @@ function itemRender(
     );
 }
 
+/**
+ * Stops Enter on an item, as in 0.3.0. ui-sdk answers Enter by submitting the
+ * form around it, and skips a key that a handler has already stopped. The
+ * app's own `onKeyDown` hears the key first.
+ */
+function ignoreEnter(
+  onKeyDown: React.KeyboardEventHandler<HTMLButtonElement> | undefined,
+): React.KeyboardEventHandler<HTMLButtonElement> {
+  return (event) => {
+    onKeyDown?.(event);
+    if (event.key === "Enter") {
+      event.preventDefault();
+    }
+  };
+}
+
 const RadioGroupItem = /* @__PURE__ */ named(
   "RadioGroupItem",
   ({
@@ -137,6 +153,7 @@ const RadioGroupItem = /* @__PURE__ */ named(
     children,
     className,
     onClick,
+    onKeyDown,
     ref,
     render,
     required,
@@ -160,6 +177,7 @@ const RadioGroupItem = /* @__PURE__ */ named(
           className,
         )}
         onClick={handleClick}
+        onKeyDown={ignoreEnter(onKeyDown)}
         ref={setControl}
         render={itemRender(value, slot.render ?? render)}
         value={value}
