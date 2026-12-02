@@ -61,7 +61,7 @@ const SheetPortal = /* @__PURE__ */ dialogPortal("SheetPortal");
  * mounted until its exit animation ends.
  */
 const OVERLAY_LOOK: OverlayLook = {
-  veil: "fixed inset-0 z-50 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+  veil: "fixed inset-0 z-50 data-[state=open]:animate-in exit:animate-out exit:fade-out-0 data-[state=open]:fade-in-0",
 };
 const SheetOverlay = /* @__PURE__ */ dialogOverlay(
   "SheetOverlay",
@@ -88,7 +88,7 @@ const SheetDescription = /* @__PURE__ */ dialogDescription(
 );
 
 const sheetVariants = cva(
-  "vllnt-glass-floating vllnt-glass-dense fixed z-50 gap-4 p-6 transition ease-in-out data-[state=closed]:duration-300 data-[state=open]:duration-500 data-[state=open]:animate-in data-[state=closed]:animate-out",
+  "vllnt-glass-floating vllnt-glass-dense fixed z-50 gap-4 p-6 transition ease-in-out exit:duration-300 data-[state=open]:duration-500 data-[state=open]:animate-in exit:animate-out",
   {
     defaultVariants: {
       side: "right",
@@ -96,11 +96,11 @@ const sheetVariants = cva(
     variants: {
       side: {
         bottom:
-          "inset-x-0 bottom-0 border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
-        left: "inset-y-0 left-0 h-full w-3/4 border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left sm:max-w-sm",
+          "inset-x-0 bottom-0 border-t exit:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
+        left: "inset-y-0 left-0 h-full w-3/4 border-r exit:slide-out-to-left data-[state=open]:slide-in-from-left sm:max-w-sm",
         right:
-          "inset-y-0 right-0 h-full w-3/4 border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm",
-        top: "inset-x-0 top-0 border-b data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top",
+          "inset-y-0 right-0 h-full w-3/4 border-l exit:slide-out-to-right data-[state=open]:slide-in-from-right sm:max-w-sm",
+        top: "inset-x-0 top-0 border-b exit:slide-out-to-top data-[state=open]:slide-in-from-top",
       },
     },
   },
