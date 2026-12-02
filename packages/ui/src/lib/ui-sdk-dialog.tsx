@@ -774,7 +774,9 @@ function useHiddenPage(): React.RefCallback<HTMLElement> {
  *
  * A panel copied before this change gives ui-sdk the old `closeFocus`, which
  * runs the handler as the dialog starts to close. That call marks the handler
- * as run, and the panel does not run it again after the exit.
+ * as run, and the panel does not run it again after the exit. An inline `ref`
+ * attaches the same element again on each render, and that keeps the mark. A
+ * new element clears it.
  *
  * @param options - The ref callback the panel passes on, the caller's handler, if any, and whether it gave a `finalFocus`.
  * @returns The ref callback of the panel, the old `closeFocus`, and the `finalFocus` for the content part.
@@ -808,7 +810,9 @@ function usePanelLifecycle({
       contentReference(node);
       clearTimeout(timer.current);
       if (node) {
-        handled.current = false;
+        if (panel.current !== node) {
+          handled.current = false;
+        }
         panel.current = node;
         opener.current = focusedOutside(node) ?? opener.current;
 
