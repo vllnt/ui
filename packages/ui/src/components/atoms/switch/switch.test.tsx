@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type * as React from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { Switch } from "./switch";
@@ -258,5 +259,72 @@ describe("Switch clicks inside a form", () => {
     expect(handleCheckedChange).toHaveBeenCalledTimes(1);
     expect(handleChange).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", "true");
+  });
+});
+
+describe("Switch Enter key, as in 0.3.0", () => {
+  it.each([true, false])(
+    "flips on Enter and does not submit the form (submit button: %s)",
+    (withButton) => {
+      const handleSubmit = vi.fn((event: React.SyntheticEvent) => {
+        event.preventDefault();
+      });
+      const handleCheckedChange = vi.fn();
+      render(
+        <form onSubmit={handleSubmit}>
+          <Switch aria-label="Wifi" onCheckedChange={handleCheckedChange} />
+          {withButton ? <button type="submit">Go</button> : null}
+        </form>,
+      );
+      const toggle = screen.getByRole("switch", { name: "Wifi" });
+
+      fireEvent.keyDown(toggle, { key: "Enter" });
+
+      expect(handleSubmit).not.toHaveBeenCalled();
+      expect(toggle).toHaveAttribute("aria-checked", "true");
+      expect(handleCheckedChange).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("lets the app's own key handler hear Enter first and stop it", () => {
+    const handleSubmit = vi.fn((event: React.SyntheticEvent) => {
+      event.preventDefault();
+    });
+    const handleKeyDown = vi.fn((event: React.KeyboardEvent) => {
+      event.preventDefault();
+    });
+    render(
+      <form onSubmit={handleSubmit}>
+        <Switch aria-label="Wifi" onKeyDown={handleKeyDown} />
+        <button type="submit">Go</button>
+      </form>,
+    );
+    const toggle = screen.getByRole("switch", { name: "Wifi" });
+
+    fireEvent.keyDown(toggle, { key: "Enter" });
+
+    expect(handleKeyDown).toHaveBeenCalledTimes(1);
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+    expect(handleSubmit).not.toHaveBeenCalled();
+  });
+
+  it("does nothing on Enter when its single child is not a button", () => {
+    const handleSubmit = vi.fn((event: React.SyntheticEvent) => {
+      event.preventDefault();
+    });
+    render(
+      <form onSubmit={handleSubmit}>
+        <Switch aria-label="Wifi" asChild>
+          <span />
+        </Switch>
+        <button type="submit">Go</button>
+      </form>,
+    );
+    const toggle = screen.getByRole("switch", { name: "Wifi" });
+
+    fireEvent.keyDown(toggle, { key: "Enter" });
+
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+    expect(handleSubmit).not.toHaveBeenCalled();
   });
 });

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 type Manifest = {
+  dependencies: Record<string, string>;
   peerDependencies: Record<string, string>;
   peerDependenciesMeta: Record<string, { optional?: boolean }>;
 };
@@ -49,4 +50,16 @@ describe("peer ranges", () => {
       expect(/\boptional\b/.test(cell)).toBe(optional);
     },
   );
+});
+
+describe("lucide-react range", () => {
+  const range = manifest.dependencies["lucide-react"] ?? "";
+
+  it("still takes the 0.468 line that 0.3.0 shipped with", () => {
+    expect(range).toMatch(/\^0\.468\.\d+/);
+  });
+
+  it("takes the 1.x line the icons are built against", () => {
+    expect(range).toMatch(/\^1\.\d+\.\d+/);
+  });
 });

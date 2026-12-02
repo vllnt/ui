@@ -145,9 +145,11 @@ Release automation can regenerate this file from Conventional Commits with
 - **Focus on open moves one frame later** - a popup opened by a press moves
   focus into itself on the next animation frame, so tests that check focus right
   after a click wait for it (`waitFor`).
-- **Runtime dependencies** - `lucide-react` goes from 0.468 to 1.73 (icons now
-  share a small base, about 3 KB minified once per bundle); pin one version
-  app-wide if your app also imports it.
+- **Runtime dependencies** - `lucide-react` is `^0.468.0 || ^1.73.0` (0.3.0
+  had `^0.468.0`); every icon the package imports exists in both. Icons now
+  share a small base, about 3 KB minified once per bundle. An app on 0.468.x
+  or 1.73 and up shares its copy with `@vllnt/ui`; an app on another version
+  gets a second copy. Pin one version app-wide if your app also imports it.
 - **`Separator` renders on the server** - it is a plain element with no
   `"use client"` and no Radix dependency. A decorative separator (the default) is
   `aria-hidden`; `decorative={false}` gives `role="separator"` with
@@ -581,6 +583,18 @@ Release automation can regenerate this file from Conventional Commits with
 
 ### Fixed
 
+- **Slider ARIA values** - the thumb's range input carries `aria-valuenow`,
+  `aria-valuemin` and `aria-valuemax` again, for one value and for a range, in
+  a controlled or an uncontrolled slider, and they follow the keyboard. Each
+  thumb of a range reports the slider's own `min` and `max`, as in 0.3.0.
+  `aria-valuetext` is unchanged.
+- **Enter in a form** - Enter on a `Checkbox`, a `RadioGroupItem` or a `Switch`
+  no longer submits the form. `Checkbox` and `RadioGroupItem` ignore it, and
+  `Switch` flips, as in 0.3.0. An `onKeyDown` you pass hears the key first and
+  can stop it.
+- **AgentActivity skipped steps** - the text of a skipped step uses
+  `text-muted-foreground` and not its 80% tint, which measured 3.55:1 on the
+  light background and 4.14:1 on the dark one. It is 4.5:1 or more on both.
 - **Peer ranges checked against consumer builds** - a packed 0.4.0 was built in
   consumer apps against the wider 0.3.0 ranges, and none of them held, so the
   ranges stay as they are. `next` stays `>=15.0.0` (on Next 14.2 the app router
