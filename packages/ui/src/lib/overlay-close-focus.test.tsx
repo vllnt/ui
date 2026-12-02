@@ -8,13 +8,13 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { DialogContent as DialogContentPart } from "@ui-sdk/react/dialog";
 import {
   afterAll,
   afterEach,
   beforeAll,
   describe,
   expect,
-  expectTypeOf,
   it,
   vi,
 } from "vitest";
@@ -52,7 +52,6 @@ import {
   AlertDialogTrigger,
 } from "../components/molecules/alert-dialog/alert-dialog";
 
-import type { closeAutoFocus } from "./ui-sdk";
 import { useDialogPopup } from "./ui-sdk-dialog";
 
 /**
@@ -323,9 +322,6 @@ describe("useDialogPopup", () => {
       useDialogPopup({ names: {}, onCloseAutoFocus }),
     );
 
-    expectTypeOf(result.current.closeFocus).toEqualTypeOf<
-      ReturnType<typeof closeAutoFocus>
-    >();
     expect(result.current.closeFocus).toBeTypeOf("function");
     expect(result.current.returnFocus).toBe("none");
   });
@@ -343,6 +339,56 @@ describe("useDialogPopup", () => {
     expect(own.result.current.returnFocus).toBeUndefined();
     expect(none.result.current.returnFocus).toBeUndefined();
     expect(none.result.current.closeFocus).toBeUndefined();
+  });
+});
+
+/**
+ * A panel as the registry shipped it before `returnFocus`: it gives ui-sdk the
+ * `closeFocus` of the hook as its `finalFocus`, and nothing else.
+ */
+function CopiedPanel({
+  children,
+  onCloseAutoFocus,
+}: {
+  children: React.ReactNode;
+  onCloseAutoFocus: (event: Event) => void;
+}) {
+  const { closeFocus, openFocus, panelChildren, panelReference, render } =
+    useDialogPopup({ children, names: {}, onCloseAutoFocus });
+
+  return (
+    <DialogContentPart
+      finalFocus={closeFocus}
+      initialFocus={openFocus}
+      ref={panelReference}
+      render={render}
+    >
+      {panelChildren}
+    </DialogContentPart>
+  );
+}
+
+describe("a panel copied before returnFocus existed", () => {
+  it("runs onCloseAutoFocus once: as ui-sdk closes the dialog, and not again after the exit", async () => {
+    const onCloseAutoFocus = vi.fn();
+    await openModal({ onCloseAutoFocus }, (handlers) => (
+      <Dialog>
+        <DialogTrigger>Open</DialogTrigger>
+        <CopiedPanel onCloseAutoFocus={handlers.onCloseAutoFocus ?? vi.fn()}>
+          <DialogTitle>Title</DialogTitle>
+          <DialogDescription>Body</DialogDescription>
+          <DialogClose>Done</DialogClose>
+        </CopiedPanel>
+      </Dialog>
+    ));
+
+    closeModal();
+    await waitFor(() => {
+      expect(panel()).toBeNull();
+    });
+    await settle();
+
+    expect(onCloseAutoFocus).toHaveBeenCalledTimes(1);
   });
 });
 

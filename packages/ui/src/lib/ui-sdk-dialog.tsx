@@ -509,6 +509,7 @@ type DialogPopup<State> = {
    * The `finalFocus` of the content part before `returnFocus`: ui-sdk runs the
    * handler as the dialog starts to close, not once it has unmounted. Kept so
    * a panel written against it still compiles; a panel gives `returnFocus`.
+   * When ui-sdk calls it, the panel does not run the handler again after the exit.
    */
   closeFocus: ReturnType<typeof closeAutoFocus>;
   /** The `keepMounted` of the content part. */
@@ -694,6 +695,34 @@ function returnFocusTo(
     ?.focus();
 }
 
+/** The element with focus when the panel mounts, unless that is `body` or inside the panel. */
+function focusedOutside(panel: HTMLElement): HTMLElement | undefined {
+  const active = activeHTMLElement();
+
+  return active &&
+    active !== panel.ownerDocument.body &&
+    !panel.contains(active)
+    ? active
+    : undefined;
+}
+
+/**
+ * Keeps the page behind a panel hidden from assistive technology while the
+ * panel is an open modal. The panel keeps its element in state, and the pass
+ * runs once in an effect on that element.
+ *
+ * @returns The ref callback to give the panel.
+ */
+function useHiddenPage(): React.RefCallback<HTMLElement> {
+  const [panelNode, setPanelNode] = React.useState<HTMLElement | null>(null);
+  React.useEffect(
+    () => (panelNode ? hideOutsideWhileOpen(panelNode) : undefined),
+    [panelNode],
+  );
+
+  return setPanelNode;
+}
+
 /**
  * What a panel does when it mounts and unmounts, other than render: it hides
  * the page from assistive technology while open, and runs `onCloseAutoFocus`
@@ -711,46 +740,45 @@ function returnFocusTo(
  * that changes on each render makes React detach and attach the panel again,
  * and a second pass would hide what joined the page since the first.
  *
- * @param options - The caller's handler, if any, and whether it gave a `finalFocus`.
- * @returns The ref callback of the panel, and the `finalFocus` for the content part.
+ * A panel copied before this change gives ui-sdk the old `closeFocus`, which
+ * runs the handler as the dialog starts to close. That call marks the handler
+ * as run, and the panel does not run it again after the exit.
+ *
+ * @param options - The ref callback the panel passes on, the caller's handler, if any, and whether it gave a `finalFocus`.
+ * @returns The ref callback of the panel, the old `closeFocus`, and the `finalFocus` for the content part.
  */
 function usePanelLifecycle({
+  contentReference,
   hasFinalFocus,
   onCloseAutoFocus,
 }: {
+  contentReference: React.RefCallback<HTMLDivElement>;
   hasFinalFocus?: boolean;
   onCloseAutoFocus?: (event: Event) => void;
 }): {
-  panelReference: React.RefCallback<HTMLElement>;
+  closeFocus: ReturnType<typeof closeAutoFocus>;
+  panelReference: React.RefCallback<HTMLDivElement>;
   returnFocus?: "none";
 } {
   const trigger = React.use(TriggerContext);
+  const hidePage = useHiddenPage();
   const latest = React.useRef({ hasFinalFocus, onCloseAutoFocus });
   React.useEffect(() => {
     latest.current = { hasFinalFocus, onCloseAutoFocus };
   });
-  const [panelNode, setPanelNode] = React.useState<HTMLElement | null>(null);
-  React.useEffect(
-    () => (panelNode ? hideOutsideWhileOpen(panelNode) : undefined),
-    [panelNode],
-  );
+  const handled = React.useRef(false);
   const panel = React.useRef<HTMLElement | null>(null);
   const opener = React.useRef<HTMLElement | undefined>(undefined);
   const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
   const panelReference = React.useCallback(
-    (node: HTMLElement | null) => {
-      setPanelNode(node);
+    (node: HTMLDivElement | null) => {
+      hidePage(node);
+      contentReference(node);
       clearTimeout(timer.current);
       if (node) {
-        const active = activeHTMLElement();
+        handled.current = false;
         panel.current = node;
-        if (
-          active &&
-          active !== node.ownerDocument.body &&
-          !node.contains(active)
-        ) {
-          opener.current = active;
-        }
+        opener.current = focusedOutside(node) ?? opener.current;
 
         return;
       }
@@ -758,16 +786,31 @@ function usePanelLifecycle({
         timer.current = setTimeout(() => {
           const { hasFinalFocus: moved, onCloseAutoFocus: current } =
             latest.current;
-          if (current && !autoFocusEvent(current, panel.current) && !moved) {
+          const ran = handled.current;
+          handled.current = false;
+          if (
+            current &&
+            !ran &&
+            !autoFocusEvent(current, panel.current) &&
+            !moved
+          ) {
             returnFocusTo(trigger, opener);
           }
         });
       }
     },
-    [trigger],
+    [contentReference, hidePage, trigger],
   );
+  const closeNow = closeAutoFocus(onCloseAutoFocus);
 
   return {
+    closeFocus:
+      closeNow &&
+      (() => {
+        handled.current = true;
+
+        return closeNow();
+      }),
     panelReference,
     returnFocus: onCloseAutoFocus && !hasFinalFocus ? "none" : undefined,
   };
@@ -795,17 +838,11 @@ function useDialogPopup<State extends { open: boolean } = { open: boolean }>({
   ref,
 }: DialogPopupOptions<State>): DialogPopup<State> {
   const [content, contentReference] = useLazyElementRef(ref);
-  const { panelReference: watchPanel, returnFocus } = usePanelLifecycle({
+  const { closeFocus, panelReference, returnFocus } = usePanelLifecycle({
+    contentReference,
     hasFinalFocus,
     onCloseAutoFocus,
   });
-  const panelReference = React.useCallback(
-    (node: HTMLDivElement | null) => {
-      watchPanel(node);
-      contentReference(node);
-    },
-    [contentReference, watchPanel],
-  );
   const slot = asChildProps({ asChild, children });
   const ownName =
     names["aria-label"] !== undefined && names["aria-labelledby"] === undefined;
@@ -835,7 +872,7 @@ function useDialogPopup<State extends { open: boolean } = { open: boolean }>({
   );
 
   return {
-    closeFocus: closeAutoFocus(onCloseAutoFocus),
+    closeFocus,
     keepMounted: forceMount,
     openFocus: openAutoFocus(
       () => content.current,
