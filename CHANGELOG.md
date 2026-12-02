@@ -42,7 +42,11 @@ Release automation can regenerate this file from Conventional Commits with
 - **toast** - `toast` and `Toaster` run on ui-sdk's toast, not `sonner`. The
   calls stay the same, and the differences, such as the `{ id, unwrap }` that
   `toast.promise` returns and the `[data-sonner-*]` selectors that no longer
-  match, are listed under `toast` in `MIGRATION.md`.
+  match, are listed under `toast` in `MIGRATION.md`. ui-sdk announces each toast
+  through its own live region, which keeps the text after the toast closes, so
+  scope a text query to `[data-slot="toast"]`. A toast that closes within about
+  200 ms of showing may still be announced, and `toast.promise` announces its
+  loading title and not its result.
 - **Carousel** - runs on ui-sdk's carousel, not Embla. `CarouselApi` is a small
   object, `plugins` and other Embla options are ignored, and item spacing uses
   logical classes (`pe-*` and `-me-*` instead of `pl-*` and `-ml-*`).
@@ -586,6 +590,13 @@ Release automation can regenerate this file from Conventional Commits with
   tone attribute echoes the value you pass.
 
 ### Fixed
+
+- **A closed tooltip is out of the page** - `TooltipContent` is not in the page
+  until the tooltip opens, and leaves it when its exit animation ends (at once
+  when nothing animates), as with Radix in 0.3.0. `forceMount` keeps it there,
+  hidden. ui-sdk kept it in the page, which put a `div` inside the `<p>` around
+  a `CopyButton` (React error #418 on hydration), showed "Copied!" twice, and
+  made text and role queries match a tooltip nobody sees.
 
 - **Slider ARIA values** - the thumb's range input carries `aria-valuenow`,
   `aria-valuemin` and `aria-valuemax` again, for one value and for a range, in

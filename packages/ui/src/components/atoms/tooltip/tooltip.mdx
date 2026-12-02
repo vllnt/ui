@@ -51,7 +51,7 @@ Also accepts the props of `TooltipRoot`.
 
 ## Dismissal
 
-`TooltipContent` takes `onEscapeKeyDown`, `onPointerDownOutside`, `onInteractOutside` and `onFocusOutside`; call `event.preventDefault()` in one to keep the tooltip open. A closed tooltip stays in the page, hidden, so `forceMount` is accepted and has no effect.
+`TooltipContent` takes `onEscapeKeyDown`, `onPointerDownOutside`, `onInteractOutside` and `onFocusOutside`; call `event.preventDefault()` in one to keep the tooltip open. A closed tooltip is not in the page, as in 0.3.0, so a text or role query finds nothing until it opens. `TooltipContent` leaves the page when its exit animation ends, at once when nothing animates. `forceMount` keeps `TooltipContent` in the page, hidden, while the tooltip is closed.
 
 `TooltipTrigger` takes `value`, `defaultValue`, `onChange` and `onSelect` as an HTML button does; `onChange` and `onSelect` hear an event inside an `asChild` child.
 
