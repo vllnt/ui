@@ -40,6 +40,28 @@ type SwitchProps = Omit<
     value?: ElementValue;
   };
 
+/**
+ * Makes Enter flip the switch and never submit its form, as in 0.3.0, where
+ * the browser pressed the button. ui-sdk answers Enter by submitting the form
+ * and does not press. A child that is not a button did nothing on Enter then,
+ * and does nothing now. The app's own `onKeyDown` hears the key first and can
+ * stop it.
+ */
+function pressOnEnter(
+  onKeyDown: React.KeyboardEventHandler<HTMLButtonElement> | undefined,
+): React.KeyboardEventHandler<HTMLButtonElement> {
+  return (event) => {
+    onKeyDown?.(event);
+    if (event.key !== "Enter" || event.defaultPrevented) {
+      return;
+    }
+    event.preventDefault();
+    if (event.currentTarget instanceof HTMLButtonElement) {
+      event.currentTarget.click();
+    }
+  };
+}
+
 const Switch = /* @__PURE__ */ named(
   "Switch",
   ({
@@ -47,6 +69,7 @@ const Switch = /* @__PURE__ */ named(
     children,
     className,
     onClick,
+    onKeyDown,
     ref,
     render,
     value,
@@ -64,6 +87,7 @@ const Switch = /* @__PURE__ */ named(
           className,
         )}
         onClick={handleClick}
+        onKeyDown={pressOnEnter(onKeyDown)}
         ref={setControl}
         render={withButtonAttributes<SwitchState>(
           { value: text ?? "on" },

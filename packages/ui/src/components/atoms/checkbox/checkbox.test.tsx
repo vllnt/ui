@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type * as React from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { Checkbox } from "./checkbox";
@@ -241,5 +242,50 @@ describe("Checkbox clicks inside a form", () => {
       "aria-checked",
       "true",
     );
+  });
+});
+
+describe("Checkbox Enter key, as in 0.3.0", () => {
+  it.each([true, false])(
+    "keeps Enter from submitting the form (submit button: %s)",
+    (withButton) => {
+      const handleSubmit = vi.fn((event: React.SyntheticEvent) => {
+        event.preventDefault();
+      });
+      render(
+        <form onSubmit={handleSubmit}>
+          <Checkbox aria-label="Terms" />
+          {withButton ? <button type="submit">Go</button> : null}
+        </form>,
+      );
+      const box = screen.getByRole("checkbox", { name: "Terms" });
+
+      const notPrevented = fireEvent.keyDown(box, { key: "Enter" });
+
+      expect(handleSubmit).not.toHaveBeenCalled();
+      expect(notPrevented).toBe(false);
+      expect(box).toHaveAttribute("aria-checked", "false");
+    },
+  );
+
+  it("lets the app's own key handler hear Enter", () => {
+    const handleKeyDown = vi.fn();
+    render(<Checkbox aria-label="Terms" onKeyDown={handleKeyDown} />);
+
+    fireEvent.keyDown(screen.getByRole("checkbox", { name: "Terms" }), {
+      key: "Enter",
+    });
+
+    expect(handleKeyDown).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves the other keys to the browser", () => {
+    render(<Checkbox aria-label="Terms" />);
+
+    expect(
+      fireEvent.keyDown(screen.getByRole("checkbox", { name: "Terms" }), {
+        key: " ",
+      }),
+    ).toBe(true);
   });
 });

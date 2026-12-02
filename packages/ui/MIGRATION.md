@@ -122,8 +122,10 @@ Two more changes to dependencies:
 - The Tailwind preset no longer imports `tailwindcss-animate` (0.3.0 did, so
   apps installed it). The animation utilities are built in; drop the package
   unless you use it yourself.
-- `lucide-react` moves from 0.468 to 1.73. It matters only if your app also
-  imports it; pin one version app-wide.
+- `lucide-react` is `^0.468.0 || ^1.73.0` (0.3.0 had `^0.468.0`). An app on
+  0.468.x or 1.73 and up shares its copy with `@vllnt/ui`; an app on another
+  version gets a second copy for the package's own icons. It matters only if
+  your app also imports it; pin one version app-wide.
 
 `AspectRatio` is a plain component now and works in Server Components.
 
@@ -148,8 +150,11 @@ is kept (`data-state` values, `--radix-*` CSS variables,
    you gave), still reachable and still closing before the dialog on Escape.
    Their `*Portal` exports still exist and render their children.
 2. **Scroll lock and the rest of the page.** A modal sets `overflow: hidden` on
-   `<html>` and marks everything outside it `inert`. Selectors on
-   `body[data-scroll-locked]` or on `aria-hidden` siblings no longer match.
+   `<html>` and marks everything outside it `inert` and `aria-hidden="true"`
+   (live regions and popups that open from inside the panel stay as they are; a
+   modal opened above another hides the one below).
+   Selectors on `body[data-scroll-locked]` no longer match; `aria-hidden`
+   siblings match as they did with Radix.
 3. **Focus timing in tests.** Focus enters a popup one animation frame after
    the press that opens it. Wrap focus assertions in `waitFor`.
 4. **Your own Radix imports.** `@vllnt/ui` no longer installs any
@@ -179,8 +184,12 @@ Known differences that remain:
 - Menu radio groups: Radix typed `defaultValue` as the HTML prop and did
   nothing with it. A string now selects that item, as ui-sdk does. A number or a
   list is accepted and ignored.
-- `Slider`: the thumb is a native range input, so it exposes its value through
-  the input instead of `aria-valuenow`.
+- `Slider`: the thumb is a native range input, and `role="slider"` is on that
+  input. It carries `aria-valuenow`, `aria-valuemin` and `aria-valuemax` as in
+  0.3.0, and they follow the keyboard and a controlled `value`. In a range,
+  each thumb reports the slider's own `min` and `max`, not the neighbouring
+  thumb's limit that the input's `min` and `max` hold. `aria-valuetext` is the
+  value as text.
 - `Slider` `preserveThumbOrder` and `RadioGroupItem` `checked` are accepted and
   ignored: a range slider's thumbs always stop at their neighbours, and the
   group's `value` decides which item is checked.
@@ -300,8 +309,10 @@ Known differences that remain:
   on the real release.
 - `Tooltip`: pressing the trigger closes the tooltip on click, not pointer
   down, so a custom `TooltipTrigger asChild` child must pass `onClick` on to
-  its element. A closed tooltip stays in the page, hidden, so it can name its
-  trigger: test for a visible tooltip, not for none in the DOM.
+  its element. A closed tooltip is not in the page, as with Radix, so a text or
+  role query finds nothing until it opens. `TooltipContent` leaves the page when
+  its exit animation ends, at once when nothing animates. `forceMount` keeps
+  it in the page, hidden, while the tooltip is closed.
 - `CompletionDialog` sets `aria-modal="true"` when modal, closes on a click
   outside (a press that starts inside and ends outside keeps it open), and in
   non-modal mode hands focus back to the opener only when nothing else took it.
@@ -579,6 +590,14 @@ replace:
     sonner 1.7.4.
   - `toast.dismiss()` and the `cancel` button do not call `onDismiss`, as in
     sonner 1.7.4.
+  - ui-sdk announces each toast through its own live region
+    (`[data-ui-sdk-announcer]`), so while a toast shows its text is in the page
+    twice, in the toast and in the region. The region keeps the text after the
+    toast closes, until the next announcement replaces it. Scope a text query
+    to `[data-slot="toast"]`.
+  - A toast that closes within about 200 ms of showing may still be announced
+    after it has gone. `toast.promise` announces its loading title, and again
+    when the promise settles, and never announces its result.
 - **`Carousel`** runs on ui-sdk's carousel instead of Embla. `opts`, `plugins`,
   `setApi` and the whole `CarouselApi` of 0.3.0 work, except for what is listed
   here.

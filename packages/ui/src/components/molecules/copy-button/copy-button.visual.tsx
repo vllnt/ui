@@ -222,7 +222,7 @@ test.describe("CopyButton Visual", () => {
       await button.click();
       await expect(page.getByRole("button", { name: "Copied!" })).toBeVisible();
       // Still over the button: the press keeps the tooltip closed until the
-      // pointer leaves. A closed tooltip stays in the page, hidden.
+      // pointer leaves. A closed tooltip is not in the page.
       await page.mouse.move(5, 5);
 
       await expect(tooltip).toBeHidden();

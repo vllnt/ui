@@ -137,16 +137,23 @@ const TABBABLE =
  * focus stays put when already inside the content, otherwise the first
  * tabbable element that isn't a link takes it, and an input's text is
  * selected. `onOpenAutoFocus` gets a cancelable event first; calling
- * `preventDefault()` keeps focus where the handler put it.
+ * `preventDefault()` keeps focus where the handler put it. `getTarget` names
+ * the element that takes focus instead, as the alert dialog's cancel button
+ * does; the event still goes to the content.
  */
 function openAutoFocus(
   getContent: () => HTMLElement | null,
   onOpenAutoFocus?: (event: Event) => void,
+  getTarget?: () => HTMLElement | null | undefined,
 ): () => HTMLElement | undefined {
   return () => {
     const content = getContent();
     if (autoFocusEvent(onOpenAutoFocus, content)) {
       return activeHTMLElement();
+    }
+    const preferred = getTarget?.();
+    if (preferred) {
+      return preferred;
     }
     const active = activeHTMLElement();
     if (!content || (active && content.contains(active))) {
@@ -358,9 +365,11 @@ const checkedState = (state: {
 });
 
 export {
+  activeHTMLElement,
   type AsChildProps,
   asChildProps,
   assignRef,
+  autoFocusEvent,
   type ButtonValueProps,
   checkedState,
   closeAutoFocus,

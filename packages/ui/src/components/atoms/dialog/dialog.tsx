@@ -146,17 +146,18 @@ const DialogContent = /* @__PURE__ */ named(
     ...props
   }: DialogContentProps) => {
     const {
-      closeFocus,
       keepMounted,
       openFocus,
       panelChildren,
       panelReference,
       render,
       replaced,
+      returnFocus,
     } = useDialogPopup({
       asChild,
       children,
       forceMount,
+      hasFinalFocus: finalFocus !== undefined,
       names: props,
       onCloseAutoFocus,
       onEscapeKeyDown,
@@ -176,7 +177,7 @@ const DialogContent = /* @__PURE__ */ named(
             className,
           )}
           data-material={material}
-          finalFocus={finalFocus ?? closeFocus}
+          finalFocus={finalFocus ?? returnFocus}
           initialFocus={initialFocus ?? openFocus}
           keepMounted={keepMounted}
           ref={panelReference}

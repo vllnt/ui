@@ -21,8 +21,9 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   tooltips, hover cards, menus and selects render in place in the browser top
   layer, not in a portal at the end of `<body>` (dialogs, alert dialogs, sheets
   and drawers still render into `<body>`, and so do the popups inside them); a
-  modal makes the rest of the page `inert` and locks scrolling with
-  `overflow: hidden` on `<html>` (there is no `data-scroll-locked` attribute);
+  modal makes the rest of the page `inert` and `aria-hidden` and locks
+  scrolling with `overflow: hidden` on `<html>` (there is no
+  `data-scroll-locked` attribute);
   focus enters a popup one animation frame after the press that opens it; and
   `@vllnt/ui` no longer installs any `@radix-ui/*` package, `cmdk` or `vaul`.
   See [MIGRATION.md](./MIGRATION.md).
@@ -41,7 +42,11 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
 - **toast** - `toast` and `Toaster` run on ui-sdk's toast, not `sonner`. The
   calls stay the same, and the differences, such as the `{ id, unwrap }` that
   `toast.promise` returns and the `[data-sonner-*]` selectors that no longer
-  match, are listed under `toast` in `MIGRATION.md`.
+  match, are listed under `toast` in `MIGRATION.md`. ui-sdk announces each toast
+  through its own live region, which keeps the text after the toast closes, so
+  scope a text query to `[data-slot="toast"]`. A toast that closes within about
+  200 ms of showing may still be announced, and `toast.promise` announces its
+  loading title and not its result.
 - **Carousel** - runs on ui-sdk's carousel, not Embla. `CarouselApi` is a small
   object, `plugins` and other Embla options are ignored, and item spacing uses
   logical classes (`pe-*` and `-me-*` instead of `pl-*` and `-ml-*`).
@@ -115,9 +120,12 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   them. `asChild` on Button, Link, Banner, Form and the other non-primitive
   parts uses the kit's own `Slot`. `CompletionDialog` stays in place inside its
   container, built on the kit's own focus, Escape and scroll-lock hooks, since a
-  ui-sdk dialog always covers the viewport. `asChild`, `onOpenAutoFocus`,
-  `onCloseAutoFocus`, `onEscapeKeyDown`, `onPointerDownOutside`,
-  `onInteractOutside`, `forceMount` and `delayDuration` keep working. Popovers,
+  ui-sdk dialog always covers the viewport. `asChild`, `onEscapeKeyDown`,
+  `onPointerDownOutside`, `onInteractOutside`, `forceMount` and `delayDuration`
+  keep working. `onOpenAutoFocus` and `onCloseAutoFocus` work as in Radix on
+  Dialog, AlertDialog, Sheet and Drawer (`onCloseAutoFocus` runs once the content
+  has unmounted, and `preventDefault()` leaves focus where it is); popovers and
+  menus call them as the popup opens and as it starts to close. Popovers,
   tooltips, hover cards, menus and selects render in place in the top layer, and
   their `*Portal` exports stay and render their children. The dialog family
   renders into `<body>`.
@@ -145,9 +153,11 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
 - **Focus on open moves one frame later** - a popup opened by a press moves
   focus into itself on the next animation frame, so tests that check focus right
   after a click wait for it (`waitFor`).
-- **Runtime dependencies** - `lucide-react` goes from 0.468 to 1.73 (icons now
-  share a small base, about 3 KB minified once per bundle); pin one version
-  app-wide if your app also imports it.
+- **Runtime dependencies** - `lucide-react` is `^0.468.0 || ^1.73.0` (0.3.0
+  had `^0.468.0`); every icon the package imports exists in both. Icons now
+  share a small base, about 3 KB minified once per bundle. An app on 0.468.x
+  or 1.73 and up shares its copy with `@vllnt/ui`; an app on another version
+  gets a second copy. Pin one version app-wide if your app also imports it.
 - **`Separator` renders on the server** - it is a plain element with no
   `"use client"` and no Radix dependency. A decorative separator (the default) is
   `aria-hidden`; `decorative={false}` gives `role="separator"` with
@@ -570,6 +580,42 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
 
 ### Fixed
 
+- **A closed tooltip is out of the page** - `TooltipContent` is not in the page
+  until the tooltip opens, and leaves it when its exit animation ends (at once
+  when nothing animates), as with Radix in 0.3.0. `forceMount` keeps it there,
+  hidden. ui-sdk kept it in the page, which put a `div` inside the `<p>` around
+  a `CopyButton` (React error #418 on hydration), showed "Copied!" twice, and
+  made text and role queries match a tooltip nobody sees.
+
+- **Slider ARIA values** - the thumb's range input carries `aria-valuenow`,
+  `aria-valuemin` and `aria-valuemax` again, for one value and for a range, in
+  a controlled or an uncontrolled slider, and they follow the keyboard. Each
+  thumb of a range reports the slider's own `min` and `max`, as in 0.3.0.
+  `aria-valuetext` is unchanged.
+- **Enter in a form** - Enter on a `Checkbox`, a `RadioGroupItem` or a `Switch`
+  no longer submits the form. `Checkbox` and `RadioGroupItem` ignore it, and
+  `Switch` flips, as in 0.3.0. An `onKeyDown` you pass hears the key first and
+  can stop it.
+- **AgentActivity skipped steps** - the text of a skipped step uses
+  `text-muted-foreground` and not its 80% tint, which measured 3.55:1 on the
+  light background and 4.14:1 on the dark one. It is 4.5:1 or more on both.
+- **A modal hides the page from assistive technology again** - while a Dialog,
+  AlertDialog, Sheet or Drawer is open, the page around it gets
+  `aria-hidden="true"` next to `inert`, as in 0.3.0 with Radix. Live regions,
+  popups that open from inside the panel and anything the page already hid
+  stay as they are. A modal that opens above another hides the one below, and
+  its veil, until the upper one closes, as Radix hid a dialog under a sheet. The
+  attribute goes when the modal closes or unmounts.
+  Role queries (Playwright `getByRole`, Testing Library) no longer match the
+  page behind a modal, which is the behaviour tests written for 0.3.0 expect.
+- **`onCloseAutoFocus` and `onOpenAutoFocus` on the dialog family** -
+  `onCloseAutoFocus` runs once the content has unmounted, with the content as
+  the event target, as in Radix. `preventDefault()` leaves focus where it is
+  (before, focus still went to the trigger); without it focus goes to the
+  trigger after the exit. A `finalFocus` you pass moves focus as the dialog
+  starts to close, the handler still runs, and focus does not move a second
+  time. With no handler nothing changes. On AlertDialog the
+  `onOpenAutoFocus` event target is the content, not the cancel button.
 - **Peer ranges checked against consumer builds** - a packed 0.4.0 was built in
   consumer apps against the wider 0.3.0 ranges, and none of them held, so the
   ranges stay as they are. `next` stays `>=15.0.0` (on Next 14.2 the app router

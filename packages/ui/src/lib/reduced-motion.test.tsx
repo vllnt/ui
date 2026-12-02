@@ -169,7 +169,9 @@ describe("prefers-reduced-motion rule in styles.css", () => {
     expect(panel.matches(animation)).toBe(true);
     expect(panel.matches(transition)).toBe(true);
     expect(
-      screen.getByRole("region", { name: "Question" }).matches(transition),
+      screen
+        .getByRole("region", { hidden: true, name: "Question" })
+        .matches(transition),
     ).toBe(true);
     const spinner = document.querySelector("[data-motion=essential]");
     expect(spinner).not.toBeNull();
