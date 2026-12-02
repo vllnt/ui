@@ -60,6 +60,24 @@ import "@vllnt/ui/styles.css";
 `:root`. If your app defines variables with these names, declare yours later in
 the cascade (or on `body`) so they win.
 
+Tailwind also has to scan the compiled components. Add
+`./node_modules/@vllnt/ui/dist/**/*.js` to `content`, next to your own paths:
+
+```ts
+// tailwind.config.ts
+import uiPreset from "@vllnt/ui/tailwind-preset";
+
+export default {
+  presets: [uiPreset],
+  content: ["./src/**/*.{ts,tsx}", "./node_modules/@vllnt/ui/dist/**/*.js"],
+};
+```
+
+Tailwind 3 ignores a preset's `content` once your config sets its own. Without
+this glob the library's classes, including `animate-in` and `animate-out`, are
+missing from your CSS. The 0.3.0 README said the preset adds these paths by
+itself; that was wrong for any config that sets `content`.
+
 ## 3. Check the look: the default theme is flat
 
 No export, prop or class name changes. The values behind the tokens do, so every
@@ -122,9 +140,14 @@ itself.
 
 Two more changes to dependencies:
 
-- The Tailwind preset no longer imports `tailwindcss-animate` (0.3.0 did, so
-  apps installed it). The animation utilities are built in; drop the package
-  unless you use it yourself.
+- The Tailwind preset no longer imports `tailwindcss-animate`. 0.3.0 imported
+  it without declaring it: it was only a dev dependency, which apps do not
+  install, and the 0.3.0 README did not list it under Install or Peer
+  Dependencies. An app without it failed to build with this error, which names
+  the wrong cause:
+  `Package subpath './tailwind-preset' is not defined by "exports"`. The
+  animation utilities are built in; drop the package unless you use it
+  yourself.
 - `lucide-react` is `^0.468.0 || ^1.73.0` (0.3.0 had `^0.468.0`). An app on
   0.468.x or 1.73 and up shares its copy with `@vllnt/ui`; an app on another
   version gets a second copy for the package's own icons. It matters only if
@@ -453,7 +476,7 @@ replace:
     `react-day-picker` v8 names (`caption`, `head_cell` and the like) are not
     typed. `classNames.chevron` styles the icon.
   - The `onDay*` handlers run on the day's cell, with `(date, modifiers,
-    event)`, after the calendar's own handler. As in `react-day-picker`,
+event)`, after the calendar's own handler. As in `react-day-picker`,
     `onDayClick` skips a disabled day, and `onDayClick` alone, with no `mode`,
     makes the days interactive.
   - `labelWeekday` and `formatWeekdayName` get the dates of the month's first
@@ -665,6 +688,12 @@ replace:
     official Embla plugins, such as Autoplay, call `internalEngine()`, which
     ui-sdk does not have, so they cannot run, and their types do not fit.
     ui-sdk's carousel can rotate, but this component does not expose it yet.
+    If you pass `Autoplay` in `plugins` (TS2322), remove it and the
+    `embla-carousel-autoplay` dependency: 0.4.0 has no auto-advance. Until it
+    does, keep the api that `setApi` hands you in state, call `api.scrollNext()`
+    from a timer in an effect that lists `api` in its dependencies, and clear
+    the timer in the effect's cleanup. Without `loop`, `api.canScrollNext()` is
+    false on the last slide; call `api.scrollTo(0)` there to wrap.
   - `setApi` is called once the slides are measured. A carousel with no slides
     yet gets its api on the next task, with an empty `scrollSnapList()`, and
     `reInit` runs when the slides arrive.
@@ -720,12 +749,19 @@ replace:
     input, `[data-slot="otp-input-control"]`.
   - `pushPasswordManagerStrategy` accepts `"increase-width"` and `"none"`.
     ui-sdk looks for three password-manager badges, `input-otp` for four.
-  - `OTPInputContext` and the `REGEXP_ONLY_*` constants are not exported.
+  - `OTPInputContext` and the `REGEXP_ONLY_*` constants were never exported by
+    `@vllnt/ui`; 0.3.0 apps took them from `input-otp`. The constants are plain
+    strings, so import them from `input-otp` (install it yourself) or use a
+    `pattern` keyword such as `"digits"`. The context is empty here, because
+    `InputOTP` no longer renders `input-otp`: read the slots from `render`
+    (`slots`, `isFocused`, `isHovering`) or use `InputOTPSlot`.
 - **`cn`** merges conflicting classes from the groups the library itself uses
   (spacing, sizing, colours, borders, typography, layout and so on). Classes
-  from other groups, such as `columns-*`, now stay side by side instead of
-  replacing each other. If you relied on that, merge them with your own
-  `twMerge`.
+  from other groups now stay side by side instead of replacing each other. For
+  example, `cn("columns-xs", "columns-sm")` returned `columns-sm` in 0.3.0 and
+  returns both classes now. Classes that stock `twMerge` never merged, such as
+  `columns-2` and `columns-3`, are unchanged. If you relied on the merge, use
+  your own `twMerge`.
 - **`DataTable`**'s filter uses a native `<select>`, styled like our inputs.
 
 ## 7. Rename deprecated names
