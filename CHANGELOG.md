@@ -581,6 +581,15 @@ Release automation can regenerate this file from Conventional Commits with
 
 ### Fixed
 
+- **A closed tooltip is out of the page, a closed toast leaves no text** -
+  `TooltipContent` is not in the page until the tooltip opens, as with Radix in
+  0.3.0, and `forceMount` keeps it there, hidden. ui-sdk kept it in the page,
+  which put a `div` inside the `<p>` around a `CopyButton` (React error #418 on
+  hydration), showed "Copied!" twice, and made text and role queries match a
+  tooltip nobody sees. The regions ui-sdk announces toasts in
+  (`[data-ui-sdk-announcer]`) are emptied when a toast closes, so its text no
+  longer stays in the page.
+
 - **Peer ranges checked against consumer builds** - a packed 0.4.0 was built in
   consumer apps against the wider 0.3.0 ranges, and none of them held, so the
   ranges stay as they are. `next` stays `>=15.0.0` (on Next 14.2 the app router

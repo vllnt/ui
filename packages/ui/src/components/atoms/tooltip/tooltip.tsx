@@ -158,10 +158,9 @@ const TooltipTrigger = /* @__PURE__ */ named(
   },
 );
 
-const contentState = (state: {
-  instant: boolean;
-  open: boolean;
-}): DataAttributes => ({
+type ContentState = { instant: boolean; open: boolean };
+
+const contentState = (state: ContentState): DataAttributes => ({
   "data-state": state.open
     ? state.instant
       ? "instant-open"
@@ -177,13 +176,31 @@ type ContentProps = DismissHandlers &
     "collisionPadding" | "render"
   > & {
     asChild?: boolean;
-    /**
-     * Radix-compatible, no effect: ui-sdk keeps a closed tooltip in the page,
-     * hidden, so there is nothing to force.
-     */
+    /** Keeps the content in the page, hidden, until the tooltip opens. */
     forceMount?: boolean;
     ref?: React.Ref<HTMLDivElement>;
   };
+
+type ContentRender = ReturnType<typeof withDataAttributes<ContentState>>;
+
+/** An element that renders nothing, for a render with no element to give. */
+function Nothing(): null {
+  return null;
+}
+
+/**
+ * ui-sdk keeps a closed tooltip's content in the page. Radix did not mount it
+ * until the tooltip opened, so a closed one renders nothing here, which keeps
+ * its text out of the page and out of a paragraph's server markup.
+ */
+function whileOpen(
+  render: ContentRender,
+  forceMount: boolean | undefined,
+): ContentRender {
+  return function renderWhileOpen(props, state) {
+    return forceMount || state.open ? render(props, state) : <Nothing />;
+  };
+}
 
 const TooltipContent = /* @__PURE__ */ named(
   "TooltipContent",
@@ -196,7 +213,7 @@ const TooltipContent = /* @__PURE__ */ named(
     className,
     collisionBoundary,
     collisionPadding,
-    forceMount: _forceMount,
+    forceMount,
     hideWhenDetached,
     material = "glass",
     onEscapeKeyDown,
@@ -245,7 +262,10 @@ const TooltipContent = /* @__PURE__ */ named(
         collisionPadding={popper.collisionPadding}
         data-material={material}
         ref={popper.ref}
-        render={withDataAttributes("div", contentState, slot.render)}
+        render={whileOpen(
+          withDataAttributes("div", contentState, slot.render),
+          forceMount,
+        )}
         side={side}
         sideOffset={sideOffset}
         {...props}

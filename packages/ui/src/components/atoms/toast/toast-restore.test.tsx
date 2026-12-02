@@ -32,7 +32,7 @@ function toastElement(text: string): HTMLElement {
   return element;
 }
 
-/** Whether a toast shows `text`. The announcer repeats a title for a while after it closes. */
+/** Whether a toast shows `text`. The announcer repeats a title while the toast shows, so it skips matches outside a toast. */
 function isShowing(text: string): boolean {
   return screen
     .queryAllByText(text)
@@ -788,5 +788,48 @@ describe("window focus", () => {
     await waitFor(() => {
       expect(onAutoClose).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+/** What the live regions ui-sdk keeps on the page say now. */
+const announced = (): string =>
+  [...document.querySelectorAll("[data-ui-sdk-announcer]")]
+    .map((region) => region.textContent)
+    .join("");
+
+describe("announcer", () => {
+  it("announces a toast once, and says nothing after it is dismissed", async () => {
+    render(<Toaster theme="light" />);
+    await showToast("Saved", { id: "saved" });
+    await waitFor(
+      () => {
+        expect(announced()).toBe("Saved");
+      },
+      { timeout: 5000 },
+    );
+
+    act(() => {
+      toast.dismiss("saved");
+    });
+
+    expect(announced()).toBe("");
+  });
+
+  it("says nothing after a toast times out", async () => {
+    render(<Toaster theme="light" />);
+    await showToast("Gone soon", { duration: 1500, id: "soon" });
+    await waitFor(
+      () => {
+        expect(announced()).toBe("Gone soon");
+      },
+      { timeout: 5000 },
+    );
+
+    await waitFor(
+      () => {
+        expect(announced()).toBe("");
+      },
+      { timeout: 5000 },
+    );
   });
 });

@@ -162,7 +162,7 @@ toast.promise(save(), {
 
 - The toast code loads once a `Toaster` mounts: `toast()` itself is a few KB. A toast shown before then waits and appears when the `Toaster` does.
 - The stack is a labelled `region`. Pressing Alt+T (or your `hotkey`) moves focus to it, and Escape on a focused toast closes it.
-- Toasts are announced through a polite live region. Pass `priority: "assertive"` to interrupt.
+- Toasts are announced through a polite live region, which ui-sdk keeps in the page (`[data-ui-sdk-announcer]`). Pass `priority: "assertive"` to interrupt. While a toast shows, its text is in the page twice, in the toast and in the region, so scope a text query to `[data-slot="toast"]`. The region is emptied when the toast closes, however it closes.
 - The stack opens while the pointer or keyboard focus is in it, so a focused toast is always visible.
 - Timers pause while the pointer or focus is on the stack. They keep counting while the tab is hidden unless the `Toaster` has `pauseWhenPageIsHidden`. A toast shown while the page is hidden waits until it is visible again. They also pause while the window is out of focus, which sonner did not do, and `Toaster` has no prop to turn that off.
 - A toast with its own `position` shows in a second region, which the `Toaster` adds on demand. A toast whose `position` is the `Toaster`'s own goes in the main one.
@@ -183,6 +183,7 @@ toast.promise(save(), {
 | `toasterId` | Not supported. It is a sonner 2 prop, and 0.3.0 used sonner 1.7.4, which had no such prop. |
 | The stack opened on hover only: a toast focused with Tab left it collapsed | It opens on keyboard focus too. |
 | A promise toast dismissed while loading came back with the result | Stays closed. |
+| One node held a toast's text | While a toast shows, its text is also in the announcer region. The region is emptied when the toast closes. |
 | Selectors on `[data-sonner-toast]` and its attributes | Use `[data-slot="toast"]`, `data-type`, `data-front` and `data-expanded`, or `classNames`. |
 | Timers paused while a pointer was down on a toast | A mouse already pauses them by hovering. A finger swiping a toast does not: ui-sdk's React layer gives no pause handle, so a swipe held for longer than the time left lets the toast close. This is touch only. |
 | The `hotkey` moved focus to the toasts | It moves focus to the newest region only: with toasts in the main region and in one with its own `position`, the hotkey focuses the one added last. Shift with `Slash` types `?`, so it never matches `/`. `Numpad0` to `Numpad9`, `NumpadDecimal`, `NumpadDivide`, `NumpadMultiply` and `NumpadSubtract` match. Other `Numpad` codes, such as `NumpadAdd` and `NumpadEnter`, never do. |

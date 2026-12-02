@@ -6,6 +6,7 @@ import type {
   ToastType,
 } from "@ui-sdk/react/toast";
 
+import { clearAnnouncements } from "./toast-announcer";
 import { closeKindOf, forget, remember } from "./toast-records";
 import type {
   ExternalToast,
@@ -117,7 +118,8 @@ function toSdkHandler(button: ToastButton): (event: Event | undefined) => void {
 /**
  * Passes closes to the callbacks as sonner did: `onAutoClose` when the time
  * runs out, `onDismiss` when a person closes the toast, and neither when the
- * code does with `toast.dismiss()`. Both get the whole toast.
+ * code does with `toast.dismiss()`. Both get the whole toast. Every close
+ * also empties the announcer regions, which ui-sdk leaves full.
  */
 function toOnDismiss(
   sdkId: string,
@@ -130,6 +132,7 @@ function toOnDismiss(
       return;
     }
     forget(sdkId);
+    clearAnnouncements();
     if (kind === "auto") {
       record.onAutoClose?.(record);
     } else if (kind === "user") {
