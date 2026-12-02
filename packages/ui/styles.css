@@ -847,6 +847,17 @@
 }
 
 /*
+ * A popup that has closed takes no pointer while it plays its exit. Its veil
+ * must not catch a press that is meant for the page: the user may press a
+ * button or open the next overlay at once. ui-sdk writes `inert` and
+ * `data-ending-style` on a popup that exits, but it takes them off a veil whose
+ * own animation ended before the panel's, such as a sheet's. `data-state` stays.
+ */
+[popover][data-state="closed"] {
+  pointer-events: none;
+}
+
+/*
  * Reduced motion. Library components stop their own motion: the enter and exit
  * animations (tailwindcss-animate's `animate-in` / `animate-out`, and the
  * accordion's) and the transitions that move or resize (`transition`,
