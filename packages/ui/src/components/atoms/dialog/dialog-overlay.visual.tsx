@@ -1,8 +1,27 @@
 import { expect, test } from "@playwright/experimental-ct-react";
+import type { Page } from "@playwright/test";
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./dialog";
 
 const OVERLAYS = ["scrim", "none"] as const;
+
+/**
+ * Turns the wheel until the page scrolls. ui-sdk lifts the page scroll lock
+ * when a dialog's exit ends, as Radix did, a beat after the dialog is hidden,
+ * so one turn sent right after that can meet the lock. A lock that never lifts
+ * keeps the page at the top and fails the poll.
+ *
+ * @param page - The page that holds the closed dialog.
+ */
+async function wheelUntilPageScrolls(page: Page): Promise<void> {
+  await expect
+    .poll(async () => {
+      await page.mouse.wheel(0, 800);
+
+      return page.evaluate(() => window.scrollY);
+    })
+    .toBeGreaterThan(0);
+}
 
 // Real-browser check of DialogContent `overlay`: the scrim veil covers the
 // viewport and dims the page, `none` draws no veil, and the dialog stays modal
@@ -137,8 +156,7 @@ for (const viewport of viewports) {
         await page.keyboard.press("Escape");
         await expect(page.getByRole("dialog")).toBeHidden();
 
-        await page.mouse.wheel(0, 800);
-        await expect.poll(readScrollY).toBeGreaterThan(0);
+        await wheelUntilPageScrolls(page);
         expect(problems).toEqual([]);
       });
     }
