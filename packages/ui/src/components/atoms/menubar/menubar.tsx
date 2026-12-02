@@ -42,7 +42,7 @@ const {
   label: "px-2 py-1.5 text-sm font-semibold",
   labelledByTrigger: true,
   popup:
-    "vllnt-glass-floating vllnt-glass-dense z-50 bg-transparent overflow-hidden rounded-md border p-1 text-popover-foreground vllnt-radix-menubar data-[state=open]:animate-in exit:fade-out-0 data-[state=open]:fade-in-0 exit:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
+    "vllnt-glass-floating vllnt-glass-dense z-50 bg-transparent overflow-hidden rounded-md border p-1 text-popover-foreground vllnt-radix-menubar data-[state=open]:animate-in data-[closed]:fade-out-0 data-[state=open]:fade-in-0 data-[closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
 });
 
 /** What the bar tells its menus: which one is open, and who hears changes. */
@@ -210,7 +210,7 @@ const MenubarSubContent = /* @__PURE__ */ named(
   "MenubarSubContent",
   ({ className, sideOffset = 0, ...props }: MenuContentProps) => (
     <Popup
-      className={cn("min-w-[8rem] exit:animate-out", className)}
+      className={cn("min-w-[8rem] data-[closed]:animate-out", className)}
       sideOffset={sideOffset}
       {...props}
     />

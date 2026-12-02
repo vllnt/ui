@@ -2,30 +2,10 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import type { Config } from "tailwindcss";
-import type { PluginAPI } from "tailwindcss/types/config";
 
 import { animatePlugin } from "./tailwind-animate";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-
-/**
- * `exit:` styles a popup from the first frame of its exit. ui-sdk writes
- * `data-closed` as a popup starts to close and asks the browser for its
- * animations in the same tick, before React renders `data-state="closed"`.
- * An exit class that waits for `data-state` finds no animation to wait for,
- * and the popup unmounts at once. `data-state="closed"` stays in the list for
- * a popup that closes some other way. `:is()` takes the specificity of
- * `[data-closed]:not([data-open])`, so the exit beats the `data-[state=open]`
- * enter classes that still match until React renders.
- */
-const exitPlugin = {
-  handler({ addVariant }: PluginAPI): void {
-    addVariant(
-      "exit",
-      "&:is([data-state=closed], [data-closed]:not([data-open]))",
-    );
-  },
-};
 
 const preset: Partial<Config> = {
   content: [
@@ -36,7 +16,7 @@ const preset: Partial<Config> = {
     `!${join(__dirname, "lib/tailwind-merge-config.js")}`,
   ],
   darkMode: ["class"],
-  plugins: [animatePlugin, exitPlugin],
+  plugins: [animatePlugin],
   theme: {
     container: {
       center: true,

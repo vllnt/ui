@@ -601,10 +601,11 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   as in 0.3.0, and not leave the page a few milliseconds after Escape. ui-sdk
   starts an exit by writing `data-closed` a frame before React renders
   `data-state="closed"`, so the `data-[state=closed]` exit classes found no
-  animation to wait for. They are now `exit:` classes, a variant of the Tailwind
-  preset that matches both attributes. To change one of these exits, override
-  it with `exit:` too: a `data-[state=closed]:` class is not specific enough to
-  win.
+  animation to wait for. They are now `data-[closed]:` classes, plain Tailwind
+  that needs no preset, so they also work in a registry install and in any app
+  with `tailwindcss-animate`. To change one of these exits, override it with a
+  `data-[closed]:` class: a `data-[state=closed]:` class matches only once React
+  has rendered the state.
 - **Breadcrumb crumbs before the current page keep their width** - under a long
   current title, an earlier crumb no longer shrinks to its minimum width and
   spills its text out of its box. Only the current crumb shrinks and truncates,

@@ -36,7 +36,11 @@ const CASES: readonly Case[] = [
   { kind: "select", modal: false, opening: "click" },
   { kind: "keyboard-shortcuts-help", modal: true, opening: "click" },
   { kind: "table-of-contents-panel", modal: true, opening: "click" },
+  { kind: "navigation-menu", modal: false, opening: "click" },
 ];
+
+/** The overlays whose exit duration differs from their enter duration. */
+const SLIDING: readonly ExitKind[] = ["sheet", "table-of-contents-panel"];
 
 const CORNER = { x: 8, y: 8 };
 /** The panel of the open overlay: a popup in the top layer that is not a veil. */
@@ -53,7 +57,19 @@ type Sample = {
   present: boolean;
 };
 
+/** What the cascade gives the panel in the tick ui-sdk writes `data-closed`. */
+type Closing = {
+  /** `animation-duration` of the panel. */
+  duration: string;
+  /** `animation-name` of the panel. */
+  name: string;
+  /** `data-state` of the panel: React has not always rendered "closed" yet. */
+  state: null | string;
+};
+
 type Exit = {
+  /** Read from a mutation observer, before React renders `data-state`. */
+  closing: Closing | null;
   samples: Sample[];
   /** Milliseconds since Escape when the panel was gone, or null while it is open. */
   removedAt: number | null;
@@ -69,8 +85,18 @@ function watchPanel(selector: string): void {
   if (!panel) {
     throw new Error(`nothing matches ${selector} while the overlay is open`);
   }
-  const exit: Exit = { removedAt: null, samples: [] };
+  const exit: Exit = { closing: null, removedAt: null, samples: [] };
   Reflect.set(window, "exit", exit);
+  new MutationObserver(() => {
+    if (exit.closing === null && panel.hasAttribute("data-closed")) {
+      const style = getComputedStyle(panel);
+      exit.closing = {
+        duration: style.animationDuration,
+        name: style.animationName,
+        state: panel.getAttribute("data-state"),
+      };
+    }
+  }).observe(panel, { attributeFilter: ["data-closed"], attributes: true });
   document.addEventListener(
     "keydown",
     (event) => {
@@ -206,6 +232,60 @@ test.describe("an overlay closed with Escape", () => {
     });
   }
 
+  /*
+   * The case this fix exists for. ui-sdk writes `data-closed` and asks for the
+   * panel's animations in the same tick, while the panel still reads
+   * `data-state="open"` for a few milliseconds more. The cascade has to give
+   * the panel its exit animation right then; an exit class that waits for
+   * `data-state="closed"` gives it the enter animation, which has finished and
+   * is not an animation to wait for.
+   */
+  for (const { kind, opening } of CASES) {
+    test(`${kind} has its exit animation in the tick ui-sdk writes data-closed`, async ({
+      closeWithEscape,
+      mount,
+      open,
+    }) => {
+      await mount(<ExitPreview kind={kind} />);
+      await open(opening, kind);
+
+      const exit = await closeWithEscape();
+
+      test.info().annotations.push({
+        description: String(exit.closing?.state),
+        type: "data-state at that moment",
+      });
+      expect(
+        exit.closing?.name,
+        "animation-name of the panel when data-closed was written",
+      ).toBe("exit");
+    });
+  }
+
+  /*
+   * A sheet's exit lasts 300 ms and its enter 500 ms. For the moment above both
+   * duration classes match, and the exit one has to win.
+   */
+  for (const { kind, opening } of CASES.filter(({ kind: name }) =>
+    SLIDING.includes(name),
+  )) {
+    test(`${kind} exits in 300 ms and not in the 500 ms of its enter`, async ({
+      closeWithEscape,
+      mount,
+      open,
+    }) => {
+      await mount(<ExitPreview kind={kind} />);
+      await open(opening, kind);
+
+      const exit = await closeWithEscape();
+
+      expect(
+        exit.closing?.duration,
+        "animation-duration of the panel when data-closed was written",
+      ).toBe("0.3s");
+    });
+  }
+
   for (const { kind, opening } of CASES.filter(({ modal }) => modal)) {
     test(`${kind}: a page button clicked 100 ms after Escape gets the first click`, async ({
       mount,
@@ -240,6 +320,14 @@ test.describe("an overlay closed with Escape", () => {
 
       const exit = await closeWithEscape();
 
+      expect(
+        exit.closing?.name,
+        "the exit class still applies, and the rule shortens it",
+      ).toBe("exit");
+      expect(
+        Number.parseFloat(exit.closing?.duration ?? "1"),
+        "animation-duration of the panel in seconds",
+      ).toBeLessThan(0.001);
       expect(exit.removedAt, "the panel never left the page").not.toBeNull();
       expect(
         exit.removedAt ?? Number.POSITIVE_INFINITY,

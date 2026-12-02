@@ -26,6 +26,14 @@ import {
 } from "./atoms/hover-card/hover-card";
 import { KeyboardShortcutsHelp } from "./atoms/keyboard-shortcuts-help/keyboard-shortcuts-help";
 import {
+  NavigationMenu,
+  NavigationMenuContent,
+  NavigationMenuItem,
+  NavigationMenuLink,
+  NavigationMenuList,
+  NavigationMenuTrigger,
+} from "./atoms/navigation-menu/navigation-menu";
+import {
   Popover,
   PopoverContent,
   PopoverTrigger,
@@ -67,6 +75,7 @@ export type ExitKind =
   | "dropdown-menu"
   | "hover-card"
   | "keyboard-shortcuts-help"
+  | "navigation-menu"
   | "popover"
   | "select"
   | "sheet"
@@ -175,6 +184,18 @@ const OVERLAYS: Record<ExitKind, () => ReactNode> = {
         />
       )}
     </OpenedByPage>
+  ),
+  "navigation-menu": () => (
+    <NavigationMenu>
+      <NavigationMenuList>
+        <NavigationMenuItem>
+          <NavigationMenuTrigger>Open</NavigationMenuTrigger>
+          <NavigationMenuContent>
+            <NavigationMenuLink href="#one">One</NavigationMenuLink>
+          </NavigationMenuContent>
+        </NavigationMenuItem>
+      </NavigationMenuList>
+    </NavigationMenu>
   ),
   popover: () => (
     <Popover>

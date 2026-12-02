@@ -35,16 +35,20 @@ const TocClose = /* @__PURE__ */ dialogClose(
   DialogClosePart,
 );
 const VEIL_LOOK: OverlayLook = {
-  veil: "fixed inset-0 z-50 data-[state=open]:animate-in exit:animate-out exit:fade-out-0 data-[state=open]:fade-in-0",
+  veil: "fixed inset-0 z-50 data-[state=open]:animate-in data-[closed]:animate-out data-[closed]:fade-out-0 data-[state=open]:fade-in-0",
 };
 const TocVeil = /* @__PURE__ */ dialogOverlay(
   "TableOfContentsPanelVeil",
   DialogBackdrop,
   VEIL_LOOK,
 );
+/*
+ * The exit duration carries `:not([data-open])` so it outranks the enter
+ * duration while `data-state` still reads "open"; `sheetVariants` says why.
+ */
 // The plain glass shadow replaces the floating shadow of `vllnt-glass-floating`.
 const SIDE_PANEL =
-  "vllnt-glass-floating vllnt-glass-dense fixed inset-y-0 right-0 z-50 h-full w-full max-w-md border-l transition ease-in-out exit:duration-300 data-[state=open]:duration-500 data-[state=open]:animate-in exit:animate-out exit:slide-out-to-right data-[state=open]:slide-in-from-right [--vllnt-glass-shadow:var(--shadow-glass)]";
+  "vllnt-glass-floating vllnt-glass-dense fixed inset-y-0 right-0 z-50 h-full w-full max-w-md border-l transition ease-in-out [&[data-closed]:not([data-open])]:duration-300 data-[state=open]:duration-500 data-[state=open]:animate-in data-[closed]:animate-out data-[closed]:slide-out-to-right data-[state=open]:slide-in-from-right [--vllnt-glass-shadow:var(--shadow-glass)]";
 
 export type TOCSection = {
   id: string;

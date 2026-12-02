@@ -35,7 +35,7 @@ const ShortcutsClose = /* @__PURE__ */ dialogClose(
   DialogClosePart,
 );
 const VEIL_LOOK: OverlayLook = {
-  veil: "fixed inset-0 z-50 data-[state=open]:animate-in exit:animate-out exit:fade-out-0 data-[state=open]:fade-in-0",
+  veil: "fixed inset-0 z-50 data-[state=open]:animate-in data-[closed]:animate-out data-[closed]:fade-out-0 data-[state=open]:fade-in-0",
 };
 const ShortcutsVeil = /* @__PURE__ */ dialogOverlay(
   "KeyboardShortcutsHelpVeil",
@@ -43,7 +43,7 @@ const ShortcutsVeil = /* @__PURE__ */ dialogOverlay(
   VEIL_LOOK,
 );
 const PANEL =
-  "fixed left-[50%] top-[50%] z-50 vllnt-glass-floating vllnt-glass-dense block w-[calc(100%-2rem)] max-w-sm translate-x-[-50%] translate-y-[-50%] rounded-lg border p-6 duration-200 data-[state=open]:animate-in exit:animate-out exit:fade-out-0 data-[state=open]:fade-in-0 exit:zoom-out-95 data-[state=open]:zoom-in-95 exit:slide-out-to-left-1/2 exit:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%]";
+  "fixed left-[50%] top-[50%] z-50 vllnt-glass-floating vllnt-glass-dense block w-[calc(100%-2rem)] max-w-sm translate-x-[-50%] translate-y-[-50%] rounded-lg border p-6 duration-200 data-[state=open]:animate-in data-[closed]:animate-out data-[closed]:fade-out-0 data-[state=open]:fade-in-0 data-[closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[closed]:slide-out-to-left-1/2 data-[closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%]";
 
 export type KeyboardShortcut = {
   description: string;

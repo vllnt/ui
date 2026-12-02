@@ -419,7 +419,7 @@ const NavigationMenuViewport = /* @__PURE__ */ named(
         align={align}
         anchor={root?.anchor}
         className={cn(
-          "origin-top-center h-[var(--radix-navigation-menu-viewport-height)] w-full overflow-hidden p-0 rounded-md border bg-popover text-popover-foreground shadow-lg [--radix-navigation-menu-viewport-height:calc(var(--viewport-height)_-_2px)] [--radix-navigation-menu-viewport-width:calc(var(--viewport-width)_-_2px)] data-[state=open]:animate-in exit:animate-out exit:zoom-out-95 data-[state=open]:zoom-in-90 md:w-[var(--radix-navigation-menu-viewport-width)]",
+          "origin-top-center h-[var(--radix-navigation-menu-viewport-height)] w-full overflow-hidden p-0 rounded-md border bg-popover text-popover-foreground shadow-lg [--radix-navigation-menu-viewport-height:calc(var(--viewport-height)_-_2px)] [--radix-navigation-menu-viewport-width:calc(var(--viewport-width)_-_2px)] data-[state=open]:animate-in data-[closed]:animate-out data-[closed]:zoom-out-95 data-[state=open]:zoom-in-90 md:w-[var(--radix-navigation-menu-viewport-width)]",
           className,
         )}
         collisionPadding={collisionPadding}

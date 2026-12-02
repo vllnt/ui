@@ -98,7 +98,7 @@ describe("prefers-reduced-motion rule in styles.css", () => {
       matchesAll(rule.selector, [
         "animate-in fade-in-0",
         "data-[state=closed]:animate-out",
-        "exit:animate-out",
+        "data-[closed]:animate-out",
         "animate-accordion-down",
         "data-[state=open]:animate-accordion-up",
       ]),
