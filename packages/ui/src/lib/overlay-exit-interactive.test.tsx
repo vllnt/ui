@@ -295,10 +295,7 @@ function Page({
  */
 function veilRule(): string {
   const css = readFileSync(join(__dirname, "../../styles.css"), "utf8");
-  const rule =
-    /\[data-slot\$="-backdrop"\]\[popover\]\[data-state="closed"\]\s*\{[^}]*\}/.exec(
-      css,
-    );
+  const rule = /\[data-slot\$="-backdrop"\]\[popover\][^{]*\{[^}]*\}/.exec(css);
   if (!rule) {
     throw new Error("styles.css has no rule for the veil of a closed modal");
   }

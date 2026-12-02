@@ -98,10 +98,11 @@ describe("prefers-reduced-motion rule in styles.css", () => {
       matchesAll(rule.selector, [
         "animate-in fade-in-0",
         "data-[state=closed]:animate-out",
+        "data-[closed]:animate-out",
         "animate-accordion-down",
         "data-[state=open]:animate-accordion-up",
       ]),
-    ).toEqual([true, true, true, true]);
+    ).toEqual([true, true, true, true, true]);
   });
 
   it("makes moving and resizing transitions finish at once, not colour or opacity ones", () => {

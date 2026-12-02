@@ -854,9 +854,11 @@
  * element when it looks for what a press hits, so the panel needs no rule. But
  * ui-sdk takes both off a veil whose own animation ends before the panel's, as
  * a sheet's does (150 ms against 300 ms), and the veil takes the pointer again
- * until the panel is gone. `data-state` stays closed for the whole exit.
+ * until the panel is gone. `data-state` is closed for most of the exit, but
+ * React renders it a frame after ui-sdk starts the exit, so the rule also
+ * takes `data-closed`, which ui-sdk writes first.
  */
-[data-slot$="-backdrop"][popover][data-state="closed"] {
+[data-slot$="-backdrop"][popover]:is([data-state="closed"], [data-closed]) {
   pointer-events: none;
 }
 
