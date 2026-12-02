@@ -596,8 +596,8 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
 ### Fixed
 
 - **Overlay exit animations play again** - dialogs, alert dialogs, sheets,
-  popovers, dropdown and context menus, hover cards, tooltips, selects, the
-  shortcuts help and the contents panel fade, zoom or slide out when they close,
+  popovers, dropdown, context and menubar menus, navigation menus, hover cards,
+  tooltips, selects, the shortcuts help and the contents panel fade, zoom or slide out when they close,
   as in 0.3.0, and not leave the page a few milliseconds after Escape. ui-sdk
   starts an exit by writing `data-closed` a frame before React renders
   `data-state="closed"`, so the `data-[state=closed]` exit classes found no
@@ -605,7 +605,9 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   that needs no preset, so they also work in a registry install and in any app
   with `tailwindcss-animate`. To change one of these exits, override it with a
   `data-[closed]:` class: a `data-[state=closed]:` class matches only once React
-  has rendered the state.
+  has rendered the state. The exit duration of a sheet and of the contents panel
+  is the exception: override it with the same variant the component uses,
+  `[&[data-closed]:not([data-open])]:duration-*`.
 - **Breadcrumb crumbs before the current page keep their width** - under a long
   current title, an earlier crumb no longer shrinks to its minimum width and
   spills its text out of its box. Only the current crumb shrinks and truncates,
