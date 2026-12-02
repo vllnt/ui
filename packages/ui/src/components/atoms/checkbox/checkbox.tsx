@@ -42,6 +42,22 @@ type CheckboxProps = Omit<
     value?: ElementValue;
   };
 
+/**
+ * Stops Enter on the checkbox, as in 0.3.0. ui-sdk answers Enter by submitting
+ * the form around it, and skips a key that a handler has already stopped. The
+ * app's own `onKeyDown` hears the key first.
+ */
+function ignoreEnter(
+  onKeyDown: React.KeyboardEventHandler<HTMLButtonElement> | undefined,
+): React.KeyboardEventHandler<HTMLButtonElement> {
+  return (event) => {
+    onKeyDown?.(event);
+    if (event.key === "Enter") {
+      event.preventDefault();
+    }
+  };
+}
+
 const Checkbox = /* @__PURE__ */ named(
   "Checkbox",
   ({
@@ -49,6 +65,7 @@ const Checkbox = /* @__PURE__ */ named(
     children,
     className,
     onClick,
+    onKeyDown,
     ref: reference,
     render,
     value,
@@ -66,6 +83,7 @@ const Checkbox = /* @__PURE__ */ named(
           className,
         )}
         onClick={handleClick}
+        onKeyDown={ignoreEnter(onKeyDown)}
         ref={setControl}
         render={withButtonAttributes<CheckboxState>(
           { value: text ?? "on" },

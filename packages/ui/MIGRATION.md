@@ -122,8 +122,10 @@ Two more changes to dependencies:
 - The Tailwind preset no longer imports `tailwindcss-animate` (0.3.0 did, so
   apps installed it). The animation utilities are built in; drop the package
   unless you use it yourself.
-- `lucide-react` moves from 0.468 to 1.73. It matters only if your app also
-  imports it; pin one version app-wide.
+- `lucide-react` is `^0.468.0 || ^1.73.0` (0.3.0 had `^0.468.0`). An app on
+  0.468 or on 1.x shares its copy with `@vllnt/ui`; an app on another version
+  gets a second copy for the package's own icons. It matters only if your app
+  also imports it; pin one version app-wide.
 
 `AspectRatio` is a plain component now and works in Server Components.
 
@@ -179,8 +181,12 @@ Known differences that remain:
 - Menu radio groups: Radix typed `defaultValue` as the HTML prop and did
   nothing with it. A string now selects that item, as ui-sdk does. A number or a
   list is accepted and ignored.
-- `Slider`: the thumb is a native range input, so it exposes its value through
-  the input instead of `aria-valuenow`.
+- `Slider`: the thumb is a native range input, and `role="slider"` is on that
+  input. It carries `aria-valuenow`, `aria-valuemin` and `aria-valuemax` as in
+  0.3.0, and they follow the keyboard and a controlled `value`. In a range,
+  each thumb reports the slider's own `min` and `max`, not the neighbouring
+  thumb's limit that the input's `min` and `max` hold. `aria-valuetext` is the
+  value as text.
 - `Slider` `preserveThumbOrder` and `RadioGroupItem` `checked` are accepted and
   ignored: a range slider's thumbs always stop at their neighbours, and the
   group's `value` decides which item is checked.
