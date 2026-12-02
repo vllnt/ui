@@ -3,8 +3,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-const FIX =
-  "Use hover:bg-secondary (DESIGN.md, Dark surfaces are pure black).";
+const FIX = "Use hover:bg-secondary (DESIGN.md, Dark surfaces are pure black).";
 const SOURCE_DIRECTORIES = ["app", "components"] as const;
 const CLASS_DELIMITERS = /[\s"'`{}]+/;
 
