@@ -71,15 +71,16 @@ afterEach(() => {
 type Overlay = (props: {
   children?: React.ReactNode;
   open: boolean;
+  reference?: React.Ref<HTMLDivElement>;
 }) => React.ReactElement;
 
 /** The four modals. Each holds an `Inside` button and what the test puts in. */
 const OVERLAYS: [name: string, overlay: Overlay][] = [
   [
     "Dialog",
-    ({ children, open }) => (
+    ({ children, open, reference }) => (
       <Dialog open={open}>
-        <DialogContent>
+        <DialogContent ref={reference}>
           <DialogTitle>Title</DialogTitle>
           <DialogDescription>Body</DialogDescription>
           <button type="button">Inside</button>
@@ -90,9 +91,9 @@ const OVERLAYS: [name: string, overlay: Overlay][] = [
   ],
   [
     "AlertDialog",
-    ({ children, open }) => (
+    ({ children, open, reference }) => (
       <AlertDialog open={open}>
-        <AlertDialogContent>
+        <AlertDialogContent ref={reference}>
           <AlertDialogTitle>Title</AlertDialogTitle>
           <AlertDialogDescription>Body</AlertDialogDescription>
           <button type="button">Inside</button>
@@ -103,9 +104,9 @@ const OVERLAYS: [name: string, overlay: Overlay][] = [
   ],
   [
     "Sheet",
-    ({ children, open }) => (
+    ({ children, open, reference }) => (
       <Sheet open={open}>
-        <SheetContent>
+        <SheetContent ref={reference}>
           <SheetTitle>Title</SheetTitle>
           <SheetDescription>Body</SheetDescription>
           <button type="button">Inside</button>
@@ -116,9 +117,9 @@ const OVERLAYS: [name: string, overlay: Overlay][] = [
   ],
   [
     "Drawer",
-    ({ children, open }) => (
+    ({ children, open, reference }) => (
       <Drawer open={open}>
-        <DrawerContent>
+        <DrawerContent ref={reference}>
           <DrawerTitle>Title</DrawerTitle>
           <DrawerDescription>Body</DrawerDescription>
           <button type="button">Inside</button>
@@ -151,6 +152,12 @@ function Page({
 }
 
 const outside = () => screen.queryByRole("button", { name: "Outside" });
+
+/** A new ref callback on each call, as an inline `ref` is on each render. */
+const collect =
+  (into: (HTMLDivElement | null)[]) => (node: HTMLDivElement | null) => {
+    into.push(node);
+  };
 
 describe("the page behind a modal", () => {
   describe.each(OVERLAYS)("%s", (_name, overlay) => {
@@ -275,6 +282,30 @@ describe("the page behind a modal", () => {
         expect(outside()).not.toBeNull();
       });
       expect(screen.getByTestId("own")).toHaveAttribute("aria-hidden", "true");
+    });
+
+    it("hides the page once, whatever a ref that changes on each render makes React do", async () => {
+      const seen: (HTMLDivElement | null)[] = [];
+      const ui = () => (
+        <Page
+          open
+          overlay={(props) => overlay({ ...props, reference: collect(seen) })}
+        />
+      );
+      const view = render(ui());
+      await waitFor(() => {
+        expect(outside()).toBeNull();
+      });
+      const late = document.createElement("div");
+      document.body.append(late);
+
+      view.rerender(ui());
+      view.rerender(ui());
+
+      expect(late).not.toHaveAttribute("aria-hidden");
+      expect(outside()).toBeNull();
+      expect(seen.at(-1)).toBe(document.querySelector('[aria-modal="true"]'));
+      late.remove();
     });
   });
 

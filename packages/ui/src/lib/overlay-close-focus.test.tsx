@@ -4,10 +4,20 @@ import {
   act,
   fireEvent,
   render,
+  renderHook,
   screen,
   waitFor,
 } from "@testing-library/react";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  expectTypeOf,
+  it,
+  vi,
+} from "vitest";
 
 import {
   Dialog,
@@ -42,6 +52,9 @@ import {
   AlertDialogTrigger,
 } from "../components/molecules/alert-dialog/alert-dialog";
 
+import type { closeAutoFocus } from "./ui-sdk";
+import { useDialogPopup } from "./ui-sdk-dialog";
+
 /**
  * A browser with the Popover API renders a popup in place, in the top layer.
  * jsdom has none, and ui-sdk then takes another path. Stand in for the two
@@ -66,6 +79,7 @@ afterAll(() => {
 });
 
 type Handlers = {
+  finalFocus?: () => HTMLElement | null;
   onCloseAutoFocus?: (event: Event) => void;
   onOpenAutoFocus?: (event: Event) => void;
 };
@@ -253,6 +267,138 @@ describe("the focus handlers of a modal", () => {
       await settle();
       expect(onOpenAutoFocus.mock.calls[0]?.[0].target).toBe(content);
       expect(content.contains(document.activeElement)).toBe(false);
+    });
+  });
+});
+
+const elsewhere = () => screen.getByLabelText("Elsewhere");
+const own = () => document.querySelector<HTMLElement>("input");
+
+describe("a modal with its own finalFocus", () => {
+  describe.each(MODALS)("%s", (_name, modal) => {
+    it("moves focus once when the handler leaves the default", async () => {
+      const onCloseAutoFocus = vi.fn();
+      const { trigger } = await openModal(
+        { finalFocus: own, onCloseAutoFocus },
+        modal,
+      );
+      const refocus = vi.spyOn(trigger, "focus");
+
+      closeModal();
+
+      await waitFor(() => {
+        expect(onCloseAutoFocus).toHaveBeenCalledTimes(1);
+      });
+      await settle();
+      expect(elsewhere()).toHaveFocus();
+      expect(refocus).not.toHaveBeenCalled();
+    });
+
+    it("keeps the focus its finalFocus gave when the handler prevents the default", async () => {
+      const onCloseAutoFocus = vi.fn((event: Event) => {
+        event.preventDefault();
+      });
+      const { trigger } = await openModal(
+        { finalFocus: own, onCloseAutoFocus },
+        modal,
+      );
+      const refocus = vi.spyOn(trigger, "focus");
+
+      closeModal();
+
+      await waitFor(() => {
+        expect(onCloseAutoFocus).toHaveBeenCalledTimes(1);
+      });
+      await settle();
+      expect(elsewhere()).toHaveFocus();
+      expect(refocus).not.toHaveBeenCalled();
+    });
+  });
+});
+
+describe("useDialogPopup", () => {
+  it("keeps the closeFocus it handed a panel, next to the returnFocus that waits for the exit", () => {
+    const onCloseAutoFocus = vi.fn();
+    const { result } = renderHook(() =>
+      useDialogPopup({ names: {}, onCloseAutoFocus }),
+    );
+
+    expectTypeOf(result.current.closeFocus).toEqualTypeOf<
+      ReturnType<typeof closeAutoFocus>
+    >();
+    expect(result.current.closeFocus).toBeTypeOf("function");
+    expect(result.current.returnFocus).toBe("none");
+  });
+
+  it("hands no returnFocus to a panel with its own finalFocus or no handler", () => {
+    const own = renderHook(() =>
+      useDialogPopup({
+        hasFinalFocus: true,
+        names: {},
+        onCloseAutoFocus: vi.fn(),
+      }),
+    );
+    const none = renderHook(() => useDialogPopup({ names: {} }));
+
+    expect(own.result.current.returnFocus).toBeUndefined();
+    expect(none.result.current.returnFocus).toBeUndefined();
+    expect(none.result.current.closeFocus).toBeUndefined();
+  });
+});
+
+/** An animation that ends after `endTime` milliseconds, as the browser's does. */
+function finishingAnimation(endTime: number) {
+  return {
+    effect: { getComputedTiming: () => ({ endTime, localTime: 0 }) },
+    finished: new Promise((resolve) => {
+      setTimeout(resolve, endTime);
+    }),
+  };
+}
+
+const pause = (milliseconds: number) =>
+  act(async () => {
+    await new Promise((resolve) => {
+      setTimeout(resolve, milliseconds);
+    });
+  });
+
+describe("a modal that is closing, while a 200 ms exit runs", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  describe.each(MODALS)("%s", (_name, modal) => {
+    it("is gone from the page behind it at once, and returns focus after the exit", async () => {
+      vi.spyOn(Element.prototype, "getAnimations").mockImplementation(
+        () => [finishingAnimation(200)] as unknown as Animation[],
+      );
+      const onCloseAutoFocus = vi.fn();
+      const { trigger } = await openModal({ onCloseAutoFocus }, modal);
+      await waitFor(() => {
+        expect(screen.queryByRole("textbox", { name: "Elsewhere" })).toBeNull();
+      });
+
+      closeModal();
+      await pause(10);
+
+      expect(document.querySelector("[data-ending-style]")).not.toBeNull();
+      expect(screen.getByRole("textbox", { name: "Elsewhere" })).toBeVisible();
+      const blocked = [...document.querySelectorAll("*")].filter(
+        (element) =>
+          (element.getAttribute("aria-hidden") === "true" ||
+            (element instanceof HTMLElement && element.inert)) &&
+          !element.closest("[popover]") &&
+          element.tagName !== "svg",
+      );
+      expect(blocked).toEqual([]);
+      expect(onCloseAutoFocus).not.toHaveBeenCalled();
+      expect(trigger).not.toHaveFocus();
+
+      await waitFor(() => {
+        expect(trigger).toHaveFocus();
+      });
+      expect(onCloseAutoFocus).toHaveBeenCalledTimes(1);
     });
   });
 });

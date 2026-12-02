@@ -255,17 +255,18 @@ const DrawerContent = /* @__PURE__ */ named(
   }: DrawerContentProps) => {
     const autoFocus = React.use(AutoFocusContext);
     const {
-      closeFocus,
       keepMounted,
       openFocus,
       panelChildren,
       panelReference,
       render,
+      returnFocus,
     } = useDialogPopup({
       asChild,
       attributes: drawerAttributes,
       children,
       forceMount,
+      hasFinalFocus: finalFocus !== undefined,
       names: props,
       onCloseAutoFocus,
       onEscapeKeyDown,
@@ -293,7 +294,7 @@ const DrawerContent = /* @__PURE__ */ named(
             className,
           )}
           data-material={material}
-          finalFocus={finalFocus ?? closeFocus}
+          finalFocus={finalFocus ?? returnFocus}
           initialFocus={initialFocus ?? (autoFocus ? openFocus : "none")}
           keepMounted={keepMounted}
           ref={panelReference}

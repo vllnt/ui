@@ -15,6 +15,7 @@ import {
   assignRef,
   autoFocusEvent,
   type ButtonValueProps,
+  closeAutoFocus,
   type DataAttributes,
   type NarrowPartProps,
   openAutoFocus,
@@ -487,6 +488,12 @@ type DialogPopupOptions<State extends { open: boolean }> = AsChildProps &
     /** Where focus lands when the panel opens. Defaults to the panel's first tabbable element. */
     focusTarget?: () => HTMLElement | null;
     forceMount?: boolean;
+    /**
+     * Whether the caller gives the content part its own `finalFocus`. ui-sdk
+     * then moves focus as the dialog starts to close, and the panel does not
+     * move it again once it has unmounted.
+     */
+    hasFinalFocus?: boolean;
     /** The caller's names for the panel: an own `aria-label` replaces the part's `aria-labelledby`. */
     names: { "aria-label"?: string; "aria-labelledby"?: string };
     ref?: React.Ref<HTMLDivElement>;
@@ -498,8 +505,12 @@ type DialogPopupOptions<State extends { open: boolean }> = AsChildProps &
  * the result object.
  */
 type DialogPopup<State> = {
-  /** The `finalFocus` of the content part: `"none"` when a handler returns focus itself. */
-  closeFocus?: "none";
+  /**
+   * The `finalFocus` of the content part before `returnFocus`: ui-sdk runs the
+   * handler as the dialog starts to close, not once it has unmounted. Kept so
+   * a panel written against it still compiles; a panel gives `returnFocus`.
+   */
+  closeFocus: ReturnType<typeof closeAutoFocus>;
   /** The `keepMounted` of the content part. */
   keepMounted?: boolean;
   /** The `initialFocus` of the content part. */
@@ -512,6 +523,8 @@ type DialogPopup<State> = {
   render: RenderProp<State>;
   /** Whether `asChild` made the child element the panel. */
   replaced: boolean;
+  /** The `finalFocus` of the content part: `"none"` when a handler returns focus itself. */
+  returnFocus?: "none";
 };
 
 /** The regions a screen reader announces. ui-sdk leaves them out of `inert` too. */
@@ -537,12 +550,28 @@ function pathToBody(node: Node | null, body: Node): Node[] {
     : [];
 }
 
+/** A modal panel: ui-sdk writes `aria-modal` on it. */
+const MODAL_PANEL = '[aria-modal="true"]';
+
+/** The veil behind a modal panel. */
+const MODAL_VEIL = '[data-slot$="-backdrop"]';
+
+/** Whether the popup is a modal panel, holds one, or is the veil behind one. */
+function isModalLayer(element: HTMLElement): boolean {
+  return (
+    element.matches(`${MODAL_PANEL}, ${MODAL_VEIL}`) ||
+    element.querySelector(MODAL_PANEL) !== null
+  );
+}
+
 /**
  * What lies outside a modal panel, as Radix's `hideOthers` saw it: the
  * siblings along the path from the panel up to `body`. The path to a live
- * region stays, so a toast is still announced. So does a popup, which the
- * browser draws in the top layer: one that opens from inside the panel must
- * stay reachable, and one that is open already looks the same.
+ * region stays, so a toast is still announced. So does a popup the browser
+ * draws in the top layer, such as a menu or a select: one that opens from
+ * inside the panel must stay reachable, and one that is open already looks the
+ * same. A modal below the panel is another matter. It goes, with its veil, as
+ * Radix hid the dialog under a sheet; the veil of the panel itself stays.
  */
 function outsideOf(panel: HTMLElement): HTMLElement[] {
   const { body } = panel.ownerDocument;
@@ -552,6 +581,8 @@ function outsideOf(panel: HTMLElement): HTMLElement[] {
   ];
   const path = targets.flatMap((target) => pathToBody(target, body));
   const kept = new Set<Node>(path);
+  const before = panel.closest("[popover]")?.previousElementSibling;
+  const own = before?.matches(MODAL_VEIL) ? before : undefined;
   const siblings = path.flatMap((node) => [
     ...(node.parentNode?.children ?? []),
   ]);
@@ -560,7 +591,8 @@ function outsideOf(panel: HTMLElement): HTMLElement[] {
     (element): element is HTMLElement =>
       element instanceof HTMLElement &&
       !kept.has(element) &&
-      !element.hasAttribute("popover"),
+      element !== own &&
+      (!element.hasAttribute("popover") || isModalLayer(element)),
   );
 }
 
@@ -669,26 +701,43 @@ function returnFocusTo(
  * dialog starts to close, before the exit, so a handler cannot take part in
  * that: the panel tells ui-sdk to leave focus alone and returns it here.
  *
- * @param onCloseAutoFocus - The caller's handler, if any.
- * @returns The `finalFocus` for the content part and the ref callback of the panel.
+ * A caller's own `finalFocus` has ui-sdk move focus as the dialog starts to
+ * close. The handler still runs, and `preventDefault()` still ends it, but the
+ * panel does not move focus a second time.
+ *
+ * The panel hides the page once per element, not once per ref call: a `ref`
+ * that changes on each render makes React detach and attach the panel again,
+ * and a second pass would hide what joined the page since the first.
+ *
+ * @param options - The caller's handler, if any, and whether it gave a `finalFocus`.
+ * @returns The ref callback of the panel, and the `finalFocus` for the content part.
  */
-function usePanelLifecycle(onCloseAutoFocus?: (event: Event) => void): {
-  closeFocus?: "none";
+function usePanelLifecycle({
+  hasFinalFocus,
+  onCloseAutoFocus,
+}: {
+  hasFinalFocus?: boolean;
+  onCloseAutoFocus?: (event: Event) => void;
+}): {
   panelReference: React.RefCallback<HTMLElement>;
+  returnFocus?: "none";
 } {
   const trigger = React.use(TriggerContext);
-  const handler = React.useRef(onCloseAutoFocus);
+  const latest = React.useRef({ hasFinalFocus, onCloseAutoFocus });
   React.useEffect(() => {
-    handler.current = onCloseAutoFocus;
+    latest.current = { hasFinalFocus, onCloseAutoFocus };
   });
+  const [panelNode, setPanelNode] = React.useState<HTMLElement | null>(null);
+  React.useEffect(
+    () => (panelNode ? hideOutsideWhileOpen(panelNode) : undefined),
+    [panelNode],
+  );
   const panel = React.useRef<HTMLElement | null>(null);
   const opener = React.useRef<HTMLElement | undefined>(undefined);
   const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
-  const showPage = React.useRef<() => void>(undefined);
   const panelReference = React.useCallback(
     (node: HTMLElement | null) => {
-      showPage.current?.();
-      showPage.current = node ? hideOutsideWhileOpen(node) : undefined;
+      setPanelNode(node);
       clearTimeout(timer.current);
       if (node) {
         const active = activeHTMLElement();
@@ -703,10 +752,11 @@ function usePanelLifecycle(onCloseAutoFocus?: (event: Event) => void): {
 
         return;
       }
-      if (handler.current) {
+      if (latest.current.onCloseAutoFocus) {
         timer.current = setTimeout(() => {
-          const current = handler.current;
-          if (current && !autoFocusEvent(current, panel.current)) {
+          const { hasFinalFocus: moved, onCloseAutoFocus: current } =
+            latest.current;
+          if (current && !autoFocusEvent(current, panel.current) && !moved) {
             returnFocusTo(trigger, opener);
           }
         });
@@ -716,8 +766,8 @@ function usePanelLifecycle(onCloseAutoFocus?: (event: Event) => void): {
   );
 
   return {
-    closeFocus: onCloseAutoFocus ? "none" : undefined,
     panelReference,
+    returnFocus: onCloseAutoFocus && !hasFinalFocus ? "none" : undefined,
   };
 }
 
@@ -732,6 +782,7 @@ function useDialogPopup<State extends { open: boolean } = { open: boolean }>({
   children,
   focusTarget,
   forceMount,
+  hasFinalFocus,
   names,
   onCloseAutoFocus,
   onEscapeKeyDown,
@@ -742,8 +793,10 @@ function useDialogPopup<State extends { open: boolean } = { open: boolean }>({
   ref,
 }: DialogPopupOptions<State>): DialogPopup<State> {
   const [content, contentReference] = useLazyElementRef(ref);
-  const { closeFocus, panelReference: watchPanel } =
-    usePanelLifecycle(onCloseAutoFocus);
+  const { panelReference: watchPanel, returnFocus } = usePanelLifecycle({
+    hasFinalFocus,
+    onCloseAutoFocus,
+  });
   const panelReference = React.useCallback(
     (node: HTMLDivElement | null) => {
       watchPanel(node);
@@ -780,7 +833,7 @@ function useDialogPopup<State extends { open: boolean } = { open: boolean }>({
   );
 
   return {
-    closeFocus,
+    closeFocus: closeAutoFocus(onCloseAutoFocus),
     keepMounted: forceMount,
     openFocus: openAutoFocus(
       () => content.current,
@@ -791,6 +844,7 @@ function useDialogPopup<State extends { open: boolean } = { open: boolean }>({
     panelReference,
     render: (props, state) => render(mergeProps(props, focus), state),
     replaced: slot.render !== undefined,
+    returnFocus,
   };
 }
 
