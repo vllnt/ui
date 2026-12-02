@@ -249,6 +249,12 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
     the ScrollArea viewport is a tab stop only while its content scrolls.
   - TreeView supports Home / End, ArrowRight to the first child and ArrowLeft
     to the parent, and keeps the active row in view.
+- **Hidden form inputs** - each `SegmentedControl` item holds a hidden native
+  radio (`aria-hidden="true"`, 1 px, no label, `tabindex="-1"`) so the control
+  takes part in forms. The 0.3.0 `ToggleGroup` it was built on had none.
+  `Checkbox`, `Switch` and `RadioGroup` hold one too, now outside a form as
+  well (Radix rendered theirs only inside one). A test that checks touch
+  targets or counts focusable elements should skip `[aria-hidden="true"]`.
 
 ### Added
 
@@ -578,6 +584,10 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
 
 ### Fixed
 
+- **Breadcrumb crumbs before the current page keep their width** - under a long
+  current title, an earlier crumb no longer shrinks to its minimum width and
+  spills its text out of its box. Only the current crumb shrinks and truncates,
+  and the trail still stays inside its container.
 - **A closed tooltip is out of the page** - `TooltipContent` is not in the page
   until the tooltip opens, and leaves it when its exit animation ends (at once
   when nothing animates), as with Radix in 0.3.0. `forceMount` keeps it there,

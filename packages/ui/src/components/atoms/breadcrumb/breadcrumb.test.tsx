@@ -304,3 +304,59 @@ describe("Breadcrumb keys", () => {
     error.mockRestore();
   });
 });
+
+const LONG_TITLE = "Slow-roast shoulder of lamb, white beans";
+
+const recipe: BreadcrumbItem[] = [
+  { href: "/", label: "Home" },
+  { href: "/recipes", label: "Recipes" },
+  { label: LONG_TITLE },
+];
+
+describe("Breadcrumb shrinking", () => {
+  it("keeps the crumbs before the current page at their natural width", () => {
+    render(<Breadcrumb items={recipe} />);
+    const [home, recipes] = screen.getAllByRole("listitem");
+    expect(home).toHaveClass("shrink-0");
+    expect(home).not.toHaveClass("min-w-0");
+    expect(recipes).toHaveClass("shrink-0");
+    expect(recipes).not.toHaveClass("min-w-0");
+  });
+
+  it("lets only the current page shrink, and truncate its title", () => {
+    render(<Breadcrumb items={recipe} />);
+    const current = screen.getAllByRole("listitem").at(-1);
+    expect(current).toHaveClass("min-w-0");
+    expect(current).not.toHaveClass("shrink-0");
+    expect(screen.getByText(LONG_TITLE)).toHaveClass("truncate");
+  });
+
+  it("keeps the list inside its container", () => {
+    render(<Breadcrumb items={recipe} />);
+    expect(screen.getByRole("navigation")).toHaveClass("min-w-0");
+    expect(screen.getByRole("list")).toHaveClass("min-w-0");
+  });
+
+  it("keeps the collapsed ellipsis at its natural width", () => {
+    render(
+      <Breadcrumb
+        items={[...trail, { label: LONG_TITLE }]}
+        overflow="collapsed"
+      />,
+    );
+    const items = screen.getAllByRole("listitem");
+    expect(items).toHaveLength(4);
+    expect(items.map((item) => item.classList.contains("shrink-0"))).toEqual([
+      true,
+      true,
+      true,
+      false,
+    ]);
+    expect(items.at(-1)).toHaveClass("min-w-0");
+  });
+
+  it("lets a lone crumb shrink", () => {
+    render(<Breadcrumb items={[{ label: LONG_TITLE }]} />);
+    expect(screen.getByRole("listitem")).toHaveClass("min-w-0");
+  });
+});
