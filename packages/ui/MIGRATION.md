@@ -76,10 +76,13 @@ screen looks different. Update visual snapshots, and check these:
    `shadow-lg` draws nothing in the default theme. Draw a surface edge with
    `border`; a theme that sets the three tokens brings shadows back.
 4. **Type.** Headings weigh 500. Body is 14 px, h1 20 px, display 28 px.
-5. **Colours.** Light foreground and primary are `#000`; dark are `#fff`. In dark,
-   `--background` and `--card` are `#000`, `--popover` is `#0a0a0a`, `--muted`
-   and `--secondary` `#141414`, `--accent` `#181818` and `--border` `#1e1e1e`.
-   Your own `bg-card` or `bg-popover` panels need a `border` to show their edge.
+5. **Colours.** Light foreground and primary are `#000`; dark are `#fff`. Dark
+   surfaces are pure black: `--background`, `--card`, `--popover`, `--muted`,
+   `--sidebar` and `--pill` are `#000`, and `--secondary`, `--accent` and
+   `--border` are `#262626`. `--muted-foreground` is `#a3a3a3` in dark, which
+   keeps AA on those fills. Your own `bg-card` or `bg-popover` panels need a
+   `border` to show their edge, and a skeleton, track or handle needs
+   `bg-secondary`, not `bg-muted`, which is the page color in dark.
 6. **Contrast tokens.** In light, `--muted-foreground`, `--destructive` and
    `--input` are darker; in dark, `--destructive` and `--input` are lighter. Text
    and control borders reach WCAG AA.
