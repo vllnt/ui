@@ -147,9 +147,9 @@ Release automation can regenerate this file from Conventional Commits with
   after a click wait for it (`waitFor`).
 - **Runtime dependencies** - `lucide-react` is `^0.468.0 || ^1.73.0` (0.3.0
   had `^0.468.0`); every icon the package imports exists in both. Icons now
-  share a small base, about 3 KB minified once per bundle. An app on 0.468 or
-  on 1.x shares its copy with `@vllnt/ui`; pin one version app-wide if your app
-  also imports it.
+  share a small base, about 3 KB minified once per bundle. An app on 0.468.x
+  or 1.73 and up shares its copy with `@vllnt/ui`; an app on another version
+  gets a second copy. Pin one version app-wide if your app also imports it.
 - **`Separator` renders on the server** - it is a plain element with no
   `"use client"` and no Radix dependency. A decorative separator (the default) is
   `aria-hidden`; `decorative={false}` gives `role="separator"` with

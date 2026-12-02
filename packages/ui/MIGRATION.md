@@ -123,9 +123,9 @@ Two more changes to dependencies:
   apps installed it). The animation utilities are built in; drop the package
   unless you use it yourself.
 - `lucide-react` is `^0.468.0 || ^1.73.0` (0.3.0 had `^0.468.0`). An app on
-  0.468 or on 1.x shares its copy with `@vllnt/ui`; an app on another version
-  gets a second copy for the package's own icons. It matters only if your app
-  also imports it; pin one version app-wide.
+  0.468.x or 1.73 and up shares its copy with `@vllnt/ui`; an app on another
+  version gets a second copy for the package's own icons. It matters only if
+  your app also imports it; pin one version app-wide.
 
 `AspectRatio` is a plain component now and works in Server Components.
 
