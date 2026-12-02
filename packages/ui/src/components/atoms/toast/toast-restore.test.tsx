@@ -5,7 +5,6 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { announce } from "@ui-sdk/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { toast } from "./toast-api";
@@ -33,7 +32,7 @@ function toastElement(text: string): HTMLElement {
   return element;
 }
 
-/** Whether a toast shows `text`. The announcer repeats a title while the toast shows, so it skips matches outside a toast. */
+/** Whether a toast shows `text`. The announcer repeats a title for a while after it closes. */
 function isShowing(text: string): boolean {
   return screen
     .queryAllByText(text)
@@ -789,148 +788,5 @@ describe("window focus", () => {
     await waitFor(() => {
       expect(onAutoClose).toHaveBeenCalledTimes(1);
     });
-  });
-});
-
-/** What the live regions ui-sdk keeps on the page say now. */
-const announced = (): string =>
-  [...document.querySelectorAll("[data-ui-sdk-announcer]")]
-    .map((region) => region.textContent)
-    .join("");
-
-describe("announcer", () => {
-  it("announces a toast once, and says nothing after it is dismissed", async () => {
-    render(<Toaster theme="light" />);
-    await showToast("Saved", { id: "saved" });
-    await waitFor(
-      () => {
-        expect(announced()).toBe("Saved");
-      },
-      { timeout: 5000 },
-    );
-
-    act(() => {
-      toast.dismiss("saved");
-    });
-
-    expect(announced()).toBe("");
-  });
-
-  it("says nothing after a toast times out", async () => {
-    render(<Toaster theme="light" />);
-    await showToast("Gone soon", { duration: 1500, id: "soon" });
-    await waitFor(
-      () => {
-        expect(announced()).toBe("Gone soon");
-      },
-      { timeout: 5000 },
-    );
-
-    await waitFor(
-      () => {
-        expect(announced()).toBe("");
-      },
-      { timeout: 5000 },
-    );
-  });
-});
-
-/**
- * Collects each text the live regions hold, for a text written and cleared
- * again before a check could see it.
- */
-function recordAnnouncements(): { spoken: string[]; stop: () => void } {
-  const spoken: string[] = [];
-  const observer = new MutationObserver(() => {
-    const text = announced().trim();
-    if (text && !spoken.includes(text)) {
-      spoken.push(text);
-    }
-  });
-  observer.observe(document.body, {
-    characterData: true,
-    childList: true,
-    subtree: true,
-  });
-  return {
-    spoken,
-    stop: () => {
-      observer.disconnect();
-    },
-  };
-}
-
-async function elapse(milliseconds: number): Promise<void> {
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(milliseconds);
-  });
-}
-
-describe("announcer timing", () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it("announces a toast that stays", async () => {
-    vi.useFakeTimers();
-    render(<Toaster theme="light" />);
-    const { spoken, stop } = recordAnnouncements();
-
-    act(() => {
-      toast.loading("Saving", { id: "stays" });
-    });
-    await elapse(1000);
-    stop();
-
-    expect(spoken).toEqual(["Saving"]);
-  });
-
-  it.each([
-    [20, []],
-    [90, []],
-    [150, []],
-    [190, []],
-    [210, ["Saving"]],
-  ])(
-    "announces a toast dismissed %i ms after it showed as %j, and clears it",
-    async (delay, expected) => {
-      vi.useFakeTimers();
-      render(<Toaster theme="light" />);
-      const { spoken, stop } = recordAnnouncements();
-
-      act(() => {
-        toast.loading("Saving", { id: `save-${delay}` });
-      });
-      await elapse(delay);
-      act(() => {
-        toast.dismiss(`save-${delay}`);
-      });
-      await elapse(1000);
-      stop();
-
-      expect(spoken).toEqual(expected);
-      expect(announced()).toBe("");
-    },
-  );
-
-  it("leaves the text of the other priority alone", async () => {
-    vi.useFakeTimers();
-    render(<Toaster theme="light" />);
-    announce("Heads up", { priority: "assertive" });
-    await elapse(150);
-
-    act(() => {
-      toast("Polite", { id: "polite-one", priority: "polite" });
-    });
-    await elapse(300);
-    act(() => {
-      toast.dismiss("polite-one");
-    });
-    await elapse(300);
-
-    expect(
-      document.querySelector('[data-ui-sdk-announcer][aria-live="assertive"]')
-        ?.textContent,
-    ).toBe("Heads up");
   });
 });

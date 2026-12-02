@@ -587,12 +587,14 @@ replace:
     sonner 1.7.4.
   - `toast.dismiss()` and the `cancel` button do not call `onDismiss`, as in
     sonner 1.7.4.
-  - ui-sdk announces a toast through a live region it keeps in the page
+  - ui-sdk announces each toast through its own live region
     (`[data-ui-sdk-announcer]`), so while a toast shows its text is in the page
-    twice, in the toast and in the region. Scope a text query to
-    `[data-slot="toast"]`. When the toast closes, the region of its priority is
-    emptied and text ui-sdk has yet to write there is dropped, so a toast that
-    closes before ui-sdk writes its text is not announced.
+    twice, in the toast and in the region. The region keeps the text after the
+    toast closes, until the next announcement replaces it. Scope a text query
+    to `[data-slot="toast"]`.
+  - A toast that closes within about 200 ms of showing may still be announced
+    after it has gone. `toast.promise` announces its loading title, and again
+    when the promise settles, and never announces its result.
 - **`Carousel`** runs on ui-sdk's carousel instead of Embla. `opts`, `plugins`,
   `setApi` and the whole `CarouselApi` of 0.3.0 work, except for what is listed
   here.

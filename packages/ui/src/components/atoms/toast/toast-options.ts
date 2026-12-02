@@ -6,7 +6,6 @@ import type {
   ToastType,
 } from "@ui-sdk/react/toast";
 
-import { clearAnnouncements, type Priority } from "./toast-announcer";
 import { closeKindOf, forget, remember } from "./toast-records";
 import type {
   ExternalToast,
@@ -118,13 +117,11 @@ function toSdkHandler(button: ToastButton): (event: Event | undefined) => void {
 /**
  * Passes closes to the callbacks as sonner did: `onAutoClose` when the time
  * runs out, `onDismiss` when a person closes the toast, and neither when the
- * code does with `toast.dismiss()`. Both get the whole toast. Every close
- * also clears the toast's announcer region, which ui-sdk leaves full.
+ * code does with `toast.dismiss()`. Both get the whole toast.
  */
 function toOnDismiss(
   sdkId: string,
   record: ToastRecord,
-  priority: Priority,
 ): (details: ToastDismissDetails) => void {
   return (details) => {
     const kind = closeKindOf(sdkId, details.reason);
@@ -133,7 +130,6 @@ function toOnDismiss(
       return;
     }
     forget(sdkId);
-    clearAnnouncements(priority);
     if (kind === "auto") {
       record.onAutoClose?.(record);
     } else if (kind === "user") {
@@ -162,8 +158,7 @@ function toSdkOptions(
   title: React.ReactNode,
   { sdkId, ...options }: ResolvedToast,
 ): ToastOptions<React.ReactNode> {
-  const { dismissible, duration, id } = options;
-  const priority = options.priority ?? DEFAULT_PRIORITY;
+  const { dismissible, duration, id, priority } = options;
   const description = resolveContent(options.description);
   const record: ToastRecord = {
     ...options,
@@ -181,8 +176,8 @@ function toSdkOptions(
     dismissible,
     duration: durationOf(type, duration),
     id: sdkId,
-    onDismiss: toOnDismiss(sdkId, record, priority),
-    priority,
+    onDismiss: toOnDismiss(sdkId, record),
+    priority: priority ?? DEFAULT_PRIORITY,
     title,
     type,
   };
