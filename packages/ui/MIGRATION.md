@@ -306,8 +306,10 @@ Known differences that remain:
   on the real release.
 - `Tooltip`: pressing the trigger closes the tooltip on click, not pointer
   down, so a custom `TooltipTrigger asChild` child must pass `onClick` on to
-  its element. A closed tooltip stays in the page, hidden, so it can name its
-  trigger: test for a visible tooltip, not for none in the DOM.
+  its element. A closed tooltip is not in the page, as with Radix, so a text or
+  role query finds nothing until it opens. `TooltipContent` leaves the page when
+  its exit animation ends, at once when nothing animates. `forceMount` keeps
+  it in the page, hidden, while the tooltip is closed.
 - `CompletionDialog` sets `aria-modal="true"` when modal, closes on a click
   outside (a press that starts inside and ends outside keeps it open), and in
   non-modal mode hands focus back to the opener only when nothing else took it.
@@ -585,6 +587,14 @@ replace:
     sonner 1.7.4.
   - `toast.dismiss()` and the `cancel` button do not call `onDismiss`, as in
     sonner 1.7.4.
+  - ui-sdk announces each toast through its own live region
+    (`[data-ui-sdk-announcer]`), so while a toast shows its text is in the page
+    twice, in the toast and in the region. The region keeps the text after the
+    toast closes, until the next announcement replaces it. Scope a text query
+    to `[data-slot="toast"]`.
+  - A toast that closes within about 200 ms of showing may still be announced
+    after it has gone. `toast.promise` announces its loading title, and again
+    when the promise settles, and never announces its result.
 - **`Carousel`** runs on ui-sdk's carousel instead of Embla. `opts`, `plugins`,
   `setApi` and the whole `CarouselApi` of 0.3.0 work, except for what is listed
   here.
