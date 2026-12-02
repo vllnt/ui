@@ -76,8 +76,8 @@ Release automation can regenerate this file from Conventional Commits with
 
 - **The default theme is flat and monochrome** (#768) - the look of the Maia
   theme is now the default. Light: black ink on white, `--primary` black. Dark:
-  black page and card, `--popover` #0a0a0a, `--muted` and `--secondary` #141414,
-  `--accent` #181818, `--border` #1e1e1e, `--muted-foreground` #8a8a8a. The
+  pure black page, card, popover and muted, `--secondary`, `--accent` and
+  `--border` #262626, `--muted-foreground` #a3a3a3. The
   `--shadow-raised`, `--shadow-overlay` and `--shadow-floating` tokens are
   empty (`0 0 #0000`, which stays valid inside a `box-shadow` list), and every
   Tailwind `shadow-*` step reads them (`sm` and `DEFAULT` raised, `md` and `lg`
@@ -90,6 +90,17 @@ Release automation can regenerate this file from Conventional Commits with
   denser (body 14 px, h1 20 px, display 28 px; display stays 600).
   `data-theme="maia"` is the same as the default. Every story and snapshot
   re-renders; see the [migration guide](https://github.com/vllnt/ui/blob/main/packages/ui/MIGRATION.md).
+- **Dark surfaces are pure black** - the flat theme (#768) first shipped grey
+  dark surfaces (`--popover` #0a0a0a, `--muted` and `--secondary` #141414,
+  `--accent` #181818, `--border` #1e1e1e, `--muted-foreground` #8a8a8a). That
+  broke the owner's rule of 16 Nov (#592), and it is restored. In dark,
+  `--background`, `--card`, `--popover`, `--muted`, `--sidebar` and `--pill` are
+  #000000, `--secondary`, `--accent` and `--border` are #262626, and
+  `--muted-foreground` is #a3a3a3 (the #8a8a8a gave 4.38:1 on #262626, under
+  AA). Foregrounds, light values, radius, shadows and type stay as #768 set
+  them. A skeleton, track or handle drawn with `bg-muted` alone disappears on
+  the black page: use `bg-secondary`. The empty blocks of
+  `ProgressBar blocks` do.
 - **Glass is opt-in** (#768) - `:root` and `.dark` hold the solid values of the
   glass tokens, so a `material="glass"` part draws solid unless it sits in a
   glass scope: `data-glass="on"` on `<html>` or on one surface. `GlassCard`,

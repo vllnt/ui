@@ -234,9 +234,10 @@ describe("product themes", () => {
     expect(light.primary).toBe(light.foreground);
     expect(lightTheme.colors.primary).toBe("#000000");
     expect(light.background).toBe("#ffffff");
-    expect(dark.accent).toBe("#181818");
-    expect(dark.muted).toBe("#141414");
-    expect(dark.secondary).toBe(dark.muted);
+    expect(dark.accent).toBe("#262626");
+    expect(dark.muted).toBe("#000000");
+    expect(dark.secondary).toBe(dark.accent);
+    expect(dark.border).toBe("#262626");
     expect(light.accent).toBe(light.muted);
   });
 

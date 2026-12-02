@@ -70,11 +70,11 @@ Values are OKLCH channels; the sRGB hex is what renders on an sRGB display.
 | `--foreground` | Primary text | `0 0 0` (#000000) | `1 0 0` (#ffffff) |
 | `--primary` | Primary fill and ink; `--primary-foreground` is its inverse | `0 0 0` (#000000) | `1 0 0` (#ffffff) |
 | `--card` | Raised, contained surface | `1 0 0` (#ffffff) | `0 0 0` (#000000) |
-| `--popover` | Overlay surface: menus, popovers, dialogs | `1 0 0` (#ffffff) | `0.1448 0 0` (#0a0a0a) |
-| `--muted` | Sunken bands and quiet fills | `0.9703 0 0` (#f5f5f5) | `0.1913 0 0` (#141414) |
-| `--secondary` | Hover, selected, active and data-state fills; control tracks | `0.9703 0 0` (#f5f5f5) | `0.1913 0 0` (#141414) |
-| `--accent` | Fills that pair with `--accent-foreground` (menu items, ghost buttons); a brand color in presets | `0.9703 0 0` (#f5f5f5) | `0.209 0 0` (#181818) |
-| `--muted-foreground` | Secondary text | `0.525 0 0` (#6a6a6a) | `0.6334 0 0` (#8a8a8a) |
+| `--popover` | Overlay surface: menus, popovers, dialogs | `1 0 0` (#ffffff) | `0 0 0` (#000000) |
+| `--muted` | Sunken bands and quiet fills | `0.9703 0 0` (#f5f5f5) | `0 0 0` (#000000) |
+| `--secondary` | Hover, selected, active and data-state fills; control tracks | `0.9703 0 0` (#f5f5f5) | `0.2686 0 0` (#262626) |
+| `--accent` | Fills that pair with `--accent-foreground` (menu items, ghost buttons); a brand color in presets | `0.9703 0 0` (#f5f5f5) | `0.2686 0 0` (#262626) |
+| `--muted-foreground` | Secondary text | `0.525 0 0` (#6a6a6a) | `0.7153 0 0` (#a3a3a3) |
 | `--destructive` | Danger fill **and** danger text | `0.55 0.2078 25.326` (#cf1f29) | `0.7 0.18 25.721` (#fa6961) |
 | `--destructive-foreground` | Text on a destructive fill | `0.9848 0 0` (#fafafa) | `0.2044 0 0` (#171717) |
 | `--success` | Success fill **and** success text | `0.5 0.11 155` (#1e7546) | `0.78 0.16 155` (#4ed589) |
@@ -82,11 +82,11 @@ Values are OKLCH channels; the sRGB hex is what renders on an sRGB display.
 | `--info` | Informational fill **and** text | `0.5 0.15 255` (#1762b6) | `0.74 0.12 245` (#65b2f1) |
 | `--success-foreground` / `--warning-foreground` / `--info-foreground` | Text on that fill (same pairing as destructive) | `0.9848 0 0` (#fafafa) | `0.2044 0 0` (#171717) |
 | `--diff-added` / `--diff-removed` | Added / removed line surfaces; `--foreground` is the text on them | `0.94 0.04 150` (#d9f3dd) / `0.94 0.03 25` (#ffe4e1) | `0.26 0.05 150` (#102b17) / `0.26 0.055 25` (#3b1816) |
-| `--border` | Decorative hairline (cards, separators, tables) | `0.9219 0 0` (#e5e5e5) | `0.235 0 0` (#1e1e1e) |
+| `--border` | Decorative hairline (cards, separators, tables) | `0.9219 0 0` (#e5e5e5) | `0.2686 0 0` (#262626) |
 | `--input` | Form-control boundary | `0.6167 0 0` (#858585) | `0.5208 0 0` (#696969) |
 | `--ring` | Focus ring | `0.1445 0 0` (#0a0a0a) | `0.8697 0 0` (#d4d4d4) |
-| `--sidebar` | Sidebar surface | `0.9848 0 0` (#fafafa) | `0.1448 0 0` (#0a0a0a) |
-| `--pill` / `--pill-border` | Fill and 1px edge of a code pill (`.code-pill`) | `0.9703 0 0` (#f5f5f5) / `0.9219 0 0` (#e5e5e5) | `0.1913 0 0` (#141414) / `0.2686 0 0` (#262626) |
+| `--sidebar` | Sidebar surface | `0.9848 0 0` (#fafafa) | `0 0 0` (#000000) |
+| `--pill` / `--pill-border` | Fill and 1px edge of a code pill (`.code-pill`) | `0.9703 0 0` (#f5f5f5) / `0.9219 0 0` (#e5e5e5) | `0 0 0` (#000000) / `0.2686 0 0` (#262626) |
 | `--composer-border` | Edge of a message composer | `0.8699 0 0` (#d4d4d4) | `0.285 0 0` (#2a2a2a) |
 | `--status-needs-you` | Status mark: needs your input | `0.554 0.135 66.44` | `0.795 0.162 86.05` |
 | `--status-unread` | Status mark: unread | `0.546 0.215 262.88` | `0.623 0.188 259.81` |
@@ -94,37 +94,40 @@ Values are OKLCH channels; the sRGB hex is what renders on an sRGB display.
 | `--status-done` | Status mark: done | `0.527 0.137 150.07` | `0.723 0.219 149.58` |
 | `--status-ring` | Status mark: idle ring | `0.556 0 0` (#737373) | `0.715 0 0` (#a3a3a3) |
 
-**Dark surfaces are flat and near black.** In dark mode `--background` and
-`--card` are `0 0 0` (#000000), `--popover` is `0.1448 0 0` (#0a0a0a), and
-`--muted` and `--secondary` are `0.1913 0 0` (#141414). Hairlines carry most of
-the separation, not lightness:
+**Dark surfaces are pure black.** In dark mode `--background`, `--muted`,
+`--card`, `--popover`, `--sidebar` and `--pill` are all `0 0 0` (#000000).
+Hairlines separate the surfaces, not lightness. This is the owner decision of
+16 Nov 2026: a grey surface ladder reads as cheap, so no surface takes a lighter
+step for depth. The flat monochrome default (#768) keeps it.
 
 ```
-background = card = #000000, popover = #0a0a0a, muted = secondary = #141414
-separated by --border (#1e1e1e)
-hover, selected and active fills: --secondary (#141414), --accent (#181818)
+background = muted = card = popover = sidebar = pill = #000000
+separated by --border (#262626)
+hover, selected and active fills: --secondary, --accent (#262626)
 ```
 
 Grey stays only for `--muted-foreground` text, `--border`, `--input`, the
 hover, selected and active fills (`--secondary`, `--accent`) and structural
 fills (below). So a raised surface (card, popover, menu, dialog, panel) draws
-`border` (the `--border` hairline); a `bg-card` without one is invisible on the
-page. The hairline is 1.26:1 against black, a depth cue and not a control
-boundary (`--input` carries that). In light mode `--muted`, `--secondary` and
-`--accent` are one value; in dark, `--muted` and `--secondary` are one value and
-`--accent` is one step lighter. Hover, focus, active, selected and data-state
+`border` (the `--border` hairline); a `bg-card` or `bg-popover` without one is
+invisible on the page. The hairline is 1.39:1 against black, a depth cue and not
+a control boundary (`--input` carries that). Dark `--muted-foreground` is
+`0.7153 0 0` (#a3a3a3): 8.33:1 on black and 6.00:1 on the #262626 fills. The
+lighter #8a8a8a gives 4.38:1 on those fills, under AA, so the two values move
+together. In light mode `--muted`, `--secondary` and `--accent` are one value,
+so the split only shows in dark. Hover, focus, active, selected and data-state
 feedback on an actionable element uses `bg-secondary` (or `bg-secondary/50`),
-never `bg-muted`: `--muted` is the quiet band role, not a feedback role. Not
-`bg-accent` either: presets set `--accent` to a brand color, while their
-`--secondary` stays a quiet neutral that keeps the row text readable (6.65 to
-12.53:1 across the dark presets). Menu items and ghost buttons keep
+never `bg-muted`: in dark, `--muted` is the page color, so the fill would not
+show. Not `bg-accent` either: presets set `--accent` to a brand color, while
+their `--secondary` stays a quiet neutral that keeps the row text readable (6.65
+to 12.53:1 across the dark presets). Menu items and ghost buttons keep
 `bg-accent` with `text-accent-foreground`.
 `packages/ui/src/components/muted-state-feedback.test.ts` and
 `apps/registry/lib/hover-fills.test.ts` enforce it.
 
 A **structural fill** is a fill that is the whole visual of its element:
 skeletons, progress, meter and usage tracks, the drawer handle, empty heatmap
-cells and the neutral Gantt bar. It uses `bg-secondary` (#141414 in dark), at
+cells and the neutral Gantt bar. It uses `bg-secondary` (#262626 in dark), at
 the same opacity as before. Chips, code spans and panels keep `bg-muted`: their
 text and border carry them.
 `packages/ui/src/components/black-surface-borders.test.ts` and
@@ -134,7 +137,7 @@ follows the core theme.
 
 In dark mode `--destructive` is a light red paired with a dark
 `--destructive-foreground` (the shadcn v4 pairing). One dark red cannot be both
-readable text on a near-black surface and a fill behind white text.
+readable text on a black surface and a fill behind white text.
 
 ### Penpot alias names
 
@@ -171,10 +174,10 @@ themes, which own those roles. Tests enforce it and fail on any regression:
 | Workbench text | `--foreground` and `--muted-foreground` on `--sidebar` and `--pill` | 4.5:1 |
 | Status marks | `--status-needs-you`, `-unread`, `-failed`, `-done`, `-ring` on background, card, popover, `--sidebar` and `--pill`. They are dots and rings, not text | 3:1 |
 
-Default theme ratios: muted-foreground 5.41 (light, on background) / 4.96 (light, on muted), 6.08 (dark, on background and card) / 5.73 (dark, on popover) / 5.34 (dark, on muted);
-destructive text 5.41 / 4.96 (light), 7.26 (dark, on background and card) / 6.84 (dark, on popover) / 6.37 (dark, on muted);
-destructive-foreground on destructive 5.18 (light), 6.20 (dark); input 3.69 (light, on background, card and popover) / 3.38 (light, on muted), 3.83 (dark, on background and card) / 3.61 (dark, on popover) / 3.36 (dark, on muted);
-success / warning / info text on muted 5.22 / 5.60 / 5.57 (light), 9.83 / 10.42 / 8.06 (dark), and on their 10% tint 4.95 / 5.33 / 5.24 (light);
+Default theme ratios: muted-foreground 5.41 (light, on background) / 4.96 (light, on muted), 8.33 (dark, on background, card, popover and muted) / 6.00 (dark, on secondary and accent);
+destructive text 5.41 / 4.96 (light), 7.26 (dark, on background, card, popover and muted);
+destructive-foreground on destructive 5.18 (light), 6.20 (dark); input 3.69 (light, on background, card and popover) / 3.38 (light, on muted), 3.83 (dark, on background, card, popover and muted);
+success / warning / info text on muted 5.22 / 5.60 / 5.57 (light), 11.20 / 11.88 / 9.19 (dark), and on their 10% tint 4.95 / 5.33 / 5.24 (light);
 success / warning / info foreground on its fill 5.46 / 5.85 / 5.82 (light), 9.56 / 10.14 / 7.85 (dark);
 foreground on diff-added / diff-removed 17.81 / 17.44 (light), 15.22 / 15.81 (dark).
 
