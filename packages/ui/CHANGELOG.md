@@ -576,14 +576,18 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   AlertDialog, Sheet or Drawer is open, the page around it gets
   `aria-hidden="true"` next to `inert`, as in 0.3.0 with Radix. Live regions,
   popups that open from inside the panel and anything the page already hid
-  stay as they are, and the attribute goes when the modal closes or unmounts.
+  stay as they are. A modal that opens above another hides the one below, and
+  its veil, until the upper one closes, as Radix hid a dialog under a sheet. The
+  attribute goes when the modal closes or unmounts.
   Role queries (Playwright `getByRole`, Testing Library) no longer match the
   page behind a modal, which is the behaviour tests written for 0.3.0 expect.
 - **`onCloseAutoFocus` and `onOpenAutoFocus` on the dialog family** -
   `onCloseAutoFocus` runs once the content has unmounted, with the content as
   the event target, as in Radix. `preventDefault()` leaves focus where it is
   (before, focus still went to the trigger); without it focus goes to the
-  trigger after the exit. With no handler nothing changes. On AlertDialog the
+  trigger after the exit. A `finalFocus` you pass moves focus as the dialog
+  starts to close, the handler still runs, and focus does not move a second
+  time. With no handler nothing changes. On AlertDialog the
   `onOpenAutoFocus` event target is the content, not the cancel button.
 - **Peer ranges checked against consumer builds** - a packed 0.4.0 was built in
   consumer apps against the wider 0.3.0 ranges, and none of them held, so the

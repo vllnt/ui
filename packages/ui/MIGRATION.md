@@ -149,7 +149,8 @@ is kept (`data-state` values, `--radix-*` CSS variables,
    Their `*Portal` exports still exist and render their children.
 2. **Scroll lock and the rest of the page.** A modal sets `overflow: hidden` on
    `<html>` and marks everything outside it `inert` and `aria-hidden="true"`
-   (live regions and popups that open from inside the panel stay as they are).
+   (live regions and popups that open from inside the panel stay as they are; a
+   modal opened above another hides the one below).
    Selectors on `body[data-scroll-locked]` no longer match; `aria-hidden`
    siblings match as they did with Radix.
 3. **Focus timing in tests.** Focus enters a popup one animation frame after
