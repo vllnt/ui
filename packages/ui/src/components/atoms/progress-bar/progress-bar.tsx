@@ -262,7 +262,7 @@ function ProgressBarTrack({
               "h-full flex-1 transition-colors duration-300 motion-reduce:transition-none",
               block <= filledBlocks
                 ? progressBarFillVariants({ tone })
-                : "bg-muted",
+                : "bg-secondary",
             )}
             key={block}
           />
