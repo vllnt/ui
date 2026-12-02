@@ -569,13 +569,16 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
 ### Fixed
 
 - **A closed tooltip is out of the page, a closed toast leaves no text** -
-  `TooltipContent` is not in the page until the tooltip opens, as with Radix in
-  0.3.0, and `forceMount` keeps it there, hidden. ui-sdk kept it in the page,
+  `TooltipContent` is not in the page until the tooltip opens, and leaves it
+  when its exit animation ends (at once when nothing animates), as with Radix in
+  0.3.0. `forceMount` keeps it there, hidden. ui-sdk kept it in the page,
   which put a `div` inside the `<p>` around a `CopyButton` (React error #418 on
   hydration), showed "Copied!" twice, and made text and role queries match a
-  tooltip nobody sees. The regions ui-sdk announces toasts in
-  (`[data-ui-sdk-announcer]`) are emptied when a toast closes, so its text no
-  longer stays in the page.
+  tooltip nobody sees. When a toast closes, the announcer region of its priority
+  (`[data-ui-sdk-announcer]`) is emptied and text ui-sdk has yet to write there
+  is dropped, so a toast that closes before ui-sdk writes its text is not
+  announced, and its text no longer stays in the page. The region of the other
+  priority is left alone.
 
 - **Peer ranges checked against consumer builds** - a packed 0.4.0 was built in
   consumer apps against the wider 0.3.0 ranges, and none of them held, so the

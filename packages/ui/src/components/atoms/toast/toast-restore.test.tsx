@@ -5,6 +5,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { announce } from "@ui-sdk/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { toast } from "./toast-api";
@@ -831,5 +832,105 @@ describe("announcer", () => {
       },
       { timeout: 5000 },
     );
+  });
+});
+
+/**
+ * Collects each text the live regions hold, for a text written and cleared
+ * again before a check could see it.
+ */
+function recordAnnouncements(): { spoken: string[]; stop: () => void } {
+  const spoken: string[] = [];
+  const observer = new MutationObserver(() => {
+    const text = announced().trim();
+    if (text && !spoken.includes(text)) {
+      spoken.push(text);
+    }
+  });
+  observer.observe(document.body, {
+    characterData: true,
+    childList: true,
+    subtree: true,
+  });
+  return {
+    spoken,
+    stop: () => {
+      observer.disconnect();
+    },
+  };
+}
+
+async function elapse(milliseconds: number): Promise<void> {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(milliseconds);
+  });
+}
+
+describe("announcer timing", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("announces a toast that stays", async () => {
+    vi.useFakeTimers();
+    render(<Toaster theme="light" />);
+    const { spoken, stop } = recordAnnouncements();
+
+    act(() => {
+      toast.loading("Saving", { id: "stays" });
+    });
+    await elapse(1000);
+    stop();
+
+    expect(spoken).toEqual(["Saving"]);
+  });
+
+  it.each([
+    [20, []],
+    [90, []],
+    [150, []],
+    [190, []],
+    [210, ["Saving"]],
+  ])(
+    "announces a toast dismissed %i ms after it showed as %j, and clears it",
+    async (delay, expected) => {
+      vi.useFakeTimers();
+      render(<Toaster theme="light" />);
+      const { spoken, stop } = recordAnnouncements();
+
+      act(() => {
+        toast.loading("Saving", { id: `save-${delay}` });
+      });
+      await elapse(delay);
+      act(() => {
+        toast.dismiss(`save-${delay}`);
+      });
+      await elapse(1000);
+      stop();
+
+      expect(spoken).toEqual(expected);
+      expect(announced()).toBe("");
+    },
+  );
+
+  it("leaves the text of the other priority alone", async () => {
+    vi.useFakeTimers();
+    render(<Toaster theme="light" />);
+    announce("Heads up", { priority: "assertive" });
+    await elapse(150);
+
+    act(() => {
+      toast("Polite", { id: "polite-one", priority: "polite" });
+    });
+    await elapse(300);
+    act(() => {
+      toast.dismiss("polite-one");
+    });
+    await elapse(300);
+
+    expect(
+      document.querySelector('[data-ui-sdk-announcer][aria-live="assertive"]')
+        ?.textContent,
+    ).toBe("Heads up");
   });
 });

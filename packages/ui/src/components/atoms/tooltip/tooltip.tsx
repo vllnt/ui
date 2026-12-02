@@ -191,14 +191,22 @@ function Nothing(): null {
 /**
  * ui-sdk keeps a closed tooltip's content in the page. Radix did not mount it
  * until the tooltip opened, so a closed one renders nothing here, which keeps
- * its text out of the page and out of a paragraph's server markup.
+ * its text out of the page and out of a paragraph's server markup. The content
+ * stays through its exit, so `data-state="closed"` and the exit animation
+ * apply, and leaves when ui-sdk finishes the exit: ui-sdk sets `hidden` on the
+ * content until then, and at once when nothing animates.
  */
 function whileOpen(
   render: ContentRender,
   forceMount: boolean | undefined,
 ): ContentRender {
   return function renderWhileOpen(props, state) {
-    return forceMount || state.open ? render(props, state) : <Nothing />;
+    const exiting = props.hidden === undefined;
+    return forceMount || state.open || exiting ? (
+      render(props, state)
+    ) : (
+      <Nothing />
+    );
   };
 }
 

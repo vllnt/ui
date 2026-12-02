@@ -408,6 +408,14 @@ describe("Tooltip content while closed", () => {
     </Tooltip>
   );
 
+  /** Renders the tooltip on fake timers and waits for it to open. */
+  const open = async () => {
+    vi.useFakeTimers();
+    render(tooltip());
+    hover(screen.getByText("Copy"));
+    await advance(701);
+  };
+
   it("keeps the content out of the page, like Radix", () => {
     render(tooltip());
 
@@ -458,6 +466,105 @@ describe("Tooltip content while closed", () => {
     await advance(1);
 
     expect(screen.queryAllByText("Tip body")).toHaveLength(0);
+  });
+
+  describe("exit", () => {
+    const GET_ANIMATIONS = Object.getOwnPropertyDescriptor(
+      Element.prototype,
+      "getAnimations",
+    );
+
+    /** Makes every element report one running animation that ends after `duration` ms. */
+    const animateFor = (duration: number) => {
+      Object.defineProperty(Element.prototype, "getAnimations", {
+        configurable: true,
+        value(this: Element) {
+          return [
+            {
+              effect: {
+                getComputedTiming: () => ({
+                  endTime: duration,
+                  localTime: 0,
+                }),
+                target: this,
+              },
+              finished: new Promise<void>((resolve) => {
+                setTimeout(resolve, duration);
+              }),
+            },
+          ];
+        },
+      });
+    };
+
+    afterEach(() => {
+      if (GET_ANIMATIONS) {
+        Object.defineProperty(
+          Element.prototype,
+          "getAnimations",
+          GET_ANIMATIONS,
+        );
+      }
+    });
+
+    it("stays in the page, closed, while its exit animation runs", async () => {
+      await open();
+      animateFor(150);
+
+      fireEvent.keyDown(screen.getByText("Copy"), { key: "Escape" });
+      await advance(50);
+
+      const body = screen.getByText("Tip body");
+      expect(body).toHaveAttribute("data-state", "closed");
+      expect(body).toHaveAttribute("data-ending-style");
+    });
+
+    it("leaves the page when its exit animation ends", async () => {
+      await open();
+      animateFor(150);
+
+      fireEvent.keyDown(screen.getByText("Copy"), { key: "Escape" });
+      await advance(50);
+      expect(screen.queryAllByText("Tip body")).toHaveLength(1);
+      await advance(150);
+
+      expect(screen.queryAllByText("Tip body")).toHaveLength(0);
+    });
+
+    it("leaves the page at once when nothing animates", async () => {
+      await open();
+
+      fireEvent.keyDown(screen.getByText("Copy"), { key: "Escape" });
+
+      expect(screen.queryAllByText("Tip body")).toHaveLength(0);
+    });
+
+    it("leaves the page without waiting when the animation lasts 0 ms", async () => {
+      await open();
+      animateFor(0);
+
+      fireEvent.keyDown(screen.getByText("Copy"), { key: "Escape" });
+      await advance(1);
+
+      expect(screen.queryAllByText("Tip body")).toHaveLength(0);
+    });
+
+    it("stays when the tooltip opens again during its exit", async () => {
+      await open();
+      animateFor(150);
+      fireEvent.keyDown(screen.getByText("Copy"), { key: "Escape" });
+      await advance(50);
+
+      hover(screen.getByText("Copy"));
+      await advance(701);
+
+      expect(screen.getByRole("tooltip")).toHaveAttribute(
+        "data-state",
+        "instant-open",
+      );
+      await advance(300);
+      expect(screen.getByRole("tooltip")).toBeVisible();
+    });
   });
 
   it("keeps the content mounted and hidden with forceMount", () => {
