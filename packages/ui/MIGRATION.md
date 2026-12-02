@@ -452,7 +452,7 @@ replace:
     `react-day-picker` v8 names (`caption`, `head_cell` and the like) are not
     typed. `classNames.chevron` styles the icon.
   - The `onDay*` handlers run on the day's cell, with `(date, modifiers,
-    event)`, after the calendar's own handler. As in `react-day-picker`,
+event)`, after the calendar's own handler. As in `react-day-picker`,
     `onDayClick` skips a disabled day, and `onDayClick` alone, with no `mode`,
     makes the days interactive.
   - `labelWeekday` and `formatWeekdayName` get the dates of the month's first
