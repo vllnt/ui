@@ -19,8 +19,9 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   tooltips, hover cards, menus and selects render in place in the browser top
   layer, not in a portal at the end of `<body>` (dialogs, alert dialogs, sheets
   and drawers still render into `<body>`, and so do the popups inside them); a
-  modal makes the rest of the page `inert` and locks scrolling with
-  `overflow: hidden` on `<html>` (there is no `data-scroll-locked` attribute);
+  modal makes the rest of the page `inert` and `aria-hidden` and locks
+  scrolling with `overflow: hidden` on `<html>` (there is no
+  `data-scroll-locked` attribute);
   focus enters a popup one animation frame after the press that opens it; and
   `@vllnt/ui` no longer installs any `@radix-ui/*` package, `cmdk` or `vaul`.
   See [MIGRATION.md](./MIGRATION.md).
@@ -113,9 +114,12 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   them. `asChild` on Button, Link, Banner, Form and the other non-primitive
   parts uses the kit's own `Slot`. `CompletionDialog` stays in place inside its
   container, built on the kit's own focus, Escape and scroll-lock hooks, since a
-  ui-sdk dialog always covers the viewport. `asChild`, `onOpenAutoFocus`,
-  `onCloseAutoFocus`, `onEscapeKeyDown`, `onPointerDownOutside`,
-  `onInteractOutside`, `forceMount` and `delayDuration` keep working. Popovers,
+  ui-sdk dialog always covers the viewport. `asChild`, `onEscapeKeyDown`,
+  `onPointerDownOutside`, `onInteractOutside`, `forceMount` and `delayDuration`
+  keep working. `onOpenAutoFocus` and `onCloseAutoFocus` work as in Radix on
+  Dialog, AlertDialog, Sheet and Drawer (`onCloseAutoFocus` runs once the content
+  has unmounted, and `preventDefault()` leaves focus where it is); popovers and
+  menus call them as the popup opens and as it starts to close. Popovers,
   tooltips, hover cards, menus and selects render in place in the top layer, and
   their `*Portal` exports stay and render their children. The dialog family
   renders into `<body>`.
@@ -568,6 +572,19 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
 
 ### Fixed
 
+- **A modal hides the page from assistive technology again** - while a Dialog,
+  AlertDialog, Sheet or Drawer is open, the page around it gets
+  `aria-hidden="true"` next to `inert`, as in 0.3.0 with Radix. Live regions,
+  popups that open from inside the panel and anything the page already hid
+  stay as they are, and the attribute goes when the modal closes or unmounts.
+  Role queries (Playwright `getByRole`, Testing Library) no longer match the
+  page behind a modal, which is the behaviour tests written for 0.3.0 expect.
+- **`onCloseAutoFocus` and `onOpenAutoFocus` on the dialog family** -
+  `onCloseAutoFocus` runs once the content has unmounted, with the content as
+  the event target, as in Radix. `preventDefault()` leaves focus where it is
+  (before, focus still went to the trigger); without it focus goes to the
+  trigger after the exit. With no handler nothing changes. On AlertDialog the
+  `onOpenAutoFocus` event target is the content, not the cancel button.
 - **Peer ranges checked against consumer builds** - a packed 0.4.0 was built in
   consumer apps against the wider 0.3.0 ranges, and none of them held, so the
   ranges stay as they are. `next` stays `>=15.0.0` (on Next 14.2 the app router
