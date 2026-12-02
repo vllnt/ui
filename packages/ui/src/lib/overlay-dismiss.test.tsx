@@ -234,7 +234,9 @@ describe.each(CASES)("$name outside handling", (overlay) => {
     render(overlay.render({ onFocusOutside }));
     const panel = overlay.panel();
 
-    fireEvent.focusIn(screen.getByRole("button", { name: "outside" }));
+    fireEvent.focusIn(
+      screen.getByRole("button", { hidden: true, name: "outside" }),
+    );
 
     expect(onFocusOutside).toHaveBeenCalledTimes(1);
     const [event] = onFocusOutside.mock.calls[0] ?? [];
@@ -373,7 +375,9 @@ describe.each(CASES.filter((overlay) => overlay.closesOnOutsidePress))(
       document.addEventListener("click", clicked);
       render(overlay.render({}));
 
-      pressOutside(screen.getByRole("button", { name: "outside" }));
+      pressOutside(
+        screen.getByRole("button", { hidden: true, name: "outside" }),
+      );
 
       await waitFor(() => {
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -542,7 +546,9 @@ describe("Dialog onInteractOutside", () => {
     const onInteractOutside = vi.fn<(event: Event) => void>();
     render(DIALOG.render({ onInteractOutside }));
 
-    fireEvent.focusIn(screen.getByRole("button", { name: "outside" }));
+    fireEvent.focusIn(
+      screen.getByRole("button", { hidden: true, name: "outside" }),
+    );
 
     expect(onInteractOutside).toHaveBeenCalledTimes(1);
     expect(isOpen(screen.getByRole("dialog"))).toBe(true);
@@ -580,7 +586,7 @@ describe("focus that leaves a dialog panel", () => {
     });
     expect(onFocusOutside).not.toHaveBeenCalled();
     act(() => {
-      screen.getByRole("button", { name: "outside" }).focus();
+      screen.getByRole("button", { hidden: true, name: "outside" }).focus();
     });
 
     expect(onFocusOutside).toHaveBeenCalledTimes(1);
@@ -597,7 +603,7 @@ describe("focus that leaves a dialog panel", () => {
 
     inner.remove();
     act(() => {
-      screen.getByRole("button", { name: "outside" }).focus();
+      screen.getByRole("button", { hidden: true, name: "outside" }).focus();
     });
 
     expect(onFocusOutside).toHaveBeenCalledTimes(1);

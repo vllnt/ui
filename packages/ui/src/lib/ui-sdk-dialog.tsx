@@ -9,8 +9,11 @@ import {
 import type { Material } from "./material";
 import { named } from "./named";
 import {
+  activeHTMLElement,
   type AsChildProps,
   asChildProps,
+  assignRef,
+  autoFocusEvent,
   type ButtonValueProps,
   closeAutoFocus,
   type DataAttributes,
@@ -199,6 +202,10 @@ const PortalRegistryContext = React.createContext<
   ((container?: PortalContainer) => void) | undefined
 >(undefined);
 
+/** Where a dialog root keeps its trigger, for the panel to return focus to. */
+const TriggerContext =
+  React.createContext<null | React.RefObject<HTMLElement | null>>(null);
+
 const unsubscribeNever = (): void => undefined;
 const subscribeNever = (): (() => void) => unsubscribeNever;
 const documentBody = (): Element => document.body;
@@ -234,17 +241,20 @@ function rootPart(Part: LoosePart) {
     >();
     const body = useBodyContainer();
     const focusMoving = React.useRef(false);
+    const trigger = React.useRef<HTMLElement | null>(null);
 
     return (
       <DismissContext value={dismiss.ref}>
         <DialogFocusMoveContext value={focusMoving}>
-          <PortalRegistryContext value={setPortalled}>
-            <Part
-              container={container ?? portalled ?? body}
-              onOpenChange={dismiss.handleOpenChange}
-              {...props}
-            />
-          </PortalRegistryContext>
+          <TriggerContext value={trigger}>
+            <PortalRegistryContext value={setPortalled}>
+              <Part
+                container={container ?? portalled ?? body}
+                onOpenChange={dismiss.handleOpenChange}
+                {...props}
+              />
+            </PortalRegistryContext>
+          </TriggerContext>
         </DialogFocusMoveContext>
       </DismissContext>
     );
@@ -253,11 +263,27 @@ function rootPart(Part: LoosePart) {
 
 /** The trigger, with the Radix `data-state` attribute. */
 function triggerPart(Part: LoosePart) {
-  return function TriggerPart({ asChild, children, ...props }: LooseProps) {
+  return function TriggerPart({
+    asChild,
+    children,
+    ref,
+    ...props
+  }: LooseProps & { ref?: React.Ref<HTMLElement> }) {
     const slot = asChildProps({ asChild, children });
+    const registry = React.use(TriggerContext);
+    const remember = React.useCallback(
+      (node: HTMLElement | null) => {
+        if (registry && node) {
+          registry.current = node;
+        }
+        assignRef(ref, node);
+      },
+      [ref, registry],
+    );
 
     return (
       <Part
+        ref={remember}
         render={withDataAttributes("button", openState, slot.render)}
         {...props}
       >
@@ -462,6 +488,12 @@ type DialogPopupOptions<State extends { open: boolean }> = AsChildProps &
     /** Where focus lands when the panel opens. Defaults to the panel's first tabbable element. */
     focusTarget?: () => HTMLElement | null;
     forceMount?: boolean;
+    /**
+     * Whether the caller gives the content part its own `finalFocus`. ui-sdk
+     * then moves focus as the dialog starts to close, and the panel does not
+     * move it again once it has unmounted.
+     */
+    hasFinalFocus?: boolean;
     /** The caller's names for the panel: an own `aria-label` replaces the part's `aria-labelledby`. */
     names: { "aria-label"?: string; "aria-labelledby"?: string };
     ref?: React.Ref<HTMLDivElement>;
@@ -473,7 +505,12 @@ type DialogPopupOptions<State extends { open: boolean }> = AsChildProps &
  * the result object.
  */
 type DialogPopup<State> = {
-  /** The `finalFocus` of the content part. */
+  /**
+   * The `finalFocus` of the content part before `returnFocus`: ui-sdk runs the
+   * handler as the dialog starts to close, not once it has unmounted. Kept so
+   * a panel written against it still compiles; a panel gives `returnFocus`.
+   * When ui-sdk calls it, the panel does not run the handler again after the exit.
+   */
   closeFocus: ReturnType<typeof closeAutoFocus>;
   /** The `keepMounted` of the content part. */
   keepMounted?: boolean;
@@ -487,7 +524,297 @@ type DialogPopup<State> = {
   render: RenderProp<State>;
   /** Whether `asChild` made the child element the panel. */
   replaced: boolean;
+  /** The `finalFocus` of the content part: `"none"` when a handler returns focus itself. */
+  returnFocus?: "none";
 };
+
+/** The regions a screen reader announces. ui-sdk leaves them out of `inert` too. */
+const LIVE_REGIONS =
+  '[aria-live]:not([aria-live="off"]),[role="status"],[role="alert"],[role="log"],output';
+
+/** What modals changed: the `aria-hidden` an element had before, and the count of modals that hide it. */
+const hiddenByModals = new WeakMap<
+  Element,
+  { modals: number; previous: null | string }
+>();
+
+function parentOf(node: Node): Node | null {
+  const parent = node.parentNode;
+
+  return parent instanceof ShadowRoot ? parent.host : parent;
+}
+
+/** The node and its ancestors, up to but not including `body`. */
+function pathToBody(node: Node | null, body: Node): Node[] {
+  return node && node !== body
+    ? [node, ...pathToBody(parentOf(node), body)]
+    : [];
+}
+
+/** A modal panel: ui-sdk writes `aria-modal` on it. */
+const MODAL_PANEL = '[aria-modal="true"]';
+
+/** The veil behind a modal panel. */
+const MODAL_VEIL = '[data-slot$="-backdrop"]';
+
+/** Whether the popup is a modal panel, holds one, or is the veil behind one. */
+function isModalLayer(element: HTMLElement): boolean {
+  return (
+    element.matches(`${MODAL_PANEL}, ${MODAL_VEIL}`) ||
+    element.querySelector(MODAL_PANEL) !== null
+  );
+}
+
+/**
+ * What lies outside a modal panel, as Radix's `hideOthers` saw it: the
+ * siblings along the path from the panel up to `body`. The path to a live
+ * region stays, so a toast is still announced. So does a popup the browser
+ * draws in the top layer, such as a menu or a select: one that opens from
+ * inside the panel must stay reachable, and one that is open already looks the
+ * same. A modal below the panel is another matter. It goes, with its veil, as
+ * Radix hid the dialog under a sheet; the veil of the panel itself stays. A
+ * live region inside the panel belongs to the panel and adds no path: its
+ * siblings are the panel's own content.
+ */
+function outsideOf(panel: HTMLElement): HTMLElement[] {
+  const { body } = panel.ownerDocument;
+  const liveRegions = [
+    ...panel.ownerDocument.querySelectorAll(LIVE_REGIONS),
+  ].filter((region) => !panel.contains(region));
+  const targets: Element[] = [panel, ...liveRegions];
+  const path = targets.flatMap((target) => pathToBody(target, body));
+  const kept = new Set<Node>(path);
+  const before = panel.closest("[popover]")?.previousElementSibling;
+  const own = before?.matches(MODAL_VEIL) ? before : undefined;
+  const siblings = path.flatMap((node) => [
+    ...(node.parentNode?.children ?? []),
+  ]);
+
+  return [...new Set(siblings)].filter(
+    (element): element is HTMLElement =>
+      element instanceof HTMLElement &&
+      !kept.has(element) &&
+      element !== own &&
+      (!element.hasAttribute("popover") || isModalLayer(element)),
+  );
+}
+
+function hideFromReaders(element: Element): void {
+  const mark = hiddenByModals.get(element);
+  hiddenByModals.set(element, {
+    modals: (mark?.modals ?? 0) + 1,
+    previous: mark ? mark.previous : element.getAttribute("aria-hidden"),
+  });
+  element.setAttribute("aria-hidden", "true");
+}
+
+function showToReaders(element: Element): void {
+  const mark = hiddenByModals.get(element);
+  if (!mark) {
+    return;
+  }
+  if (mark.modals > 1) {
+    hiddenByModals.set(element, { ...mark, modals: mark.modals - 1 });
+
+    return;
+  }
+  hiddenByModals.delete(element);
+  if (mark.previous === null) {
+    element.removeAttribute("aria-hidden");
+  } else {
+    element.setAttribute("aria-hidden", mark.previous);
+  }
+}
+
+/**
+ * Hides the page behind a modal panel from assistive technology, as Radix did
+ * with `aria-hidden`. ui-sdk marks the same elements `inert`, which a browser
+ * honours but role queries (testing tools, some readers) do not.
+ *
+ * @param panel - The modal panel.
+ * @returns A function that gives the page back what it had.
+ */
+function hideOutside(panel: HTMLElement): () => void {
+  const hidden = outsideOf(panel);
+  hidden.forEach(hideFromReaders);
+
+  return () => {
+    hidden.forEach(showToReaders);
+  };
+}
+
+/** Whether the panel is a modal that is open: ui-sdk writes `aria-modal` for a modal. */
+function isOpenModal(panel: HTMLElement): boolean {
+  return (
+    panel.getAttribute("aria-modal") === "true" &&
+    panel.getAttribute("data-state") === "open"
+  );
+}
+
+/**
+ * Keeps the page hidden from assistive technology while the panel is an open
+ * modal. A panel that stays mounted while closed (`forceMount`) hides it each
+ * time it opens.
+ *
+ * @param panel - The panel element, once rendered.
+ * @returns A function that stops watching and gives the page back.
+ */
+function hideOutsideWhileOpen(panel: HTMLElement): () => void {
+  let release: (() => void) | undefined;
+  const sync = (): void => {
+    const open = isOpenModal(panel);
+    if (open && !release) {
+      release = hideOutside(panel);
+    } else if (!open && release) {
+      release();
+      release = undefined;
+    }
+  };
+  sync();
+  const observer = new MutationObserver(sync);
+  observer.observe(panel, { attributeFilter: ["aria-modal", "data-state"] });
+
+  return () => {
+    observer.disconnect();
+    release?.();
+  };
+}
+
+/** An element focus can return to: in the page, and not behind a modal. */
+function canTakeFocus(element: HTMLElement | null | undefined): boolean {
+  return !!element && element.isConnected && !element.closest("[inert]");
+}
+
+/** Moves focus to the first of the elements the refs hold that can take it. */
+function returnFocusTo(
+  ...references: (null | React.RefObject<HTMLElement | null | undefined>)[]
+): void {
+  references
+    .map((reference) => reference?.current)
+    .find(canTakeFocus)
+    ?.focus();
+}
+
+/** The element with focus when the panel mounts, unless that is `body` or inside the panel. */
+function focusedOutside(panel: HTMLElement): HTMLElement | undefined {
+  const active = activeHTMLElement();
+
+  return active &&
+    active !== panel.ownerDocument.body &&
+    !panel.contains(active)
+    ? active
+    : undefined;
+}
+
+/**
+ * Keeps the page behind a panel hidden from assistive technology while the
+ * panel is an open modal. The panel keeps its element in state, and the pass
+ * runs once in an effect on that element.
+ *
+ * @returns The ref callback to give the panel.
+ */
+function useHiddenPage(): React.RefCallback<HTMLElement> {
+  const [panelNode, setPanelNode] = React.useState<HTMLElement | null>(null);
+  React.useEffect(
+    () => (panelNode ? hideOutsideWhileOpen(panelNode) : undefined),
+    [panelNode],
+  );
+
+  return setPanelNode;
+}
+
+/**
+ * What a panel does when it mounts and unmounts, other than render: it hides
+ * the page from assistive technology while open, and runs `onCloseAutoFocus`
+ * the way Radix did. Radix ran that handler once the content had unmounted,
+ * on the content, and `preventDefault()` meant "do not move focus"; without
+ * it focus went to the trigger. ui-sdk decides where focus returns when the
+ * dialog starts to close, before the exit, so a handler cannot take part in
+ * that: the panel tells ui-sdk to leave focus alone and returns it here.
+ *
+ * A caller's own `finalFocus` has ui-sdk move focus as the dialog starts to
+ * close. The handler still runs, and `preventDefault()` still ends it, but the
+ * panel does not move focus a second time.
+ *
+ * The panel hides the page once per element, not once per ref call: a `ref`
+ * that changes on each render makes React detach and attach the panel again,
+ * and a second pass would hide what joined the page since the first.
+ *
+ * A panel copied before this change gives ui-sdk the old `closeFocus`, which
+ * runs the handler as the dialog starts to close. That call marks the handler
+ * as run, and the panel does not run it again after the exit.
+ *
+ * @param options - The ref callback the panel passes on, the caller's handler, if any, and whether it gave a `finalFocus`.
+ * @returns The ref callback of the panel, the old `closeFocus`, and the `finalFocus` for the content part.
+ */
+function usePanelLifecycle({
+  contentReference,
+  hasFinalFocus,
+  onCloseAutoFocus,
+}: {
+  contentReference: React.RefCallback<HTMLDivElement>;
+  hasFinalFocus?: boolean;
+  onCloseAutoFocus?: (event: Event) => void;
+}): {
+  closeFocus: ReturnType<typeof closeAutoFocus>;
+  panelReference: React.RefCallback<HTMLDivElement>;
+  returnFocus?: "none";
+} {
+  const trigger = React.use(TriggerContext);
+  const hidePage = useHiddenPage();
+  const latest = React.useRef({ hasFinalFocus, onCloseAutoFocus });
+  React.useEffect(() => {
+    latest.current = { hasFinalFocus, onCloseAutoFocus };
+  });
+  const handled = React.useRef(false);
+  const panel = React.useRef<HTMLElement | null>(null);
+  const opener = React.useRef<HTMLElement | undefined>(undefined);
+  const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
+  const panelReference = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      hidePage(node);
+      contentReference(node);
+      clearTimeout(timer.current);
+      if (node) {
+        handled.current = false;
+        panel.current = node;
+        opener.current = focusedOutside(node) ?? opener.current;
+
+        return;
+      }
+      if (latest.current.onCloseAutoFocus) {
+        timer.current = setTimeout(() => {
+          const { hasFinalFocus: moved, onCloseAutoFocus: current } =
+            latest.current;
+          const ran = handled.current;
+          handled.current = false;
+          if (
+            current &&
+            !ran &&
+            !autoFocusEvent(current, panel.current) &&
+            !moved
+          ) {
+            returnFocusTo(trigger, opener);
+          }
+        });
+      }
+    },
+    [contentReference, hidePage, trigger],
+  );
+  const closeNow = closeAutoFocus(onCloseAutoFocus);
+
+  return {
+    closeFocus:
+      closeNow &&
+      (() => {
+        handled.current = true;
+
+        return closeNow();
+      }),
+    panelReference,
+    returnFocus: onCloseAutoFocus && !hasFinalFocus ? "none" : undefined,
+  };
+}
 
 /**
  * What a dialog panel shares: the Radix dismissal and focus callbacks, the
@@ -500,6 +827,7 @@ function useDialogPopup<State extends { open: boolean } = { open: boolean }>({
   children,
   focusTarget,
   forceMount,
+  hasFinalFocus,
   names,
   onCloseAutoFocus,
   onEscapeKeyDown,
@@ -510,6 +838,11 @@ function useDialogPopup<State extends { open: boolean } = { open: boolean }>({
   ref,
 }: DialogPopupOptions<State>): DialogPopup<State> {
   const [content, contentReference] = useLazyElementRef(ref);
+  const { closeFocus, panelReference, returnFocus } = usePanelLifecycle({
+    contentReference,
+    hasFinalFocus,
+    onCloseAutoFocus,
+  });
   const slot = asChildProps({ asChild, children });
   const ownName =
     names["aria-label"] !== undefined && names["aria-labelledby"] === undefined;
@@ -539,16 +872,18 @@ function useDialogPopup<State extends { open: boolean } = { open: boolean }>({
   );
 
   return {
-    closeFocus: closeAutoFocus(onCloseAutoFocus),
+    closeFocus,
     keepMounted: forceMount,
     openFocus: openAutoFocus(
-      () => focusTarget?.() ?? content.current,
+      () => content.current,
       onOpenAutoFocus,
+      focusTarget,
     ),
     panelChildren: slot.children,
-    panelReference: contentReference,
+    panelReference,
     render: (props, state) => render(mergeProps(props, focus), state),
     replaced: slot.render !== undefined,
+    returnFocus,
   };
 }
 

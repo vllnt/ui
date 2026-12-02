@@ -159,16 +159,17 @@ const SheetContent = /* @__PURE__ */ named(
     ...props
   }: SheetContentProps) => {
     const {
-      closeFocus,
       keepMounted,
       openFocus,
       panelChildren,
       panelReference,
       render,
+      returnFocus,
     } = useDialogPopup({
       asChild,
       children,
       forceMount,
+      hasFinalFocus: finalFocus !== undefined,
       names: props,
       onCloseAutoFocus,
       onEscapeKeyDown,
@@ -185,7 +186,7 @@ const SheetContent = /* @__PURE__ */ named(
         <SheetContentPart
           className={cn(sheetVariants({ side }), className)}
           data-material={material}
-          finalFocus={finalFocus ?? closeFocus}
+          finalFocus={finalFocus ?? returnFocus}
           initialFocus={initialFocus ?? openFocus}
           keepMounted={keepMounted}
           ref={panelReference}
