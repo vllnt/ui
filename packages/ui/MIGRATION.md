@@ -154,7 +154,8 @@ is kept (`data-state` values, `--radix-*` CSS variables,
    (live regions and popups that open from inside the panel stay as they are; a
    modal opened above another hides the one below).
    Selectors on `body[data-scroll-locked]` no longer match; `aria-hidden`
-   siblings match as they did with Radix.
+   siblings match as they did with Radix. The page is interactive as soon as a
+   modal starts to close, so a click made during the exit reaches it.
 3. **Focus timing in tests.** Focus enters a popup one animation frame after
    the press that opens it. Wrap focus assertions in `waitFor`.
 4. **Your own Radix imports.** `@vllnt/ui` no longer installs any

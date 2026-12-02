@@ -10,6 +10,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
 
+**Known limitations** - A Next.js Pages Router app that imports the root entry
+`@vllnt/ui` fails `next build` with `ERR_MODULE_NOT_FOUND` for `next/link`,
+because the dist imports `next/link` with no file extension in an ESM package
+(#820). 0.3.0 did the same. Add `transpilePackages: ["@vllnt/ui"]` to
+`next.config`. The fix is planned for 0.5.0.
+
 ### Breaking
 
 - **Built on ui-sdk, not Radix, cmdk and vaul** - the interactive components sit
@@ -616,6 +622,10 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
   starts to close, the handler still runs, and focus does not move a second
   time. With no handler nothing changes. On AlertDialog the
   `onOpenAutoFocus` event target is the content, not the cancel button.
+- **A closing modal no longer swallows the next click** - the page is
+  interactive as soon as a Dialog, AlertDialog, Sheet, Drawer or CommandDialog
+  starts closing, not when its exit ends. A click made during the exit used to
+  do nothing.
 - **Peer ranges checked against consumer builds** - a packed 0.4.0 was built in
   consumer apps against the wider 0.3.0 ranges, and none of them held, so the
   ranges stay as they are. `next` stays `>=15.0.0` (on Next 14.2 the app router
