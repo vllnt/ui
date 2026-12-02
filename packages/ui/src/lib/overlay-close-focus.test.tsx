@@ -448,3 +448,95 @@ describe("a modal that is closing, while a 200 ms exit runs", () => {
     });
   });
 });
+
+/**
+ * A panel copied before `returnFocus`, with an inline `ref`: the callback is a
+ * new function on each render, so React detaches the panel and attaches it
+ * again each time the parent renders.
+ */
+function InlineRefPanel({
+  children,
+  onCloseAutoFocus,
+}: {
+  children: React.ReactNode;
+  onCloseAutoFocus: (event: Event) => void;
+}) {
+  const { closeFocus, openFocus, panelChildren, panelReference, render } =
+    useDialogPopup({ children, names: {}, onCloseAutoFocus });
+
+  return (
+    <DialogContentPart
+      finalFocus={closeFocus}
+      initialFocus={openFocus}
+      ref={(node) => {
+        panelReference(node);
+      }}
+      render={render}
+    >
+      {panelChildren}
+    </DialogContentPart>
+  );
+}
+
+/** The panel, and a button that renders its parent again. */
+function RenderingParent({
+  onCloseAutoFocus,
+}: {
+  onCloseAutoFocus: (event: Event) => void;
+}) {
+  const [renders, setRenders] = React.useState(0);
+
+  return (
+    <>
+      <button
+        aria-label="Render again"
+        data-renders={renders}
+        onClick={() => {
+          setRenders((count) => count + 1);
+        }}
+        type="button"
+      />
+      <Dialog>
+        <DialogTrigger>Open</DialogTrigger>
+        <InlineRefPanel onCloseAutoFocus={onCloseAutoFocus}>
+          <DialogTitle>Title</DialogTitle>
+          <DialogDescription>Body</DialogDescription>
+          <DialogClose>Done</DialogClose>
+        </InlineRefPanel>
+      </Dialog>
+    </>
+  );
+}
+
+describe("a panel copied before returnFocus existed, with an inline ref", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("runs onCloseAutoFocus once when its parent renders twice during the exit", async () => {
+    vi.spyOn(Element.prototype, "getAnimations").mockImplementation(
+      () => [finishingAnimation(200)] as unknown as Animation[],
+    );
+    const onCloseAutoFocus = vi.fn();
+    await openModal({ onCloseAutoFocus }, (handlers) => (
+      <RenderingParent
+        onCloseAutoFocus={handlers.onCloseAutoFocus ?? vi.fn()}
+      />
+    ));
+
+    closeModal();
+    await pause(20);
+    expect(document.querySelector("[data-ending-style]")).not.toBeNull();
+    const again = screen.getByRole("button", { name: "Render again" });
+    fireEvent.click(again);
+    await pause(20);
+    fireEvent.click(again);
+    await waitFor(() => {
+      expect(panel()).toBeNull();
+    });
+    await settle();
+
+    expect(again).toHaveAttribute("data-renders", "2");
+    expect(onCloseAutoFocus).toHaveBeenCalledTimes(1);
+  });
+});
