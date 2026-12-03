@@ -34,6 +34,9 @@ export function shellLinkProps(
   return { ...Object.fromEntries(data), "data-shell-slot": slot };
 }
 
+/** Small muted text: a link's mark, and the hints of a switcher row. */
+export const MUTED_TEXT = "text-xs text-muted-foreground";
+
 /**
  * The mark of a link, e.g. `EN` for a page in another language: small muted
  * text inside the anchor after a space, so the link's name reads `Label EN`.
@@ -45,11 +48,7 @@ export function linkMark(mark?: string): ReactElement | undefined {
         Fragment,
         {},
         " ",
-        createElement(
-          "span",
-          { className: "text-xs text-muted-foreground" },
-          mark,
-        ),
+        createElement("span", { className: MUTED_TEXT }, mark),
       )
     : undefined;
 }

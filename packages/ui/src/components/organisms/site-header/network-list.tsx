@@ -2,6 +2,7 @@ import type { ComponentType, MouseEventHandler, ReactNode } from "react";
 
 import {
   linkMark,
+  MUTED_TEXT,
   type ShellLinkData,
   shellLinkProps,
 } from "../../../lib/shell-link";
@@ -103,8 +104,7 @@ const HEADING = "px-2 pt-2 text-xs font-medium text-muted-foreground";
 /** A hairline sets each group off from the one above it. */
 const GROUP_RULE = "mt-1 border-t border-border pt-1";
 /** The state chip: muted text in a hairline pill. */
-const STATUS =
-  "rounded-full border border-border px-1.5 text-xs text-muted-foreground";
+const STATUS = `${MUTED_TEXT} rounded-full border border-border px-1.5`;
 
 /**
  * The classes of the title trigger, which both headers share. The library
@@ -140,14 +140,23 @@ function AnchorHome({ children, ...props }: HomeLinkProps): React.ReactElement {
  * group and the place of the row, with no hook, so the static header renders
  * them on the server.
  */
+/** A row's description or status: drawn, kept out of the name, read by id. */
+function hint(text: string | undefined, id: string, className: string) {
+  return text ? (
+    <span aria-hidden className={className} id={id}>
+      {text}
+    </span>
+  ) : undefined;
+}
+
 function rowContent(
   item: NetworkSwitcherItem,
   id: string,
   render?: RenderNetworkLabel,
 ) {
-  const { description, label, mark, status } = item;
+  const { description, hrefLang, label, mark, status } = item;
   if (!render && !description && !status && !mark) {
-    return { children: label, className: "" };
+    return { children: label, className: "", hrefLang };
   }
   const describedBy = [description && `${id}-d`, status && `${id}-s`]
     .filter(Boolean)
@@ -160,24 +169,13 @@ function rowContent(
         <span className="flex flex-wrap items-center gap-x-2">
           {render ? render(item) : label}
           {linkMark(mark)}
-          {status ? (
-            <span aria-hidden="true" className={STATUS} id={`${id}-s`}>
-              {status}
-            </span>
-          ) : null}
+          {hint(status, `${id}-s`, STATUS)}
         </span>
-        {description ? (
-          <span
-            aria-hidden="true"
-            className="text-xs text-muted-foreground"
-            id={`${id}-d`}
-          >
-            {description}
-          </span>
-        ) : null}
+        {hint(description, `${id}-d`, MUTED_TEXT)}
       </>
     ),
     className: " py-1",
+    hrefLang,
   };
 }
 
@@ -203,7 +201,6 @@ function Row({
         <HomeLink
           aria-current="true"
           href={homeHref}
-          hrefLang={item.hrefLang}
           {...(onNavigate === undefined ? {} : { onClick: onNavigate })}
           {...shellLinkProps("switcher", item)}
           {...described}
@@ -215,12 +212,7 @@ function Row({
   }
   return (
     <UiLink asChild className={LINK_ROW + className} variant="muted">
-      <a
-        href={item.href}
-        hrefLang={item.hrefLang}
-        {...shellLinkProps("switcher", item)}
-        {...described}
-      >
+      <a href={item.href} {...shellLinkProps("switcher", item)} {...described}>
         {children}
       </a>
     </UiLink>
