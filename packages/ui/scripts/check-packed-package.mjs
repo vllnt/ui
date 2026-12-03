@@ -256,15 +256,11 @@ async function assertNodeResolution(manifest, packedDirectory) {
     ),
   );
 
+  // Like the real `next`, the stub has no `exports` map: `next/link` resolves
+  // only as the file `next/link.js`, so an import without `.js` fails here too.
   await writePackageStub(
     "next",
-    {
-      exports: {
-        "./image": "./image.js",
-        "./link": "./link.js",
-        "./navigation": "./navigation.js",
-      },
-    },
+    {},
     {
       "image.js": "export default function Image() { return null; }\n",
       "link.js": "export default function Link() { return null; }\n",
