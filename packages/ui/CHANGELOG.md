@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-## [0.4.0] - Unreleased
+## [0.4.0] - 2026-12-03
 
 Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
 
@@ -15,6 +15,12 @@ Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
 because the dist imports `next/link` with no file extension in an ESM package
 (#820). 0.3.0 did the same. Add `transpilePackages: ["@vllnt/ui"]` to
 `next.config`. The fix is planned for 0.5.0.
+
+A modal waits for every finite animation inside its panel before it unmounts,
+so content with a long one, such as a 20 s progress bar, keeps the closed
+panel and its veil mounted (inert, not clickable) until it ends (#826).
+Endless animations such as spinners are not affected. The fix is planned for
+0.5.0.
 
 ### Breaking
 

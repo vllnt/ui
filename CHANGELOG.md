@@ -10,13 +10,19 @@ Release automation can regenerate this file from Conventional Commits with
 
 ## [Unreleased]
 
-## [0.4.0] - Unreleased
+## [0.4.0] - 2026-12-03
 
 **Known limitations** - A Next.js Pages Router app that imports the root entry
 `@vllnt/ui` fails `next build` with `ERR_MODULE_NOT_FOUND` for `next/link`,
 because the dist imports `next/link` with no file extension in an ESM package
 (#820). 0.3.0 did the same. Add `transpilePackages: ["@vllnt/ui"]` to
 `next.config`. The fix is planned for 0.5.0.
+
+A modal waits for every finite animation inside its panel before it unmounts,
+so content with a long one, such as a 20 s progress bar, keeps the closed
+panel and its veil mounted (inert, not clickable) until it ends (#826).
+Endless animations such as spinners are not affected. The fix is planned for
+0.5.0.
 
 ### Breaking
 
