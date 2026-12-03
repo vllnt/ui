@@ -8,9 +8,26 @@ vi.mock("@/i18n/routing", () => ({
 
 import {
   frontmatterPageMetadata,
+  generateOGImageURL,
   generateTwitterMetadata,
+  OG_CARD_REVISION,
   pageMetadata,
 } from "./og";
+import { getLibraryVersion } from "./stats";
+
+/**
+ * The first image of an Open Graph or Twitter `images` field, as `{ alt, url }`.
+ *
+ * @param images - the metadata field
+ * @returns alt text and URL, empty strings when absent
+ */
+function firstImage(images: unknown): { alt: string; url: string } {
+  const first: unknown = Array.isArray(images) ? images[0] : images;
+  if (typeof first !== "object" || first === null) return { alt: "", url: "" };
+  const alt = "alt" in first && typeof first.alt === "string" ? first.alt : "";
+  const url = "url" in first ? String(first.url) : "";
+  return { alt, url };
+}
 
 describe("pageMetadata", () => {
   it("defaults the page title/description to the social card and localizes URLs", () => {
@@ -114,7 +131,75 @@ describe("pageMetadata image", () => {
         ? metadata.twitter.images
         : undefined;
 
-    expect(images).toEqual([expect.stringContaining("/api/og?title=Plain")]);
+    expect(images).toEqual([
+      { alt: "Plain", url: expect.stringContaining("/api/og?title=Plain") },
+    ]);
+  });
+});
+
+describe("generated component card", () => {
+  const VERSION = getLibraryVersion();
+  const metadata = pageMetadata({
+    card: { description: "Click it.", title: "Button" },
+    locale: "en",
+    og: {
+      description: "A long SEO description.",
+      slug: "button",
+      title: "Button for React and React Native",
+      type: "component",
+    },
+    pathname: "/components/button",
+  });
+  const openGraphImage = firstImage(metadata.openGraph?.images);
+  const twitterImage = firstImage(metadata.twitter?.images);
+
+  it("keys the image URL on the library version and the card revision", () => {
+    const url = new URL(openGraphImage.url);
+
+    expect(url.pathname).toBe("/api/og");
+    expect(url.searchParams.get("v")).toBe(VERSION);
+    expect(url.searchParams.get("r")).toBe(OG_CARD_REVISION);
+    expect(url.searchParams.get("slug")).toBe("button");
+    expect(generateOGImageURL({ title: "Docs", type: "docs" })).toContain(
+      `v=${VERSION}`,
+    );
+  });
+
+  it("draws the card text, not the page's social text", () => {
+    const url = new URL(openGraphImage.url);
+
+    expect(url.searchParams.get("title")).toBe("Button");
+    expect(url.searchParams.get("description")).toBe("Click it.");
+    expect(metadata.openGraph).toMatchObject({
+      description: "A long SEO description.",
+      title: "Button for React and React Native",
+    });
+  });
+
+  it("sets the same alt text on og:image and twitter:image", () => {
+    const alt = `Button component, VLLNT UI v${VERSION}`;
+
+    expect(openGraphImage.alt).toBe(alt);
+    expect(twitterImage.alt).toBe(alt);
+    expect(twitterImage.url).toBe(
+      new URL(openGraphImage.url).pathname + new URL(openGraphImage.url).search,
+    );
+  });
+
+  it("takes a localized alt text from the page", () => {
+    const localized = pageMetadata({
+      card: { alt: "Composant Button, VLLNT UI v0.4.0" },
+      locale: "fr",
+      og: { slug: "button", title: "Button", type: "component" },
+      pathname: "/components/button",
+    });
+
+    expect(firstImage(localized.openGraph?.images).alt).toBe(
+      "Composant Button, VLLNT UI v0.4.0",
+    );
+    expect(firstImage(localized.twitter?.images).alt).toBe(
+      "Composant Button, VLLNT UI v0.4.0",
+    );
   });
 });
 
@@ -178,7 +263,10 @@ describe("generateTwitterMetadata", () => {
 
     const images = twitter && "images" in twitter ? twitter.images : undefined;
     expect(images).toEqual([
-      expect.stringContaining("/api/og?title=Report+a+bug"),
+      {
+        alt: "Report a bug",
+        url: expect.stringContaining("/api/og?title=Report+a+bug"),
+      },
     ]);
   });
 });

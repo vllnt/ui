@@ -286,6 +286,7 @@
       "nativeMetaDescription": "{description} La source React Native de {title} est incluse dans VLLNT UI 0.4.0 pour iOS et Android. Elle est disponible uniquement comme source ; la publication npm est en attente.",
       "nativeMetaTitle": "{title} pour React et React Native",
       "notAvailable": "Indisponible",
+      "ogImageAlt": "Composant {title}, VLLNT UI v{version}",
       "platform": "Plateforme",
       "platformComparison": "Comparaison des plateformes",
       "platformNative": "Natif",

@@ -1,41 +1,30 @@
 type OGTemplate = {
   descriptionMaxLength?: number;
   footerLabel?: string;
-  showCategory: boolean;
   titleMaxLength: number;
   titleSize: number;
 };
 
 const DESCRIPTION_MAX = 120;
 const TITLE_MAX_LARGE = 25;
-const TITLE_MAX_SMALL = 30;
 
+/** Templates without a picture; component cards use `app/api/og/component-card.tsx`. */
 const OG_TEMPLATES = {
-  component: {
-    descriptionMaxLength: DESCRIPTION_MAX,
-    footerLabel: "COMPONENT",
-    showCategory: true,
-    titleMaxLength: TITLE_MAX_SMALL,
-    titleSize: 140,
-  },
   docs: {
     descriptionMaxLength: DESCRIPTION_MAX,
     footerLabel: "DOCS",
-    showCategory: false,
     titleMaxLength: TITLE_MAX_LARGE,
     titleSize: 160,
   },
   home: {
     descriptionMaxLength: DESCRIPTION_MAX,
     footerLabel: undefined,
-    showCategory: false,
     titleMaxLength: TITLE_MAX_LARGE,
     titleSize: 160,
   },
   page: {
     descriptionMaxLength: DESCRIPTION_MAX,
     footerLabel: undefined,
-    showCategory: false,
     titleMaxLength: TITLE_MAX_LARGE,
     titleSize: 160,
   },

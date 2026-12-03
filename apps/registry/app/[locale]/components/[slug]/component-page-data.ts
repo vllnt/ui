@@ -83,6 +83,7 @@ export function getComponentCopy(
 function componentOgImage(card: {
   readonly category?: string;
   readonly description: string;
+  readonly slug: string;
   readonly title: string;
 }): string {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://ui.vllnt.com";
@@ -108,11 +109,12 @@ export function buildComponentArticle(input: {
     ? describeNative({ description: purposeDescription, title })
     : purposeDescription;
   const articlePath = `/components/${component.name}`;
+  const card = { category, description: purposeDescription, title };
 
   return {
     description,
     keywords: localized?.frontmatter.keywords,
-    ogImage: componentOgImage({ category, description, title }),
+    ogImage: componentOgImage({ ...card, slug: component.name }),
     path: articlePath,
     title,
     url: canonical(articlePath, locale),

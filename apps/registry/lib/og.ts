@@ -10,18 +10,36 @@ import {
   languageAlternates,
   ogLocale,
 } from "@/lib/seo";
+import { getLibraryVersion } from "@/lib/stats";
 
 export const OG_IMAGE_WIDTH = 2400;
 export const OG_IMAGE_HEIGHT = 1260;
+
+/**
+ * Revision of the card templates. The image URL carries it next to the
+ * library version, and the route serves each URL as immutable: bump it when a
+ * template changes between releases so crawlers fetch the new card.
+ */
+export const OG_CARD_REVISION = "2";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://ui.vllnt.com";
 
 export const ogImageParametersSchema = z.object({
   category: z.string().max(100).optional(),
   description: z.string().max(500).optional(),
+  /** Template revision, read as a cache key. */
+  r: z.string().max(20).optional(),
+  /** Registry slug of a component card: picks its preview and platforms. */
+  slug: z
+    .string()
+    .max(100)
+    .regex(/^[a-z0-9-]+$/u)
+    .optional(),
   title: z.string().min(1).max(200).default("VLLNT UI"),
   type: ogTypeSchema.default("page"),
   url: z.string().max(200).optional(),
+  /** Library version, read as a cache key (the route prints its own version). */
+  v: z.string().max(40).optional(),
 });
 
 export type OGImageParametersInput = z.input<typeof ogImageParametersSchema>;
@@ -40,23 +58,52 @@ export function generateOGImageURL(parameters: OGImageParametersInput): string {
     ...(validated.description && { description: validated.description }),
     ...(validated.category && { category: validated.category }),
     ...(validated.url && { url: validated.url }),
+    ...(validated.slug && { slug: validated.slug }),
+    r: OG_CARD_REVISION,
+    v: getLibraryVersion(),
   });
 
   return `/api/og?${searchParameters.toString()}`;
 }
 
+/**
+ * Alternative text of the generated card. A component card names the
+ * component and the library version, e.g. "Button component, VLLNT UI v0.4.0".
+ *
+ * @param parameters - the card parameters
+ * @returns the alt text
+ */
+export function ogImageAlt(parameters: OGImageParametersInput): string {
+  const validated = ogImageParametersSchema.parse(parameters);
+  return validated.type === "component"
+    ? `${validated.title} component, VLLNT UI v${getLibraryVersion()}`
+    : validated.title;
+}
+
+/** The card image: what the URL draws, and its alt text. */
+type CardImage = {
+  readonly alt: string;
+  readonly parameters: OGImageParametersInput;
+};
+
+function defaultCardImage(parameters: OGImageParametersInput): CardImage {
+  return { alt: ogImageAlt(parameters), parameters };
+}
+
 function generateOGMetadata(
   parameters: OGImageParametersInput,
   options: PageMetadataOptions = {},
+  cardImage?: CardImage,
 ): Metadata["openGraph"] {
   const validated = ogImageParametersSchema.parse(parameters);
+  const image = cardImage ?? defaultCardImage(parameters);
   const locale = options.locale ?? "en";
   const url =
     options.pathname === undefined
       ? SITE_URL
       : canonical(options.pathname, locale);
   const ogImageURL = new URL(
-    generateOGImageURL(validated),
+    generateOGImageURL(image.parameters),
     SITE_URL,
   ).toString();
 
@@ -65,7 +112,7 @@ function generateOGMetadata(
     description: validated.description,
     images: [
       {
-        alt: validated.title,
+        alt: image.alt,
         height: OG_IMAGE_HEIGHT,
         url: ogImageURL,
         width: OG_IMAGE_WIDTH,
@@ -81,15 +128,16 @@ function generateOGMetadata(
 
 export function generateTwitterMetadata(
   parameters: OGImageParametersInput,
+  cardImage?: CardImage,
 ): Metadata["twitter"] {
   const validated = ogImageParametersSchema.parse(parameters);
-  const ogImageURL = generateOGImageURL(validated);
+  const image = cardImage ?? defaultCardImage(parameters);
 
   return {
     card: "summary_large_image",
     creator: "@vllnt",
     description: validated.description,
-    images: [ogImageURL],
+    images: [{ alt: image.alt, url: generateOGImageURL(image.parameters) }],
     site: "@vllnt",
     title: validated.title,
   };
@@ -103,6 +151,16 @@ type PageMetadataInput = Metadata & {
    * URL.
    */
   readonly canonicalPath?: string;
+  /**
+   * What the generated card draws when it differs from the page's social
+   * text, e.g. the plain component title instead of a longer SEO title, and a
+   * localized alt text.
+   */
+  readonly card?: {
+    readonly alt?: string;
+    readonly description?: string;
+    readonly title?: string;
+  };
   /** A hosted social image that replaces the generated `/api/og` card. */
   readonly image?: { readonly alt: string; readonly src: string };
   readonly locale: Locale;
@@ -119,6 +177,7 @@ type PageMetadataInput = Metadata & {
 export function pageMetadata({
   alternates,
   canonicalPath,
+  card,
   image,
   locale,
   og,
@@ -126,8 +185,17 @@ export function pageMetadata({
   ...metadata
 }: PageMetadataInput): Metadata {
   const canonicalPathname = canonicalPath ?? pathname;
-  const openGraph = generateOGMetadata(og, { locale, pathname });
-  const twitter = generateTwitterMetadata(og);
+  const cardParameters = {
+    ...og,
+    ...(card?.title && { title: card.title }),
+    ...(card?.description && { description: card.description }),
+  };
+  const cardImage = {
+    alt: card?.alt ?? ogImageAlt(cardParameters),
+    parameters: cardParameters,
+  };
+  const openGraph = generateOGMetadata(og, { locale, pathname }, cardImage);
+  const twitter = generateTwitterMetadata(og, cardImage);
   const hostedImage = image
     ? [{ alt: image.alt, url: absoluteUrl(image.src) }]
     : undefined;

@@ -12,6 +12,9 @@ const nextConfig = {
   // asking for chunks this build does not have.
   deploymentId: process.env.SOURCE_COMMIT || undefined,
   output: 'standalone',
+  // The share card route reads its TTF fonts from disk at runtime; ship them
+  // in the standalone output.
+  outputFileTracingIncludes: { '/api/og': ['./assets/og/*.ttf'] },
   // Emit browser source maps in production so Lighthouse "valid-source-maps" passes
   productionBrowserSourceMaps: true,
   // Allow .mdx extensions for files

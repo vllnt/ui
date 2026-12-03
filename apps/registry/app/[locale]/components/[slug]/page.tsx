@@ -20,6 +20,7 @@ import {
   getSidebarSections,
   groupedComponents,
 } from "@/lib/sidebar-sections";
+import { getLibraryVersion } from "@/lib/stats";
 
 import {
   buildComponentArticle,
@@ -105,10 +106,15 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
         "application/json+oembed": oembedUrl(canonical(pathname, locale)),
       },
     },
+    card: {
+      alt: t("ogImageAlt", { title, version: getLibraryVersion() }),
+      description: purposeDescription,
+      title,
+    },
     description,
     keywords: componentMdx?.frontmatter.keywords,
     locale,
-    og: { category, description, title: ogTitle, type: "component" },
+    og: { category, description, slug, title: ogTitle, type: "component" },
     pathname,
     title: component.native
       ? ogTitle
