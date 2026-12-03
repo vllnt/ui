@@ -11,8 +11,11 @@ import { getChangelogEntries } from "@/lib/changelog";
  * The root `CHANGELOG.md` feeds the site (`lib/changelog.ts`: /changelog,
  * /releases, the feeds), the release job (the awk in `publish.yml`) and the
  * component-count test. `packages/ui/CHANGELOG.md` ships in the npm tarball. The
- * two must name the same breaking changes, and the pending release stays under
- * `## [Unreleased]` until the release cut renames it to `## [x.y.z] - date`.
+ * two must name the same breaking changes. New changes go under
+ * `## [Unreleased]`, which stays empty right after a cut. A cut names the
+ * release `## [x.y.z] - Unreleased` until its tag, and the release PR puts the
+ * date there. The release job reads the `## [x.y.z]` section of the package
+ * version, so that section has to exist before the tag.
  */
 
 const SECTION_ORDER = [
@@ -45,6 +48,21 @@ function sectionTitles(block: string): readonly string[] {
   return [...block.matchAll(/^### (.+)$/gm)].map((match) => match[1] ?? "");
 }
 
+function packageVersion(): string {
+  const manifest = JSON.parse(
+    readFileSync(path.join(repoRoot, "packages", "ui", "package.json"), "utf8"),
+  ) as { version: string };
+  return manifest.version;
+}
+
+/** The lines the `awk` in `publish.yml` keeps: under `## [version]`, up to the next `## `. */
+function releaseNotes(file: FileKey, version: string): string {
+  const block = entryBlocks(file).find((entry) =>
+    entry.startsWith(`## [${version}]`),
+  );
+  return (block ?? "").split("\n").slice(1).join("\n").trim();
+}
+
 function breakingSection(block: string): string | undefined {
   return block
     .split(/^(?=### )/m)
@@ -73,9 +91,11 @@ function breakingLeads(file: FileKey): readonly (string | undefined)[] {
 
 describe("changelog structure", () => {
   it.each(FILE_KEYS)(
-    "%s: the newest entry lists its sections in Keep a Changelog order",
+    "%s: the newest entry with changes lists its sections in Keep a Changelog order",
     (file) => {
-      const [newest] = entryBlocks(file);
+      const newest = entryBlocks(file).find(
+        (block) => sectionTitles(block).length > 0,
+      );
       const titles = sectionTitles(newest ?? "");
       const positions = titles.map((title) => SECTION_ORDER.indexOf(title));
 
@@ -83,6 +103,13 @@ describe("changelog structure", () => {
       expect(positions).not.toContain(-1);
       expect(positions).toEqual([...positions].sort((a, b) => a - b));
       expect(new Set(positions).size).toBe(positions.length);
+    },
+  );
+
+  it.each(FILE_KEYS)(
+    "%s: has a section for the package version, which the release job reads",
+    (file) => {
+      expect(releaseNotes(file, packageVersion())).toContain("### ");
     },
   );
 
