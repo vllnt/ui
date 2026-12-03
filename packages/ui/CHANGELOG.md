@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **`data-*` attributes and slots on shell links** (#770) - every anchor the
+  shell draws (`SiteHeader`, `SiteHeaderStatic`, `SiteFooter`) now carries
+  `data-shell-slot` (`bar`, `menu`, `cta`, `switcher` or `footer`), so a script
+  can tell where a link sits. `SiteNavItem`, `SiteLocaleLink`, the header `cta`,
+  `NetworkSwitcherItem` and `SiteFooterLink` take an optional `data` object of
+  `data-*` attributes; the shell keeps the `data-*` keys and drops the rest. The
+  `ShellLinkData` and `ShellLinkSlot` types are exported from the root. A call
+  with no new prop renders the 0.4.0 markup plus `data-shell-slot`.
+
 ### Changed
 
 - **Shell docs say what the code does** (#770) - the site switcher renders

@@ -1,5 +1,10 @@
 import { render, screen, within } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+
+import { HOSTILE_LINK_DATA } from "../../../__tests__/hostile-link-data";
+import { requireElement } from "../../../__tests__/require-element";
+import type { ShellLinkData } from "../../../lib/shell-link";
 
 import { SiteFooter, type SiteFooterColumn } from "./site-footer";
 
@@ -133,4 +138,86 @@ describe("SiteFooter", () => {
       expect(footer?.outerHTML).not.toMatch(/shadow|blur|backdrop/);
     },
   );
+});
+
+describe("SiteFooter markup with no new prop", () => {
+  it("is the 0.4.0 markup, apart from data-shell-slot", () => {
+    const markup = renderToStaticMarkup(
+      <SiteFooter
+        bottom="© Acme"
+        brand="Acme"
+        columns={COLUMNS}
+        navLabel="Footer"
+        otherSite="other site"
+        tagline="Tools for builders."
+      />,
+    );
+    expect(
+      markup.replaceAll(/ data-shell-slot="[^"]*"/g, ""),
+    ).toMatchSnapshot();
+  });
+});
+
+describe("SiteFooter slots", () => {
+  it.each([
+    ["an internal link", 'a[href="/pricing"]'],
+    ["an external link", 'a[href="https://docs.example.com"]'],
+  ])("marks %s with the footer slot", (_name, selector) => {
+    renderFooter();
+    expect(requireElement(document, selector)).toHaveAttribute(
+      "data-shell-slot",
+      "footer",
+    );
+  });
+
+  it("marks every anchor it draws", () => {
+    renderFooter();
+    const anchors = [...screen.getByRole("contentinfo").querySelectorAll("a")];
+    expect(anchors).toHaveLength(4);
+    expect(
+      anchors.filter((anchor) => anchor.dataset.shellSlot !== "footer"),
+    ).toEqual([]);
+  });
+});
+
+function links(data: ShellLinkData): SiteFooterColumn[] {
+  return [
+    {
+      heading: "Product",
+      id: "product",
+      links: [
+        { data, href: "/pricing", label: "Pricing" },
+        {
+          data,
+          external: true,
+          href: "https://docs.example.com",
+          label: "Docs",
+        },
+      ],
+    },
+  ];
+}
+
+describe("SiteFooter data", () => {
+  it.each([
+    ["an internal link", "/pricing"],
+    ["an external link", "https://docs.example.com"],
+  ])("puts data-* on %s", (_name, href) => {
+    renderFooter({ columns: links({ "data-to": "kept" }) });
+    expect(requireElement(document, `a[href="${href}"]`)).toHaveAttribute(
+      "data-to",
+      "kept",
+    );
+  });
+
+  it.each([
+    ["an internal link", "/pricing"],
+    ["an external link", "https://docs.example.com"],
+  ])("drops keys without the data- prefix on %s", (_name, href) => {
+    renderFooter({ columns: links(HOSTILE_LINK_DATA) });
+    const link = requireElement(document, `a[href="${href}"]`);
+    expect(link).toHaveAttribute("data-to", "kept");
+    expect(link).not.toContainHTML("injected");
+    expect(document.querySelector('a[href="https://evil.example"]')).toBeNull();
+  });
 });
