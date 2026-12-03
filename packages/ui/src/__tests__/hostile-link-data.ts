@@ -1,5 +1,3 @@
-import { vi } from "vitest";
-
 /**
  * A `data` object that tries to set more than `data-*` attributes: a new
  * `href`, handlers, a style and raw HTML. TypeScript lets it through a
@@ -10,7 +8,7 @@ export const HOSTILE_LINK_DATA = {
   dangerouslySetInnerHTML: Object.fromEntries([["__html", "<b>injected</b>"]]),
   "data-to": "kept",
   href: "https://evil.example",
-  onClick: vi.fn(),
-  ref: vi.fn(),
+  onClick: () => "hijacked",
+  ref: () => "hijacked",
   style: "color: red",
 };
