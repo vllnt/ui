@@ -1,3 +1,5 @@
+import { StrictMode } from "react";
+
 import { fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -106,5 +108,16 @@ describe("ShellLinkEvents", () => {
     expect(second).toHaveLength(1);
     expect(clickListeners(add)).toHaveLength(1);
     expect(clickListeners(remove)).toHaveLength(0);
+  });
+
+  it("reports one call per click in StrictMode", () => {
+    const calls: ShellLinkClick[] = [];
+    render(
+      <StrictMode>
+        <ShellLinkEvents onLinkClick={(click) => calls.push(click)} />
+      </StrictMode>,
+    );
+    fireEvent.click(addLink("cta"));
+    expect(calls).toHaveLength(1);
   });
 });

@@ -29,7 +29,9 @@ const SLOTS = {
 } satisfies Record<ShellLinkSlot, true>;
 
 function isShellLinkSlot(value: string | undefined): value is ShellLinkSlot {
-  return value !== undefined && Object.hasOwn(SLOTS, value);
+  return (
+    value !== undefined && Object.prototype.hasOwnProperty.call(SLOTS, value)
+  );
 }
 
 /**

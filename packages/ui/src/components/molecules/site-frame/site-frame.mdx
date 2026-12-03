@@ -55,10 +55,15 @@ Reports clicks on the links of the shell, so an app can send them to its own ana
 
 It runs in the browser only, so it needs a hydrated app: mount it once, in a `"use client"` file. A page with no React can select on `a[data-shell-slot]` in its own script.
 
+What it sees:
+
+- The listener is on the document, in the bubble phase. A `stopPropagation()` on a shell link, or on an element between the link and the document, hides that click.
+- It listens to `click` only. A middle-click (`auxclick`) and a right-click are not reported. A click with a modifier key is reported; read `event.ctrlKey`, `event.metaKey`, `event.shiftKey` or `event.altKey` to tell, for example, a link opened in a new tab.
+
 ```tsx
 "use client";
 
-import { ShellLinkEvents } from '@vllnt/ui'
+import { ShellLinkEvents } from "@vllnt/ui";
 
 export function AcmeLinkTracking() {
   return (
