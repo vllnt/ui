@@ -682,3 +682,108 @@ describe("SiteHeader data", () => {
     },
   );
 });
+
+const RICH_NETWORK = {
+  groups: [
+    {
+      id: "current",
+      items: [
+        {
+          current: true,
+          description: "Guides and API",
+          href: "https://docs.example.com",
+          label: "Docs",
+          status: "Beta",
+        },
+      ],
+    },
+    {
+      heading: "Products",
+      id: "products",
+      items: [
+        {
+          current: false,
+          description: "Ship your app",
+          href: "https://app.example.com",
+          hrefLang: "en",
+          label: "App",
+          mark: "EN",
+          status: "Soon",
+        },
+        { current: false, href: "https://blog.example.com", label: "Blog" },
+      ],
+    },
+  ],
+  label: "Acme network",
+};
+
+function lockup(item: { label: string }): React.ReactNode {
+  return (
+    <span data-lockup="">
+      <svg aria-hidden="true" />
+      {item.label}
+    </span>
+  );
+}
+
+function switcherRow(name: string, description?: string): HTMLElement {
+  return within(requireElement(document, "#site-network")).getByRole("link", {
+    hidden: true,
+    name,
+    ...(description === undefined ? {} : { description }),
+  });
+}
+
+describe("SiteHeader switcher rows", () => {
+  it("shows the description and status and names them with aria-describedby", () => {
+    renderHeader({ network: RICH_NETWORK });
+    const row = switcherRow("App EN", "Ship your app Soon");
+    expect(row).toHaveTextContent("Ship your app");
+    expect(row).toHaveTextContent("Soon");
+    const ids = (row.getAttribute("aria-describedby") ?? "").split(" ");
+    expect(ids.map((id) => requireElement(row, `#${id}`).textContent)).toEqual([
+      "Ship your app",
+      "Soon",
+    ]);
+  });
+
+  it("puts mark and hrefLang on the anchor", () => {
+    renderHeader({ network: RICH_NETWORK });
+    const row = switcherRow("App EN");
+    expect(row).toHaveAttribute("hreflang", "en");
+    expect(row).toHaveAttribute("href", "https://app.example.com");
+  });
+
+  it("still links the current row home with aria-current", () => {
+    renderHeader({ homeHref: "/en", network: RICH_NETWORK });
+    const row = switcherRow("Docs", "Guides and API Beta");
+    expect(row).toHaveAttribute("aria-current", "true");
+    expect(row).toHaveAttribute("href", "/en");
+  });
+
+  it("keeps a row with only current, href and label as its bare label", () => {
+    renderHeader({ network: RICH_NETWORK });
+    const row = switcherRow("Blog");
+    expect(row.innerHTML).toBe("Blog");
+    expect(row).not.toHaveAttribute("aria-describedby");
+    expect(row).not.toHaveAttribute("aria-label");
+  });
+
+  it("shows renderNetworkLabel and names the anchor by label", () => {
+    renderHeader({ network: RICH_NETWORK, renderNetworkLabel: lockup });
+    const labels = ["Docs", "App", "Blog"];
+    expect(
+      labels.map((label) => {
+        const row = switcherRow(label);
+        return [
+          row.getAttribute("aria-label"),
+          row.querySelector("[data-lockup]")?.textContent,
+        ];
+      }),
+    ).toEqual(labels.map((label) => [label, label]));
+    expect(switcherRow("Docs")).toHaveAttribute("aria-current", "true");
+    expect(switcherRow("App")).toHaveAccessibleDescription(
+      "Ship your app Soon",
+    );
+  });
+});
