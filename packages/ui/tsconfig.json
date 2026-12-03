@@ -4,6 +4,6 @@
     "exactOptionalPropertyTypes": false,
     "types": ["vitest/globals", "@testing-library/jest-dom"]
   },
-  "include": ["src", "vitest.config.ts", "playwright-ct.config.ts", "playwright", "scripts", "tailwind.config.ts", "postcss.config.mjs"],
+  "include": ["src", "vitest.config.ts", "playwright-ct.config.ts", "playwright-ct.next-themes.config.ts", "playwright", "scripts", "tailwind.config.ts", "postcss.config.mjs"],
   "exclude": ["node_modules", "src/**/*.stories.ts", "src/**/*.stories.tsx"]
 }
