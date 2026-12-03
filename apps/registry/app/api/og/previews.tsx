@@ -338,7 +338,12 @@ function ChartPreview({ title }: { readonly title: string }): ReactElement {
   );
 }
 
-const NAV_ITEMS = [true, false, false, false] as const;
+const NAV_ITEMS = [
+  { active: true, id: "home" },
+  { active: false, id: "docs" },
+  { active: false, id: "blocks" },
+  { active: false, id: "settings" },
+] as const;
 
 function NavPreview({ title }: { readonly title: string }): ReactElement {
   return (
@@ -365,9 +370,9 @@ function NavPreview({ title }: { readonly title: string }): ReactElement {
             width: 240,
           })}
         >
-          {NAV_ITEMS.map((active, index) => (
+          {NAV_ITEMS.map(({ active, id }) => (
             <div
-              key={`nav-${String(index)}`}
+              key={id}
               style={{
                 backgroundColor: active ? OG_COLORS.border : "transparent",
                 borderRadius: 8,
@@ -542,13 +547,18 @@ function MapPreview({ title }: { readonly title: string }): ReactElement {
   );
 }
 
-const TIMELINE_STEPS = [true, true, false, false] as const;
+const TIMELINE_STEPS = [
+  { done: true, id: "plan" },
+  { done: true, id: "build" },
+  { done: false, id: "review" },
+  { done: false, id: "ship" },
+] as const;
 
 function TimelinePreview({ title }: { readonly title: string }): ReactElement {
   return (
     <div style={column(0, { width: 640 })}>
-      {TIMELINE_STEPS.map((done, index) => (
-        <div key={`step-${String(index)}`} style={{ display: "flex", gap: 32 }}>
+      {TIMELINE_STEPS.map(({ done, id }, index) => (
+        <div key={id} style={{ display: "flex", gap: 32 }}>
           <div style={column(0, { alignItems: "center", width: 40 })}>
             <div
               style={{
