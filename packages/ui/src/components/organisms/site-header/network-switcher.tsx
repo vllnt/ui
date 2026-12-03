@@ -161,7 +161,8 @@ function NoScriptHome({
  * The title of the bar, and the switcher behind it: one button that shows the
  * app's lockup and a chevron, and opens the list of sites. It takes the place
  * of the brand link, so a site that passes a `network` has no second button.
- * The current site is the first row of the list and links home.
+ * The groups render in the order you give. The row marked `current` keeps its
+ * place and links home.
  *
  * The control follows the disclosure navigation pattern: the panel is a `nav`
  * of links, and the button carries `aria-expanded` and `aria-controls`. It sets

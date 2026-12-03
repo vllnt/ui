@@ -168,9 +168,10 @@ class-based — put `class="dark"` on `<html>`/`<body>` (or drive it with
 
 Product themes: import `@vllnt/ui/themes/products.css` after the styles, then set
 `data-theme="maia"` or `data-theme="paas"` on `<html>`; keep `class="dark"` for dark
-mode (`<html data-theme="maia" class="dark">`). `maia` is the default theme and
-overrides nothing, so it renders as the core does; `paas` keeps the core neutrals with
-its own mono font stack. Don't add product-specific color roles: use the core ones.
+mode (`<html data-theme="maia" class="dark">`). The default theme is the vllnt theme:
+you get it with no `data-theme`. `maia` overrides nothing, so it renders the same; keep
+or drop the attribute. `paas` keeps the core neutrals with its own mono font stack.
+Don't add product-specific color roles: use the core ones.
 In `@vllnt/ui-core`, `productThemes` holds the same themes as native values, and
 `tamaguiTokens` is the input for Tamagui's `createTokens` and `tamaguiThemes` the
 `themes` input for `createTamagui({ themes })` (plain objects, no Tamagui dependency).

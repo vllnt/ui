@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- **Shell docs say what the code does** (#770) - the site switcher renders
+  `groups` in the order you give and any row can be `current`, not only a
+  first row; the default theme is the vllnt theme (`maia` renders the same);
+  the shell brand guard also fails on a `vllnt-` prefix and finds new shell
+  parts by name. No behaviour change.
+
 ## [0.4.0] - 2026-12-03
 
 Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).

@@ -6,8 +6,9 @@ import { Link as UiLink } from "../../atoms/link/link";
 /** One site in the switcher. */
 export type NetworkSwitcherItem = {
   /**
-   * The site that renders the header: listed first and marked current. The
-   * header links its row to the app's own home, never to this `href`.
+   * The site that renders the header, marked current. Any row can be current:
+   * it keeps the group and place you give it. The header links its row to the
+   * app's own home, never to this `href`.
    */
   current: boolean;
   href: string;

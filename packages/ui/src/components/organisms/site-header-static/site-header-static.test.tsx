@@ -94,7 +94,52 @@ describe("SiteHeaderStatic", () => {
     expect(panel).toHaveAttribute("aria-label", "Acme network");
   });
 
-  it("lists the current site first, linked home and marked current", () => {
+  it("keeps the order given and the current row in its place", () => {
+    const panel = requireElement(
+      dom({
+        homeHref: "/en",
+        network: {
+          groups: [
+            {
+              id: "parent",
+              items: [
+                { current: false, href: "https://example.com", label: "Acme" },
+              ],
+            },
+            {
+              heading: "Products",
+              id: "products",
+              items: [
+                {
+                  current: false,
+                  href: "https://app.example.com",
+                  label: "App",
+                },
+                {
+                  current: true,
+                  href: "https://docs.example.com",
+                  label: "Docs",
+                },
+              ],
+            },
+          ],
+          label: "Acme network",
+        },
+      }),
+      "nav#site-network",
+    );
+    const links = [...panel.querySelectorAll("a")];
+    expect(links.map((link) => link.textContent)).toEqual([
+      "Acme",
+      "App",
+      "Docs",
+    ]);
+    expect(links[2]).toHaveAttribute("aria-current", "true");
+    expect(links[2]).toHaveAttribute("href", "/en");
+    expect(panel.querySelectorAll("[aria-current]")).toHaveLength(1);
+  });
+
+  it("links the current row home and marks it current", () => {
     const panel = requireElement(
       dom({ homeHref: "/en", network: NETWORK }),
       "nav#site-network",
