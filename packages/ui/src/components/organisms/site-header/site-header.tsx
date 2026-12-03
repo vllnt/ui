@@ -150,20 +150,22 @@ function BarLinks({
  * open, like an external nav link.
  */
 function CtaButton({
-  className,
   cta,
   external,
   onClick,
-  size,
+  place,
 }: {
-  className: string;
   cta: NonNullable<SiteHeaderProps["cta"]>;
   external?: string;
   onClick?: () => void;
-  size: "lg" | "sm";
+  place: "bar" | "menu";
 }): React.ReactElement {
   return (
-    <Button asChild className={className} size={size}>
+    <Button
+      asChild
+      className={place === "bar" ? BAR.cta : MENU.cta}
+      size={place === "bar" ? "sm" : "lg"}
+    >
       {cta.external ? (
         <CtaAnchor cta={cta} external={external} />
       ) : (
@@ -282,12 +284,7 @@ function Bar({
             </Button>
           ) : null}
           {cta ? (
-            <CtaButton
-              className={BAR.cta}
-              cta={cta}
-              external={labels.external}
-              size="sm"
-            />
+            <CtaButton cta={cta} external={labels.external} place="bar" />
           ) : null}
           {reach === "never" ? null : (
             <MenuButton
@@ -379,11 +376,10 @@ function Menu({
         ) : null}
         {menuCta ? (
           <CtaButton
-            className={MENU.cta}
             cta={menuCta}
             external={labels.external}
             onClick={onNavigate}
-            size="lg"
+            place="menu"
           />
         ) : null}
       </nav>
