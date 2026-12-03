@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { z } from "zod";
 
-import type { Locale } from "@/i18n/routing";
+import { type Locale, locales } from "@/i18n/locales";
 import { ogTypeSchema, type PageFrontmatter } from "@/lib/schemas";
 import {
   absoluteUrl,
@@ -12,21 +12,26 @@ import {
 } from "@/lib/seo";
 import { getLibraryVersion } from "@/lib/stats";
 
-export const OG_IMAGE_WIDTH = 2400;
-export const OG_IMAGE_HEIGHT = 1260;
+export const OG_IMAGE_WIDTH = 1200;
+export const OG_IMAGE_HEIGHT = 630;
 
 /**
  * Revision of the card templates. The image URL carries it next to the
  * library version, and the route serves each URL as immutable: bump it when a
  * template changes between releases so crawlers fetch the new card.
  */
-export const OG_CARD_REVISION = "2";
+export const OG_CARD_REVISION = "3";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://ui.vllnt.com";
+
+/** The host the card prints, e.g. `ui.vllnt.com`. */
+export const OG_HOST = new URL(SITE_URL).host;
 
 export const ogImageParametersSchema = z.object({
   category: z.string().max(100).optional(),
   description: z.string().max(500).optional(),
+  /** Locale of the card's own labels; the title and description come localized. */
+  lang: z.enum(locales).optional(),
   /** Template revision, read as a cache key. */
   r: z.string().max(20).optional(),
   /** Registry slug of a component card: picks its preview and platforms. */
@@ -59,6 +64,7 @@ export function generateOGImageURL(parameters: OGImageParametersInput): string {
     ...(validated.category && { category: validated.category }),
     ...(validated.url && { url: validated.url }),
     ...(validated.slug && { slug: validated.slug }),
+    ...(validated.lang && { lang: validated.lang }),
     r: OG_CARD_REVISION,
     v: getLibraryVersion(),
   });
@@ -187,6 +193,7 @@ export function pageMetadata({
   const canonicalPathname = canonicalPath ?? pathname;
   const cardParameters = {
     ...og,
+    lang: locale,
     ...(card?.title && { title: card.title }),
     ...(card?.description && { description: card.description }),
   };

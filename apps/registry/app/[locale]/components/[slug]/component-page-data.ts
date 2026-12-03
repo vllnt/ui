@@ -83,6 +83,7 @@ export function getComponentCopy(
 function componentOgImage(card: {
   readonly category?: string;
   readonly description: string;
+  readonly lang: Locale;
   readonly slug: string;
   readonly title: string;
 }): string {
@@ -114,7 +115,7 @@ export function buildComponentArticle(input: {
   return {
     description,
     keywords: localized?.frontmatter.keywords,
-    ogImage: componentOgImage({ ...card, slug: component.name }),
+    ogImage: componentOgImage({ ...card, lang: locale, slug: component.name }),
     path: articlePath,
     title,
     url: canonical(articlePath, locale),

@@ -1,28 +1,32 @@
 import React from "react";
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 
 import { ImageResponse } from "next/og";
 import type { NextRequest } from "next/server";
+import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 
+import { routing } from "@/i18n/routing";
+import { getCategoryLabel } from "@/lib/component-categories";
 import {
+  OG_HOST,
   OG_IMAGE_HEIGHT,
   OG_IMAGE_WIDTH,
   ogImageParametersSchema,
 } from "@/lib/og";
-import { getOgPreviewKind } from "@/lib/og-preview-kind";
-import {
-  getTemplate,
-  type OGTemplateType,
-  truncateText,
-} from "@/lib/og-templates";
 import { findComponent } from "@/lib/registry";
 import { getLibraryVersion } from "@/lib/stats";
+import type { ComponentCategory } from "@/types/registry";
 
-import { ComponentCard } from "./component-card";
+import { loadCardFonts } from "./fonts";
+import { MonolithCard, type MonolithCardProps } from "./monolith";
 
-type ValidatedParameters = z.infer<typeof ogImageParametersSchema>;
+type CardParameters = z.infer<typeof ogImageParametersSchema>;
+
+/**
+ * Every card URL carries the library version and the template revision
+ * (`v`, `r`), so one URL always draws the same card and caches for a year.
+ */
+const CACHE_CONTROL = "public, max-age=31536000, immutable";
 
 function parseSearchParameters(
   searchParameters: URLSearchParams,
@@ -33,187 +37,44 @@ function parseSearchParameters(
 }
 
 /**
- * Every card URL carries the library version and the template revision
- * (`v`, `r`), so one URL always draws the same card and caches for a year.
+ * The facts row: the released version, then, on a component card, its
+ * category and platforms.
+ *
+ * @param parameters - the validated card parameters
+ * @returns e.g. ["v0.4.0", "Form", "Web + Native"]
  */
-const CACHE_CONTROL = "public, max-age=31536000, immutable";
-
-const FONT_DIRECTORY = path.join(process.cwd(), "assets/og");
-
-type SatoriFont = {
-  data: ArrayBuffer;
-  name: string;
-  style: "normal";
-  weight: 400 | 700;
-};
-
-async function loadFont(
-  file: string,
-  weight: SatoriFont["weight"],
-): Promise<SatoriFont> {
-  const buffer = await readFile(path.join(FONT_DIRECTORY, file));
-  const data = buffer.buffer.slice(
-    buffer.byteOffset,
-    buffer.byteOffset + buffer.byteLength,
-  );
-  return { data, name: "JetBrains Mono", style: "normal", weight };
-}
-
-let fonts: Promise<SatoriFont[]> | undefined;
-
-/** The brand font as TTF (satori cannot read woff2), read once per process. */
-function loadFonts(): Promise<SatoriFont[]> {
-  fonts ??= Promise.all([
-    loadFont("JetBrainsMono-Regular.ttf", 400),
-    loadFont("JetBrainsMono-Bold.ttf", 700),
-  ]);
-  return fonts;
-}
-
-const h = React.createElement;
-
-function renderTitle(title: string, fontSize: number): React.ReactElement {
-  return h(
-    "h1",
-    {
-      style: {
-        color: "white",
-        fontSize,
-        letterSpacing: "-0.03em",
-        lineHeight: 1.2,
-        margin: 0,
-        overflow: "hidden",
-        textOverflow: "ellipsis",
-        whiteSpace: "nowrap",
-        width: "100%",
-      },
-    },
-    title,
-  );
-}
-
-function renderDescription(text: string): React.ReactElement {
-  return h(
-    "p",
-    {
-      style: {
-        color: "rgba(255, 255, 255, 0.75)",
-        fontSize: 64,
-        lineHeight: 1.4,
-        marginTop: 83,
-      },
-    },
-    text,
-  );
-}
-
-function renderMainContent(
-  title: string,
-  titleSize: number,
-  description?: string,
-): React.ReactElement {
-  return h(
-    "div",
-    {
-      style: {
-        display: "flex",
-        flex: 1,
-        flexDirection: "column",
-        justifyContent: "center",
-        maxWidth: 1600,
-      },
-    },
-    renderTitle(title, titleSize),
-    description ? renderDescription(description) : undefined,
-  );
-}
-
-function renderFooterLabel(label: string): React.ReactElement {
-  return h(
-    "span",
-    {
-      style: {
-        color: "rgba(255, 255, 255, 0.5)",
-        fontSize: 42,
-        letterSpacing: "0.15em",
-      },
-    },
-    label,
-  );
-}
-
-function renderFooter(footerLabel?: string): React.ReactElement {
-  if (!footerLabel) {
-    return h("div", { style: { display: "flex" } });
-  }
-  return h(
-    "div",
-    {
-      style: {
-        alignItems: "center",
-        display: "flex",
-        justifyContent: "flex-end",
-        width: "100%",
-      },
-    },
-    renderFooterLabel(footerLabel),
-  );
-}
-
-const ROOT_STYLE = {
-  alignItems: "flex-start",
-  backgroundColor: "black",
-  color: "white",
-  display: "flex",
-  flexDirection: "column",
-  fontFamily: "JetBrains Mono",
-  height: "100%",
-  justifyContent: "space-between",
-  padding: 120,
-  width: "100%",
-} as const;
-
-function renderOGElement(
-  parameters: ValidatedParameters,
-  templateType: OGTemplateType,
-): React.ReactElement {
-  const template = getTemplate(templateType);
-  const displayTitle = truncateText(parameters.title, template.titleMaxLength);
-  const displayDescription =
-    parameters.description && template.descriptionMaxLength
-      ? truncateText(parameters.description, template.descriptionMaxLength)
-      : parameters.description;
-
-  return h(
-    "div",
-    { style: ROOT_STYLE },
-    h("div", { style: { display: "flex" } }),
-    renderMainContent(displayTitle, template.titleSize, displayDescription),
-    renderFooter(template.footerLabel),
-  );
-}
-
-function renderComponentCard(
-  parameters: ValidatedParameters,
-): React.ReactElement {
+function cardFacts(parameters: CardParameters): string[] {
+  const version = `v${getLibraryVersion()}`;
+  if (parameters.type !== "component") return [version];
   const component = parameters.slug
     ? findComponent(parameters.slug)
     : undefined;
-  const category = component?.category ?? parameters.category;
-  const title = parameters.title;
+  const category: ComponentCategory | undefined = component?.category;
+  const categoryLabel = category
+    ? getCategoryLabel(category)
+    : parameters.category;
+  const platforms = component?.platforms.includes("native")
+    ? "Web + Native"
+    : "Web";
+  return categoryLabel
+    ? [version, categoryLabel, platforms]
+    : [version, platforms];
+}
 
-  return h(ComponentCard, {
-    category,
-    description: parameters.description,
-    native: component?.platforms.includes("native") ?? false,
-    path: component ? `/components/${component.name}` : undefined,
-    preview: {
-      kind: getOgPreviewKind({ category, name: component?.name ?? "" }),
-      title,
-    },
-    title,
-    version: getLibraryVersion(),
+async function cardProps(
+  parameters: CardParameters,
+): Promise<MonolithCardProps> {
+  const t = await getTranslations({
+    locale: parameters.lang ?? routing.defaultLocale,
+    namespace: "shared.ogCard",
   });
+  return {
+    description: parameters.description,
+    eyebrow: t(`eyebrow.${parameters.type}`),
+    facts: cardFacts(parameters),
+    host: OG_HOST,
+    title: parameters.title,
+  };
 }
 
 function formatZodErrors(zodError: z.ZodError): string {
@@ -239,15 +100,16 @@ export async function GET(
 ): Promise<ImageResponse | Response> {
   try {
     const { searchParams } = new URL(request.url);
-    const raw = parseSearchParameters(searchParams);
-    const parameters = ogImageParametersSchema.parse(raw);
-    const element =
-      parameters.type === "component"
-        ? renderComponentCard(parameters)
-        : renderOGElement(parameters, parameters.type);
+    const parameters = ogImageParametersSchema.parse(
+      parseSearchParameters(searchParams),
+    );
+    const [props, fonts] = await Promise.all([
+      cardProps(parameters),
+      loadCardFonts(),
+    ]);
 
-    return new ImageResponse(element, {
-      fonts: await loadFonts(),
+    return new ImageResponse(React.createElement(MonolithCard, props), {
+      fonts,
       headers: { "Cache-Control": CACHE_CONTROL },
       height: OG_IMAGE_HEIGHT,
       width: OG_IMAGE_WIDTH,

@@ -200,6 +200,17 @@ describe("generated component card", () => {
     expect(firstImage(localized.twitter?.images).alt).toBe(
       "Composant Button, VLLNT UI v0.4.0",
     );
+    expect(
+      new URL(firstImage(localized.openGraph?.images).url).searchParams.get(
+        "lang",
+      ),
+    ).toBe("fr");
+  });
+
+  it("declares the 1200×630 card size", () => {
+    expect(metadata.openGraph?.images).toMatchObject([
+      { height: 630, width: 1200 },
+    ]);
   });
 });
 

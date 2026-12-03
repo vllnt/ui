@@ -14,7 +14,7 @@ const nextConfig = {
   output: 'standalone',
   // The share card route reads its TTF fonts from disk at runtime; ship them
   // in the standalone output.
-  outputFileTracingIncludes: { '/api/og': ['./assets/og/*.ttf'] },
+  outputFileTracingIncludes: { '/api/og': ['./assets/fonts/jetbrains-mono/*.woff'] },
   // Emit browser source maps in production so Lighthouse "valid-source-maps" passes
   productionBrowserSourceMaps: true,
   // Allow .mdx extensions for files

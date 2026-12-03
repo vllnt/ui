@@ -666,6 +666,14 @@
     },
     "code": "Code",
     "onThisPage": "Sur cette page",
+    "ogCard": {
+      "eyebrow": {
+        "component": "COMPOSANT",
+        "docs": "DOCS",
+        "home": "DESIGN SYSTEM",
+        "page": "VLLNT UI"
+      }
+    },
     "preview": "Apercu",
     "quickAdd": {
       "addToV0": "Ajouter a v0.dev",
