@@ -6,6 +6,28 @@ body {
   font-family: var(--font-mono);
 }
 
+/*
+ * JetBrains Mono loads with display: swap (lib/brand-font.ts). Until it
+ * arrives, text uses a local monospace face with JetBrains Mono's vertical
+ * metrics (ascent 1020, descent 300, no line gap, per 1000 units); the mono
+ * faces share its 0.6em advance, so the swap moves no line and no box. The
+ * stack is the theme's (@vllnt/ui/themes/default.css) with that face second.
+ */
+@font-face {
+  font-family: "JetBrains Mono Fallback";
+  src: local("Menlo"), local("SF Mono"), local("Consolas"),
+    local("DejaVu Sans Mono"), local("Liberation Mono");
+  ascent-override: 102%;
+  descent-override: 30%;
+  line-gap-override: 0%;
+}
+
+:root {
+  --font-sans: "JetBrains Mono", "JetBrains Mono Fallback", ui-monospace,
+    "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --font-mono: var(--font-sans);
+}
+
 @layer utilities {
   .text-balance {
     text-wrap: balance;

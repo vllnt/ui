@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { RybbitAnalytics } from "@/components/rybbit-analytics";
+import { brandFont } from "@/lib/brand-font";
 
 import "./globals.css";
 
@@ -30,7 +31,7 @@ const LINKS = [
 
 export default function RootNotFound() {
   return (
-    <html className="dark" lang="en">
+    <html className={`dark ${brandFont.variable}`} lang="en">
       <body className="min-h-screen bg-background text-foreground">
         <main
           className="container mx-auto max-w-3xl px-4 py-24 lg:px-8"

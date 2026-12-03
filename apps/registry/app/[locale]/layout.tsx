@@ -17,6 +17,7 @@ import { ForwardedQueryProvider } from "@/components/forwarded-query";
 import { Header } from "@/components/header";
 import { RybbitAnalytics } from "@/components/rybbit-analytics";
 import { routing } from "@/i18n/routing";
+import { brandFont } from "@/lib/brand-font";
 import { chunkRecoveryScript } from "@/lib/chunk-reload";
 import {
   jsonLdScriptAttributes,
@@ -130,7 +131,7 @@ export default async function LocaleLayout({ children, params }: Props) {
   const t = await getTranslations("header");
 
   return (
-    <html lang={locale} suppressHydrationWarning>
+    <html className={brandFont.variable} lang={locale} suppressHydrationWarning>
       <head>
         {/* First in <head>: it must be listening before any chunk loads. */}
         <script
