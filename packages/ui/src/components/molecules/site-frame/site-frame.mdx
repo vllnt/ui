@@ -5,7 +5,7 @@ import * as Stories from './site-frame.stories'
 
 # SiteFrame
 
-The theme provider and the skip link around the body of every page. It exports two parts: `SiteFrame`, the default composition, and `SiteThemeProvider`, `next-themes` set up for a site shell (the `class` attribute, the system theme by default, no transition on change).
+The theme provider and the skip link around the body of every page. It exports `SiteFrame`, the default composition, `SiteThemeProvider`, `next-themes` set up for a site shell (the `class` attribute, the system theme by default, no transition on change), and `ShellLinkEvents`, which reports clicks on shell links.
 
 <Primary />
 
@@ -16,7 +16,7 @@ Add it with the shadcn CLI from the component registry: the registry page of thi
 ## Import
 
 ```tsx
-import { SiteFrame, SiteThemeProvider } from '@vllnt/ui'
+import { ShellLinkEvents, SiteFrame, SiteThemeProvider } from '@vllnt/ui'
 ```
 
 ## Usage
@@ -72,6 +72,33 @@ By default each app keeps the visitor's theme in its own `localStorage`. `themeC
 - **Where to set it.** On the outermost provider only, with the `storageKey`, `themes` and `enableSystem` of your app on that provider: the seed takes its settings from it. The shells have no props for them, so a `SiteShell`, `SiteFrame` or `SiteShellStatic` inside a provider that has `themeCookie` needs none: leave it off, and the shell adds no seed. If you set it on that shell too, `next-themes` keeps the outer provider and ignores the inner one, so the shell adds a second seed with the default settings. It runs after the script of the outer provider, too late for that page's first paint, and each `themeCookie` still writes the cookie when the visitor changes the theme.
 - **Nonce.** The seed takes the `nonce` and `scriptProps` of the provider, so a strict CSP that allows its script allows the seed.
 - **The cookie.** It covers the whole host (`Path=/`), uses `SameSite=Lax` and holds a theme name and nothing else. It is not `HttpOnly`, because the browser script reads it.
+
+### ShellLinkEvents
+
+Reports clicks on the links of the shell, so an app can send them to its own analytics. The header, the footer and the site list mark each link with `data-shell-slot` (`bar`, `cta`, `footer`, `menu` or `switcher`). `ShellLinkEvents` adds one click listener on the document and calls `onLinkClick` with the `event`, the `link` (the anchor, also when the click lands on a child of it) and the `slot`. It renders nothing, ignores anchors with any other slot value, always calls the handler of the last render, and removes its listener on unmount.
+
+It runs in the browser only, so it needs a hydrated app: mount it once, in a `"use client"` file. A page with no React can select on `a[data-shell-slot]` in its own script.
+
+What it sees:
+
+- The listener is on the document, in the bubble phase. A `stopPropagation()` on a shell link, or on an element between the link and the document, hides that click.
+- It listens to `click` only. A middle-click (`auxclick`) and a right-click are not reported. A click with a modifier key is reported; read `event.ctrlKey`, `event.metaKey`, `event.shiftKey` or `event.altKey` to tell, for example, a link opened in a new tab.
+
+```tsx
+"use client";
+
+import { ShellLinkEvents } from "@vllnt/ui";
+
+export function AcmeLinkTracking() {
+  return (
+    <ShellLinkEvents
+      onLinkClick={({ link, slot }) => {
+        if (link.hostname !== "example.com") report("outbound", { slot, href: link.href });
+      }}
+    />
+  );
+}
+```
 
 ## Accessibility
 

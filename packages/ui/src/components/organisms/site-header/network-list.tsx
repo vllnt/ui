@@ -61,6 +61,10 @@ export type RenderNetworkLabel = (item: NetworkSwitcherItem) => ReactNode;
 export type NetworkSwitcherGroup = {
   /** Without it the group has no heading, e.g. the current site's own group. */
   heading?: string;
+  /**
+   * Unique among the groups, with no spaces: it builds the ids that
+   * `aria-describedby` and the heading use. A page renders one switcher.
+   */
   id: string;
   items: readonly NetworkSwitcherItem[];
 };
@@ -104,6 +108,8 @@ const HEADING = "px-2 pt-2 text-xs font-medium text-muted-foreground";
 const GROUP_RULE = "mt-1 border-t border-border pt-1";
 /** The state chip: muted text in a hairline pill. */
 const STATUS = `${MUTED_TEXT} rounded-full border border-border px-1.5`;
+/** The description wraps, and breaks a long word, inside the panel. */
+const DESCRIPTION = `${MUTED_TEXT} max-w-full break-words`;
 
 /**
  * The classes of the title trigger, which both headers share. The library
@@ -129,19 +135,6 @@ function AnchorHome({ children, ...props }: HomeLinkProps): React.ReactElement {
   return <a {...props}>{children}</a>;
 }
 
-/**
- * What a row's anchor holds. A row with `current`, `href` and `label` alone
- * holds its label, as in 0.4.0. Otherwise the label (or what `render` draws),
- * the mark and the status share the first line and the description takes the
- * second. The description and the status sit inside the anchor, so the whole
- * row is the hit area. `aria-hidden` keeps them out of the link's name, and
- * `aria-describedby` reads them as its description. What `render` draws is
- * decorative and hidden too: a visually hidden copy of the label names the
- * link, with no `aria-label` that would leave the visible hints out of the
- * name. The ids come from the
- * group and the place of the row, with no hook, so the static header renders
- * them on the server.
- */
 /** A row's description or status: drawn, kept out of the name, read by id. */
 function hint(text: string | undefined, id: string, className: string) {
   return text ? (
@@ -151,6 +144,18 @@ function hint(text: string | undefined, id: string, className: string) {
   ) : undefined;
 }
 
+/**
+ * What a row's anchor holds. A row with `current`, `href` and `label` alone
+ * holds its label, as in 0.4.0. Otherwise the label (or what `render` draws),
+ * the mark and the status share the first line and the description takes the
+ * second. The description and the status sit inside the anchor, so the whole
+ * row is the hit area. `aria-hidden` keeps them out of the link's name, and
+ * `aria-describedby` reads them as its description. What `render` draws is
+ * decorative and hidden too: a visually hidden copy of the label names the
+ * link, with no `aria-label` that would leave the visible hints out of the
+ * name. The ids come from the group and the place of the row, with no hook,
+ * so the static header renders them on the server.
+ */
 function rowContent(
   item: NetworkSwitcherItem,
   id: string,
@@ -160,11 +165,10 @@ function rowContent(
   if (!render && !description && !status && !mark) {
     return { children: label, className: "", hrefLang };
   }
-  const describedBy = [description && `${id}-d`, status && `${id}-s`]
-    .filter(Boolean)
-    .join(" ");
   return {
-    "aria-describedby": describedBy || undefined,
+    "aria-describedby":
+      `${description ? `${id}-d ` : ""}${status ? `${id}-s` : ""}`.trim() ||
+      undefined,
     children: (
       <>
         <span className="flex flex-wrap items-center gap-x-2">
@@ -179,7 +183,7 @@ function rowContent(
           {linkMark(mark)}
           {hint(status, `${id}-s`, STATUS)}
         </span>
-        {hint(description, `${id}-d`, MUTED_TEXT)}
+        {hint(description, `${id}-d`, DESCRIPTION)}
       </>
     ),
     className: " py-1",

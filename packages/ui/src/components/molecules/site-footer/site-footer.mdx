@@ -56,7 +56,7 @@ import { SiteFooter } from '@vllnt/ui'
 | ---- | ---- | ----- |
 | `heading` | `string` | The column title, rendered as `<h2>`. |
 | `id` | `string` | Names the column. The heading gets `footer-${id}`. |
-| `links` | `SiteFooterLink[]` | `{ href, label, external?, data? }`. Every link gets `data-shell-slot="footer"` and the `data-*` keys of `data`; other keys of `data` are dropped. |
+| `links` | `SiteFooterLink[]` | `{ href, label, external?, data?, hrefLang?, mark? }`. Every link gets `data-shell-slot="footer"` and the `data-*` keys of `data`; other keys of `data` are dropped. `hrefLang` sets `hreflang`. `mark` is a short muted mark after the label, e.g. `EN`, inside the link, so its name reads `Label EN`. Screen readers read it in the page's language, so pick a mark that reads well there. |
 
 An `external` link is a plain anchor with a ↗ and the `otherSite` text for screen readers. Other links go through `next/link`.
 

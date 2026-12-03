@@ -6,6 +6,7 @@ import type {
 
 import { PAGE_COLUMN, SHELL_HIT_AREA } from "../../../lib/shell-layout";
 import {
+  linkMark,
   type ShellLinkData,
   shellLinkProps,
   type ShellLinkSlot,
@@ -37,7 +38,15 @@ export type SiteNavItem = {
    */
   external?: boolean;
   href: string;
+  /** The language of the target page, e.g. `en`, set as `hreflang`. */
+  hrefLang?: string;
   label: string;
+  /**
+   * A short mark after the label, in small muted text inside the link, e.g.
+   * `EN` for a page in another language. The link's name then reads
+   * `Label EN`.
+   */
+  mark?: string;
 };
 
 /** The link to the same page in the other language. */
@@ -79,8 +88,15 @@ export type SiteHeaderProps = {
   /**
    * The button at the right. Without it the bar and the menu have none. `data`
    * adds `data-*` attributes to the anchor, in the bar and in the menu.
+   * `external` marks a link to another site, as on a nav link: it opens in a
+   * new tab, gets a ↗ and the `labels.external` text, and leaves the menu open.
    */
-  cta?: { data?: ShellLinkData; href: string; label: string };
+  cta?: {
+    data?: ShellLinkData;
+    external?: boolean;
+    href: string;
+    label: string;
+  };
   /**
    * The path of the page, in the same form as the hrefs. It defaults to the
    * browser path, which suits an app whose hrefs are its URLs. An app that
@@ -130,9 +146,11 @@ export type SiteHeaderProps = {
   network?: SiteNetwork;
   /**
    * Draws the visible content of each switcher row in place of its `label`,
-   * e.g. the app's own lockup. The lockup is decorative: a visually hidden copy of
-   * `label`, then the mark, names the row's anchor, so
-   * the label must hold the visible text. `SiteHeader` is a client component:
+   * e.g. the app's own lockup. The lockup is decorative: a visually hidden copy
+   * of `label`, then the mark, names the row's anchor, so the label must hold
+   * the visible text. Draw static content: no links, buttons or focusable
+   * elements, since the lockup sits in the link and in an `aria-hidden`
+   * wrapper. `SiteHeader` is a client component:
    * pass the function from a `"use client"` file. Without it each row shows
    * its label.
    */
@@ -310,6 +328,56 @@ export function LocaleMenuLink({
   );
 }
 
+/** Opens a link to another site in a new tab, without handing it this page. */
+export const NEW_TAB = {
+  rel: "noopener noreferrer",
+  target: "_blank",
+} as const;
+
+/**
+ * What follows the label of a link to another site: a ↗, and the `external`
+ * label for assistive tech.
+ */
+export function ExternalTail({
+  external,
+}: {
+  external?: string;
+}): React.ReactElement {
+  return (
+    <>
+      <span aria-hidden="true">↗</span>
+      {external ? <span className="sr-only"> ({external})</span> : null}
+    </>
+  );
+}
+
+/**
+ * The anchor of the button, in the bar or in the menu, for the library `Button`
+ * to wrap with `asChild`. A plain anchor: the static header has no router, and
+ * a button to another site (`external`) has nothing for one to do. It opens that
+ * site in a new tab, with a ↗ and the `external` label.
+ */
+export function CtaAnchor({
+  cta,
+  external,
+  ...rest
+}: {
+  cta: NonNullable<SiteHeaderProps["cta"]>;
+  external?: string;
+} & Omit<ComponentPropsWithRef<"a">, "children" | "href">): React.ReactElement {
+  return (
+    <a
+      href={cta.href}
+      {...rest}
+      {...(cta.external ? NEW_TAB : {})}
+      {...shellLinkProps("cta", cta)}
+    >
+      {cta.label}
+      {cta.external ? <ExternalTail external={external} /> : null}
+    </a>
+  );
+}
+
 /**
  * The link to another site, in the bar or in the menu. A plain anchor, since
  * the router has nothing to do for another site: it opens a new tab, with a ↗
@@ -330,15 +398,10 @@ export function ExternalNavLink({
 }): React.ReactElement {
   return (
     <UiLink asChild className={className} variant="muted">
-      <a
-        href={item.href}
-        rel="noopener noreferrer"
-        target="_blank"
-        {...shellLinkProps(slot, item)}
-      >
+      <a href={item.href} {...NEW_TAB} {...shellLinkProps(slot, item)}>
         {item.label}
-        <span aria-hidden="true">↗</span>
-        {external ? <span className="sr-only"> ({external})</span> : null}
+        {linkMark(item.mark)}
+        <ExternalTail external={external} />
       </a>
     </UiLink>
   );
