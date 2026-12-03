@@ -33,14 +33,13 @@ export type NetworkSwitcherItem = {
   hrefLang?: string;
   /**
    * The row's text and the link's name. With `renderNetworkLabel` it names
-   * the link alone, so it must hold the visible text of what that draws (WCAG
-   * 2.5.3).
+   * the link through visually hidden text, so keep the visible text of what that
+   * draws the same (WCAG 2.5.3).
    */
   label: string;
   /**
    * A short mark after the label, e.g. `EN` for a site in another language.
-   * The link's name includes it (`App EN`), except with `renderNetworkLabel`,
-   * where `label` names the link.
+   * The link's name includes it after the label (`App EN`).
    */
   mark?: string;
   /**
@@ -53,7 +52,8 @@ export type NetworkSwitcherItem = {
 
 /**
  * Draws the visible content of a row in place of its `label`, e.g. the app's
- * lockup. The anchor is then named by `label`.
+ * lockup. The lockup is decorative: assistive tech skips it, and `label`, then
+ * the mark, names the anchor.
  */
 export type RenderNetworkLabel = (item: NetworkSwitcherItem) => ReactNode;
 
@@ -81,7 +81,6 @@ export type SiteNetwork = {
 export type HomeLinkProps = {
   "aria-current": "true";
   "aria-describedby"?: string;
-  "aria-label"?: string;
   children: ReactNode;
   className?: string;
   href: string;
@@ -136,7 +135,10 @@ function AnchorHome({ children, ...props }: HomeLinkProps): React.ReactElement {
  * the mark and the status share the first line and the description takes the
  * second. The description and the status sit inside the anchor, so the whole
  * row is the hit area. `aria-hidden` keeps them out of the link's name, and
- * `aria-describedby` reads them as its description. The ids come from the
+ * `aria-describedby` reads them as its description. What `render` draws is
+ * decorative and hidden too: a visually hidden copy of the label names the
+ * link, with no `aria-label` that would leave the visible hints out of the
+ * name. The ids come from the
  * group and the place of the row, with no hook, so the static header renders
  * them on the server.
  */
@@ -163,11 +165,17 @@ function rowContent(
     .join(" ");
   return {
     "aria-describedby": describedBy || undefined,
-    "aria-label": render ? label : undefined,
     children: (
       <>
         <span className="flex flex-wrap items-center gap-x-2">
-          {render ? render(item) : label}
+          {render ? (
+            <>
+              <span aria-hidden>{render(item)}</span>
+              <span className="sr-only">{label}</span>
+            </>
+          ) : (
+            label
+          )}
           {linkMark(mark)}
           {hint(status, `${id}-s`, STATUS)}
         </span>

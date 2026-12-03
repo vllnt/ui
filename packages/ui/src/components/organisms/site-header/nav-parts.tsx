@@ -130,7 +130,8 @@ export type SiteHeaderProps = {
   network?: SiteNetwork;
   /**
    * Draws the visible content of each switcher row in place of its `label`,
-   * e.g. the app's own lockup. The row's anchor is then named by `label`, so
+   * e.g. the app's own lockup. The lockup is decorative: a visually hidden copy of
+   * `label`, then the mark, names the row's anchor, so
    * the label must hold the visible text. `SiteHeader` is a client component:
    * pass the function from a `"use client"` file. Without it each row shows
    * its label.

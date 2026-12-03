@@ -30,7 +30,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   name) and `hrefLang`, all display strings. Description and status are read
   through `aria-describedby`. `SiteHeader` and `SiteHeaderStatic` take
   `renderNetworkLabel(item)`, which draws a row's visible content (an app's
-  lockup) while `aria-label` keeps `label` as the link's name. The current row
+  lockup) as decoration while a screen-reader-only `label` (then the mark)
+  names the link. The current row
   still links `homeHref`. The `RenderNetworkLabel` type is exported from the
   root. A row with only `current`, `href` and `label` renders as before.
 

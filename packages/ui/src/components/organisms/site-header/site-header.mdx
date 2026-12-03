@@ -69,7 +69,7 @@ import { SiteHeader } from '@vllnt/ui'
 | `locale` | `SiteLocaleLink` | No | The link to the same page in the other language. See Locale below. |
 | `material` | `"glass" \| "solid"` | No | Kept so a header written against an older version keeps compiling. See Material below. |
 | `network` | `SiteNetwork` | No | The sites to switch between. The title becomes the button that opens them. See Network below. |
-| `renderNetworkLabel` | `(item: NetworkSwitcherItem) => ReactNode` | No | Draws each switcher row's visible content in place of its `label`, e.g. your lockup. The row's link is then named by `label`. Pass it from a `"use client"` file. See Network below. |
+| `renderNetworkLabel` | `(item: NetworkSwitcherItem) => ReactNode` | No | Draws each switcher row's visible content in place of its `label`, e.g. your lockup. The lockup is decorative (`aria-hidden`); the row's link is named by `label`, then its `mark`. Pass it from a `"use client"` file. See Network below. |
 
 ### Labels
 
@@ -105,7 +105,7 @@ A row can say more, in display strings you write in the page's language (the lib
 - `mark`: short muted text after the label, e.g. `EN`. It is part of the link's name (`Acme Blog EN`), so an end-to-end check that matches the exact name includes it.
 - `hrefLang`: sets `hreflang` on the link.
 
-The whole row stays the link, inside the same panel. `renderNetworkLabel` draws the visible part of every row (your lockup, say); the link then gets `aria-label={item.label}`, so `label` must hold the text it shows, and a `mark` is no longer in the name. A row with only `current`, `href` and `label` renders as before.
+The whole row stays the link, inside the same panel. `renderNetworkLabel` draws the visible part of every row (your lockup, say). The lockup is decorative: it is hidden from assistive tech, and the link is named by a screen-reader-only copy of `label`, then the `mark` (`Acme Blog EN`). Keep the lockup's visible text the same as `label`, so speech-input users can say what they see (WCAG 2.5.3). A row with only `current`, `href` and `label` renders as before.
 
 ```tsx
 "use client";
