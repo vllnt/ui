@@ -8,6 +8,8 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 export default defineConfig({
   testDir: './src/components',
   testMatch: '**/*.visual.tsx',
+  // The real next-themes runs these, see playwright-ct.next-themes.config.ts
+  testIgnore: '**/*.next-themes.visual.tsx',
   snapshotDir: './.snapshots',
   snapshotPathTemplate: '{snapshotDir}/{testFileDir}/{testFileName}-{projectName}/{arg}{ext}',
 

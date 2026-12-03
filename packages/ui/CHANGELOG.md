@@ -30,10 +30,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   name) and `hrefLang`, all display strings. Description and status are read
   through `aria-describedby`. `SiteHeader` and `SiteHeaderStatic` take
   `renderNetworkLabel(item)`, which draws a row's visible content (an app's
-  lockup) as decoration while a screen-reader-only `label` (then the mark)
-  names the link. The current row
-  still links `homeHref`. The `RenderNetworkLabel` type is exported from the
-  root. A row with only `current`, `href` and `label` renders as before.
+  lockup) as decoration, hidden from assistive tech, while a visually hidden
+  `label` (then the mark) names the link. The current row still links
+  `homeHref`. The `RenderNetworkLabel` type is exported from the root. A row
+  with only `current`, `href` and `label` renders as before.
+- **A theme cookie shares the theme across apps** (#770) - `themeCookie` on
+  `SiteShell`, `SiteFrame` and `SiteThemeProvider` keeps the visitor's theme in
+  a cookie that the app names, so apps on one site open in the same theme with
+  no flash. The cookie is written when the visitor changes the theme, never on a
+  plain visit, and `SiteShellStatic` takes `themeCookie` to read it only.
+  Without the prop nothing changes.
 
 ### Fixed
 
