@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { firstPaintClass } from "../../../__tests__/first-paint-class";
 import { runInlineScript } from "../../../__tests__/run-inline-script";
 import { stubMatchMedia } from "../../../__tests__/stub-match-media";
 import type { ThemeCookieOptions } from "../../../lib/shell-theme-cookie";
@@ -16,8 +17,6 @@ const COOKIE: ThemeCookieOptions = {
   domain: ".example.com",
   maxAge: 600,
   name: "site-theme",
-  path: "/",
-  sameSite: "strict",
 };
 
 function bar(): ReactElement {
@@ -293,7 +292,7 @@ describe("SiteThemeProvider with themeCookie", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Dark" }));
     expect(write).toHaveBeenCalledTimes(1);
     expect(write).toHaveBeenCalledWith(
-      "site-theme=dark; Max-Age=600; Path=/; SameSite=Strict; Domain=.example.com",
+      "site-theme=dark; Max-Age=600; Path=/; SameSite=Lax; Domain=.example.com",
     );
   });
 
@@ -364,5 +363,116 @@ describe("SiteThemeProvider with themeCookie", () => {
     );
     expect(screen.getByRole("radio", { name: "Dark" })).toBeChecked();
     expect(write).not.toHaveBeenCalled();
+  });
+});
+
+describe("SiteThemeProvider with themeCookie and the settings of an app", () => {
+  const withKey = (
+    <SiteThemeProvider
+      defaultTheme="light"
+      storageKey="community-theme"
+      themeCookie={COOKIE}
+    >
+      {bar()}
+    </SiteThemeProvider>
+  );
+  const withoutSystem = (
+    <SiteThemeProvider
+      defaultTheme="light"
+      enableSystem={false}
+      themeCookie={COOKIE}
+    >
+      {bar()}
+    </SiteThemeProvider>
+  );
+
+  it("paints the theme of the cookie first under a custom storageKey", () => {
+    document.cookie = "site-theme=dark; Path=/";
+    expect(firstPaintClass(withKey)).toBe("dark");
+    expect(localStorage.getItem("community-theme")).toBe("dark");
+    expect(localStorage.getItem("theme")).toBeNull();
+    render(withKey);
+    expect(screen.getByRole("radio", { name: "Dark" })).toBeChecked();
+  });
+
+  it("paints the default under a custom storageKey without the prop", () => {
+    document.cookie = "site-theme=dark; Path=/";
+    expect(
+      firstPaintClass(
+        <SiteThemeProvider defaultTheme="light" storageKey="community-theme">
+          {bar()}
+        </SiteThemeProvider>,
+      ),
+    ).toBe("light");
+  });
+
+  it("writes the cookie under a custom storageKey, next to the stored theme", () => {
+    const write = vi.spyOn(document, "cookie", "set");
+    render(withKey);
+    fireEvent.click(screen.getByRole("radio", { name: "Dark" }));
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(write.mock.calls[0]?.[0]).toMatch(/^site-theme=dark;/);
+    expect(localStorage.getItem("community-theme")).toBe("dark");
+  });
+
+  it("paints the theme of the cookie first with enableSystem={false}", () => {
+    document.cookie = "site-theme=dark; Path=/";
+    expect(firstPaintClass(withoutSystem)).toBe("dark");
+    expect(localStorage.getItem("theme")).toBe("dark");
+  });
+
+  it("ignores a system cookie when the provider has no system theme", () => {
+    document.cookie = "site-theme=system; Path=/";
+    expect(firstPaintClass(withoutSystem)).toBe("light");
+    expect(localStorage.getItem("theme")).toBeNull();
+  });
+
+  it("takes a system cookie when the provider has the system theme", () => {
+    localStorage.setItem("theme", "dark");
+    document.cookie = "site-theme=system; Path=/";
+    expect(
+      firstPaintClass(
+        <SiteThemeProvider
+          defaultTheme="dark"
+          enableSystem
+          themeCookie={COOKIE}
+        >
+          {bar()}
+        </SiteThemeProvider>,
+      ),
+    ).toBe("light");
+    expect(localStorage.getItem("theme")).toBe("system");
+  });
+
+  it("writes no system choice when the provider has no system theme", () => {
+    const write = vi.spyOn(document, "cookie", "set");
+    render(withoutSystem);
+    fireEvent.click(screen.getByRole("radio", { name: "Dark" }));
+    fireEvent.click(screen.getByRole("radio", { name: "System" }));
+    expect(write.mock.calls.map(([text]) => text.split(";")[0])).toEqual([
+      "site-theme=dark",
+    ]);
+  });
+});
+
+describe("SiteThemeProvider with themeCookie inside another provider", () => {
+  const inner = (
+    <SiteThemeProvider defaultTheme="light" enableSystem>
+      <SiteThemeProvider themeCookie={COOKIE}>{bar()}</SiteThemeProvider>
+    </SiteThemeProvider>
+  );
+
+  it("still writes the cookie when the visitor changes the theme", () => {
+    const write = vi.spyOn(document, "cookie", "set");
+    render(inner);
+    fireEvent.click(screen.getByRole("radio", { name: "Dark" }));
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(write.mock.calls[0]?.[0]).toMatch(/^site-theme=dark;/);
+  });
+
+  it("seeds after the script of the outer provider: the storage, not this paint", () => {
+    document.cookie = "site-theme=dark; Path=/";
+    expect(firstPaintClass(inner)).toBe("light");
+    expect(localStorage.getItem("theme")).toBe("dark");
   });
 });
