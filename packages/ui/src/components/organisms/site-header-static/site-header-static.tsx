@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { named } from "../../../lib/named";
+import { shellLinkProps } from "../../../lib/shell-link";
 import {
   SHELL_MATERIAL,
   SHELL_SURFACE,
@@ -18,6 +19,7 @@ import {
   MENU,
   MenuGlyph,
   menuReach,
+  type NavSlot,
   type SiteHeaderProps,
   type SiteLocaleLink,
   type SiteNavItem,
@@ -87,9 +89,11 @@ function NavAnchor({
   item,
   labels,
   path,
+  slot,
 }: Pick<PartsProps, "homeHref" | "labels" | "path"> & {
   className: string;
   item: SiteNavItem;
+  slot: NavSlot;
 }): React.ReactElement {
   if (item.external) {
     return (
@@ -99,6 +103,7 @@ function NavAnchor({
           ? {}
           : { external: labels.external })}
         item={item}
+        slot={slot}
       />
     );
   }
@@ -107,6 +112,7 @@ function NavAnchor({
       <a
         aria-current={isCurrent(path, item.href, homeHref) ? "page" : undefined}
         href={item.href}
+        {...shellLinkProps(slot, item)}
       >
         {item.label}
       </a>
@@ -129,6 +135,7 @@ function BarLinks(props: PartsProps): null | React.ReactElement {
           className={barLinkClass(item)}
           item={item}
           key={item.href}
+          slot="bar"
         />
       ))}
     </div>
@@ -167,7 +174,9 @@ function PrimaryNav(props: PartsProps): null | React.ReactElement {
         ) : null}
         {cta ? (
           <Button asChild className={BAR.cta} size="sm">
-            <a href={cta.href}>{cta.label}</a>
+            <a href={cta.href} {...shellLinkProps("cta", cta)}>
+              {cta.label}
+            </a>
           </Button>
         ) : null}
       </div>
@@ -241,6 +250,7 @@ function MenuLinks(props: PartsProps): React.ReactElement {
           className={`${MENU.link}${item.bar === "tablet" ? " md:hidden" : ""}`}
           item={item}
           key={item.href}
+          slot="menu"
         />
       ))}
       {items.length > 0 && (locale || cta) ? (
@@ -256,7 +266,9 @@ function MenuLinks(props: PartsProps): React.ReactElement {
       ) : null}
       {cta ? (
         <Button asChild className={`${MENU.cta} md:hidden`} size="lg">
-          <a href={cta.href}>{cta.label}</a>
+          <a href={cta.href} {...shellLinkProps("cta", cta)}>
+            {cta.label}
+          </a>
         </Button>
       ) : null}
     </>
@@ -378,7 +390,12 @@ const SiteHeaderStatic = /* @__PURE__ */ named(
               network={network}
             />
           ) : (
-            <a aria-label={labels.home} className={BAR.brand} href={homeHref}>
+            <a
+              aria-label={labels.home}
+              className={BAR.brand}
+              href={homeHref}
+              {...shellLinkProps("bar")}
+            >
               {brand}
             </a>
           )}
