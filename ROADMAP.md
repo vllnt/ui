@@ -1,12 +1,12 @@
 # Roadmap
 
 > **Goal:** the design-system foundation for building UI fast — the @vllnt/ui component registry (web + native), the `@vllnt/ui-cli` DX gate, and `@vllnt/front-studio` + `@vllnt/ui-toolbar` (verify · review · author, API-first) — for humans and agents alike.
-> **Now:** ship `@vllnt/ui@0.4.0` stable (release-ready on main; see `RELEASING.md`), then `component-sidebar` `.5`/`.6`.
-> **Next:** `0.5.0` after 0.4.0 stable (`v050-glass-spatial-genui`: Liquid Glass default theme · spatial/AR · generative and streaming UI) · `native-parity` pilot validation · `agent-ui-cli` (MVP) · `ai-elements-parity`.
+> **Now:** `@vllnt/ui@0.5.0` on canary (`v050-foundations-shell`: opt-in glass · spatial foundations · shared site shell · component contracts · framework adapter), then `component-sidebar` `.5`/`.6`. `0.4.0` shipped stable on 2026-12-03.
+> **Next:** `0.6.0` after 0.5.0 stable (`v060-genui-spatial`: generative and streaming UI · spatial input and 3D) · `native-parity` pilot validation · `agent-ui-cli` (MVP) · `ai-elements-parity`.
 > **Horizon (gated):** the front-studio line (`studio` → `studio-hub` — after the CLI ships + a real need).
 > **Visibility track:** SEO/GEO phases — `search-consolidation` → `ai-toolchain-registration` → `visibility-measurement` → `seo-content-engine` → `backlink-authority`. Diagnosis: infra is DONE (`agent-surface`) but GSC shows indexed-yet-buried (141 pages, 2 clicks/90d, 0 AI-query visibility) + a dead `.com` twin outranking the live `.ai`. Full plan: [strategy dossier](https://claude.ai/code/artifact/6e2359db-a626-4226-aa54-a9e53ecfd766).
-> **Last updated:** 2026-11-24
-> **Channels:** `@latest` = `0.4.0` · `@canary` = `0.5.0-canary.<sha>` (auto-publishes on every merge to main). Tracking: [milestone 0.3.0](https://github.com/vllnt/ui/milestone/1)
+> **Last updated:** 2026-12-03
+> **Channels:** `@latest` = `0.4.0` · `@canary` = `0.5.0-canary.<sha>` (auto-publishes on every merge to main). Tracking: [milestone v0.5.0](https://github.com/vllnt/ui/milestone/3) · [milestone v0.6.0](https://github.com/vllnt/ui/milestone/4)
 
 Convention: phases are kebab-case outcome slugs, ordered DONE → ACTIVE → PLANNED. Tasks carry stable `<slug>.<n>` IDs; functional tasks pair with a `Validate`/`E2E` task. History is never deleted. Shipped 0.3.0 detail lives in `CHANGELOG.md` and the 197 closed issues; phases below summarize it.
 
@@ -30,7 +30,7 @@ Convention: phases are kebab-case outcome slugs, ordered DONE → ACTIVE → PLA
 ## release-pipeline [DONE 2026-06]
 
 **Goal:** A canary → stable publish model with hard safeguards.
-— 3/3 tasks · shipped 2026-06 (0.3.0 stable · 0.4.0 canary open) · full detail in Archive (bottom).
+— 3/3 tasks · shipped 2026-06 (0.3.0 stable · 0.4.0 canary cycle opened; 0.4.0 stable shipped 2026-12-03) · full detail in Archive (bottom).
 
 ---
 
@@ -100,27 +100,53 @@ The earlier co-located `.native.tsx` proposal is superseded by the package bound
 - [x] typography-primitives.6 Validate: unit + Playwright CT (token override, reduced-motion, axe + AA contrast) (E2E) — #465
 - [x] typography-primitives.7 Code review (PR #468): ref-forwarding on `Text`/`Display`, `HeadingProps` disambiguation, robust axe resolution + oklch-safe contrast test — #465
 
-## v050-glass-spatial-genui [PLANNED — 0.5.0, after 0.4.0 stable]
+## v050-foundations-shell [ACTIVE — 0.5.0, on canary]
 
-**Goal:** `@vllnt/ui@0.5.0` rebrands the default vllnt theme and is competitive for agent-driven, streaming and generative UI. Three headline pillars of equal weight: **A) Liquid Glass default theme** · **B) spatial/AR-ready foundations** · **C) generative and streaming UI primitives**, with accessibility under glass as a cross-cutting gate. Tracking: [milestone v0.5.0](https://github.com/vllnt/ui/milestone/3).
-**Exit criteria:** (A) the default theme is Liquid Glass, driven only by material tokens (clear and tinted glass, blur, depth, sheen), with an automatic solid fallback and a documented `backdrop-filter` budget; (B) depth and material tokens, one affordance contract and input-agnostic targets (pointer, touch, gaze, gesture, voice) ship in `@vllnt/ui-core` and are read by web and native; (C) streamed and partial states, AI message parts, tool-result cards, agent layouts and human-in-the-loop states (approve, edit, retry) ship on a renderer-agnostic, typed agent-to-UI event contract (text deltas, tool calls and results, state diffs, interrupts); (cross-cutting) WCAG 2.2 AA holds on glass, and `prefers-reduced-transparency`, `prefers-reduced-motion`, `prefers-contrast` and `forced-colors` all fall back to solid.
-**Verify:** a demo page with the default theme renders glass surfaces that switch to solid under each of the four media preferences with axe AA clean; the same demo replays a recorded agent event stream (text deltas → tool call → tool result → state diff → interrupt → approve) and every partial frame renders without layout errors; a component's targets meet the pointer, touch and spatial sizes from one contract on web and native.
+**Goal:** `@vllnt/ui@0.5.0` makes the library easier to adopt for apps and agents, on the flat default theme that 0.4.0 shipped. Flat stays the default; glass stays opt-in (`data-glass="on"`). Pillars: **A) opt-in glass** (solid fallback, `backdrop-filter` budget in CI) · **B) spatial-ready foundations** from the merged RFC · **shared site shell** · **component contracts and define-once** · **framework adapter without `next/*`**, plus agent setup prompts, a blocking visual gate and small component requests. Accessibility under glass is a cross-cutting gate. Tracking: [milestone v0.5.0](https://github.com/vllnt/ui/milestone/3).
+**Exit criteria:** (A) the default theme stays flat; inside a `data-glass="on"` scope every glass surface falls back to solid automatically, and the `backdrop-filter` budget (stacked layers, blur radius) is checked in CI; (B) depth roles, target sizes (24 px pointer, 44 pt touch, 60 pt spatial) and press and raise motion ship in `tokens.json`, are exported by `@vllnt/ui-core` and are read by web and native; (shell) the site shell ships the theme cookie, link data attributes and slots, click events, rich switcher rows, link options, the cookie script export and a docs page, with no site data in the library; (contracts) Button has a per-component contract in `@vllnt/ui-core` checked on web and native, and Badge is generated from one definition; (adapter) no component imports `next/*`; (gate) the visual gate fails on an unaccepted change; (cross-cutting) WCAG 2.2 AA holds on the flat default and inside every glass scope, and `prefers-reduced-transparency`, `prefers-reduced-motion`, `prefers-contrast` and `forced-colors` all fall back to solid.
+**Verify:** a story with no `data-glass` renders flat; the same story inside `data-glass="on"` renders glass and switches to solid under each of the four media preferences and under `data-glass="off"`, axe AA clean in every case; CI fails when a page goes over the blurred-layer budget; a component's targets meet the pointer, touch and spatial sizes from one contract on web and native; a Vite app without `next` builds and renders the link, image and navigation components; a click on a shell link reaches the app's handler with its slot and `data-*` values; a changed story fails Visual Diff until the change is accepted.
 
-Builds on 0.4.0: glass default with solid fallbacks (#705, from #684) and the a11y gate on glass, solid, reduced motion and focus (#714).
+Renamed on 2026-12-03 from `v050-glass-spatial-genui` after two owner decisions: glass stays opt-in (no default-theme rebrand), and generative UI plus spatial input and 3D move to `v060-genui-spatial` (below). The old items map as follows: `.2` → `.1`, `.3` → `.2`, `.9` → `.3`; `.1` (Liquid Glass default theme) is dropped; `.4`–`.8` and `.11` moved to 0.6.0.
+
+Builds on 0.4.0: a flat default theme with opt-in glass (#768), glass tokens, automatic solid fallbacks and a static `backdrop-filter` budget test (#684, `packages/ui/src/lib/glass-budget.test.ts`), and the accessibility gate on glass, solid, reduced motion and focus (#714).
+
+- [ ] v050-foundations-shell.1 (A) Opt-in glass: keep the flat default; every glass surface inside `data-glass="on"` keeps its automatic solid fallback, and the `backdrop-filter` budget (max stacked layers, blur radius, per-viewport cost) is checked in CI: the static test from 0.4.0 plus a runtime count of blurred layers on key pages — #684
+- [~] v050-foundations-shell.2 (B) Spatial-ready foundations: the RFC is merged ([`docs/foundations/SPATIAL.md`](./docs/foundations/SPATIAL.md), #632); build it: depth roles, target sizes and press and raise motion in `tokens.json` (#846), `@vllnt/ui-core` asserts them (#847), affordance, exit-class, reduced-motion and elevation guards (#848), `data-input` target sizes with a hit-area check (#849), axe gate for WCAG 2.2 AA incl. 2.5.8 and 1.4.13 (#850), native 44 pt targets, focus and long-press paths (#851) — #631, #632
+- [ ] v050-foundations-shell.3 (cross-cutting) Accessibility under opt-in glass: WCAG 2.2 AA contrast on the flat default and on translucent surfaces inside every glass scope; `prefers-reduced-transparency`, `prefers-reduced-motion`, `prefers-contrast` and `forced-colors` fall back to solid — #681, #714
+- [ ] v050-foundations-shell.4 (shell) Theme cookie: a cookie-backed theme store for the shell, the cookie name always set by the app — #770, #843
+- [x] v050-foundations-shell.5 (shell) Data attributes and slots on every shell link (`data-shell-slot`, `data-*` passthrough) — #770, #844
+- [ ] v050-foundations-shell.6 (shell) Click events: `ShellLinkEvents` reports clicks on shell links with their slot — #770, #845
+- [ ] v050-foundations-shell.7 (shell) Rich switcher rows: description, status, mark, `hrefLang` and a `renderNetworkLabel` render prop — #770
+- [ ] v050-foundations-shell.8 (shell) Link options on nav, footer and CTA: `hrefLang`, mark, and an external CTA — #770
+- [ ] v050-foundations-shell.9 (shell) Export the theme cookie script and writer, so a page without React can seed the theme — #770
+- [ ] v050-foundations-shell.10 (shell) Site-shell docs page (en, fr): examples, slot table, server-component rule, no-React click recipe — #770
+- [ ] v050-foundations-shell.11 (contracts) Per-component contract schema in `@vllnt/ui-core`, Button first, checked on web and native — #727
+- [ ] v050-foundations-shell.12 (contracts) Define-once: a Badge pilot from one definition file and a generator, then framework-neutral style recipes (after `.11`) — #738, #739
+- [ ] v050-foundations-shell.13 (adapter) Framework adapter for links, images and navigation: no component imports `next/*`; plain anchors by default, a Next app adds one provider (breaking, with a migration step) — #737
+- [ ] v050-foundations-shell.14 (agents) AGENTS.md prompts: a setup prompt that adds an AGENTS.md note to the consumer app, and a copy-prompt box on docs and component pages — #724, #725
+- [ ] v050-foundations-shell.15 (gate) Visual gate that fails on an unaccepted change; retire the old job that rewrites snapshots — #736
+- [ ] v050-foundations-shell.16 (components) Unstyled Toggle and ToggleGroup, TooltipArrow with `closeDelay` and toggleable Tooltip, Slider part classes and thumb props — #755, #756, #757
+- [ ] v050-foundations-shell.17 (components) External links: an ↗ mark and a hidden "(opens in a new tab)" text, with an `externalLabel` prop — #813
+- [ ] v050-foundations-shell.18 (deps) Bump ui-sdk to the newest beta once it is at least 7 days old, with visual parity and size checks — #735
+- [ ] v050-foundations-shell.19 Validate v050-foundations-shell.1–18: CT + axe per media preference with and without `data-glass="on"`, the CI blurred-layer budget, web + native target-size checks, shell click and cookie tests, a Vite consumer build without `next`, Visual Diff blocking (E2E)
+
+## v060-genui-spatial [PLANNED — 0.6.0, after 0.5.0 stable]
+
+**Goal:** `@vllnt/ui@0.6.0` is competitive for agent-driven, streaming and generative UI, and adds spatial input and an optional 3D layer on top of the 0.5.0 foundations. Two pillars: **C) generative and streaming UI primitives** · **spatial input and 3D**. Glass stays opt-in. Tracking: [milestone v0.6.0](https://github.com/vllnt/ui/milestone/4).
+**Exit criteria:** (C) streamed and partial states, AI message parts, tool-result cards, agent layouts and human-in-the-loop states (approve, edit, retry) ship on a renderer-agnostic, typed agent-to-UI event contract (text deltas, tool calls and results, state diffs, interrupts), and the core kit installs and builds without `ai`; (spatial) gesture and voice input sit on the 0.5.0 affordance contract with every action still keyboard-reachable, and the 3D scene layer adapters are optional peer dependencies, never in the core.
+**Verify:** a demo replays a recorded agent event stream (text deltas → tool call → tool result → state diff → interrupt → approve) and every partial frame renders without layout errors; a clean install of the core kit without `ai` or a 3D library builds; every gesture or voice action in the demo also works by keyboard.
+
+Moved here from `v050-glass-spatial-genui` on 2026-12-03 by owner decision; wording and issue links are kept. Old IDs: `.6` → `.1`, `.7` → `.2`, `.8` → `.3`, `.11` → `.4`, `.4` → `.5`, `.5` → `.6`.
 
 **(C) dependency:** the generative and streaming pillar relies on the AI SDK UI layer — `ai` and `@ai-sdk/react` (`useChat`, streamed UI message parts and tool parts; latest beta allowed). It is planned as an optional peer dependency (`peerDependenciesMeta`) or a separate optional entry point, so the core kit stays light and installs without it.
 
-- [ ] v050-glass-spatial-genui.1 (A) Liquid Glass default theme: rebrand the default vllnt theme on material tokens — clear and tinted glass, blur, depth, sheen — #684, #705
-- [ ] v050-glass-spatial-genui.2 (A) Automatic solid fallback for every glass surface + a `backdrop-filter` budget (max stacked layers, blur radius, per-viewport cost) checked in CI — #684
-- [ ] v050-glass-spatial-genui.3 (B) Spatial-ready foundations from the RFC: depth and material tokens, one affordance contract, input-agnostic targets (pointer, touch, gaze) — #631, #632
-- [ ] v050-glass-spatial-genui.4 (B) Spatial input: gesture and voice on top of the affordance contract, every action still keyboard-reachable — #680
-- [ ] v050-glass-spatial-genui.5 (B) Optional 3D scene layer adapters (peer dependencies, never in the core) + holographic components on the glass and HUD set — #678, #679
-- [ ] v050-glass-spatial-genui.6 (C) Agent-to-UI event contract: a renderer-agnostic, typed event stream (text deltas, tool calls and results, state diffs, interrupts) in `@vllnt/ui-core` — #672, #675
-- [ ] v050-glass-spatial-genui.7 (C) Streamed and partial states: a partial-props contract so components render from incomplete, streamed data — #672
-- [ ] v050-glass-spatial-genui.8 (C) Generative UI primitives: AI message parts, tool-result cards, agent layouts, human-in-the-loop states (approve, edit, retry) — #672, #675
-- [ ] v050-glass-spatial-genui.11 (C) AI SDK UI layer integration: `ai` + `@ai-sdk/react` (`useChat`, UI message parts, tool parts) as an optional peer dependency or a separate optional entry point; the core kit installs and builds without it — #672
-- [ ] v050-glass-spatial-genui.9 (cross-cutting) Accessibility under glass: WCAG 2.2 AA contrast fallbacks; `prefers-reduced-transparency`, `prefers-reduced-motion`, `prefers-contrast` and `forced-colors` fall back to solid — #681, #714
-- [ ] v050-glass-spatial-genui.10 Validate v050-glass-spatial-genui.1–9 and .11: CT + axe per media preference, a recorded event-stream replay E2E, web + native target-size checks, core install without `ai` (E2E)
+- [ ] v060-genui-spatial.1 (C) Agent-to-UI event contract: a renderer-agnostic, typed event stream (text deltas, tool calls and results, state diffs, interrupts) in `@vllnt/ui-core` — #672, #675
+- [ ] v060-genui-spatial.2 (C) Streamed and partial states: a partial-props contract so components render from incomplete, streamed data — #672
+- [ ] v060-genui-spatial.3 (C) Generative UI primitives: AI message parts, tool-result cards, agent layouts, human-in-the-loop states (approve, edit, retry) — #672, #675
+- [ ] v060-genui-spatial.4 (C) AI SDK UI layer integration: `ai` + `@ai-sdk/react` (`useChat`, UI message parts, tool parts) as an optional peer dependency or a separate optional entry point; the core kit installs and builds without it — #672
+- [ ] v060-genui-spatial.5 (spatial) Spatial input: gesture and voice on top of the affordance contract, every action still keyboard-reachable — #680
+- [ ] v060-genui-spatial.6 (spatial) Optional 3D scene layer adapters (peer dependencies, never in the core) + holographic components on the glass and HUD set — #678, #679
+- [ ] v060-genui-spatial.7 Validate v060-genui-spatial.1–6: a recorded event-stream replay E2E, core install without `ai` or a 3D library, keyboard paths for every gesture and voice action (E2E)
 
 ## ai-elements-parity [PLANNED]
 
@@ -521,7 +547,9 @@ Version ≠ phase — phases are outcomes; this maps them to release trains acro
 
 | Phase | Ships as | Rationale |
 |---|---|---|
-| component-sidebar | `@vllnt/ui` **0.4.0** (now) | UI feature — finish + ship small |
+| component-sidebar | registry site (deploys from main) | `.1`–`.4` shipped with 0.4.0; `.5`/`.6` are site work and ship when ready |
+| v050-foundations-shell | `@vllnt/ui` **0.5.0** (now) | opt-in glass, spatial foundations, site shell, contracts, adapter = minor |
+| v060-genui-spatial | `@vllnt/ui` **0.6.0** | generative UI, spatial input and 3D = minor |
 | ai-elements-parity | `@vllnt/ui` **0.5.0** | new components = minor |
 | native-parity | `@vllnt/ui` **1.0.0** | `.native.tsx` in registry items = registry-schema change → the 1.0 "commit the web+native contract" moment |
 | agent-ui-cli | `@vllnt/ui-cli` **0.1+** | separate package, own version line (bin `vllnt-ui`) |

@@ -1,11 +1,11 @@
 ---
 title: Vision
 seoTitle: "Vision : UI générative, vocale et spatiale | VLLNT UI"
-description: "Où va VLLNT UI : UI générative avec json-render et l'AI SDK, voix, 3D, AR et interfaces holographiques, verre par défaut, et ce qui est disponible aujourd'hui."
+description: "Où va VLLNT UI : UI générative avec json-render et l'AI SDK, voix, 3D, AR et interfaces holographiques, verre en option, et ce qui est disponible aujourd'hui."
 type: docs
 og:
   title: "Vision : UI générative, vocale et spatiale | VLLNT UI"
-  description: "Où va VLLNT UI : UI générative avec json-render et l'AI SDK, voix, 3D, AR et interfaces holographiques, verre par défaut, et ce qui est disponible aujourd'hui."
+  description: "Où va VLLNT UI : UI générative avec json-render et l'AI SDK, voix, 3D, AR et interfaces holographiques, verre en option, et ce qui est disponible aujourd'hui."
   type: docs
 ---
 
@@ -74,15 +74,15 @@ Pour cela, VLLNT UI doit proposer :
 
 Rien de ceci n'est encore disponible. Le suivi se fait dans [vllnt/ui#683](https://github.com/vllnt/ui/issues/683).
 
-## Le verre par défaut
+## Le verre, en option
 
-Le verre doit devenir l'apparence par défaut de VLLNT UI partout, y compris le cadre des pages et ce site. Dessous, la base ne change pas : noir et blanc, Inter et JetBrains Mono.
+L'apparence par défaut reste plate : noir et blanc, sans ombre, des surfaces opaques. Le verre est en option : `data-glass="on"` sur la page ou sur une surface l'active, pour les HUD d'AR et de média posés sur une image en direct.
 
 - **La lisibilité d'abord.** Les panneaux qui portent du texte ont assez de flou et de teinte, ou d'opacité, pour respecter le contraste WCAG 2.2 AA.
 - **Opaque quand il le faut.** Une surface opaque remplace automatiquement le verre quand l'utilisateur demande moins de transparence ou plus de contraste, sur les appareils peu puissants et sur les plateformes natives sans flou. Chaque composant en verre propose aussi une variante opaque.
 - **Dans un budget.** Le flou coûte du temps de rendu : le nombre de couches floutées et leur rayon ont un budget de performance.
 
-C'est décidé mais pas encore construit : aujourd'hui, le thème par défaut est opaque. Le passage au verre est suivi dans [vllnt/ui#684](https://github.com/vllnt/ui/issues/684).
+Le verre en option, ses replis opaques et un budget de flou statique sont disponibles aujourd'hui. Une vérification du budget sur de vraies pages est prévue pour la 0.5.0 ([vllnt/ui#684](https://github.com/vllnt/ui/issues/684)).
 
 ## Travailler avec la pile IA de Vercel
 
@@ -145,18 +145,27 @@ Au-delà de l'apparence, VLLNT UI privilégie :
 
 Rien de ceci n'est encore disponible. Ce sont les prochaines étapes vers la vision.
 
-- **Fondations spatiales** (proposées pour la 0.5.0) : tokens de profondeur, un seul contrat d'affordance pour le pointeur, le tactile et le regard, des tailles de cible qui s'adaptent à l'entrée (24 px au pointeur, 44 pt au tactile, 60 pt en spatial), et des tokens de mouvement. La proposition est une RFC ouverte : [vllnt/ui#631](https://github.com/vllnt/ui/issues/631).
+- **Fondations spatiales** (prévues pour la 0.5.0) : tokens de profondeur, un seul contrat d'affordance pour le pointeur, le tactile et le regard, des tailles de cible qui s'adaptent à l'entrée (24 px au pointeur, 44 pt au tactile, 60 pt en spatial), et des tokens de mouvement. La RFC est fusionnée ; sa construction est suivie dans [vllnt/ui#631](https://github.com/vllnt/ui/issues/631).
 - **Moteurs de rendu spatiaux** comme visionOS ou WebXR, construits sur le même socle.
 
 ### Prévu pour la 0.5.0
 
-La prochaine version mineure après la 0.4.0 stable repose sur trois piliers de même poids. Plan complet : la phase `v050-glass-spatial-genui` de la [feuille de route](https://github.com/vllnt/ui/blob/main/ROADMAP.md).
+La prochaine version mineure garde le thème plat par défaut et rend la bibliothèque plus simple à adopter pour les applications et les agents. Plan complet : la phase `v050-foundations-shell` de la [feuille de route](https://github.com/vllnt/ui/blob/main/ROADMAP.md).
 
-- **Thème Liquid Glass par défaut :** le thème vllnt par défaut est refondu sur des tokens de matière (verre clair et teinté, flou, profondeur, reflet), avec un repli opaque automatique et un budget `backdrop-filter` ([vllnt/ui#684](https://github.com/vllnt/ui/issues/684)).
-- **Fondations prêtes pour le spatial et l'AR :** tokens de profondeur et de matière, un seul contrat d'affordance et des cibles indépendantes de l'entrée pour le pointeur, le tactile, le regard, le geste et la voix ([vllnt/ui#631](https://github.com/vllnt/ui/issues/631), [vllnt/ui#680](https://github.com/vllnt/ui/issues/680)).
-- **Primitives d'UI générative et en flux :** états partiels et en flux, parties de message IA, cartes de résultat d'outil, mises en page d'agent et états avec validation humaine (approuver, modifier, réessayer), sur un contrat d'événements agent-vers-UI typé et indépendant du moteur de rendu ([vllnt/ui#672](https://github.com/vllnt/ui/issues/672), [vllnt/ui#675](https://github.com/vllnt/ui/issues/675)).
-  - Construit sur la couche UI de l'AI SDK (`ai` et `@ai-sdk/react` : `useChat`, parties de message et d'outil en flux), en dépendance pair optionnelle ou en point d'entrée optionnel séparé, pour que le kit de base s'installe sans elle.
-- **Accessibilité sous le verre :** le niveau WCAG 2.2 AA est maintenu ; transparence réduite, mouvement réduit, contraste renforcé et couleurs forcées repassent tous en opaque ([vllnt/ui#681](https://github.com/vllnt/ui/issues/681)).
+- **Le verre en option :** le verre reste en option, avec un repli opaque automatique et un budget `backdrop-filter` vérifié en CI ([vllnt/ui#684](https://github.com/vllnt/ui/issues/684)).
+- **Fondations prêtes pour le spatial et l'AR :** tokens de profondeur et de mouvement, un seul contrat d'affordance et des cibles indépendantes de l'entrée pour le pointeur, le tactile et le regard ([vllnt/ui#631](https://github.com/vllnt/ui/issues/631)).
+- **Un cadre de site partagé :** un en-tête avec sélecteur de site et un pied de page que tout site peut utiliser, avec ses propres données ([vllnt/ui#770](https://github.com/vllnt/ui/issues/770)).
+- **Contrats de composant et définition unique :** un contrat par composant dans `@vllnt/ui-core`, puis des composants générés depuis une seule définition ([vllnt/ui#727](https://github.com/vllnt/ui/issues/727), [vllnt/ui#738](https://github.com/vllnt/ui/issues/738)).
+- **Aucun `next/*` dans les composants :** un adaptateur de framework pour les liens, les images et la navigation ([vllnt/ui#737](https://github.com/vllnt/ui/issues/737)).
+- **Accessibilité sous le verre :** le niveau WCAG 2.2 AA est maintenu ; transparence réduite, mouvement réduit, contraste renforcé et couleurs forcées repassent tous en opaque ([vllnt/ui#681](https://github.com/vllnt/ui/issues/681)).
+
+### Prévu pour la 0.6.0
+
+Plan complet : la phase `v060-genui-spatial` de la [feuille de route](https://github.com/vllnt/ui/blob/main/ROADMAP.md).
+
+- **Primitives d'UI générative et en flux :** états partiels et en flux, parties de message IA, cartes de résultat d'outil, mises en page d'agent et états avec validation humaine (approuver, modifier, réessayer), sur un contrat d'événements agent-vers-UI typé et indépendant du moteur de rendu ([vllnt/ui#672](https://github.com/vllnt/ui/issues/672), [vllnt/ui#675](https://github.com/vllnt/ui/issues/675)).
+  - Construit sur la couche UI de l'AI SDK (`ai` et `@ai-sdk/react` : `useChat`, parties de message et d'outil en flux), en dépendance pair optionnelle ou en point d'entrée optionnel séparé, pour que le kit de base s'installe sans elle.
+- **Entrée spatiale et 3D :** le geste et la voix sur le contrat d'affordance, et des adaptateurs de scène 3D optionnels ([vllnt/ui#680](https://github.com/vllnt/ui/issues/680), [vllnt/ui#678](https://github.com/vllnt/ui/issues/678)).
 
 ### Interfaces 3D, AR et holographiques
 
@@ -174,9 +183,9 @@ Chacun de ces chantiers est ouvert et suivi dans son propre ticket. Rien de ceci
 - **Des composants vocaux :** une surface conversationnelle, une transcription en direct, un indicateur d'écoute, le push-to-talk, des formes d'onde et des indicateurs de niveau, et un retour vocal doublé d'un équivalent texte ([vllnt/ui#683](https://github.com/vllnt/ui/issues/683)).
 - **Une UI diffusée en continu, pilotée par la voix,** avec les fonctions de synthèse et de transcription vocales de l'AI SDK (certaines encore marquées expérimentales) et avec json-render ([vllnt/ui#672](https://github.com/vllnt/ui/issues/672)).
 
-### Le verre par défaut
+### Le verre, en option
 
-- **Les tokens de verre et le passage par défaut :** des tokens de flou, de teinte et d'opacité, le verre comme thème par défaut, des replis opaques automatiques, des tests de contraste sur le verre et un budget de performance pour `backdrop-filter` ([vllnt/ui#684](https://github.com/vllnt/ui/issues/684)).
+- **Un budget de flou vérifié sur de vraies pages :** le nombre de couches floutées d'une page est compté en CI, en plus de la vérification statique actuelle ; le verre reste en option et le thème par défaut reste plat ([vllnt/ui#684](https://github.com/vllnt/ui/issues/684)).
 - **Un schéma de props complet** pour chaque composant, pour qu'un modèle produise un arbre d'UI valide et qu'un moteur de rendu le vérifie avant de l'afficher.
 - **Un contrat de props partielles,** pour que tout composant puisse s'afficher à partir de données incomplètes, reçues en flux continu.
 - **Des thèmes par utilisateur résolus à l'exécution,** dans les limites accessibles des tokens.
