@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  type FocusEvent,
   type KeyboardEvent,
   type ReactNode,
   type RefObject,
@@ -24,6 +25,7 @@ import {
   NetworkGroups,
   networkPanelClass,
   NetworkTitle,
+  type RenderNetworkLabel,
   type SiteNetwork,
 } from "./network-list";
 
@@ -39,6 +41,8 @@ type NetworkSwitcherProps = {
   network: SiteNetwork;
   /** The path of the page. A new path closes the panel. */
   path: string;
+  /** The header's `renderNetworkLabel`. */
+  renderLabel?: RenderNetworkLabel;
 };
 
 const LINKS = "a[href]";
@@ -94,10 +98,15 @@ function useDisclosure(path: string) {
   const handleToggle = (): void => {
     setState({ open: !open, path });
   };
+  // Focus leaving the title and the panel closes it.
+  const handleBlur = (event: FocusEvent<HTMLElement>): void => {
+    const next = event.relatedTarget;
+    if (next instanceof Node && !event.currentTarget.contains(next)) close();
+  };
   return {
     buttonReference,
-    close,
     closeToButton,
+    handleBlur,
     handleToggle,
     open,
     openAtFirstLink,
@@ -178,7 +187,8 @@ function NoScriptHome({
  * the links. Esc closes and hands focus back to the button, and so does
  * following the link home; a press outside and focus leaving the title or the
  * panel (Tab, or a screen reader's swipe) close it too. Tab otherwise walks the
- * links in page order.
+ * links in page order. The wrapper takes no role of its own: it gathers the
+ * key and focus events of the button and the links under it.
  */
 export function NetworkSwitcher({
   brand,
@@ -187,11 +197,12 @@ export function NetworkSwitcher({
   material,
   network,
   path,
+  renderLabel,
 }: NetworkSwitcherProps): React.ReactElement {
   const {
     buttonReference,
-    close,
     closeToButton,
+    handleBlur,
     handleToggle,
     open,
     openAtFirstLink,
@@ -212,17 +223,10 @@ export function NetworkSwitcher({
     }
   };
 
-  // The wrapper takes no role of its own: it gathers the key and focus events
-  // of the button and the links under it.
   return (
     <div
       className="relative"
-      onBlur={(event) => {
-        const next = event.relatedTarget;
-        if (next instanceof Node && !event.currentTarget.contains(next)) {
-          close();
-        }
-      }}
+      onBlur={handleBlur}
       onKeyDown={handleKeyDown}
       role="presentation"
     >
@@ -248,6 +252,7 @@ export function NetworkSwitcher({
             homeHref={homeHref}
             HomeLink={Link}
             onNavigate={closeToButton}
+            renderLabel={renderLabel}
           />
         </div>
       </nav>

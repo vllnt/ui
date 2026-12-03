@@ -1,9 +1,10 @@
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { HOSTILE_LINK_DATA } from "../__tests__/hostile-link-data";
 import type { ShellLinkData, ShellLinkSlot } from "../index";
 
-import { shellLinkProps } from "./shell-link";
+import { linkMark, shellLinkProps } from "./shell-link";
 
 const SLOTS = [
   "bar",
@@ -52,5 +53,18 @@ describe("shellLinkProps", () => {
       "data-shell-slot": "bar",
       "data-to": undefined,
     });
+  });
+});
+
+describe("linkMark", () => {
+  it("draws nothing without a mark", () => {
+    expect(linkMark()).toBeUndefined();
+    expect(linkMark("")).toBeUndefined();
+  });
+
+  it("draws the mark as muted text after a space", () => {
+    expect(renderToStaticMarkup(linkMark("EN"))).toBe(
+      ' <span class="text-xs text-muted-foreground">EN</span>',
+    );
   });
 });

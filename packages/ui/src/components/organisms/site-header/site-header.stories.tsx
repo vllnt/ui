@@ -1,3 +1,6 @@
+import { expect } from "storybook/test";
+
+import type { NetworkSwitcherItem } from "./network-list";
 import { SiteHeader } from "./site-header";
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -94,5 +97,75 @@ export const TitleOnly: Story = {
     cta: undefined,
     items: [],
     network: undefined,
+  },
+};
+
+const RICH_NETWORK = {
+  groups: [
+    {
+      id: "current",
+      items: [
+        {
+          current: true,
+          description: "Guides and API reference",
+          href: "https://docs.example.com",
+          label: "Acme Docs",
+        },
+      ],
+    },
+    {
+      heading: "Products",
+      id: "products",
+      items: [
+        {
+          current: false,
+          description: "Build and ship your app",
+          href: "https://app.example.com",
+          label: "Acme App",
+          status: "Beta",
+        },
+        {
+          current: false,
+          description: "Notes from the team",
+          href: "https://blog.example.com",
+          hrefLang: "en",
+          label: "Acme Blog",
+          mark: "EN",
+        },
+        {
+          current: false,
+          description: "Plans for teams",
+          href: "https://cloud.example.com",
+          label: "Acme Cloud",
+          status: "Soon",
+        },
+      ],
+    },
+  ],
+  label: "Acme network",
+};
+
+/**
+ * Rows with a description, a status chip and a mark, each drawn by the app's
+ * lockup through `renderNetworkLabel`. The story opens the switcher so its
+ * rows are on screen.
+ */
+export const RichRows: Story = {
+  args: {
+    network: RICH_NETWORK,
+    renderNetworkLabel: (item: NetworkSwitcherItem) => (
+      <span className="inline-flex items-center gap-2">
+        <span aria-hidden="true" className="size-3 rounded-sm bg-foreground" />
+        {item.label}
+      </span>
+    ),
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: /Acme network/ }),
+    );
+    await expect(
+      canvas.getByRole("link", { description: "Build and ship your app Beta" }),
+    ).toBeVisible();
   },
 };
