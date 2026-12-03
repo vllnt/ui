@@ -59,7 +59,7 @@ import { SiteFooter, SiteHeaderStatic, SiteShellStatic } from '@vllnt/ui'
 <SiteShellStatic themeCookie={{ name: 'site-theme' }} ... />
 ```
 
-Use the same `name` as the app that writes it. Without the prop, nothing changes. See `SiteFrame` for the first paint and the fallbacks.
+Use the same `name` as the app that writes it. Without the prop, nothing changes. Inside a `SiteThemeProvider` that has `themeCookie`, leave it off: the shell has no `storageKey` or `enableSystem`, so its seed would add a second one with the default settings. See `SiteFrame` for the first paint, the fallbacks and what a nested provider does.
 
 ## Accessibility
 

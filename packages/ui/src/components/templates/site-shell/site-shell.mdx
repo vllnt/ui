@@ -61,7 +61,7 @@ import { SiteFooter, SiteHeader, SiteShell } from '@vllnt/ui'
 <SiteShell themeCookie={{ domain: '.example.com', name: 'site-theme' }} ... />
 ```
 
-The cookie is written when the visitor changes the theme, never on a plain visit. Without the prop, nothing changes: the theme stays in the `localStorage` of the app. See `SiteFrame` for the fields, the first paint and the fallbacks.
+The cookie is written when the visitor changes the theme, never on a plain visit. Without the prop, nothing changes: the theme stays in the `localStorage` of the app. Set it on the outermost provider only: inside a `SiteThemeProvider` that has `themeCookie`, leave it off. See `SiteFrame` for the fields, the first paint, the fallbacks and what a nested provider does.
 
 ## States
 
