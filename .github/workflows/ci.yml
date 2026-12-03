@@ -45,6 +45,21 @@ jobs:
       - name: Check the packed agent docs writer
         run: node --test scripts/agent-docs.test.mjs
 
+      - name: Check the API docs generator
+        run: node --test scripts/api-docs.test.mjs
+
+      - name: Check the docs wording rules
+        run: node --test scripts/docs-wording.test.mjs
+
+      - name: Check the MDX table checker
+        run: node --test scripts/mdx-tables.test.mjs
+
+      - name: Check the shell parts list matches the brand guard
+        run: node --test scripts/shell-parts.test.mjs
+
+      - name: Check the type resolver
+        run: node --test scripts/type-resolver.test.mjs
+
   # WEB lane (docs/agents/LANES.md): @vllnt/ui, the registry and Storybook, plus the shared
   # packages they build on.
   web:
