@@ -40,6 +40,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   no flash. The cookie is written when the visitor changes the theme, never on a
   plain visit, and `SiteShellStatic` takes `themeCookie` to read it only.
   Without the prop nothing changes.
+- **Link options on the shell's nav, footer and button** (#770) -
+  `SiteNavItem` and `SiteFooterLink` take `hrefLang` (set as `hreflang`) and
+  `mark`, a short muted mark after the label such as `EN`. The mark sits inside
+  the link, so its name reads `Label EN`. The header `cta` takes `external`,
+  which means what it means on a nav link: a new tab with
+  `rel="noopener noreferrer"`, a ↗ and the `labels.external` text, in the bar
+  and in the menu of `SiteHeader` and `SiteHeaderStatic`. A call that uses none
+  of them renders the same markup as before.
 
 ### Fixed
 

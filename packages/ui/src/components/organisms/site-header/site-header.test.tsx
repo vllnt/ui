@@ -683,6 +683,140 @@ describe("SiteHeader data", () => {
   );
 });
 
+/** The new link options on every kind of nav link and on the button. */
+const OPTIONS: Partial<SiteHeaderProps> = {
+  cta: { external: true, href: "https://example.com/start", label: "Start" },
+  items: [
+    {
+      bar: "tablet",
+      href: "/guides",
+      hrefLang: "en",
+      label: "Guides",
+      mark: "EN",
+    },
+    {
+      bar: "desktop",
+      external: true,
+      href: STATUS,
+      hrefLang: "en",
+      label: "Status",
+      mark: "EN",
+    },
+    { href: "/about", hrefLang: "en", label: "About", mark: "EN" },
+  ],
+};
+
+const OPTION_LINKS: [string, string, string][] = [
+  ["a nav link in the bar", `${BAR_NAV} a[href="/guides"]`, "Guides"],
+  [
+    "an external nav link in the bar",
+    `${BAR_NAV} a[href="${STATUS}"]`,
+    "Status",
+  ],
+  ["a nav link in the menu", '#site-menu a[href="/about"]', "About"],
+  [
+    "an external nav link in the menu",
+    `#site-menu a[href="${STATUS}"]`,
+    "Status",
+  ],
+];
+
+describe("SiteHeader link options", () => {
+  it.each(OPTION_LINKS)("puts hrefLang on %s", (_name, selector) => {
+    renderHeader({ ...EVERY_ANCHOR, ...OPTIONS });
+    expect(requireElement(document, selector)).toHaveAttribute(
+      "hreflang",
+      "en",
+    );
+  });
+
+  it.each(OPTION_LINKS)(
+    "puts the mark right after the label on %s",
+    (_name, selector, label) => {
+      renderHeader({ ...EVERY_ANCHOR, ...OPTIONS });
+      const link = requireElement(document, selector);
+      expect(link.textContent).toMatch(new RegExp(`^${label} EN`));
+      expect(requireElement(link, "span.text-xs")).toHaveTextContent(/^EN$/);
+    },
+  );
+
+  it.each([
+    ["in the bar", `${BAR_NAV} a[href="https://example.com/start"]`],
+    ["in the menu", '#site-menu a[href="https://example.com/start"]'],
+  ])("opens an external button %s in a new tab", (_name, selector) => {
+    renderHeader({ ...EVERY_ANCHOR, ...OPTIONS });
+    const link = requireElement(document, selector);
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(link).toHaveAttribute("data-shell-slot", "cta");
+    expect(requireElement(link, '[aria-hidden="true"]')).toHaveTextContent("↗");
+    expect(requireElement(link, ".sr-only")).toHaveTextContent(
+      "(opens in a new tab)",
+    );
+  });
+
+  it("renders the same options on the server, before hydration", () => {
+    const markup = serverHtml(OPTIONS);
+    const navTags = markup.match(/<a [^>]*hrefLang="en"[^>]*>/g) ?? [];
+    expect(navTags).toHaveLength(5);
+    expect(
+      markup.match(/ <span class="text-xs text-muted-foreground">EN<\/span>/g),
+    ).toHaveLength(5);
+    const ctaTags =
+      markup.match(/<a [^>]*href="https:\/\/example.com\/start"[^>]*>/g) ?? [];
+    expect(ctaTags).toHaveLength(2);
+    expect(
+      ctaTags.filter(
+        (tag) =>
+          tag.includes('target="_blank"') &&
+          tag.includes('rel="noopener noreferrer"'),
+      ),
+    ).toHaveLength(2);
+  });
+
+  it("keeps the menu open after a click on an external button", () => {
+    renderHeader({ ...EVERY_ANCHOR, ...OPTIONS });
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    fireEvent.click(
+      requireElement(
+        document,
+        '#site-menu a[href="https://example.com/start"]',
+      ),
+    );
+    expect(document.querySelector("#site-menu")).not.toHaveAttribute("hidden");
+  });
+
+  it("closes the menu after a click on an internal button", () => {
+    renderHeader(EVERY_ANCHOR);
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    expect(document.querySelector("#site-menu")).not.toHaveAttribute("hidden");
+    fireEvent.click(requireElement(document, '#site-menu a[href="/start"]'));
+    expect(document.querySelector("#site-menu")).toHaveAttribute("hidden");
+  });
+
+  it("renders no hreflang and no mark for empty strings", () => {
+    renderHeader({
+      ...EVERY_ANCHOR,
+      items: [
+        {
+          bar: "tablet",
+          href: "/guides",
+          hrefLang: "",
+          label: "Guides",
+          mark: "",
+        },
+        { href: "/about", hrefLang: "", label: "About", mark: "" },
+      ],
+    });
+    const links = [
+      requireElement(document, `${BAR_NAV} a[href="/guides"]`),
+      requireElement(document, '#site-menu a[href="/about"]'),
+    ];
+    expect(links.filter((link) => link.hasAttribute("hreflang"))).toEqual([]);
+    expect(links.map((link) => link.textContent)).toEqual(["Guides", "About"]);
+  });
+});
+
 const RICH_NETWORK = {
   groups: [
     {

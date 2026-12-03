@@ -61,7 +61,7 @@ import { SiteHeader } from '@vllnt/ui'
 | ---- | ---- | -------- | ----------- |
 | `actions` | `ReactNode` | No | One slot for site-specific controls, in the bar before the language link. See Actions slot below. |
 | `brand` | `ReactNode` | Yes | The title of the bar: a wordmark or any lockup. There is no default brand. |
-| `cta` | `{ data?: ShellLinkData; href: string; label: string }` | No | The button at the right. Without it the bar and the menu have none. |
+| `cta` | `{ data?: ShellLinkData; external?: boolean; href: string; label: string }` | No | The button at the right. Without it the bar and the menu have none. `external` means what it means on an item: a new tab, a ↗ and the `labels.external` text; the menu stays open after a click. |
 | `currentHref` | `string` | No | The path of the page, in the same form as the hrefs. Defaults to the browser path; pass your own when the app rewrites its URLs (a locale prefix). |
 | `homeHref` | `string` | Yes | The root, or the locale root, of the app. Without a `network` the title links to it; with one, the current site's row does. |
 | `items` | `readonly SiteNavItem[]` | Yes | The links, in order. The menu lists every one the bar hides at the current width. See Items below. |
@@ -130,6 +130,8 @@ The whole row stays the link, inside the same panel. `renderNetworkLabel` draws 
 | `bar` | `tablet` shows the link in the bar from 768 px, `desktop` from 1200 px. Without it the link stays in the menu. |
 | `data` | Optional `data-*` attributes for the link. See Data and slots below. |
 | `external` | Opens a new tab, adds a ↗ and the `labels.external` text. Never the current link. |
+| `hrefLang` | Optional. The language of the target page, e.g. `en`, set as `hreflang`. |
+| `mark` | Optional. A short mark after the label in small muted text, e.g. `EN` for a page in another language. It sits inside the link, so the link's name reads `Label EN`: an end-to-end test that matches the exact name must include it. Screen readers read it in the page's language, so pick a mark that reads well there. |
 
 ### Data and slots
 
