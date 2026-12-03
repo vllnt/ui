@@ -26,13 +26,15 @@ export type ThemeCookieOptions = {
    * The cookie's `Domain`, used as given: `".example.com"` shares the choice
    * with every subdomain. Without it the cookie belongs to the one host. A
    * browser drops a domain that is not a parent of the page, so leave it out
-   * on `localhost`; the theme still works there, one origin at a time.
-   * Use letters, digits, `.`, `_` and `-`: any other character, such as
-   * whitespace, `;` or `,`, throws a `TypeError`.
+   * on `localhost`; the theme still works there, one origin at a time. An
+   * empty string counts as no domain. Use letters, digits, `.`, `_` and `-`,
+   * and write an international domain in punycode (`xn--…`): any other
+   * character, such as whitespace, `;` or `,`, throws a `TypeError`.
    */
   domain?: string;
   /**
-   * How long the cookie lives, in seconds.
+   * How long the cookie lives, in whole seconds. Anything but an integer
+   * throws a `TypeError`.
    * @default 31536000 (one year)
    */
   maxAge?: number;
@@ -81,20 +83,24 @@ const COOKIE_NAME = /^[\w!#$%&'*+.^`|~-]+$/;
 const COOKIE_DOMAIN = /^[\w.-]+$/;
 
 /**
- * Throws when the cookie's name or domain could not stand in a cookie as is:
- * an empty one, or one with whitespace, a control character, `;`, `,`, `=` or
- * another character outside {@link COOKIE_NAME} or {@link COOKIE_DOMAIN}. A
- * bad value is a bug in the app, so it throws, on the server when a page
- * renders, and never writes a cookie the browser would read differently.
+ * Throws when the cookie could not stand as is: an empty name, a name or a
+ * domain with whitespace, a control character, `;`, `,`, `=` or another
+ * character outside {@link COOKIE_NAME} or {@link COOKIE_DOMAIN}, or a
+ * `maxAge` that is not an integer. An empty domain counts as none. A bad value
+ * is a bug in the app, so it throws, on the server when a page renders, and
+ * never writes a cookie the browser would read differently.
  *
- * @param cookie - The name, and the domain when there is one.
+ * @param cookie - The name, and the domain and lifetime when there are some.
  * @throws TypeError naming the bad field.
  */
-export function assertThemeCookie(
-  cookie: Pick<ThemeCookieOptions, "domain" | "name">,
-): void {
+export function assertThemeCookie(cookie: ThemeCookieOptions): void {
   check("name", cookie.name, COOKIE_NAME);
-  check("domain", cookie.domain, COOKIE_DOMAIN);
+  check("domain", cookie.domain || undefined, COOKIE_DOMAIN);
+  if (cookie.maxAge !== undefined && !Number.isInteger(cookie.maxAge)) {
+    throw new TypeError(
+      `themeCookie: invalid maxAge ${JSON.stringify(cookie.maxAge)}`,
+    );
+  }
 }
 
 /** Throws a `TypeError` naming `field` when a given `value` misses `pattern`. */
@@ -112,15 +118,26 @@ function check(
 
 /**
  * A JSON string that is also safe inside an inline script and its HTML: `<`
- * cannot close the script, and U+2028 and U+2029 cannot end a line in an
- * engine that predates ES2019.
+ * cannot close the script. U+2028 and U+2029 need no escape: the script needs
+ * ES2019 (`catch` with no binding), where a string may hold them.
  */
 function toScriptLiteral(value: unknown): string {
-  return JSON.stringify(value)
-    .replaceAll("<", String.raw`\u003c`)
-    .replaceAll("\u2028", String.raw`\u2028`)
-    .replaceAll("\u2029", String.raw`\u2029`);
+  return JSON.stringify(value).replaceAll("<", String.raw`\u003c`);
 }
+
+/** The script's first step: `v` is the cookie's value, or `undefined`. */
+const READ_COOKIE = `try{v=decodeURIComponent(("; "+document.cookie).split("; "+n+"=")[1].split(";")[0])}catch{}`;
+
+/** The seed under `next-themes`: store a known value, change nothing else. */
+const SEED = `try{t.includes(v)&&localStorage.setItem(k,v)}catch{}`;
+
+/**
+ * The seed on a page with no `next-themes`, then its paint: `v` is the known
+ * cookie value, else the stored one, else the default `d`. Each step has its
+ * own `try`, so blocked storage still paints the cookie, and a stored value
+ * the DOM refuses changes nothing.
+ */
+const SEED_AND_PAINT = `try{t.includes(v)?localStorage.setItem(k,v):(v=null,v=localStorage.getItem(k))}catch{}try{let e=document.documentElement;v=v||d;if(v=="system")v=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";a=="class"?(e.classList.add(v),e.classList.remove(...t.filter(x=>x!=v))):e.setAttribute(a,v)}catch{}`;
 
 /**
  * The source of the inline script that reads the theme cookie before the first
@@ -133,8 +150,8 @@ function toScriptLiteral(value: unknown): string {
  * itself. The source is a call of an arrow function, so two scripts join with
  * `;`.
  *
- * The name, the key and the themes go in as JSON with `<`, U+2028 and U+2029
- * escaped, so none of them can close the script or add code to it. The script
+ * The name, the key and the themes go in as JSON with `<` escaped, so none of
+ * them can close the script or add code to it. The script
  * holds no `<` of its own, so a `<` in the source would come from the input.
  *
  * @example
@@ -167,7 +184,7 @@ export function themeCookieScript({
       ? []
       : [attribute, enableSystem ? "system" : "light"];
   const values = [name, storageKey, allowed, ...paint];
-  return `((n,k,t,a,d)=>{let v,e=document.documentElement;try{v=decodeURIComponent(("; "+document.cookie).split("; "+n+"=")[1].split(";")[0])}catch{}try{t.includes(v)?localStorage.setItem(k,v):v=localStorage.getItem(k)}catch{}if(a){v=v||d;if(v=="system")v=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";a=="class"?(e.classList.remove(...t),e.classList.add(v)):e.setAttribute(a,v)}})(${values.map(toScriptLiteral).join(",")})`;
+  return `((n,k,t,a,d)=>{let v;${READ_COOKIE}${attribute === undefined ? SEED : SEED_AND_PAINT}})(${values.map(toScriptLiteral).join(",")})`;
 }
 
 /**
@@ -185,7 +202,7 @@ export function themeCookieScript({
  * @param value - The theme the visitor chose.
  * @param secure - Whether the page is on https, which adds `Secure`.
  * @returns the cookie text, with the attributes in a fixed order.
- * @throws TypeError when the name or the domain is not valid, see {@link assertThemeCookie}.
+ * @throws TypeError when the name, the domain or `maxAge` is not valid, see {@link assertThemeCookie}.
  */
 export function themeCookieString(
   cookie: ThemeCookieOptions,
@@ -194,5 +211,5 @@ export function themeCookieString(
 ): string {
   assertThemeCookie(cookie);
   const { domain, maxAge = 31_536_000, name } = cookie;
-  return `${name}=${encodeURIComponent(value)}; Max-Age=${maxAge}; Path=/; SameSite=Lax${domain === undefined ? "" : `; Domain=${domain}`}${secure ? "; Secure" : ""}`;
+  return `${name}=${encodeURIComponent(value)}; Max-Age=${maxAge}; Path=/; SameSite=Lax${domain ? `; Domain=${domain}` : ""}${secure ? "; Secure" : ""}`;
 }

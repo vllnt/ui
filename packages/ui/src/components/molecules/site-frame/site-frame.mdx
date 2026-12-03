@@ -63,8 +63,8 @@ By default each app keeps the visitor's theme in its own `localStorage`. `themeC
 | Field | Default | Notes |
 | ----- | ------- | ----- |
 | `name` | - | Required. Use letters, digits, `_` and `-`. Use the same name in every app of the site, and a different one for an unrelated app. |
-| `domain` | the page host | Used as given. Pass the parent domain, with a leading dot, to share across subdomains. Letters, digits, `.`, `_` and `-` only. |
-| `maxAge` | one year | In seconds. |
+| `domain` | the page host | Used as given. Pass the parent domain, with a leading dot, to share across subdomains. Letters, digits, `.`, `_` and `-` only: write an international domain in punycode (`xn--…`). An empty string counts as none. |
+| `maxAge` | one year | In whole seconds. |
 
 - **First paint.** A small inline script runs before the one of `next-themes`. It reads the cookie and, for a theme the provider knows, copies it to the `next-themes` storage. The HTML is the same for every visitor, so a cache can serve it, and the page paints in the shared theme with no flash.
 - **Writes.** The cookie is written when the visitor changes the theme (`light`, `dark` or `system`), and never on a plain visit.
@@ -72,7 +72,7 @@ By default each app keeps the visitor's theme in its own `localStorage`. `themeC
 - **Where to set it.** On the outermost provider only, with the `storageKey`, `themes` and `enableSystem` of your app on that provider: the seed takes its settings from it. The shells have no props for them, so a `SiteShell`, `SiteFrame` or `SiteShellStatic` inside a provider that has `themeCookie` needs none: leave it off, and the shell adds no seed. If you set it on that shell too, `next-themes` keeps the outer provider and ignores the inner one, so the shell adds a second seed with the default settings. It runs after the script of the outer provider, too late for that page's first paint, and each `themeCookie` still writes the cookie when the visitor changes the theme.
 - **Nonce.** The seed takes the `nonce` and `scriptProps` of the provider, so a strict CSP that allows its script allows the seed.
 - **The cookie.** It covers the whole host (`Path=/`), uses `SameSite=Lax` and holds a theme name and nothing else. It is not `HttpOnly`, because the browser script reads it.
-- **Bad names throw.** A `name` or `domain` with whitespace, a control character, `;`, `,`, `=` or another character a cookie cannot hold throws a `TypeError` when the page renders, on the server too. The library never writes a cookie that a browser would read as more fields than you meant.
+- **Bad values throw.** A `name` or `domain` with whitespace, a control character, `;`, `,`, `=` or another character a cookie cannot hold, or a `maxAge` that is not an integer, throws a `TypeError` when the page renders, on the server too. The library never writes a cookie that a browser would read as more fields than you meant.
 
 ### A page with no React
 
@@ -106,7 +106,7 @@ writeFileSync(
 </head>
 ```
 
-Your theme control then saves the choice for the other apps:
+Your theme control then saves the choice for the other apps. `theme` is `"light"`, `"dark"` or `"system"`; the cookie keeps the choice, and `<html>` gets the theme it resolves to:
 
 ```js
 import { themeCookieString } from "@vllnt/ui/theme-cookie";
@@ -118,8 +118,10 @@ function chooseTheme(theme) {
     location.protocol === "https:",
   );
   localStorage.setItem("theme", theme);
+  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+  const painted = theme === "system" ? (dark ? "dark" : "light") : theme;
   document.documentElement.classList.remove("light", "dark");
-  document.documentElement.classList.add(theme);
+  document.documentElement.classList.add(painted);
 }
 ```
 

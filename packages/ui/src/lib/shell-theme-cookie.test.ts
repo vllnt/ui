@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runInlineScript } from "../__tests__/run-inline-script";
 
 import {
+  type ThemeCookieOptions,
   themeCookieScript,
   type ThemeCookieSeedSettings,
   themeCookieString,
@@ -156,13 +157,18 @@ describe("themeCookieScript", () => {
   it.each([
     ["line separator", String.fromCodePoint(0x20_28)],
     ["paragraph separator", String.fromCodePoint(0x20_29)],
-  ])("escapes a %s and still parses", (_name, separator) => {
+  ])("still parses with a %s in the storage key", (_name, separator) => {
     const source = themeCookieScript({
       ...SETTINGS,
       storageKey: `a${separator}b`,
     });
-    expect(source).not.toContain(separator);
     expect(() => runInlineScript(source)).not.toThrow();
+  });
+
+  it("holds no paint step without attribute", () => {
+    const source = themeCookieScript(SETTINGS);
+    expect(source).not.toContain("documentElement");
+    expect(source).not.toContain("matchMedia");
   });
 
   it("joins a second script with ; and both run", () => {
@@ -262,6 +268,27 @@ describe("themeCookieScript with attribute, on a page with no next-themes", () =
     expect(document.documentElement.className).toBe("dark");
   });
 
+  it("paints the default when the cookie names no theme and storage is blocked", () => {
+    setCookie("site-theme", "foo");
+    runInlineScript(themeCookieScript(PAINT), {
+      document,
+      get localStorage(): never {
+        throw new DOMException("blocked", "SecurityError");
+      },
+      window: { matchMedia: () => ({ matches: false }) },
+    });
+    expect(document.documentElement.className).toBe("light");
+  });
+
+  it("changes nothing, and does not throw, for a stored value the DOM refuses", () => {
+    document.documentElement.className = "light";
+    localStorage.setItem("theme", "a b");
+    expect(() => {
+      paint();
+    }).not.toThrow();
+    expect(document.documentElement.className).toBe("light");
+  });
+
   it.each(["data-", "data-x onload", 'data-x"y'] as const)(
     "rejects the attribute %j",
     (attribute) => {
@@ -303,10 +330,37 @@ describe("cookie names and domains", () => {
     },
   );
 
-  it.each(HOSTILE)("throws on a domain with %s", (_label, domain) => {
-    expect(() =>
-      themeCookieString({ domain, name: "site-theme" }, "dark", false),
-    ).toThrow(TypeError);
+  it.each(HOSTILE.filter(([, value]) => value !== ""))(
+    "throws on a domain with %s",
+    (_label, domain) => {
+      expect(() =>
+        themeCookieString({ domain, name: "site-theme" }, "dark", false),
+      ).toThrow(TypeError);
+    },
+  );
+
+  it("treats an empty domain as none", () => {
+    expect(themeCookieString({ domain: "", name: "t" }, "dark", false)).toBe(
+      "t=dark; Max-Age=31536000; Path=/; SameSite=Lax",
+    );
+  });
+
+  it.each([Number.NaN, 1.5, Number.POSITIVE_INFINITY])(
+    "throws on a maxAge of %s",
+    (maxAge) => {
+      expect(() =>
+        themeCookieString({ maxAge, name: "t" }, "dark", false),
+      ).toThrow(TypeError);
+    },
+  );
+
+  it("throws on a maxAge that is a string at run time", () => {
+    const cookie: ThemeCookieOptions = Object.defineProperty(
+      { name: "t" },
+      "maxAge",
+      { enumerable: true, value: "1; Domain=evil.com" },
+    );
+    expect(() => themeCookieString(cookie, "dark", false)).toThrow(TypeError);
   });
 
   it("accepts the names and domains a site uses", () => {

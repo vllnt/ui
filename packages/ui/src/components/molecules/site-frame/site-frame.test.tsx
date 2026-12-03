@@ -497,6 +497,23 @@ describe("themeCookie with a name or domain a cookie cannot hold", () => {
     ).toThrow(TypeError);
   });
 
+  it("renders with an empty domain, and writes the cookie with none", () => {
+    const write = vi.spyOn(document, "cookie", "set");
+    render(
+      <SiteThemeProvider
+        defaultTheme="light"
+        enableSystem
+        themeCookie={{ domain: "", name: "site-theme" }}
+      >
+        {bar()}
+      </SiteThemeProvider>,
+    );
+    fireEvent.click(screen.getByRole("radio", { name: "Dark" }));
+    expect(write).toHaveBeenCalledWith(
+      "site-theme=dark; Max-Age=31536000; Path=/; SameSite=Lax",
+    );
+  });
+
   it("writes no cookie with a bad domain", () => {
     vi.spyOn(console, "error").mockImplementation(() => null);
     const write = vi.spyOn(document, "cookie", "set");
