@@ -2036,12 +2036,21 @@ export {
   SiteFrame,
   type SiteFrameProps,
   SiteThemeProvider,
+  type SiteThemeProviderProps,
 } from "./molecules/site-frame/site-frame";
 export {
   type ShellLinkClick,
   ShellLinkEvents,
   type ShellLinkEventsProps,
 } from "./molecules/site-frame/shell-link-events";
+export {
+  ThemeCookieSeed,
+  type ThemeCookieSeedProps,
+} from "./molecules/site-frame/theme-cookie-seed";
+export {
+  ThemeCookieSync,
+  type ThemeCookieSyncProps,
+} from "./molecules/site-frame/theme-cookie-sync";
 export { ThemeBar, type ThemeBarProps } from "./molecules/theme-bar/theme-bar";
 export {
   SiteFooter,

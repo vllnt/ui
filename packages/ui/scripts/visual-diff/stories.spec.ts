@@ -164,6 +164,15 @@ const render = async (page: Page, id: string, theme: string) => {
     undefined,
     { polling: 100 },
   );
+  // A story that throws shows Storybook's error screen. Saving a shot of that
+  // screen would let a broken new story pass as "new", so the shot fails.
+  if (
+    !(await page.evaluate(() =>
+      document.body.classList.contains("sb-show-main"),
+    ))
+  ) {
+    throw new Error("The story did not render: Storybook shows its error screen.");
+  }
   for (let round = 0; round < 2; round++) {
     await networkQuiet(page, pending);
     await page.evaluate(async () => document.fonts.ready);

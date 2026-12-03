@@ -1,5 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { stubMatchMedia } from "../../../__tests__/stub-match-media";
 import { SiteFooter } from "../../molecules/site-footer/site-footer";
@@ -67,7 +67,13 @@ function renderShell(props: Partial<SiteShellProps> = {}) {
 
 beforeEach(() => {
   stubMatchMedia(false);
+  localStorage.clear();
   document.documentElement.className = "";
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  document.cookie = "site-theme=; Max-Age=0; Path=/";
 });
 
 describe("SiteShell landmarks", () => {
@@ -154,5 +160,33 @@ describe("SiteShell theme provider", () => {
   it("sets the system theme class on the document", () => {
     renderShell();
     expect(document.documentElement).toHaveClass("light");
+  });
+});
+
+describe("SiteShell themeCookie", () => {
+  it("reads the cookie before the first paint and writes it on a change", () => {
+    const write = vi.spyOn(document, "cookie", "set");
+    const { container } = renderShell({
+      settings: SETTINGS,
+      themeCookie: { domain: ".example.com", name: "site-theme" },
+    });
+    const [seed, provider] = [...container.querySelectorAll("script")];
+    expect(seed?.textContent).toContain("site-theme");
+    expect(provider?.textContent).not.toContain("document.cookie");
+    expect(write).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Dark" }));
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(write).toHaveBeenCalledWith(
+      "site-theme=dark; Max-Age=31536000; Path=/; SameSite=Lax; Domain=.example.com",
+    );
+  });
+
+  it("changes nothing without it: one script and no cookie", () => {
+    const write = vi.spyOn(document, "cookie", "set");
+    const { container } = renderShell({ settings: SETTINGS });
+    expect(container.querySelectorAll("script")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("radio", { name: "Dark" }));
+    expect(write).not.toHaveBeenCalled();
   });
 });

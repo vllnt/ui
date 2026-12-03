@@ -113,6 +113,7 @@
     "test:once": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:visual": "playwright test -c playwright-ct.config.ts",
+    "test:visual:next-themes": "playwright test -c playwright-ct.next-themes.config.ts",
     "visual:diff": "node scripts/visual-diff/run.mjs",
     "test:visual:update": "playwright test -c playwright-ct.config.ts --update-snapshots",
     "test:all": "pnpm test:coverage && pnpm test:visual",
