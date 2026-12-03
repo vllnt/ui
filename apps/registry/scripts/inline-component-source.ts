@@ -107,7 +107,7 @@ type ComponentMeta = {
 // .github/workflows/publish.yml). Deriving the range from the canary version
 // would point installs at an unpublished version. Bump this only when a release
 // is published (see the release checklist in ROADMAP.md).
-const PUBLISHED_VERSION = "0.3.0";
+const PUBLISHED_VERSION = "0.4.0";
 const PACKAGE_VERSION_RANGE = `^${PUBLISHED_VERSION}`;
 const PACKAGE_DEP = `${PACKAGE_NAME}@${PACKAGE_VERSION_RANGE}`;
 
