@@ -83,6 +83,16 @@ test("canaries derive prerelease versions from validated inputs", () => {
     assert.throws(() => releaseVersion({ ...input, ...changes, mode: "native-canary" }));
   }
 });
+test("canaries build on the 0.5 base that main opens, and no newer or malformed one", () => {
+  const web = "0.5.0";
+  assert.equal(releaseVersion({ ...input, web, mode: "web-canary" }), "0.5.0-canary.shaaaaaaaa");
+  assert.equal(releaseVersion({ ...input, web, mode: "native-canary" }), `0.1.0-canary.42.sha${"a".repeat(12)}`);
+  for (const base of ["0.6.0", "1.0.0", "0.5.0-canary.1", "0.5.01", "0.2.9"]) {
+    for (const mode of ["web-canary", "native-canary"]) {
+      assert.throws(() => releaseVersion({ ...input, web: base, mode }), /Unsupported Web release base/, `${mode} ${base}`);
+    }
+  }
+});
 test("core canary uses the pair's version scheme and depends on ui-core alone", () => {
   assert.equal(releaseVersion({ ...input, mode: "core-canary" }), VERSION);
   assert.equal(releaseVersion({ ...input, mode: "core-canary" }), releaseVersion({ ...input, mode: "native-canary" }));
@@ -106,7 +116,7 @@ test("core-canary CLI reads ui-core and accepts no overrides", () => {
   assert.notEqual(spawnSync(process.execPath, [guard, "core-canary"], { encoding: "utf8", env: { ...env, GITHUB_REF: "refs/heads/x" } }).status, 0);
 });
 test("checked-in bases, availability and stable install pin remain coherent", () => {
-  assert.equal(JSON.parse(read("packages/ui/package.json")).version, "0.4.0");
+  assert.equal(JSON.parse(read("packages/ui/package.json")).version, "0.5.0");
   for (const name of ["ui-core", "ui-native"]) assert.equal(JSON.parse(read(`packages/${name}/package.json`)).version, "0.1.0");
   const native = JSON.parse(read("packages/ui-native/registry.json"));
   assert.equal(native.availability, "package");

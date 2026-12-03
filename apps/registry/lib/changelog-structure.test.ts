@@ -63,6 +63,27 @@ function releaseNotes(file: FileKey, version: string): string {
   return (block ?? "").split("\n").slice(1).join("\n").trim();
 }
 
+/** The version of the newest `## [x.y.z]` entry; `## [Unreleased]` has none. */
+function newestReleasedVersion(file: FileKey): string | undefined {
+  return entryBlocks(file)
+    .map((block) => /^## \[(\d+\.\d+\.\d+)\]/.exec(block)?.[1])
+    .find((version) => version !== undefined);
+}
+
+/** The numeric parts of an x.y.z version. */
+function versionParts(version: string): readonly number[] {
+  return version.split(".").map(Number);
+}
+
+/** Whether `version` is newer than `base`, comparing x.y.z numerically. */
+function isAhead(version: string, base: string): boolean {
+  const baseParts = versionParts(base);
+  const difference = versionParts(version)
+    .map((part, index) => part - (baseParts[index] ?? 0))
+    .find((step) => step !== 0);
+  return (difference ?? 0) > 0;
+}
+
 function breakingSection(block: string): string | undefined {
   return block
     .split(/^(?=### )/m)
@@ -107,9 +128,20 @@ describe("changelog structure", () => {
   );
 
   it.each(FILE_KEYS)(
-    "%s: has a section for the package version, which the release job reads",
+    "%s: the package version has the section the release job reads, or leads the last release under [Unreleased]",
     (file) => {
-      expect(releaseNotes(file, packageVersion())).toContain("### ");
+      const version = packageVersion();
+      const released = newestReleasedVersion(file);
+      const readyToRelease = releaseNotes(file, version).includes("### ");
+      const openCycle =
+        entryBlocks(file)[0]?.startsWith("## [Unreleased]") === true &&
+        released !== undefined &&
+        isAhead(version, released);
+
+      expect(
+        readyToRelease || openCycle,
+        `${file} changelog: no populated ## [${version}] section, and ${version} does not lead ${released ?? "any release"} under ## [Unreleased]`,
+      ).toBe(true);
     },
   );
 
