@@ -1,6 +1,11 @@
 import type { ComponentType, MouseEventHandler, ReactNode } from "react";
 
-import { type ShellLinkData, shellLinkProps } from "../../../lib/shell-link";
+import {
+  linkMark,
+  MUTED_TEXT,
+  type ShellLinkData,
+  shellLinkProps,
+} from "../../../lib/shell-link";
 import { SHELL_SURFACE, type ShellMaterial } from "../../../lib/shell-material";
 import { Link as UiLink } from "../../atoms/link/link";
 
@@ -17,9 +22,40 @@ export type NetworkSwitcherItem = {
    * included. The header ignores any other key.
    */
   data?: ShellLinkData;
+  /**
+   * One short line under the label, e.g. what the site is for, as a display
+   * string in the page's language. Assistive tech reads it as the link's
+   * description.
+   */
+  description?: string;
   href: string;
+  /** Sets `hreflang` on the anchor, e.g. `en`. */
+  hrefLang?: string;
+  /**
+   * The row's text and the link's name. With `renderNetworkLabel` it names
+   * the link through visually hidden text, so keep the visible text of what that
+   * draws the same (WCAG 2.5.3).
+   */
   label: string;
+  /**
+   * A short mark after the label, e.g. `EN` for a site in another language.
+   * The link's name includes it after the label (`App EN`).
+   */
+  mark?: string;
+  /**
+   * A state chip after the label, e.g. `Beta`, as a display string: the
+   * library has no status words of its own. Assistive tech reads it as part of
+   * the link's description.
+   */
+  status?: string;
 };
+
+/**
+ * Draws the visible content of a row in place of its `label`, e.g. the app's
+ * lockup. The lockup is decorative: assistive tech skips it, and `label`, then
+ * the mark, names the anchor.
+ */
+export type RenderNetworkLabel = (item: NetworkSwitcherItem) => ReactNode;
 
 /** One group of sites in the switcher. */
 export type NetworkSwitcherGroup = {
@@ -44,9 +80,11 @@ export type SiteNetwork = {
  */
 export type HomeLinkProps = {
   "aria-current": "true";
+  "aria-describedby"?: string;
   children: ReactNode;
   className?: string;
   href: string;
+  hrefLang?: string;
   onClick?: MouseEventHandler<HTMLAnchorElement>;
 } & ShellLinkData;
 
@@ -64,6 +102,8 @@ const CURRENT_ROW = `${ROW} bg-secondary font-medium text-foreground hover:text-
 const HEADING = "px-2 pt-2 text-xs font-medium text-muted-foreground";
 /** A hairline sets each group off from the one above it. */
 const GROUP_RULE = "mt-1 border-t border-border pt-1";
+/** The state chip: muted text in a hairline pill. */
+const STATUS = `${MUTED_TEXT} rounded-full border border-border px-1.5`;
 
 /**
  * The classes of the title trigger, which both headers share. The library
@@ -89,35 +129,99 @@ function AnchorHome({ children, ...props }: HomeLinkProps): React.ReactElement {
   return <a {...props}>{children}</a>;
 }
 
+/**
+ * What a row's anchor holds. A row with `current`, `href` and `label` alone
+ * holds its label, as in 0.4.0. Otherwise the label (or what `render` draws),
+ * the mark and the status share the first line and the description takes the
+ * second. The description and the status sit inside the anchor, so the whole
+ * row is the hit area. `aria-hidden` keeps them out of the link's name, and
+ * `aria-describedby` reads them as its description. What `render` draws is
+ * decorative and hidden too: a visually hidden copy of the label names the
+ * link, with no `aria-label` that would leave the visible hints out of the
+ * name. The ids come from the
+ * group and the place of the row, with no hook, so the static header renders
+ * them on the server.
+ */
+/** A row's description or status: drawn, kept out of the name, read by id. */
+function hint(text: string | undefined, id: string, className: string) {
+  return text ? (
+    <span aria-hidden className={className} id={id}>
+      {text}
+    </span>
+  ) : undefined;
+}
+
+function rowContent(
+  item: NetworkSwitcherItem,
+  id: string,
+  render?: RenderNetworkLabel,
+) {
+  const { description, hrefLang, label, mark, status } = item;
+  if (!render && !description && !status && !mark) {
+    return { children: label, className: "", hrefLang };
+  }
+  const describedBy = [description && `${id}-d`, status && `${id}-s`]
+    .filter(Boolean)
+    .join(" ");
+  return {
+    "aria-describedby": describedBy || undefined,
+    children: (
+      <>
+        <span className="flex flex-wrap items-center gap-x-2">
+          {render ? (
+            <>
+              <span aria-hidden>{render(item)}</span>
+              <span className="sr-only">{label}</span>
+            </>
+          ) : (
+            label
+          )}
+          {linkMark(mark)}
+          {hint(status, `${id}-s`, STATUS)}
+        </span>
+        {hint(description, `${id}-d`, MUTED_TEXT)}
+      </>
+    ),
+    className: " py-1",
+    hrefLang,
+  };
+}
+
 function Row({
   homeHref,
   HomeLink,
+  id,
   item,
   onNavigate,
+  render,
 }: {
   homeHref: string;
   HomeLink: ComponentType<HomeLinkProps>;
+  id: string;
   item: NetworkSwitcherItem;
   onNavigate?: () => void;
+  render?: RenderNetworkLabel;
 }): React.ReactElement {
+  const { children, className, ...described } = rowContent(item, id, render);
   if (item.current) {
     return (
-      <UiLink asChild className={CURRENT_ROW} variant="muted">
+      <UiLink asChild className={CURRENT_ROW + className} variant="muted">
         <HomeLink
           aria-current="true"
           href={homeHref}
           {...(onNavigate === undefined ? {} : { onClick: onNavigate })}
           {...shellLinkProps("switcher", item)}
+          {...described}
         >
-          {item.label}
+          {children}
         </HomeLink>
       </UiLink>
     );
   }
   return (
-    <UiLink asChild className={LINK_ROW} variant="muted">
-      <a href={item.href} {...shellLinkProps("switcher", item)}>
-        {item.label}
+    <UiLink asChild className={LINK_ROW + className} variant="muted">
+      <a href={item.href} {...shellLinkProps("switcher", item)} {...described}>
+        {children}
       </a>
     </UiLink>
   );
@@ -137,12 +241,15 @@ export function NetworkGroups({
   homeHref,
   HomeLink = AnchorHome,
   onNavigate,
+  renderLabel,
 }: {
   groups: readonly NetworkSwitcherGroup[];
   homeHref: string;
   HomeLink?: ComponentType<HomeLinkProps>;
   /** Runs when a visitor follows the link home. */
   onNavigate?: () => void;
+  /** The header's `renderNetworkLabel`. */
+  renderLabel?: RenderNetworkLabel;
 }): React.ReactElement[] {
   return groups.map(({ heading, id, items }, index) => {
     const headingId = `${NETWORK_PANEL_ID}-${id}`;
@@ -160,12 +267,14 @@ export function NetworkGroups({
           aria-labelledby={heading ? headingId : undefined}
           className="m-0 flex list-none flex-col gap-1 p-0"
         >
-          {items.map((item) => (
+          {items.map((item, row) => (
             <li key={item.href}>
               <Row
                 homeHref={homeHref}
                 HomeLink={HomeLink}
+                id={`${headingId}-${row}`}
                 item={item}
+                render={renderLabel}
                 {...(onNavigate === undefined ? {} : { onNavigate })}
               />
             </li>

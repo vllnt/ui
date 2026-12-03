@@ -69,6 +69,7 @@ import { SiteHeader } from '@vllnt/ui'
 | `locale` | `SiteLocaleLink` | No | The link to the same page in the other language. See Locale below. |
 | `material` | `"glass" \| "solid"` | No | Kept so a header written against an older version keeps compiling. See Material below. |
 | `network` | `SiteNetwork` | No | The sites to switch between. The title becomes the button that opens them. See Network below. |
+| `renderNetworkLabel` | `(item: NetworkSwitcherItem) => ReactNode` | No | Draws each switcher row's visible content in place of its `label`, e.g. your lockup. The lockup is decorative (`aria-hidden`); the row's link is named by `label`, then its `mark`. Pass it from a `"use client"` file. See Network below. |
 
 ### Labels
 
@@ -95,7 +96,32 @@ import { SiteHeader } from '@vllnt/ui'
 
 ### Network
 
-`network` is `{ label, groups }`. Each group is `{ id, heading?, items }` and each item is `{ label, href, current, data? }`. You build the groups from your own list of sites: the library holds none. The groups render in the order you give, and any row can be `current`: it keeps its place and links to `homeHref`, never to its own `href`. To list the visitor's own site first, build the groups that way. No row carries a `rel`.
+`network` is `{ label, groups }`. Each group is `{ id, heading?, items }` and each item is `{ label, href, current, data?, description?, status?, mark?, hrefLang? }`. You build the groups from your own list of sites: the library holds none. The groups render in the order you give, and any row can be `current`: it keeps its place and links to `homeHref`, never to its own `href`. To list the visitor's own site first, build the groups that way. No row carries a `rel`.
+
+A row can say more, in display strings you write in the page's language (the library has no locale or status words):
+
+- `description`: one short line under the label. Assistive tech reads it as the link's description (`aria-describedby`).
+- `status`: a chip after the label, e.g. `Beta`. Read as part of the description.
+- `mark`: short muted text after the label, e.g. `EN`. It is part of the link's name (`Acme Blog EN`), so an end-to-end check that matches the exact name includes it.
+- `hrefLang`: sets `hreflang` on the link.
+
+The whole row stays the link, inside the same panel. `renderNetworkLabel` draws the visible part of every row (your lockup, say). The lockup is decorative: it is hidden from assistive tech, and the link is named by a screen-reader-only copy of `label`, then the `mark` (`Acme Blog EN`). Keep the lockup's visible text the same as `label`, so speech-input users can say what they see (WCAG 2.5.3). A row with only `current`, `href` and `label` renders as before.
+
+```tsx
+"use client";
+
+<SiteHeader
+  network={{
+    groups: [{ id: "products", heading: "Products", items: [
+      { current: false, href: "https://app.example.com", label: "Acme App", description: "Build and ship your app", status: "Beta" },
+      { current: false, href: "https://blog.example.com", label: "Acme Blog", mark: "EN", hrefLang: "en" },
+    ] }],
+    label: "Acme network",
+  }}
+  renderNetworkLabel={(item) => <AcmeLockup label={item.label} />}
+  /* … */
+/>
+```
 
 ### Items
 
