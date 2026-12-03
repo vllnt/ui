@@ -38,3 +38,23 @@ import {
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `delayDuration` | `number` | No | - |
+| `disableHoverableContent` | `boolean` | No | `true` or `false` |
+
+Also accepts the props of `TooltipRoot`.
+
+{/* api-table:end */}
+
+## Dismissal
+
+`TooltipContent` takes `onEscapeKeyDown`, `onPointerDownOutside`, `onInteractOutside` and `onFocusOutside`; call `event.preventDefault()` in one to keep the tooltip open. A closed tooltip is not in the page, as in 0.3.0, so a text or role query finds nothing until it opens. `TooltipContent` leaves the page when its exit animation ends, at once when nothing animates. `forceMount` keeps `TooltipContent` in the page, hidden, while the tooltip is closed.
+
+`TooltipTrigger` takes `value`, `defaultValue`, `onChange` and `onSelect` as an HTML button does; `onChange` and `onSelect` hear an event inside an `asChild` child.
+
+## Positioning
+
+`TooltipContent` takes the placement props `avoidCollisions`, `sticky`, `hideWhenDetached`, `collisionBoundary`, `updatePositionStrategy` and a per-side `collisionPadding` (`{ top, right, bottom, left }`). They work as they did in 0.3.0: ui-sdk places the popup itself until one of them is set to something other than its default. `Tooltip` and `TooltipProvider` take `disableHoverableContent`: the tooltip then closes as soon as the pointer leaves the trigger, instead of staying open while the pointer moves onto it.

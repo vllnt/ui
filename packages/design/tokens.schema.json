@@ -7,10 +7,17 @@
     "version",
     "source",
     "color",
+    "brand",
     "typography",
     "spacing",
     "radius",
+    "size",
+    "opacity",
     "elevation",
+    "shadow",
+    "blur",
+    "material",
+    "depth",
     "motion",
     "iconography",
     "themes"
@@ -37,7 +44,19 @@
           "type": "object",
           "minProperties": 1,
           "additionalProperties": { "$ref": "#/$defs/semanticColor" }
-        }
+        },
+        "glass-border": { "$ref": "#/$defs/modeColor" },
+        "glass-input": { "$ref": "#/$defs/modeColor" },
+        "glass-muted-foreground": { "$ref": "#/$defs/modeColor" },
+        "badge-label": { "$ref": "#/$defs/tokenGroup" }
+      },
+      "additionalProperties": false
+    },
+    "brand": {
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "status": { "$ref": "#/$defs/tokenGroup" }
       },
       "additionalProperties": false
     },
@@ -62,15 +81,73 @@
     },
     "spacing": {
       "type": "object",
-      "required": ["unit", "scale"],
+      "required": [
+        "unit",
+        "scale",
+        "page-gutter",
+        "page-gutter-tablet",
+        "page-gutter-desktop"
+      ],
       "properties": {
         "unit": { "$ref": "#/$defs/cssLength" },
-        "scale": { "$ref": "#/$defs/stringMap" }
+        "scale": { "$ref": "#/$defs/stringMap" },
+        "page-gutter": { "$ref": "#/$defs/token" },
+        "page-gutter-tablet": { "$ref": "#/$defs/token" },
+        "page-gutter-desktop": { "$ref": "#/$defs/token" }
       },
       "additionalProperties": false
     },
     "radius": { "$ref": "#/$defs/stringMap" },
+    "size": { "$ref": "#/$defs/tokenGroup" },
+    "opacity": { "$ref": "#/$defs/tokenGroup" },
     "elevation": { "$ref": "#/$defs/stringMap" },
+    "shadow": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "$ref": "#/$defs/shadowToken" }
+    },
+    "blur": {
+      "type": "object",
+      "required": ["glass"],
+      "properties": { "glass": { "$ref": "#/$defs/tokenGroup" } },
+      "additionalProperties": false
+    },
+    "material": {
+      "type": "object",
+      "required": ["glass", "highlight", "solid"],
+      "properties": {
+        "glass": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "oneOf": [
+              { "$ref": "#/$defs/token" },
+              { "$ref": "#/$defs/tokenGroup" },
+              { "$ref": "#/$defs/modeToken" }
+            ]
+          }
+        },
+        "highlight": {
+          "type": "object",
+          "required": ["top"],
+          "properties": { "top": { "$ref": "#/$defs/modeColor" } },
+          "additionalProperties": false
+        },
+        "solid": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "pattern": "^[a-z][a-z0-9.-]*$" },
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        }
+      },
+      "additionalProperties": false
+    },
+    "depth": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "pattern": "^z-[0-9]+$" },
+      "additionalProperties": { "$ref": "#/$defs/tokenGroup" }
+    },
     "motion": {
       "type": "object",
       "required": ["duration", "easing", "reducedMotion"],
@@ -132,6 +209,51 @@
       "type": "string",
       "pattern": "^(?:0(?:\\.[0-9]+)?|1(?:\\.0+)?) (?:0(?:\\.[0-9]+)?|1(?:\\.0+)?) -?[0-9]+(?:\\.[0-9]+)?$"
     },
+    "hexAlphaColor": {
+      "type": "string",
+      "pattern": "^#[0-9A-F]{8}$"
+    },
+    "opacityValue": {
+      "type": "string",
+      "pattern": "^(?:0(?:\\.[0-9]+)?|1(?:\\.0+)?)$"
+    },
+    "modeToken": {
+      "type": "object",
+      "required": ["light", "dark", "role"],
+      "properties": {
+        "light": { "$ref": "#/$defs/modeValue" },
+        "dark": { "$ref": "#/$defs/modeValue" },
+        "role": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    },
+    "modeValue": {
+      "oneOf": [
+        { "$ref": "#/$defs/oklchChannel" },
+        { "$ref": "#/$defs/hexAlphaColor" },
+        { "$ref": "#/$defs/opacityValue" }
+      ]
+    },
+    "modeColor": {
+      "type": "object",
+      "required": ["light", "dark", "role"],
+      "properties": {
+        "light": {
+          "oneOf": [
+            { "$ref": "#/$defs/oklchChannel" },
+            { "$ref": "#/$defs/hexAlphaColor" }
+          ]
+        },
+        "dark": {
+          "oneOf": [
+            { "$ref": "#/$defs/oklchChannel" },
+            { "$ref": "#/$defs/hexAlphaColor" }
+          ]
+        },
+        "role": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    },
     "semanticColor": {
       "type": "object",
       "required": ["cssVariable", "light", "dark", "role"],
@@ -147,6 +269,60 @@
       "type": "object",
       "minProperties": 1,
       "additionalProperties": { "type": "string", "minLength": 1 }
+    },
+    "token": {
+      "type": "object",
+      "required": ["value", "role"],
+      "properties": {
+        "value": { "type": "string", "minLength": 1 },
+        "coarse": {
+          "type": "string",
+          "pattern": "^\\{[a-z][a-z0-9.-]*\\}$"
+        },
+        "role": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    },
+    "shadowLayer": {
+      "type": "object",
+      "required": ["offsetX", "offsetY", "blur", "spread", "color", "inset"],
+      "properties": {
+        "offsetX": { "type": "string", "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$" },
+        "offsetY": { "type": "string", "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$" },
+        "blur": { "type": "string", "pattern": "^[0-9]+(?:\\.[0-9]+)?$" },
+        "spread": { "type": "string", "pattern": "^-?[0-9]+(?:\\.[0-9]+)?$" },
+        "color": { "type": "string", "pattern": "^#[0-9A-F]{8}$" },
+        "inset": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "shadowToken": {
+      "type": "object",
+      "required": ["role", "light", "dark"],
+      "properties": {
+        "role": { "type": "string", "minLength": 1 },
+        "light": {
+          "type": "array",
+          "description": "Layers drawn in light mode. An empty list is no shadow.",
+          "items": { "$ref": "#/$defs/shadowLayer" }
+        },
+        "dark": {
+          "type": "array",
+          "description": "Layers drawn in dark mode. An empty list is no shadow.",
+          "items": { "$ref": "#/$defs/shadowLayer" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "tokenGroup": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "oneOf": [
+          { "$ref": "#/$defs/token" },
+          { "$ref": "#/$defs/tokenGroup" }
+        ]
+      }
     },
     "themeColors": {
       "type": "object",
@@ -200,7 +376,8 @@
           },
           "additionalProperties": false
         },
-        "radius": { "$ref": "#/$defs/stringMap" }
+        "radius": { "$ref": "#/$defs/stringMap" },
+        "opacity": { "$ref": "#/$defs/stringMap" }
       },
       "additionalProperties": false
     },

@@ -2,6 +2,7 @@
 
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
+import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 
 /**
@@ -161,14 +162,17 @@ const PhaseBar = (props: {
     top: `${top}%`,
     width: `${width}%`,
   };
-  const ariaLabel = `${STATE_LABEL[state]} ${phase.start} → ${phase.end}`;
+  const description = (
+    <>
+      <span className="sr-only">{`${STATE_LABEL[state]} ${phase.start} → ${phase.end}:`}</span>{" "}
+    </>
+  );
   if (phase.onActivate) {
     const handleActivatePhase = (): void => {
       phase.onActivate?.();
     };
     return (
       <button
-        aria-label={ariaLabel}
         className={cn(
           "absolute flex min-w-6 items-center justify-start overflow-hidden truncate rounded-sm border border-border/50 px-1 text-left text-[10px] text-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
           STATE_FILL[state],
@@ -179,22 +183,22 @@ const PhaseBar = (props: {
         style={sharedStyle}
         type="button"
       >
+        {description}
         {phase.label}
       </button>
     );
   }
   return (
     <span
-      aria-label={ariaLabel}
       className={cn(
         "absolute flex items-center justify-start overflow-hidden truncate rounded-sm border border-border/50 px-1 text-[10px] text-foreground",
         STATE_FILL[state],
       )}
       data-run-phase={phase.id}
       data-run-phase-state={state}
-      role="img"
       style={sharedStyle}
     >
+      {description}
       {phase.label}
     </span>
   );
@@ -303,55 +307,54 @@ const resolveLanes = (
  *
  * @public
  */
-export const RunTimeline = ({
-  ref,
-  ...props
-}: RunTimelineProps & { ref?: React.Ref<HTMLElement> }) => {
-  const {
-    className,
-    cursor,
-    end,
-    formatValue,
-    labels,
-    lanes,
-    phases,
-    start,
-    ...rest
-  } = props;
-  const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
-  const safeEnd = end <= start ? start + 1 : end;
-  const resolvedLanes = resolveLanes(lanes);
-  return (
-    <section
-      aria-label={resolvedLabels.region}
-      className={cn("flex w-full flex-col gap-2", className)}
-      data-run-timeline
-      ref={ref}
-      {...rest}
-    >
-      <Endpoints
-        cursor={cursor}
-        end={safeEnd}
-        format={formatValue}
-        start={start}
-      />
-      {phases.length === 0 ? (
-        <p
-          className="rounded-md border border-border bg-muted/20 px-2 py-3 text-center text-[11px] text-muted-foreground"
-          data-run-timeline-state="empty"
-        >
-          {resolvedLabels.empty}
-        </p>
-      ) : (
-        <TrackBody
+export const RunTimeline = /* @__PURE__ */ named(
+  "RunTimeline",
+  ({ ref, ...props }: RunTimelineProps & { ref?: React.Ref<HTMLElement> }) => {
+    const {
+      className,
+      cursor,
+      end,
+      formatValue,
+      labels,
+      lanes,
+      phases,
+      start,
+      ...rest
+    } = props;
+    const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
+    const safeEnd = end <= start ? start + 1 : end;
+    const resolvedLanes = resolveLanes(lanes);
+    return (
+      <section
+        aria-label={resolvedLabels.region}
+        className={cn("flex w-full flex-col gap-2", className)}
+        data-run-timeline
+        ref={ref}
+        {...rest}
+      >
+        <Endpoints
           cursor={cursor}
           end={safeEnd}
-          lanes={resolvedLanes}
-          phases={phases}
+          format={formatValue}
           start={start}
         />
-      )}
-    </section>
-  );
-};
-RunTimeline.displayName = "RunTimeline";
+        {phases.length === 0 ? (
+          <p
+            className="rounded-md border border-border bg-muted/20 px-2 py-3 text-center text-[11px] text-muted-foreground"
+            data-run-timeline-state="empty"
+          >
+            {resolvedLabels.empty}
+          </p>
+        ) : (
+          <TrackBody
+            cursor={cursor}
+            end={safeEnd}
+            lanes={resolvedLanes}
+            phases={phases}
+            start={start}
+          />
+        )}
+      </section>
+    );
+  },
+);

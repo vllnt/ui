@@ -338,3 +338,113 @@ describe("Sidebar", () => {
     });
   });
 });
+
+function pressKey(target: Document | Element, key: string, shiftKey = false) {
+  return fireEvent.keyDown(target, { key, shiftKey });
+}
+
+async function openMobileDrawer(sidebarSections: SidebarSection[] = sections) {
+  setViewportWidth(390);
+  renderSidebar(sidebarSections);
+  await expectState("closed");
+  const opener = screen.getByRole("button", { name: "Open sidebar" });
+  opener.focus();
+  fireEvent.click(opener);
+  await expectState("open");
+  await waitFor(() => {
+    expect(screen.getByRole("navigation")).toHaveFocus();
+  });
+  return { navigation: screen.getByRole("navigation"), opener };
+}
+
+describe("Sidebar focus trap", () => {
+  beforeEach(() => {
+    mockPathname = "/docs/components";
+    setViewportWidth(1280);
+  });
+
+  it("wraps Tab from the last link to the first", async () => {
+    await openMobileDrawer();
+    const links = screen.getAllByRole("link");
+    links.at(-1)?.focus();
+    expect(pressKey(links.at(-1) ?? document, "Tab")).toBe(false);
+    expect(links[0]).toHaveFocus();
+  });
+
+  it("wraps Shift+Tab from the first link to the last", async () => {
+    await openMobileDrawer();
+    const links = screen.getAllByRole("link");
+    links[0]?.focus();
+    expect(pressKey(links[0] ?? document, "Tab", true)).toBe(false);
+    expect(links.at(-1)).toHaveFocus();
+  });
+
+  it("leaves Tab alone between the first and the last link", async () => {
+    await openMobileDrawer();
+    const links = screen.getAllByRole("link");
+    links[1]?.focus();
+    expect(pressKey(links[1] ?? document, "Tab")).toBe(true);
+    expect(pressKey(links[1] ?? document, "Tab", true)).toBe(true);
+    expect(links[1]).toHaveFocus();
+  });
+
+  it("pulls focus back in when Tab starts outside the drawer", async () => {
+    const { opener } = await openMobileDrawer();
+    const links = screen.getAllByRole("link");
+    opener.focus();
+    expect(pressKey(opener, "Tab")).toBe(false);
+    expect(links[0]).toHaveFocus();
+    opener.focus();
+    expect(pressKey(opener, "Tab", true)).toBe(false);
+    expect(links.at(-1)).toHaveFocus();
+  });
+
+  it("sends Shift+Tab from the scroll container to the last link", async () => {
+    const { navigation } = await openMobileDrawer();
+    expect(navigation).toHaveFocus();
+    expect(pressKey(navigation, "Tab", true)).toBe(false);
+    expect(screen.getAllByRole("link").at(-1)).toHaveFocus();
+  });
+
+  it("lets Tab leave the scroll container for the first link", async () => {
+    const { navigation } = await openMobileDrawer();
+    expect(pressKey(navigation, "Tab")).toBe(true);
+    expect(navigation).toHaveFocus();
+  });
+
+  it("keeps focus on the scroll container when nothing inside can take it", async () => {
+    const { navigation, opener } = await openMobileDrawer([]);
+    opener.focus();
+    expect(pressKey(opener, "Tab")).toBe(false);
+    expect(navigation).toHaveFocus();
+  });
+
+  it("closes on Escape and stops trapping Tab", async () => {
+    const { opener } = await openMobileDrawer();
+    pressKey(document, "Escape");
+    await expectState("closed");
+    expect(opener).toHaveFocus();
+    expect(pressKey(opener, "Tab")).toBe(true);
+    expect(pressKey(opener, "Tab", true)).toBe(true);
+  });
+
+  it("does not trap Tab or close on Escape on a desktop viewport", async () => {
+    renderSidebar();
+    await expectState("open");
+    const links = screen.getAllByRole("link");
+    links.at(-1)?.focus();
+    expect(pressKey(links.at(-1) ?? document, "Tab")).toBe(true);
+    pressKey(document, "Escape");
+    expect(screen.getByTestId("sidebar-state")).toHaveTextContent("open");
+  });
+
+  it("does not trap Tab while the mobile drawer is closed", async () => {
+    setViewportWidth(390);
+    renderSidebar();
+    await expectState("closed");
+    const opener = screen.getByRole("button", { name: "Open sidebar" });
+    opener.focus();
+    expect(pressKey(opener, "Tab")).toBe(true);
+    expect(pressKey(opener, "Tab", true)).toBe(true);
+  });
+});

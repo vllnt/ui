@@ -18,13 +18,25 @@ pnpm dlx shadcn@latest add https://ui.vllnt.com/r/sidebar-provider.json
 ## Import
 
 ```tsx
-import { SidebarProvider } from '@vllnt/ui'
+import { SidebarProvider, useSidebar } from '@vllnt/ui'
 ```
 
 ## Usage
 
 ```tsx
-<SidebarProvider>SidebarProvider content</SidebarProvider>
+function MenuButton() {
+  const { open, setOpen } = useSidebar()
+
+  return (
+    <button aria-expanded={open} onClick={() => setOpen(!open)} type="button">
+      Menu
+    </button>
+  )
+}
+
+<SidebarProvider>
+  <MenuButton />
+</SidebarProvider>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
@@ -32,4 +44,9 @@ import { SidebarProvider } from '@vllnt/ui'
 ## API Reference
 
 <Controls />
+
+| Part | Props |
+| ---- | ----- |
+| `SidebarProvider` | `children` (`React.ReactNode`). The sidebar starts closed. |
+| `useSidebar()` | Returns `{ open: boolean; setOpen: (open: boolean) => void }`. Throws when it is called outside a `SidebarProvider`. |
 

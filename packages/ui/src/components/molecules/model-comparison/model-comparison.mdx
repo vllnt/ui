@@ -55,6 +55,19 @@ import {
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `blindDefault` | `boolean` | No | `true` or `false` |
+| `hideBlindToggle` | `boolean` | No | `true` or `false` |
+| `labels` | [`ModelComparisonLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/model-comparison/model-comparison.tsx) | No | `ModelComparisonLabels` object |
+| `prompt` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+
+Also accepts all native `<section>` element props.
+
+{/* api-table:end */}
+
 ## Blind mode
 
 `blindDefault` starts the comparison anonymized; the user reveals labels via the built-in toggle. `hideBlindToggle` opts out of the toggle entirely. Use this for unbiased evaluation flows.

@@ -29,7 +29,13 @@ import {
 ## Usage
 
 ```tsx
-<Popover>Popover content</Popover>
+<Popover>
+  <PopoverTrigger>Dimensions</PopoverTrigger>
+  <PopoverContent aria-labelledby="dimensions-title">
+    <p id="dimensions-title">Dimensions</p>
+    <p>Set the width and height of the layer.</p>
+  </PopoverContent>
+</Popover>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
@@ -38,3 +44,61 @@ import {
 
 <Controls />
 
+### Popover
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `open` | `boolean` | No | Whether the popover is open, when you control it. |
+| `defaultOpen` | `boolean` | No | Whether it is open at first. |
+| `onOpenChange` | `(open: boolean) => void` | No | Runs when the popover opens or closes. |
+
+Also accepts the other props of the ui-sdk `Popover` part.
+
+### PopoverTrigger
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `asChild` | `boolean` | No | Renders the single child as the button element. |
+| `value`, `defaultValue`, `onChange`, `onSelect` | | No | As on an HTML button. See Dismissal below. |
+
+Also accepts the props of the ui-sdk `PopoverTrigger` part.
+
+### PopoverAnchor
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `asChild` | `boolean` | No | Renders the single child as the anchor element. |
+| `virtualRef` | `React.RefObject<{ getBoundingClientRect(): DOMRect } \| null>` | No | Places the popover against any object that has `getBoundingClientRect()`. The anchor renders nothing then. |
+| `ref` | `React.Ref<HTMLDivElement>` | No | Ref to the anchor element. |
+
+Also accepts all native `<div>` element props. Without an anchor the popover sits against the trigger.
+
+### PopoverContent
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `side` | `"top"` \| `"right"` \| `"bottom"` \| `"left"` | No | The side of the anchor the popover opens on. Defaults to `"bottom"`. |
+| `align` | `"start"` \| `"center"` \| `"end"` | No | Alignment against the anchor. Defaults to `"center"`. |
+| `sideOffset` | `number` | No | Distance from the anchor in pixels. Defaults to `4`. |
+| `material` | `"glass"` \| `"solid"` | No | Surface material. Defaults to `"glass"`. |
+| `forceMount` | `boolean` | No | Keeps the content in the page while closed. |
+| `asChild` | `boolean` | No | Renders the single child as the content element. |
+| `onOpenAutoFocus` | `(event: Event) => void` | No | Runs as focus moves into the popover. Call `event.preventDefault()` to keep focus where your handler put it. |
+| `onCloseAutoFocus` | `(event: Event) => void` | No | Runs as focus returns to the trigger. Call `event.preventDefault()` to keep focus where your handler put it. |
+| `onEscapeKeyDown`, `onPointerDownOutside`, `onFocusOutside`, `onInteractOutside` | | No | Dismissal handlers. See Dismissal below. |
+| `avoidCollisions`, `collisionBoundary`, `collisionPadding`, `hideWhenDetached`, `sticky`, `updatePositionStrategy` | | No | Placement options. See Positioning below. |
+| `deferPointerDownOutside` | `boolean` | No | Accepted and ignored. |
+| `ref` | `React.Ref<HTMLDivElement>` | No | Ref to the content element. |
+
+Also accepts the other props of the ui-sdk `PopoverContent` part, such as `initialFocus`, `finalFocus` and `alignOffset`.
+
+
+## Dismissal
+
+`PopoverContent` takes `onEscapeKeyDown`, `onPointerDownOutside`, `onInteractOutside` and `onFocusOutside`; call `event.preventDefault()` in one to keep the popover open. `forceMount` keeps the content in the page while closed.
+
+`PopoverTrigger` takes `value`, `defaultValue`, `onChange` and `onSelect` as an HTML button does; `onChange` and `onSelect` hear an event inside an `asChild` child. `PopoverContent` accepts `deferPointerDownOutside` and ignores it: 0.3.0 never read it. A mouse press outside closes the popover as it starts (pointer down); a touch press closes it on its click.
+
+## Positioning
+
+`PopoverContent` takes the placement props `avoidCollisions`, `sticky`, `hideWhenDetached`, `collisionBoundary`, `updatePositionStrategy` and a per-side `collisionPadding` (`{ top, right, bottom, left }`). They work as they did in 0.3.0: ui-sdk places the popup itself until one of them is set to something other than its default. `hideWhenDetached` hides the popup once the trigger scrolls out of a clipping parent (an `overflow: auto` box), not only out of the viewport. Inside a `container` that is scaled or has a transform the popup lands offset, so leave the placement props at their defaults there. `PopoverAnchor` takes `virtualRef`, a ref to anything with a `getBoundingClientRect()`, to place the popover against it.

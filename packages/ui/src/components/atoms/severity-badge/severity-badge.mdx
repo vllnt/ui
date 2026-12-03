@@ -33,6 +33,19 @@ import { SeverityBadge } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `children` | `React.ReactNode` | No | React content (JSX, string, number, etc.) |
+| `level` | `"critical" \| "high" \| "info" \| "low" \| "medium"` | Yes | `critical`, `high`, `info`, `low`, `medium` |
+| `pulse` | `boolean` | No | `true` or `false` |
+| `showDot` | `boolean` | No | `true` or `false` |
+
+Also accepts the other native `HTMLSpanElement` attributes.
+
+{/* api-table:end */}
+
 ## Notes
 
 - Pair with \`StatusBoard\` and \`LiveFeed\` for incident surfaces.

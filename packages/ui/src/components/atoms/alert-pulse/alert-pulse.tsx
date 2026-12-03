@@ -2,31 +2,37 @@
 
 import type { ComponentPropsWithoutRef } from "react";
 
+import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 
 /**
  * Severity tone of an alert pulse — drives the ring color.
  *
+ * Prefer `"warning"`. The older `"warn"` still renders the same tone.
+ *
  * @public
  */
-export type AlertPulseSeverity = "error" | "info" | "warn";
+export type AlertPulseSeverity = "error" | "info" | "warn" | "warning";
 
 const SEVERITY_STROKE: Record<AlertPulseSeverity, string> = {
   error: "stroke-red-500",
   info: "stroke-blue-500",
   warn: "stroke-amber-500",
+  warning: "stroke-amber-500",
 };
 
 const SEVERITY_FILL: Record<AlertPulseSeverity, string> = {
   error: "fill-red-500/20",
   info: "fill-blue-500/20",
   warn: "fill-amber-500/20",
+  warning: "fill-amber-500/20",
 };
 
 const SEVERITY_LABEL: Record<AlertPulseSeverity, string> = {
   error: "Error",
   info: "Info",
   warn: "Warning",
+  warning: "Warning",
 };
 
 /**
@@ -55,7 +61,7 @@ export type AlertPulseProps = {
   radius?: number;
   /** Disable the pulse animation. Useful for snapshots. Defaults to `false`. */
   reducedMotion?: boolean;
-  /** Severity tone. Defaults to `"warn"`. */
+  /** Severity tone. Defaults to `"warning"`. */
   severity?: AlertPulseSeverity;
 } & ComponentPropsWithoutRef<"svg">;
 
@@ -82,66 +88,65 @@ const safeRadius = (value: number): number => (value < 6 ? 6 : value);
  *
  * @public
  */
-export const AlertPulse = ({
-  ref,
-  ...props
-}: AlertPulseProps & { ref?: React.Ref<SVGSVGElement> }) => {
-  const {
-    className,
-    cx,
-    cy,
-    labels,
-    radius = 36,
-    reducedMotion = false,
-    severity = "warn",
-    ...rest
-  } = props;
-  const r = safeRadius(radius);
-  const ariaLabel = labels?.region ?? SEVERITY_LABEL[severity];
-  const size = r * 2 + 24;
-  return (
-    <svg
-      aria-label={ariaLabel}
-      className={cn(
-        "pointer-events-none absolute z-20 overflow-visible",
-        className,
-      )}
-      data-alert-pulse
-      data-alert-severity={severity}
-      height={size}
-      ref={ref}
-      role="img"
-      style={{
-        left: cx - size / 2,
-        top: cy - size / 2,
-      }}
-      width={size}
-      {...rest}
-    >
-      <circle
-        className={cn("origin-center", SEVERITY_STROKE[severity])}
-        cx={size / 2}
-        cy={size / 2}
-        fill="none"
-        r={r}
-        strokeOpacity={0.7}
-        strokeWidth={2}
-      />
-      <circle
+export const AlertPulse = /* @__PURE__ */ named(
+  "AlertPulse",
+  ({ ref, ...props }: AlertPulseProps & { ref?: React.Ref<SVGSVGElement> }) => {
+    const {
+      className,
+      cx,
+      cy,
+      labels,
+      radius = 36,
+      reducedMotion = false,
+      severity = "warning",
+      ...rest
+    } = props;
+    const r = safeRadius(radius);
+    const ariaLabel = labels?.region ?? SEVERITY_LABEL[severity];
+    const size = r * 2 + 24;
+    return (
+      <svg
+        aria-label={ariaLabel}
         className={cn(
-          "origin-center",
-          SEVERITY_STROKE[severity],
-          SEVERITY_FILL[severity],
-          reducedMotion ? null : "animate-ping motion-reduce:animate-none",
+          "pointer-events-none absolute z-20 overflow-visible",
+          className,
         )}
-        cx={size / 2}
-        cy={size / 2}
-        data-alert-pulse-ring
-        r={r}
-        strokeOpacity={0.4}
-        strokeWidth={2}
-      />
-    </svg>
-  );
-};
-AlertPulse.displayName = "AlertPulse";
+        data-alert-pulse
+        data-alert-severity={severity}
+        height={size}
+        ref={ref}
+        role="img"
+        style={{
+          left: cx - size / 2,
+          top: cy - size / 2,
+        }}
+        width={size}
+        {...rest}
+      >
+        <circle
+          className={cn("origin-center", SEVERITY_STROKE[severity])}
+          cx={size / 2}
+          cy={size / 2}
+          fill="none"
+          r={r}
+          strokeOpacity={0.7}
+          strokeWidth={2}
+        />
+        <circle
+          className={cn(
+            "origin-center",
+            SEVERITY_STROKE[severity],
+            SEVERITY_FILL[severity],
+            reducedMotion ? null : "animate-ping motion-reduce:animate-none",
+          )}
+          cx={size / 2}
+          cy={size / 2}
+          data-alert-pulse-ring
+          r={r}
+          strokeOpacity={0.4}
+          strokeWidth={2}
+        />
+      </svg>
+    );
+  },
+);

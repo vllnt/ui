@@ -63,9 +63,9 @@ const FAMILY_GROUPS: readonly FamilyGroupSet[] = [
       },
       {
         blurb:
-          "Avatars, typography, links, QR codes, and keyboard hints for presenting content and identity.",
+          "Avatars, typography, links, QR codes, keyboard hints, and the vllnt brand mark for presenting content and identity.",
         heading: "Content & Display",
-        slugs: ["avatar", "typography", "link", "qr-code", "kbd"],
+        slugs: ["avatar", "typography", "link", "qr-code", "kbd", "vllnt-mark"],
       },
       {
         blurb:
@@ -221,7 +221,7 @@ const FAMILY_GROUPS: readonly FamilyGroupSet[] = [
         blurb:
           "macOS-style docks and pinned bottom bars that host quick actions and calm canvas chrome.",
         heading: "Docks & Bottom Bars",
-        slugs: ["dock", "jarvis-dock", "bottom-bar"],
+        slugs: ["dock", "command-dock", "bottom-bar"],
       },
       {
         blurb:
@@ -246,6 +246,12 @@ const FAMILY_GROUPS: readonly FamilyGroupSet[] = [
           "step-navigation",
           "horizontal-scroll-row",
         ],
+      },
+      {
+        blurb:
+          "The page landmark, theme-aware frame, and full site shells that put the header, page, and footer of a website in one order.",
+        heading: "Site Shells",
+        slugs: ["site-main", "site-frame", "site-shell", "site-shell-static"],
       },
     ],
   },

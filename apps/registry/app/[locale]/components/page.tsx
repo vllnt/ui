@@ -23,6 +23,13 @@ type Props = {
 
 export const revalidate = 86_400;
 
+/**
+ * The catalog's own URL. The `?platform=` variants render other content under
+ * their own title, but they declare this path as canonical, so search engines
+ * index one catalog page, not one per query string.
+ */
+const CATALOG_PATHNAME = "/components";
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, platform } = await params;
   const [{ frontmatter }, t] = await Promise.all([
@@ -30,10 +37,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     getTranslations({ locale, namespace: "pages.components" }),
   ]);
 
-  if (getPlatform(platform, "all") !== "native") {
+  const selectedPlatform = getPlatform(platform, "all");
+
+  if (selectedPlatform !== "native") {
     return frontmatterPageMetadata(frontmatter, {
       locale,
-      pathname: "/components",
+      pathname: CATALOG_PATHNAME,
     });
   }
 
@@ -44,7 +53,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: t("nativeMetaTitle"),
       type: frontmatter.og?.type ?? frontmatter.type,
     },
-    pathname: "/components?platform=native",
+    pathname: CATALOG_PATHNAME,
   });
 }
 
@@ -56,14 +65,14 @@ export default async function ComponentsPage({ params }: Props) {
   const selectedPlatform = getPlatform(platform, "all");
   const query = variantQuery(selectedPlatform);
   const platformsByName = new Map(
-    registry.items.map((item) => [item.name, item.platforms]),
+    registry.items.map((item) => [item.name, new Set(item.platforms)]),
   );
   const visibleGroups = groupedComponents
     .map((group) => ({
       ...group,
       items: selectedPlatform
         ? group.items.filter((item) =>
-            platformsByName.get(item.name)?.includes(selectedPlatform),
+            platformsByName.get(item.name)?.has(selectedPlatform),
           )
         : group.items,
     }))
@@ -73,16 +82,13 @@ export default async function ComponentsPage({ params }: Props) {
     0,
   );
   const nativeFilter = selectedPlatform === "native";
-  const catalogPathname = nativeFilter
-    ? "/components?platform=native"
-    : "/components";
   const catalogDescription = t("description", { count: visibleCount });
 
   return (
     <PageShell
       jsonLd={[
         breadcrumbTrailLd(locale, [
-          { name: t("title"), path: catalogPathname },
+          { name: t("title"), path: CATALOG_PATHNAME },
         ]),
         collectionPageLd({
           description: nativeFilter
@@ -95,7 +101,7 @@ export default async function ComponentsPage({ params }: Props) {
             })),
           ),
           title: nativeFilter ? t("nativeMetaTitle") : t("title"),
-          url: canonical(catalogPathname, locale),
+          url: canonical(CATALOG_PATHNAME, locale),
         }),
       ]}
       platform={selectedPlatform}

@@ -36,14 +36,19 @@ import { KeyboardShortcutsHelp } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
+| `as` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | No | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
 | `closeIcon` | `ReactNode` | No | React content (JSX, string, number, etc.) |
 | `footer` | `ReactNode` | No | React content (JSX, string, number, etc.) |
-| `isOpen` | `boolean` | Yes | `true` or `false` |
-| `onClose` | `() =&gt; void` | Yes | Callback function |
-| `shortcuts` | `readonly KeyboardShortcut[]` | Yes | Array of `readonly KeyboardShortcut` |
+| `shortcuts` | `readonly `[`KeyboardShortcut`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/keyboard-shortcuts-help/keyboard-shortcuts-help.tsx)`[]` | Yes | Array of `readonly KeyboardShortcut` |
 | `title` | `string` | No | - |
+
+Also accepts the props of `MaterialProps`.
+
+{/* api-table:end */}
 
 ## Type Definitions
 
@@ -61,3 +66,7 @@ type KeyboardShortcut = {
 | `description` | `string` | Yes | - |
 | `keys` | `readonly string[]` | Yes | Array of `readonly string` |
 
+
+## Open state
+
+Pass `open` and `onOpenChange`, or the older `isOpen` and `onClose`; they work together, and `open` wins. The help renders on the ui-sdk dialog: it traps focus, locks page scroll, closes on Escape and returns focus to the element that opened it.

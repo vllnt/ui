@@ -38,6 +38,18 @@ import { AvatarGroup } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `items` | [`AvatarGroupItem`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/avatar-group/avatar-group.tsx)`[]` | Yes | Array of `AvatarGroupItem` objects |
+| `max` | `number` | No | - |
+| `overflowLabel` | `(hiddenCount: number) => string` | No | Callback: `(hiddenCount: number) => string` |
+
+Also accepts all native `HTMLDivElement` attributes.
+
+{/* api-table:end */}
+
 ## Notes
 
 - Pair with \`RoleBadge\` for member-row chips and \`PresenceStack\` for live presence variants.

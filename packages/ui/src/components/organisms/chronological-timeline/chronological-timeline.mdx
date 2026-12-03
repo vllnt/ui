@@ -66,6 +66,17 @@ import { ChronologicalTimeline, ChronoEvent } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `progressLabel` | `string` | No | - |
+| `title` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+
+Also accepts all native `<section>` element props.
+
+{/* api-table:end */}
+
 ## With image media
 
 `media.type === 'image'` requires an `alt` attribute. `caption` and `credit` are optional and render in a figcaption strip beneath the image.

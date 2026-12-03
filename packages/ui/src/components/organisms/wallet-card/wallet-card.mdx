@@ -38,6 +38,23 @@ import { WalletCard } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `availableLabel` | `string` | No | - |
+| `balanceLabel` | `string` | Yes | - |
+| `note` | `string` | No | - |
+| `pendingLabel` | `string` | No | - |
+| `primaryActionLabel` | `string` | No | - |
+| `renewsLabel` | `string` | No | - |
+| `secondaryActionLabel` | `string` | No | - |
+| `status` | `"depleted" \| "healthy" \| "low" \| "overdue"` | Yes | `depleted`, `healthy`, `low`, `overdue` |
+
+Also accepts the props of `Card`.
+
+{/* api-table:end */}
+
 ## Notes
 
 - Pair with \`CreditBadge\` for the inline pill and \`UsageBreakdown\` for the budget bar.

@@ -38,6 +38,17 @@ import { SnapGuides } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `guides` | [`SnapGuide`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/snap-guides/snap-guides.tsx)`[]` | Yes | Array of `SnapGuide` objects |
+| `labels` | [`SnapGuidesLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/snap-guides/snap-guides.tsx) | No | `SnapGuidesLabels` object |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
 ## Single guide
 
 Drop to a single line for the simplest case.

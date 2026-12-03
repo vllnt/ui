@@ -13,10 +13,31 @@ COPY apps ./apps
 
 RUN pnpm install --frozen-lockfile --filter "@vllnt/ui-registry..." --include-workspace-root
 
-ARG NEXT_PUBLIC_STORYBOOK_URL=https://storybook.vllnt.ai
+ARG NEXT_PUBLIC_STORYBOOK_URL=https://storybook.vllnt.com
 ENV NEXT_PUBLIC_STORYBOOK_URL=$NEXT_PUBLIC_STORYBOOK_URL
 
-RUN pnpm --filter @vllnt/ui-registry build
+# Commit being built (Coolify passes it as a build arg). It becomes Next's
+# deploymentId, so a page from an older deploy hard-navigates instead of
+# loading chunks this image does not have. Empty = no deployment id.
+ARG SOURCE_COMMIT=
+ENV SOURCE_COMMIT=$SOURCE_COMMIT
+
+# Rybbit analytics: the host (an https origin) and the site id. Coolify passes
+# both as build arguments and Next inlines them into the pages while it builds.
+# Empty = no analytics script. The runtime stage never sees them.
+ARG NEXT_PUBLIC_RYBBIT_HOST=
+ENV NEXT_PUBLIC_RYBBIT_HOST=$NEXT_PUBLIC_RYBBIT_HOST
+ARG NEXT_PUBLIC_RYBBIT_SITE_ID=
+ENV NEXT_PUBLIC_RYBBIT_SITE_ID=$NEXT_PUBLIC_RYBBIT_SITE_ID
+
+# Coolify passes the deploy address as a build argument and copies production
+# variables into PR previews. A preview (its address starts with pr-<number>-)
+# must not count as a visit, so its build drops the Rybbit variables. An unset
+# address changes nothing.
+ARG COOLIFY_URL=
+ARG COOLIFY_FQDN=
+RUN case " $COOLIFY_URL $COOLIFY_FQDN" in *//pr-[0-9]*|*" pr-"[0-9]*) export NEXT_PUBLIC_RYBBIT_HOST= NEXT_PUBLIC_RYBBIT_SITE_ID= ;; esac \
+  && pnpm --filter @vllnt/ui-registry build
 
 # ---
 

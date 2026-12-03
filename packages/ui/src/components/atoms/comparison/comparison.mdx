@@ -33,11 +33,16 @@ import { Comparison, BeforeAfter } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
-| `after` | `ComparisonSide` | Yes | `ComparisonSide` object |
-| `before` | `ComparisonSide` | Yes | `ComparisonSide` object |
+| `after` | [`ComparisonSide`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/comparison/comparison.tsx) | Yes | `ComparisonSide` object |
+| `as` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | No | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
+| `before` | [`ComparisonSide`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/comparison/comparison.tsx) | Yes | `ComparisonSide` object |
 | `title` | `string` | No | - |
+
+{/* api-table:end */}
 
 ## Type Definitions
 

@@ -34,16 +34,58 @@ import {
 ## Usage
 
 ```tsx
-<Command>
-  <Command.displayName />
+<Command className="w-80 rounded-lg border shadow-md" label="Command menu">
+  <CommandInput placeholder="Type a command or search..." />
+  <CommandList>
+    <CommandEmpty>No results found.</CommandEmpty>
+    <CommandGroup heading="Suggestions">
+      <CommandItem>Calendar</CommandItem>
+      <CommandItem>Search emoji</CommandItem>
+    </CommandGroup>
+    <CommandSeparator />
+    <CommandGroup heading="Settings">
+      <CommandItem>
+        Profile
+        <CommandShortcut>⌘P</CommandShortcut>
+      </CommandItem>
+    </CommandGroup>
+  </CommandList>
 </Command>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
 
+## Keys and props
+
+- Ctrl+J and Ctrl+N move down, Ctrl+K and Ctrl+P move up (turn them off with `vimBindings={false}`). Home and End jump to the first and last item, and Alt+Arrow Down or Up jumps to the first item of the next or previous group.
+- Inside a dialog or popover (`CommandDialog`, `Combobox`, `ModelSelector`, `SearchDialog`, `MultiSelect`, or an alert dialog), one Escape closes it, with text typed or not, unless its `onEscapeKeyDown` calls `preventDefault`. Outside a dialog, Escape clears the typed text.
+- `CommandItem` and `CommandGroup` take `forceMount` to stay in the list while the search hides everything else, and `CommandEmpty` shows while only those items remain. `CommandGroup` takes `value` (it sets `data-value` and nothing else), `CommandInput` accepts `defaultValue` and ignores it (pass `value` with `onValueChange` to start with text), and `Command` takes `disablePointerSelection` to stop the pointer from moving the highlight.
+- An item without a `value` is named by its text: that text is its `data-value` and what `onValueChange` receives.
+- Items with the same `value`, or with the same text when they have no `value`, stay apart. Each has its own highlight, the keyboard and the pointer move one item at a time, Enter runs the highlighted one, and each runs its own `onSelect`. `onValueChange` receives the same name for each of them. A `value` or `defaultValue` on `Command` that names them highlights the first one you wrote. While `value` is controlled, the highlight stays on that first item, since moving to another one reports the same value back.
+- An item a search filters out leaves the page and returns in its written place when the search clears. A group with no item left stays in the page with `hidden`. An empty search keeps every item, and a custom `filter` is not called for it. With `shouldFilter={false}` or an empty search, items stay in the order you render them; clearing a search puts that order back.
+- While a search ranks the list, each group ranks its own items and the groups stay in the order you wrote them. The items outside a group come after the groups. A disabled item stays in front of the ranked items, and an item that `forceMount` keeps ranks as if it scored 0, so it goes last.
+- `CommandSeparator` keeps `role="separator"` and `cmdk-separator`, so `[role=separator]` selectors and styles match. It is also `aria-hidden`, because a separator is not allowed among the children of a listbox and axe fails `aria-required-children` on it. In tests, find it with `getByRole("separator", { hidden: true })`. Pass `aria-hidden={false}` to opt out.
+- `asChild` works on `CommandInput`, `CommandList`, `CommandGroup`, `CommandEmpty` and `CommandSeparator`.
+
 ## API Reference
 
 <Controls />
 
-### Command.displayName
+{/* api-table:start */}
 
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `asChild` | `boolean` | No | `true` or `false` |
+| `defaultValue` | `string` | No | - |
+| `disablePointerSelection` | `boolean` | No | `true` or `false` |
+| `filter` | [`ItemScore`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/command/command.tsx) | No | - |
+| `label` | `string` | No | - |
+| `loop` | `boolean` | No | `true` or `false` |
+| `onValueChange` | `(value: string) => void` | No | Callback: `(value: string) => void` |
+| `shouldFilter` | `boolean` | No | `true` or `false` |
+| `value` | `string` | No | - |
+| `vimBindings` | `boolean` | No | `true` or `false` |
+
+Also accepts the other native `<div>` element props.
+
+{/* api-table:end */}

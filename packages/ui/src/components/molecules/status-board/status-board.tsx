@@ -1,5 +1,7 @@
 import * as React from "react";
 
+import { named } from "../../../lib/named";
+import { keyByOccurrence } from "../../../lib/occurrence-keys";
 import type { HeadingTag } from "../../../lib/types";
 import { cn } from "../../../lib/utils";
 import { Badge } from "../../atoms/badge/badge";
@@ -97,10 +99,10 @@ function getColumnsClassName(columns: 2 | 3 | 4): string {
 
 function getSummary(items: StatusBoardItem[]) {
   const counts = items.reduce<Record<StatusBoardStatus, number>>(
-    (summary, item) => ({
-      ...summary,
-      [item.status]: summary[item.status] + 1,
-    }),
+    (summary, item) => {
+      summary[item.status] += 1;
+      return summary;
+    },
     {
       critical: 0,
       healthy: 0,
@@ -182,40 +184,38 @@ function StatusBoardCard({ item }: { item: StatusBoardItem }) {
   );
 }
 
-export const StatusBoard = ({
-  as: Heading = "h2",
-  className,
-  columns = 3,
-  description,
-  items,
-  ref,
-  title = "Status board",
-  ...props
-}: StatusBoardProps & { ref?: React.Ref<HTMLDivElement> }) => {
-  return (
-    <div className={cn("space-y-4", className)} ref={ref} {...props}>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
-          <Heading className="text-lg font-semibold tracking-tight">
-            {title}
-          </Heading>
-          {description ? (
-            <p className="text-sm text-muted-foreground">{description}</p>
-          ) : null}
+export const StatusBoard = /* @__PURE__ */ named(
+  "StatusBoard",
+  ({
+    as: Heading = "h2",
+    className,
+    columns = 3,
+    description,
+    items,
+    ref,
+    title = "Status board",
+    ...props
+  }: StatusBoardProps & { ref?: React.Ref<HTMLDivElement> }) => {
+    return (
+      <div className={cn("space-y-4", className)} ref={ref} {...props}>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="space-y-1">
+            <Heading className="text-lg font-semibold tracking-tight">
+              {title}
+            </Heading>
+            {description ? (
+              <p className="text-sm text-muted-foreground">{description}</p>
+            ) : null}
+          </div>
+          <StatusBoardSummary items={items} />
         </div>
-        <StatusBoardSummary items={items} />
-      </div>
 
-      <div className={cn("grid gap-4", getColumnsClassName(columns))}>
-        {items.map((item, index) => (
-          <StatusBoardCard
-            item={item}
-            key={`${item.label}-${index.toString()}`}
-          />
-        ))}
+        <div className={cn("grid gap-4", getColumnsClassName(columns))}>
+          {keyByOccurrence(items, (item) => item.label).map(({ item, key }) => (
+            <StatusBoardCard item={item} key={key} />
+          ))}
+        </div>
       </div>
-    </div>
-  );
-};
-
-StatusBoard.displayName = "StatusBoard";
+    );
+  },
+);

@@ -73,6 +73,31 @@ Without `onChange` the matrix is read-only. With `onChange`, granted and denied 
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `labels` | `Partial<`[`AccessMatrixLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/access-matrix/access-matrix.tsx)`>` | No | - |
+| `mode` | `"grid" \| "list"` | No | `grid`, `list` |
+| `onChange` | [`AccessMatrixChangeHandler`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/access-matrix/access-matrix.tsx) | No | - |
+| `permissions` | [`AccessMatrixPermission`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/access-matrix/access-matrix.tsx)`[]` | Yes | Array of `AccessMatrixPermission` objects |
+| `subjects` | [`AccessMatrixSubject`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/access-matrix/access-matrix.tsx)`[]` | Yes | Array of `AccessMatrixSubject` objects |
+| `title` | `string` | No | - |
+| `value` | [`AccessMatrixValue`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/access-matrix/access-matrix.tsx) | Yes | - |
+
+Also accepts the other native `<section>` element props.
+
+### AccessMatrixHeader
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `inheritedLabel` | `string` | Yes | - |
+| `showInherited` | `boolean` | Yes | `true` or `false` |
+| `title` | `string` | No | - |
+| `titleId` | `string` | Yes | - |
+
+{/* api-table:end */}
+
 ## Penpot mapping
 
 Family `organism / Access matrix` (lock 1.x, 2 mains).

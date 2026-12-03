@@ -42,11 +42,23 @@ const options = [
 
 <Controls />
 
+{/* api-table:start */}
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `defaultKey` | `string` | No | - |
-| `options` | `ViewOption[]` | Yes | Array of `ViewOption` objects |
+| `options` | [`ViewOption`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/view-switcher/view-switcher.tsx)`[]` | Yes | Array of `ViewOption` objects |
 | `paramName` | `string` | No | - |
+
+### ViewSwitcherList
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `currentKey` | `string` | Yes | - |
+| `onSelect` | `(key: string) => void` | No | Callback: `(key: string) => void` |
+| `options` | [`ViewOption`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/view-switcher/view-switcher.tsx)`[]` | Yes | Array of `ViewOption` objects |
+
+{/* api-table:end */}
 
 ## Type Definitions
 

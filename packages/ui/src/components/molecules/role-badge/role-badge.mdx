@@ -33,6 +33,17 @@ import { RoleBadge } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `accountRole` | `"admin" \| "billing" \| "member" \| "owner"` | Yes | `admin`, `billing`, `member`, `owner` |
+| `label` | `string` | No | - |
+
+Also accepts the other native `<span>` element props.
+
+{/* api-table:end */}
+
 ## Notes
 
 - Pair with \`AvatarGroup\` for member rows and \`PlanBadge\` for combined account surfaces.

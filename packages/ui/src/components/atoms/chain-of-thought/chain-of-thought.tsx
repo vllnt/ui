@@ -1,7 +1,10 @@
-import { cva, type VariantProps } from "class-variance-authority";
+import { Children } from "react";
+
 import { Check, LoaderCircle, X } from "lucide-react";
 
+import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
+import { cva, type VariantProps } from "../../../lib/variants";
 
 const markerVariants = cva(
   "flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-medium",
@@ -117,20 +120,23 @@ function ChainOfThoughtItem({
  *   ]}
  * />
  */
-export const ChainOfThought = ({
-  className,
-  ref,
-  steps,
-}: ChainOfThoughtProps & { ref?: React.Ref<HTMLOListElement> }) => (
-  <ol className={cn("flex flex-col", className)} ref={ref}>
-    {steps.map((step, index) => (
-      <ChainOfThoughtItem
-        index={index}
-        isLast={index === steps.length - 1}
-        key={`${index}-${step.title}`}
-        step={step}
-      />
-    ))}
-  </ol>
+export const ChainOfThought = /* @__PURE__ */ named(
+  "ChainOfThought",
+  ({
+    className,
+    ref,
+    steps,
+  }: ChainOfThoughtProps & { ref?: React.Ref<HTMLOListElement> }) => (
+    <ol className={cn("flex flex-col", className)} ref={ref}>
+      {Children.toArray(
+        steps.map((step, index) => (
+          <ChainOfThoughtItem
+            index={index}
+            isLast={index === steps.length - 1}
+            step={step}
+          />
+        )),
+      )}
+    </ol>
+  ),
 );
-ChainOfThought.displayName = "ChainOfThought";

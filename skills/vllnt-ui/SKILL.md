@@ -21,11 +21,12 @@ allowed-tools:
 # VLLNT UI — usage + design system
 
 `@vllnt/ui` (brand name **VLLNT UI**, always two words) is a React component
-library: 200+ accessible components built on **Radix UI** primitives,
-**Tailwind CSS**, and **CVA** (class-variance-authority). Shipped on public npm
+library: 300+ accessible components built on **ui-sdk** (Vercel) behaviors and
+**Tailwind CSS**, with variants from a built-in `cva` helper (no extra
+dependency). Shipped on public npm
 and as a shadcn-compatible registry at `https://ui.vllnt.com/r`.
 
-- Docs: https://ui.vllnt.com · Storybook: https://storybook.vllnt.ai
+- Docs: https://ui.vllnt.com · Storybook: https://storybook.vllnt.com
 - npm: https://www.npmjs.com/package/@vllnt/ui
 - Machine docs: https://ui.vllnt.com/llms.txt / https://ui.vllnt.com/llms-full.txt
 
@@ -55,7 +56,10 @@ Rules:
 - Need exact props / a11y map / examples → fetch the component page or its `.tsx`.
 - Need a design decision not covered below → fetch `https://ui.vllnt.com/DESIGN.md`.
 - For human-readable browsing use `https://ui.vllnt.com/design`. If `/DESIGN.md` is
-  unreachable, fall back to `https://raw.githubusercontent.com/vllnt/ui/main/DESIGN.md`.
+  unreachable, read the files of the installed version instead (they match the
+  code you run): `node_modules/@vllnt/ui/themes/default.css` for the token values,
+  `styles.css`, `README.md`, and `llms.txt` with one page per component under
+  `docs/components/`.
 
 ---
 
@@ -85,7 +89,8 @@ Peer ranges: `react >=19.0.0`, `react-dom >=19.0.0`, `tailwindcss ^3.4.0`,
 `next-themes >=0.4.0`, `next >=15.0.0` (optional).
 
 **1. Tailwind preset** — pulls in theme colors, animations,
-class-based dark mode (`darkMode: ["class"]`) and `tailwindcss-animate`:
+class-based dark mode (`darkMode: ["class"]`) and the `tailwindcss-animate`
+utilities (built in, no extra package):
 
 ```ts
 // tailwind.config.ts
@@ -123,19 +128,32 @@ export function Example() {
 }
 ```
 
+In Next.js App Router server components, import by subpath so the route ships
+only that component's client JS: `import { Button } from "@vllnt/ui/button"`,
+`import { cn } from "@vllnt/ui/utils"`. The subpath is the component's
+directory name and exports the same names as the root.
+
 ### Export surface
 
 | Import path | What |
 |-------------|------|
-| `@vllnt/ui` | All components, hooks, types, and the `cn()` utility |
+| `@vllnt/ui` | All components, hooks, types, and the `cn()` and `cx()` utilities |
+| `@vllnt/ui/<component>` | One component directory (for example `@vllnt/ui/button`), the same names the root exports from it |
+| `@vllnt/ui/utils` | `cn()`, `cx()` |
 | `@vllnt/ui/tailwind-preset` | Tailwind preset config |
 | `@vllnt/ui/styles.css` | Tailwind base + theme variables + utilities |
 | `@vllnt/ui/themes/default.css` | Theme CSS variables only |
 | `@vllnt/ui/themes/presets.css` | Built-in color presets, applied via `data-theme` |
 | `@vllnt/ui/themes/products.css` | Product themes `maia` and `paas` (generated), applied via `data-theme` |
 
-`cn()` merges Tailwind classes via `clsx` + `tailwind-merge` — use it to combine
+`cn()` joins class values and merges Tailwind classes via `tailwind-merge` — use it to combine
 a component's `className` with conditional classes (last class wins on conflict).
+`cx()` joins classes without `tailwind-merge` and keeps every class. `UnstyledButton` and
+`PlainSeparator` use it, so they add no `tailwind-merge` of their own.
+`UnstyledToggleGroup` and `UnstyledToggleGroupItem` (`@vllnt/ui/toggle-group`)
+are `ToggleGroup` with no classes, `tailwind-merge` or variant helpers.
+Import them from a `"use client"` module: a server-component import of
+`@vllnt/ui/toggle-group` also brings `ToggleGroup`.
 
 ### Theming / dark mode
 
@@ -144,18 +162,20 @@ class-based — put `class="dark"` on `<html>`/`<body>` (or drive it with
 `next-themes`):
 
 ```css
-:root      { --background: 1 0 0; --foreground: 0.1445 0 0; /* … */ }
-.dark      { --background: 0 0 0; --foreground: 0.9848 0 0;  /* … */ }
+:root      { --background: 1 0 0; --foreground: 0 0 0; /* … */ }
+.dark      { --background: 0 0 0; --foreground: 1 0 0;  /* … */ }
 ```
 
 Product themes: import `@vllnt/ui/themes/products.css` after the styles, then set
 `data-theme="maia"` or `data-theme="paas"` on `<html>`; keep `class="dark"` for dark
-mode (`<html data-theme="maia" class="dark">`). Each is a complete palette plus fonts
-and type steps. Don't add product-specific color roles: use the core ones.
+mode (`<html data-theme="maia" class="dark">`). The default theme is the vllnt theme:
+you get it with no `data-theme`. `maia` overrides nothing, so it renders the same; keep
+or drop the attribute. `paas` keeps the core neutrals with its own mono font stack.
+Don't add product-specific color roles: use the core ones.
 In `@vllnt/ui-core`, `productThemes` holds the same themes as native values, and
 `tamaguiTokens` is the input for Tamagui's `createTokens` and `tamaguiThemes` the
 `themes` input for `createTamagui({ themes })` (plain objects, no Tamagui dependency).
-Maia's Label is capitals in the design; add `uppercase` where you use that type step.
+A theme cannot set `text-transform`: add `uppercase` where a Label is set in capitals.
 The theme switcher and `useThemePreset` do not know the product themes yet.
 
 ---
@@ -190,12 +210,13 @@ Ops/Status, Billing & Plans, Animation, Content, Tutorial/Educational, App Shell
 
 ### Variant API pattern
 
-Components expose variants via CVA props plus an escape-hatch `className`.
-`asChild` (Radix `Slot`) renders the child element instead of the default tag.
+Components expose variants as props (built with the in-house `cva` helper) plus an
+escape-hatch `className`.
+`asChild` renders the child element instead of the default tag (a ui-sdk `render` element under the hood).
 
 ```tsx
-// Button: variant ∈ default|destructive|outline|secondary|ghost|link
-//         size    ∈ default|sm|lg|icon
+// Button: variant ∈ default|destructive|outline|secondary|ghost|link|unstyled
+//         size    ∈ default|sm|lg|icon|icon-lg
 <Button variant="outline" size="sm">Cancel</Button>
 
 // asChild — render as a link, keep button styling:
@@ -212,10 +233,10 @@ layout (margins, width), and let `cn()` resolve conflicts.
 | Axis | Rule |
 |------|------|
 | Color | Semantic tokens only: `bg-background`, `text-foreground`, `bg-muted`, `text-muted-foreground`, `border-border`, `ring-ring`, `bg-accent`, `bg-destructive`. Status: `bg-success` / `bg-warning` / `bg-info` (text on them: `text-*-foreground`; as text: `text-success` etc.); diffs: `bg-diff-added` / `bg-diff-removed`. WCAG AA contrast (≥4.5:1 body, ≥3:1 large/non-text). |
-| Type | Headings `font-semibold` (600) — **never** `font-bold`. Body 400. Mono via `font-mono`. Tabular nums for data: `tabular-nums`. |
+| Type | Headings use the heading weight (`font-medium`, 500); `Display` is 600 (`font-semibold`) — **never** `font-bold`. Body 400. Mono via `font-mono` (the whole core scale is one JetBrains Mono family). Tabular nums for data: `tabular-nums`. |
 | Spacing | 4-pt scale → Tailwind `1/2/3/4/5/6/8/10/12/16`. Never arbitrary `gap-[7px]`. One axis: `gap-x-N` / `gap-y-N`. |
-| Radius | `rounded-md` (8px) default for cards/popovers/dialogs; `rounded-full` pills/avatars; `rounded-lg` panels/sheets. |
-| Elevation | Mostly flat: `border` + `bg-background`. `shadow-lg` only for popovers/dialogs. No colored/glow shadows. |
+| Radius | Surfaces (cards, popovers, dialogs, panels) 6px: `rounded-lg` (or `rounded-xl`); controls (buttons, inputs) 4px: `rounded-md`; `rounded-full` pills/avatars. |
+| Elevation | Flat by default: `border` + `bg-card` (or `bg-popover`), no shadow. Every `shadow-*` class reads a theme token that is empty in the default theme. No colored/glow shadows. Glass is opt-in (`data-glass="on"`). |
 | Motion | <200ms, `ease-out`, translate <8px / scale ±2%. No bounce easings. Respect `prefers-reduced-motion`. |
 | Icons | `lucide-react` only, 16px (`h-4 w-4`), `currentColor`, `gap-2` from text. |
 
@@ -225,7 +246,7 @@ layout (margins, width), and let `cn()` resolve conflicts.
 |---------|-----|-------------|
 | `bg-black` / `bg-white` / `text-white` / `#000` bg | Breaks dark mode | `bg-background` / `bg-foreground` / `text-foreground` |
 | Tailwind palette literals (`bg-zinc-500`, `text-gray-400`) | Bypasses tokens | A semantic token |
-| `font-bold` on display headings | Crushes letterforms | `font-semibold` |
+| `font-bold` on display headings | Crushes letterforms | `font-medium` (`font-semibold` for `Display`) |
 | `<div onClick>` | Loses keyboard + a11y | `Button` |
 | Bounce easings | Visual noise | `ease-out` / `ease-in-out` |
 | `Submit` / `OK` / `Click here` labels | Doesn't name the action | The verb: "Save changes", "Send invite" |
@@ -273,8 +294,8 @@ Only when editing inside this repo (not for app consumers).
   `.stories.tsx`), where `{level}` is the Atomic Design level — `atoms`,
   `molecules`, `organisms` or `templates`; a component imports only lower
   levels (organisms may import organisms). Validate with `pnpm check:atomic`.
-  Define variants with `cva`, expose `VariantProps`, merge with `cn`, forward
-  refs, support `asChild` where a wrapper element makes sense.
+  Define variants with `cva` from `lib/variants`, expose `VariantProps`, merge with `cn`, take
+  `ref` as a prop (React 19, no `forwardRef`), support `asChild` where a wrapper element makes sense.
 - **Tokens, not literals** — the design rules above are enforced in review.
 - **Don't hand-edit generated files** (`apps/registry/lib/component-metadata.json`,
   `dist/`). Regenerate via the documented script.

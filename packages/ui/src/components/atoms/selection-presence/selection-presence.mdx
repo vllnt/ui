@@ -42,6 +42,22 @@ import { SelectionPresence } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `color` | `string` | No | - |
+| `height` | `number` | Yes | - |
+| `labels` | [`SelectionPresenceLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/selection-presence/selection-presence.tsx) | No | `SelectionPresenceLabels` object |
+| `name` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `width` | `number` | Yes | - |
+| `x` | `number` | Yes | - |
+| `y` | `number` | Yes | - |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
 ## Warm tone
 
 Switch to a warm accent for a different user — same calm dashed border, different color signal.

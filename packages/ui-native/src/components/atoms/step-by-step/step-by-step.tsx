@@ -9,14 +9,9 @@ import {
   type Ref,
 } from "react";
 
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  type ViewProps,
-} from "react-native";
+import { StyleSheet, Text, View, type ViewProps } from "react-native";
 
+import { InteractivePressable } from "../../../primitives/interactive-pressable";
 import { typeStyle } from "../../../primitives/type-style";
 import {
   controllableOptions,
@@ -58,8 +53,6 @@ const styles = StyleSheet.create({
   toggle: {
     alignItems: "center",
     justifyContent: "center",
-    minHeight: 44,
-    minWidth: 44,
   },
 });
 
@@ -144,7 +137,8 @@ function StepByStepRoot({
       onCompletedStepIdsChange,
     ),
   );
-  const currentCompletedIds = [...new Set(completedIds)].filter((id) =>
+  const completedIdSet = new Set(completedIds);
+  const currentCompletedIds = [...completedIdSet].filter((id) =>
     steps.some((step) => step.props.id === id),
   );
   if (interactive && !labels)
@@ -171,7 +165,7 @@ function StepByStepRoot({
         </View>
       ) : null}
       {steps.map((step, index) => {
-        const completed = completedIds.includes(step.props.id);
+        const completed = completedIdSet.has(step.props.id);
         if (!interactive) {
           return cloneElement(step, {
             key: step.props.id,
@@ -199,7 +193,7 @@ function StepByStepRoot({
                 stepStyle,
               ]}
             >
-              <Pressable
+              <InteractivePressable
                 accessibilityLabel={labels?.toggleStep(stepTitle, completed)}
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: completed }}
@@ -232,7 +226,7 @@ function StepByStepRoot({
                     {completed ? "✓" : (number ?? index + 1)}
                   </Text>
                 </View>
-              </Pressable>
+              </InteractivePressable>
               <View
                 style={{
                   flex: 1,

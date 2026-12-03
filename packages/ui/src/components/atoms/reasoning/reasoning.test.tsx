@@ -1,3 +1,5 @@
+import { StrictMode } from "react";
+
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -20,6 +22,45 @@ describe("Reasoning", () => {
     fireEvent.click(screen.getByRole("button"));
     expect(screen.getByText("Parse the request")).toBeInTheDocument();
     expect(onOpenChange).toHaveBeenCalledWith(true);
+  });
+
+  it("reports each toggle once under StrictMode", () => {
+    const onOpenChange = vi.fn();
+    render(
+      <StrictMode>
+        <Reasoning onOpenChange={onOpenChange} steps={["Parse the request"]} />
+      </StrictMode>,
+    );
+    fireEvent.click(screen.getByRole("button"));
+    expect(onOpenChange).toHaveBeenCalledTimes(1);
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    fireEvent.click(screen.getByRole("button"));
+    expect(onOpenChange).toHaveBeenCalledTimes(2);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it("follows `open` when controlled and reports the request", () => {
+    const onOpenChange = vi.fn();
+    const { rerender } = render(
+      <Reasoning onOpenChange={onOpenChange} open={false} steps={["Step A"]} />,
+    );
+    fireEvent.click(screen.getByRole("button"));
+    expect(onOpenChange).toHaveBeenCalledWith(true);
+    expect(screen.queryByText("Step A")).not.toBeInTheDocument();
+
+    rerender(<Reasoning onOpenChange={onOpenChange} open steps={["Step A"]} />);
+    expect(screen.getByText("Step A")).toBeInTheDocument();
+  });
+
+  it("points the trigger at the panel only while the panel exists", () => {
+    render(<Reasoning steps={["Step A"]} />);
+    const trigger = screen.getByRole("button");
+    expect(trigger).not.toHaveAttribute("aria-controls");
+    fireEvent.click(trigger);
+    const panelId = trigger.getAttribute("aria-controls") ?? "";
+    expect(document.querySelector(`[id="${panelId}"]`)).toHaveTextContent(
+      "Step A",
+    );
   });
 
   it("auto-expands while streaming", () => {

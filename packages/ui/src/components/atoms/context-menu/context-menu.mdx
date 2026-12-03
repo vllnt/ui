@@ -40,12 +40,73 @@ import {
 ## Usage
 
 ```tsx
-<ContextMenu>ContextMenu content</ContextMenu>
+<ContextMenu>
+  <ContextMenuTrigger
+    className="flex h-36 w-72 items-center justify-center rounded-md border border-dashed px-4 text-center text-sm"
+    tabIndex={0}
+  >
+    Right-click here, or focus and press Shift+F10
+  </ContextMenuTrigger>
+  <ContextMenuContent className="w-56">
+    <ContextMenuItem>
+      Back <ContextMenuShortcut>⌘[</ContextMenuShortcut>
+    </ContextMenuItem>
+    <ContextMenuItem>Reload</ContextMenuItem>
+    <ContextMenuSeparator />
+    <ContextMenuCheckboxItem checked>Show bookmarks</ContextMenuCheckboxItem>
+  </ContextMenuContent>
+</ContextMenu>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
+
+## Selecting items
+
+`ContextMenuItem`, `ContextMenuCheckboxItem` and `ContextMenuRadioItem` call `onSelect` when the user picks them. Call `event.preventDefault()` in it to keep the menu open. The event goes to the item, so `event.target` is the item. Picking the radio item that already holds the value still calls the group's `onValueChange`. Arrow keys, Home, End and typing skip disabled items.
 
 ## API Reference
 
 <Controls />
 
+Every part merges `className` with its own classes. The parts below share one implementation with `DropdownMenu`; only the trigger, the placement defaults and the popup styles differ.
+
+| Part | Props |
+| ---- | ----- |
+| `ContextMenu` | `dir` (`"ltr"` \| `"rtl"`), `modal` (`boolean`), `onOpenChange` (`(open: boolean) => void`), and the other props of the ui-sdk menu root. |
+| `ContextMenuTrigger` | `asChild`, `ref` (`React.Ref<HTMLSpanElement>`), and the props of the ui-sdk `MenuContextTrigger` part. Opens the menu at the pointer on right click. |
+| `ContextMenuContent` | See the table below. Defaults: `side="right"`, `align="start"`, `sideOffset={2}`. |
+| `ContextMenuSubContent` | The same props as `ContextMenuContent`. Default `sideOffset={0}`. |
+| `ContextMenuItem` | `asChild`, `inset` (`boolean`), `textValue` (`string`), `onSelect`, and the props of the ui-sdk menu item. |
+| `ContextMenuCheckboxItem` | `checked` (`boolean` \| `"indeterminate"`), `onSelect` (`(event: Event) => void`), `textValue`, `asChild`, and the props of the ui-sdk checkbox item. |
+| `ContextMenuRadioGroup` | `asChild`, `defaultValue`, `onChange`, `onSelect`, and the props of the ui-sdk radio group. |
+| `ContextMenuRadioItem` | `onSelect` (`(event: Event) => void`), `textValue`, `asChild`, and the props of the ui-sdk radio item. |
+| `ContextMenuSub` | `onOpenChange` (`(open: boolean) => void`), and the other props of the ui-sdk submenu root. |
+| `ContextMenuSubTrigger` | `asChild`, `inset`, `textValue`, `onSelect`. |
+| `ContextMenuLabel` | `asChild`, `inset`, and all native `<div>` element props. |
+| `ContextMenuSeparator` | `asChild` and all native `<div>` element props. |
+| `ContextMenuShortcut` | All native `<span>` element props. |
+| `ContextMenuGroup` | `asChild` and the props of the ui-sdk menu group. |
+| `ContextMenuPortal` | `children`, `container`, `forceMount` (`true`). |
+
+### ContextMenuContent
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `loop` | `boolean` | No | Wraps keyboard focus from the last item to the first. Defaults to `false`. |
+| `material` | `"glass"` \| `"solid"` | No | Surface material. Defaults to `"glass"`. |
+| `forceMount` | `boolean` | No | Keeps the content in the page while the menu is closed. |
+| `asChild` | `boolean` | No | Renders the single child as the content element. |
+| `onEscapeKeyDown` | `(event: KeyboardEvent) => void` | No | Runs when Escape is pressed. Call `event.preventDefault()` to keep the menu open. |
+| `onPointerDownOutside` | `(event: CustomEvent<{ originalEvent: PointerEvent }>) => void` | No | Runs on a press outside the menu. Call `event.preventDefault()` to keep it open. |
+| `onFocusOutside` | `(event: CustomEvent<{ originalEvent: FocusEvent }>) => void` | No | Runs when focus leaves the menu. Call `event.preventDefault()` to keep it open. |
+| `onInteractOutside` | `(event: CustomEvent) => void` | No | Runs for either of the two outside events above. |
+| `onCloseAutoFocus` | `(event: Event) => void` | No | Runs as focus returns after the menu closes. Call `event.preventDefault()` to keep focus where your handler put it. |
+| `avoidCollisions`, `collisionBoundary`, `collisionPadding`, `hideWhenDetached`, `sticky`, `updatePositionStrategy` | | No | Placement options, as on `PopoverContent`. |
+| `ref` | `React.Ref<HTMLDivElement>` | No | Ref to the content element. |
+
+Also accepts the other props of the ui-sdk menu content part, such as `side`, `align` and `sideOffset`.
+
+
+## Positioning
+
+`ContextMenuContent` and `ContextMenuSubContent` take the placement props `avoidCollisions`, `sticky`, `hideWhenDetached`, `collisionBoundary`, `updatePositionStrategy` and a per-side `collisionPadding` (`{ top, right, bottom, left }`). They work as they did in 0.3.0: ui-sdk places the popup itself until one of them is set to something other than its default.

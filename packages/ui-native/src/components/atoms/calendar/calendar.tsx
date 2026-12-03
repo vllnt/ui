@@ -3,7 +3,6 @@
 import { type Ref, useMemo, useState } from "react";
 
 import {
-  Pressable,
   StyleSheet,
   Text as NativeText,
   View,
@@ -12,6 +11,7 @@ import {
 
 import { useAnnounceOnChange } from "../../../primitives/accessibility";
 import { useGroupDisabled } from "../../../primitives/control-group";
+import { InteractivePressable } from "../../../primitives/interactive-pressable";
 import { typeStyle } from "../../../primitives/type-style";
 import type { ControllableStateOptions } from "../../../primitives/use-controllable-state";
 import { useControllableState } from "../../../primitives/use-controllable-state";
@@ -50,7 +50,6 @@ const styles = StyleSheet.create({
     minHeight: 44,
     width: "14.2857%",
   },
-  disabled: { opacity: 0.5 },
   grid: { flexDirection: "row", flexWrap: "wrap" },
   header: {
     alignItems: "center",
@@ -60,8 +59,6 @@ const styles = StyleSheet.create({
   monthAction: {
     alignItems: "center",
     justifyContent: "center",
-    minHeight: 44,
-    minWidth: 44,
   },
   weekday: {
     alignItems: "center",
@@ -89,19 +86,28 @@ function sameDay(left?: Date, right?: Date): boolean {
     left.getDate() === right.getDate()
   );
 }
-function buildMonthDays(month: Date): readonly (Date | undefined)[] {
+/** One grid cell: a real day, or a blank that aligns day 1 under its weekday. */
+type MonthCell = { readonly date: Date | undefined; readonly key: string };
+
+function buildMonthDays(month: Date): readonly MonthCell[] {
   const first = startOfMonth(month);
-  const prefix = Array.from<undefined>({ length: first.getDay() });
   const dayCount = localDate(
     first.getFullYear(),
     first.getMonth() + 1,
     0,
   ).getDate();
   return [
-    ...prefix,
-    ...Array.from({ length: dayCount }, (_unused, index) =>
-      localDate(first.getFullYear(), first.getMonth(), index + 1),
-    ),
+    ...Array.from({ length: first.getDay() }, (_unused, weekday) => ({
+      date: undefined,
+      key: `blank-${weekday}`,
+    })),
+    ...Array.from({ length: dayCount }, (_unused, index) => {
+      const date = localDate(first.getFullYear(), first.getMonth(), index + 1);
+      return {
+        date,
+        key: `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`,
+      };
+    }),
   ];
 }
 
@@ -156,7 +162,7 @@ function Calendar({
       {...props}
     >
       <View style={styles.header}>
-        <Pressable
+        <InteractivePressable
           accessibilityLabel={labels.previousMonth}
           accessibilityRole="button"
           accessibilityState={{ disabled }}
@@ -164,10 +170,10 @@ function Calendar({
           onPress={() => {
             changeMonth(-1);
           }}
-          style={[styles.monthAction, disabled ? styles.disabled : undefined]}
+          style={styles.monthAction}
         >
           <NativeText style={{ color: theme.colors.foreground }}>‹</NativeText>
-        </Pressable>
+        </InteractivePressable>
         <NativeText
           accessibilityRole="header"
           style={typeStyle(theme, "bodySmall", {
@@ -177,7 +183,7 @@ function Calendar({
         >
           {monthLabel}
         </NativeText>
-        <Pressable
+        <InteractivePressable
           accessibilityLabel={labels.nextMonth}
           accessibilityRole="button"
           accessibilityState={{ disabled }}
@@ -185,10 +191,10 @@ function Calendar({
           onPress={() => {
             changeMonth(1);
           }}
-          style={[styles.monthAction, disabled ? styles.disabled : undefined]}
+          style={styles.monthAction}
         >
           <NativeText style={{ color: theme.colors.foreground }}>›</NativeText>
-        </Pressable>
+        </InteractivePressable>
       </View>
       <View style={styles.grid}>
         {Array.from({ length: 7 }, (_unused, weekday) => (
@@ -198,13 +204,13 @@ function Calendar({
             </NativeText>
           </View>
         ))}
-        {days.map((date, index) => {
-          if (!date) return <View key={`empty-${index}`} style={styles.day} />;
+        {days.map(({ date, key }) => {
+          if (!date) return <View key={key} style={styles.day} />;
           const dateDisabled = disabled || isDateDisabled?.(date) === true;
           const dateSelected =
             isDateSelected?.(date) ?? sameDay(date, selectedDate);
           return (
-            <Pressable
+            <InteractivePressable
               accessibilityLabel={labels.formatDayAccessibilityLabel(date)}
               accessibilityRole="button"
               accessibilityState={{
@@ -217,10 +223,11 @@ function Calendar({
                   : { text: describeDate(date) }
               }
               disabled={dateDisabled}
-              key={`${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`}
+              key={key}
               onPress={() => {
                 setSelectedDate(date);
               }}
+              selected={dateSelected}
               style={[
                 styles.day,
                 {
@@ -228,7 +235,6 @@ function Calendar({
                     ? theme.colors.primary
                     : theme.colors.background,
                   borderRadius: theme.radius.full,
-                  opacity: dateDisabled ? 0.5 : 1,
                 },
               ]}
             >
@@ -241,7 +247,7 @@ function Calendar({
               >
                 {date.getDate()}
               </NativeText>
-            </Pressable>
+            </InteractivePressable>
           );
         })}
       </View>

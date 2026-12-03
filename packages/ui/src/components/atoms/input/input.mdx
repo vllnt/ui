@@ -18,13 +18,16 @@ pnpm dlx shadcn@latest add https://ui.vllnt.com/r/input.json
 ## Import
 
 ```tsx
-import { Input } from '@vllnt/ui'
+import { Input, Label } from '@vllnt/ui'
 ```
 
 ## Usage
 
 ```tsx
-<Input>Input content</Input>
+<div className="grid w-72 gap-2">
+  <Label htmlFor="email">Email</Label>
+  <Input id="email" placeholder="you@example.com" type="email" />
+</div>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
@@ -32,4 +35,6 @@ import { Input } from '@vllnt/ui'
 ## API Reference
 
 <Controls />
+
+`Input` renders an `<input>`. It accepts all native `<input>` element props, `type` included, and takes `ref` as a normal prop. `className` is merged with the input's own classes.
 

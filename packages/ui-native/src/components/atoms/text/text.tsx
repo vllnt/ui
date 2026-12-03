@@ -8,11 +8,23 @@ import {
   type TextStyle,
 } from "react-native";
 
-import { TextColorContext } from "../../../primitives/text-color";
+import {
+  fontFamilyStyle,
+  type TextFamily,
+} from "../../../primitives/font-family";
+import {
+  resolveTextColor,
+  TextColorContext,
+} from "../../../primitives/text-color";
 import { useTheme } from "../../../theme/theme-provider";
 
 /** Props for token-driven React Native body text. */
 export type TextProps = NativeTextProps & {
+  /**
+   * `mono` sets the platform monospace face on the same type scale, like web
+   * `family="mono"`. Defaults to `sans`, the platform system face.
+   */
+  readonly family?: TextFamily;
   readonly ref?: Ref<NativeTextInstance>;
   readonly size?: TextSize;
   readonly tone?: TextTone;
@@ -21,6 +33,7 @@ export type TextProps = NativeTextProps & {
 
 /** React Native body text backed by the shared typography contract. */
 function Text({
+  family = "sans",
   ref,
   size = "base",
   style,
@@ -37,7 +50,7 @@ function Text({
     small: theme.typography.scale.bodySmall,
   } satisfies Record<TextSize, { fontSize: number; lineHeight: number }>;
   const fontWeight = {
-    medium: theme.typography.fontWeight.caption,
+    medium: theme.typography.fontWeight.label,
     normal: theme.typography.fontWeight.body,
     semibold: theme.typography.fontWeight.heading,
   } satisfies Record<TextWeight, TextStyle["fontWeight"]>;
@@ -48,12 +61,9 @@ function Text({
       ref={ref}
       style={[
         scale[size],
+        fontFamilyStyle(family),
         {
-          color:
-            surfaceColor ??
-            (tone === "muted"
-              ? theme.colors.mutedForeground
-              : theme.colors.foreground),
+          color: resolveTextColor(theme, tone, surfaceColor),
           fontWeight: fontWeight[weight],
         },
         style,
@@ -64,3 +74,4 @@ function Text({
 Text.displayName = "Text";
 
 export { Text };
+export type { TextFamily } from "../../../primitives/font-family";

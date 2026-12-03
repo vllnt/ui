@@ -43,6 +43,23 @@ import { CommentPin } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `authorInitial` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `color` | `string` | No | - |
+| `labels` | [`CommentPinLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/comment-pin/comment-pin.tsx) | No | `CommentPinLabels` object |
+| `onActivate` | `() => void` | No | Callback function |
+| `state` | `"open" \| "resolved"` | No | `open`, `resolved` |
+| `unread` | `number` | No | - |
+| `x` | `number` | Yes | - |
+| `y` | `number` | Yes | - |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
 ## Resolved
 
 A resolved thread renders in muted tones — present on the canvas for context, but quiet.

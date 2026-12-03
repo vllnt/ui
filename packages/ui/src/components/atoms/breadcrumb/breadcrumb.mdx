@@ -92,6 +92,10 @@ With `overflow="collapsed"` and more than three items the trail shows the first 
 
 <Canvas of={Stories.Collapsed} />
 
+## Narrow containers
+
+Only the current crumb shrinks. A long title truncates with an ellipsis, so the trail stays inside its container, and the crumbs before it keep their natural width. If those crumbs alone are wider than the container, use `overflow="collapsed"`.
+
 ## Penpot mapping
 
 The Penpot family is `molecule / Breadcrumb` (4 mains) with two axes.

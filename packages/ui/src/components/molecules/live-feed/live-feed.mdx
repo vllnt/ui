@@ -35,6 +35,22 @@ import { LiveFeed } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `description` | `string` | No | - |
+| `emptyLabel` | `string` | No | - |
+| `events` | [`LiveFeedEvent`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/live-feed/live-feed.tsx)`[]` | Yes | Array of `LiveFeedEvent` objects |
+| `maxItems` | `number` | No | - |
+| `now` | `Date \| number \| string` | No | `Date` or `number` or `string` |
+| `tickMs` | `number` | No | - |
+| `title` | `string` | No | - |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
 ## Notes
 
 - Pair with \`SeverityBadge\` for incident chips and \`StatusBoard\` for the service-health grid.

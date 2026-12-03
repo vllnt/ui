@@ -175,19 +175,40 @@ test.describe("the query still reaches shell links", () => {
     ).not.toHaveCount(0);
   });
 
+  test("shell links drop parameters that are not a platform variant", async ({
+    page,
+  }) => {
+    await page.goto("/components/button?component=x&ref=e2e");
+
+    await expect(
+      page.locator("header a", { hasText: "Components" }).first(),
+    ).toHaveAttribute("href", "/components");
+    await expect(
+      page.locator("header a[href*='component='], header a[href*='ref=']"),
+    ).toHaveCount(0);
+    await expect(
+      page.locator("aside a[href*='component='], aside a[href*='ref=']"),
+    ).toHaveCount(0);
+  });
+
   test("switching platform on a page updates the header links without a reload", async ({
     page,
   }) => {
+    test.skip(!process.env.PLAYWRIGHT_BASE_URL, PRODUCTION_ONLY);
     await page.goto("/components");
     const components = page.locator("header a", { hasText: "Components" });
     await expect(components.first()).toHaveAttribute("href", "/components");
 
-    await page
-      .getByRole("navigation", { name: "Filter by implementation" })
-      .getByRole("link", { name: "Native" })
-      .click();
-
-    await expect(page).toHaveURL("/components?platform=native");
+    // A click that lands before the page hydrates is dropped; retry until it navigates.
+    await expect(async () => {
+      await page
+        .getByRole("navigation", { name: "Filter by implementation" })
+        .getByRole("link", { name: "Native" })
+        .click();
+      await expect(page).toHaveURL("/components?platform=native", {
+        timeout: 5000,
+      });
+    }).toPass({ timeout: 20_000 });
     await expect(components.first()).toHaveAttribute(
       "href",
       "/components?platform=native",

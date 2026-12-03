@@ -19,6 +19,8 @@ import {
   DataSection,
   FormSection,
   FoundationSection,
+  GlassSection,
+  LayoutSection,
   NavigationSection,
   OverlaySection,
   ThemeSection,
@@ -71,6 +73,8 @@ function CatalogContent({
         ) : (
           <>
             <FoundationSection onPress={incrementPresses} presses={presses} />
+            <GlassSection />
+            <LayoutSection />
             <FormSection
               enabled={alertsEnabled}
               onEnabledChange={setAlertsEnabled}

@@ -16,10 +16,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0",
+        "class-variance-authority"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -38,17 +39,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -69,10 +70,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -91,17 +92,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -122,18 +123,18 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -154,18 +155,18 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -186,18 +187,19 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
-        "lucide-react"
+        "@vllnt/ui@^0.4.0",
+        "lucide-react",
+        "class-variance-authority"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -218,18 +220,18 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -250,11 +252,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -273,18 +275,18 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -305,17 +307,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -336,19 +338,19 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority",
         "lucide-react"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -369,17 +371,18 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0",
+        "class-variance-authority"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -400,17 +403,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "overlay",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -431,10 +434,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -453,10 +456,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -475,11 +478,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -497,11 +500,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -519,17 +522,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -550,17 +553,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -581,17 +584,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -612,17 +615,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -643,11 +646,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "overlay",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -665,10 +668,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -687,10 +690,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0",
+        "class-variance-authority"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -709,10 +713,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -731,17 +735,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -762,10 +766,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "billing",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -784,17 +788,18 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0",
+        "class-variance-authority"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -815,17 +820,18 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0",
+        "class-variance-authority"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -846,17 +852,18 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0",
+        "class-variance-authority"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "portable-options",
         "package": "@vllnt/ui-native",
@@ -877,20 +884,19 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react",
-        "class-variance-authority",
-        "@radix-ui/react-slot"
+        "class-variance-authority"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -911,10 +917,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -933,11 +939,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -955,10 +961,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -977,17 +983,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -1008,10 +1014,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -1030,10 +1036,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -1052,17 +1058,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -1083,17 +1089,18 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0",
+        "class-variance-authority"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -1114,10 +1121,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0",
+        "class-variance-authority"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "examples": [
         {
@@ -1137,29 +1145,35 @@
           "description": "Disabled button with a spinner — keeps width stable so layouts don't jump.",
           "code": "import { Button, Spinner } from \"@vllnt/ui\";\n\nexport function Demo() {\n  return (\n    <Button disabled>\n      <Spinner className=\"h-4 w-4\" />\n      Saving…\n    </Button>\n  );\n}\n",
           "framework": "react"
+        },
+        {
+          "title": "Unstyled",
+          "description": "Keeps the button behaviour and adds no classes, for controls with their own look, such as a game key.",
+          "code": "import { Button } from \"@vllnt/ui\";\n\nexport function Demo() {\n  return (\n    <Button className=\"rounded-sm border border-dashed border-border px-3 py-1\" variant=\"unstyled\">\n      A\n    </Button>\n  );\n}\n",
+          "framework": "react"
         }
       ],
       "props": [
         {
           "name": "variant",
-          "type": "\"default\" | \"secondary\" | \"outline\" | \"ghost\" | \"destructive\" | \"link\"",
+          "type": "\"default\" | \"secondary\" | \"outline\" | \"ghost\" | \"destructive\" | \"link\" | \"unstyled\"",
           "required": false,
           "defaultValue": "\"default\"",
-          "description": "Visual variant. Use \"destructive\" only for irreversible actions; \"link\" only inside text flow."
+          "description": "Visual variant. Use \"destructive\" only for irreversible actions; \"link\" only inside text flow; \"unstyled\" adds no classes, so the button draws only its className, including its focus and disabled styles (size has no effect)."
         },
         {
           "name": "size",
-          "type": "\"default\" | \"sm\" | \"lg\" | \"icon\"",
+          "type": "\"default\" | \"sm\" | \"lg\" | \"icon\" | \"icon-lg\"",
           "required": false,
           "defaultValue": "\"default\"",
-          "description": "Size token. Use \"icon\" for icon-only buttons."
+          "description": "Size token. Use \"icon\" for icon-only buttons; \"icon-lg\" is the 44 px square for touch targets."
         },
         {
           "name": "asChild",
           "type": "boolean",
           "required": false,
           "defaultValue": "false",
-          "description": "If true, the underlying element is the first child (Radix Slot pattern). Use to render a Next.js Link or another routing element while keeping Button styles."
+          "description": "If true, the underlying element is the first child (a ui-sdk `render` element). Use to render a Next.js Link or another routing element while keeping Button styles."
         },
         {
           "name": "disabled",
@@ -1187,7 +1201,7 @@
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "portable-options",
         "package": "@vllnt/ui-native",
@@ -1208,17 +1222,18 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0",
+        "class-variance-authority"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -1239,17 +1254,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -1270,17 +1285,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -1301,10 +1316,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -1323,10 +1338,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -1345,10 +1360,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -1367,17 +1382,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "portable-options",
         "package": "@vllnt/ui-native",
@@ -1398,11 +1413,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -1420,17 +1435,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -1451,17 +1466,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -1482,18 +1497,19 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
-        "lucide-react"
+        "@vllnt/ui@^0.4.0",
+        "lucide-react",
+        "class-variance-authority"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -1514,10 +1530,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -1536,17 +1552,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -1567,17 +1583,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -1598,17 +1614,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -1629,10 +1645,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -1651,10 +1667,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -1673,11 +1689,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "educational",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -1696,17 +1712,18 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0",
+        "react-syntax-highlighter@^16.1.2"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -1727,10 +1744,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -1749,17 +1766,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -1780,17 +1797,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -1811,10 +1828,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "a11y": {
         "role": "combobox",
@@ -1926,7 +1943,7 @@
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -1947,23 +1964,45 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "overlay",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/command/command.tsx",
         "status": "experimental"
       }
+    },
+    {
+      "name": "command-dock",
+      "type": "registry:component",
+      "title": "Command Dock",
+      "description": "Floating bottom dock with quick-action buttons + a command-palette trigger.",
+      "files": [
+        {
+          "path": "registry/default/command-dock/command-dock.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "registryDependencies": [],
+      "dependencies": [
+        "@vllnt/ui@^0.4.0"
+      ],
+      "category": "navigation",
+      "version": "0.4.0",
+      "stability": "stable",
+      "platforms": [
+        "web"
+      ]
     },
     {
       "name": "comment-pin",
@@ -1978,10 +2017,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -2000,10 +2039,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -2022,17 +2061,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -2053,10 +2092,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -2075,17 +2114,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -2106,10 +2145,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -2128,17 +2167,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "overlay",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -2159,10 +2198,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -2181,17 +2220,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -2212,10 +2251,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0",
+        "class-variance-authority"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -2234,18 +2274,18 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -2266,17 +2306,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -2297,17 +2337,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -2328,10 +2368,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0",
+        "class-variance-authority"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -2350,10 +2391,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -2372,11 +2413,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -2394,17 +2435,18 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0",
+        "class-variance-authority"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -2425,11 +2467,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "@tanstack/react-table"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -2448,17 +2490,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -2479,17 +2521,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -2510,17 +2552,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -2541,10 +2583,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "overlay",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "a11y": {
         "role": "dialog",
@@ -2564,14 +2606,14 @@
           "aria-describedby"
         ],
         "focusManagement": "auto",
-        "notes": "Built on Radix Dialog: focus trap + restore on close + scroll lock are automatic."
+        "notes": "Built on the ui-sdk dialog: focus trap + restore on close + scroll lock are automatic."
       },
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -2592,17 +2634,26 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "a11y": {
         "notes": "Non-semantic by default (a div); set `as` to h1 for a hero heading. The optional reveal animation is gated behind prefers-reduced-motion, so it does not play when the user requests reduced motion."
       },
       "platforms": [
-        "web"
-      ]
+        "web",
+        "native"
+      ],
+      "native": {
+        "availability": "package",
+        "channel": "canary",
+        "compatibility": "portable-options",
+        "package": "@vllnt/ui-native",
+        "source": "src/components/atoms/display/display.tsx",
+        "status": "experimental"
+      }
     },
     {
       "name": "dock",
@@ -2617,11 +2668,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -2639,18 +2690,18 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -2671,11 +2722,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -2693,17 +2744,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "overlay",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -2724,17 +2775,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "overlay",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -2755,10 +2806,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "overlay",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -2777,11 +2828,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "examples": [
         {
@@ -2796,7 +2847,7 @@
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -2817,10 +2868,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "educational",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -2839,17 +2890,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -2870,17 +2921,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -2901,17 +2952,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -2932,17 +2983,18 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0",
+        "class-variance-authority"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -2963,17 +3015,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -2994,17 +3046,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -3025,17 +3077,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -3056,17 +3108,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -3087,17 +3139,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -3118,11 +3170,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -3140,17 +3192,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -3171,10 +3223,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -3193,10 +3245,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -3215,17 +3267,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -3246,10 +3298,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -3268,10 +3320,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -3290,10 +3342,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -3312,11 +3364,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -3334,10 +3386,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -3356,17 +3408,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -3387,10 +3439,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -3409,17 +3461,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -3440,10 +3492,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -3462,10 +3514,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -3484,10 +3536,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "a11y": {
         "role": "heading",
@@ -3498,7 +3550,7 @@
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "portable-options",
         "package": "@vllnt/ui-native",
@@ -3519,10 +3571,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -3541,10 +3593,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -3563,10 +3615,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -3585,11 +3637,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "educational",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -3608,18 +3660,18 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -3640,10 +3692,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "overlay",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -3662,10 +3714,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -3684,17 +3736,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -3715,17 +3767,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -3746,17 +3798,18 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0",
+        "class-variance-authority"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -3777,17 +3830,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -3808,17 +3861,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -3839,17 +3892,18 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0",
+        "class-variance-authority"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -3861,20 +3915,21 @@
       "name": "jarvis-dock",
       "type": "registry:component",
       "title": "Jarvis Dock",
-      "description": "Floating bottom dock with quick-action buttons + a command-palette trigger.",
+      "description": "Deprecated alias of command-dock. Installs the same files; use command-dock.",
       "files": [
         {
-          "path": "registry/default/jarvis-dock/jarvis-dock.tsx",
+          "path": "registry/default/command-dock/command-dock.tsx",
           "type": "registry:component"
         }
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
-      "version": "0.3.0",
-      "stability": "stable",
+      "version": "0.4.0",
+      "stability": "deprecated",
+      "replacedBy": "command-dock",
       "platforms": [
         "web"
       ]
@@ -3892,11 +3947,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -3915,10 +3970,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -3937,17 +3992,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -3968,11 +4023,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "educational",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -3991,17 +4046,18 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0",
+        "class-variance-authority"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -4022,10 +4078,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4044,10 +4100,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4066,10 +4122,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4088,10 +4144,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4110,18 +4166,19 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
-        "lucide-react"
+        "@vllnt/ui@^0.4.0",
+        "lucide-react",
+        "class-variance-authority"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -4142,11 +4199,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -4164,17 +4221,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -4195,10 +4252,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4217,17 +4274,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -4248,11 +4305,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -4270,11 +4327,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -4292,10 +4349,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4314,10 +4371,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4336,10 +4393,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4358,17 +4415,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -4389,13 +4446,13 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "@mdx-js/mdx@^3.1.1",
         "react-markdown@^10.1.0",
         "remark-gfm@^4.0.1"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4414,17 +4471,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -4445,11 +4502,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -4467,17 +4524,18 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0",
+        "class-variance-authority"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -4498,17 +4556,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -4529,10 +4587,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4551,10 +4609,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4573,11 +4631,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4596,17 +4654,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -4627,17 +4685,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -4658,10 +4716,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4680,17 +4738,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -4711,10 +4769,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4733,17 +4791,18 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0",
+        "class-variance-authority"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -4764,11 +4823,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4787,17 +4846,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -4818,17 +4877,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -4849,10 +4908,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4871,10 +4930,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4893,10 +4952,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4915,10 +4974,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4937,10 +4996,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0",
+        "class-variance-authority"
       ],
       "category": "billing",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4959,17 +5019,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -4990,17 +5050,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -5021,17 +5081,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -5052,10 +5112,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "educational",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -5074,11 +5134,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -5096,17 +5156,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -5127,17 +5187,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -5158,10 +5218,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -5180,17 +5240,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -5211,10 +5271,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -5233,10 +5293,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -5255,17 +5315,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "overlay",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -5286,17 +5346,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -5317,17 +5377,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -5348,11 +5408,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "billing",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -5371,10 +5431,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -5393,10 +5453,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -5415,10 +5475,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -5437,17 +5497,18 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0",
+        "class-variance-authority"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -5468,17 +5529,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -5499,17 +5560,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -5530,11 +5591,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -5552,18 +5613,18 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -5584,11 +5645,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -5607,10 +5668,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -5629,10 +5690,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "a11y": {
         "notes": "Styling-only wrapper that preserves the semantics of the HTML you nest (headings, lists, quotes, code), so document structure and reading order come from your content."
@@ -5654,10 +5715,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0",
+        "class-variance-authority"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -5676,11 +5738,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
-        "qrcode"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -5699,17 +5760,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -5730,10 +5791,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -5752,17 +5813,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -5783,17 +5844,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -5814,17 +5875,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -5845,18 +5906,18 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -5877,10 +5938,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -5899,17 +5960,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -5930,17 +5991,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -5961,10 +6022,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -5983,17 +6044,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -6014,10 +6075,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -6036,10 +6097,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -6058,10 +6119,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -6080,10 +6141,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -6102,10 +6163,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -6124,10 +6185,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -6146,17 +6207,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -6177,10 +6238,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0",
+        "class-variance-authority"
       ],
       "category": "overlay",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -6199,10 +6261,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -6221,17 +6283,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -6252,17 +6314,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -6283,17 +6345,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -6314,17 +6376,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -6345,17 +6407,18 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0",
+        "class-variance-authority"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -6376,17 +6439,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -6407,10 +6470,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -6429,10 +6492,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -6451,17 +6514,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -6482,10 +6545,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0",
+        "class-variance-authority"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -6504,17 +6568,18 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0",
+        "class-variance-authority"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -6535,17 +6600,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "overlay",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -6566,10 +6631,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0",
+        "class-variance-authority"
       ],
       "category": "overlay",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -6588,17 +6654,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -6619,17 +6685,18 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0",
+        "class-variance-authority"
       ],
       "category": "overlay",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -6650,11 +6717,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -6672,17 +6739,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -6703,11 +6770,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -6725,11 +6792,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -6747,17 +6814,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -6778,17 +6845,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -6809,24 +6876,113 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/sidebar-toggle/sidebar-toggle.tsx",
         "status": "experimental"
       }
+    },
+    {
+      "name": "site-frame",
+      "type": "registry:component",
+      "title": "Site Frame",
+      "description": "Theme provider and skip link around the pages of a site, with the system theme by default.",
+      "files": [
+        {
+          "path": "registry/default/site-frame/site-frame.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "registryDependencies": [],
+      "dependencies": [
+        "@vllnt/ui@^0.4.0",
+        "next-themes"
+      ],
+      "category": "navigation",
+      "version": "0.4.0",
+      "stability": "stable",
+      "platforms": [
+        "web"
+      ]
+    },
+    {
+      "name": "site-main",
+      "type": "registry:component",
+      "title": "Site Main",
+      "description": "The page landmark of a site: a main element with the id that the skip link jumps to.",
+      "files": [
+        {
+          "path": "registry/default/site-main/site-main.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "registryDependencies": [],
+      "dependencies": [
+        "@vllnt/ui@^0.4.0"
+      ],
+      "category": "navigation",
+      "version": "0.4.0",
+      "stability": "stable",
+      "platforms": [
+        "web"
+      ]
+    },
+    {
+      "name": "site-shell",
+      "type": "registry:component",
+      "title": "Site Shell",
+      "description": "The whole shell of a site in one order: theme provider, skip link, header, page, footer and a theme control.",
+      "files": [
+        {
+          "path": "registry/default/site-shell/site-shell.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "registryDependencies": [],
+      "dependencies": [
+        "@vllnt/ui@^0.4.0"
+      ],
+      "category": "navigation",
+      "version": "0.4.0",
+      "stability": "stable",
+      "platforms": [
+        "web"
+      ]
+    },
+    {
+      "name": "site-shell-static",
+      "type": "registry:component",
+      "title": "Site Shell Static",
+      "description": "The shell of a site that hydrates no part of the shell: theme provider, skip link, header, page and footer.",
+      "files": [
+        {
+          "path": "registry/default/site-shell-static/site-shell-static.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "registryDependencies": [],
+      "dependencies": [
+        "@vllnt/ui@^0.4.0"
+      ],
+      "category": "navigation",
+      "version": "0.4.0",
+      "stability": "stable",
+      "platforms": [
+        "web"
+      ]
     },
     {
       "name": "skeleton",
@@ -6841,17 +6997,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -6872,17 +7028,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -6903,17 +7059,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -6934,10 +7090,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -6956,11 +7112,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -6978,10 +7134,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -7000,17 +7156,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -7031,17 +7187,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -7062,11 +7218,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -7084,17 +7240,18 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0",
+        "class-variance-authority"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -7115,10 +7272,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -7137,17 +7294,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -7168,17 +7325,18 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0",
+        "class-variance-authority"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -7199,17 +7357,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -7230,17 +7388,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -7261,17 +7419,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -7292,17 +7450,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -7323,10 +7481,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -7345,10 +7503,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -7367,17 +7525,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -7398,10 +7556,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -7420,10 +7578,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -7442,10 +7600,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -7464,17 +7622,18 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0",
+        "class-variance-authority"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -7495,17 +7654,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -7526,17 +7685,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -7557,17 +7716,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -7588,21 +7747,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "a11y": {
-        "notes": "Renders a semantic element (p, span, div, or label) chosen by `as`, forwards `ref`, and inherits the design-system foreground contrast tokens. Use `tone=\"muted\"` on the default `background` — on `muted`/`card` surfaces the muted foreground can fall below WCAG AA. For a real form label use the Label component, which wires the htmlFor association."
+        "notes": "Renders a semantic element (p, span, div, label, dt, dd, or li) chosen by `as`; `dt` and `dd` need a `dl` parent and `li` a `ul` or `ol` parent, forwards `ref`, and inherits the design-system foreground contrast tokens. Use `tone=\"muted\"` on the default `background`, because on `muted` or `card` surfaces the muted foreground can fall below WCAG AA. For a real form label use the Label component, which wires the htmlFor association."
       },
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "portable-options",
         "package": "@vllnt/ui-native",
@@ -7623,17 +7782,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -7654,17 +7813,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -7685,17 +7844,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -7716,17 +7875,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -7747,17 +7906,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -7778,10 +7937,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -7800,10 +7959,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -7822,10 +7981,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -7844,10 +8003,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -7866,18 +8025,18 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -7898,10 +8057,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -7920,10 +8079,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -7942,10 +8101,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -7964,11 +8123,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -7986,17 +8145,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -8017,17 +8176,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -8048,11 +8207,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -8071,17 +8230,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -8102,17 +8261,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -8133,17 +8292,18 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0",
+        "class-variance-authority"
       ],
       "category": "overlay",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -8164,17 +8324,18 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0",
+        "class-variance-authority"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -8195,17 +8356,18 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0",
+        "class-variance-authority"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -8226,17 +8388,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -8257,17 +8419,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "overlay",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -8288,17 +8450,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -8319,17 +8481,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -8350,10 +8512,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "billing",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -8372,17 +8534,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -8403,17 +8565,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -8434,10 +8596,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -8456,17 +8618,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -8487,17 +8649,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -8518,10 +8680,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -8540,10 +8702,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -8562,17 +8724,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -8593,10 +8755,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0",
+        "class-variance-authority"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -8615,10 +8778,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -8637,10 +8800,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -8659,17 +8822,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -8690,10 +8853,32 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
+      "stability": "stable",
+      "platforms": [
+        "web"
+      ]
+    },
+    {
+      "name": "vllnt-mark",
+      "type": "registry:component",
+      "title": "VLLNT Mark",
+      "description": "The V mark of the vllnt brand as an inline SVG that draws in the current text colour.",
+      "files": [
+        {
+          "path": "registry/default/vllnt-mark/vllnt-mark.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "registryDependencies": [],
+      "dependencies": [
+        "@vllnt/ui@^0.4.0"
+      ],
+      "category": "core",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -8712,10 +8897,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -8734,10 +8919,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -8756,17 +8941,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -8787,10 +8972,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -8809,17 +8994,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
         "native"
       ],
       "native": {
-        "availability": "source",
+        "availability": "package",
         "channel": "canary",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
@@ -8840,17 +9025,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "overlay",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
       ]
     }
   ],
-  "version": "0.3.0",
-  "generatedAt": "2026-09-03T18:10:12.887Z"
+  "version": "0.4.0",
+  "generatedAt": "2026-12-03T01:41:26.112Z"
 }

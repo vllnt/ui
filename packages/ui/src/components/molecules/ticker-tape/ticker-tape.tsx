@@ -5,6 +5,9 @@ import * as React from "react";
 import { ArrowDownRight, ArrowUpRight, Dot, Pause, Play } from "lucide-react";
 
 import { formatChange } from "../../../lib/format";
+import type { MaterialProps } from "../../../lib/material";
+import { named } from "../../../lib/named";
+import { keyByOccurrence } from "../../../lib/occurrence-keys";
 import { cn } from "../../../lib/utils";
 import { Badge } from "../../atoms/badge/badge";
 
@@ -34,7 +37,8 @@ export type TickerTapeProps = {
   pauseControl?: boolean;
   pauseOnHover?: boolean;
   speedSeconds?: number;
-} & React.HTMLAttributes<HTMLDivElement>;
+} & MaterialProps &
+  React.HTMLAttributes<HTMLDivElement>;
 
 const tickerTapeKeyframes = `
 @keyframes ticker-tape-scroll {
@@ -82,14 +86,14 @@ function formatPrice(price: number | string) {
 function TickerTapeRow({ items }: { items: TickerTapeItem[] }) {
   return (
     <div className="flex min-w-max items-center gap-3 p-3">
-      {items.map((item, index) => {
+      {keyByOccurrence(items, (item) => item.symbol).map(({ item, key }) => {
         const isPositive = item.change >= 0;
         const TrendIcon = isPositive ? ArrowUpRight : ArrowDownRight;
 
         return (
           <div
             className="flex min-w-[12rem] items-center gap-3 rounded-full border border-border/70 bg-background/80 px-3 py-2 shadow-sm"
-            key={`${item.symbol}-${index.toString()}`}
+            key={key}
           >
             <div className="flex min-w-0 flex-col">
               <span className="text-xs font-medium uppercase tracking-[0.24em] text-muted-foreground">
@@ -129,58 +133,61 @@ function TickerTapeRow({ items }: { items: TickerTapeItem[] }) {
  * `prefers-reduced-motion`, pauses on hover or while focus is inside it, and
  * offers a pause / play button (WCAG 2.2.2 Pause, Stop, Hide).
  */
-export const TickerTape = ({
-  className,
-  items,
-  labels,
-  pauseControl = true,
-  pauseOnHover = true,
-  ref: reference,
-  speedSeconds = 28,
-  ...props
-}: TickerTapeProps & { ref?: React.Ref<HTMLDivElement> }) => {
-  const [paused, setPaused] = React.useState(false);
-  if (items.length === 0) {
-    return null;
-  }
+export const TickerTape = /* @__PURE__ */ named(
+  "TickerTape",
+  ({
+    className,
+    items,
+    labels,
+    material = "glass",
+    pauseControl = true,
+    pauseOnHover = true,
+    ref: reference,
+    speedSeconds = 28,
+    ...props
+  }: TickerTapeProps & { ref?: React.Ref<HTMLDivElement> }) => {
+    const [paused, setPaused] = React.useState(false);
+    if (items.length === 0) {
+      return null;
+    }
 
-  return (
-    <div
-      aria-label="TickerTape"
-      className={cn(
-        "relative overflow-hidden rounded-2xl border border-border bg-card/70 backdrop-blur-sm",
-        className,
-      )}
-      ref={reference}
-      role="region"
-      {...props}
-    >
-      <style>{tickerTapeKeyframes}</style>
-      {pauseControl ? (
-        <TickerTapePauseToggle
-          labels={{ pause: "Pause", play: "Play", ...labels }}
-          onToggle={() => {
-            setPaused((value) => !value);
-          }}
-          paused={paused}
-        />
-      ) : null}
+    return (
       <div
+        aria-label="TickerTape"
         className={cn(
-          "flex w-max items-stretch [animation-iteration-count:infinite] [animation-name:ticker-tape-scroll] [animation-timing-function:linear] focus-within:[animation-play-state:paused] motion-reduce:animate-none",
-          pauseOnHover && "hover:[animation-play-state:paused]",
-          paused && "[animation-play-state:paused]",
+          "vllnt-glass vllnt-glass-dense relative overflow-hidden rounded-2xl border",
+          className,
         )}
-        data-ticker-tape-track=""
-        style={{ animationDuration: `${speedSeconds.toString()}s` }}
+        data-material={material}
+        ref={reference}
+        role="region"
+        {...props}
       >
-        <TickerTapeRow items={items} />
-        <div aria-hidden="true">
+        <style>{tickerTapeKeyframes}</style>
+        {pauseControl ? (
+          <TickerTapePauseToggle
+            labels={{ pause: "Pause", play: "Play", ...labels }}
+            onToggle={() => {
+              setPaused((value) => !value);
+            }}
+            paused={paused}
+          />
+        ) : null}
+        <div
+          className={cn(
+            "flex w-max items-stretch [animation-iteration-count:infinite] [animation-name:ticker-tape-scroll] [animation-timing-function:linear] focus-within:[animation-play-state:paused] motion-reduce:animate-none",
+            pauseOnHover && "hover:[animation-play-state:paused]",
+            paused && "[animation-play-state:paused]",
+          )}
+          data-ticker-tape-track=""
+          style={{ animationDuration: `${speedSeconds.toString()}s` }}
+        >
           <TickerTapeRow items={items} />
+          <div aria-hidden="true">
+            <TickerTapeRow items={items} />
+          </div>
         </div>
       </div>
-    </div>
-  );
-};
-
-TickerTape.displayName = "TickerTape";
+    );
+  },
+);

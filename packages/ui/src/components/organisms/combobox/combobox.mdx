@@ -40,6 +40,31 @@ import { Combobox } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `aria-describedby` | `string` | No | - |
+| `aria-label` | `string` | No | - |
+| `aria-labelledby` | `string` | No | - |
+| `commandClassName` | `string` | No | - |
+| `defaultOpen` | `boolean` | No | `true` or `false` |
+| `defaultValue` | `string` | No | - |
+| `disabled` | `boolean` | No | `true` or `false` |
+| `emptyText` | `string` | No | - |
+| `id` | `string` | No | - |
+| `onOpenChange` | `(open: boolean) => void` | No | Callback: `(open: boolean) => void` |
+| `onValueChange` | `(value: string) => void` | No | Callback: `(value: string) => void` |
+| `open` | `boolean` | No | `true` or `false` |
+| `options` | [`ComboboxOption`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/combobox/combobox.tsx)`[]` | Yes | Array of `ComboboxOption` objects |
+| `placeholder` | `string` | No | - |
+| `popoverLabel` | `string` | No | - |
+| `searchPlaceholder` | `string` | No | - |
+| `triggerClassName` | `string` | No | - |
+| `value` | `string` | No | - |
+
+{/* api-table:end */}
+
 ## Notes
 
 - Pair with \`MultiSelect\` for multi-value selection or \`ScopeSelector\` for nested-scope pickers.

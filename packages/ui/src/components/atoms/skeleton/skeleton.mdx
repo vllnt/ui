@@ -24,7 +24,13 @@ import { Skeleton } from '@vllnt/ui'
 ## Usage
 
 ```tsx
-<Skeleton>Skeleton content</Skeleton>
+<div className="flex items-center gap-3">
+  <Skeleton className="size-10 rounded-full" />
+  <div className="grid gap-2">
+    <Skeleton className="h-4 w-48" />
+    <Skeleton className="h-4 w-32" />
+  </div>
+</div>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
@@ -32,4 +38,6 @@ import { Skeleton } from '@vllnt/ui'
 ## API Reference
 
 <Controls />
+
+`Skeleton` renders a `<div>`. It accepts all native `<div>` element props, and `className` is merged with its own classes. Size it with `className`, for example `h-4 w-40`.
 

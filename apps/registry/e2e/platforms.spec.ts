@@ -39,6 +39,21 @@ const nativeComponents = (
     ),
   ) as { components: { name: string }[] }
 ).components.map((component) => component.name);
+// Native modules with no web component (parity.json `nativeOnly`, e.g. Icon,
+// Stack, Spacer) have no catalog page: the catalog previews the web pairing.
+const nativeOnlyNames = new Set(
+  (
+    JSON.parse(
+      readFileSync(
+        new URL("../../../packages/ui-native/parity.json", import.meta.url),
+        "utf8",
+      ),
+    ) as { nativeOnly: { name: string }[] }
+  ).nativeOnly.map((entry) => entry.name),
+);
+const catalogNativeComponents = nativeComponents.filter(
+  (name) => !nativeOnlyNames.has(name),
+);
 
 test.describe("platform-aware component discovery", () => {
   test("redirects the retired native route into the filtered catalog", async ({
@@ -79,7 +94,7 @@ test.describe("platform-aware component discovery", () => {
     ).toHaveAttribute("aria-current", "page");
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
-      /\/components\?platform=native$/,
+      /\/components$/,
     );
     await expect(page.locator('meta[name="description"]')).toHaveAttribute(
       "content",
@@ -90,17 +105,17 @@ test.describe("platform-aware component discovery", () => {
     ).flatMap(flattenStructuredData);
     expect(
       structuredData.find((entry) => entry["@type"] === "CollectionPage")?.url,
-    ).toMatch(/\/components\?platform=native$/);
+    ).toMatch(/\/components$/);
     expect(
       (
         structuredData.find((entry) => entry["@type"] === "BreadcrumbList") as
           | { itemListElement?: { item: string }[] }
           | undefined
       )?.itemListElement?.at(-1)?.item,
-    ).toMatch(/\/components\?platform=native$/);
+    ).toMatch(/\/components$/);
     const nativeFirstSection = await main.locator("section").first().boundingBox();
 
-    for (const component of nativeComponents) {
+    for (const component of catalogNativeComponents) {
       await expect(
         main.locator(`a[href="/components/${component}?platform=native"]`),
       ).toHaveCount(1);
@@ -113,10 +128,10 @@ test.describe("platform-aware component discovery", () => {
     const previewRoots = main.locator("article > div");
     const isolatedPreviews = main.locator("article [inert]");
     expect(await main.locator("article iframe").count()).toBeLessThan(
-      nativeComponents.length,
+      catalogNativeComponents.length,
     );
     await expect(previewRoots.first()).toHaveClass(/\[contain:strict\]/);
-    await expect(isolatedPreviews).toHaveCount(nativeComponents.length);
+    await expect(isolatedPreviews).toHaveCount(catalogNativeComponents.length);
     const firstPreviewFrame = isolatedPreviews.first().locator("iframe");
     await expect(firstPreviewFrame).toHaveAttribute(
       "sandbox",
@@ -143,7 +158,7 @@ test.describe("platform-aware component discovery", () => {
     expect(webFirstSection?.y).toBeCloseTo(nativeFirstSection?.y ?? 0, 2);
   });
 
-  test("keeps the platform in page links and the full query in navigation", async ({
+  test("carries only the native platform through page links and navigation", async ({
     page,
   }) => {
     await page.goto("/components?platform=native&ref=e2e");
@@ -157,34 +172,45 @@ test.describe("platform-aware component discovery", () => {
     await page.goto(`${firstComponentHref}&ref=e2e`);
     await expect(page).toHaveURL(/\/components\/.+\?platform=native&ref=e2e$/);
 
+    // `ref` stays on the page that received it; shell links carry the platform only.
     const sidebar = page.getByRole("complementary");
     const sidebarButton = sidebar.getByRole("link", {
       name: "Button",
       exact: true,
     });
-    await expect(sidebarButton).toHaveAttribute("href", /ref=e2e/);
+    await expect(sidebarButton).toHaveAttribute(
+      "href",
+      "/components/button?platform=native",
+    );
     await clickUntilUrl(
       page,
       sidebarButton,
-      "/components/button?platform=native&ref=e2e",
+      "/components/button?platform=native",
     );
 
     const headerComponents = page
       .getByRole("link", { name: "Components", exact: true })
       .first();
-    await expect(headerComponents).toHaveAttribute("href", /ref=e2e/);
+    await expect(headerComponents).toHaveAttribute(
+      "href",
+      "/components?platform=native",
+    );
     await clickUntilUrl(
       page,
       headerComponents,
-      "/components?platform=native&ref=e2e",
+      "/components?platform=native",
     );
 
-    const frenchLink = page.getByRole("link", { name: "fr", exact: true });
-    await expect(frenchLink).toHaveAttribute("href", /ref=e2e/);
+    // The bar's language link is named "FR, read this page in French".
+    const frenchLink = page.getByRole("link", { name: /^FR, / });
+    await expect(frenchLink).toHaveAttribute(
+      "href",
+      "/fr/components?platform=native",
+    );
     await clickUntilUrl(
       page,
       frenchLink,
-      "/fr/components?platform=native&ref=e2e",
+      "/fr/components?platform=native",
     );
   });
 

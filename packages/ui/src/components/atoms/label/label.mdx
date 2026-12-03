@@ -22,9 +22,8 @@ import { Label } from '@vllnt/ui'
 ## Usage
 
 ```tsx
-<Label>
-  <Label.displayName />
-</Label>
+<Label htmlFor="email-field">Email</Label>
+<input id="email-field" type="email" />
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
@@ -33,5 +32,10 @@ import { Label } from '@vllnt/ui'
 
 <Controls />
 
-### Label.displayName
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `asChild` | `boolean` | No | Renders the single child as the label element. |
+| `ref` | `React.Ref<HTMLLabelElement>` | No | Ref to the `<label>`. |
+
+Also accepts the props of the ui-sdk `Label` part. `className` is merged with the label's own classes. A double click on the label text does not select it, unless the click lands on a button, input, select or textarea inside the label.
 

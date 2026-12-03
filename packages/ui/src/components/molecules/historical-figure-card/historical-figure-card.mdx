@@ -43,6 +43,28 @@ import { HistoricalFigureCard } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `biography` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `birth` | [`HistoricalFigureCardLifeEvent`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/historical-figure-card/historical-figure-card.tsx) | No | `HistoricalFigureCardLifeEvent` object |
+| `connections` | [`HistoricalFigureCardConnection`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/historical-figure-card/historical-figure-card.tsx)`[]` | No | Array of `HistoricalFigureCardConnection` objects |
+| `death` | [`HistoricalFigureCardLifeEvent`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/historical-figure-card/historical-figure-card.tsx) | No | `HistoricalFigureCardLifeEvent` object |
+| `era` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `fields` | `ReactNode[]` | No | Array of `ReactNode` |
+| `labels` | [`HistoricalFigureCardLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/historical-figure-card/historical-figure-card.tsx) | No | `HistoricalFigureCardLabels` object |
+| `name` | `ReactNode` | Yes | React content (JSX, string, number, etc.) |
+| `portrait` | `string` | No | - |
+| `profileHref` | `string` | No | - |
+| `quote` | [`HistoricalFigureCardQuote`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/historical-figure-card/historical-figure-card.tsx) | No | `HistoricalFigureCardQuote` object |
+| `title` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `works` | `ReactNode[]` | No | Array of `ReactNode` |
+
+Also accepts all native `<article>` element props.
+
+{/* api-table:end */}
+
 ## With connections
 
 Pass `connections` to surface relationships to other figures. Set `href` per connection to render as a link to their profile.

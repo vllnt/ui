@@ -26,16 +26,18 @@ for (const level of LEVELS) {
 }
 components.sort((left, right) => left.name.localeCompare(right.name));
 
-const missing = [];
-const exports = [];
-for (const { name, path } of components) {
-  try {
-    await readFile(join(packageDirectory, "src", `${path}.tsx`), "utf8");
-    exports.push(`export * from "./${path}";`);
-  } catch {
-    missing.push(name);
-  }
-}
+const hasSource = await Promise.all(
+  components.map(({ path }) =>
+    readFile(join(packageDirectory, "src", `${path}.tsx`), "utf8").then(
+      () => true,
+      () => false,
+    ),
+  ),
+);
+const missing = components.filter((_, index) => !hasSource[index]).map(({ name }) => name);
+const exports = components
+  .filter((_, index) => hasSource[index])
+  .map(({ path }) => `export * from "./${path}";`);
 
 if (missing.length > 0) {
   throw new Error(
@@ -62,6 +64,9 @@ if (staleSources.length > 0) {
 
 const generated = [
   ...exports,
+  'export { GlassSurface, useGlassTextColor } from "./primitives/glass-surface";',
+  'export type { GlassSurfaceProps } from "./primitives/glass-surface";',
+  'export type { Material, MaterialProps } from "./primitives/material";',
   "export type {",
   "  ModalLayerCloseReason,",
   "  ModalLayerPresentationProps,",
@@ -95,11 +100,21 @@ const generated = [
   "  ControllableStateResult,",
   "  ControllableStateSetter,",
   '} from "./primitives/use-controllable-state";',
+  'export { useGlassAvailability } from "./primitives/use-glass-availability";',
   "export {",
   "  defaultReducedMotionService,",
   "  useReducedMotion,",
   '} from "./primitives/use-reduced-motion";',
   'export type { ReducedMotionService } from "./primitives/use-reduced-motion";',
+  "export {",
+  "  defaultGlassAccessibilityService,",
+  "  GlassAvailabilityProvider,",
+  '} from "./theme/glass-availability";',
+  "export type {",
+  "  GlassAccessibilityService,",
+  "  GlassAvailabilityProviderProps,",
+  "  GlassPreference,",
+  '} from "./theme/glass-availability";',
   'export { ThemeProvider, useTheme } from "./theme/theme-provider";',
   "export type {",
   "  ThemeProviderProps,",

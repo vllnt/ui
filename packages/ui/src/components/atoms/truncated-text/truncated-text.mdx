@@ -22,7 +22,9 @@ import { TruncatedText } from '@vllnt/ui'
 ## Usage
 
 ```tsx
-<TruncatedText>TruncatedText content</TruncatedText>
+<TruncatedText maxWidth="12rem">
+  Quarterly planning notes for the design system rollout
+</TruncatedText>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
@@ -31,8 +33,11 @@ import { TruncatedText } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `children` | `string` | Yes | - |
 | `maxWidth` | `string` | No | - |
 
+{/* api-table:end */}

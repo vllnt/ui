@@ -39,8 +39,11 @@ import { CompletionDialog } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
+| `as` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | No | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
 | `cancelLabel` | `string` | No | - |
 | `cancelShortcut` | `string` | No | - |
 | `closeIcon` | `ReactNode` | No | React content (JSX, string, number, etc.) |
@@ -48,8 +51,12 @@ import { CompletionDialog } from '@vllnt/ui'
 | `confirmShortcut` | `string` | No | - |
 | `description` | `ReactNode` | No | React content (JSX, string, number, etc.) |
 | `isOpen` | `boolean` | Yes | `true` or `false` |
-| `onCancel` | `() =&gt; void` | Yes | Callback function |
-| `onClose` | `() =&gt; void` | Yes | Callback function |
-| `onConfirm` | `() =&gt; void` | Yes | Callback function |
+| `modal` | `boolean` | No | `true` or `false` |
+| `onCancel` | `() => void` | Yes | Callback function |
+| `onClose` | `() => void` | Yes | Callback function |
+| `onConfirm` | `() => void` | Yes | Callback function |
 | `title` | `string` | Yes | - |
 
+Also accepts the props of `MaterialProps`.
+
+{/* api-table:end */}

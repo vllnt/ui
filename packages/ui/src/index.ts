@@ -19,6 +19,9 @@ export {
   type SupportedLanguage,
   type SupportedLanguage as UISupportedLanguage,
 } from "./lib/types";
+export type { Material, MaterialProps } from "./lib/material";
+export type { ShellLinkData, ShellLinkSlot } from "./lib/shell-link";
+export { SHELL_MATERIAL, type ShellMaterial } from "./lib/shell-material";
 export {
   CUSTOM_THEME_NAME,
   DEFAULT_THEME_PRESET,
@@ -30,21 +33,133 @@ export {
   type ThemePreset,
   type ThemePresetName,
 } from "./lib/theme-presets";
+export { createChangeSignal } from "./lib/change-signal";
+export {
+  type CommandItemEntry,
+  type CommandItems,
+  createCommandItems,
+} from "./lib/command-items";
+export { arrangeCommandList, createCommandRanker } from "./lib/command-rank";
+export { commandScore } from "./lib/command-score";
+export { clamp } from "./lib/clamp";
+export { copyText } from "./lib/copy-text";
+export {
+  createMountedContent,
+  type MountedContent,
+} from "./lib/mounted-content";
+export {
+  encodeQrMatrix,
+  type QrErrorLevel,
+  type QrMatrix,
+} from "./lib/qr-encoder";
+export { createSchemaResolver } from "./lib/schema-resolver";
 export { formatChange, normalizeDate } from "./lib/format";
-export { focusCalendarDay } from "./lib/focus-calendar-day";
+export {
+  isStatusTone,
+  STATUS_TONES,
+  statusDotVariants,
+  type StatusTone,
+} from "./lib/status-dot";
+export { keyByOccurrence } from "./lib/occurrence-keys";
+export { projectEquirectangular } from "./lib/project-equirectangular";
+export { formatEraYear, yearToPercent } from "./lib/timeline-year";
 export {
   moveRovingFocus,
   type RovingFocusOptions,
   type RovingOrientation,
 } from "./lib/roving-focus";
+// ui-sdk compat helpers: the Radix-shaped API (asChild, data-state, focus and
+// dismissal callbacks) that the kit's components build on ui-sdk parts with.
+export {
+  type AsChildProps,
+  asChildProps,
+  assignRef,
+  type ButtonValueProps,
+  checkedState,
+  closeAutoFocus,
+  type DataAttributes,
+  type NarrowPartProps,
+  openAutoFocus,
+  openState,
+  Slot,
+  useChangeRelay,
+  useElementRef,
+  useLazyElementRef,
+  withDataAttributes,
+} from "./lib/ui-sdk";
+export {
+  callPreventDefault,
+  DismissContext,
+  type DismissDetails,
+  type DismissHandlers,
+  type FocusOutsideEvent,
+  type PointerDownOutsideEvent,
+  runDismissHandlers,
+  useDismissRoot,
+  useRegisterDismissHandlers,
+  useTouchPressRecord,
+} from "./lib/ui-sdk-dismiss";
+export {
+  createMenuParts,
+  type InheritedButtonProps,
+  MenuContentContext,
+  type MenuContentProps,
+  MenuDirectionContext,
+  type MenuLook,
+  PointerContext,
+  useMenuContentOptions,
+} from "./lib/ui-sdk-menu";
+export {
+  type PopperAnchorTarget,
+  type PopperMeasurable,
+  type PopperProps,
+  splitPopperProps,
+  usePopper,
+} from "./lib/use-popper";
+export { guardAnimations } from "./lib/web-platform";
+export {
+  type CloseValueProps,
+  dialogBox,
+  dialogClose,
+  type DialogContentOptions,
+  dialogDescription,
+  dialogOverlay,
+  type DialogPopup,
+  dialogPortal,
+  dialogRoot,
+  dialogTitle,
+  dialogTrigger,
+  type OpenAliases,
+  openAliases,
+  type OverlayLook,
+  type PopupFocusHandlers,
+  type PopupOverlay,
+  useDialogPopup,
+} from "./lib/ui-sdk-dialog";
+export { HIT_AREA_24, HIT_AREA_24_RADIO_CHILD } from "./lib/hit-area";
+export { asChildRoot } from "./lib/as-child-root";
+export {
+  type ElementValue,
+  elementValueText,
+  type OmittedElementProps,
+  withButtonAttributes,
+} from "./lib/html-props";
+export { reselectProps } from "./lib/reselect";
+export {
+  type ControllableStateOptions,
+  useControllableState,
+} from "./lib/use-controllable-state";
 export { useBodyScrollLock } from "./lib/use-body-scroll-lock";
 export { useDebounce } from "./lib/use-debounce";
 export { useEscapeKey } from "./lib/use-escape-key";
 export { useEventCallback } from "./lib/use-event-callback";
-export { useFocusContainment } from "./lib/use-focus-containment";
+export { containTab, useFocusContainment } from "./lib/use-focus-containment";
 export { useHorizontalScroll } from "./lib/use-horizontal-scroll";
 export { useLiveDate } from "./lib/use-live-date";
+export { useMagnetic } from "./lib/use-magnetic";
 export { useMounted } from "./lib/use-mounted";
+export { usePointerTransform } from "./lib/use-pointer-transform";
+export { usePrefersReducedMotion } from "./lib/use-prefers-reduced-motion";
 export {
   type ReturnFocusHandlers,
   useReturnFocus,
@@ -56,4 +171,6 @@ export {
   useThemePreset,
   type UseThemePresetResult,
 } from "./lib/use-theme-preset";
+export { useViewportBelow } from "./lib/use-viewport-below";
 export { cn } from "./lib/utils";
+export { cx } from "./lib/cx";

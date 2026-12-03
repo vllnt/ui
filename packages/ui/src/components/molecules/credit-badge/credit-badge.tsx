@@ -1,7 +1,8 @@
 import * as React from "react";
 
+import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
-import { badgeVariants } from "../../atoms/badge/badge";
+import { Badge, type BadgeProps } from "../../atoms/badge/badge";
 
 export type CreditBadgeStatus = "depleted" | "healthy" | "low" | "overdue";
 
@@ -27,46 +28,46 @@ function getStatusLabel(status: CreditBadgeStatus): string {
   }
 }
 
-function getStatusClasses(status: CreditBadgeStatus): string {
+function getStatusTone(status: CreditBadgeStatus): BadgeProps["tone"] {
   switch (status) {
     case "depleted":
-      return "border-slate-500/30 bg-slate-500/10 text-slate-700 dark:text-slate-300";
+      return "neutral";
     case "healthy":
-      return "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300";
+      return "success";
     case "low":
-      return "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300";
+      return "warning";
     case "overdue":
-      return "border-destructive/30 bg-destructive/10 text-destructive";
+      return "danger";
   }
 }
 
-export const CreditBadge = ({
-  amount,
-  className,
-  label,
-  ref: reference,
-  status,
-  ...props
-}: CreditBadgeProps & { ref?: React.Ref<HTMLSpanElement> }) => {
-  return (
-    <span
-      className={cn(
-        badgeVariants({ variant: "outline" }),
-        "gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium shadow-none",
-        getStatusClasses(status),
-        className,
-      )}
-      ref={reference}
-      {...props}
-    >
-      <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
-      <span>
-        {amount
-          ? `${amount} • ${label ?? getStatusLabel(status)}`
-          : (label ?? getStatusLabel(status))}
-      </span>
-    </span>
-  );
-};
-
-CreditBadge.displayName = "CreditBadge";
+export const CreditBadge = /* @__PURE__ */ named(
+  "CreditBadge",
+  ({
+    amount,
+    className,
+    label,
+    ref: reference,
+    status,
+    ...props
+  }: CreditBadgeProps & { ref?: React.Ref<HTMLSpanElement> }) => {
+    return (
+      <Badge
+        className={cn(
+          "py-1 text-[11px] font-medium shadow-none hover:bg-secondary",
+          className,
+        )}
+        dot
+        ref={reference}
+        tone={getStatusTone(status)}
+        {...props}
+      >
+        <span>
+          {amount
+            ? `${amount} • ${label ?? getStatusLabel(status)}`
+            : (label ?? getStatusLabel(status))}
+        </span>
+      </Badge>
+    );
+  },
+);

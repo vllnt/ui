@@ -4,6 +4,8 @@ import { memo, useEffect, useRef } from "react";
 
 import type { ReactNode } from "react";
 
+import type { Material } from "../../../lib/material";
+import { named } from "../../../lib/named";
 import type { HeadingTag } from "../../../lib/types";
 import { cn } from "../../../lib/utils";
 import { Button } from "../../atoms/button/button";
@@ -30,6 +32,8 @@ export type ContentIntroProps = {
   isLoading?: boolean;
   /** Labels for i18n */
   labels?: ContentIntroLabels;
+  /** Surface material of the sticky bar. Defaults to `"glass"`; `"solid"` opts out. */
+  material?: Material;
   /** Callback when navigating to section */
   onGoToSection: (index: number) => void;
   /** Callback when starting */
@@ -53,6 +57,17 @@ const DEFAULT_LABELS: Required<ContentIntroLabels> = {
 };
 
 const EMPTY_CONTENT_INTRO_LABELS: ContentIntroLabels = {};
+
+function resolveLabels(
+  labels: ContentIntroLabels,
+): Required<ContentIntroLabels> {
+  return {
+    continueLabel: labels.continueLabel ?? DEFAULT_LABELS.continueLabel,
+    startLabel: labels.startLabel ?? DEFAULT_LABELS.startLabel,
+    tableOfContentsLabel:
+      labels.tableOfContentsLabel ?? DEFAULT_LABELS.tableOfContentsLabel,
+  };
+}
 
 type ContentIntroBodyProps = {
   source: () => ReactNode;
@@ -146,6 +161,7 @@ type ContentIntroStickyBarProps = {
   estimatedTime: string;
   hasProgress: boolean;
   labels: Required<ContentIntroLabels>;
+  material: Material;
   onStart: () => void;
   sectionCount: number;
 };
@@ -155,11 +171,15 @@ function ContentIntroStickyBar({
   estimatedTime,
   hasProgress,
   labels: mergedLabels,
+  material,
   onStart,
   sectionCount,
 }: ContentIntroStickyBarProps): ReactNode {
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background/80 backdrop-blur-sm safe-bottom">
+    <div
+      className="vllnt-glass vllnt-glass-dense fixed bottom-0 left-0 right-0 z-50 border-t safe-bottom"
+      data-material={material}
+    >
       <div className="mx-auto max-w-3xl p-4">
         <div className="flex items-center justify-between gap-4">
           <p className="text-sm text-muted-foreground hidden sm:block">
@@ -229,6 +249,7 @@ function ContentIntroImpl({
   estimatedTime,
   isLoading = false,
   labels = EMPTY_CONTENT_INTRO_LABELS,
+  material = "glass",
   onGoToSection,
   onStart,
   renderIntroContent,
@@ -237,7 +258,7 @@ function ContentIntroImpl({
   titleAs: TitleHeading = "h2",
   tocLabelAs: TocHeading = "h3",
 }: ContentIntroProps): React.ReactNode {
-  const mergedLabels = { ...DEFAULT_LABELS, ...labels };
+  const mergedLabels = resolveLabels(labels);
   const hasProgress = completedSections.size > 0;
   useEnterToStart(onStart);
 
@@ -274,6 +295,7 @@ function ContentIntroImpl({
         estimatedTime={estimatedTime}
         hasProgress={hasProgress}
         labels={mergedLabels}
+        material={material}
         onStart={onStart}
         sectionCount={sections.length}
       />
@@ -281,5 +303,7 @@ function ContentIntroImpl({
   );
 }
 
-export const ContentIntro = memo(ContentIntroImpl);
-ContentIntro.displayName = "ContentIntro";
+export const ContentIntro = /* @__PURE__ */ named(
+  "ContentIntro",
+  /* @__PURE__ */ memo(ContentIntroImpl),
+);

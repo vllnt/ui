@@ -38,14 +38,17 @@ import { TutorialCard } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
-| `getProgress` | `(id: string) =&gt; null \| TutorialCardProgress` | No | Callback: `(id: string) => null | TutorialCardProgress` |
+| `getProgress` | `(id: string) => null \| `[`TutorialCardProgress`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/tutorial-card/tutorial-card.tsx) | No | Callback: `(id: string) => null \| TutorialCardProgress` |
 | `href` | `string` | Yes | - |
-| `labels` | `TutorialCardLabels` | Yes | `TutorialCardLabels` object |
-| `linkComponent` | `React.ComponentType&lt;{` | No | - |
-| `href` | `string` | Yes | - |
-| `tutorial` | `TutorialCardMeta` | Yes | `TutorialCardMeta` object |
+| `labels` | [`TutorialCardLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/tutorial-card/tutorial-card.tsx) | Yes | `TutorialCardLabels` object |
+| `linkComponent` | `React.ComponentType<{ children: ReactNode; className?: string; href: string; }>` | No | - |
+| `tutorial` | [`TutorialCardMeta`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/tutorial-card/tutorial-card.tsx) | Yes | `TutorialCardMeta` object |
+
+{/* api-table:end */}
 
 ## Type Definitions
 

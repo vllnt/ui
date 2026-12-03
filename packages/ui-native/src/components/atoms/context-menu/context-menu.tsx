@@ -1,13 +1,22 @@
 "use client";
 
-import type { Ref } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { type Ref, useCallback } from "react";
+
+import {
+  FlatList,
+  type ListRenderItemInfo,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
 import { useFocusWhenShown } from "../../../primitives/accessibility";
+import { InteractivePressable } from "../../../primitives/interactive-pressable";
 import {
   ModalLayer,
   type ModalLayerCloseReason,
 } from "../../../primitives/modal-layer";
+import { screenReaderListProps } from "../../../primitives/screen-reader-list";
 import type { SelectionKey } from "../../../primitives/selection";
 import { typeStyle } from "../../../primitives/type-style";
 import {
@@ -43,11 +52,56 @@ export type ContextMenuProps = {
 };
 
 const styles = StyleSheet.create({
-  action: { justifyContent: "center", minHeight: 44 },
+  action: { justifyContent: "center" },
   content: { flex: 1, justifyContent: "flex-end" },
   heading: { paddingHorizontal: 12 },
   surface: { borderTopWidth: 1, maxHeight: "80%", width: "100%" },
 });
+
+type ContextMenuRowProps = {
+  readonly destructiveLabel: string;
+  readonly item: ContextMenuItem;
+  readonly onSelect: (id: SelectionKey) => void;
+};
+
+function ContextMenuRow({
+  destructiveLabel,
+  item,
+  onSelect,
+}: ContextMenuRowProps) {
+  const theme = useTheme();
+  return (
+    <InteractivePressable
+      accessibilityHint={item.destructive ? destructiveLabel : undefined}
+      accessibilityLabel={item.label}
+      accessibilityRole="menuitem"
+      accessibilityState={{ disabled: item.disabled === true }}
+      disabled={item.disabled === true}
+      onPress={() => {
+        onSelect(item.id);
+      }}
+      style={[
+        styles.action,
+        {
+          backgroundColor: theme.colors.popover,
+          borderRadius: theme.radius.sm,
+          paddingHorizontal: theme.spacing[3],
+        },
+      ]}
+    >
+      <Text
+        style={typeStyle(
+          theme,
+          "bodySmall",
+          item.destructive ? "destructive" : "popoverForeground",
+        )}
+      >
+        {item.label}
+      </Text>
+    </InteractivePressable>
+  );
+}
+ContextMenuRow.displayName = "ContextMenuRow";
 
 /**
  * Context menu represented truthfully as a native modal action list. The
@@ -76,6 +130,23 @@ function ContextMenu({
     onRequestClose?.(reason);
     setVisible(false);
   };
+  const selectItem = useCallback(
+    (id: SelectionKey) => {
+      onSelect?.(id);
+      setVisible(false);
+    },
+    [onSelect, setVisible],
+  );
+  const renderItem = useCallback(
+    ({ item }: ListRenderItemInfo<ContextMenuItem>) => (
+      <ContextMenuRow
+        destructiveLabel={destructiveLabel}
+        item={item}
+        onSelect={selectItem}
+      />
+    ),
+    [destructiveLabel, selectItem],
+  );
 
   return (
     <ModalLayer
@@ -113,48 +184,16 @@ function ContextMenu({
         >
           {label}
         </Text>
-        <ScrollView>
-          {items.map((item) => (
-            <Pressable
-              accessibilityHint={
-                item.destructive ? destructiveLabel : undefined
-              }
-              accessibilityLabel={item.label}
-              accessibilityRole="menuitem"
-              accessibilityState={{ disabled: item.disabled === true }}
-              disabled={item.disabled === true}
-              key={item.id}
-              onPress={() => {
-                onSelect?.(item.id);
-                setVisible(false);
-              }}
-              style={({ pressed }) => [
-                styles.action,
-                {
-                  backgroundColor: pressed
-                    ? theme.colors.accent
-                    : theme.colors.popover,
-                  borderRadius: theme.radius.sm,
-                  opacity: item.disabled ? 0.5 : 1,
-                  paddingHorizontal: theme.spacing[3],
-                },
-              ]}
-            >
-              <Text
-                style={typeStyle(
-                  theme,
-                  "bodySmall",
-                  item.destructive ? "destructive" : "popoverForeground",
-                )}
-              >
-                {item.label}
-              </Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-        <Pressable
+        <FlatList
+          {...screenReaderListProps(items.length)}
+          data={items}
+          keyExtractor={(item) => String(item.id)}
+          renderItem={renderItem}
+        />
+        <InteractivePressable
           accessibilityLabel={cancelLabel}
           accessibilityRole="button"
+          filled
           onPress={() => {
             close("requestClose");
           }}
@@ -170,7 +209,7 @@ function ContextMenu({
           <Text style={{ color: theme.colors.secondaryForeground }}>
             {cancelLabel}
           </Text>
-        </Pressable>
+        </InteractivePressable>
       </View>
     </ModalLayer>
   );

@@ -19,6 +19,10 @@ export {
   buttonVariants,
 } from "./atoms/button/button";
 export {
+  UnstyledButton,
+  type UnstyledButtonProps,
+} from "./atoms/button/unstyled-button";
+export {
   CookieConsent,
   type CookieConsentActions,
   type CookieConsentLabels,
@@ -139,7 +143,7 @@ export {
   type SegmentedControlProps,
   segmentedControlVariants,
 } from "./atoms/segmented-control/segmented-control";
-export { toast } from "./atoms/toast/sonner-toast";
+export { toast } from "./atoms/toast/toast-api";
 export {
   Toast,
   ToastAction,
@@ -236,6 +240,12 @@ export {
   ToggleGroupItem,
 } from "./molecules/toggle-group/toggle-group";
 export {
+  UnstyledToggleGroup,
+  UnstyledToggleGroupItem,
+  type UnstyledToggleGroupItemProps,
+  type UnstyledToggleGroupProps,
+} from "./molecules/toggle-group/unstyled-toggle-group";
+export {
   type TreeNode,
   TreeView,
   type TreeViewLabels,
@@ -245,6 +255,8 @@ export {
 export {
   InputOTP,
   InputOTPGroup,
+  type InputOTPRenderProps,
+  type InputOTPRenderSlot,
   InputOTPSeparator,
   InputOTPSlot,
 } from "./atoms/input-otp/input-otp";
@@ -576,6 +588,10 @@ export {
 export { Skeleton } from "./atoms/skeleton/skeleton";
 export { Separator } from "./atoms/separator/separator";
 export {
+  PlainSeparator,
+  type PlainSeparatorProps,
+} from "./atoms/separator/plain-separator";
+export {
   Alert,
   AlertDescription,
   AlertTitle,
@@ -623,6 +639,11 @@ export {
   ResizablePanel,
   ResizablePanelGroup,
 } from "./atoms/resizable/resizable";
+export type {
+  GroupImperativeHandle,
+  PanelImperativeHandle,
+  PanelSize,
+} from "./atoms/resizable/resizable";
 export {
   Collapsible,
   CollapsibleContent,
@@ -630,12 +651,31 @@ export {
 } from "./atoms/collapsible/collapsible";
 export {
   Carousel,
-  type CarouselApi,
   CarouselContent,
   CarouselItem,
   CarouselNext,
   CarouselPrevious,
 } from "./molecules/carousel/carousel";
+export {
+  type CarouselApi,
+  type CarouselApiHandle,
+  type CarouselEvent,
+  type CarouselPlugin,
+  createCarouselApi,
+} from "./molecules/carousel/carousel-api";
+export {
+  useCarouselDom,
+  useCarouselVerticalKeys,
+} from "./molecules/carousel/carousel-dom";
+export {
+  type CarouselBaseOptions,
+  type CarouselOptions,
+  type CarouselOptionsHandler,
+  carouselPrimitiveOptions,
+  type CarouselWatch,
+  carouselWatch,
+  useCarouselOptions,
+} from "./molecules/carousel/carousel-options";
 
 // New shadcn primitives - Utilities
 export {
@@ -648,6 +688,45 @@ export {
   type ActivityHeatmapProps,
 } from "./organisms/activity-heatmap/activity-heatmap";
 export { Calendar, type CalendarProps } from "./molecules/calendar/calendar";
+export {
+  type DateLocale,
+  localeTag,
+} from "./molecules/calendar/calendar-dates";
+export {
+  calendarDisplay,
+  type CalendarDisplayProps,
+} from "./molecules/calendar/calendar-display";
+export { calendarLayout } from "./molecules/calendar/calendar-layout";
+export type {
+  CalendarClassNames,
+  CalendarComponents,
+  CalendarFormatters,
+  CalendarLabels,
+  CalendarLookProps,
+  CalendarStyles,
+} from "./molecules/calendar/calendar-look";
+export { LazyCalendar } from "./molecules/calendar/calendar-lazy";
+export type {
+  DateAfter,
+  DateBefore,
+  DateInterval,
+  DateRange,
+  DayOfWeek,
+  Matcher,
+  Matchers,
+} from "./molecules/calendar/calendar-matchers";
+export { CalendarMonths } from "./molecules/calendar/calendar-month";
+export type {
+  DayModifiers,
+  Modifiers,
+  ModifiersClassNames,
+  ModifiersStyles,
+} from "./molecules/calendar/calendar-modifiers";
+export {
+  type CalendarRuleProps,
+  calendarRules,
+} from "./molecules/calendar/calendar-rules";
+export { useCalendarSelection } from "./molecules/calendar/calendar-selection";
 export {
   type ChoroplethColorScale,
   ChoroplethLegend,
@@ -1435,6 +1514,7 @@ export {
   FlowControls,
   type FlowControlsProps,
   FlowDiagram,
+  FlowDiagramContent,
   type FlowDiagramEdge,
   type FlowDiagramNode,
   type FlowDiagramProps,
@@ -1501,12 +1581,17 @@ export {
   type HeatPoint,
 } from "./atoms/heat-overlay/heat-overlay";
 export {
+  CommandDock,
+  type CommandDockAction,
+  type CommandDockLabels,
+  type CommandDockProps,
+  type CommandDockTone,
   JarvisDock,
   type JarvisDockAction,
   type JarvisDockLabels,
   type JarvisDockProps,
   type JarvisDockTone,
-} from "./atoms/jarvis-dock/jarvis-dock";
+} from "./atoms/command-dock/command-dock";
 export {
   LiveCursor,
   type LiveCursorLabels,
@@ -1923,6 +2008,9 @@ export { PullQuote, type PullQuoteProps } from "./atoms/pull-quote/pull-quote";
 export type { BreadcrumbProps } from "./atoms/breadcrumb/breadcrumb";
 export type { CommandDialogProps } from "./molecules/command/command";
 export type { SheetContentProps } from "./atoms/sheet/sheet";
+export type { DialogContentProps, DialogLabels } from "./atoms/dialog/dialog";
+export type { DrawerContentProps } from "./atoms/drawer/drawer";
+export type { AlertDialogContentProps } from "./molecules/alert-dialog/alert-dialog";
 export type { CarouselProps } from "./molecules/carousel/carousel";
 export type { CodeBlockProps } from "./organisms/code-block/code-block";
 export type { MDXContentProps } from "./organisms/mdx-content/mdx-content";
@@ -1940,3 +2028,44 @@ export type { AreaChartProps } from "./organisms/chart/area-chart";
 export type { BarChartProps } from "./organisms/chart/bar-chart";
 export type { LineChartProps } from "./organisms/chart/line-chart";
 export type { ThemePresetProviderProps } from "./atoms/theme-preset-provider/theme-preset-provider";
+
+// Site shell: the generic page frame (skip link, header, main, footer, theme bar).
+export { SkipLink, type SkipLinkProps } from "./atoms/skip-link/skip-link";
+export { SiteMain, type SiteMainProps } from "./atoms/site-main/site-main";
+export {
+  SiteFrame,
+  type SiteFrameProps,
+  SiteThemeProvider,
+} from "./molecules/site-frame/site-frame";
+export { ThemeBar, type ThemeBarProps } from "./molecules/theme-bar/theme-bar";
+export {
+  SiteFooter,
+  type SiteFooterColumn,
+  type SiteFooterLink,
+  type SiteFooterProps,
+} from "./molecules/site-footer/site-footer";
+export { SiteHeader } from "./organisms/site-header/site-header";
+export type {
+  SiteHeaderProps,
+  SiteLocaleLink,
+  SiteNavItem,
+} from "./organisms/site-header/nav-parts";
+export type {
+  NetworkSwitcherGroup,
+  NetworkSwitcherItem,
+  SiteNetwork,
+} from "./organisms/site-header/network-list";
+export {
+  SiteHeaderStatic,
+  type SiteHeaderStaticProps,
+} from "./organisms/site-header-static/site-header-static";
+export {
+  SiteShell,
+  type SiteShellProps,
+  type SiteShellSettings,
+} from "./templates/site-shell/site-shell";
+export {
+  SiteShellStatic,
+  type SiteShellStaticProps,
+} from "./templates/site-shell-static/site-shell-static";
+export { VllntMark, type VllntMarkProps } from "./atoms/vllnt-mark/vllnt-mark";

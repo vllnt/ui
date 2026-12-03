@@ -6,13 +6,14 @@ import {
   useSyncExternalStore,
 } from "react";
 
-import { cva, type VariantProps } from "class-variance-authority";
 import { Command } from "lucide-react";
 
+import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
+import { cva, type VariantProps } from "../../../lib/variants";
 
 const kbdVariants = cva(
-  "inline-flex select-none items-center justify-center font-mono font-medium text-foreground [&>svg]:h-3 [&>svg]:w-3",
+  "inline-flex select-none items-center justify-center font-mono font-medium [&>svg]:h-3 [&>svg]:w-3",
   {
     defaultVariants: {
       size: "md",
@@ -25,9 +26,10 @@ const kbdVariants = cva(
         sm: "h-4 min-w-[1rem] px-1 text-[10px]",
       },
       variant: {
-        bracket: "gap-0.5",
+        bracket: "gap-0.5 text-foreground",
         default:
-          "rounded border border-border bg-muted shadow-[0_1px_0_0_oklch(var(--border))]",
+          "rounded border border-border bg-muted text-foreground shadow-[0_1px_0_0_oklch(var(--border))]",
+        glass: "rounded bg-foreground/[0.09] text-foreground/75",
       },
     },
   },
@@ -161,7 +163,9 @@ export type KbdProps = {
  * Keyboard key indicator. Renders a single key when used with `children`,
  * or expands a shortcut string with platform-aware modifiers when given a
  * `shortcut` prop. The `bracket` variant drops the key cap and wraps each key
- * in decorative brackets.
+ * in decorative brackets. The `glass` variant is a chip for a glass surface: a
+ * 9 % ink wash with 75 % ink text and no border. Place it on the dense tint
+ * of a glass surface; 75 % ink text is under 4.5:1 on the default tint.
  *
  * @example
  * ```tsx
@@ -172,65 +176,70 @@ export type KbdProps = {
  *
  * {/* Force one platform, bracket style *\/}
  * <Kbd platform="win" shortcut="mod+k" variant="bracket" />
+ *
+ * {/* Chip on a glass surface *\/}
+ * <Kbd shortcut="mod+k" variant="glass" />
  * ```
  *
  * @public
  */
-export const Kbd = ({
-  children,
-  className,
-  platform = "auto",
-  ref,
-  shortcut,
-  size,
-  variant,
-  ...rest
-}: KbdProps & { ref?: React.Ref<HTMLElement> }) => {
-  const detectedMac = useIsMac();
-  const isMac = platform === "auto" ? detectedMac : platform === "mac";
-  const keyClassName = cn(kbdVariants({ size, variant }), className);
+export const Kbd = /* @__PURE__ */ named(
+  "Kbd",
+  ({
+    children,
+    className,
+    platform = "auto",
+    ref,
+    shortcut,
+    size,
+    variant,
+    ...rest
+  }: KbdProps & { ref?: React.Ref<HTMLElement> }) => {
+    const detectedMac = useIsMac();
+    const isMac = platform === "auto" ? detectedMac : platform === "mac";
+    const keyClassName = cn(kbdVariants({ size, variant }), className);
 
-  if (children !== undefined) {
-    return (
-      <kbd className={keyClassName} ref={ref} {...rest}>
-        {withBrackets(children, variant)}
-      </kbd>
-    );
-  }
+    if (children !== undefined) {
+      return (
+        <kbd className={keyClassName} ref={ref} {...rest}>
+          {withBrackets(children, variant)}
+        </kbd>
+      );
+    }
 
-  if (shortcut) {
-    // Split on "+" and trim, instead of a whitespace-greedy regex that
-    // backtracks polynomially on long runs of spaces.
-    const tokens = shortcut
-      .split(SHORTCUT_SEPARATOR)
-      .map((token) => token.trim())
-      .filter(Boolean);
-    const keys = tokens.map((token) => ({
-      label: formatToken(token, isMac),
-      token,
-    }));
-    return (
-      <span
-        aria-label={keys.map(({ label }) => describeLabel(label)).join(" + ")}
-        className="inline-flex items-center gap-1"
-        role="img"
-      >
-        {keys.map(({ label, token }, index) => (
-          <kbd
-            className={keyClassName}
-            key={`${token}-${index.toString()}`}
-            ref={index === 0 ? ref : undefined}
-            {...(index === 0 ? rest : {})}
-          >
-            {withBrackets(renderLabel(label), variant)}
-          </kbd>
-        ))}
-      </span>
-    );
-  }
+    if (shortcut) {
+      // Split on "+" and trim, instead of a whitespace-greedy regex that
+      // backtracks polynomially on long runs of spaces.
+      const tokens = shortcut
+        .split(SHORTCUT_SEPARATOR)
+        .map((token) => token.trim())
+        .filter(Boolean);
+      const keys = tokens.map((token) => ({
+        label: formatToken(token, isMac),
+      }));
+      return (
+        <span
+          aria-label={keys.map(({ label }) => describeLabel(label)).join(" + ")}
+          className="inline-flex items-center gap-1"
+          role="img"
+        >
+          {keys.map(({ label }, index) => (
+            <kbd
+              className={keyClassName}
+              // Keys are positional: a shortcut can repeat a label.
+              key={`${String(index)}-${label}`}
+              ref={index === 0 ? ref : undefined}
+              {...(index === 0 ? rest : {})}
+            >
+              {withBrackets(renderLabel(label), variant)}
+            </kbd>
+          ))}
+        </span>
+      );
+    }
 
-  return <kbd className={keyClassName} ref={ref} {...rest} />;
-};
-Kbd.displayName = "Kbd";
+    return <kbd className={keyClassName} ref={ref} {...rest} />;
+  },
+);
 
 export { kbdVariants };

@@ -1,5 +1,8 @@
 import * as React from "react";
 
+import { clamp } from "../../../lib/clamp";
+import { named } from "../../../lib/named";
+import { keyByOccurrence } from "../../../lib/occurrence-keys";
 import { cn } from "../../../lib/utils";
 import { Badge } from "../../atoms/badge/badge";
 import {
@@ -37,10 +40,6 @@ const DEFAULT_THRESHOLDS: MetricGaugeThreshold[] = [
   { colorClassName: "text-destructive", label: "Critical", value: 100 },
 ];
 const GAUGE_CENTER: Point = { x: 100, y: 100 };
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
-}
 
 function polarToCartesian(radius: number, angle: number, center: Point): Point {
   const radians = ((angle - 90) * Math.PI) / 180;
@@ -183,10 +182,13 @@ function GaugeDial({
 function GaugeLegend({ thresholds }: { thresholds: MetricGaugeThreshold[] }) {
   return (
     <div className="flex flex-wrap gap-2">
-      {thresholds.map((threshold, index) => (
+      {keyByOccurrence(
+        thresholds,
+        (threshold) => `${threshold.label}-${threshold.value.toString()}`,
+      ).map(({ item: threshold, key }) => (
         <div
           className="flex items-center gap-2 rounded-md border px-2.5 py-1 text-xs"
-          key={`${threshold.label}-${index.toString()}`}
+          key={key}
         >
           <span
             aria-hidden="true"
@@ -203,55 +205,56 @@ function GaugeLegend({ thresholds }: { thresholds: MetricGaugeThreshold[] }) {
   );
 }
 
-export const MetricGauge = ({
-  className,
-  description,
-  label,
-  max,
-  min = 0,
-  ref,
-  thresholds = DEFAULT_THRESHOLDS,
-  unit,
-  value,
-  ...props
-}: MetricGaugeProps & { ref?: React.Ref<HTMLDivElement> }) => {
-  const safeValue = clamp(value, min, max);
-  const percent = max === min ? 0 : ((safeValue - min) / (max - min)) * 100;
-  const endAngle = -90 + 180 * (percent / 100);
-  const activeThreshold = getActiveThreshold(percent, thresholds);
+export const MetricGauge = /* @__PURE__ */ named(
+  "MetricGauge",
+  ({
+    className,
+    description,
+    label,
+    max,
+    min = 0,
+    ref,
+    thresholds = DEFAULT_THRESHOLDS,
+    unit,
+    value,
+    ...props
+  }: MetricGaugeProps & { ref?: React.Ref<HTMLDivElement> }) => {
+    const safeValue = clamp(value, min, max);
+    const percent = max === min ? 0 : ((safeValue - min) / (max - min)) * 100;
+    const endAngle = -90 + 180 * (percent / 100);
+    const activeThreshold = getActiveThreshold(percent, thresholds);
 
-  return (
-    <Card className={cn("shadow-sm", className)} ref={ref} {...props}>
-      <CardHeader className="space-y-2 pb-3">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <CardTitle className="text-base">{label}</CardTitle>
-            {description ? (
-              <CardDescription>{description}</CardDescription>
+    return (
+      <Card className={cn("shadow-sm", className)} ref={ref} {...props}>
+        <CardHeader className="space-y-2 pb-3">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <CardTitle className="text-base">{label}</CardTitle>
+              {description ? (
+                <CardDescription>{description}</CardDescription>
+              ) : null}
+            </div>
+            {activeThreshold ? (
+              <Badge variant="outline">{activeThreshold.label}</Badge>
             ) : null}
           </div>
+        </CardHeader>
+        <CardContent className="space-y-4">
           {activeThreshold ? (
-            <Badge variant="outline">{activeThreshold.label}</Badge>
+            <GaugeDial
+              activeThreshold={activeThreshold}
+              endAngle={endAngle}
+              label={label}
+              max={max}
+              min={min}
+              percent={percent}
+              safeValue={safeValue}
+              unit={unit}
+            />
           ) : null}
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {activeThreshold ? (
-          <GaugeDial
-            activeThreshold={activeThreshold}
-            endAngle={endAngle}
-            label={label}
-            max={max}
-            min={min}
-            percent={percent}
-            safeValue={safeValue}
-            unit={unit}
-          />
-        ) : null}
-        <GaugeLegend thresholds={thresholds} />
-      </CardContent>
-    </Card>
-  );
-};
-
-MetricGauge.displayName = "MetricGauge";
+          <GaugeLegend thresholds={thresholds} />
+        </CardContent>
+      </Card>
+    );
+  },
+);

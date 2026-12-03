@@ -2,6 +2,8 @@
 
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
+import { named } from "../../../lib/named";
+import { statusDotVariants, type StatusTone } from "../../../lib/status-dot";
 import { cn } from "../../../lib/utils";
 
 /**
@@ -17,12 +19,10 @@ const ROLE_LABEL: Record<RoutingRole, string> = {
   shadow: "Shadow",
 };
 
-const ROLE_TONE: Record<RoutingRole, string> = {
-  fallback:
-    "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300",
-  primary:
-    "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-  shadow: "border-border bg-muted/40 text-muted-foreground",
+const ROLE_TONE: Record<RoutingRole, StatusTone> = {
+  fallback: "warning",
+  primary: "success",
+  shadow: "neutral",
 };
 
 /**
@@ -97,11 +97,14 @@ const RowBody = (props: {
           {assignment.agent}
         </span>
         <span
-          className={cn(
-            "rounded-full border px-1.5 py-0.5 text-[10px] uppercase tracking-wide",
-            ROLE_TONE[assignment.role],
-          )}
+          className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-foreground"
+          data-routing-role-chip
         >
+          <span
+            aria-hidden="true"
+            className={statusDotVariants({ tone: ROLE_TONE[assignment.role] })}
+            data-routing-role-dot
+          />
           {ROLE_LABEL[assignment.role]}
         </span>
       </span>
@@ -169,45 +172,53 @@ const Row = (props: { assignment: RoutingAssignment }): React.ReactElement => {
  *
  * @public
  */
-export const RoutingAssignmentPanel = ({
-  ref,
-  ...props
-}: RoutingAssignmentPanelProps & { ref?: React.Ref<HTMLElement> }) => {
-  const { assignments, className, labels, title = "Routing", ...rest } = props;
-  const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
-  return (
-    <section
-      aria-label={resolvedLabels.region}
-      className={cn(
-        "flex w-full flex-col gap-2 rounded-lg border bg-background p-3 text-foreground",
-        className,
-      )}
-      data-routing-assignment-panel
-      ref={ref}
-      {...rest}
-    >
-      <header>
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          {title}
-        </h3>
-      </header>
-      {assignments.length === 0 ? (
-        <p
-          className="px-2 py-3 text-center text-xs text-muted-foreground"
-          data-routing-state="empty"
-        >
-          {resolvedLabels.empty}
-        </p>
-      ) : (
-        <ul className="space-y-0.5">
-          {assignments.map((assignment) => (
-            <li key={assignment.id}>
-              <Row assignment={assignment} />
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-};
-RoutingAssignmentPanel.displayName = "RoutingAssignmentPanel";
+export const RoutingAssignmentPanel = /* @__PURE__ */ named(
+  "RoutingAssignmentPanel",
+  ({
+    ref,
+    ...props
+  }: RoutingAssignmentPanelProps & { ref?: React.Ref<HTMLElement> }) => {
+    const {
+      assignments,
+      className,
+      labels,
+      title = "Routing",
+      ...rest
+    } = props;
+    const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
+    return (
+      <section
+        aria-label={resolvedLabels.region}
+        className={cn(
+          "flex w-full flex-col gap-2 rounded-lg border bg-background p-3 text-foreground",
+          className,
+        )}
+        data-routing-assignment-panel
+        ref={ref}
+        {...rest}
+      >
+        <header>
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            {title}
+          </h3>
+        </header>
+        {assignments.length === 0 ? (
+          <p
+            className="px-2 py-3 text-center text-xs text-muted-foreground"
+            data-routing-state="empty"
+          >
+            {resolvedLabels.empty}
+          </p>
+        ) : (
+          <ul className="space-y-0.5">
+            {assignments.map((assignment) => (
+              <li key={assignment.id}>
+                <Row assignment={assignment} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    );
+  },
+);

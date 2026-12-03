@@ -24,7 +24,9 @@ import { ThemeProvider } from '@vllnt/ui'
 ## Usage
 
 ```tsx
-<ThemeProvider>ThemeProvider content</ThemeProvider>
+<ThemeProvider attribute="class" defaultTheme="dark">
+  <App />
+</ThemeProvider>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
@@ -32,4 +34,6 @@ import { ThemeProvider } from '@vllnt/ui'
 ## API Reference
 
 <Controls />
+
+`ThemeProvider` accepts the props of `ThemeProvider` from `next-themes`, such as `attribute`, `defaultTheme` and `enableSystem`, and passes them on with its `children`.
 

@@ -24,16 +24,58 @@ import { ToggleGroup, ToggleGroupItem } from '@vllnt/ui'
 ## Usage
 
 ```tsx
-<ToggleGroup>
-  <ToggleGroup.displayName />
+<ToggleGroup type="single">
+  <ToggleGroupItem value="bold">B</ToggleGroupItem>
+  <ToggleGroupItem value="italic">I</ToggleGroupItem>
+  <ToggleGroupItem value="underline">U</ToggleGroupItem>
 </ToggleGroup>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
 
+## UnstyledToggleGroup: without tailwind-merge or class-variance-authority
+
+`UnstyledToggleGroup` and `UnstyledToggleGroupItem` (also from `@vllnt/ui/toggle-group`) have the behaviour of `ToggleGroup`: roving focus with one tab stop, arrow keys, Home and End, radio items when `type="single"` and pressed buttons when `type="multiple"`, and `disabled` (the item stays reachable with the arrow keys and reports `aria-disabled`). They add no classes, and `className` reaches the element as given, so their module imports neither `tailwind-merge` nor `class-variance-authority`. Style the states with `data-[state=on]:`, `focus-visible:` and `data-[disabled]:` classes (a disabled item has no `disabled` attribute, so `disabled:` never matches), and give the group an `aria-label`. Import it from a `"use client"` module: Next turns each client module that a server component imports into a client reference, so a server-component import of `@vllnt/ui/toggle-group` also brings `ToggleGroup`, `tailwind-merge` and `class-variance-authority`.
+
+```tsx
+import { UnstyledToggleGroup, UnstyledToggleGroupItem } from "@vllnt/ui/toggle-group";
+
+<UnstyledToggleGroup aria-label="View" className="inline-flex gap-1" type="single">
+  <UnstyledToggleGroupItem className="px-3 data-[state=on]:bg-accent" value="grid">Grid</UnstyledToggleGroupItem>
+  <UnstyledToggleGroupItem className="px-3 data-[state=on]:bg-accent" value="list">List</UnstyledToggleGroupItem>
+</UnstyledToggleGroup>
+```
+
 ## API Reference
 
 <Controls />
 
-### ToggleGroup.displayName
+### ToggleGroup
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `type` | `"single"` \| `"multiple"` | Yes | `"single"` lets one item be on and gives the group `role="radiogroup"`. `"multiple"` lets any number be on and gives it `role="toolbar"`. |
+| `value` | `string` for `"single"`, `string[]` for `"multiple"` | No | The items that are on, when you control them. |
+| `defaultValue` | `string` for `"single"`, `string[]` for `"multiple"` | No | The items that are on at first. |
+| `onValueChange` | `(value: string) => void` for `"single"`, `(value: string[]) => void` for `"multiple"` | No | Runs when an item is toggled. In `"single"` mode the value is `""` once the item is turned off. |
+| `variant` | `"default"` \| `"outline"` | No | Applies to every item, and wins over an item's own `variant`. |
+| `size` | `"default"` \| `"sm"` \| `"lg"` | No | Applies to every item, and wins over an item's own `size`. |
+| `asChild` | `boolean` | No | Renders the single child as the group element. |
+| `rovingFocus` | `boolean` | No | Accepted and ignored. |
+| `ref` | `React.Ref<HTMLDivElement>` | No | Ref to the group element. |
+
+Also accepts the other props of the ui-sdk `ToggleGroup` part, plus `onChange` and `onSelect`.
+
+### ToggleGroupItem
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `value` | `string` | Yes | The item's value in the group's `value`. |
+| `variant` | `"default"` \| `"outline"` | No | Used when the group sets no `variant`. |
+| `size` | `"default"` \| `"sm"` \| `"lg"` | No | Used when the group sets no `size`. |
+| `asChild` | `boolean` | No | Renders the single child as the button element. |
+| `type` | `"button"` \| `"submit"` \| `"reset"` | No | The native button type. |
+| `ref` | `React.Ref<HTMLButtonElement>` | No | Ref to the button. |
+
+Also accepts the other props of the ui-sdk `Toggle` part, plus `onChange` and `onSelect`. In a `"single"` group an item has `role="radio"` and `aria-checked` in place of `aria-pressed`.
 

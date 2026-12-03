@@ -42,13 +42,18 @@ const socialLinks = [
 
 <Controls />
 
+{/* api-table:start */}
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
+| `as` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | No | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
 | `compact` | `boolean` | No | `true` or `false` |
-| `dict` | `ProfileDict` | Yes | `ProfileDict` object |
+| `dict` | [`ProfileDict`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/profile-section/profile-section.tsx) | Yes | `ProfileDict` object |
 | `imageAlt` | `string` | No | - |
 | `imageSource` | `string` | No | - |
-| `socialLinks` | `SocialLink[]` | No | Array of `SocialLink` objects |
+| `socialLinks` | [`SocialLink`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/profile-section/profile-section.tsx)`[]` | No | Array of `SocialLink` objects |
+
+{/* api-table:end */}
 
 ## Type Definitions
 

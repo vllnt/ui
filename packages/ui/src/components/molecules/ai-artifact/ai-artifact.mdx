@@ -74,6 +74,24 @@ import {
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `defaultFullscreen` | `boolean` | No | `true` or `false` |
+| `filename` | `string` | No | - |
+| `labels` | [`AIArtifactLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/ai-artifact/ai-artifact.tsx) | No | `AIArtifactLabels` object |
+| `language` | `string` | No | - |
+| `onEdit` | `() => void` | No | Callback function |
+| `subtitle` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `title` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `type` | `"code" \| "custom" \| "diagram" \| "document" \| "html" \| "image" \| "table"` | No | `code`, `custom`, `diagram`, `document`, `html`, `image`, `table` |
+| `value` | `string` | No | - |
+
+Also accepts all native `<section>` element props.
+
+{/* api-table:end */}
+
 ## Read-only
 
 Omit `onEdit` to hide the edit control without conditionally rendering it.

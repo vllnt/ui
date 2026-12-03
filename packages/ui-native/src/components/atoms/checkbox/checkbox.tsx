@@ -2,7 +2,6 @@
 
 import type { Ref } from "react";
 import {
-  Pressable,
   type PressableProps,
   StyleSheet,
   Text as NativeText,
@@ -10,8 +9,12 @@ import {
   View,
 } from "react-native";
 
-import { decorativeProps } from "../../../primitives/accessibility";
+import {
+  decorativeProps,
+  requiredHint,
+} from "../../../primitives/accessibility";
 import { useGroupDisabled } from "../../../primitives/control-group";
+import { InteractivePressable } from "../../../primitives/interactive-pressable";
 import { typeStyle } from "../../../primitives/type-style";
 import {
   controllableOptions,
@@ -33,6 +36,13 @@ export type CheckboxProps = Omit<PressableProps, "children"> & {
   readonly label?: string;
   readonly onCheckedChange?: (checked: CheckboxCheckedState) => void;
   readonly ref?: Ref<NativeView>;
+  /**
+   * Marks the checkbox as required. Screen readers hear it in the hint; web
+   * draws no visible marker for it, so neither does native.
+   */
+  readonly required?: boolean;
+  /** Spoken word for `required`. Defaults to "Required". */
+  readonly requiredLabel?: string;
 };
 
 const styles = StyleSheet.create({
@@ -42,17 +52,16 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     width: 20,
   },
-  root: {
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 44,
-    minWidth: 44,
-  },
+  root: { alignItems: "center", justifyContent: "center" },
   withLabel: { flexDirection: "row", justifyContent: "flex-start" },
 });
 
-/** Accessible native checkbox with truthful mixed-state exposure. */
+/**
+ * Accessible native checkbox with truthful mixed-state exposure. Its mark
+ * (a check or a dash) is the selection cue that does not rely on colour.
+ */
 function Checkbox({
+  accessibilityHint,
   accessibilityLabel,
   accessibilityState,
   checked,
@@ -62,6 +71,8 @@ function Checkbox({
   onCheckedChange,
   onPress,
   ref,
+  required,
+  requiredLabel,
   style,
   ...props
 }: CheckboxProps) {
@@ -73,8 +84,13 @@ function Checkbox({
   const selected = current !== false;
 
   return (
-    <Pressable
+    <InteractivePressable
       {...props}
+      accessibilityHint={requiredHint(
+        accessibilityHint,
+        required,
+        requiredLabel,
+      )}
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityRole="checkbox"
       accessibilityState={{
@@ -91,7 +107,7 @@ function Checkbox({
       style={(state) => [
         styles.root,
         label ? [styles.withLabel, { gap: theme.spacing[2] }] : undefined,
-        { opacity: disabled ? 0.5 : state.pressed ? 0.8 : 1 },
+        { borderRadius: theme.radius.md },
         typeof style === "function" ? style(state) : style,
       ]}
     >
@@ -113,7 +129,7 @@ function Checkbox({
           <NativeText
             style={{
               color: theme.colors.primaryForeground,
-              fontWeight: theme.typography.fontWeight.caption,
+              fontWeight: theme.typography.fontWeight.label,
             }}
           >
             {current === "indeterminate" ? "−" : "✓"}
@@ -130,7 +146,7 @@ function Checkbox({
           {label}
         </NativeText>
       ) : null}
-    </Pressable>
+    </InteractivePressable>
   );
 }
 Checkbox.displayName = "Checkbox";

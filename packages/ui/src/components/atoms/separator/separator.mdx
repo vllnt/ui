@@ -24,9 +24,11 @@ import { Separator } from '@vllnt/ui'
 ## Usage
 
 ```tsx
-<Separator>
-  <Separator.displayName />
-</Separator>
+<div className="flex h-8 items-center gap-3 text-sm">
+  Left
+  <Separator orientation="vertical" />
+  Right
+</div>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
@@ -35,5 +37,25 @@ import { Separator } from '@vllnt/ui'
 
 <Controls />
 
-### Separator.displayName
+{/* api-table:start */}
 
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `asChild` | `boolean` | No | `true` or `false` |
+| `decorative` | `boolean` | No | `true` or `false` |
+| `orientation` | `"horizontal" \| "vertical"` | No | `horizontal`, `vertical` |
+| `variant` | `"dashed" \| "solid"` | No | `dashed`, `solid` |
+
+Also accepts all native `HTMLDivElement` attributes.
+
+{/* api-table:end */}
+
+## PlainSeparator: without tailwind-merge
+
+`PlainSeparator` (also from `@vllnt/ui/separator`) draws the same line as `Separator`, with the same `orientation`, `variant` and `decorative`. It joins classes with `cx`, so its module never imports `tailwind-merge` and adds none to a client bundle. The trade-off: a `className` that conflicts with a default (a `bg-*`, `h-*`, `w-*` or `border-*`) does not replace it. Use it with classes that do not conflict, such as margins, and use `Separator` to override the line itself.
+
+```tsx
+import { PlainSeparator } from "@vllnt/ui/separator";
+
+<PlainSeparator className="my-4" />
+```

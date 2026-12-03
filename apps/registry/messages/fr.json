@@ -8,7 +8,6 @@
     "github": "GitHub",
     "home": "Accueil",
     "locale": "Langue",
-    "philosophy": "Philosophie",
     "platformAll": "Tous",
     "platformNative": "Natif",
     "platformSelectorLabel": "Filtrer par implementation",
@@ -18,10 +17,9 @@
     "requestComponent": "Demander un composant"
   },
   "footer": {
-    "builtWith": "VLLNT UI · licence MIT · Construit avec Radix UI, Tailwind CSS et CVA",
+    "builtWith": "VLLNT UI · licence MIT · Construit avec ui-sdk, Tailwind CSS et CVA",
     "changelog": "Journal des modifications",
     "codeOfConduct": "Code de conduite",
-    "community": "Communaute",
     "components": "Composants",
     "design": "Design",
     "designTokens": "Jetons de design",
@@ -33,7 +31,6 @@
     "llmsTxt": "llms.txt",
     "maintainedBy": "Maintenu par",
     "mcp": "MCP",
-    "philosophy": "Philosophie",
     "registryJson": "JSON du registre",
     "releases": "Versions",
     "reportBug": "Signaler un bug",
@@ -42,8 +39,26 @@
     "rssFeed": "Flux RSS",
     "sponsor": "Sponsoriser",
     "storybook": "Storybook",
+    "vision": "Vision",
     "native": "React Native",
-    "nativeRegistryJson": "JSON du registre natif"
+    "nativeRegistryJson": "JSON du registre natif",
+    "navLabel": "Pied de page",
+    "networkHeadings": {
+      "company": "vllnt",
+      "learnBuild": "Apprendre et construire",
+      "platforms": "Plateformes"
+    },
+    "otherSite": "autre site",
+    "pages": {
+      "company": "Entreprise",
+      "contact": "Contact",
+      "journal": "Journal",
+      "legal": "Informations legales",
+      "privacy": "Confidentialite",
+      "services": "Services",
+      "terms": "Conditions"
+    },
+    "tagline": "Le design system accessible pour les agents IA."
   },
   "forms": {
     "report": {
@@ -77,17 +92,34 @@
   },
   "header": {
     "changelog": "Journal des modifications",
+    "closeMenu": "Fermer le menu",
     "closeNavigation": "Fermer la navigation",
+    "externalLink": "s'ouvre dans un nouvel onglet",
     "githubLabel": "VLLNT UI sur GitHub",
+    "homeLabel": "Accueil VLLNT UI",
+    "languages": {
+      "en": "anglais",
+      "fr": "francais"
+    },
+    "localeAria": "{code}, lire cette page en {language}",
+    "menu": "Menu",
     "navComponents": "Composants",
     "navDesign": "Design",
     "navDocs": "Docs",
     "navGetStarted": "Demarrer",
-    "navPhilosophy": "Philosophie",
     "navRequest": "Demander",
     "navTemplates": "Modeles",
     "navThemes": "Themes",
+    "navVision": "Vision",
+    "networkGroups": {
+      "directory": "Annuaire",
+      "learnBuild": "Apprendre et construire",
+      "platforms": "Plateformes"
+    },
+    "networkLabel": "Reseau VLLNT",
+    "openMenu": "Ouvrir le menu",
     "openNavigation": "Ouvrir la navigation",
+    "primaryNavigation": "Principale",
     "releases": "Versions",
     "rssFeed": "Flux RSS",
     "searchButton": "Rechercher...",
@@ -96,11 +128,16 @@
     "searchEmpty": "Aucun resultat trouve.",
     "searchGroup": "Composants",
     "searchPlaceholder": "Rechercher docs et composants...",
+    "skipToContent": "Aller au contenu",
+    "themeDark": "Sombre",
+    "themeLabel": "Theme",
+    "themeLight": "Clair",
+    "themeSystem": "Systeme",
     "whatsNew": "Nouveautes"
   },
   "landing": {
     "agent": {
-      "description": "Chaque composant est publie comme descripteur JSON lisible par machine avec nom, version, stabilite, schema d'accessibilite, exemples d'usage et definitions de props. Les agents decouvrent le registre via trois surfaces.",
+      "description": "Chaque composant est publié comme descripteur JSON lisible par machine, avec son nom, sa version, sa stabilité, ses plateformes, ses fichiers et ses dépendances. Les notes d'accessibilité, les exemples d'usage et les définitions de props sont ajoutés composant par composant. Les agents découvrent le registre via trois surfaces.",
       "eyebrow": "Agent-first",
       "llmsDescription": "Index concis selon la specification llmstxt.org - sections, liens, descriptions.",
       "llmsFullDescription": "Contexte complet du registre en une requete - docs + descripteurs par composant.",
@@ -170,12 +207,46 @@
     },
     "trustBadges": {
       "mit": "MIT",
-      "rsc": "Compatible RSC",
-      "tailwind": "Pret pour Tailwind v4",
+      "rsc": "Fonctionne avec l'App Router de Next.js",
+      "tailwind": "Tailwind CSS 3.4",
       "typescript": "TypeScript"
+    },
+    "vision": {
+      "eyebrow": "Vision",
+      "title": "La couche UI des interfaces génératives, vocales, spatiales et holographiques.",
+      "description": "Aujourd'hui, un socle commun affiche VLLNT UI sur le web et en React Native. Ensuite, les mêmes composants et tokens sont prévus pour s'afficher dans les apps de réalité augmentée et spatiales, et être composés par l'IA à l'exécution : diffusés à l'écran au fil de leur génération, adaptés à chaque utilisateur et mis à jour sans rebuild.",
+      "spatialTitle": "Spatial",
+      "spatialDescription": "Profondeur, saisie à la main et au regard, et cibles plus grandes, sur les mêmes composants. Proposé pour la 0.5.0 dans une RFC ouverte ; rien de spatial n'est encore disponible.",
+      "dynamicTitle": "UI générative",
+      "dynamicDescription": "Les descripteurs lisibles par machine, le serveur MCP, les thèmes sous forme de données et les états de flux continu sont disponibles aujourd'hui. Un schéma de props complet et des thèmes par utilisateur sont sur la feuille de route. L'intégration avec json-render et l'AI SDK de Vercel l'est aussi.",
+      "roadmap": "Feuille de route",
+      "partlyShipped": "En partie disponible",
+      "readVision": "Lire la vision",
+      "voiceTitle": "Pensé pour la voix",
+      "voiceDescription": "L'interface suit la voix : transcription en direct, états d'écoute et de push-to-talk, forme d'onde, et réponses parlées toujours doublées d'un texte. Rien de spécifique à la voix n'est encore disponible."
     }
   },
   "pages": {
+    "articles": {
+      "atom": "Atom",
+      "empty": "Aucun article pour le moment. Les nouveaux articles apparaitront ici.",
+      "feedDescription": "Guides pratiques, comparatifs et notes de feuille de route pour creer des interfaces pretes pour les agents avec VLLNT UI.",
+      "feedTitle": "Articles VLLNT UI",
+      "intro": "Guides pratiques, comparatifs et notes de feuille de route pour creer des interfaces pretes pour les agents.",
+      "metaDescription": "Guides pratiques, comparatifs honnetes et notes de feuille de route pour creer des interfaces pretes pour les agents avec le registre de composants VLLNT UI.",
+      "metaTitle": "Articles - guides pratiques et comparatifs | VLLNT UI",
+      "published": "Publie le",
+      "relatedComponents": "Composants associes",
+      "rss": "RSS",
+      "status": {
+        "mixed": "Livre et prevu",
+        "roadmap": "Feuille de route",
+        "shipped": "Livre"
+      },
+      "subscribe": "S'abonner",
+      "title": "Articles",
+      "updated": "Mis a jour le"
+    },
     "build": {
       "breadcrumb": "UI pour les agents IA",
       "browseAll": "Parcourir tous les composants d'agents IA",
@@ -271,6 +342,12 @@
       "nav": "Pages de documentation",
       "title": "Documentation"
     },
+    "error": {
+      "title": "Une erreur est survenue",
+      "description": "Cette page n'a pas pu se charger. Un rechargement règle en général le problème, par exemple juste après la mise en ligne d'une nouvelle version du site.",
+      "retry": "Réessayer",
+      "reload": "Recharger la page"
+    },
     "families": {
       "agentDescription": "Le registre est expose comme donnees structurees, afin que les agents de code choisissent le bon composant sans scraper le HTML.",
       "agentEyebrow": "Lisible par les agents",
@@ -293,17 +370,13 @@
       "title": "Familles de composants"
     },
     "home": {
-      "description": "Installez n'importe lequel des {count} composants React accessibles avec la CLI shadcn. Construit sur Radix UI, Tailwind CSS et CVA. Chaque composant est un descripteur JSON lisible par les agents. v{version}, licence MIT.",
+      "description": "Installez n'importe lequel des {count} composants React accessibles avec la CLI shadcn. Construit sur ui-sdk, Tailwind CSS et CVA. Chaque composant est un descripteur JSON lisible par les agents. v{version}, licence MIT.",
       "title": "VLLNT UI - {count} composants React agent-first"
     },
     "notFound": {
       "description": "Cette route n'existe pas. Essayez l'un des composants populaires ci-dessous ou retournez a l'index.",
       "popular": "Composants populaires",
       "title": "Page introuvable"
-    },
-    "philosophy": {
-      "description": "Les principes qui guident la conception et le developpement de VLLNT UI.",
-      "title": "Philosophie"
     },
     "playground": {
       "backToComponent": "Retour au composant",
@@ -427,7 +500,7 @@
         "taglines": {
           "headlessUi": "Primitives de Tailwind Labs — ecosysteme different.",
           "nextui": "Bibliotheque de composants avec son propre langage de design.",
-          "radix": "Primitives accessibles — VLLNT UI est construit par-dessus.",
+          "radix": "Primitives accessibles. VLLNT UI les utilisait jusqu'a la 0.3 ; il est desormais construit sur ui-sdk.",
           "shadcn": "Le plus proche cousin. Meme format de registre. Nombre de composants et surface agent differents."
         },
         "title": "VLLNT UI face au reste"
@@ -441,7 +514,7 @@
           "a11yPrimitives": {
             "attribute": "Primitives d'accessibilite",
             "shadcn": "Radix UI",
-            "vllnt": "Radix UI"
+            "vllnt": "ui-sdk (Vercel)"
           },
           "a11ySchema": {
             "attribute": "Schema d'accessibilite par composant en JSON",
@@ -521,7 +594,7 @@
           "variantSystem": {
             "attribute": "Systeme de variantes",
             "shadcn": "CVA",
-            "vllnt": "CVA"
+            "vllnt": "Helper cva integre (API de CVA, sans dependance)"
           },
           "versionStability": {
             "attribute": "version + stabilite par composant",
@@ -604,6 +677,7 @@
       "copyEmbedCode": "Copier le code d'integration",
       "copyLink": "Copier le lien",
       "embed": "Integrer",
+      "embedCodeLabel": "Code d'integration",
       "embedDescription": "Collez ceci dans un blog ou une page de docs pour integrer un apercu en direct avec un lien vers VLLNT UI.",
       "embedTitle": "Integrer {title}",
       "linkCopied": "Lien copie !",
@@ -629,9 +703,9 @@
     "getStarted": "Demarrer",
     "navigationLabel": "Navigation du site",
     "overview": "Vue d ensemble",
-    "philosophy": "Philosophie",
     "requestComponent": "Demander un composant",
     "templates": "Modeles",
-    "themes": "Themes"
+    "themes": "Themes",
+    "vision": "Vision"
   }
 }

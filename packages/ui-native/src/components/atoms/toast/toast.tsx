@@ -2,15 +2,10 @@
 
 import { type Ref, useEffect, useLayoutEffect, useRef } from "react";
 
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  type ViewProps,
-} from "react-native";
+import { StyleSheet, Text, View, type ViewProps } from "react-native";
 
 import { announce } from "../../../primitives/accessibility";
+import { InteractivePressable } from "../../../primitives/interactive-pressable";
 import type { SelectionKey } from "../../../primitives/selection";
 import { typeStyle } from "../../../primitives/type-style";
 import { useScreenReaderEnabled } from "../../../primitives/use-screen-reader-enabled";
@@ -20,6 +15,13 @@ import { useTheme } from "../../../theme/theme-provider";
 export type ToastItem = {
   readonly actionDisabled?: boolean;
   readonly actionLabel?: string;
+  /**
+   * Name of the action for screen readers, like web `ToastAction.altText`.
+   * Use it when the visible `actionLabel` is short ("Undo") and needs more
+   * context ("Undo archive"). It should contain the visible label so voice
+   * control can still say what it sees. Defaults to `actionLabel`.
+   */
+  readonly altText?: string;
   readonly description?: string;
   /** Positive milliseconds; changing this value restarts expiry. Omit or use zero to persist. */
   readonly duration?: number;
@@ -55,11 +57,8 @@ const styles = StyleSheet.create({
   action: {
     alignItems: "center",
     justifyContent: "center",
-    minHeight: 44,
-    minWidth: 44,
   },
   body: { flex: 1 },
-  disabled: { opacity: 0.5 },
   root: { width: "100%" },
   toast: {
     alignItems: "center",
@@ -202,7 +201,7 @@ function Toast({
                   color: destructive
                     ? "destructiveForeground"
                     : "popoverForeground",
-                  fontWeight: theme.typography.fontWeight.caption,
+                  fontWeight: theme.typography.fontWeight.label,
                 })}
               >
                 {toast.title}
@@ -220,16 +219,13 @@ function Toast({
               ) : null}
             </View>
             {toast.actionLabel && toast.onAction ? (
-              <Pressable
-                accessibilityLabel={toast.actionLabel}
+              <InteractivePressable
+                accessibilityLabel={toast.altText ?? toast.actionLabel}
                 accessibilityRole="button"
                 accessibilityState={{ disabled: toast.actionDisabled === true }}
                 disabled={toast.actionDisabled === true}
                 onPress={toast.onAction}
-                style={[
-                  styles.action,
-                  toast.actionDisabled ? styles.disabled : undefined,
-                ]}
+                style={styles.action}
               >
                 <Text
                   style={{
@@ -240,9 +236,9 @@ function Toast({
                 >
                   {toast.actionLabel}
                 </Text>
-              </Pressable>
+              </InteractivePressable>
             ) : null}
-            <Pressable
+            <InteractivePressable
               accessibilityLabel={closeLabel}
               accessibilityRole="button"
               onPress={() => {
@@ -259,7 +255,7 @@ function Toast({
               >
                 ×
               </Text>
-            </Pressable>
+            </InteractivePressable>
           </View>
         );
       })}

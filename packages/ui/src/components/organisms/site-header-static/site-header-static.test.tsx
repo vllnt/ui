@@ -1,0 +1,426 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+
+import { HOSTILE_LINK_DATA } from "../../../__tests__/hostile-link-data";
+import { requireElement } from "../../../__tests__/require-element";
+import type { ShellLinkData, ShellLinkSlot } from "../../../lib/shell-link";
+
+import type { SiteHeaderStaticProps } from "./site-header-static";
+import { SiteHeaderStatic } from "./site-header-static";
+
+const LABELS = {
+  external: "opens in a new tab",
+  home: "Acme Docs home",
+  menu: "Menu",
+  open: "Open menu",
+  primary: "Primary",
+};
+
+const NETWORK = {
+  groups: [
+    {
+      id: "current",
+      items: [
+        { current: true, href: "https://docs.example.com", label: "Docs" },
+      ],
+    },
+    {
+      heading: "Products",
+      id: "products",
+      items: [
+        { current: false, href: "https://app.example.com", label: "App" },
+      ],
+    },
+  ],
+  label: "Acme network",
+};
+
+const ITEMS = [
+  { bar: "tablet", href: "/guides", label: "Guides" },
+  { href: "/about", label: "About" },
+  { external: true, href: "https://status.example.com", label: "Status" },
+] as const;
+
+function html(props: Partial<SiteHeaderStaticProps> = {}): string {
+  return renderToStaticMarkup(
+    <SiteHeaderStatic
+      brand="Acme Docs"
+      homeHref="/"
+      items={ITEMS}
+      labels={LABELS}
+      {...props}
+    />,
+  );
+}
+
+function dom(props: Partial<SiteHeaderStaticProps> = {}): HTMLElement {
+  const container = document.createElement("div");
+  container.innerHTML = html(props);
+  return container;
+}
+
+describe("SiteHeaderStatic", () => {
+  it("renders on the server with no hook, state or handler", () => {
+    const source = readFileSync(
+      join(__dirname, "site-header-static.tsx"),
+      "utf8",
+    );
+    expect(source).not.toMatch(/["']use client["']/);
+    expect(source).not.toMatch(/\buse(State|Effect|Ref|Callback|Layout)/);
+    expect(html()).toContain("<header");
+  });
+
+  it("makes the title a link home when there is no network", () => {
+    const link = dom().querySelector('a[aria-label="Acme Docs home"]');
+    expect(link).toHaveAttribute("href", "/");
+    expect(link).toHaveTextContent("Acme Docs");
+  });
+
+  it("shows exactly the brand it is given", () => {
+    const text = dom({ brand: "Globex" }).textContent;
+    expect(text).toContain("Globex");
+    expect(text).not.toContain("Acme Docs");
+  });
+
+  it("makes the title a popover button with the network list", () => {
+    const document_ = dom({ network: NETWORK });
+    const title = document_.querySelector("button[popovertarget=site-network]");
+    expect(title).toHaveAttribute("aria-controls", "site-network");
+    expect(title).not.toHaveAttribute("aria-expanded");
+    expect(title?.textContent).toBe("Acme Docs, Acme network");
+    const panel = document_.querySelector("nav#site-network");
+    expect(panel).toHaveAttribute("popover", "auto");
+    expect(panel).toHaveAttribute("aria-label", "Acme network");
+  });
+
+  it("keeps the order given and the current row in its place", () => {
+    const panel = requireElement(
+      dom({
+        homeHref: "/en",
+        network: {
+          groups: [
+            {
+              id: "parent",
+              items: [
+                { current: false, href: "https://example.com", label: "Acme" },
+              ],
+            },
+            {
+              heading: "Products",
+              id: "products",
+              items: [
+                {
+                  current: false,
+                  href: "https://app.example.com",
+                  label: "App",
+                },
+                {
+                  current: true,
+                  href: "https://docs.example.com",
+                  label: "Docs",
+                },
+              ],
+            },
+          ],
+          label: "Acme network",
+        },
+      }),
+      "nav#site-network",
+    );
+    const links = [...panel.querySelectorAll("a")];
+    expect(links.map((link) => link.textContent)).toEqual([
+      "Acme",
+      "App",
+      "Docs",
+    ]);
+    expect(links[2]).toHaveAttribute("aria-current", "true");
+    expect(links[2]).toHaveAttribute("href", "/en");
+    expect(panel.querySelectorAll("[aria-current]")).toHaveLength(1);
+  });
+
+  it("links the current row home and marks it current", () => {
+    const panel = requireElement(
+      dom({ homeHref: "/en", network: NETWORK }),
+      "nav#site-network",
+    );
+    const links = [...panel.querySelectorAll("a")];
+    expect(links.map((link) => link.textContent)).toEqual(["Docs", "App"]);
+    expect(links[0]).toHaveAttribute("aria-current", "true");
+    expect(links[0]).toHaveAttribute("href", "/en");
+    expect(links[1]).toHaveAttribute("href", "https://app.example.com");
+  });
+
+  it("never repeats the sites in the menu", () => {
+    const menu = requireElement(dom({ network: NETWORK }), "#site-menu");
+    expect(menu).toHaveAttribute("popover", "auto");
+    expect(menu.textContent).not.toContain("Docs");
+    expect(menu.textContent).not.toContain("App");
+    expect(menu.textContent).toContain("Guides");
+  });
+
+  it("opens the menu from a popover button named by labels.open", () => {
+    const button = dom().querySelector("button[popovertarget=site-menu]");
+    expect(button).toHaveAttribute("aria-controls", "site-menu");
+    expect(button?.textContent).toBe("Open menu");
+  });
+
+  it("marks the current link from currentHref and none without it", () => {
+    const withPath = dom({ currentHref: "/guides" });
+    expect(
+      withPath.querySelector('nav[aria-label="Primary"] a[href="/guides"]'),
+    ).toHaveAttribute("aria-current", "page");
+    expect(dom().querySelector("[aria-current]")).toBeNull();
+  });
+
+  it("gives an external link a new tab, an arrow and the external text", () => {
+    const link = dom().querySelector('#site-menu a[href^="https://status"]');
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(link?.querySelector('[aria-hidden="true"]')).toHaveTextContent("↗");
+    expect(link?.querySelector(".sr-only")).toHaveTextContent(
+      "(opens in a new tab)",
+    );
+  });
+
+  it("renders the status node beside the brand", () => {
+    const document_ = dom({ status: <span>Beta</span> });
+    expect(document_.textContent).toContain("Beta");
+    expect(document_.querySelector("a[aria-label] span")).toBeNull();
+  });
+
+  it("has no navigation and no menu when it has nothing to list", () => {
+    const document_ = dom({ items: [] });
+    expect(document_.querySelector('nav[aria-label="Primary"]')).toBeNull();
+    expect(document_.querySelector("#site-menu")).toBeNull();
+  });
+
+  it("is flat: no shadow, no blur", () => {
+    const markup = html({ network: NETWORK });
+    expect(markup).not.toMatch(/shadow|blur|backdrop|glass/);
+    expect(markup).toContain('data-material="solid"');
+  });
+});
+
+/**
+ * One call that draws every kind of anchor: the brand, links in the bar and the
+ * menu (one external), the language link, the button and, with a network, the
+ * switcher rows. None of it uses a prop added after 0.4.0.
+ */
+const EVERY_ANCHOR = {
+  cta: { href: "/start", label: "Start" },
+  currentHref: "/guides",
+  items: [
+    { bar: "tablet", href: "/guides", label: "Guides" },
+    {
+      bar: "desktop",
+      external: true,
+      href: "https://status.example.com",
+      label: "Status",
+    },
+    { href: "/about", label: "About" },
+  ],
+  locale: {
+    ariaLabel: "FR, Read this page in French",
+    href: "/fr",
+    hrefLang: "fr",
+    label: "FR",
+    name: "Français",
+  },
+} satisfies Partial<SiteHeaderStaticProps>;
+
+const SLOT_ATTRIBUTE = / data-shell-slot="[^"]*"/g;
+
+describe("SiteHeaderStatic markup with no new prop", () => {
+  it.each([
+    ["without a network", {}],
+    ["with a network", { network: NETWORK }],
+  ])("is the 0.4.0 markup %s, apart from data-shell-slot", (_name, props) => {
+    expect(
+      html({ ...EVERY_ANCHOR, ...props }).replaceAll(SLOT_ATTRIBUTE, ""),
+    ).toMatchSnapshot();
+  });
+});
+
+const BAR_NAV = '[aria-label="Primary"]';
+const STATUS = "https://status.example.com";
+
+type SlotRow = {
+  name: string;
+  props: Partial<SiteHeaderStaticProps>;
+  selector: string;
+  slot: ShellLinkSlot;
+};
+
+/** Every anchor the header draws, where it sits and the slot it names. */
+const SLOT_TABLE: SlotRow[] = [
+  {
+    name: "the brand",
+    props: {},
+    selector: 'a[aria-label="Acme Docs home"]',
+    slot: "bar",
+  },
+  {
+    name: "a nav link in the bar",
+    props: {},
+    selector: `${BAR_NAV} a[href="/guides"]`,
+    slot: "bar",
+  },
+  {
+    name: "an external nav link in the bar",
+    props: {},
+    selector: `${BAR_NAV} a[href="${STATUS}"]`,
+    slot: "bar",
+  },
+  {
+    name: "a nav link in the menu",
+    props: {},
+    selector: '#site-menu a[href="/about"]',
+    slot: "menu",
+  },
+  {
+    name: "an external nav link in the menu",
+    props: {},
+    selector: `#site-menu a[href="${STATUS}"]`,
+    slot: "menu",
+  },
+  {
+    name: "the language link in the bar",
+    props: {},
+    selector: `${BAR_NAV} a[hreflang="fr"]`,
+    slot: "bar",
+  },
+  {
+    name: "the language link in the menu",
+    props: {},
+    selector: '#site-menu a[hreflang="fr"]',
+    slot: "menu",
+  },
+  {
+    name: "the button in the bar",
+    props: {},
+    selector: `${BAR_NAV} a[href="/start"]`,
+    slot: "cta",
+  },
+  {
+    name: "the button in the menu",
+    props: {},
+    selector: '#site-menu a[href="/start"]',
+    slot: "cta",
+  },
+  {
+    name: "a switcher row",
+    props: { network: NETWORK },
+    selector: '#site-network a[href="https://app.example.com"]',
+    slot: "switcher",
+  },
+  {
+    name: "the current switcher row",
+    props: { network: NETWORK },
+    selector: '#site-network a[aria-current="true"]',
+    slot: "switcher",
+  },
+];
+
+describe("SiteHeaderStatic slots", () => {
+  it.each(SLOT_TABLE)(
+    "marks $name with its slot",
+    ({ props, selector, slot }) => {
+      const link = requireElement(dom({ ...EVERY_ANCHOR, ...props }), selector);
+      expect(link).toHaveAttribute("data-shell-slot", slot);
+    },
+  );
+
+  it("marks every anchor it draws", () => {
+    const anchors = [
+      ...dom({ ...EVERY_ANCHOR, network: NETWORK }).querySelectorAll("a"),
+    ];
+    expect(anchors.length).toBeGreaterThan(10);
+    expect(
+      anchors.filter((anchor) => !anchor.hasAttribute("data-shell-slot")),
+    ).toEqual([]);
+  });
+
+  it("keeps site-network as the id of the switcher panel", () => {
+    expect(
+      dom({ network: NETWORK }).querySelector("#site-network"),
+    ).toHaveAttribute("aria-label", "Acme network");
+  });
+});
+
+function withData(data: ShellLinkData): Partial<SiteHeaderStaticProps> {
+  return {
+    cta: { ...EVERY_ANCHOR.cta, data },
+    items: EVERY_ANCHOR.items.map((item) => ({ ...item, data })),
+    locale: { ...EVERY_ANCHOR.locale, data },
+    network: {
+      groups: [
+        {
+          id: "all",
+          items: [
+            {
+              current: true,
+              data,
+              href: "https://docs.example.com",
+              label: "Docs",
+            },
+            {
+              current: false,
+              data,
+              href: "https://app.example.com",
+              label: "App",
+            },
+          ],
+        },
+      ],
+      label: "Acme network",
+    },
+  };
+}
+
+/** Where `data` lands: a name, the selector of the anchor and its own href. */
+const DATA_TABLE: [string, string, string][] = [
+  ["a nav link in the bar", `${BAR_NAV} a[href="/guides"]`, "/guides"],
+  ["an external nav link in the bar", `${BAR_NAV} a[href="${STATUS}"]`, STATUS],
+  ["a nav link in the menu", '#site-menu a[href="/about"]', "/about"],
+  [
+    "an external nav link in the menu",
+    `#site-menu a[href="${STATUS}"]`,
+    STATUS,
+  ],
+  ["the language link in the bar", `${BAR_NAV} a[hreflang="fr"]`, "/fr"],
+  ["the language link in the menu", '#site-menu a[hreflang="fr"]', "/fr"],
+  ["the button in the bar", `${BAR_NAV} a[href="/start"]`, "/start"],
+  ["the button in the menu", '#site-menu a[href="/start"]', "/start"],
+  [
+    "a switcher row",
+    '#site-network a[href="https://app.example.com"]',
+    "https://app.example.com",
+  ],
+  ["the current switcher row", '#site-network a[aria-current="true"]', "/"],
+];
+
+describe("SiteHeaderStatic data", () => {
+  it.each(DATA_TABLE)("puts data-* on %s", (_name, selector) => {
+    const link = requireElement(
+      dom({ ...EVERY_ANCHOR, ...withData({ "data-to": "kept" }) }),
+      selector,
+    );
+    expect(link).toHaveAttribute("data-to", "kept");
+  });
+
+  it.each(DATA_TABLE)(
+    "drops keys without the data- prefix on %s",
+    (_name, selector, href) => {
+      const link = requireElement(
+        dom({ ...EVERY_ANCHOR, ...withData(HOSTILE_LINK_DATA) }),
+        selector,
+      );
+      expect(link).toHaveAttribute("href", href);
+      expect(link).toHaveAttribute("data-to", "kept");
+      expect(link).not.toContainHTML("injected");
+    },
+  );
+});

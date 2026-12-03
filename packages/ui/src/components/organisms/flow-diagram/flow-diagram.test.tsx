@@ -33,13 +33,17 @@ const flowRuntime = vi.hoisted(() => {
     currentNodes,
     fetchImage: vi.fn((input: string) =>
       Promise.resolve(
-        new Response(new Blob([input], { type: "image/png" }), { status: 200 }),
+        new Response(input, {
+          headers: { "content-type": "image/png" },
+          status: 200,
+        }),
       ),
     ),
     fitView: vi.fn(() => Promise.resolve()),
+    flowLibraryLoads: 0,
     getNodesBounds: vi.fn(() => ({ height: 80, width: 120, x: 0, y: 0 })),
-    getViewport: vi.fn(() => ({ x: 0, y: 0, zoom: 1 })),
     getViewportForBounds: vi.fn(() => ({ x: 10, y: 20, zoom: 1.25 })),
+    getZoom: vi.fn(() => 1),
     imageLibraryLoads: 0,
     toPng: vi.fn(() => Promise.resolve("data:image/png;base64,diagram")),
     zoomTo: vi.fn(() => Promise.resolve()),
@@ -55,49 +59,54 @@ vi.mock("html-to-image", () => {
   return { toPng: flowRuntime.toPng };
 });
 
-vi.mock("@xyflow/react", () => ({
-  Background: () => <div data-testid="flow-background" />,
-  BackgroundVariant: { Dots: "dots" },
-  getNodesBounds: flowRuntime.getNodesBounds,
-  getViewportForBounds: flowRuntime.getViewportForBounds,
-  ReactFlow: ({
-    children,
-    className,
-    colorMode,
-    edges,
-    nodes,
-    onNodeClick,
-  }: MockReactFlowProps) => {
-    const firstNode = nodes[0];
-    const handleNodeClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-      if (firstNode) onNodeClick?.(event, firstNode);
-    };
+vi.mock("@xyflow/react", () => {
+  flowRuntime.flowLibraryLoads += 1;
+  return {
+    Background: () => <div data-testid="flow-background" />,
+    BackgroundVariant: { Dots: "dots" },
+    getNodesBounds: flowRuntime.getNodesBounds,
+    getViewportForBounds: flowRuntime.getViewportForBounds,
+    ReactFlow: ({
+      children,
+      className,
+      colorMode,
+      edges,
+      nodes,
+      onNodeClick,
+    }: MockReactFlowProps) => {
+      const firstNode = nodes[0];
+      const handleNodeClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+        if (firstNode) onNodeClick?.(event, firstNode);
+      };
 
-    return (
-      <div
-        className={`react-flow__viewport ${className ?? ""}`}
-        data-color-mode={colorMode}
-        data-edge-count={edges.length}
-        data-node-count={nodes.length}
-        data-testid="react-flow"
-      >
-        <button onClick={handleNodeClick} type="button">
-          Mock first node
-        </button>
-        {children}
-      </div>
-    );
-  },
-  ReactFlowProvider: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="react-flow-provider">{children}</div>
-  ),
-  useReactFlow: () => ({
-    fitView: flowRuntime.fitView,
-    getNodes: () => flowRuntime.currentNodes,
-    getViewport: flowRuntime.getViewport,
-    zoomTo: flowRuntime.zoomTo,
-  }),
-}));
+      return (
+        <div
+          className={`react-flow__viewport ${className ?? ""}`}
+          data-color-mode={colorMode}
+          data-edge-count={edges.length}
+          data-node-count={nodes.length}
+          data-testid="react-flow"
+        >
+          <button onClick={handleNodeClick} type="button">
+            Mock first node
+          </button>
+          {children}
+        </div>
+      );
+    },
+    ReactFlowProvider: ({ children }: { children: React.ReactNode }) => (
+      <div data-testid="react-flow-provider">{children}</div>
+    ),
+    useReactFlow: () => ({
+      fitView: flowRuntime.fitView,
+      getNodes: () => flowRuntime.currentNodes,
+      getZoom: flowRuntime.getZoom,
+      zoomTo: flowRuntime.zoomTo,
+    }),
+    useStore: (selector: (state: { transform: number[] }) => number) =>
+      selector({ transform: [0, 0, flowRuntime.getZoom()] }),
+  };
+});
 
 class TestClipboardItem {
   readonly items: Record<string, Blob>;
@@ -124,6 +133,16 @@ const edges: FlowDiagramEdge[] = [
   { id: "start-end", source: "start", target: "end" },
 ];
 
+// The first import transforms the canvas modules, which is slow on a busy host.
+const CANVAS_LOAD_TIMEOUT = { timeout: 10_000 };
+
+/** Renders a diagram and waits for its on-demand canvas. */
+async function renderDiagram(ui: React.ReactElement) {
+  const result = render(ui);
+  await screen.findByTestId("react-flow", {}, CANVAS_LOAD_TIMEOUT);
+  return result;
+}
+
 describe("FlowDiagram", () => {
   beforeEach(() => {
     flowRuntime.currentNodes.splice(
@@ -132,6 +151,7 @@ describe("FlowDiagram", () => {
       ...nodes,
     );
     vi.clearAllMocks();
+    flowRuntime.getZoom.mockReturnValue(1);
     flowRuntime.clipboardWrite.mockReset();
     flowRuntime.clipboardWrite.mockResolvedValue();
     flowRuntime.toPng.mockResolvedValue("data:image/png;base64,diagram");
@@ -157,8 +177,27 @@ describe("FlowDiagram", () => {
     document.body.style.overflow = "";
   });
 
+  it("loads @xyflow/react on demand and holds the diagram's place meanwhile", async () => {
+    expect(flowRuntime.flowLibraryLoads).toBe(0);
+    render(
+      <FlowDiagram edges={edges} height={320} nodes={nodes} title="Pipeline" />,
+    );
+
+    const placeholder = screen.getByRole("status");
+    expect(placeholder).toHaveTextContent("Pipeline");
+    expect(placeholder).toHaveTextContent("Loading diagram...");
+    expect(placeholder.lastElementChild).toHaveStyle({ height: "320px" });
+    expect(screen.queryByTestId("react-flow")).not.toBeInTheDocument();
+
+    expect(
+      await screen.findByTestId("react-flow", {}, CANVAS_LOAD_TIMEOUT),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(flowRuntime.flowLibraryLoads).toBe(1);
+  });
+
   it("loads html-to-image only when the diagram is copied", async () => {
-    render(<FlowDiagram allowCopy edges={edges} nodes={nodes} />);
+    await renderDiagram(<FlowDiagram allowCopy edges={edges} nodes={nodes} />);
     expect(flowRuntime.imageLibraryLoads).toBe(0);
 
     fireEvent.click(screen.getByLabelText("Copy as image"));
@@ -169,8 +208,8 @@ describe("FlowDiagram", () => {
     expect(flowRuntime.imageLibraryLoads).toBe(1);
   });
 
-  it("renders title, canvas sizing, controls, and graph data", () => {
-    render(
+  it("renders title, canvas sizing, controls, and graph data", async () => {
+    await renderDiagram(
       <FlowDiagram
         allowCopy
         allowFullscreen
@@ -192,8 +231,8 @@ describe("FlowDiagram", () => {
     expect(screen.getByLabelText("Fullscreen")).toBeInTheDocument();
   });
 
-  it("hides controls when showControls is false", () => {
-    render(
+  it("hides controls when showControls is false", async () => {
+    await renderDiagram(
       <FlowDiagram
         edges={edges}
         nodes={nodes}
@@ -205,9 +244,9 @@ describe("FlowDiagram", () => {
     expect(screen.queryByLabelText("Zoom in")).not.toBeInTheDocument();
   });
 
-  it("warns for invalid flow data", () => {
+  it("warns for invalid flow data", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => null);
-    render(
+    await renderDiagram(
       <FlowDiagram
         edges={[{ id: "missing", source: "start", target: "missing" }]}
         nodes={[{ data: { label: "Start" }, id: "start" }]}
@@ -224,10 +263,10 @@ describe("FlowDiagram", () => {
     );
   });
 
-  it("wires zoom, fit view, and node click handlers", () => {
+  it("wires zoom, fit view, and node click handlers", async () => {
     const onNodeClick = vi.fn();
 
-    render(
+    await renderDiagram(
       <FlowDiagram edges={edges} nodes={nodes} onNodeClick={onNodeClick} />,
     );
 
@@ -243,26 +282,68 @@ describe("FlowDiagram", () => {
     expect(onNodeClick).toHaveBeenCalledWith(nodes[0]);
   });
 
-  it("opens fullscreen mode and closes it from the portal control", () => {
-    render(<FlowDiagram allowFullscreen edges={edges} nodes={nodes} />);
+  it("steps the zoom buttons from the zoom the canvas has now", async () => {
+    await renderDiagram(<FlowDiagram edges={edges} nodes={nodes} />);
+
+    flowRuntime.getZoom.mockReturnValue(1.6);
+    fireEvent.click(screen.getByLabelText("Zoom in"));
+    expect(flowRuntime.zoomTo).toHaveBeenLastCalledWith(
+      expect.closeTo(1.8, 5),
+      {
+        duration: 200,
+      },
+    );
+
+    flowRuntime.getZoom.mockReturnValue(0.9);
+    fireEvent.click(screen.getByLabelText("Zoom out"));
+    expect(flowRuntime.zoomTo).toHaveBeenLastCalledWith(
+      expect.closeTo(0.7, 5),
+      {
+        duration: 200,
+      },
+    );
+  });
+
+  it("keeps the zoom buttons inside the zoom limits", async () => {
+    await renderDiagram(<FlowDiagram edges={edges} nodes={nodes} />);
+
+    flowRuntime.getZoom.mockReturnValue(2);
+    fireEvent.click(screen.getByLabelText("Zoom in"));
+    expect(flowRuntime.zoomTo).toHaveBeenLastCalledWith(2, { duration: 200 });
+
+    flowRuntime.getZoom.mockReturnValue(0.1);
+    fireEvent.click(screen.getByLabelText("Zoom out"));
+    expect(flowRuntime.zoomTo).toHaveBeenLastCalledWith(0.1, { duration: 200 });
+  });
+
+  it("opens fullscreen mode and closes it from the portal control", async () => {
+    await renderDiagram(
+      <FlowDiagram allowFullscreen edges={edges} nodes={nodes} />,
+    );
 
     fireEvent.click(screen.getByLabelText("Fullscreen"));
 
     expect(
-      screen.getByRole("dialog", { name: "Flow diagram fullscreen view" }),
+      await screen.findByRole("dialog", {
+        name: "Flow diagram fullscreen view",
+      }),
     ).toBeInTheDocument();
-    expect(document.body.style.overflow).toBe("hidden");
+    await waitFor(() => {
+      expect(document.documentElement.style.overflow).toBe("hidden");
+    });
 
     fireEvent.click(screen.getByLabelText("Close fullscreen"));
 
-    expect(
-      screen.queryByRole("dialog", { name: "Flow diagram fullscreen view" }),
-    ).not.toBeInTheDocument();
-    expect(document.body.style.overflow).toBe("");
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("dialog", { name: "Flow diagram fullscreen view" }),
+      ).not.toBeInTheDocument();
+    });
+    expect(document.documentElement.style.overflow).not.toBe("hidden");
   });
 
   it("copies the rendered flow image to the clipboard", async () => {
-    render(<FlowDiagram allowCopy edges={edges} nodes={nodes} />);
+    await renderDiagram(<FlowDiagram allowCopy edges={edges} nodes={nodes} />);
 
     fireEvent.click(screen.getByLabelText("Copy as image"));
 
@@ -289,6 +370,20 @@ describe("FlowDiagram", () => {
     expect(screen.getByLabelText("Copied!")).toBeInTheDocument();
   });
 
+  it("reports a failed copy when the Clipboard API is missing", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(vi.fn());
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: undefined,
+    });
+    await renderDiagram(<FlowDiagram allowCopy edges={edges} nodes={nodes} />);
+
+    fireEvent.click(screen.getByLabelText("Copy as image"));
+
+    expect(await screen.findByLabelText("Copy failed")).toBeInTheDocument();
+    errorSpy.mockRestore();
+  });
+
   it("starts no reset timer when a copy finishes after unmount", async () => {
     const pendingWrite: { resolve?: () => void } = {};
     flowRuntime.clipboardWrite.mockReturnValue(
@@ -297,7 +392,7 @@ describe("FlowDiagram", () => {
       }),
     );
     const setTimer = vi.spyOn(globalThis, "setTimeout");
-    const { unmount } = render(
+    const { unmount } = await renderDiagram(
       <FlowDiagram allowCopy edges={edges} nodes={nodes} />,
     );
 
@@ -318,7 +413,7 @@ describe("FlowDiagram", () => {
   it("clears the copy-status reset timer on unmount", async () => {
     const setTimer = vi.spyOn(globalThis, "setTimeout");
     const clearTimer = vi.spyOn(globalThis, "clearTimeout");
-    const { unmount } = render(
+    const { unmount } = await renderDiagram(
       <FlowDiagram allowCopy edges={edges} nodes={nodes} />,
     );
 
@@ -338,8 +433,8 @@ describe("FlowDiagram", () => {
 });
 
 describe("FlowDiagram node colours", () => {
-  it("drives node colours from the card tokens in both colour modes", () => {
-    render(<FlowDiagram edges={[]} nodes={[]} />);
+  it("drives node colours from the card tokens in both colour modes", async () => {
+    await renderDiagram(<FlowDiagram edges={[]} nodes={[]} />);
     expect(screen.getByTestId("react-flow")).toHaveClass(
       "[--xy-node-background-color:oklch(var(--card))]",
       "[--xy-node-color:oklch(var(--card-foreground))]",

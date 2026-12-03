@@ -49,6 +49,24 @@ const nodes = [
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `defaultExpanded` | `string[]` | No | Array of `string` |
+| `defaultSelected` | `string[]` | No | Array of `string` |
+| `expanded` | `string[]` | No | Array of `string` |
+| `labels` | [`TreeViewLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/tree-view/tree-view.tsx) | No | `TreeViewLabels` object |
+| `nodes` | [`TreeNode`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/tree-view/tree-view.tsx)`[]` | Yes | Array of `TreeNode` objects |
+| `onExpandedChange` | `(next: string[]) => void` | No | Callback: `(next: string[]) => void` |
+| `onSelect` | `(next: string[]) => void` | No | Callback: `(next: string[]) => void` |
+| `selected` | `string[]` | No | Array of `string` |
+| `selectionMode` | `"multiple" \| "single"` | No | `multiple`, `single` |
+
+Also accepts the other native `<ul>` element props.
+
+{/* api-table:end */}
+
 ## Selection modes
 
 `selectionMode="single"` (default) replaces the selection on each click. `selectionMode="multiple"` toggles the clicked id in/out of the set; the resulting array is delivered to `onSelect`.

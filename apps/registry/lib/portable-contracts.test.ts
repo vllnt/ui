@@ -27,12 +27,14 @@ const badgeVariants = {
   destructive: true,
   outline: true,
   secondary: true,
+  soft: true,
 } satisfies Record<BadgeVariant, true> &
   Record<NonNullable<BadgeProps["variant"]>, true>;
 
 const buttonSizes = {
   default: true,
   icon: true,
+  "icon-lg": true,
   lg: true,
   sm: true,
 } satisfies Record<ButtonSize, true> &
@@ -45,6 +47,7 @@ const buttonVariants = {
   link: true,
   outline: true,
   secondary: true,
+  unstyled: true,
 } satisfies Record<ButtonVariant, true> &
   Record<NonNullable<ButtonProps["variant"]>, true>;
 

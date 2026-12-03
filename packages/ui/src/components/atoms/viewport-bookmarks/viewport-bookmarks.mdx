@@ -40,6 +40,20 @@ import { ViewportBookmarks } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `activeId` | `string` | No | - |
+| `bookmarks` | [`ViewportBookmark`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/viewport-bookmarks/viewport-bookmarks.tsx)`[]` | Yes | Array of `ViewportBookmark` objects |
+| `labels` | [`ViewportBookmarksLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/viewport-bookmarks/viewport-bookmarks.tsx) | No | `ViewportBookmarksLabels` object |
+| `onSelect` | `(id: string) => void` | No | Callback: `(id: string) => void` |
+| `title` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+
+Also accepts all native `<section>` element props.
+
+{/* api-table:end */}
+
 ## Empty
 
 When the host has no saved views yet, the panel renders a calm placeholder.

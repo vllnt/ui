@@ -1,11 +1,12 @@
-import { cva, type VariantProps } from "class-variance-authority";
 import type {
   AnchorHTMLAttributes,
   ComponentPropsWithoutRef,
   ReactNode,
 } from "react";
 
+import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
+import { cva, type VariantProps } from "../../../lib/variants";
 
 const navVariants = cva("grid w-full gap-3 text-sm sm:grid-cols-2", {
   defaultVariants: {
@@ -98,52 +99,33 @@ const DEFAULT_LABELS = {
 } as const satisfies Required<LabelDictionary>;
 
 type ItemProps = {
-  ariaLabel: string;
   caption: string;
   link: DocumentSiblingNavLink;
   side: "next" | "previous";
   variant: DocumentSiblingNavVariant;
 };
 
-function SiblingItem({
-  ariaLabel,
-  caption,
-  link,
-  side,
-  variant,
-}: ItemProps): ReactNode {
+function SiblingItem({ caption, link, side, variant }: ItemProps): ReactNode {
   const { anchorProps, href, meta, title } = link;
   return (
-    <a
-      aria-label={ariaLabel}
-      className={cn(itemVariants({ side }))}
-      href={href}
-      {...anchorProps}
-    >
+    <a className={cn(itemVariants({ side }))} href={href} {...anchorProps}>
       <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
         {caption}
       </span>
+      {variant === "compact" ? null : <span className="sr-only">:</span>}{" "}
       {variant === "compact" ? null : (
         <span className="line-clamp-2 text-sm font-semibold text-foreground group-hover:underline">
           {title}
         </span>
       )}
       {variant === "with-meta" && meta ? (
-        <span className="text-xs text-muted-foreground">{meta}</span>
+        <>
+          {" "}
+          <span className="text-xs text-muted-foreground">{meta}</span>
+        </>
       ) : null}
     </a>
   );
-}
-
-function buildAriaLabel(
-  caption: string,
-  link: DocumentSiblingNavLink,
-  variant: DocumentSiblingNavVariant,
-): string {
-  if (variant === "compact" || typeof link.title !== "string") {
-    return caption;
-  }
-  return `${caption}: ${link.title}`;
 }
 
 /**
@@ -165,56 +147,56 @@ function buildAriaLabel(
  *
  * @public
  */
-export const DocumentSiblingNav = ({
-  className,
-  labels,
-  next,
-  previous,
-  ref,
-  variant,
-  ...rest
-}: DocumentSiblingNavProps & { ref?: React.Ref<HTMLElement> }) => {
-  if (!previous && !next) return null;
+export const DocumentSiblingNav = /* @__PURE__ */ named(
+  "DocumentSiblingNav",
+  ({
+    className,
+    labels,
+    next,
+    previous,
+    ref,
+    variant,
+    ...rest
+  }: DocumentSiblingNavProps & { ref?: React.Ref<HTMLElement> }) => {
+    if (!previous && !next) return null;
 
-  const resolvedVariant: DocumentSiblingNavVariant = variant ?? "with-title";
-  const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
+    const resolvedVariant: DocumentSiblingNavVariant = variant ?? "with-title";
+    const resolvedLabels = {
+      navigation: labels?.navigation ?? DEFAULT_LABELS.navigation,
+      next: labels?.next ?? DEFAULT_LABELS.next,
+      previous: labels?.previous ?? DEFAULT_LABELS.previous,
+    };
 
-  return (
-    <nav
-      aria-label={resolvedLabels.navigation}
-      className={cn(navVariants({ variant: resolvedVariant }), className)}
-      ref={ref}
-      {...rest}
-    >
-      {previous ? (
-        <SiblingItem
-          ariaLabel={buildAriaLabel(
-            resolvedLabels.previous,
-            previous,
-            resolvedVariant,
-          )}
-          caption={resolvedLabels.previous}
-          link={previous}
-          side="previous"
-          variant={resolvedVariant}
-        />
-      ) : (
-        <span aria-hidden="true" />
-      )}
-      {next ? (
-        <SiblingItem
-          ariaLabel={buildAriaLabel(resolvedLabels.next, next, resolvedVariant)}
-          caption={resolvedLabels.next}
-          link={next}
-          side="next"
-          variant={resolvedVariant}
-        />
-      ) : (
-        <span aria-hidden="true" />
-      )}
-    </nav>
-  );
-};
-DocumentSiblingNav.displayName = "DocumentSiblingNav";
+    return (
+      <nav
+        aria-label={resolvedLabels.navigation}
+        className={cn(navVariants({ variant: resolvedVariant }), className)}
+        ref={ref}
+        {...rest}
+      >
+        {previous ? (
+          <SiblingItem
+            caption={resolvedLabels.previous}
+            link={previous}
+            side="previous"
+            variant={resolvedVariant}
+          />
+        ) : (
+          <span aria-hidden="true" />
+        )}
+        {next ? (
+          <SiblingItem
+            caption={resolvedLabels.next}
+            link={next}
+            side="next"
+            variant={resolvedVariant}
+          />
+        ) : (
+          <span aria-hidden="true" />
+        )}
+      </nav>
+    );
+  },
+);
 
 export { navVariants as documentSiblingNavVariants };

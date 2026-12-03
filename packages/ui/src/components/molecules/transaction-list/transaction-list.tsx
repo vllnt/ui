@@ -1,7 +1,8 @@
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
+import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
-import { Badge } from "../../atoms/badge/badge";
+import { Badge, type BadgeProps } from "../../atoms/badge/badge";
 
 const CENTS_PER_UNIT = 100;
 const DEFAULT_LOCALE = "en-US";
@@ -123,14 +124,11 @@ const AMOUNT_CLASS: Record<"negative" | "positive", string> = {
   positive: "text-emerald-700 dark:text-emerald-400",
 };
 
-const STATUS_VARIANT: Record<
-  SubscriptionStatus,
-  "default" | "destructive" | "outline" | "secondary"
-> = {
-  active: "default",
-  canceled: "secondary",
-  past_due: "destructive",
-  trialing: "outline",
+const STATUS_TONE: Record<SubscriptionStatus, BadgeProps["tone"]> = {
+  active: "success",
+  canceled: "neutral",
+  past_due: "danger",
+  trialing: "info",
 };
 
 const STATUS_LABEL_KEY: Record<
@@ -207,11 +205,6 @@ export type TransactionListProps = {
   transactions: Transaction[];
 } & ComponentPropsWithoutRef<"div">;
 
-type TransactionListComponent = typeof TransactionListBase & {
-  Pinned: typeof TransactionListPinned;
-  SubscriptionRow: typeof TransactionListSubscriptionRow;
-};
-
 const TransactionListBase = ({
   ref,
   ...props
@@ -259,7 +252,6 @@ const TransactionListBase = ({
     </div>
   );
 };
-TransactionListBase.displayName = "TransactionList";
 
 /**
  * Props for {@link TransactionListPinned}.
@@ -274,17 +266,19 @@ export type TransactionListPinnedProps = ComponentPropsWithoutRef<"div">;
  *
  * @public
  */
-export const TransactionListPinned = ({
-  children,
-  className,
-  ref,
-  ...rest
-}: TransactionListPinnedProps & { ref?: React.Ref<HTMLDivElement> }) => (
-  <div className={cn("flex flex-col gap-1.5", className)} ref={ref} {...rest}>
-    {children}
-  </div>
+export const TransactionListPinned = /* @__PURE__ */ named(
+  "TransactionList.Pinned",
+  ({
+    children,
+    className,
+    ref,
+    ...rest
+  }: TransactionListPinnedProps & { ref?: React.Ref<HTMLDivElement> }) => (
+    <div className={cn("flex flex-col gap-1.5", className)} ref={ref} {...rest}>
+      {children}
+    </div>
+  ),
 );
-TransactionListPinned.displayName = "TransactionList.Pinned";
 
 type TransactionListItemProps = {
   currency?: string;
@@ -395,64 +389,65 @@ function SubscriptionMeta({
  *
  * @public
  */
-export const TransactionListSubscriptionRow = ({
-  ref,
-  ...props
-}: TransactionListSubscriptionRowProps & {
-  ref?: React.Ref<HTMLDivElement>;
-}) => {
-  const {
-    amountCents,
-    className,
-    currency,
-    interval,
-    labels,
-    locale,
-    meta,
-    plan,
-    renewsAt,
-    status,
-    ...rest
-  } = props;
-  const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
-  const formatted = formatTransactionAmount(amountCents, { currency, locale });
-  const intervalSuffix = INTERVAL_LABEL[interval];
-  const isActive = status === "active";
+export const TransactionListSubscriptionRow = /* @__PURE__ */ named(
+  "TransactionList.SubscriptionRow",
+  ({
+    ref,
+    ...props
+  }: TransactionListSubscriptionRowProps & {
+    ref?: React.Ref<HTMLDivElement>;
+  }) => {
+    const {
+      amountCents,
+      className,
+      currency,
+      interval,
+      labels,
+      locale,
+      meta,
+      plan,
+      renewsAt,
+      status,
+      ...rest
+    } = props;
+    const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
+    const formatted = formatTransactionAmount(amountCents, {
+      currency,
+      locale,
+    });
+    const intervalSuffix = INTERVAL_LABEL[interval];
 
-  return (
-    <div
-      className={cn(
-        "flex items-start justify-between gap-3 rounded-lg border px-3 py-2",
-        isActive
-          ? "border-emerald-500/40 bg-emerald-500/5"
-          : "border-border bg-muted/20",
-        className,
-      )}
-      data-status={status}
-      ref={ref}
-      {...rest}
-    >
-      <div className="flex min-w-0 flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="text-sm font-semibold text-foreground">{plan}</p>
-          <Badge variant={STATUS_VARIANT[status]}>
-            {resolvedLabels[STATUS_LABEL_KEY[status]]}
-          </Badge>
+    return (
+      <div
+        className={cn(
+          "flex items-start justify-between gap-3 rounded-lg border border-border bg-muted/20 px-3 py-2",
+          className,
+        )}
+        data-status={status}
+        ref={ref}
+        {...rest}
+      >
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm font-semibold text-foreground">{plan}</p>
+            <Badge dot tone={STATUS_TONE[status]}>
+              {resolvedLabels[STATUS_LABEL_KEY[status]]}
+            </Badge>
+          </div>
+          <SubscriptionMeta
+            locale={locale}
+            meta={meta}
+            renewsAt={renewsAt}
+            renewsLabel={resolvedLabels.renews}
+          />
         </div>
-        <SubscriptionMeta
-          locale={locale}
-          meta={meta}
-          renewsAt={renewsAt}
-          renewsLabel={resolvedLabels.renews}
-        />
+        <span className="shrink-0 font-mono text-sm font-semibold text-foreground">
+          {formatted}/{intervalSuffix}
+        </span>
       </div>
-      <span className="shrink-0 font-mono text-sm font-semibold text-foreground">
-        {formatted}/{intervalSuffix}
-      </span>
-    </div>
-  );
-};
-TransactionListSubscriptionRow.displayName = "TransactionList.SubscriptionRow";
+    );
+  },
+);
 
 /**
  * Chronological list of financial transactions with credit/debit color
@@ -481,6 +476,11 @@ TransactionListSubscriptionRow.displayName = "TransactionList.SubscriptionRow";
  *
  * @public
  */
-export const TransactionList = TransactionListBase as TransactionListComponent;
-TransactionList.Pinned = TransactionListPinned;
-TransactionList.SubscriptionRow = TransactionListSubscriptionRow;
+export const TransactionList = /* @__PURE__ */ named(
+  "TransactionList",
+  TransactionListBase,
+  () => ({
+    Pinned: TransactionListPinned,
+    SubscriptionRow: TransactionListSubscriptionRow,
+  }),
+);

@@ -44,6 +44,21 @@ import { MetricCluster } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `anchor` | `"bottom-left" \| "bottom-right" \| "top-left" \| "top-right"` | No | `bottom-left`, `bottom-right`, `top-left`, `top-right` |
+| `labels` | [`MetricClusterLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/metric-cluster/metric-cluster.tsx) | No | `MetricClusterLabels` object |
+| `metrics` | [`MetricClusterEntry`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/metric-cluster/metric-cluster.tsx)`[]` | Yes | Array of `MetricClusterEntry` objects |
+| `title` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `x` | `number` | Yes | - |
+| `y` | `number` | Yes | - |
+
+Also accepts all native `<div>` element props and the props of `MaterialProps`.
+
+{/* api-table:end */}
+
 ## Untitled
 
 Drop \`title\` for an even tighter ambient overlay.

@@ -22,9 +22,7 @@ function relativeLuminance(hex: string): number {
   const channels = hexChannels(hex)
     .map((channel) => channel / 255)
     .map((channel) =>
-      channel <= 0.040_45
-        ? channel / 12.92
-        : ((channel + 0.055) / 1.055) ** 2.4,
+      channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
     );
   const red = channels[0] ?? 0;
   const green = channels[1] ?? 0;
@@ -184,10 +182,16 @@ describe("generated design contracts", () => {
     expect(nativeTokens.spacing[1]).toBe(4);
     expect(nativeTokens.spacing[4]).toBe(16);
     expect(nativeTokens.spacing[16]).toBe(64);
-    expect(nativeTokens.radius).toMatchObject({ full: 9999, md: 8 });
+    expect(nativeTokens.spacing[24]).toBe(96);
+    expect(nativeTokens.radius).toMatchObject({
+      control: 4,
+      full: 9999,
+      md: 8,
+      surface: 6,
+    });
     expect(nativeTokens.typography.scale.body).toEqual({
-      fontSize: 16,
-      lineHeight: 25.6,
+      fontSize: 14,
+      lineHeight: 21,
     });
   });
 
@@ -219,13 +223,21 @@ describe("product themes", () => {
     },
   );
 
-  it("maps Maia's accent onto primary and keeps core accent a quiet surface", () => {
+  it("makes Maia's primary the ink colour (Ink: no accent) and keeps core accent a quiet surface", () => {
+    // Maia is the default theme (issue #768): its light palette is the core one.
+    expect(productThemes.maia.colors.light).toEqual(lightTheme.colors);
     const { dark, light } = productThemes.maia.colors;
-    expect(dark.primary).toBe("#f46cbf");
+    expect(dark.primary).toBe("#ffffff");
+    expect(dark.primary).toBe(dark.foreground);
     expect(dark.background).toBe("#000000");
-    expect(light.primary).toBe("#be148b");
+    expect(light.primary).toBe("#000000");
+    expect(light.primary).toBe(light.foreground);
+    expect(lightTheme.colors.primary).toBe("#000000");
     expect(light.background).toBe("#ffffff");
-    expect(dark.accent).toBe(dark.muted);
+    expect(dark.accent).toBe("#262626");
+    expect(dark.muted).toBe("#000000");
+    expect(dark.secondary).toBe(dark.accent);
+    expect(dark.border).toBe("#262626");
     expect(light.accent).toBe(light.muted);
   });
 
@@ -241,9 +253,9 @@ describe("product themes", () => {
 
   it("sets each theme's typefaces", () => {
     expect(productThemes.maia.typography.fontFamily).toEqual({
-      display: "Figtree",
+      display: "JetBrains Mono",
       mono: "JetBrains Mono",
-      sans: "Figtree",
+      sans: "JetBrains Mono",
     });
     expect(productThemes.paas.typography.fontFamily).toEqual({
       display: "JetBrains Mono",
@@ -252,22 +264,32 @@ describe("product themes", () => {
     });
   });
 
-  it("carries Maia's type scale and radius steps in points", () => {
+  it("gives Maia the default type scale and radius steps in points", () => {
     const { radius, typography } = productThemes.maia;
-    expect(radius).toMatchObject({ lg: 12, md: 8, sm: 6, xl: 16 });
+    expect(radius).toEqual(nativeTokens.radius);
+    expect(radius).toMatchObject({
+      control: 4,
+      lg: 12,
+      md: 8,
+      sm: 4,
+      surface: 6,
+    });
+    expect(typography.scale).toEqual(nativeTokens.typography.scale);
     expect(typography.scale.display.fontSize).toBe(28);
-    expect(typography.scale.h5.fontSize).toBe(20);
-    expect(typography.scale.h6.fontSize).toBe(15);
+    expect(typography.scale.h1.fontSize).toBe(20);
+    expect(typography.scale.h2.fontSize).toBe(14);
+    expect(typography.scale.h5.fontSize).toBe(13);
+    expect(typography.scale.h6.fontSize).toBe(13);
     expect(typography.scale.body.fontSize).toBe(14);
     expect(typography.scale.bodySmall.fontSize).toBe(13);
     expect(typography.scale.caption.fontSize).toBe(12);
     expect(typography.scale.label.fontSize).toBe(11);
     expect(typography.fontWeight).toMatchObject({
       body: 400,
-      caption: 500,
-      display: 700,
-      heading: 600,
-      label: 700,
+      caption: 400,
+      display: 600,
+      heading: 500,
+      label: 500,
     });
   });
 
@@ -297,7 +319,7 @@ describe("tamagui output", () => {
       background: productThemes.maia.colors.dark.background,
       borderColor: productThemes.maia.colors.dark.border,
       color: productThemes.maia.colors.dark.foreground,
-      primary: "#f46cbf",
+      primary: "#ffffff",
     });
     expect(tamaguiThemes.paas_light).toMatchObject({
       background: productThemes.paas.colors.light.background,
@@ -340,8 +362,9 @@ describe("createNativeTheme", () => {
       colors: productThemes.maia.colors.dark,
     });
 
-    expect(theme.colors.primary).toBe("#f46cbf");
+    expect(theme.colors.primary).toBe("#ffffff");
     expect(theme.colors.background).toBe("#000000");
+    expect(theme.colors.background).not.toBe(darkTheme.colors.background);
   });
 
   it("merges semantic overrides without dropping defaults", () => {
@@ -380,5 +403,109 @@ describe("createNativeTheme input handling", () => {
     createNativeTheme("dark", { colors: { primary: "#123456" } });
 
     expect(darkTheme.colors.primary).not.toBe("#123456");
+  });
+});
+
+const GLASS_SCHEMES: readonly (readonly [string, NativeTheme])[] = [
+  ["light", lightTheme],
+  ["dark", darkTheme],
+];
+
+const ALPHA_COLOR = /^#[\da-f]{8}$/;
+const OPAQUE_COLOR = /^#[\da-f]{6}$/;
+
+describe("native glass tokens", () => {
+  it("rides on the theme for each scheme and survives overrides", () => {
+    expect(lightTheme.glass).toBe(nativeTokens.glass.light);
+    expect(darkTheme.glass).toBe(nativeTokens.glass.dark);
+    expect(createNativeTheme("dark").glass).toBe(darkTheme.glass);
+    expect(
+      createNativeTheme("light", { colors: { primary: "#123456" } }).glass,
+    ).toBe(lightTheme.glass);
+  });
+
+  describe.each(GLASS_SCHEMES)("%s", (_, theme) => {
+    const { colors, glass } = theme;
+    const { solid, ...surface } = glass;
+
+    it("names its steps after the design tokens", () => {
+      expect(Object.keys(glass.blur)).toEqual(
+        Object.keys(designTokens.blur.glass),
+      );
+      expect(Object.keys(glass.tint)).toHaveLength(
+        Object.keys(designTokens.material.glass).filter((name) =>
+          name.startsWith("tint-"),
+        ).length,
+      );
+      expect(Object.keys(glass.shadow)).toEqual(["glass", "glassFloating"]);
+    });
+
+    it("writes tint and hairline with alpha, and the text roles opaque", () => {
+      const withAlpha = [...Object.values(glass.tint), glass.hairline];
+      const opaque = [glass.foreground, glass.mutedForeground, glass.input];
+
+      expect(withAlpha.filter((color) => !ALPHA_COLOR.test(color))).toEqual([]);
+      expect(opaque.filter((color) => !OPAQUE_COLOR.test(color))).toEqual([]);
+      expect(glass.foreground).toBe(colors.foreground);
+    });
+
+    it("keeps every blur at or under the budget ceiling", () => {
+      const ceiling = Number.parseFloat(designTokens.blur.glass.lg.value);
+
+      expect(glass.blur.lg).toBe(ceiling);
+      expect(Math.max(...Object.values(glass.blur))).toBe(ceiling);
+    });
+
+    it.each(Object.entries(glass.shadow))(
+      "gives %s the React Native shadow props and an elevation",
+      (_name, shadow) => {
+        expect(shadow.shadowColor).toMatch(OPAQUE_COLOR);
+        expect(shadow.shadowOpacity).toBeGreaterThan(0);
+        expect(shadow.shadowOpacity).toBeLessThanOrEqual(1);
+        expect(shadow.shadowRadius).toBeGreaterThan(0);
+        expect(Number.isInteger(shadow.elevation)).toBe(true);
+        expect(shadow.elevation).toBeGreaterThan(0);
+        expect(Object.keys(shadow.shadowOffset)).toEqual(["height", "width"]);
+      },
+    );
+
+    it("raises the floating shadow above the plain one", () => {
+      expect(glass.shadow.glassFloating.elevation).toBeGreaterThan(
+        glass.shadow.glass.elevation,
+      );
+    });
+
+    it("has a solid fallback of the same shape: opaque, unblurred, the Card color", () => {
+      expect(Object.keys(solid)).toEqual(Object.keys(surface));
+      expect(Object.keys(solid.tint)).toEqual(Object.keys(surface.tint));
+      expect(Object.values(solid.tint)).toEqual(
+        Object.values(solid.tint).map(() => colors.card),
+      );
+      expect(solid.hairline).toBe(colors.border);
+      expect(Object.values(solid.blur)).toEqual(
+        Object.values(solid.blur).map(() => 0),
+      );
+      // The solid shadows are the raised and floating ones, which are none.
+      expect(
+        Object.values(solid.shadow).map((shadow) => [
+          shadow.elevation,
+          shadow.shadowOpacity,
+          shadow.shadowRadius,
+        ]),
+      ).toEqual(Object.values(solid.shadow).map(() => [0, 0, 0]));
+    });
+
+    it("keeps text and control boundaries legible on the solid fallback", () => {
+      const ground = solid.tint.top;
+      const ratios = {
+        foreground: contrastRatio(solid.foreground, ground),
+        input: contrastRatio(solid.input, ground),
+        mutedForeground: contrastRatio(solid.mutedForeground, ground),
+      };
+
+      expect(ratios.foreground).toBeGreaterThanOrEqual(4.5);
+      expect(ratios.mutedForeground).toBeGreaterThanOrEqual(4.5);
+      expect(ratios.input).toBeGreaterThanOrEqual(3);
+    });
   });
 });

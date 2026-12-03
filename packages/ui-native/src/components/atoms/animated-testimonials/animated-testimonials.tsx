@@ -3,19 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { Ref } from "react";
-import {
-  Animated,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  type ViewProps,
-} from "react-native";
+import { Animated, StyleSheet, Text, View, type ViewProps } from "react-native";
 
 import {
   announce,
   joinAccessibilityText,
 } from "../../../primitives/accessibility";
+import { InteractivePressable } from "../../../primitives/interactive-pressable";
 import { typeStyle } from "../../../primitives/type-style";
 import {
   controllableOptions,
@@ -61,8 +55,6 @@ const styles = StyleSheet.create({
   action: {
     alignItems: "center",
     justifyContent: "center",
-    minHeight: 44,
-    minWidth: 44,
   },
   actions: {
     alignItems: "center",
@@ -82,11 +74,10 @@ function TestimonialCard({
   readonly testimonial: AnimatedTestimonial;
 }) {
   const theme = useTheme();
-  const [animateOnMount, setAnimateOnMount] = useState(animate);
+  const animateOnMount = useRef(animate);
   const [progress, setProgress] = useState(
     () => new Animated.Value(animate && !reduceMotion ? 0 : 1),
   );
-  void setAnimateOnMount;
   void setProgress;
   const animationConsumed = useRef(false);
 
@@ -97,7 +88,7 @@ function TestimonialCard({
       progress.setValue(1);
       return;
     }
-    if (!animateOnMount || animationConsumed.current) return;
+    if (!animateOnMount.current || animationConsumed.current) return;
 
     animationConsumed.current = true;
     const animation = Animated.timing(progress, {
@@ -110,7 +101,7 @@ function TestimonialCard({
       animation.stop();
       progress.setValue(1);
     };
-  }, [animateOnMount, progress, reduceMotion]);
+  }, [progress, reduceMotion]);
   return (
     <Animated.View
       style={{
@@ -132,7 +123,7 @@ function TestimonialCard({
       <Text
         style={typeStyle(theme, "bodySmall", {
           color: "cardForeground",
-          fontWeight: theme.typography.fontWeight.caption,
+          fontWeight: theme.typography.fontWeight.label,
         })}
       >
         {testimonial.name}
@@ -258,7 +249,7 @@ function AnimatedTestimonials({
         testimonial={active}
       />
       <View style={styles.actions}>
-        <Pressable
+        <InteractivePressable
           accessibilityHint={labels.region}
           accessibilityLabel={labels.previous}
           accessibilityRole="button"
@@ -273,12 +264,12 @@ function AnimatedTestimonials({
           <Text style={{ color: theme.colors.foreground }}>
             {labels.previous}
           </Text>
-        </Pressable>
+        </InteractivePressable>
         <Text style={typeStyle(theme, "caption", "mutedForeground")}>
           {labels.position(selectedIndex + 1, testimonials.length)}
         </Text>
         {autoplay && !reduceMotion && !controlsDisabled ? (
-          <Pressable
+          <InteractivePressable
             accessibilityHint={labels.region}
             accessibilityLabel={autoplayPaused ? labels.resume : labels.pause}
             accessibilityRole="button"
@@ -290,9 +281,9 @@ function AnimatedTestimonials({
             <Text style={{ color: theme.colors.foreground }}>
               {autoplayPaused ? labels.resume : labels.pause}
             </Text>
-          </Pressable>
+          </InteractivePressable>
         ) : null}
-        <Pressable
+        <InteractivePressable
           accessibilityHint={labels.region}
           accessibilityLabel={labels.next}
           accessibilityRole="button"
@@ -305,7 +296,7 @@ function AnimatedTestimonials({
           style={styles.action}
         >
           <Text style={{ color: theme.colors.foreground }}>{labels.next}</Text>
-        </Pressable>
+        </InteractivePressable>
       </View>
     </View>
   );

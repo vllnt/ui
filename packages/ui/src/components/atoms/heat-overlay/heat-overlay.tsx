@@ -2,20 +2,29 @@
 
 import { type ComponentPropsWithoutRef, useId } from "react";
 
+import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 
 /**
  * Tone of the heat gradient — drives the inner circle color.
  *
+ * Prefer `"warning"`. The older `"warn"` still renders the same tone.
+ *
  * @public
  */
-export type HeatOverlayTone = "cool" | "danger" | "neutral" | "warn";
+export type HeatOverlayTone =
+  | "cool"
+  | "danger"
+  | "neutral"
+  | "warn"
+  | "warning";
 
 const TONE_FILL: Record<HeatOverlayTone, string> = {
   cool: "fill-blue-500",
   danger: "fill-red-500",
   neutral: "fill-foreground",
   warn: "fill-amber-500",
+  warning: "fill-amber-500",
 };
 
 /**
@@ -56,7 +65,7 @@ const DEFAULT_LABELS = {
  * @public
  */
 export type HeatOverlayProps = {
-  /** Optional global tone applied to every point that omits its own. Defaults to `"warn"`. */
+  /** Optional global tone applied to every point that omits its own. Defaults to `"warning"`. */
   defaultTone?: HeatOverlayTone;
   /** Sample radius in pixels at full weight. Defaults to `48`. */
   intensity?: number;
@@ -64,7 +73,7 @@ export type HeatOverlayProps = {
   labels?: HeatOverlayLabels;
   /** Sample points in render order. */
   points: HeatPoint[];
-} & ComponentPropsWithoutRef<"svg">;
+} & Omit<ComponentPropsWithoutRef<"svg">, "points">;
 
 const clamp01 = (v: number): number => {
   if (v < 0) {
@@ -124,52 +133,54 @@ const HeatBlob = (props: {
  *
  * @public
  */
-export const HeatOverlay = ({
-  ref,
-  ...props
-}: HeatOverlayProps & { ref?: React.Ref<SVGSVGElement> }) => {
-  const {
-    className,
-    defaultTone = "warn",
-    intensity = 48,
-    labels,
-    points,
-    ...rest
-  } = props;
-  const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
-  const gradientId = useId();
-  if (points.length === 0) {
-    return null;
-  }
-  return (
-    <svg
-      aria-label={resolvedLabels.region}
-      className={cn(
-        "pointer-events-none absolute inset-0 z-10 h-full w-full",
-        className,
-      )}
-      data-heat-overlay
-      ref={ref}
-      role="img"
-      {...rest}
-    >
-      <defs>
-        <radialGradient cx="50%" cy="50%" id={gradientId} r="50%">
-          <stop offset="0%" stopColor="currentColor" stopOpacity="1" />
-          <stop offset="70%" stopColor="currentColor" stopOpacity="0.4" />
-          <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      {points.map((point) => (
-        <HeatBlob
-          defaultTone={defaultTone}
-          gradientId={gradientId}
-          intensity={intensity}
-          key={point.id}
-          point={point}
-        />
-      ))}
-    </svg>
-  );
-};
-HeatOverlay.displayName = "HeatOverlay";
+export const HeatOverlay = /* @__PURE__ */ named(
+  "HeatOverlay",
+  ({
+    ref,
+    ...props
+  }: HeatOverlayProps & { ref?: React.Ref<SVGSVGElement> }) => {
+    const {
+      className,
+      defaultTone = "warning",
+      intensity = 48,
+      labels,
+      points,
+      ...rest
+    } = props;
+    const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
+    const gradientId = useId();
+    if (points.length === 0) {
+      return null;
+    }
+    return (
+      <svg
+        aria-label={resolvedLabels.region}
+        className={cn(
+          "pointer-events-none absolute inset-0 z-10 h-full w-full",
+          className,
+        )}
+        data-heat-overlay
+        ref={ref}
+        role="img"
+        {...rest}
+      >
+        <defs>
+          <radialGradient cx="50%" cy="50%" id={gradientId} r="50%">
+            <stop offset="0%" stopColor="currentColor" stopOpacity="1" />
+            <stop offset="70%" stopColor="currentColor" stopOpacity="0.4" />
+            <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        {points.map((point) => (
+          <HeatBlob
+            defaultTone={defaultTone}
+            gradientId={gradientId}
+            intensity={intensity}
+            key={point.id}
+            point={point}
+          />
+        ))}
+      </svg>
+    );
+  },
+);

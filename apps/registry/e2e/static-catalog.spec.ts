@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { DOCUMENT_CACHE_CONTROL } from "../lib/response-policy";
+
 const PRODUCTION_ONLY =
   "Cache-Control of prerendered pages is only meaningful on a production build; run with PLAYWRIGHT_BASE_URL against `next start`.";
 
@@ -74,11 +76,14 @@ test.describe("public pages stay cookie-free and cacheable", () => {
   ]) {
     test(`${path} is served from the prerender cache`, async ({ request }) => {
       test.skip(!process.env.PLAYWRIGHT_BASE_URL, PRODUCTION_ONLY);
-      const response = await request.get(path);
+      // A page load: only a request for HTML gets a shareable answer.
+      const response = await request.get(path, {
+        headers: { accept: "text/html,*/*;q=0.8" },
+      });
 
       expect(response.status()).toBe(200);
-      expect(response.headers()["cache-control"]).toMatch(/^s-maxage=\d+/);
-      expect(response.headers()["cache-control"]).not.toContain("no-store");
+      expect(response.headers()["x-nextjs-cache"]).toMatch(/HIT|STALE/);
+      expect(response.headers()["cache-control"]).toBe(DOCUMENT_CACHE_CONTROL);
     });
   }
 });
@@ -96,7 +101,7 @@ test.describe("language choice", () => {
   }) => {
     await page.goto("/components/button");
     await expect(async () => {
-      await page.getByRole("link", { exact: true, name: "fr" }).click();
+      await page.getByRole("link", { name: /^FR, / }).click();
       await expect(page).toHaveURL("/fr/components/button", { timeout: 5000 });
     }).toPass({ timeout: 20_000 });
 
@@ -124,6 +129,42 @@ test.describe("language choice", () => {
     expect(response.status()).toBe(307);
     expect(response.headers().location).toBe("/fr/components");
     expect(response.headers()["set-cookie"]).toBeUndefined();
+  });
+});
+
+test.describe("default-locale prefix", () => {
+  test("/en/* answers a permanent redirect to the unprefixed URL", async ({
+    request,
+  }) => {
+    for (const { from, to } of [
+      { from: "/en", to: "/" },
+      { from: "/en/docs/cli", to: "/docs/cli" },
+      { from: "/en/components/button", to: "/components/button" },
+      { from: "/en/components?platform=native", to: "/components?platform=native" },
+    ]) {
+      const response = await request.get(from, { maxRedirects: 0 });
+
+      expect(response.status(), from).toBe(308);
+      expect(response.headers().location, from).toBe(to);
+      expect(response.headers()["set-cookie"], from).toBeUndefined();
+    }
+  });
+
+  test("a path that only starts with the letters en is not redirected", async ({
+    request,
+  }) => {
+    const response = await request.get("/english", { maxRedirects: 0 });
+
+    expect(response.status()).toBe(404);
+  });
+});
+
+test.describe("favicon", () => {
+  test("/favicon.ico redirects to the brand icon", async ({ request }) => {
+    const response = await request.get("/favicon.ico", { maxRedirects: 0 });
+
+    expect(response.status()).toBe(307);
+    expect(response.headers().location).toBe("/icon.svg");
   });
 });
 
@@ -162,10 +203,12 @@ test.describe("platform variants", () => {
 
   test("keep variant copies out of the search index", async ({ page }) => {
     await page.goto("/components/button");
-    await expect(page.locator("main[data-pagefind-ignore]")).toHaveCount(0);
+    // The shell owns `main`; the page's content region carries the opt-out.
+    const content = 'main [data-slot="page-content"][data-pagefind-ignore]';
+    await expect(page.locator(content)).toHaveCount(0);
 
     await page.goto("/components/button?platform=native");
-    await expect(page.locator("main[data-pagefind-ignore]")).toHaveCount(1);
+    await expect(page.locator(content)).toHaveCount(1);
   });
 
   test("private variant URLs redirect to the public URL", async ({
@@ -275,6 +318,8 @@ test.describe("agent readiness", () => {
   for (const path of [
     "/",
     "/design",
+    "/vision",
+    "/fr/vision",
     "/docs/installation",
     "/components/button",
     "/fr/components/button",

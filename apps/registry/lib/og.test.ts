@@ -58,6 +58,66 @@ describe("pageMetadata", () => {
   });
 });
 
+describe("pageMetadata canonicalized to another page", () => {
+  it("lists no language alternates, so the canonical is not another hreflang URL", () => {
+    const metadata = pageMetadata({
+      canonicalPath: "/components/button",
+      locale: "en",
+      og: { title: "Button", type: "component" },
+      pathname: "/components/button/playground",
+    });
+
+    expect(metadata.alternates?.canonical).toBe(
+      "https://ui.vllnt.com/components/button",
+    );
+    expect(metadata.alternates?.languages).toBeUndefined();
+  });
+});
+
+describe("pageMetadata image", () => {
+  it("replaces the generated card with a hosted image on Open Graph and Twitter", () => {
+    const metadata = pageMetadata({
+      image: { alt: "A frosted panel", src: "/cards/panel.png" },
+      locale: "en",
+      og: { description: "Desc", title: "Title", type: "page" },
+      pathname: "/articles/panel",
+    });
+    const hosted = [
+      { alt: "A frosted panel", url: "https://ui.vllnt.com/cards/panel.png" },
+    ];
+
+    expect(metadata.openGraph).toMatchObject({ images: hosted });
+    expect(metadata.twitter).toMatchObject({ images: hosted });
+  });
+
+  it("keeps an https image URL as it is", () => {
+    const metadata = pageMetadata({
+      image: { alt: "Remote", src: "https://cdn.example.com/card.png" },
+      locale: "en",
+      og: { title: "Title", type: "page" },
+      pathname: "/articles/remote",
+    });
+
+    expect(metadata.openGraph).toMatchObject({
+      images: [{ alt: "Remote", url: "https://cdn.example.com/card.png" }],
+    });
+  });
+
+  it("keeps the generated /api/og card when there is no image", () => {
+    const metadata = pageMetadata({
+      locale: "en",
+      og: { title: "Plain", type: "page" },
+      pathname: "/plain",
+    });
+    const images =
+      metadata.twitter && "images" in metadata.twitter
+        ? metadata.twitter.images
+        : undefined;
+
+    expect(images).toEqual([expect.stringContaining("/api/og?title=Plain")]);
+  });
+});
+
 describe("frontmatterPageMetadata", () => {
   it("lets og frontmatter override only the social card", () => {
     const metadata = frontmatterPageMetadata(
@@ -74,6 +134,23 @@ describe("frontmatterPageMetadata", () => {
       description: "Page desc",
       openGraph: { description: "Page desc", title: "Social title" },
       title: "Page title",
+    });
+  });
+
+  it("uses seoTitle for the document and social titles, keeping title for the H1", () => {
+    const metadata = frontmatterPageMetadata(
+      {
+        description: "Page desc",
+        seoTitle: "Vision: generative UI | VLLNT UI",
+        title: "Vision",
+        type: "docs",
+      },
+      { locale: "en", pathname: "/vision" },
+    );
+
+    expect(metadata).toMatchObject({
+      openGraph: { title: "Vision: generative UI | VLLNT UI" },
+      title: "Vision: generative UI | VLLNT UI",
     });
   });
 });

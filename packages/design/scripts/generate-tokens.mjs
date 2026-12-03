@@ -2,6 +2,12 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+// A shadow token with no layers. `none` is invalid inside a box-shadow list, so
+// a Tailwind `shadow-*` utility (ring + ring offset + shadow) would drop the
+// whole declaration, focus rings included. A transparent zero layer draws
+// nothing and stays valid in a list.
+const EMPTY_SHADOW = "0 0 #0000";
+
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const designDirectory = join(scriptDirectory, "..");
 const repositoryRoot = join(designDirectory, "..", "..");
@@ -77,6 +83,15 @@ const expectedSemanticColors = [
   "border",
   "input",
   "ring",
+  "sidebar",
+  "pill",
+  "pillBorder",
+  "composerBorder",
+  "statusNeedsYou",
+  "statusUnread",
+  "statusFailed",
+  "statusDone",
+  "statusRing",
 ];
 
 const modes = ["dark", "light"];
@@ -96,6 +111,163 @@ const mapValues = (object, map) =>
   Object.fromEntries(
     Object.entries(object).map(([key, value]) => [key, map(value, key)]),
   );
+
+/** Radius role names (D14). Fixed in every theme, so a theme cannot override them. */
+const radiusRoles = ["control", "surface"];
+
+/** Page gutter spacing tokens (F5): aliases of a spacing scale step, named as in the Penpot libraries. */
+const spacingRoles = ["page-gutter", "page-gutter-tablet", "page-gutter-desktop"];
+
+/** The scale step inside a `{spacing.4}` reference. */
+const spacingStep = (reference) => /^\{spacing\.([0-9]+)\}$/.exec(reference)?.[1];
+
+/** A spacing role's length: the scale value its alias points at. */
+const spacingRoleValue = (role) =>
+  designTokens.spacing.scale[spacingStep(designTokens.spacing[role].value)];
+
+/** One shadow layer as a CSS `box-shadow` layer. */
+const cssShadowLayer = (layer) =>
+  `${layer.inset ? "inset " : ""}${layer.offsetX}px ${layer.offsetY}px ${layer.blur}px ${layer.spread}px ${layer.color}`;
+
+/** Leaves of a nested `{ value, role }` token group as `[path, leaf]` pairs. */
+function tokenLeaves(group, path) {
+  return Object.entries(group).flatMap(([key, node]) => {
+    if (typeof node.value === "string") return [[[...path, key], node]];
+    if (typeof node.light === "string") return [];
+    return tokenLeaves(node, [...path, key]);
+  });
+}
+
+/** `--size-target-min` for the path `["size", "target", "min"]`. */
+const pathVariable = (path) => `--${path.join("-")}`;
+
+/** The path inside a `{size.target.min}` reference. */
+const referencePath = (reference) => /^\{([a-z][a-z0-9.-]*)\}$/.exec(reference)?.[1].split(".");
+
+const sizeLeaves = tokenLeaves(designTokens.size, ["size"]);
+const opacityLeaves = tokenLeaves(designTokens.opacity, ["opacity"]);
+
+// Glass material (#684). Names and values follow the Penpot libraries (glass
+// default r5): token `a.b.c` is the CSS variable `--a-b-c` and the Penpot token
+// `a.b.c`.
+const glassLeaves = [
+  ...tokenLeaves(designTokens.blur, ["blur"]),
+  ...tokenLeaves(designTokens.material.glass, ["material", "glass"]),
+  ...tokenLeaves(designTokens.depth, ["depth"]),
+];
+
+/** The shadow tokens a glass surface draws. */
+const glassShadowNames = ["glass", "glass-floating"];
+
+const isReference = (value) => value.startsWith("{");
+const isHexAlpha = (value) => /^#[0-9A-F]{8}$/.test(value);
+
+/** Tokens with a light and a dark value; the libraries keep them in the mode sets. */
+const glassModeTokens = [
+  [["color", "glass-border"], designTokens.color["glass-border"]],
+  [["color", "glass-input"], designTokens.color["glass-input"]],
+  [["color", "glass-muted-foreground"], designTokens.color["glass-muted-foreground"]],
+  [["material", "highlight", "top"], designTokens.material.highlight.top],
+  ...Object.entries(designTokens.material.glass)
+    .filter(([, node]) => typeof node.light === "string")
+    .map(([key, node]) => [["material", "glass", key], node]),
+];
+
+/** Tokens drawn at a glass opacity are written as bare OKLCH channels, so the caller adds the alpha. */
+const channelTokens = new Set(["material.glass.tint"]);
+
+/** Semantic colour role names (`card`, `muted-foreground`), the CSS variables without `--`. */
+const semanticRoleNames = new Set(
+  Object.values(designTokens.color.semantic).map((color) => color.cssVariable.slice(2)),
+);
+
+/** A `{...}` token reference as a CSS value: a semantic role is an `oklch()` colour, anything else its variable. */
+function cssReference(reference, channels) {
+  const path = referencePath(reference);
+  assert(path !== undefined, `${reference} is not a token reference.`);
+  if (path[0] === "color" && path.length === 2 && semanticRoleNames.has(path[1])) {
+    return channels ? `var(--${path[1]})` : `oklch(var(--${path[1]}))`;
+  }
+  return `var(${pathVariable(path)})`;
+}
+
+const cssGlassValue = (path, value) =>
+  isReference(value) ? cssReference(value, channelTokens.has(path.join("."))) : value;
+
+/** The Penpot type of a glass token, from its path. */
+function glassPenpotType(path) {
+  const leaf = path.at(-1);
+  if (path[0] === "blur" || leaf === "offset") return "number";
+  if (path[0] === "shadow" || leaf === "shadow") return "shadow";
+  if (path.includes("opacity") || leaf.endsWith("opacity") || (path[0] === "depth" && leaf === "tint")) {
+    return "opacity";
+  }
+  return "color";
+}
+
+/** The shadow `depth.z-0.shadow` carries in the libraries: one transparent layer. */
+const noShadow = [
+  { offsetX: "0", offsetY: "0", blur: "0", spread: "0", color: "#00000000", inset: false },
+];
+
+/** A shadow token's Penpot value: the layers, or the transparent layer when the shadow is none. */
+const penpotShadow = (layers) => penpotToken(layers.length > 0 ? layers : noShadow, "shadow");
+
+/** A glass token's Penpot value: references pass through, lengths become numbers. */
+function penpotGlassToken(path, value) {
+  const type = glassPenpotType(path);
+  if (isReference(value)) return penpotToken(value, type);
+  if (type === "number") return penpotToken(penpotNumber(value), type);
+  if (type === "shadow") return penpotToken(noShadow, type);
+  return penpotToken(value, type);
+}
+
+/** A nested `{ value, role }` glass group as Penpot tokens. */
+function penpotGlassGroup(group, path) {
+  const single = Object.fromEntries(
+    Object.entries(group).filter(([, node]) => typeof node.light !== "string"),
+  );
+  return mapValues(single, (node, key) =>
+    typeof node.value === "string"
+      ? penpotGlassToken([...path, key], node.value)
+      : penpotGlassGroup(node, [...path, key]),
+  );
+}
+
+/** The `vllnt/material/solid` set: a dotted token name to its solid value, nested for Penpot. */
+function penpotSolidSet() {
+  const set = {};
+  for (const [name, value] of Object.entries(designTokens.material.solid)) {
+    const path = name.split(".");
+    const parent = path
+      .slice(0, -1)
+      .reduce((node, key) => (node[key] ??= {}), set);
+    parent[path.at(-1)] = penpotGlassToken(path, value);
+  }
+  return set;
+}
+
+const solidSetName = "vllnt/material/solid";
+
+/** A mode colour as a Penpot value: `#RRGGBBAA` as written, OKLCH channels as hex. */
+const penpotModeColor = (value) =>
+  isHexAlpha(value) ? value : oklchToHex(value).toUpperCase();
+
+/** A per-mode glass token for one mode: an opacity as written, a colour as hex. */
+function penpotModeToken(path, value) {
+  const type = glassPenpotType(path);
+  return penpotToken(type === "opacity" ? value : penpotModeColor(value), type);
+}
+
+/** The per-mode glass tokens under `root` (`material`) for one mode, nested by path. */
+function penpotModeGroup(root, mode) {
+  const group = {};
+  for (const [path, token] of glassModeTokens.filter(([tokenPath]) => tokenPath[0] === root)) {
+    const parent = path.slice(1, -1).reduce((node, key) => (node[key] ??= {}), group);
+    parent[path.at(-1)] = penpotModeToken(path, token[mode]);
+  }
+  return group;
+}
 
 function validateChannels(label, value) {
   const channels = value.split(/\s+/).map(Number);
@@ -142,7 +314,123 @@ function validateThemes() {
     }
     for (const step of Object.keys(theme.radius ?? {})) {
       assert(step in designTokens.radius, `Theme ${name}.radius.${step} is not a core radius.`);
+      assert(!radiusRoles.includes(step), `Theme ${name}.radius.${step} is a fixed radius role.`);
     }
+    for (const [token, value] of Object.entries(theme.opacity ?? {})) {
+      assert(token in designTokens.opacity, `Theme ${name}.opacity.${token} is not a core opacity.`);
+      assert(isOpacity(value), `Theme ${name}.opacity.${token} must be a number from 0 to 1.`);
+    }
+  }
+}
+
+const isOpacity = (value) => /^(?:0(?:\.[0-9]+)?|1(?:\.0+)?)$/.test(value);
+
+/** `{color.<role>}` references must name a semantic color; `{size.<name>}` a size token. */
+function validateTokenGroups(colorRoles) {
+  for (const [group, path] of [
+    [designTokens.color["badge-label"], ["color", "badge-label"]],
+    [designTokens.brand.status, ["brand", "status"]],
+  ]) {
+    for (const [leafPath, leaf] of tokenLeaves(group, path)) {
+      const role = /^\{color\.([a-z-]+)\}$/.exec(leaf.value)?.[1];
+      assert(
+        colorRoles.has(role),
+        `${leafPath.join(".")} must reference a semantic color as {color.<role>}.`,
+      );
+    }
+  }
+
+  const sizeNames = new Set(sizeLeaves.map(([path]) => path.join(".")));
+  for (const [path, leaf] of sizeLeaves) {
+    assert(
+      /^[0-9]+(?:\.[0-9]+)?(?:px|rem)$/.test(leaf.value),
+      `${path.join(".")} must be a px or rem length.`,
+    );
+    if (leaf.coarse !== undefined) {
+      assert(
+        sizeNames.has(referencePath(leaf.coarse)?.join(".")),
+        `${path.join(".")}.coarse must reference a size token.`,
+      );
+    }
+  }
+
+  for (const [path, leaf] of opacityLeaves) {
+    assert(isOpacity(leaf.value), `${path.join(".")} must be a number from 0 to 1.`);
+  }
+  for (const role of radiusRoles) {
+    assert(role in designTokens.radius, `radius.${role} is missing.`);
+  }
+  for (const role of spacingRoles) {
+    assert(
+      spacingRoleValue(role) !== undefined,
+      `spacing.${role} must reference a spacing scale step as {spacing.<step>}.`,
+    );
+  }
+  for (const [name, token] of Object.entries(designTokens.shadow)) {
+    for (const mode of modes) {
+      assert(Array.isArray(token[mode]), `shadow.${name}.${mode} must be a list of layers (empty means none).`);
+    }
+  }
+}
+
+/** Glass tokens: references resolve, the budget ceiling holds, and solid overrides every glass token. */
+function validateGlassTokens() {
+  const known = new Set([
+    ...glassLeaves.map(([path]) => path.join(".")),
+    ...glassModeTokens.map(([path]) => path.join(".")),
+    ...Object.keys(designTokens.shadow).map((name) => `shadow.${name}`),
+    ...[...semanticRoleNames].map((role) => `color.${role}`),
+  ]);
+  for (const [path, leaf] of glassLeaves) {
+    const name = path.join(".");
+    if (isReference(leaf.value)) {
+      assert(
+        known.has(referencePath(leaf.value)?.join(".")),
+        `${name} references ${leaf.value}, which is not a token.`,
+      );
+    } else if (path[0] === "blur" || path.at(-1) === "offset") {
+      assert(/^[0-9]+(?:\.[0-9]+)?px$/.test(leaf.value), `${name} must be a px length.`);
+    } else if (path.includes("opacity")) {
+      assert(isOpacity(leaf.value), `${name} must be a number from 0 to 1.`);
+    }
+  }
+  for (const [path, token] of glassModeTokens) {
+    for (const mode of modes) {
+      const valid =
+        glassPenpotType(path) === "opacity"
+          ? isOpacity(token[mode])
+          : isHexAlpha(token[mode]) || /^[0-9.]+ [0-9.]+ [0-9.]+$/.test(token[mode]);
+      assert(valid, `${path.join(".")}.${mode} must be #RRGGBBAA, OKLCH channels or an opacity.`);
+    }
+  }
+
+  const blurs = glassLeaves.filter(([path]) => path[0] === "blur").map(([, leaf]) => parseFloat(leaf.value));
+  assert(
+    Math.max(...blurs) === parseFloat(designTokens.blur.glass.lg.value),
+    "blur.glass.lg must be the largest blur step: it is the backdrop-filter budget ceiling.",
+  );
+
+  const solid = Object.keys(designTokens.material.solid);
+  const overridable = [
+    ...glassLeaves.map(([path]) => path.join(".")),
+    ...glassModeTokens.map(([path]) => path.join(".")),
+    "shadow.glass",
+    "shadow.glass-floating",
+  ].filter(
+    (name) =>
+      name.startsWith("blur.") ||
+      name.startsWith("shadow.") ||
+      (name.startsWith("material.glass.") && name !== "material.glass.opacity.default"),
+  );
+  assert(
+    solid.slice().sort().join() === overridable.slice().sort().join(),
+    `material.solid must override exactly: ${overridable.join(", ")}.`,
+  );
+  for (const [name, value] of Object.entries(designTokens.material.solid)) {
+    assert(
+      !isReference(value) || known.has(referencePath(value)?.join(".")),
+      `material.solid.${name} references ${value}, which is not a token.`,
+    );
   }
 }
 
@@ -181,6 +469,10 @@ function validateSource() {
     );
   }
 
+  validateTokenGroups(
+    new Set(colorEntries.map(([, color]) => color.cssVariable.slice(2))),
+  );
+  validateGlassTokens();
   validateThemes();
 
   for (const [component, contract] of Object.entries(
@@ -205,7 +497,7 @@ function declarationLines(mode, indentation) {
 
 function typographyLines(indentation) {
   const lines = [
-    `${indentation}--radius: ${designTokens.radius.md};`,
+    `${indentation}--radius: ${designTokens.radius.surface};`,
     `${indentation}/* Typography — theme-overridable font tokens (issue #465). */`,
   ];
   for (const family of Object.values(designTokens.typography.fontFamily)) {
@@ -227,16 +519,245 @@ function typographyLines(indentation) {
   return lines;
 }
 
+/** Radius roles, sizes and opacities the web reads directly. Colour aliases stay out: web code uses the role. */
+function scalarLines(indentation) {
+  return [
+    ...radiusRoles.map(
+      (role) => `${indentation}--radius-${role}: ${designTokens.radius[role]};`,
+    ),
+    ...spacingRoles.map(
+      (role) => `${indentation}--spacing-${role}: ${spacingRoleValue(role)};`,
+    ),
+    ...[...sizeLeaves, ...opacityLeaves].map(
+      ([path, leaf]) => `${indentation}${pathVariable(path)}: ${leaf.value};`,
+    ),
+  ];
+}
+
+// Material. Solid is the base: `:root` and `.dark` carry the solid values. The
+// glass values apply only in a `data-glass="on"` scope (the root or one
+// surface), and the solid fallbacks beat that scope.
+
+const glassName = ([path]) => path.join(".");
+
+/**
+ * The glass tokens the solid material overrides, by name: the
+ * `material.solid` set, the tokens that follow it (the default opacity, the
+ * depth tints) and the two glass text roles. Each has a solid value at the base
+ * and a glass value in a glass scope. Every other glass token has one value.
+ */
+function materialNames() {
+  return new Set([
+    ...Object.keys(designTokens.material.solid),
+    ...solidDerivedLeaves().map(glassName),
+    "color.glass-input",
+    "color.glass-muted-foreground",
+  ]);
+}
+
+/** Glass tokens as CSS variables; a reference becomes `var()` of the token it names. */
+function glassLines(leaves, indentation) {
+  return leaves.map(
+    ([path, leaf]) => `${indentation}${pathVariable(path)}: ${cssGlassValue(path, leaf.value)};`,
+  );
+}
+
+/** Glass colours that differ per mode, as CSS variables for one mode. */
+function glassModeLines(mode, indentation, tokens) {
+  return tokens.map(([path, token]) => `${indentation}${pathVariable(path)}: ${token[mode]};`);
+}
+
+/**
+ * Glass tokens that follow the ones the solid set overrides (the default
+ * opacity, the depth tints). A `var()` resolves where it is declared, so a
+ * solid scope has to declare them again to follow its own values instead of
+ * the root's.
+ */
+function solidDerivedLeaves() {
+  const overridden = new Set(Object.keys(designTokens.material.solid));
+  const derived = [];
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const leaf of glassLeaves) {
+      const name = leaf[0].join(".");
+      const target = isReference(leaf[1].value) ? referencePath(leaf[1].value).join(".") : undefined;
+      if (!overridden.has(name) && !derived.includes(leaf) && overridden.has(target)) {
+        derived.push(leaf);
+        overridden.add(name);
+        grew = true;
+      }
+    }
+  }
+  return derived;
+}
+
+/**
+ * The vllnt/material/solid set as CSS variables. Besides the tokens it
+ * restores two things the Penpot set leaves to the component: the glass text
+ * roles fall back to the base roles, and the filter is removed instead of
+ * blurred by 0, so no backdrop root is created.
+ */
+function solidLines(indentation) {
+  return [
+    ...Object.entries(designTokens.material.solid).map(([name, value]) => {
+      const path = name.split(".");
+      return `${indentation}${pathVariable(path)}: ${cssGlassValue(path, value)};`;
+    }),
+    ...glassLines(solidDerivedLeaves(), indentation),
+    `${indentation}--color-glass-input: var(--input);`,
+    `${indentation}--color-glass-muted-foreground: var(--muted-foreground);`,
+    `${indentation}--vllnt-glass-backdrop: none;`,
+  ];
+}
+
+/** A `var()` resolves where it is declared, so a nested `.dark` scope declares the lines that read one again. */
+const readsVariable = (line) => line.includes("var(");
+
+/**
+ * The material tokens of the base scope for one mode: the glass tokens with
+ * one value, and the solid values. A dark scope repeats only what is mode
+ * dependent or reads a variable.
+ */
+function baseMaterialLines(mode, indentation) {
+  const material = materialNames();
+  const leaves = glassLines(
+    glassLeaves.filter((leaf) => !material.has(glassName(leaf))),
+    indentation,
+  );
+  const modes = glassModeLines(
+    mode,
+    indentation,
+    glassModeTokens.filter(([path]) => !material.has(path.join("."))),
+  );
+  return mode === "light"
+    ? [...leaves, ...modes, ...solidLines(indentation)]
+    : [...modes, ...[...leaves, ...solidLines(indentation)].filter(readsVariable)];
+}
+
+/** The material tokens of a glass scope for one mode: the glass values, and the filter on. */
+function glassScopeLines(mode, indentation) {
+  const material = materialNames();
+  const leaves = glassLeaves.filter((leaf) => material.has(glassName(leaf)));
+  return [
+    ...glassLines(
+      mode === "light" ? leaves : leaves.filter(([, leaf]) => isReference(leaf.value)),
+      indentation,
+    ),
+    ...glassModeLines(
+      mode,
+      indentation,
+      glassModeTokens.filter(([path]) => material.has(path.join("."))),
+    ),
+    ...shadowLines(mode, indentation, glassShadowNames),
+    `${indentation}--vllnt-glass-backdrop: initial;`,
+  ];
+}
+
+/** Conditions that turn glass into solid, with no script. Each one is a CSS at-rule. */
+const solidConditions = [
+  "@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)",
+  "@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))",
+];
+
+/**
+ * The glass scope: a surface (or the root) that opts in with `data-glass="on"`.
+ * The dark forms cover the root, a surface and a `.dark` subtree inside the
+ * scope, and win over the base `.dark` by specificity.
+ */
+const glassScope = {
+  light: ['[data-glass="on"]'],
+  dark: ['.dark[data-glass="on"]', '.dark [data-glass="on"]', '[data-glass="on"] .dark'],
+};
+
+/**
+ * What turns a glass scope solid by hand: the `data-glass="off"` app switch and
+ * the `data-material="solid"` surface, and a glass scope inside either one.
+ */
+const solidSwitches = [
+  ':root[data-glass="off"] [data-glass="on"]',
+  ':root[data-glass="off"] [data-glass="on"] .dark',
+  '[data-material="solid"]',
+  '[data-material="solid"] [data-glass="on"]',
+  '[data-material="solid"] [data-glass="on"] .dark',
+];
+
+/** The opt-in glass scope, then the solid fallbacks and switches, which come later and so win. */
+function materialBlocks(indentation) {
+  const inner = `${indentation}  `;
+  const selectors = (list, level) => list.join(`,\n${level}`);
+  return [
+    `${indentation}/* Glass material, opt in: data-glass="on" on the root or on one surface. The values above are solid. */`,
+    `${indentation}${selectors(glassScope.light, indentation)} {`,
+    ...glassScopeLines("light", inner),
+    `${indentation}}`,
+    `${indentation}${selectors(glassScope.dark, indentation)} {`,
+    ...glassScopeLines("dark", inner),
+    `${indentation}}`,
+    `${indentation}/* Solid again: the vllnt/material/solid values replace the glass tokens. */`,
+    ...solidConditions.flatMap((condition) => [
+      `${indentation}${condition} {`,
+      `${inner}${selectors([...glassScope.light, ...glassScope.dark], inner)} {`,
+      ...solidLines(`${inner}  `),
+      `${inner}}`,
+      `${indentation}}`,
+    ]),
+    `${indentation}${selectors(solidSwitches, indentation)} {`,
+    ...solidLines(inner),
+    `${indentation}}`,
+  ];
+}
+
+/** `--shadow-<name>`: the token's layers for one mode as a CSS `box-shadow` value; no layers is `none`. */
+function shadowLines(mode, indentation, names) {
+  return Object.entries(designTokens.shadow)
+    .filter(([name]) => names.includes(name))
+    .map(
+      ([name, token]) =>
+        `${indentation}--shadow-${name}: ${token[mode].length > 0 ? token[mode].map(cssShadowLayer).join(", ") : EMPTY_SHADOW};`,
+    );
+}
+
+/** The shadow tokens a surface draws whatever its material: raised, overlay, floating. */
+const surfaceShadowNames = Object.keys(designTokens.shadow).filter(
+  (name) => !glassShadowNames.includes(name),
+);
+
+/** Under a coarse pointer, each size token with a `coarse` reference takes that token's value. */
+function coarsePointerLines(indentation) {
+  const rules = sizeLeaves
+    .filter(([, leaf]) => leaf.coarse !== undefined)
+    .map(
+      ([path, leaf]) =>
+        `${indentation}    ${pathVariable(path)}: var(${pathVariable(referencePath(leaf.coarse))});`,
+    );
+  if (rules.length === 0) return [];
+  return [
+    `${indentation}@media (pointer: coarse) {`,
+    `${indentation}  :root {`,
+    ...rules,
+    `${indentation}  }`,
+    `${indentation}}`,
+  ];
+}
+
 function renderDefaultTheme() {
   return [
     '/* Default theme variables. Values are OKLCH channels ("L C H"), consumed as oklch(var(--x)). */',
     ":root {",
     ...declarationLines("light", "  "),
     ...typographyLines("  "),
+    ...scalarLines("  "),
+    ...shadowLines("light", "  ", surfaceShadowNames),
+    ...baseMaterialLines("light", "  "),
     "}",
     ".dark {",
     ...declarationLines("dark", "  "),
+    ...shadowLines("dark", "  ", surfaceShadowNames),
+    ...baseMaterialLines("dark", "  "),
     "}",
+    ...coarsePointerLines(""),
+    ...materialBlocks(""),
     "",
   ].join("\n");
 }
@@ -249,7 +770,7 @@ function renderStylesThemeBlock() {
     1,
     "    /* Typography — theme-overridable font tokens (issue #465). Override any of",
     "       these on a theme scope to restyle the Text/Heading/Display/Prose primitives",
-    "       without editing the library. Defaults reproduce the house style (sans, 600). */",
+    "       without editing the library. Defaults reproduce the house style (mono, heading 500). */",
   );
 
   return [
@@ -258,10 +779,17 @@ function renderStylesThemeBlock() {
     "  :root {",
     ...declarationLines("light", "    "),
     ...typography,
+    ...scalarLines("    "),
+    ...shadowLines("light", "    ", surfaceShadowNames),
+    ...baseMaterialLines("light", "    "),
     "  }",
     "  .dark {",
     ...declarationLines("dark", "    "),
+    ...shadowLines("dark", "    ", surfaceShadowNames),
+    ...baseMaterialLines("dark", "    "),
     "  }",
+    ...coarsePointerLines("  "),
+    ...materialBlocks("  "),
     "}",
     "",
     "",
@@ -350,6 +878,172 @@ function oklchToHex(channels) {
   return `#${encoded.map((value) => value.toString(16).padStart(2, "0")).join("")}`;
 }
 
+// Native glass. Every value is read from the glass tokens above, so a change in
+// tokens.json reaches native on the next generation. Names follow the token
+// names, camelCased like the native colour roles: `glass-muted-foreground` is
+// `mutedForeground`, `tint-dense-top` is `tint.denseTop`, `glass-floating` is
+// `glassFloating`.
+
+const camelCase = (name) => name.replaceAll(/-([a-z])/g, (_, letter) => letter.toUpperCase());
+
+/** The `semantic` key (`mutedForeground`) of each colour role named by its CSS variable (`muted-foreground`). */
+const semanticKeyByRole = Object.fromEntries(
+  Object.entries(designTokens.color.semantic).map(([key, color]) => [
+    color.cssVariable.slice(2),
+    key,
+  ]),
+);
+
+/** The glass tint steps, `tint-top` to `tint-dense-bottom`: the mode tokens whose name starts with `tint-`. */
+const glassTintSteps = Object.entries(designTokens.material.glass)
+  .filter(([name, node]) => name.startsWith("tint-") && typeof node.light === "string")
+  .map(([name]) => name);
+
+/** A glass colour for React Native: `#rrggbbaa` as written, OKLCH channels as `#rrggbb`. */
+function nativeModeColor(value) {
+  if (isHexAlpha(value)) return value.toLowerCase();
+  assert(/^[0-9.]+ [0-9.]+ [0-9.]+$/.test(value), `${value} is not #RRGGBBAA or OKLCH channels.`);
+  return oklchToHex(value);
+}
+
+/**
+ * A glass colour value: a mode value, or a `{color.<role>}` reference. A
+ * semantic role takes the native palette, so the solid fallback is the colour
+ * a native Card draws, not the web one.
+ */
+function nativeGlassColor(value, mode, palette) {
+  if (!isReference(value)) return nativeModeColor(value);
+  const path = referencePath(value);
+  assert(
+    path?.length === 2 && path[0] === "color",
+    `${value} must be a {color.<role>} reference to resolve for native glass.`,
+  );
+  const key = semanticKeyByRole[path[1]];
+  if (key !== undefined) return palette[key];
+  assert(designTokens.color[path[1]]?.[mode] !== undefined, `${value} is not a colour token.`);
+  return nativeModeColor(designTokens.color[path[1]][mode]);
+}
+
+/** A glass blur radius in points; a literal `px` length. */
+function nativeBlur(name, value) {
+  assert(/^[0-9]+(?:\.[0-9]+)?px$/.test(value), `blur.glass.${name} must be a px length for native glass.`);
+  return lengthToPoints(value);
+}
+
+/** The layers of a `{shadow.<name>}` reference, for one mode. */
+function referencedShadowLayers(reference, mode) {
+  const path = referencePath(reference);
+  assert(
+    path?.length === 2 && path[0] === "shadow" && path[1] in designTokens.shadow,
+    `${reference} must be a {shadow.<name>} reference to resolve for native glass.`,
+  );
+  return designTokens.shadow[path[1]][mode];
+}
+
+/**
+ * A shadow token as a React Native shadow. A CSS shadow has many layers and a
+ * spread; React Native has one outer shadow, so:
+ *
+ * - No layers means no shadow: every field is zero.
+ * - Inset layers and `spread` are dropped. Native has neither.
+ * - The layer drawn is the one with the largest blur, the visible ambient
+ *   shadow; a tie goes to the higher alpha, then to the first layer. The small
+ *   contact layer that comes with it is lost.
+ * - `shadowColor` is that layer's RGB and `shadowOpacity` its alpha, so the
+ *   alpha is not applied twice. `shadowOffset` is its offset in points.
+ * - `shadowRadius` is the blur radius / 2. CSS blur is a gaussian of
+ *   sigma = blur / 2, which is what iOS `shadowRadius` is.
+ * - Android `elevation` (dp) is round((offsetY + blur / 2) / 2): the mean of
+ *   how far the shadow falls (the offset) and how far it spreads (the half
+ *   blur). It is a heuristic, not a measurement: Android draws its own shadow
+ *   from the elevation, so no exact mapping exists. Android also ignores
+ *   `shadowOpacity` and `shadowRadius`.
+ */
+function nativeShadow(name, layers) {
+  if (layers.length === 0) {
+    return {
+      elevation: 0,
+      shadowColor: "#000000",
+      shadowOffset: { height: 0, width: 0 },
+      shadowOpacity: 0,
+      shadowRadius: 0,
+    };
+  }
+  const outer = layers.filter((layer) => !layer.inset);
+  assert(outer.length > 0, `${name} needs a layer that is not inset for native.`);
+  for (const layer of outer) {
+    assert(isHexAlpha(layer.color), `${name} layer color ${layer.color} must be #RRGGBBAA.`);
+  }
+  const alpha = (layer) => Number.parseInt(layer.color.slice(7), 16);
+  const layer = outer.reduce((best, next) => {
+    const larger = Number(next.blur) - Number(best.blur) || alpha(next) - alpha(best);
+    return larger > 0 ? next : best;
+  });
+  const blur = Number(layer.blur);
+  const offsetY = Number(layer.offsetY);
+  return {
+    elevation: Math.max(0, Math.round((offsetY + blur / 2) / 2)),
+    shadowColor: layer.color.slice(0, 7).toLowerCase(),
+    shadowOffset: { height: offsetY, width: Number(layer.offsetX) },
+    shadowOpacity: Number((alpha(layer) / 255).toFixed(3)),
+    shadowRadius: blur / 2,
+  };
+}
+
+/** Where the glass values of one mode come from: the glass tokens. */
+const glassSource = (mode) => ({
+  blur: (name) => designTokens.blur.glass[name].value,
+  hairline: designTokens.material.glass.hairline.value,
+  input: designTokens.color["glass-input"][mode],
+  mutedForeground: designTokens.color["glass-muted-foreground"][mode],
+  shadow: (name) => designTokens.shadow[name][mode],
+  tint: (step) => designTokens.material.glass[step][mode],
+});
+
+/**
+ * Where the solid fallback comes from: the `material.solid` set that overrides
+ * the glass tokens. As on the web (`solidLines`), the glass text roles fall
+ * back to the base roles, which the set leaves to the renderer.
+ */
+const solidSource = (mode) => {
+  const solid = designTokens.material.solid;
+  return {
+    blur: (name) => solid[`blur.glass.${name}`],
+    hairline: solid["material.glass.hairline"],
+    input: "{color.input}",
+    mutedForeground: "{color.muted-foreground}",
+    shadow: (name) => referencedShadowLayers(solid[`shadow.${name}`], mode),
+    tint: (step) => solid[`material.glass.${step}`],
+  };
+};
+
+/** One glass surface of one mode, in native units, from `source`. */
+function nativeGlassSurface(mode, palette, source) {
+  const color = (value) => nativeGlassColor(value, mode, palette);
+  return {
+    blur: mapValues(designTokens.blur.glass, (_, name) => nativeBlur(name, source.blur(name))),
+    foreground: palette.foreground,
+    hairline: color(source.hairline),
+    input: color(source.input),
+    mutedForeground: color(source.mutedForeground),
+    shadow: Object.fromEntries(
+      glassShadowNames.map((name) => [
+        camelCase(name),
+        nativeShadow(`shadow.${name}`, source.shadow(name)),
+      ]),
+    ),
+    tint: Object.fromEntries(
+      glassTintSteps.map((step) => [camelCase(step.slice("tint-".length)), color(source.tint(step))]),
+    ),
+  };
+}
+
+/** The glass group of one mode: the surface, and `solid`, the same surface with glass off. */
+const nativeGlass = (mode, palette) => ({
+  ...nativeGlassSurface(mode, palette, glassSource(mode)),
+  solid: nativeGlassSurface(mode, palette, solidSource(mode)),
+});
+
 function nativeTokens() {
   const colors = { dark: {}, light: {} };
   for (const [name, color] of Object.entries(designTokens.color.semantic)) {
@@ -377,6 +1071,7 @@ function nativeTokens() {
 
   return {
     color: colors,
+    glass: Object.fromEntries(modes.map((mode) => [mode, nativeGlass(mode, colors[mode])])),
     motion: { duration: mapValues(designTokens.motion.duration, milliseconds) },
     radius: mapValues(designTokens.radius, lengthToPoints),
     spacing: mapValues(designTokens.spacing.scale, remToPoints),
@@ -536,6 +1231,13 @@ function themeTypographyLines(theme, indentation) {
   return lines;
 }
 
+/** CSS custom properties for the opacities a theme overrides (nothing it inherits). */
+function themeOpacityLines(theme, indentation) {
+  return Object.entries(theme.opacity ?? {}).map(
+    ([name, value]) => `${indentation}--opacity-${name}: ${value};`,
+  );
+}
+
 function renderProductThemes() {
   const blocks = Object.entries(designTokens.themes).flatMap(([name, theme]) => {
     const resolved = resolveTheme(theme);
@@ -543,8 +1245,9 @@ function renderProductThemes() {
     return [
       `${selector} {`,
       ...paletteLines(resolved.colors.light, "  "),
-      `  --radius: ${resolved.radius.md};`,
+      `  --radius: ${resolved.radius.surface};`,
       ...themeTypographyLines(theme, "  "),
+      ...themeOpacityLines(theme, "  "),
       "}",
       "",
       `${selector}.dark {`,
@@ -582,6 +1285,13 @@ function penpotFamily(stack) {
   );
 }
 
+/** A nested `{ value, role }` group as Penpot tokens; `convert` maps each leaf's value. */
+function penpotGroup(group, convert) {
+  return mapValues(group, (node) =>
+    typeof node.value === "string" ? convert(node.value) : penpotGroup(node, convert),
+  );
+}
+
 /** Only what a theme overrides; the core set supplies the rest. */
 function penpotThemeOverrides(theme) {
   const { fontFamily, fontWeight, scale } = theme.typography ?? {};
@@ -597,6 +1307,9 @@ function penpotThemeOverrides(theme) {
   };
   return {
     ...(Object.keys(font).length > 0 && { font }),
+    ...(theme.opacity && {
+      opacity: mapValues(theme.opacity, (value) => penpotToken(value, "opacity")),
+    }),
     ...(theme.radius && { radius: mapValues(theme.radius, penpotRadius) }),
   };
 }
@@ -607,19 +1320,45 @@ function penpotTokens() {
   const setNames = [
     "vllnt/core",
     ...themeNames.flatMap((name) => modes.map((mode) => `vllnt/${name}/${mode}`)),
+    solidSetName,
   ];
+
+  const colorReference = (value) => penpotToken(value, "color");
 
   const sets = {
     "vllnt/core": {
+      blur: penpotGlassGroup(designTokens.blur, ["blur"]),
+      brand: {
+        status: penpotGroup(designTokens.brand.status, colorReference),
+      },
+      depth: penpotGlassGroup(designTokens.depth, ["depth"]),
       font: {
         family: mapValues(core.fontFamily, penpotFamily),
         size: mapValues(core.scale, (step) => penpotSize(step.fontSize)),
         weight: mapValues(core.fontWeight, penpotWeight),
       },
-      radius: mapValues(core.radius, penpotRadius),
-      spacing: mapValues(designTokens.spacing.scale, (value) =>
-        penpotToken(penpotNumber(value), "spacing"),
+      material: {
+        glass: penpotGlassGroup(designTokens.material.glass, ["material", "glass"]),
+      },
+      opacity: penpotGroup(designTokens.opacity, (value) =>
+        penpotToken(value, "opacity"),
       ),
+      radius: mapValues(core.radius, penpotRadius),
+      shadow: mapValues(designTokens.shadow, (token) => penpotShadow(token.light)),
+      size: penpotGroup(designTokens.size, (value) =>
+        penpotToken(penpotNumber(value), "sizing"),
+      ),
+      spacing: {
+        ...mapValues(designTokens.spacing.scale, (value) =>
+          penpotToken(penpotNumber(value), "spacing"),
+        ),
+        ...Object.fromEntries(
+          spacingRoles.map((role) => [
+            role,
+            penpotToken(designTokens.spacing[role].value, "spacing"),
+          ]),
+        ),
+      },
     },
   };
 
@@ -627,34 +1366,66 @@ function penpotTokens() {
     const resolved = resolveTheme(theme);
     for (const mode of modes) {
       sets[`vllnt/${name}/${mode}`] = {
-        color: Object.fromEntries(
-          Object.entries(designTokens.color.semantic).map(([role, color]) => [
-            color.cssVariable.slice(2),
-            penpotToken(
-              oklchToHex(resolved.colors[mode][role]).toUpperCase(),
-              "color",
-            ),
-          ]),
-        ),
+        color: {
+          ...Object.fromEntries(
+            Object.entries(designTokens.color.semantic).map(([role, color]) => [
+              color.cssVariable.slice(2),
+              penpotToken(
+                oklchToHex(resolved.colors[mode][role]).toUpperCase(),
+                "color",
+              ),
+            ]),
+          ),
+          ...Object.fromEntries(
+            glassModeTokens
+              .filter(([path]) => path[0] === "color")
+              .map(([path, token]) => [path[1], penpotModeToken(path, token[mode])]),
+          ),
+          "badge-label": penpotGroup(
+            designTokens.color["badge-label"],
+            colorReference,
+          ),
+        },
+        material: penpotModeGroup("material", mode),
+        ...(mode === "dark" && {
+          shadow: mapValues(designTokens.shadow, (token) => penpotShadow(token.dark)),
+        }),
         ...penpotThemeOverrides(theme),
       };
     }
   }
 
-  const themes = themeNames.flatMap((name) =>
-    modes.map((mode) => ({
-      group: name,
-      name: mode === "dark" ? "Dark" : "Light",
+  sets[solidSetName] = penpotSolidSet();
+
+  const themes = [
+    ...themeNames.flatMap((name) =>
+      modes.map((mode) => ({
+        group: name,
+        name: mode === "dark" ? "Dark" : "Light",
+        selectedTokenSets: Object.fromEntries(
+          setNames.map((setName) => [
+            setName,
+            setName === "vllnt/core" || setName === `vllnt/${name}/${mode}`
+              ? "enabled"
+              : "disabled",
+          ]),
+        ),
+      })),
+    ),
+    // The libraries' material/Solid, transparency/Reduced and contrast/Increased
+    // themes all switch the solid set on.
+    ...[
+      ["material", "Solid"],
+      ["transparency", "Reduced"],
+      ["contrast", "Increased"],
+    ].map(([group, name]) => ({
+      group,
+      name,
       selectedTokenSets: Object.fromEntries(
-        setNames.map((setName) => [
-          setName,
-          setName === "vllnt/core" || setName === `vllnt/${name}/${mode}`
-            ? "enabled"
-            : "disabled",
-        ]),
+        setNames.map((setName) => [setName, setName === solidSetName ? "enabled" : "disabled"]),
       ),
     })),
-  );
+  ];
 
   return `${JSON.stringify(
     { ...sets, $themes: themes, $metadata: { tokenSetOrder: setNames } },

@@ -43,6 +43,20 @@ import { ThreadBubble } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `footer` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `labels` | [`ThreadBubbleLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/thread-bubble/thread-bubble.tsx) | No | `ThreadBubbleLabels` object |
+| `messages` | [`ThreadMessage`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/thread-bubble/thread-bubble.tsx)`[]` | Yes | Array of `ThreadMessage` objects |
+| `onResolve` | `() => void` | No | Callback function |
+| `title` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+
+Also accepts all native `<section>` element props.
+
+{/* api-table:end */}
+
 ## Empty
 
 A thread with no messages yet — useful when a pin is created before the first reply lands.

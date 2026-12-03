@@ -1,82 +1,121 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { DayPicker } from "react-day-picker";
+import * as React from "react";
 
+import {
+  Calendar as CalendarRoot,
+  type CalendarController,
+  createCalendarController,
+} from "@ui-sdk/react/calendar";
+
+import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
-import { buttonVariants } from "../../atoms/button/button";
 
-export type CalendarProps = React.ComponentProps<typeof DayPicker>;
+import { type DateLocale, localeTag } from "./calendar-dates";
+import { calendarDisplay, type CalendarDisplayProps } from "./calendar-display";
+import { calendarLayout } from "./calendar-layout";
+import type { CalendarLookProps } from "./calendar-look";
+import { CalendarMonths } from "./calendar-month";
+import { type CalendarRuleProps, calendarRules } from "./calendar-rules";
+import { useCalendarSelection } from "./calendar-selection";
 
-function IconLeft() {
-  return <ChevronLeft className="size-4" />;
+export type CalendarProps = Omit<
+  React.ComponentProps<"div">,
+  "children" | "defaultValue" | "hidden" | "onSelect"
+> &
+  CalendarRuleProps &
+  CalendarDisplayProps &
+  CalendarLookProps & {
+    /** The first month to show, when uncontrolled. Defaults to the selected date's month, else this month. */
+    defaultMonth?: Date;
+    /** Show six weeks in every month, so the calendar keeps its height. */
+    fixedWeeks?: boolean;
+    /** Focus the day that holds the tab stop (the selected day, else today) once the calendar shows. */
+    initialFocus?: boolean;
+    /** The language of the names and labels, like `"fr"` or a date-fns locale. Defaults to the page's language. */
+    locale?: DateLocale | string;
+    /** The first month to show. Pass it to control the calendar. */
+    month?: Date;
+    /** The number of months shown side by side. */
+    numberOfMonths?: number;
+    /** Show the days of the months before and after at the edges. */
+    showOutsideDays?: boolean;
+  };
+
+/** Focuses the calendar's tab stop once it shows. */
+function useInitialFocus(controller: CalendarController, enabled?: boolean) {
+  React.useEffect(() => {
+    if (!enabled) {
+      return;
+    }
+    // The calendar reads today on the client after it mounts, so wait a
+    // frame for the tab stop to land on today.
+    const frame = requestAnimationFrame(() => {
+      controller.focus();
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+    };
+  }, [controller, enabled]);
 }
 
-function IconRight() {
-  return <ChevronRight className="size-4" />;
-}
+/**
+ * A month grid for picking dates, built on ui-sdk's calendar: one tab stop,
+ * arrow keys move by day and week, Page Up and Page Down by month. It shows
+ * the `selected` it gets. Without a `mode` it displays the month and picks
+ * nothing.
+ */
+const Calendar = /* @__PURE__ */ named(
+  "Calendar",
+  function Calendar(props: CalendarProps) {
+    const {
+      className,
+      fixedWeeks,
+      initialFocus,
+      locale,
+      numberOfMonths = 1,
+      showOutsideDays = true,
+      ...ruleProps
+    } = props;
+    const [controller] = React.useState(createCalendarController);
+    const months = Math.max(1, Math.floor(numberOfMonths) || 1);
+    useInitialFocus(controller, initialFocus);
+    const shown = calendarDisplay(props, controller, months);
+    const selection = useCalendarSelection(ruleProps);
+    const { dayOptions, rest, root } = calendarRules(ruleProps, controller, {
+      canFocus: shown.canFocus,
+      selection,
+    });
+    const { classNames, styles } = shown.display.look;
 
-function ChevronComponent({
-  orientation = "right",
-}: {
-  orientation?: "down" | "left" | "right" | "up";
-}) {
-  return orientation === "left" ? <IconLeft /> : <IconRight />;
-}
-
-function Calendar({
-  className,
-  classNames,
-  showOutsideDays = true,
-  ...props
-}: CalendarProps) {
-  return (
-    <DayPicker
-      className={cn("p-3", className)}
-      classNames={{
-        button_next: cn(
-          buttonVariants({ variant: "outline" }),
-          "size-7 bg-transparent p-0 opacity-50 hover:opacity-100 absolute right-1",
-        ),
-        button_previous: cn(
-          buttonVariants({ variant: "outline" }),
-          "size-7 bg-transparent p-0 opacity-50 hover:opacity-100 absolute left-1",
-        ),
-        caption_label: "text-sm font-medium",
-        day: "size-9 text-center text-sm p-0 relative [&:has([aria-selected].day-range-end)]:rounded-r-md [&:has([aria-selected].day-outside)]:bg-accent/50 [&:has([aria-selected])]:bg-accent first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md focus-within:relative focus-within:z-20",
-        day_button: cn(
-          buttonVariants({ variant: "ghost" }),
-          "size-9 p-0 font-normal aria-selected:opacity-100",
-        ),
-        disabled: "text-muted-foreground opacity-50",
-        hidden: "invisible",
-        month: "space-y-4",
-        month_caption: "flex justify-center pt-1 relative items-center",
-        month_grid: "w-full border-collapse space-y-1",
-        months: "flex flex-col sm:flex-row space-y-4 sm:space-x-4 sm:space-y-0",
-        nav: "space-x-1 flex items-center",
-        outside:
-          "day-outside text-muted-foreground aria-selected:bg-accent/50 aria-selected:text-muted-foreground",
-        range_end: "day-range-end",
-        range_middle:
-          "aria-selected:bg-accent aria-selected:text-accent-foreground",
-        selected:
-          "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground focus:bg-primary focus:text-primary-foreground",
-        today: "bg-accent text-accent-foreground",
-        week: "flex w-full mt-2",
-        weekday:
-          "text-muted-foreground rounded-md w-9 font-normal text-[0.8rem]",
-        weekdays: "flex",
-        ...classNames,
-      }}
-      components={{
-        Chevron: ChevronComponent,
-      }}
-      showOutsideDays={showOutsideDays}
-      {...props}
-    />
-  );
-}
-Calendar.displayName = "Calendar";
+    return (
+      <CalendarRoot
+        className={cn(calendarLayout.root, classNames.root, className)}
+        controller={controller}
+        fixedWeeks={fixedWeeks}
+        locale={localeTag(locale)}
+        months={months}
+        showOutsideDays={showOutsideDays}
+        timeZone={ruleProps.timeZone}
+        {...shown.root}
+        {...root}
+        value={root.value ?? null}
+        {...rest}
+        style={{ ...styles.root, ...props.style }}
+      >
+        <CalendarMonths
+          dayOptions={dayOptions}
+          display={shown.display}
+          interactive={
+            props.mode !== undefined || props.onDayClick !== undefined
+          }
+          months={months}
+          reverse={props.reverseMonths === true}
+          showOutsideDays={showOutsideDays}
+        />
+      </CalendarRoot>
+    );
+  },
+);
 
 export { Calendar };

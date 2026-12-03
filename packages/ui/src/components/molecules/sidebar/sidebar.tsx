@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useRef,
@@ -13,6 +14,9 @@ import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import type { MaterialProps } from "../../../lib/material";
+import { keyByOccurrence } from "../../../lib/occurrence-keys";
+import { containTab } from "../../../lib/use-focus-containment";
 import { useMounted } from "../../../lib/use-mounted";
 import { cn } from "../../../lib/utils";
 import { useSidebar } from "../../atoms/sidebar-provider/sidebar-provider";
@@ -50,7 +54,7 @@ export type SidebarProps = {
    */
   prefetch?: boolean;
   sections: SidebarSection[];
-};
+} & MaterialProps;
 
 /** The `prefetch` prop of the nearest Sidebar, read by every link it renders. */
 const PrefetchContext = createContext<boolean | undefined>(undefined);
@@ -67,50 +71,86 @@ const getMobileSnapshot = () =>
 
 const getServerMobileSnapshot = () => false;
 
-const subscribeToViewportResize = (onStoreChange: () => void) => {
-  window.addEventListener("resize", onStoreChange);
+/**
+ * Tracks the viewport class. The drawer opens on desktop and closes on mobile,
+ * once on subscribe and again each time a resize crosses the breakpoint.
+ */
+function useViewportDrawer(setOpen: (open: boolean) => void) {
+  const subscribe = useCallback(
+    (onStoreChange: () => void) => {
+      let wasMobile = getMobileSnapshot();
+      setOpen(!wasMobile);
 
-  return () => {
-    window.removeEventListener("resize", onStoreChange);
-  };
-};
+      const onResize = () => {
+        const isMobile = getMobileSnapshot();
+        if (isMobile !== wasMobile) {
+          wasMobile = isMobile;
+          setOpen(!isMobile);
+        }
+        onStoreChange();
+      };
 
-function useMobile(setOpen: (open: boolean) => void) {
-  const isMobile = useSyncExternalStore(
-    subscribeToViewportResize,
+      window.addEventListener("resize", onResize);
+      return () => {
+        window.removeEventListener("resize", onResize);
+      };
+    },
+    [setOpen],
+  );
+
+  return useSyncExternalStore(
+    subscribe,
     getMobileSnapshot,
     getServerMobileSnapshot,
   );
+}
 
-  useEffect(() => {
-    setOpen(!isMobile);
-  }, [isMobile, setOpen]);
+const getServerFadeSnapshot = () => false;
 
-  return isMobile;
+const isScrolledDown = (container: HTMLElement | null) =>
+  container !== null && container.scrollTop > 0;
+
+const hasMoreBelow = (container: HTMLElement | null) =>
+  container !== null &&
+  container.scrollTop < container.scrollHeight - container.clientHeight - 1;
+
+function noop(): void {
+  /* intentional no-op: there is no container to unsubscribe from */
+}
+
+function subscribeToScroll(
+  containerReference: React.RefObject<HTMLElement | null>,
+  onStoreChange: () => void,
+) {
+  const container = containerReference.current;
+  if (!container) {
+    return noop;
+  }
+
+  container.addEventListener("scroll", onStoreChange, { passive: true });
+  return () => {
+    container.removeEventListener("scroll", onStoreChange);
+  };
 }
 
 function useScrollFade(
   containerReference: React.RefObject<HTMLElement | null>,
 ) {
-  const [showTopFade, setShowTopFade] = useState(false);
-  const [showBottomFade, setShowBottomFade] = useState(false);
-
-  useEffect(() => {
-    const container = containerReference.current;
-    if (!container) return;
-
-    const checkScroll = () => {
-      const { clientHeight, scrollHeight, scrollTop } = container;
-      setShowTopFade(scrollTop > 0);
-      setShowBottomFade(scrollTop < scrollHeight - clientHeight - 1);
-    };
-
-    checkScroll();
-    container.addEventListener("scroll", checkScroll, { passive: true });
-    return () => {
-      container.removeEventListener("scroll", checkScroll);
-    };
-  }, [containerReference]);
+  const subscribe = useCallback(
+    (onStoreChange: () => void) =>
+      subscribeToScroll(containerReference, onStoreChange),
+    [containerReference],
+  );
+  const showTopFade = useSyncExternalStore(
+    subscribe,
+    () => isScrolledDown(containerReference.current),
+    getServerFadeSnapshot,
+  );
+  const showBottomFade = useSyncExternalStore(
+    subscribe,
+    () => hasMoreBelow(containerReference.current),
+    getServerFadeSnapshot,
+  );
 
   return { showBottomFade, showTopFade };
 }
@@ -210,12 +250,15 @@ function FamilyList({
         Components
       </div>
       <div className="space-y-0.5">
-        {sections.map((section, index) =>
+        {keyByOccurrence(
+          sections,
+          (section) => `${section.href ?? ""}|${section.title ?? ""}`,
+        ).map(({ item: section, key }) =>
           section.href ? (
             <SidebarLink
               className={FAMILY_ROW_CLASS}
               href={section.href}
-              key={`${section.title ?? ""}-${index.toString()}`}
+              key={key}
               onClick={() => {
                 if (isMobile) {
                   onNavigate();
@@ -227,7 +270,7 @@ function FamilyList({
           ) : (
             <button
               className={FAMILY_ROW_CLASS}
-              key={`${section.title ?? ""}-${index.toString()}`}
+              key={key}
               onClick={() => {
                 onOpen(section.title ?? "");
               }}
@@ -419,36 +462,7 @@ function useMobileFocusTrap({
       const sidebar = sidebarReference.current;
       if (!sidebar) return;
 
-      const focusable = [
-        ...sidebar.querySelectorAll<HTMLElement>(
-          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-        ),
-      ].filter((element) => !element.closest("[hidden]") && !element.inert);
-      const first = focusable[0];
-      const last = focusable.at(-1);
-      if (!first || !last) {
-        event.preventDefault();
-        scrollContainerReference.current?.focus();
-        return;
-      }
-
-      const activeElement = document.activeElement;
-      if (!sidebar.contains(activeElement)) {
-        event.preventDefault();
-        (event.shiftKey ? last : first).focus();
-      } else if (event.shiftKey && activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      } else if (
-        event.shiftKey &&
-        activeElement === scrollContainerReference.current
-      ) {
-        event.preventDefault();
-        last.focus();
-      }
+      containTab(event, sidebar, scrollContainerReference.current);
     };
 
     document.addEventListener("keydown", containFocus);
@@ -547,7 +561,7 @@ function getAsideClassName({
   open,
 }: AsideClassNameOptions): string {
   return cn(
-    "fixed lg:relative top-16 lg:top-0 bottom-0 lg:bottom-auto left-0 z-40 lg:h-full bg-background transition-[transform,width] duration-300 ease-in-out",
+    "vllnt-glass vllnt-glass-dense fixed lg:relative top-16 lg:top-0 bottom-0 lg:bottom-auto left-0 z-40 lg:h-full transition-[transform,width] duration-300 ease-in-out",
     "flex flex-col",
     "overflow-hidden",
     "shrink-0",
@@ -688,6 +702,7 @@ export function Sidebar({
   ariaLabel = "Sidebar navigation",
   closeLabel = "Close sidebar",
   id = "site-sidebar",
+  material = "glass",
   pathname: pathnameOverride,
   prefetch,
   sections,
@@ -695,14 +710,12 @@ export function Sidebar({
   const routerPathname = usePathname();
   const pathname = pathnameOverride ?? routerPathname;
   const { open, setOpen } = useSidebar();
-  const isMobile = useMobile(setOpen);
+  const isMobile = useViewportDrawer(setOpen);
   const mounted = useMounted();
   const returnFocusReference = useRef<HTMLElement | null>(null);
   const scrollContainerReference = useRef<HTMLElement>(null);
   const sidebarReference = useRef<HTMLElement>(null);
-  const { showBottomFade, showTopFade } = useScrollFade(
-    scrollContainerReference,
-  );
+  const scrollFades = useScrollFade(scrollContainerReference);
 
   useSidebarFocus({
     isMobile,
@@ -730,15 +743,13 @@ export function Sidebar({
       {/* Sidebar */}
       <aside
         className={getAsideClassName({ collapsed, isMobile, open })}
+        data-material={material}
         id={id}
         inert={(isMobile && !open) || collapsed ? true : undefined}
         ref={sidebarReference}
       >
         <div className="relative flex-1 overflow-hidden">
-          <ScrollFades
-            showBottomFade={showBottomFade}
-            showTopFade={showTopFade}
-          />
+          <ScrollFades {...scrollFades} />
 
           <nav
             aria-label={ariaLabel}

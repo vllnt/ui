@@ -43,6 +43,26 @@ import { CivilizationCard, CivilizationComparison } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `achievements` | `ReactNode[]` | No | Array of `ReactNode` |
+| `actionHref` | `string` | No | - |
+| `capital` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `color` | `"amber" \| "blue" \| "emerald" \| "neutral" \| "purple" \| "red"` | No | `amber`, `blue`, `emerald`, `neutral`, `purple`, `red` |
+| `era` | [`CivilizationCardEra`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/civilization-card/civilization-card.tsx) | No | `CivilizationCardEra` object |
+| `image` | `string` | No | - |
+| `labels` | [`CivilizationCardLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/civilization-card/civilization-card.tsx) | No | `CivilizationCardLabels` object |
+| `leaders` | `ReactNode[]` | No | Array of `ReactNode` |
+| `name` | `ReactNode` | Yes | React content (JSX, string, number, etc.) |
+| `peakPopulation` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `region` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+
+Also accepts all native `<article>` element props.
+
+{/* api-table:end */}
+
 ## Era format
 
 `era.start` and `era.end` accept positive integers for CE / negative integers for BCE. Omit `end` for extant civilizations — the card prints `"present"` and computes the duration against the current year.

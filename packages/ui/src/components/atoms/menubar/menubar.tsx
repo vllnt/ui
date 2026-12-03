@@ -1,252 +1,221 @@
 "use client";
 
-import * as MenubarPrimitive from "@radix-ui/react-menubar";
-import { Check, ChevronRight, Circle } from "lucide-react";
+import * as React from "react";
 
+import {
+  Menu as MenuRoot,
+  MenuTrigger as MenuTriggerPart,
+} from "@ui-sdk/react/menu";
+import { Menubar as MenubarRoot } from "@ui-sdk/react/menubar";
+
+import { named } from "../../../lib/named";
+import type { AsChildProps, NarrowPartProps } from "../../../lib/ui-sdk";
+import {
+  asChildProps,
+  openState,
+  withDataAttributes,
+} from "../../../lib/ui-sdk";
+import {
+  createMenuParts,
+  type InheritedButtonProps,
+  MenuContentContext,
+  type MenuContentProps,
+  MenuDirectionContext,
+  useMenuContentOptions,
+} from "../../../lib/ui-sdk-menu";
 import { cn } from "../../../lib/utils";
 
-const MenubarMenu: typeof MenubarPrimitive.Menu = MenubarPrimitive.Menu;
+const {
+  CheckboxItem: MenubarCheckboxItem,
+  Group: MenubarGroup,
+  Item: MenubarItem,
+  Label: MenubarLabel,
+  Popup,
+  Portal: MenubarPortal,
+  RadioGroup: MenubarRadioGroup,
+  RadioItem: MenubarRadioItem,
+  Separator: MenubarSeparator,
+  Shortcut: MenubarShortcut,
+  Sub: MenubarSub,
+  SubTrigger: MenubarSubTrigger,
+} = createMenuParts("Menubar", {
+  label: "px-2 py-1.5 text-sm font-semibold",
+  labelledByTrigger: true,
+  popup:
+    "vllnt-glass-floating vllnt-glass-dense z-50 bg-transparent overflow-hidden rounded-md border p-1 text-popover-foreground vllnt-radix-menubar data-[state=open]:animate-in data-[closed]:fade-out-0 data-[state=open]:fade-in-0 data-[closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
+});
 
-const MenubarGroup: typeof MenubarPrimitive.Group = MenubarPrimitive.Group;
+/** What the bar tells its menus: which one is open, and who hears changes. */
+type BarState = {
+  defaultValue?: string;
+  onValueChange?: (value: string) => void;
+  /** A vertical bar opens its menus beside their trigger, not below it. */
+  orientation?: "horizontal" | "vertical";
+  value?: string;
+};
 
-const MenubarPortal: typeof MenubarPrimitive.Portal = MenubarPrimitive.Portal;
+const BarContext = React.createContext<BarState>({});
 
-const MenubarSub: typeof MenubarPrimitive.Sub = MenubarPrimitive.Sub;
+type MenubarProps = AsChildProps &
+  NarrowPartProps<React.ComponentProps<typeof MenubarRoot>> & {
+    /** Value of the menu that starts open. */
+    defaultValue?: string;
+    /**
+     * Reading direction of the bar and its menus. Sets `dir` on the bar and on
+     * each popup, so a submenu opens on the end side and ArrowLeft opens it in
+     * `"rtl"`.
+     */
+    dir?: "ltr" | "rtl";
+    /** Called with the value of the open menu, and `""` once none is open. */
+    onValueChange?: (value: string) => void;
+    ref?: React.Ref<HTMLDivElement>;
+    /** Value of the open menu, `""` for none. Leave out to let the bar decide. */
+    value?: string;
+  };
 
-const MenubarRadioGroup: typeof MenubarPrimitive.RadioGroup =
-  MenubarPrimitive.RadioGroup;
+const Menubar = /* @__PURE__ */ named(
+  "Menubar",
+  ({
+    asChild,
+    children,
+    className,
+    defaultValue,
+    dir,
+    modal = false,
+    onValueChange,
+    orientation,
+    value,
+    ...props
+  }: MenubarProps) => {
+    const slot = asChildProps({ asChild, children });
+    const state = React.useMemo(
+      () => ({ defaultValue, onValueChange, orientation, value }),
+      [defaultValue, onValueChange, orientation, value],
+    );
 
-const Menubar = ({
-  className,
-  ref,
-  ...props
-}: React.ComponentPropsWithoutRef<typeof MenubarPrimitive.Root> & {
-  ref?: React.Ref<React.ComponentRef<typeof MenubarPrimitive.Root>>;
-}) => (
-  <MenubarPrimitive.Root
-    className={cn(
-      "flex h-10 items-center space-x-1 rounded-md border bg-background p-1",
-      className,
-    )}
-    ref={ref}
-    {...props}
-  />
+    return (
+      <BarContext value={state}>
+        <MenuDirectionContext value={dir}>
+          <MenubarRoot
+            className={cn(
+              "flex h-10 items-center space-x-1 rounded-md border bg-background p-1",
+              className,
+            )}
+            dir={dir}
+            modal={modal}
+            orientation={orientation}
+            render={slot.render}
+            {...props}
+          >
+            {slot.children}
+          </MenubarRoot>
+        </MenuDirectionContext>
+      </BarContext>
+    );
+  },
 );
-Menubar.displayName = MenubarPrimitive.Root.displayName;
 
-const MenubarTrigger = ({
-  className,
-  ref,
-  ...props
-}: React.ComponentPropsWithoutRef<typeof MenubarPrimitive.Trigger> & {
-  ref?: React.Ref<React.ComponentRef<typeof MenubarPrimitive.Trigger>>;
-}) => (
-  <MenubarPrimitive.Trigger
-    className={cn(
-      "flex cursor-default select-none items-center rounded-sm px-3 py-1.5 text-sm font-medium outline-none focus:bg-accent focus:text-accent-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground",
-      className,
-    )}
-    ref={ref}
-    {...props}
-  />
+type MenubarMenuProps = Omit<
+  React.ComponentProps<typeof MenuRoot>,
+  "defaultOpen" | "modal" | "onOpenChange" | "open"
+> & {
+  /** Names the menu in the bar's `value`. */
+  value?: string;
+};
+
+/** Holds the open state of one menu in the bar. Renders no element. */
+const MenubarMenu = /* @__PURE__ */ named(
+  "MenubarMenu",
+  ({ value, ...props }: MenubarMenuProps) => {
+    const generated = React.useId();
+    const id = value ?? generated;
+    const bar = React.use(BarContext);
+    const options = useMenuContentOptions((open, details) => {
+      if (open) {
+        bar.onValueChange?.(id);
+      } else if (details.reason !== "submenu-switch") {
+        // Another menu taking over reports itself when it opens.
+        bar.onValueChange?.("");
+      }
+    });
+
+    return (
+      <MenuContentContext value={options.register}>
+        <MenuRoot
+          defaultOpen={
+            bar.defaultValue === undefined ? undefined : bar.defaultValue === id
+          }
+          loop={options.loop}
+          onOpenChange={options.handleOpenChange}
+          open={bar.value === undefined ? undefined : bar.value === id}
+          {...props}
+        />
+      </MenuContentContext>
+    );
+  },
 );
-MenubarTrigger.displayName = MenubarPrimitive.Trigger.displayName;
 
-const MenubarSubTrigger = ({
-  children,
-  className,
-  inset,
-  ref,
-  ...props
-}: React.ComponentPropsWithoutRef<typeof MenubarPrimitive.SubTrigger> & {
-  inset?: boolean;
-  ref?: React.Ref<React.ComponentRef<typeof MenubarPrimitive.SubTrigger>>;
-}) => (
-  <MenubarPrimitive.SubTrigger
-    className={cn(
-      "flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground",
-      inset && "pl-8",
-      className,
-    )}
-    ref={ref}
-    {...props}
-  >
-    {children}
-    <ChevronRight className="ml-auto size-4" />
-  </MenubarPrimitive.SubTrigger>
+type TriggerProps = AsChildProps &
+  InheritedButtonProps &
+  NarrowPartProps<React.ComponentProps<typeof MenuTriggerPart>> & {
+    ref?: React.Ref<HTMLButtonElement>;
+  };
+
+const MenubarTrigger = /* @__PURE__ */ named(
+  "MenubarTrigger",
+  ({ asChild, children, className, ...props }: TriggerProps) => {
+    const slot = asChildProps({ asChild, children });
+
+    return (
+      <MenuTriggerPart
+        className={cn(
+          "flex cursor-default select-none items-center rounded-sm px-3 py-1.5 text-sm font-medium outline-none focus:bg-accent focus:text-accent-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground",
+          className,
+        )}
+        render={withDataAttributes("button", openState, slot.render)}
+        {...props}
+      >
+        {slot.children}
+      </MenuTriggerPart>
+    );
+  },
 );
-MenubarSubTrigger.displayName = MenubarPrimitive.SubTrigger.displayName;
 
-const MenubarSubContent = ({
-  className,
-  ref,
-  ...props
-}: React.ComponentPropsWithoutRef<typeof MenubarPrimitive.SubContent> & {
-  ref?: React.Ref<React.ComponentRef<typeof MenubarPrimitive.SubContent>>;
-}) => (
-  <MenubarPrimitive.SubContent
-    className={cn(
-      "z-50 min-w-[8rem] overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
-      className,
-    )}
-    ref={ref}
-    {...props}
-  />
+const MenubarContent = /* @__PURE__ */ named(
+  "MenubarContent",
+  ({
+    align = "start",
+    alignOffset = -4,
+    className,
+    side,
+    sideOffset = 8,
+    ...props
+  }: MenuContentProps) => {
+    const bar = React.use(BarContext);
+
+    return (
+      <Popup
+        align={align}
+        alignOffset={alignOffset}
+        className={cn("min-w-[12rem]", className)}
+        side={side ?? (bar.orientation === "vertical" ? "end" : undefined)}
+        sideOffset={sideOffset}
+        {...props}
+      />
+    );
+  },
 );
-MenubarSubContent.displayName = MenubarPrimitive.SubContent.displayName;
 
-const MenubarContent = ({
-  align = "start",
-  alignOffset = -4,
-  className,
-  ref,
-  sideOffset = 8,
-  ...props
-}: React.ComponentPropsWithoutRef<typeof MenubarPrimitive.Content> & {
-  ref?: React.Ref<React.ComponentRef<typeof MenubarPrimitive.Content>>;
-}) => (
-  <MenubarPrimitive.Portal>
-    <MenubarPrimitive.Content
-      align={align}
-      alignOffset={alignOffset}
-      className={cn(
-        "z-50 min-w-[12rem] overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
-        className,
-      )}
-      ref={ref}
+const MenubarSubContent = /* @__PURE__ */ named(
+  "MenubarSubContent",
+  ({ className, sideOffset = 0, ...props }: MenuContentProps) => (
+    <Popup
+      className={cn("min-w-[8rem] data-[closed]:animate-out", className)}
       sideOffset={sideOffset}
       {...props}
     />
-  </MenubarPrimitive.Portal>
+  ),
 );
-MenubarContent.displayName = MenubarPrimitive.Content.displayName;
-
-const MenubarItem = ({
-  className,
-  inset,
-  ref,
-  ...props
-}: React.ComponentPropsWithoutRef<typeof MenubarPrimitive.Item> & {
-  inset?: boolean;
-  ref?: React.Ref<React.ComponentRef<typeof MenubarPrimitive.Item>>;
-}) => (
-  <MenubarPrimitive.Item
-    className={cn(
-      "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-      inset && "pl-8",
-      className,
-    )}
-    ref={ref}
-    {...props}
-  />
-);
-MenubarItem.displayName = MenubarPrimitive.Item.displayName;
-
-const MenubarCheckboxItem = ({
-  checked,
-  children,
-  className,
-  ref,
-  ...props
-}: React.ComponentPropsWithoutRef<typeof MenubarPrimitive.CheckboxItem> & {
-  ref?: React.Ref<React.ComponentRef<typeof MenubarPrimitive.CheckboxItem>>;
-}) => (
-  <MenubarPrimitive.CheckboxItem
-    checked={checked}
-    className={cn(
-      "relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-      className,
-    )}
-    ref={ref}
-    {...props}
-  >
-    <span className="absolute left-2 flex size-3.5 items-center justify-center">
-      <MenubarPrimitive.ItemIndicator>
-        <Check className="size-4" />
-      </MenubarPrimitive.ItemIndicator>
-    </span>
-    {children}
-  </MenubarPrimitive.CheckboxItem>
-);
-MenubarCheckboxItem.displayName = MenubarPrimitive.CheckboxItem.displayName;
-
-const MenubarRadioItem = ({
-  children,
-  className,
-  ref,
-  ...props
-}: React.ComponentPropsWithoutRef<typeof MenubarPrimitive.RadioItem> & {
-  ref?: React.Ref<React.ComponentRef<typeof MenubarPrimitive.RadioItem>>;
-}) => (
-  <MenubarPrimitive.RadioItem
-    className={cn(
-      "relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-      className,
-    )}
-    ref={ref}
-    {...props}
-  >
-    <span className="absolute left-2 flex size-3.5 items-center justify-center">
-      <MenubarPrimitive.ItemIndicator>
-        <Circle className="size-2 fill-current" />
-      </MenubarPrimitive.ItemIndicator>
-    </span>
-    {children}
-  </MenubarPrimitive.RadioItem>
-);
-MenubarRadioItem.displayName = MenubarPrimitive.RadioItem.displayName;
-
-const MenubarLabel = ({
-  className,
-  inset,
-  ref,
-  ...props
-}: React.ComponentPropsWithoutRef<typeof MenubarPrimitive.Label> & {
-  inset?: boolean;
-  ref?: React.Ref<React.ComponentRef<typeof MenubarPrimitive.Label>>;
-}) => (
-  <MenubarPrimitive.Label
-    className={cn(
-      "px-2 py-1.5 text-sm font-semibold",
-      inset && "pl-8",
-      className,
-    )}
-    ref={ref}
-    {...props}
-  />
-);
-MenubarLabel.displayName = MenubarPrimitive.Label.displayName;
-
-const MenubarSeparator = ({
-  className,
-  ref,
-  ...props
-}: React.ComponentPropsWithoutRef<typeof MenubarPrimitive.Separator> & {
-  ref?: React.Ref<React.ComponentRef<typeof MenubarPrimitive.Separator>>;
-}) => (
-  <MenubarPrimitive.Separator
-    className={cn("-m-1 h-px bg-border", className)}
-    ref={ref}
-    {...props}
-  />
-);
-MenubarSeparator.displayName = MenubarPrimitive.Separator.displayName;
-
-const MenubarShortcut = ({
-  className,
-  ...props
-}: React.HTMLAttributes<HTMLSpanElement>) => {
-  return (
-    <span
-      className={cn(
-        "ml-auto text-xs tracking-widest text-muted-foreground",
-        className,
-      )}
-      {...props}
-    />
-  );
-};
-MenubarShortcut.displayName = "MenubarShortcut";
 
 export {
   Menubar,

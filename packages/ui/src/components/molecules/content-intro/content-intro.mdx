@@ -47,18 +47,54 @@ const sections = [
 
 <Controls />
 
+{/* api-table:start */}
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `additionalContent` | `ReactNode` | No | React content (JSX, string, number, etc.) |
-| `completedSections` | `Set&lt;string&gt;` | Yes | - |
+| `completedSections` | `Set<string>` | Yes | - |
 | `estimatedTime` | `string` | Yes | - |
 | `isLoading` | `boolean` | No | `true` or `false` |
-| `labels` | `ContentIntroLabels` | No | `ContentIntroLabels` object |
-| `onGoToSection` | `(index: number) =&gt; void` | Yes | Callback: `(index: number) => void` |
-| `onStart` | `() =&gt; void` | Yes | Callback function |
-| `renderIntroContent` | `() =&gt; ReactNode` | Yes | Callback function |
-| `sections` | `ContentIntroSection[]` | Yes | Array of `ContentIntroSection` objects |
+| `labels` | [`ContentIntroLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/content-intro/content-intro.tsx) | No | `ContentIntroLabels` object |
+| `material` | `"glass" \| "solid"` | No | `glass`, `solid` |
+| `onGoToSection` | `(index: number) => void` | Yes | Callback: `(index: number) => void` |
+| `onStart` | `() => void` | Yes | Callback function |
+| `renderIntroContent` | `() => ReactNode` | Yes | Callback function |
+| `sections` | [`ContentIntroSection`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/content-intro/content-intro.tsx)`[]` | Yes | Array of `ContentIntroSection` objects |
 | `title` | `string` | Yes | - |
+| `titleAs` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | No | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
+| `tocLabelAs` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | No | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
+
+### ContentIntroBody
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `source` | `() => ReactNode` | Yes | Callback function |
+
+### ContentIntroToc
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `completedSections` | `Set<string>` | Yes | - |
+| `isLoading` | `boolean` | Yes | `true` or `false` |
+| `label` | `string` | Yes | - |
+| `onGoToSection` | `(index: number) => void` | Yes | Callback: `(index: number) => void` |
+| `sections` | [`ContentIntroSection`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/content-intro/content-intro.tsx)`[]` | Yes | Array of `ContentIntroSection` objects |
+| `TocHeading` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | Yes | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
+
+### ContentIntroStickyBar
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `completedCount` | `number` | Yes | - |
+| `estimatedTime` | `string` | Yes | - |
+| `hasProgress` | `boolean` | Yes | `true` or `false` |
+| `labels` | `Required<`[`ContentIntroLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/content-intro/content-intro.tsx)`>` | Yes | - |
+| `material` | `"glass" \| "solid"` | Yes | `glass`, `solid` |
+| `onStart` | `() => void` | Yes | Callback function |
+| `sectionCount` | `number` | Yes | - |
+
+{/* api-table:end */}
 
 ## Type Definitions
 

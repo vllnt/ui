@@ -6,7 +6,7 @@ import { TLDRSection } from "./tldr-section";
 const meta = {
   args: {
     children:
-      "Radix primitives handle focus and keyboard behaviour; this library adds tokens, variants and composition.",
+      "ui-sdk behaviors handle focus and keyboard behaviour; this library adds tokens, variants and composition.",
     label: "TL;DR",
   },
   component: TLDRSection,

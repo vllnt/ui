@@ -23,7 +23,7 @@ const config = {
     extend: {
       colors: {
         border: 'oklch(var(--border) / <alpha-value>)',
-        input: 'oklch(var(--input) / <alpha-value>)',
+        input: 'oklch(var(--vllnt-glass-input, var(--input)) / <alpha-value>)',
         ring: 'oklch(var(--ring) / <alpha-value>)',
         background: 'oklch(var(--background) / <alpha-value>)',
         foreground: 'oklch(var(--foreground) / <alpha-value>)',
@@ -41,7 +41,7 @@ const config = {
         },
         muted: {
           DEFAULT: 'oklch(var(--muted) / <alpha-value>)',
-          foreground: 'oklch(var(--muted-foreground) / <alpha-value>)',
+          foreground: 'oklch(var(--vllnt-glass-muted-foreground, var(--muted-foreground)) / <alpha-value>)',
         },
         accent: {
           DEFAULT: 'oklch(var(--accent) / <alpha-value>)',
@@ -56,10 +56,32 @@ const config = {
           foreground: 'oklch(var(--card-foreground) / <alpha-value>)',
         },
       },
+      // Same as the published preset: the large radius steps follow the
+      // surface radius and every shadow step reads a theme shadow token.
       borderRadius: {
+        '2xl': 'var(--radius-surface)',
+        '3xl': 'var(--radius-surface)',
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',
+        xl: 'var(--radius-surface)',
+      },
+      boxShadow: {
+        '2xl': 'var(--shadow-floating)',
+        DEFAULT: 'var(--shadow-raised)',
+        lg: 'var(--shadow-overlay)',
+        md: 'var(--shadow-overlay)',
+        sm: 'var(--shadow-raised)',
+        xl: 'var(--shadow-floating)',
+      },
+      height: {
+        'control-xs': 'var(--size-control-xs)',
+      },
+      minHeight: {
+        target: 'var(--size-target-min)',
+      },
+      minWidth: {
+        target: 'var(--size-target-min)',
       },
       keyframes: {
         'accordion-down': {

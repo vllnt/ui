@@ -18,8 +18,23 @@ COPY apps ./apps
 # Install only what's needed for storybook build (workspace-aware)
 RUN pnpm install --frozen-lockfile --filter @vllnt/ui --filter @vllnt/ui... --include-workspace-root
 
+# Rybbit analytics: the host (an https origin) and the site id. Coolify passes
+# both as build arguments and the Storybook config reads them while it builds.
+# Empty = no analytics tag.
+ARG NEXT_PUBLIC_RYBBIT_HOST=
+ENV NEXT_PUBLIC_RYBBIT_HOST=$NEXT_PUBLIC_RYBBIT_HOST
+ARG NEXT_PUBLIC_RYBBIT_SITE_ID=
+ENV NEXT_PUBLIC_RYBBIT_SITE_ID=$NEXT_PUBLIC_RYBBIT_SITE_ID
+
 # Build storybook → packages/ui/storybook-static
-RUN pnpm --filter @vllnt/ui build-storybook
+# Coolify passes the deploy address as a build argument and copies production
+# variables into PR previews. A preview (its address starts with pr-<number>-)
+# must not count as a visit, so its build drops the Rybbit variables. An unset
+# address changes nothing.
+ARG COOLIFY_URL=
+ARG COOLIFY_FQDN=
+RUN case " $COOLIFY_URL $COOLIFY_FQDN" in *//pr-[0-9]*|*" pr-"[0-9]*) export NEXT_PUBLIC_RYBBIT_HOST= NEXT_PUBLIC_RYBBIT_SITE_ID= ;; esac \
+  && pnpm --filter @vllnt/ui build-storybook
 
 # ---
 

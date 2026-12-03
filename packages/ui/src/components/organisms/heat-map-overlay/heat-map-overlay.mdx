@@ -43,6 +43,23 @@ import { HeatMapOverlay } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `backdrop` | `string` | No | - |
+| `backdropAlt` | `string` | No | - |
+| `blur` | `number` | No | - |
+| `data` | [`HeatMapPoint`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/heat-map-overlay/heat-map-overlay.tsx)`[]` | Yes | Array of `HeatMapPoint` objects |
+| `gradient` | [`HeatGradient`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/heat-map-overlay/heat-map-overlay.tsx) | No | - |
+| `labels` | [`HeatMapOverlayLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/heat-map-overlay/heat-map-overlay.tsx) | No | `HeatMapOverlayLabels` object |
+| `opacity` | `number` | No | - |
+| `radius` | `number` | No | - |
+
+Also accepts all native `<section>` element props and the props of `MaterialProps`.
+
+{/* api-table:end */}
+
 ## Tight radius / less blur
 
 Pull `radius` down for distinct hotspots that don't bleed into each other.

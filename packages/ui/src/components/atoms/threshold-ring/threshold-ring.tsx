@@ -2,20 +2,29 @@
 
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
+import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 
 /**
  * Tone of the active arc — drives its stroke color.
  *
+ * Prefer `"warning"`. The older `"warn"` still renders the same tone.
+ *
  * @public
  */
-export type ThresholdRingTone = "danger" | "neutral" | "success" | "warn";
+export type ThresholdRingTone =
+  | "danger"
+  | "neutral"
+  | "success"
+  | "warn"
+  | "warning";
 
 const TONE_STROKE: Record<ThresholdRingTone, string> = {
   danger: "stroke-red-500",
   neutral: "stroke-foreground",
   success: "stroke-emerald-500",
   warn: "stroke-amber-500",
+  warning: "stroke-amber-500",
 };
 
 /**
@@ -161,77 +170,79 @@ const Tick = (props: { geom: Geometry }): null | React.ReactElement => {
  *
  * @example
  * ```tsx
- * <ThresholdRing value={0.82} threshold={0.7} tone="warn" centerLabel="82%" />
+ * <ThresholdRing value={0.82} threshold={0.7} tone="warning" centerLabel="82%" />
  * ```
  *
  * @public
  */
-export const ThresholdRing = ({
-  ref,
-  ...props
-}: ThresholdRingProps & { ref?: React.Ref<SVGSVGElement> }) => {
-  const {
-    centerLabel,
-    className,
-    labels,
-    max = 1,
-    size = 64,
-    stroke = 6,
-    threshold,
-    tone = "neutral",
-    value,
-    ...rest
-  } = props;
-  const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
-  const geom = computeGeometry({ max, size, stroke, threshold, value });
-  const dash = `${geom.ratio * geom.circumference} ${geom.circumference}`;
-  return (
-    <svg
-      aria-label={resolvedLabels.region}
-      className={cn("inline-block", className)}
-      data-threshold-ring
-      data-threshold-tone={tone}
-      height={geom.size}
-      ref={ref}
-      role="img"
-      viewBox={`0 0 ${geom.size} ${geom.size}`}
-      width={geom.size}
-      {...rest}
-    >
-      <circle
-        className="stroke-secondary"
-        cx={geom.cx}
-        cy={geom.cy}
-        fill="none"
-        r={geom.r}
-        strokeWidth={geom.stroke}
-      />
-      <circle
-        className={cn("transition-all duration-300", TONE_STROKE[tone])}
-        cx={geom.cx}
-        cy={geom.cy}
-        data-threshold-ring-arc
-        fill="none"
-        r={geom.r}
-        strokeDasharray={dash}
-        strokeLinecap="round"
-        strokeWidth={geom.stroke}
-        transform={`rotate(-90 ${geom.cx} ${geom.cy})`}
-      />
-      <Tick geom={geom} />
-      {centerLabel ? (
-        <text
-          className="fill-foreground text-[10px] font-semibold"
-          data-threshold-ring-label
-          dominantBaseline="central"
-          textAnchor="middle"
-          x={geom.cx}
-          y={geom.cy}
-        >
-          {centerLabel}
-        </text>
-      ) : null}
-    </svg>
-  );
-};
-ThresholdRing.displayName = "ThresholdRing";
+export const ThresholdRing = /* @__PURE__ */ named(
+  "ThresholdRing",
+  ({
+    ref,
+    ...props
+  }: ThresholdRingProps & { ref?: React.Ref<SVGSVGElement> }) => {
+    const {
+      centerLabel,
+      className,
+      labels,
+      max = 1,
+      size = 64,
+      stroke = 6,
+      threshold,
+      tone = "neutral",
+      value,
+      ...rest
+    } = props;
+    const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
+    const geom = computeGeometry({ max, size, stroke, threshold, value });
+    const dash = `${geom.ratio * geom.circumference} ${geom.circumference}`;
+    return (
+      <svg
+        aria-label={resolvedLabels.region}
+        className={cn("inline-block", className)}
+        data-threshold-ring
+        data-threshold-tone={tone}
+        height={geom.size}
+        ref={ref}
+        role="img"
+        viewBox={`0 0 ${geom.size} ${geom.size}`}
+        width={geom.size}
+        {...rest}
+      >
+        <circle
+          className="stroke-secondary"
+          cx={geom.cx}
+          cy={geom.cy}
+          fill="none"
+          r={geom.r}
+          strokeWidth={geom.stroke}
+        />
+        <circle
+          className={cn("transition-all duration-300", TONE_STROKE[tone])}
+          cx={geom.cx}
+          cy={geom.cy}
+          data-threshold-ring-arc
+          fill="none"
+          r={geom.r}
+          strokeDasharray={dash}
+          strokeLinecap="round"
+          strokeWidth={geom.stroke}
+          transform={`rotate(-90 ${geom.cx} ${geom.cy})`}
+        />
+        <Tick geom={geom} />
+        {centerLabel ? (
+          <text
+            className="fill-foreground text-[10px] font-semibold"
+            data-threshold-ring-label
+            dominantBaseline="central"
+            textAnchor="middle"
+            x={geom.cx}
+            y={geom.cy}
+          >
+            {centerLabel}
+          </text>
+        ) : null}
+      </svg>
+    );
+  },
+);

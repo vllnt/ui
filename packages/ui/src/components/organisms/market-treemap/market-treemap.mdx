@@ -37,6 +37,17 @@ import { MarketTreemap } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `as` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | No | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
+| `items` | [`MarketTreemapItem`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/market-treemap/market-treemap.tsx)`[]` | Yes | Array of `MarketTreemapItem` objects |
+
+Also accepts all native `HTMLDivElement` attributes.
+
+{/* api-table:end */}
+
 ## Notes
 
 - Pair with \`TickerTape\` for the horizontal price strip and \`SparklineGrid\` for per-row mini-charts.

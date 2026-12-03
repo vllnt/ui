@@ -1,8 +1,34 @@
 # @vllnt/ui
 
-React component library — 321 components built on Radix UI primitives, Tailwind CSS, and CVA.
+React components built on [ui-sdk](https://ui-sdk.dev) behaviors and Tailwind CSS. For humans and AI agents.
 
-See [CHANGELOG.md](./CHANGELOG.md) for release history.
+See [CHANGELOG.md](./CHANGELOG.md) for release history and [MIGRATION.md](./MIGRATION.md) to upgrade from 0.3.0.
+
+## For AI agents
+
+An agent can read this library as text and JSON, without scraping pages. The site is <https://ui.vllnt.com>.
+
+The installed package carries the docs for its own version. Start at `node_modules/@vllnt/ui/llms.txt`: it links one Markdown page per component in `docs/components/` (import, props and variants) and the agent skill in `skills/vllnt-ui/SKILL.md`. The site below always describes the latest release.
+
+| URL | Returns |
+| --- | --- |
+| `https://ui.vllnt.com/llms.txt` | A short plain-text overview: install steps, docs links, and components grouped by category. |
+| `https://ui.vllnt.com/llms-full.txt` | One long text file: guides, the design guide, latest release notes, templates, and a summary of every component. |
+| `https://ui.vllnt.com/r/registry.json` | JSON index of every component in the shadcn registry. |
+| `https://ui.vllnt.com/r/<name>` | One component as a shadcn registry item, with its source files inline. |
+| `https://ui.vllnt.com/r/themes?t=<token>` | A shadcn theme item decoded from a theme token made in the theme editor. |
+| `https://ui.vllnt.com/r/design.json` | The design tokens as JSON. |
+| `https://ui.vllnt.com/design.txt` | The design guide as plain text. `https://ui.vllnt.com/DESIGN.md` is the same guide as Markdown. |
+| `https://ui.vllnt.com/mcp` | An MCP server. It speaks JSON-RPC 2.0 over HTTP POST and has four read-only tools: `search_components`, `get_component`, `list_categories`, `list_platforms`. A GET returns server info. |
+| `https://ui.vllnt.com/.well-known/api-catalog` | A catalog of these APIs (RFC 9727 linkset). |
+
+The home page, the design and vision pages, and most docs and component pages also answer in Markdown. Send `Accept: text/markdown` to the same URL. A wildcard `Accept` does not select Markdown; the header must name `text/markdown`.
+
+```bash
+curl -H "Accept: text/markdown" https://ui.vllnt.com/components/button
+```
+
+More: <https://ui.vllnt.com/docs/agents>.
 
 ## Install
 
@@ -41,9 +67,9 @@ const stub = (file: string) =>
 export default defineConfig({
   resolve: {
     alias: [
-      { find: /^next\/link$/, replacement: stub("link.js") },
-      { find: /^next\/image$/, replacement: stub("image.js") },
-      { find: /^next\/navigation$/, replacement: stub("navigation.js") },
+      { find: /^next\/link(\.js)?$/, replacement: stub("link.js") },
+      { find: /^next\/image(\.js)?$/, replacement: stub("image.js") },
+      { find: /^next\/navigation(\.js)?$/, replacement: stub("navigation.js") },
     ],
   },
 });
@@ -99,13 +125,24 @@ export default {
 };
 ```
 
+The preset ships as ESM and CommonJS, so a CommonJS config (`tailwind.config.js` or `.cjs`) can load it too:
+
+```js
+// tailwind.config.cjs
+module.exports = {
+  presets: [require("@vllnt/ui/tailwind-preset")],
+  content: ["./src/**/*.{ts,tsx}", "./node_modules/@vllnt/ui/dist/**/*.js"],
+};
+```
+
 The preset configures:
 - **Colors**: `primary`, `secondary`, `muted`, `accent`, `destructive`, `background`, `foreground`, `card`, `popover`, `border`, `input`, `ring` — all as `oklch(var(--name) / <alpha-value>)` for theming
-- **Border radius**: `lg`, `md`, `sm` via `--radius` CSS variable
+- **Border radius**: `lg`, `md`, `sm` via `--radius` (0.375rem: 6, 4 and 2 px); `xl`, `2xl` and `3xl` via `--radius-surface` (6 px)
+- **Shadows**: every `shadow-*` step reads `--shadow-raised`, `--shadow-overlay` or `--shadow-floating`, which are empty in the default theme (flat: draw an edge with `border`)
 - **Animations**: `accordion-down`, `accordion-up`, `shimmer`
 - **Font**: `mono` family via `--font-mono` variable
 - **Dark mode**: class-based (`darkMode: ["class"]`)
-- **Plugin**: `tailwindcss-animate`
+- **Plugin**: an in-house animation plugin with the `tailwindcss-animate` utilities (`animate-in`, `fade-in`, `zoom-in`, `slide-in-from-*`, …), no extra package needed
 
 ### 2. Import Styles
 
@@ -138,11 +175,33 @@ export function Example() {
 | Import Path | What |
 |-------------|------|
 | `@vllnt/ui` | All components, types, and utilities |
+| `@vllnt/ui/<component>` | One component directory, for example `@vllnt/ui/button`, `@vllnt/ui/toggle-group`, `@vllnt/ui/dropdown-menu`: the same names the root exports from it |
+| `@vllnt/ui/utils` | `cn`, `cx` |
 | `@vllnt/ui/tailwind-preset` | Tailwind CSS preset config |
 | `@vllnt/ui/styles.css` | Full styles (Tailwind base + theme variables + utilities) |
 | `@vllnt/ui/themes/default.css` | Theme CSS variables only (no Tailwind base) |
 | `@vllnt/ui/themes/presets.css` | Built-in color presets (applied via `data-theme`) |
 | `@vllnt/ui/themes/products.css` | Product themes `maia` and `paas` (generated; applied via `data-theme`) |
+
+### Bundle size
+
+Import everything from `@vllnt/ui`; you pay only for what you use. The package ships one ESM file per module and marks only its CSS files as having side effects, so any bundler that honours `sideEffects` (webpack, Turbopack, Rollup, Vite, esbuild) drops the components you do not import. Heavy dependencies, such as the `CodeBlock` syntax highlighter and the `FlowDiagram` image export, load through `import()` only when used.
+
+**Next.js App Router: import by subpath.** A server component that imports from the root `@vllnt/ui` makes Next treat every `"use client"` module the root re-exports as a client reference, so the route ships client JS for components it never renders. Import from the component's subpath instead:
+
+```tsx
+import { Button } from "@vllnt/ui/button"; // server-safe: no client JS
+import { ToggleGroup, ToggleGroupItem } from "@vllnt/ui/toggle-group"; // client component, and only its own code
+import { cn } from "@vllnt/ui/utils";
+```
+
+A subpath is named after the component's directory (`src/components/<level>/<name>`) and exports exactly what the root exports from it. Subpaths are generated from the root barrel at build time, so the two cannot drift.
+
+- A subpath brings the client modules of its own directory only. A few directories mix a server-safe component with a client one (`spinner` has `UnicodeSpinner`, `chart` has `AreaChart` and `LineChart`), so their subpath brings both.
+- Hooks, theme presets and a few helpers (for example `copyText` and `statusDotVariants`) are not in a component directory, so they are root-only: import them from `@vllnt/ui`.
+- Subpaths need `moduleResolution` set to `bundler`, `node16` or `nodenext` in TypeScript, as `@vllnt/ui/tailwind-preset` already does.
+
+Every component pays a shared base of about 17 KB minified for `cn` (`tailwind-merge`, set up for the classes the kit uses, plus a small class joiner). `UnstyledButton`, `PlainSeparator` and `cx` skip it: they join classes with `cx` alone, so a conflicting class does not replace another, and each stays under 1.3 KB. Most single components then add a few KB on top: `Button` is about 20 KB in total. `UnstyledToggleGroup` imports neither `tailwind-merge` nor the variant helpers: about 41 KB minified against 59 KB for `ToggleGroup`, nearly all of it the ui-sdk core that every ui-sdk component shares. Import it from a `"use client"` module: a server component that imports `@vllnt/ui/toggle-group` also brings `ToggleGroup`. CI fails if a named import grows past its budget, or if any module grows past 320 KB up front (`pnpm -F @vllnt/ui size`).
 
 ## Theming
 
@@ -150,12 +209,12 @@ All colors are **OKLCH channel** CSS variables (`L C H`), consumed as
 `oklch(var(--name) / <alpha-value>)`. Override them after importing styles:
 
 ```css
-/* Light theme */
+/* Light theme (the default values) */
 :root {
   --background: 1 0 0;
-  --foreground: 0.1445 0 0;
-  --primary: 0.2044 0 0;
-  --primary-foreground: 0.9848 0 0;
+  --foreground: 0 0 0;
+  --primary: 0 0 0;
+  --primary-foreground: 1 0 0;
   --secondary: 0.9703 0 0;
   --secondary-foreground: 0.2044 0 0;
   --muted: 0.9703 0 0;
@@ -165,19 +224,19 @@ All colors are **OKLCH channel** CSS variables (`L C H`), consumed as
   --destructive: 0.55 0.2078 25.326;
   --destructive-foreground: 0.9848 0 0;
   --border: 0.9219 0 0;
-  --input: 0.66 0 0;
+  --input: 0.6167 0 0;
   --ring: 0.1445 0 0;
-  --radius: 0.5rem;
+  --radius: 0.375rem;
   --card: 1 0 0;
-  --card-foreground: 0.1445 0 0;
+  --card-foreground: 0 0 0;
   --popover: 1 0 0;
-  --popover-foreground: 0.1445 0 0;
+  --popover-foreground: 0 0 0;
 }
 
 /* Dark theme (applied via class="dark" on html/body) */
 .dark {
   --background: 0 0 0;
-  --foreground: 0.9848 0 0;
+  --foreground: 1 0 0;
   /* ... override other variables */
 }
 ```
@@ -194,7 +253,7 @@ once near the root to restore the saved preset before paint.
 
 ### Product themes
 
-`@vllnt/ui/themes/products.css` adds two full product themes, generated from
+`@vllnt/ui/themes/products.css` adds two product themes, generated from
 `packages/design/tokens.json`. Import it after `styles.css`, set
 `data-theme="maia"` or `data-theme="paas"` on `<html>`, and keep using the
 `dark` class for dark mode:
@@ -203,16 +262,23 @@ once near the root to restore the saved preset before paint.
 <html data-theme="maia" class="dark">
 ```
 
-- `maia`: pink primary, Figtree and JetBrains Mono, tighter type scale and radius.
-  Its Label step is capitals in the design: add `uppercase` where you use it.
-- `paas`: core neutrals and status tones in JetBrains Mono. Dark is the design
-  default; light works too.
+- `maia` (Ink) renders the same as the default theme, the vllnt theme you get
+  with no `data-theme`: no accent, and `--primary` is the ink
+  colour (black in light, white in dark). It overrides nothing, so
+  `data-theme="maia"` renders as the core does: flat, monochrome, JetBrains
+  Mono, radius 4 and 6 px. The attribute stays valid.
+- `paas`: the core neutrals and status tones, JetBrains Mono for sans, display
+  and mono with its own fallback stack, and `--opacity-grain` and
+  `--opacity-contact` set to 0. Dark is the design default; light works too.
 
-The package does not ship fonts. Core puts Inter (sans) and JetBrains Mono
-(mono) first, then the system stacks. Load Inter, JetBrains Mono (core, Maia and
-PaaS) and Figtree (Maia) in your app, for example with `next/font` or a font
-`<link>`; without them each stack falls back to the system font stack
-(`system-ui` for core sans and Maia, `ui-monospace` for core mono and PaaS).
+A theme cannot set `text-transform`: add `uppercase` where a Label is set in
+capitals.
+
+The package does not ship fonts. The core theme's `--font-sans`,
+`--font-display` and `--font-mono` are one JetBrains Mono stack with system
+monospace fallbacks. Load JetBrains Mono in your app, for example with
+`next/font` or a font `<link>`; without it the stack falls back to the system
+monospace font (`ui-monospace`).
 
 Both define `success`, `warning`, `info`, `diff-added` and `diff-removed` roles
 (the core theme defines them as well). Web `--radius` carries the theme's
@@ -226,20 +292,20 @@ To design and export your own theme, use the visual editor at
 
 All components follow these conventions:
 
-- **`React.forwardRef`** — every component forwards refs
+- **`ref` as a prop** — React 19: components take `ref` like any other prop, with no `forwardRef` wrapper
 - **`React.ComponentPropsWithoutRef`** — extends native HTML element props
-- **`cn()` utility** — merges Tailwind classes via `clsx` + `tailwind-merge`
-- **CVA variants** — variant props defined with `class-variance-authority`
-- **Radix primitives** — accessible behavior (focus, keyboard, ARIA) via Radix UI
-- **Slot support** — `asChild` prop via `@radix-ui/react-slot` for render delegation
+- **`cn()` utility** — joins class values and merges Tailwind classes via `tailwind-merge`
+- **CVA variants** — variant props defined with `cva` from `lib/variants`, which has the API of `class-variance-authority` without the dependency
+- **ui-sdk behaviors** — accessible behavior (focus, keyboard, ARIA) via `@ui-sdk/react` + `@ui-sdk/core`
+- **Slot support** — `asChild` prop for render delegation (a ui-sdk `render` element)
 
 ### Variant Pattern
 
 ```tsx
 import { Button } from "@vllnt/ui";
 
-// Button variants: "default" | "destructive" | "outline" | "secondary" | "ghost" | "link"
-// Button sizes: "default" | "sm" | "lg" | "icon"
+// Button variants: "default" | "destructive" | "outline" | "secondary" | "ghost" | "link" | "unstyled"
+// Button sizes: "default" | "sm" | "lg" | "icon" | "icon-lg"
 <Button variant="outline" size="sm">Small Outline</Button>
 ```
 
@@ -274,48 +340,48 @@ import {
 
 | Component | Import | Notes |
 |-----------|--------|-------|
-| `Button` | `{ Button, buttonVariants }` | Variants: default, destructive, outline, secondary, ghost, link. Sizes: default, sm, lg, icon |
+| `Button` | `{ Button, buttonVariants }` | Variants: default, destructive, outline, secondary, ghost, link, unstyled (no classes of its own). Sizes: default, sm, lg, icon, icon-lg |
 | `Input` | `{ Input }` | Standard text input |
 | `Textarea` | `{ Textarea }` | Multi-line text input |
-| `Checkbox` | `{ Checkbox }` | Radix checkbox |
-| `RadioGroup` | `{ RadioGroup, RadioGroupItem }` | Radix radio group |
-| `Select` | `{ Select, SelectTrigger, SelectValue, SelectContent, SelectItem, ... }` | Radix select |
-| `Slider` | `{ Slider }` | Radix slider |
-| `Switch` | `{ Switch }` | Radix switch |
-| `Toggle` | `{ Toggle, toggleVariants }` | Radix toggle |
-| `ToggleGroup` | `{ ToggleGroup, ToggleGroupItem }` | Radix toggle group |
-| `InputOTP` | `{ InputOTP, InputOTPGroup, InputOTPSlot, InputOTPSeparator }` | OTP input via `input-otp` |
-| `Label` | `{ Label }` | Radix label |
-| `Calendar` | `{ Calendar }` | Date picker via `react-day-picker` |
+| `Checkbox` | `{ Checkbox }` | ui-sdk checkbox |
+| `RadioGroup` | `{ RadioGroup, RadioGroupItem }` | ui-sdk radio group |
+| `Select` | `{ Select, SelectTrigger, SelectValue, SelectContent, SelectItem, ... }` | ui-sdk select |
+| `Slider` | `{ Slider }` | ui-sdk slider |
+| `Switch` | `{ Switch }` | ui-sdk switch |
+| `Toggle` | `{ Toggle, toggleVariants }` | ui-sdk toggle |
+| `ToggleGroup` | `{ ToggleGroup, ToggleGroupItem }` | ui-sdk toggle group |
+| `InputOTP` | `{ InputOTP, InputOTPGroup, InputOTPSlot, InputOTPSeparator }` | ui-sdk OTP input |
+| `Label` | `{ Label }` | ui-sdk label |
+| `Calendar` | `{ Calendar }` | Date picker via ui-sdk |
 
 ### Layout
 
 | Component | Import | Notes |
 |-----------|--------|-------|
 | `Card` | `{ Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter }` | Content container |
-| `AspectRatio` | `{ AspectRatio }` | Radix aspect ratio |
-| `ScrollArea` | `{ ScrollArea, ScrollBar }` | Radix scroll area |
-| `Separator` | `{ Separator }` | Radix separator |
-| `ResizablePanel` | `{ ResizablePanel, ResizablePanelGroup, ResizableHandle }` | Via `react-resizable-panels` |
-| `Collapsible` | `{ Collapsible, CollapsibleTrigger, CollapsibleContent }` | Radix collapsible |
-| `Carousel` | `{ Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext }` | Via `embla-carousel-react` |
-| `Tabs` | `{ Tabs, TabsList, TabsTrigger, TabsContent }` | Tabbed content |
-| `Accordion` | `{ Accordion, AccordionItem, AccordionTrigger, AccordionContent }` | Collapsible sections |
+| `AspectRatio` | `{ AspectRatio }` | CSS `aspect-ratio` box |
+| `ScrollArea` | `{ ScrollArea, ScrollBar }` | ui-sdk scroll area |
+| `Separator` | `{ Separator }` | `div` line; `role="separator"` when not decorative |
+| `ResizablePanel` | `{ ResizablePanel, ResizablePanelGroup, ResizableHandle }` | Via ui-sdk |
+| `Collapsible` | `{ Collapsible, CollapsibleTrigger, CollapsibleContent }` | ui-sdk collapsible |
+| `Carousel` | `{ Carousel, CarouselContent, CarouselItem, CarouselPrevious, CarouselNext }` | ui-sdk carousel |
+| `Tabs` | `{ Tabs, TabsList, TabsTrigger, TabsContent }` | ui-sdk tabs |
+| `Accordion` | `{ Accordion, AccordionItem, AccordionTrigger, AccordionContent }` | ui-sdk accordion |
 
 ### Feedback & Overlays
 
 | Component | Import | Notes |
 |-----------|--------|-------|
-| `Dialog` | `{ Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose }` | Radix modal dialog |
+| `Dialog` | `{ Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose }` | ui-sdk modal dialog |
 | `AlertDialog` | `{ AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogAction, AlertDialogCancel }` | Confirmation dialog |
 | `Sheet` | `{ Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetFooter, SheetClose }` | Slide-out panel |
-| `Drawer` | `{ Drawer, DrawerTrigger, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, DrawerFooter, DrawerClose }` | Bottom drawer via `vaul` |
-| `Popover` | `{ Popover, PopoverTrigger, PopoverContent }` | Radix popover |
-| `Tooltip` | `{ Tooltip, TooltipTrigger, TooltipContent, TooltipProvider }` | Radix tooltip (wrap app in `TooltipProvider`) |
-| `HoverCard` | `{ HoverCard, HoverCardTrigger, HoverCardContent }` | Radix hover card |
-| `Toast` | `{ toast, Toaster }` | Toast notifications via `sonner`. Add `<Toaster />` to layout, trigger with `toast()` |
+| `Drawer` | `{ Drawer, DrawerTrigger, DrawerContent, DrawerHeader, DrawerTitle, DrawerDescription, DrawerFooter, DrawerClose }` | Bottom drawer via ui-sdk drawer |
+| `Popover` | `{ Popover, PopoverTrigger, PopoverContent }` | ui-sdk popover |
+| `Tooltip` | `{ Tooltip, TooltipTrigger, TooltipContent, TooltipProvider }` | ui-sdk tooltip (wrap app in `TooltipProvider`) |
+| `HoverCard` | `{ HoverCard, HoverCardTrigger, HoverCardContent }` | ui-sdk hover card |
+| `Toast` | `{ toast, Toaster }` | Toast notifications via ui-sdk toast. Add `<Toaster />` to layout, trigger with `toast()` |
 | `Alert` | `{ Alert, AlertTitle, AlertDescription, alertVariants }` | Static alert banner |
-| `Badge` | `{ Badge, badgeVariants }` | Inline status label. Variants: default, secondary, destructive, outline |
+| `Badge` | `{ Badge, badgeVariants }` | Inline status label. Variants: default, secondary, destructive, outline, soft. Sizes: default, header, inline, sm. Also `tone`, `border` and `dot` |
 | `Skeleton` | `{ Skeleton }` | Loading placeholder |
 | `Spinner` | `{ Spinner, UnicodeSpinner }` | Styled spinner + ASCII-art `UnicodeSpinner` for terminals / code blocks |
 
@@ -323,11 +389,11 @@ import {
 
 | Component | Import | Notes |
 |-----------|--------|-------|
-| `Command` | `{ Command, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem, CommandSeparator }` | Command palette via `cmdk` |
-| `DropdownMenu` | `{ DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, ... }` | Radix dropdown |
-| `ContextMenu` | `{ ContextMenu, ContextMenuTrigger, ContextMenuContent, ContextMenuItem, ... }` | Radix right-click menu |
-| `Menubar` | `{ Menubar, MenubarMenu, MenubarTrigger, MenubarContent, MenubarItem, ... }` | Radix menu bar |
-| `NavigationMenu` | `{ NavigationMenu, NavigationMenuList, NavigationMenuItem, NavigationMenuTrigger, NavigationMenuContent, NavigationMenuLink }` | Radix nav menu |
+| `Command` | `{ Command, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem, CommandSeparator }` | Command palette via ui-sdk command |
+| `DropdownMenu` | `{ DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, ... }` | ui-sdk dropdown |
+| `ContextMenu` | `{ ContextMenu, ContextMenuTrigger, ContextMenuContent, ContextMenuItem, ... }` | ui-sdk right-click menu |
+| `Menubar` | `{ Menubar, MenubarMenu, MenubarTrigger, MenubarContent, MenubarItem, ... }` | ui-sdk menu bar |
+| `NavigationMenu` | `{ NavigationMenu, NavigationMenuList, NavigationMenuItem, NavigationMenuTrigger, NavigationMenuContent, NavigationMenuLink }` | ui-sdk nav menu |
 | `Breadcrumb` | `{ Breadcrumb }` | Breadcrumb navigation |
 | `Pagination` | `{ Pagination }` | Page navigation |
 
@@ -336,7 +402,7 @@ import {
 | Component | Import | Notes |
 |-----------|--------|-------|
 | `Table` | `{ Table, TableHeader, TableBody, TableRow, TableHead, TableCell, TableCaption, TableFooter }` | Data table (use with `@tanstack/react-table` for sorting/filtering) |
-| `Avatar` | `{ Avatar, AvatarImage, AvatarFallback }` | Radix avatar |
+| `Avatar` | `{ Avatar, AvatarImage, AvatarFallback }` | ui-sdk avatar |
 | `AreaChart` | `{ AreaChart }` | Chart component |
 | `BarChart` | `{ BarChart }` | Chart component |
 | `LineChart` | `{ LineChart }` | Chart component |
@@ -448,7 +514,7 @@ import {
 | `PasswordInput` | `{ PasswordInput }` | Input w/ show-password toggle |
 | `InlineInput` | `{ InlineInput }` | Click-to-edit inline input |
 | `Combobox` | `{ Combobox }` | Typeahead select |
-| `Rating` | `{ Rating }` | Star rating input |
+| `Rating` | `{ Rating }` | Star rating input (ui-sdk rating) |
 
 ### Data & Metrics
 
@@ -484,7 +550,7 @@ import {
 ```tsx
 import { cn } from "@vllnt/ui";
 
-// Merge Tailwind classes (clsx + tailwind-merge)
+// Merge Tailwind classes
 <div className={cn("p-4 bg-primary", isActive && "bg-accent", className)} />
 ```
 
@@ -523,8 +589,8 @@ import type {
 
 - React >= 19.0.0
 - Tailwind CSS ^3.4.0 (`size-*`, `text-balance` and `has-[...]` utilities need 3.4; Tailwind 4 is not supported)
-- `next-themes` >= 0.4.0 (required peer)
-- Next.js >= 15.0.0 (optional peer, but the root entry imports `next/*`; see Peer Dependencies for the no-Next workaround). Next 14 only supports React 18.
+- `next-themes` >= 0.4.0 (required peer: `ThemeProvider`, `Toaster`, `ThemeBar`, `ThemeToggle` and `FlowDiagram` import it, and a build without it fails)
+- Next.js >= 15.0.0 (optional peer, but the root entry imports `next/*`; see Peer Dependencies for the no-Next workaround). Next 14 peers React 18, and with React 19 its app router fails to prerender `Dialog` and `Carousel`. See [MIGRATION.md](./MIGRATION.md) for how each range was checked.
 
 ## License
 

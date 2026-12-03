@@ -1,14 +1,10 @@
 "use client";
 
 import type { ReactNode, Ref } from "react";
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  type ViewProps,
-} from "react-native";
+import { StyleSheet, Text, View, type ViewProps } from "react-native";
 
+import { useFocusWhenShown } from "../../../primitives/accessibility";
+import { InteractivePressable } from "../../../primitives/interactive-pressable";
 import {
   ModalLayer,
   type ModalLayerCloseReason,
@@ -22,15 +18,27 @@ import {
 import { useReducedMotion } from "../../../primitives/use-reduced-motion";
 import { useTheme } from "../../../theme/theme-provider";
 
+/** Veil drawn behind a modal {@link Dialog}. */
+export type DialogOverlay = "none" | "scrim";
+
+const SCRIM_OPACITY = 0.8;
+
 /** Props for a native modal dialog presentation. */
 export type DialogProps = ModalLayerPresentationProps & {
   readonly children?: ReactNode;
   readonly closeLabel: string;
   readonly defaultOpen?: boolean;
   readonly description?: string;
+  /** `false` draws the dialog in place, with no veil, over a live page. */
+  readonly modal?: boolean;
   readonly onOpenChange?: (open: boolean) => void;
   readonly onRequestClose?: (reason: ModalLayerCloseReason) => void;
   readonly open?: boolean;
+  /**
+   * Veil behind a modal dialog. `"scrim"` (default) dims the page with the
+   * background colour; `"none"` draws nothing. A non-modal dialog has no veil.
+   */
+  readonly overlay?: DialogOverlay;
   readonly ref?: Ref<View>;
   readonly safeArea?: (content: ReactNode) => ReactNode;
   readonly surfaceProps?: Omit<ViewProps, "children" | "ref">;
@@ -41,8 +49,6 @@ const styles = StyleSheet.create({
   close: {
     alignItems: "center",
     justifyContent: "center",
-    minHeight: 44,
-    minWidth: 44,
   },
   content: {
     flex: 1,
@@ -68,9 +74,11 @@ function Dialog({
   closeLabel,
   defaultOpen = false,
   description,
+  modal = true,
   onOpenChange,
   onRequestClose,
   open,
+  overlay = "scrim",
   ref,
   safeArea,
   surfaceProps,
@@ -82,6 +90,7 @@ function Dialog({
   const [visible, setVisible] = useControllableState(
     controllableOptions(open, defaultOpen, onOpenChange),
   );
+  const titleRef = useFocusWhenShown<Text>(visible && !modal);
   const close = (reason: ModalLayerCloseReason) => {
     onRequestClose?.(reason);
     setVisible(false);
@@ -95,9 +104,15 @@ function Dialog({
       }
       contentProps={{ style: styles.content }}
       keyboardAvoidingViewProps={{ style: styles.content }}
+      modal={modal}
       onClose={close}
       ref={ref}
       safeArea={safeArea}
+      scrimStyle={
+        overlay === "scrim"
+          ? { backgroundColor: theme.colors.background, opacity: SCRIM_OPACITY }
+          : undefined
+      }
       visible={visible}
     >
       <View
@@ -116,6 +131,7 @@ function Dialog({
       >
         <Text
           accessibilityRole="header"
+          ref={titleRef}
           style={typeStyle(theme, "bodyLarge", {
             color: "foreground",
             fontWeight: theme.typography.fontWeight.heading,
@@ -130,18 +146,18 @@ function Dialog({
         ) : null}
         {children}
         <View style={styles.footer}>
-          <Pressable
+          <InteractivePressable
             accessibilityLabel={closeLabel}
             accessibilityRole="button"
+            filled
             onPress={() => {
               close("requestClose");
             }}
-            style={({ pressed }) => [
+            style={[
               styles.close,
               {
                 backgroundColor: theme.colors.secondary,
                 borderRadius: theme.radius.md,
-                opacity: pressed ? 0.8 : 1,
                 paddingHorizontal: theme.spacing[4],
               },
             ]}
@@ -149,7 +165,7 @@ function Dialog({
             <Text style={typeStyle(theme, "bodySmall", "secondaryForeground")}>
               {closeLabel}
             </Text>
-          </Pressable>
+          </InteractivePressable>
         </View>
       </View>
     </ModalLayer>

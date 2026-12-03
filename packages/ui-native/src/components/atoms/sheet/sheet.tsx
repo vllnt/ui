@@ -1,8 +1,10 @@
 "use client";
 
 import type { ReactNode, Ref } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 
+import { useFocusWhenShown } from "../../../primitives/accessibility";
+import { InteractivePressable } from "../../../primitives/interactive-pressable";
 import {
   ModalLayer,
   type ModalLayerCloseReason,
@@ -23,6 +25,8 @@ export type SheetProps = {
   readonly closeLabel: string;
   readonly defaultOpen?: boolean;
   readonly description?: string;
+  /** `false` draws the sheet in place instead of in a host Modal. */
+  readonly modal?: boolean;
   readonly onOpenChange?: (open: boolean) => void;
   readonly onRequestClose?: (reason: ModalLayerCloseReason) => void;
   readonly open?: boolean;
@@ -36,8 +40,6 @@ const styles = StyleSheet.create({
   close: {
     alignItems: "center",
     justifyContent: "center",
-    minHeight: 44,
-    minWidth: 44,
   },
   content: { flex: 1 },
   horizontal: { height: "100%", width: "82%" },
@@ -51,6 +53,7 @@ function Sheet({
   closeLabel,
   defaultOpen = false,
   description,
+  modal = true,
   onOpenChange,
   onRequestClose,
   open,
@@ -64,6 +67,7 @@ function Sheet({
   const [visible, setVisible] = useControllableState(
     controllableOptions(open, defaultOpen, onOpenChange),
   );
+  const titleRef = useFocusWhenShown<Text>(visible && !modal);
   const close = (reason: ModalLayerCloseReason) => {
     onRequestClose?.(reason);
     setVisible(false);
@@ -93,6 +97,7 @@ function Sheet({
         ],
       }}
       keyboardAvoidingViewProps={{ style: styles.content }}
+      modal={modal}
       onClose={close}
       presentationStyle="overFullScreen"
       ref={ref}
@@ -113,6 +118,7 @@ function Sheet({
       >
         <Text
           accessibilityRole="header"
+          ref={titleRef}
           style={typeStyle(theme, "bodyLarge", {
             color: "foreground",
             fontWeight: theme.typography.fontWeight.heading,
@@ -126,25 +132,25 @@ function Sheet({
           </Text>
         ) : null}
         {children}
-        <Pressable
+        <InteractivePressable
           accessibilityLabel={closeLabel}
           accessibilityRole="button"
+          filled
           onPress={() => {
             close("requestClose");
           }}
-          style={({ pressed }) => [
+          style={[
             styles.close,
             {
               backgroundColor: theme.colors.secondary,
               borderRadius: theme.radius.md,
-              opacity: pressed ? 0.8 : 1,
             },
           ]}
         >
           <Text style={{ color: theme.colors.secondaryForeground }}>
             {closeLabel}
           </Text>
-        </Pressable>
+        </InteractivePressable>
       </View>
     </ModalLayer>
   );

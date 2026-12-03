@@ -1,24 +1,24 @@
 [
   {
     "name": "variant",
-    "type": "\"default\" | \"secondary\" | \"outline\" | \"ghost\" | \"destructive\" | \"link\"",
+    "type": "\"default\" | \"secondary\" | \"outline\" | \"ghost\" | \"destructive\" | \"link\" | \"unstyled\"",
     "required": false,
     "defaultValue": "\"default\"",
-    "description": "Visual variant. Use \"destructive\" only for irreversible actions; \"link\" only inside text flow."
+    "description": "Visual variant. Use \"destructive\" only for irreversible actions; \"link\" only inside text flow; \"unstyled\" adds no classes, so the button draws only its className, including its focus and disabled styles (size has no effect)."
   },
   {
     "name": "size",
-    "type": "\"default\" | \"sm\" | \"lg\" | \"icon\"",
+    "type": "\"default\" | \"sm\" | \"lg\" | \"icon\" | \"icon-lg\"",
     "required": false,
     "defaultValue": "\"default\"",
-    "description": "Size token. Use \"icon\" for icon-only buttons."
+    "description": "Size token. Use \"icon\" for icon-only buttons; \"icon-lg\" is the 44 px square for touch targets."
   },
   {
     "name": "asChild",
     "type": "boolean",
     "required": false,
     "defaultValue": "false",
-    "description": "If true, the underlying element is the first child (Radix Slot pattern). Use to render a Next.js Link or another routing element while keeping Button styles."
+    "description": "If true, the underlying element is the first child (a ui-sdk `render` element). Use to render a Next.js Link or another routing element while keeping Button styles."
   },
   {
     "name": "disabled",

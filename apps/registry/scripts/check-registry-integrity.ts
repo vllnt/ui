@@ -16,6 +16,9 @@
  *   5. Shim imports resolve — every name a shim imports from "@vllnt/ui" must
  *      be a public export of the package (packages/ui/src/index.ts), otherwise
  *      the installed file fails to type-check (TS2305).
+ *   6. Variants dependency — a shim that imports "class-variance-authority"
+ *      (the rewrite of `lib/variants`) must list it in its item's dependencies:
+ *      "@vllnt/ui" no longer installs it.
  *
  * Usage: pnpm -F @vllnt/ui-registry registry:integrity
  */
@@ -25,6 +28,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { listComponentDirectories } from "../lib/component-directory";
+import { readNativeOnlyNames } from "../lib/native-only";
 import { collectPublicExports, importedNames } from "../lib/public-exports";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
@@ -41,8 +45,13 @@ const nativeRegistryPath = join(repoRoot, "packages/ui-native/registry.json");
  */
 const EXCLUDED = new Set<string>([
   "chart", // meta directory — shipped as area-chart / bar-chart / line-chart
+  "site-footer", // imports the shell layout constants, which the package does not export
+  "site-header", // multi-file (imports ./nav-parts, ./network-switcher) and shell constants
+  "site-header-static", // multi-file (imports ../site-header/nav-parts) and shell constants
+  "skip-link", // imports the shell layout constants, which the package does not export
   "social-fab", // multi-file (imports ./use-social-fab) — single-file shim cannot inline it yet
   "static-code", // multi-file (imports ./static-code-copy) — single-file shim cannot inline it yet
+  "theme-bar", // imports the shell layout constants, which the package does not export
 ]);
 
 type RegistryItem = {
@@ -166,6 +175,15 @@ for (const item of registry.items) {
         `Shim "${file.path}" still imports a relative path; shadcn installs would break.`,
       );
     }
+    if (
+      /from\s+["']class-variance-authority["']/.test(shimSource) &&
+      !(item.dependencies ?? []).includes("class-variance-authority")
+    ) {
+      errors.push(
+        `Shim "${file.path}" imports class-variance-authority, but item ` +
+          `"${item.name}" does not list it in "dependencies".`,
+      );
+    }
     const missing = importedNames(shimSource, "@vllnt/ui").filter(
       (name) => !publicExports.has(name),
     );
@@ -211,7 +229,9 @@ for (const item of nativeItems) {
     errors.push(`Native source for "${item.name}" does not exist.`);
   }
 }
+const nativeOnlyNames = readNativeOnlyNames(repoRoot);
 for (const name of nativeManifest.keys()) {
+  if (nativeOnlyNames.has(name)) continue;
   if (!nativeItems.some((item) => item.name === name)) {
     errors.push(`Native manifest component "${name}" is absent from registry metadata.`);
   }

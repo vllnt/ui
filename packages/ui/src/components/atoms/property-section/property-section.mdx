@@ -40,6 +40,19 @@ import { PropertySection } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `collapsible` | `boolean` | No | `true` or `false` |
+| `entries` | [`PropertyEntry`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/property-section/property-section.tsx)`[]` | Yes | Array of `PropertyEntry` objects |
+| `labels` | [`PropertySectionLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/property-section/property-section.tsx) | No | `PropertySectionLabels` object |
+| `title` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+
+Also accepts all native `<section>` element props.
+
+{/* api-table:end */}
+
 ## With sublabels
 
 Add `sublabel` to surface a unit (`px`, `ms`, `kg`) or other small qualifier under the main label.

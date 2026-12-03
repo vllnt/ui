@@ -43,6 +43,20 @@ import { ObjectInspector } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `kind` | `"agent" \| "artifact" \| "input" \| "output" \| "run" \| "task"` | No | `agent`, `artifact`, `input`, `output`, `run`, `task` |
+| `labels` | [`ObjectInspectorLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/object-inspector/object-inspector.tsx) | No | `ObjectInspectorLabels` object |
+| `status` | `"complete" \| "failed" \| "idle" \| "queued" \| "running"` | No | `complete`, `failed`, `idle`, `queued`, `running` |
+| `subtitle` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `title` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+
+Also accepts all native `<section>` element props.
+
+{/* api-table:end */}
+
 ## Empty state
 
 When no object is selected, drop \`kind\` (and / or \`title\`). The inspector renders a calm empty placeholder.

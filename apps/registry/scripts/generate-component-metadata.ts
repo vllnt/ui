@@ -36,6 +36,7 @@ type RegistryItem = {
   files: { path: string; type: string }[];
   name: string;
   platforms: ("native" | "web")[];
+  stability?: string;
   title?: string;
   type: string;
 };
@@ -197,7 +198,11 @@ function findStoryFile(componentName: string): string | undefined {
   );
   if (candidates.length === 0) return;
 
-  return join(componentDirectory, candidates[0]!);
+  // A directory can hold several components (spinner, button): take the one
+  // named after the directory, else the first by name, never by disk order.
+  const own = `${componentName}.stories.tsx`;
+  const chosen = candidates.includes(own) ? own : candidates.toSorted()[0]!;
+  return join(componentDirectory, chosen);
 }
 
 function parseStoriesFromFile(
@@ -245,7 +250,17 @@ function buildEntries(
   };
 }
 
-const registry = JSON.parse(readFileSync(registryPath, "utf8")) as Registry;
+const shippedRegistry = JSON.parse(
+  readFileSync(registryPath, "utf8"),
+) as Registry;
+
+/**
+ * A deprecated item is an install-only alias of the item that replaces it. It
+ * has no page, story or slug of its own, so it stays out of both outputs.
+ */
+const registry: Registry = {
+  items: shippedRegistry.items.filter((item) => item.stability !== "deprecated"),
+};
 const metadata: Record<string, ComponentMetadata> = {};
 
 let withStories = 0;

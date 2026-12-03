@@ -41,6 +41,24 @@ import { TimelineScrubber } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `end` | `number` | Yes | - |
+| `formatValue` | `(value: number) => ReactNode` | No | Callback: `(value: number) => ReactNode` |
+| `labels` | [`TimelineScrubberLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/timeline-scrubber/timeline-scrubber.tsx) | No | `TimelineScrubberLabels` object |
+| `onValueChange` | `(value: number) => void` | Yes | Callback: `(value: number) => void` |
+| `start` | `number` | Yes | - |
+| `step` | `number` | No | - |
+| `ticks` | [`TimelineTick`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/timeline-scrubber/timeline-scrubber.tsx)`[]` | No | Array of `TimelineTick` objects |
+| `tone` | `"danger" \| "neutral" \| "primary" \| "success" \| "warn" \| "warning"` | No | `danger`, `neutral`, `primary`, `success`, `warn`, `warning` |
+| `value` | `number` | Yes | - |
+
+Also accepts the other native `<div>` element props.
+
+{/* api-table:end */}
+
 ## No ticks
 
 Drop \`ticks\` to render a clean track with just start / cursor / end labels.

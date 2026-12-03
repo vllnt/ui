@@ -19,7 +19,7 @@ import {
 } from "@/lib/jsonld";
 import { stripLeadingMarkdownHeading } from "@/lib/markdown";
 import { frontmatterPageMetadata } from "@/lib/og";
-import { getPlatform, withPlatformQuery } from "@/lib/platform";
+import { getPlatform } from "@/lib/platform";
 import { canonical, localizePathname } from "@/lib/seo";
 import { getSidebarSections } from "@/lib/sidebar-sections";
 
@@ -95,7 +95,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
   return frontmatterPageMetadata(frontmatter, {
     locale,
-    pathname: withPlatformQuery(getDocsPath(docsPage), {}, platform),
+    pathname: getDocsPath(docsPage),
   });
 }
 
@@ -123,7 +123,7 @@ export default async function DocsSlugPage(props: Props) {
     docsPage.slug === "changelog"
       ? `${contentWithoutDuplicateTitle}\n\n${await readChangelog()}`
       : contentWithoutDuplicateTitle;
-  const docsPath = withPlatformQuery(getDocsPath(docsPage), {}, platform);
+  const docsPath = getDocsPath(docsPage);
   const pageUrl = canonical(docsPath, locale);
   const c = await getTranslations("common");
 
@@ -147,9 +147,10 @@ export default async function DocsSlugPage(props: Props) {
         platform={getPlatform(platformParameter, "all")}
         sections={await getSidebarSections(undefined, locale)}
       />
-      <main
-        className="flex-1 overflow-y-auto bg-background"
+      <div
+        className="min-w-0 flex-1 bg-background"
         data-pagefind-ignore={platformParameter === undefined ? undefined : ""}
+        data-slot="page-content"
       >
         <div className="container mx-auto px-4 py-16 lg:px-8">
           <div className="mb-8">
@@ -176,7 +177,7 @@ export default async function DocsSlugPage(props: Props) {
 
           <MDXContent content={pageContent} />
         </div>
-      </main>
+      </div>
     </>
   );
 }

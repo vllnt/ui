@@ -38,6 +38,19 @@ import { SelectionHalo } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `bounds` | [`SelectionBounds`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/selection-halo/selection-halo.tsx) | Yes | `SelectionBounds` object |
+| `label` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `labels` | [`SelectionHaloLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/selection-halo/selection-halo.tsx) | No | `SelectionHaloLabels` object |
+| `pulsing` | `boolean` | No | `true` or `false` |
+
+Also accepts the other native `<div>` element props.
+
+{/* api-table:end */}
+
 ## Pulsing
 
 Set `pulsing` while a multi-step transition is in flight (e.g. waiting for a server-side rename).

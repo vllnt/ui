@@ -5,16 +5,19 @@ import "../globals.css";
 
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import { SidebarProvider, ThemePresetProvider, ThemeProvider } from "@vllnt/ui";
+import { SidebarProvider, SiteShell, ThemePresetProvider } from "@vllnt/ui";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import type React from "react";
 
+import { Footer } from "@/components/footer/footer";
 import { ForwardedQueryProvider } from "@/components/forwarded-query";
 import { Header } from "@/components/header";
+import { RybbitAnalytics } from "@/components/rybbit-analytics";
 import { routing } from "@/i18n/routing";
+import { chunkRecoveryScript } from "@/lib/chunk-reload";
 import {
   jsonLdScriptAttributes,
   organizationLd,
@@ -26,6 +29,17 @@ type Props = {
   readonly children: React.ReactNode;
   readonly params: Promise<{ locale: string }>;
 };
+
+const DEFAULT_SITE_URL = "https://ui.vllnt.com";
+
+/** The site origin from the build environment; a malformed value falls back to the default instead of failing every page render. */
+function siteBaseUrl(): URL {
+  try {
+    return new URL(process.env.NEXT_PUBLIC_SITE_URL ?? DEFAULT_SITE_URL);
+  } catch {
+    return new URL(DEFAULT_SITE_URL);
+  }
+}
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -68,7 +82,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       "ui library",
       "component library",
       "tailwind",
-      "radix-ui",
+      "ui-sdk",
       "shadcn",
       "registry",
       "design system",
@@ -77,9 +91,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       "llms.txt",
       "open source",
     ],
-    metadataBase: new URL(
-      process.env.NEXT_PUBLIC_SITE_URL ?? "https://ui.vllnt.com",
-    ),
+    metadataBase: siteBaseUrl(),
     openGraph: {
       alternateLocale: alternateOgLocales(locale),
       locale: ogLocale(locale),
@@ -115,10 +127,17 @@ export default async function LocaleLayout({ children, params }: Props) {
   }
 
   setRequestLocale(locale);
+  const t = await getTranslations("header");
 
   return (
     <html lang={locale} suppressHydrationWarning>
       <head>
+        {/* First in <head>: it must be listening before any chunk loads. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: chunkRecoveryScript(process.env.SOURCE_COMMIT || undefined),
+          }}
+        />
         <link
           href="/rss.xml"
           rel="alternate"
@@ -132,33 +151,39 @@ export default async function LocaleLayout({ children, params }: Props) {
           type="application/atom+xml"
         />
       </head>
-      <body className="h-full overflow-hidden">
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="dark"
-          disableTransitionOnChange
-          enableSystem
-        >
-          <ThemePresetProvider />
-          <SidebarProvider>
-            <div className="flex h-full flex-col overflow-hidden">
-              <NextIntlClientProvider>
-                <ForwardedQueryProvider>
-                  <Header locale={locale} />
-                  <div className="flex flex-1 overflow-hidden">
-                    <script
-                      {...jsonLdScriptAttributes([
-                        organizationLd(),
-                        websiteLd(),
-                      ])}
-                    />
-                    {children}
+      <body className="flex min-h-dvh flex-col">
+        <SidebarProvider>
+          <NextIntlClientProvider>
+            <ForwardedQueryProvider>
+              <ThemePresetProvider />
+              <SiteShell
+                footer={<Footer locale={locale} />}
+                header={
+                  <div className="sticky top-0 z-50">
+                    <Header locale={locale} />
                   </div>
-                </ForwardedQueryProvider>
-              </NextIntlClientProvider>
-            </div>
-          </SidebarProvider>
-        </ThemeProvider>
+                }
+                mainClassName="flex flex-1"
+                settings={{
+                  theme: {
+                    label: t("themeLabel"),
+                    options: {
+                      dark: t("themeDark"),
+                      light: t("themeLight"),
+                      system: t("themeSystem"),
+                    },
+                  },
+                }}
+                skipLabel={t("skipToContent")}
+              >
+                <script
+                  {...jsonLdScriptAttributes([organizationLd(), websiteLd()])}
+                />
+                {children}
+              </SiteShell>
+            </ForwardedQueryProvider>
+          </NextIntlClientProvider>
+        </SidebarProvider>
         {/* These scripts exist on Vercel's platform; on any other host they 404 on every page. */}
         {process.env.VERCEL === "1" ? (
           <>
@@ -166,6 +191,8 @@ export default async function LocaleLayout({ children, params }: Props) {
             <SpeedInsights />
           </>
         ) : null}
+        {/* The Rybbit script: a production build sets both variables, any other build renders nothing. */}
+        <RybbitAnalytics />
       </body>
     </html>
   );

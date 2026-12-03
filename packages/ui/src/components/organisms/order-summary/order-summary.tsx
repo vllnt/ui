@@ -2,9 +2,10 @@
 
 import * as React from "react";
 
-import { cva } from "class-variance-authority";
-
+import { named } from "../../../lib/named";
+import { keyByOccurrence } from "../../../lib/occurrence-keys";
 import { cn } from "../../../lib/utils";
+import { cva } from "../../../lib/variants";
 import { Button } from "../../atoms/button/button";
 import { Card } from "../../atoms/card/card";
 import { Input } from "../../atoms/input/input";
@@ -157,9 +158,11 @@ type SummaryRowsProps = {
 function SummaryRows({ lines, total }: SummaryRowsProps): React.JSX.Element {
   return (
     <dl className="flex flex-col gap-2 text-sm">
-      {lines.map((line, index) => (
-        <SummaryRow key={`${String(index)}-${line.label}`} line={line} />
-      ))}
+      {keyByOccurrence(lines, (line) => line.label).map(
+        ({ item: line, key }) => (
+          <SummaryRow key={key} line={line} />
+        ),
+      )}
       <SummaryRow emphasis line={total} />
     </dl>
   );
@@ -272,49 +275,52 @@ function CheckoutButton({
  *
  * @public
  */
-export const OrderSummary = ({
-  checkoutLabel = DEFAULT_CHECKOUT_LABEL,
-  checkoutLoading = false,
-  className,
-  layout = "desktop",
-  lines,
-  onCheckout,
-  promo,
-  ref: reference,
-  title,
-  total,
-  ...props
-}: OrderSummaryProps & { ref?: React.Ref<HTMLElement> }): React.JSX.Element => {
-  const titleId = React.useId();
+export const OrderSummary = /* @__PURE__ */ named(
+  "OrderSummary",
+  ({
+    checkoutLabel = DEFAULT_CHECKOUT_LABEL,
+    checkoutLoading = false,
+    className,
+    layout = "desktop",
+    lines,
+    onCheckout,
+    promo,
+    ref: reference,
+    title,
+    total,
+    ...props
+  }: OrderSummaryProps & {
+    ref?: React.Ref<HTMLElement>;
+  }): React.JSX.Element => {
+    const titleId = React.useId();
 
-  return (
-    <section
-      aria-labelledby={title ? titleId : undefined}
-      className={className}
-      data-layout={layout}
-      ref={reference}
-      {...props}
-    >
-      <Card className={surfaceVariants({ layout })}>
-        {title ? (
-          <h2
-            className="text-lg font-semibold leading-none tracking-tight"
-            id={titleId}
-          >
-            {title}
-          </h2>
-        ) : null}
-        <SummaryRows lines={lines} total={total} />
-        <Separator />
-        {promo ? <PromoForm promo={promo} /> : null}
-        <CheckoutButton
-          label={checkoutLabel}
-          loading={checkoutLoading}
-          onCheckout={onCheckout}
-        />
-      </Card>
-    </section>
-  );
-};
-
-OrderSummary.displayName = "OrderSummary";
+    return (
+      <section
+        aria-labelledby={title ? titleId : undefined}
+        className={className}
+        data-layout={layout}
+        ref={reference}
+        {...props}
+      >
+        <Card className={surfaceVariants({ layout })}>
+          {title ? (
+            <h2
+              className="text-lg font-semibold leading-none tracking-tight"
+              id={titleId}
+            >
+              {title}
+            </h2>
+          ) : null}
+          <SummaryRows lines={lines} total={total} />
+          <Separator />
+          {promo ? <PromoForm promo={promo} /> : null}
+          <CheckoutButton
+            label={checkoutLabel}
+            loading={checkoutLoading}
+            onCheckout={onCheckout}
+          />
+        </Card>
+      </section>
+    );
+  },
+);

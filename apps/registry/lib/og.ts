@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { Locale } from "@/i18n/routing";
 import { ogTypeSchema, type PageFrontmatter } from "@/lib/schemas";
 import {
+  absoluteUrl,
   alternateOgLocales,
   canonical,
   languageAlternates,
@@ -95,8 +96,15 @@ export function generateTwitterMetadata(
 }
 
 type PageMetadataInput = Metadata & {
-  /** Path the canonical + hreflang alternates point at; defaults to `pathname`. */
+  /**
+   * Path the canonical points at; defaults to `pathname`. When it names
+   * another page, the page lists no hreflang alternates: hreflang belongs on
+   * canonical pages, and Lighthouse fails a canonical that is another hreflang
+   * URL.
+   */
   readonly canonicalPath?: string;
+  /** A hosted social image that replaces the generated `/api/og` card. */
+  readonly image?: { readonly alt: string; readonly src: string };
   readonly locale: Locale;
   /** Social card parameters; `title`/`description` also default the page's. */
   readonly og: OGImageParametersInput;
@@ -111,12 +119,18 @@ type PageMetadataInput = Metadata & {
 export function pageMetadata({
   alternates,
   canonicalPath,
+  image,
   locale,
   og,
   pathname,
   ...metadata
 }: PageMetadataInput): Metadata {
   const canonicalPathname = canonicalPath ?? pathname;
+  const openGraph = generateOGMetadata(og, { locale, pathname });
+  const twitter = generateTwitterMetadata(og);
+  const hostedImage = image
+    ? [{ alt: image.alt, url: absoluteUrl(image.src) }]
+    : undefined;
 
   return {
     description: og.description,
@@ -124,27 +138,32 @@ export function pageMetadata({
     ...metadata,
     alternates: {
       canonical: canonical(canonicalPathname, locale),
-      languages: languageAlternates(canonicalPathname),
+      languages:
+        canonicalPathname === pathname
+          ? languageAlternates(pathname)
+          : undefined,
       ...alternates,
     },
-    openGraph: generateOGMetadata(og, { locale, pathname }),
-    twitter: generateTwitterMetadata(og),
+    openGraph: hostedImage ? { ...openGraph, images: hostedImage } : openGraph,
+    twitter: hostedImage ? { ...twitter, images: hostedImage } : twitter,
   };
 }
 
 /** Page metadata for an MDX page; the `og` frontmatter overrides the social card. */
 export function frontmatterPageMetadata(
-  { description, og, title, type }: PageFrontmatter,
+  { description, og, seoTitle, title, type }: PageFrontmatter,
   options: { readonly locale: Locale; readonly pathname: string },
 ): Metadata {
+  const documentTitle = seoTitle ?? title;
+
   return pageMetadata({
     ...options,
     description,
     og: {
       description: og?.description ?? description,
-      title: og?.title ?? title,
+      title: og?.title ?? documentTitle,
       type: og?.type ?? type,
     },
-    title,
+    title: documentTitle,
   });
 }

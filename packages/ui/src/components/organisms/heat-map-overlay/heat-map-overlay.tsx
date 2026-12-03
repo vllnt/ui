@@ -7,6 +7,10 @@ import {
   useMemo,
 } from "react";
 
+import { clamp } from "../../../lib/clamp";
+import type { MaterialProps } from "../../../lib/material";
+import { named } from "../../../lib/named";
+import { projectEquirectangular } from "../../../lib/project-equirectangular";
 import { cn } from "../../../lib/utils";
 
 const VIEWBOX_WIDTH = 1000;
@@ -56,19 +60,6 @@ const DEFAULT_LABELS = {
   region: "Heat map",
 } as const satisfies Required<HeatMapOverlayLabels>;
 
-function projectEquirectangular(
-  lng: number,
-  lat: number,
-): { x: number; y: number } {
-  const x = ((lng + 180) / 360) * VIEWBOX_WIDTH;
-  const y = ((90 - lat) / 180) * VIEWBOX_HEIGHT;
-  return { x, y };
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
-}
-
 function gradientStops(
   gradient: HeatGradient,
 ): { color: string; offset: number }[] {
@@ -99,7 +90,8 @@ export type HeatMapOverlayProps = {
   opacity?: number;
   /** Top heat-blob radius in viewBox units. Defaults to `30`. Per-point radius scales with `weight`. */
   radius?: number;
-} & ComponentPropsWithoutRef<"section">;
+} & MaterialProps &
+  ComponentPropsWithoutRef<"section">;
 
 type ProjectedPoint = {
   raw: HeatMapPoint;
@@ -110,7 +102,11 @@ type ProjectedPoint = {
 
 function projectPoints(points: HeatMapPoint[]): ProjectedPoint[] {
   return points.map((point) => {
-    const { x, y } = projectEquirectangular(point.lng, point.lat);
+    const { x, y } = projectEquirectangular(
+      [point.lng, point.lat],
+      VIEWBOX_WIDTH,
+      VIEWBOX_HEIGHT,
+    );
     return {
       raw: point,
       weight: clamp(point.weight ?? 1, 0, 1),
@@ -289,61 +285,65 @@ function Stage({
  *
  * @public
  */
-export const HeatMapOverlay = ({
-  ref,
-  ...props
-}: HeatMapOverlayProps & { ref?: React.Ref<HTMLElement> }) => {
-  const {
-    backdrop,
-    backdropAlt,
-    blur = 12,
-    children,
-    className,
-    data,
-    gradient = DEFAULT_GRADIENT,
-    labels,
-    opacity = 0.7,
-    radius = 30,
-    ...rest
-  } = props;
-  const titleId = useId();
-  const gradientId = useId();
-  const blurId = useId();
+export const HeatMapOverlay = /* @__PURE__ */ named(
+  "HeatMapOverlay",
+  ({
+    ref,
+    ...props
+  }: HeatMapOverlayProps & { ref?: React.Ref<HTMLElement> }) => {
+    const {
+      backdrop,
+      backdropAlt,
+      blur = 12,
+      children,
+      className,
+      data,
+      gradient = DEFAULT_GRADIENT,
+      labels,
+      material = "glass",
+      opacity = 0.7,
+      radius = 30,
+      ...rest
+    } = props;
+    const titleId = useId();
+    const gradientId = useId();
+    const blurId = useId();
 
-  const resolvedLabels = useMemo(
-    () => ({ ...DEFAULT_LABELS, ...labels }),
-    [labels],
-  );
-  const projected = useMemo(() => projectPoints(data), [data]);
+    const resolvedLabels = useMemo(
+      () => ({ ...DEFAULT_LABELS, ...labels }),
+      [labels],
+    );
+    const projected = useMemo(() => projectPoints(data), [data]);
 
-  return (
-    <section
-      aria-label={resolvedLabels.region}
-      className={cn(
-        "relative aspect-[2/1] w-full overflow-hidden rounded-2xl border bg-background text-foreground",
-        className,
-      )}
-      ref={ref}
-      {...rest}
-    >
-      <Stage
-        backdrop={backdrop}
-        backdropAlt={backdropAlt}
-        blur={blur}
-        blurId={blurId}
-        data={projected}
-        gradient={gradient}
-        gradientId={gradientId}
-        opacity={opacity}
-        radius={radius}
-      />
-      {children ? (
-        <div className="absolute bottom-3 left-3 z-10 max-w-xs rounded-md border bg-background/95 px-3 py-2 text-xs text-foreground shadow-sm backdrop-blur">
-          {children}
-        </div>
-      ) : null}
-      <DataSummary data={data} titleId={titleId} />
-    </section>
-  );
-};
-HeatMapOverlay.displayName = "HeatMapOverlay";
+    return (
+      <section
+        aria-label={resolvedLabels.region}
+        className={cn(
+          "relative aspect-[2/1] w-full overflow-hidden rounded-2xl border bg-background text-foreground",
+          className,
+        )}
+        data-material={material}
+        ref={ref}
+        {...rest}
+      >
+        <Stage
+          backdrop={backdrop}
+          backdropAlt={backdropAlt}
+          blur={blur}
+          blurId={blurId}
+          data={projected}
+          gradient={gradient}
+          gradientId={gradientId}
+          opacity={opacity}
+          radius={radius}
+        />
+        {children ? (
+          <div className="vllnt-glass vllnt-glass-dense absolute bottom-3 left-3 z-10 max-w-xs rounded-md border px-3 py-2 text-xs text-foreground">
+            {children}
+          </div>
+        ) : null}
+        <DataSummary data={data} titleId={titleId} />
+      </section>
+    );
+  },
+);

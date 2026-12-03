@@ -1,10 +1,10 @@
 "use client";
 
-import { type Ref, useMemo, useState } from "react";
+import { type Ref, useCallback, useMemo, useState } from "react";
 
 import {
-  Pressable,
-  ScrollView,
+  FlatList,
+  type ListRenderItemInfo,
   StyleSheet,
   Text as NativeText,
   View,
@@ -16,7 +16,9 @@ import {
   useAnnounceOnChange,
 } from "../../../primitives/accessibility";
 import { useGroupDisabled } from "../../../primitives/control-group";
+import { InteractivePressable } from "../../../primitives/interactive-pressable";
 import { ModalLayer } from "../../../primitives/modal-layer";
+import { screenReaderListProps } from "../../../primitives/screen-reader-list";
 import { typeStyle } from "../../../primitives/type-style";
 import type { ControllableStateOptions } from "../../../primitives/use-controllable-state";
 import { useControllableState } from "../../../primitives/use-controllable-state";
@@ -53,14 +55,13 @@ export type ComboboxProps = Omit<ViewProps, "children"> & {
 };
 
 const styles = StyleSheet.create({
-  action: { alignItems: "center", justifyContent: "center", minHeight: 44 },
+  action: { alignItems: "center", justifyContent: "center" },
   heading: { marginBottom: 8 },
   modal: { flex: 1, justifyContent: "flex-end" },
   option: {
     alignItems: "center",
     flexDirection: "row",
     justifyContent: "space-between",
-    minHeight: 44,
   },
   panel: { borderTopWidth: 1, maxHeight: "80%" },
   search: { marginBottom: 8 },
@@ -69,9 +70,54 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     flexDirection: "row",
     justifyContent: "space-between",
-    minHeight: 44,
   },
 });
+
+type ComboboxOptionRowProps = {
+  readonly disabled: boolean | undefined;
+  readonly onSelect: (id: string) => void;
+  readonly option: ComboboxOption;
+  readonly selected: boolean;
+};
+
+function ComboboxOptionRow({
+  disabled,
+  onSelect,
+  option,
+  selected,
+}: ComboboxOptionRowProps) {
+  const theme = useTheme();
+  return (
+    <InteractivePressable
+      accessibilityLabel={option.label}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected, disabled }}
+      disabled={disabled}
+      onPress={() => {
+        if (!disabled) onSelect(option.id);
+      }}
+      selected={selected}
+      style={[
+        styles.option,
+        {
+          backgroundColor: selected
+            ? theme.colors.accent
+            : theme.colors.background,
+          borderRadius: theme.radius.sm,
+          paddingHorizontal: theme.spacing[3],
+        },
+      ]}
+    >
+      <NativeText style={typeStyle(theme, "bodySmall", "foreground")}>
+        {option.label}
+      </NativeText>
+      {selected ? (
+        <NativeText style={{ color: theme.colors.foreground }}>✓</NativeText>
+      ) : null}
+    </InteractivePressable>
+  );
+}
+ComboboxOptionRow.displayName = "ComboboxOptionRow";
 
 /**
  * Searchable native picker presented as a keyboard-aware modal list. The open
@@ -108,11 +154,32 @@ function Combobox({
         .includes(normalizedQuery),
     );
   }, [options, query]);
-  const setModalOpen = (nextOpen: boolean) => {
-    setOpen(nextOpen);
-    if (!nextOpen) setQuery("");
-    onOpenChange?.(nextOpen);
-  };
+  const setModalOpen = useCallback(
+    (nextOpen: boolean) => {
+      setOpen(nextOpen);
+      if (!nextOpen) setQuery("");
+      onOpenChange?.(nextOpen);
+    },
+    [onOpenChange],
+  );
+  const chooseOption = useCallback(
+    (id: string) => {
+      setSelectedId(id);
+      setModalOpen(false);
+    },
+    [setModalOpen, setSelectedId],
+  );
+  const renderOption = useCallback(
+    ({ item }: ListRenderItemInfo<ComboboxOption>) => (
+      <ComboboxOptionRow
+        disabled={disabled || item.disabled}
+        onSelect={chooseOption}
+        option={item}
+        selected={item.id === selectedId}
+      />
+    ),
+    [chooseOption, disabled, selectedId],
+  );
   const noResults = visibleOptions.length === 0;
   useAnnounceOnChange(
     query.trim()
@@ -125,7 +192,7 @@ function Combobox({
 
   return (
     <View ref={ref} style={style} {...props}>
-      <Pressable
+      <InteractivePressable
         accessibilityLabel={labels.open}
         accessibilityRole="button"
         accessibilityState={{ disabled, expanded: open }}
@@ -142,7 +209,6 @@ function Combobox({
             backgroundColor: theme.colors.background,
             borderColor: theme.colors.input,
             borderRadius: theme.radius.md,
-            opacity: disabled ? 0.5 : 1,
             paddingHorizontal: theme.spacing[3],
           },
         ]}
@@ -163,7 +229,7 @@ function Combobox({
         >
           ⌄
         </NativeText>
-      </Pressable>
+      </InteractivePressable>
       <ModalLayer
         animationType={reducedMotion ? "none" : "fade"}
         contentProps={{ style: styles.modal }}
@@ -205,50 +271,12 @@ function Combobox({
             style={[styles.search, { minHeight: 44 }]}
             value={query}
           />
-          <ScrollView keyboardShouldPersistTaps="handled">
-            {visibleOptions.map((option) => {
-              const selected = option.id === selectedId;
-              return (
-                <Pressable
-                  accessibilityLabel={option.label}
-                  accessibilityRole="radio"
-                  accessibilityState={{
-                    checked: selected,
-                    disabled: disabled || option.disabled,
-                  }}
-                  disabled={disabled || option.disabled}
-                  key={option.id}
-                  onPress={() => {
-                    if (disabled || option.disabled) return;
-                    setSelectedId(option.id);
-                    setModalOpen(false);
-                  }}
-                  style={[
-                    styles.option,
-                    {
-                      backgroundColor: selected
-                        ? theme.colors.accent
-                        : theme.colors.background,
-                      borderRadius: theme.radius.sm,
-                      opacity: disabled || option.disabled ? 0.5 : 1,
-                      paddingHorizontal: theme.spacing[3],
-                    },
-                  ]}
-                >
-                  <NativeText
-                    style={typeStyle(theme, "bodySmall", "foreground")}
-                  >
-                    {option.label}
-                  </NativeText>
-                  {selected ? (
-                    <NativeText style={{ color: theme.colors.foreground }}>
-                      ✓
-                    </NativeText>
-                  ) : null}
-                </Pressable>
-              );
-            })}
-            {noResults ? (
+          <FlatList
+            {...screenReaderListProps(visibleOptions.length)}
+            data={visibleOptions}
+            keyboardShouldPersistTaps="handled"
+            keyExtractor={(option) => option.id}
+            ListEmptyComponent={
               <NativeText
                 accessibilityLiveRegion="polite"
                 style={typeStyle(theme, "bodySmall", {
@@ -258,9 +286,10 @@ function Combobox({
               >
                 {labels.empty}
               </NativeText>
-            ) : null}
-          </ScrollView>
-          <Pressable
+            }
+            renderItem={renderOption}
+          />
+          <InteractivePressable
             accessibilityLabel={labels.close}
             accessibilityRole="button"
             onPress={() => {
@@ -271,7 +300,7 @@ function Combobox({
             <NativeText style={typeStyle(theme, "bodySmall", "foreground")}>
               {labels.close}
             </NativeText>
-          </Pressable>
+          </InteractivePressable>
         </View>
       </ModalLayer>
     </View>

@@ -36,6 +36,20 @@ import { StatusBoard } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `as` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | No | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
+| `columns` | `2 \| 3 \| 4` | No | `2` or `3` or `4` |
+| `description` | `string` | No | - |
+| `items` | [`StatusBoardItem`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/status-board/status-board.tsx)`[]` | Yes | Array of `StatusBoardItem` objects |
+| `title` | `string` | No | - |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
 ## Notes
 
 - Pair with \`StatusIndicator\` for individual service rows and \`SeverityBadge\` for incident chips.

@@ -3,7 +3,6 @@
 import { type Ref, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import {
-  Pressable,
   ScrollView,
   StyleSheet,
   Text as NativeText,
@@ -15,6 +14,9 @@ import {
   decorativeProps,
   useAnnounceOnChange,
 } from "../../../primitives/accessibility";
+import { monospaceFontFamily } from "../../../primitives/font-family";
+import { InteractivePressable } from "../../../primitives/interactive-pressable";
+import { keyByOccurrence } from "../../../primitives/occurrence-keys";
 import type { ClipboardService } from "../../../primitives/platform-services";
 import { typeStyle } from "../../../primitives/type-style";
 import { useTheme } from "../../../theme/theme-provider";
@@ -54,8 +56,6 @@ const styles = StyleSheet.create({
   action: {
     alignItems: "center",
     justifyContent: "center",
-    minHeight: 44,
-    minWidth: 44,
   },
   header: {
     alignItems: "center",
@@ -107,13 +107,13 @@ function TerminalHeader({
       <NativeText
         style={typeStyle(theme, "bodySmall", {
           color: "foreground",
-          fontWeight: theme.typography.fontWeight.caption,
+          fontWeight: theme.typography.fontWeight.label,
         })}
       >
         {title}
       </NativeText>
       {showCopy && copyLabel ? (
-        <Pressable
+        <InteractivePressable
           accessibilityLabel={copyLabel}
           accessibilityRole="button"
           accessibilityState={{
@@ -121,15 +121,13 @@ function TerminalHeader({
             disabled: !available || copying,
           }}
           disabled={!available || copying}
+          filled
           onPress={onCopy}
-          style={({ pressed }) => [
+          style={[
             styles.action,
             {
-              backgroundColor: pressed
-                ? theme.colors.accent
-                : theme.colors.muted,
+              backgroundColor: theme.colors.muted,
               borderRadius: theme.radius.md,
-              opacity: available ? 1 : 0.5,
               paddingHorizontal: theme.spacing[3],
             },
           ]}
@@ -140,7 +138,7 @@ function TerminalHeader({
           >
             {copyLabel}
           </NativeText>
-        </Pressable>
+        </InteractivePressable>
       ) : null}
     </View>
   );
@@ -166,7 +164,7 @@ function TerminalLineView({
           {...decorativeProps}
           style={{
             color: theme.colors.primary,
-            fontFamily: "monospace",
+            fontFamily: monospaceFontFamily,
             marginRight: theme.spacing[2],
           }}
         >
@@ -177,7 +175,7 @@ function TerminalLineView({
         selectable
         style={typeStyle(theme, "bodySmall", {
           color: line.type === "command" ? "foreground" : "mutedForeground",
-          fontFamily: "monospace",
+          fontFamily: monospaceFontFamily,
           fontStyle: line.type === "comment" ? "italic" : "normal",
         })}
       >
@@ -196,6 +194,10 @@ function TerminalLines({
   readonly prompt: string;
 }) {
   const theme = useTheme();
+  const keyedLines = keyByOccurrence(
+    lines,
+    (line) => `${line.type}-${line.content}`,
+  );
   return (
     <ScrollView
       contentContainerStyle={{
@@ -205,12 +207,8 @@ function TerminalLines({
       horizontal
     >
       <View style={{ gap: theme.spacing[1] }}>
-        {lines.map((line, index) => (
-          <TerminalLineView
-            key={`${line.type}-${line.content}-${index.toString()}`}
-            line={line}
-            prompt={prompt}
-          />
+        {keyedLines.map(({ item: line, key }) => (
+          <TerminalLineView key={key} line={line} prompt={prompt} />
         ))}
       </View>
     </ScrollView>

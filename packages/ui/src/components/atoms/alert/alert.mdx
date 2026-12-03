@@ -33,6 +33,15 @@ import { Alert, AlertDescription, AlertTitle } from '@vllnt/ui'
 
 <Controls />
 
+Every part takes `ref` as a normal prop and merges `className` with its own classes.
+
+| Part | Renders | Props |
+| ---- | ------- | ----- |
+| `Alert` | `<div role="alert">` | `variant`: `"default"` \| `"destructive"` (default `"default"`), and all native `<div>` element props |
+| `AlertTitle` | `<h5>` | All native `<h5>` element props |
+| `AlertDescription` | `<div>` | All native `<div>` element props |
+
+
 ## Variants
 
 ### variant

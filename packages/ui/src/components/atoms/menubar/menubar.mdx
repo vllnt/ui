@@ -41,16 +41,49 @@ import {
 ## Usage
 
 ```tsx
-<Menubar>
-  <Menubar.displayName />
+<Menubar aria-label="Editor">
+  <MenubarMenu>
+    <MenubarTrigger>File</MenubarTrigger>
+    <MenubarContent>
+      <MenubarItem>
+        New tab <MenubarShortcut>⌘T</MenubarShortcut>
+      </MenubarItem>
+      <MenubarSeparator />
+      <MenubarItem>Print</MenubarItem>
+    </MenubarContent>
+  </MenubarMenu>
+  <MenubarMenu>
+    <MenubarTrigger>View</MenubarTrigger>
+    <MenubarContent>
+      <MenubarCheckboxItem checked>Show sidebar</MenubarCheckboxItem>
+    </MenubarContent>
+  </MenubarMenu>
 </Menubar>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
 
+## Selecting items
+
+`MenubarItem`, `MenubarCheckboxItem` and `MenubarRadioItem` call `onSelect` when the user picks them. Call `event.preventDefault()` in it to keep the menu open. The event goes to the item, so `event.target` is the item. Picking the radio item that already holds the value still calls the group's `onValueChange`. Arrow keys, Home, End and typing skip disabled items. `Menubar` and its items take `asChild`.
+
 ## API Reference
 
 <Controls />
 
-### Menubar.displayName
+{/* api-table:start */}
 
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `defaultValue` | `string` | No | - |
+| `dir` | `"ltr" \| "rtl"` | No | `ltr`, `rtl` |
+| `onValueChange` | `(value: string) => void` | No | Callback: `(value: string) => void` |
+| `value` | `string` | No | - |
+
+Also accepts the props of `MenubarRoot` and the props of `AsChildProps`.
+
+{/* api-table:end */}
+
+## Positioning
+
+`MenubarContent` takes the placement props `avoidCollisions`, `sticky`, `hideWhenDetached`, `collisionBoundary`, `updatePositionStrategy` and a per-side `collisionPadding` (`{ top, right, bottom, left }`). They work as they did in 0.3.0: ui-sdk places the popup itself until one of them is set to something other than its default. In a vertical `Menubar` (`orientation="vertical"`) the menus open beside their trigger; set `side` to change that.

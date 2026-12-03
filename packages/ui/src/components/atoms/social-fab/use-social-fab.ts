@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
+
+import { useViewportBelow } from "../../../lib/use-viewport-below";
 
 export type SocialFabState = {
   isExpanded: boolean;
@@ -21,21 +23,6 @@ export type SocialFabHandlers = {
   handleShareToggle: () => void;
   handleToggle: () => void;
 };
-
-function useMobileDetect() {
-  const [isMobile, setIsMobile] = useState(false);
-  useEffect(() => {
-    const check = () => {
-      setIsMobile(window.innerWidth < 768);
-    };
-    check();
-    window.addEventListener("resize", check);
-    return () => {
-      window.removeEventListener("resize", check);
-    };
-  }, []);
-  return isMobile;
-}
 
 function useExpansion(options: UseSocialFabOptions, isMobile: boolean) {
   const { onClose, onOpen } = options;
@@ -120,7 +107,7 @@ function useShareMenu(
 }
 
 export function useSocialFab(options: UseSocialFabOptions = {}) {
-  const isMobile = useMobileDetect();
+  const isMobile = useViewportBelow(768);
   const expansion = useExpansion(options, isMobile);
   const shareMenu = useShareMenu(options.onAction, isMobile);
 

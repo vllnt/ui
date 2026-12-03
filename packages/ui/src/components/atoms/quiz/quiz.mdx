@@ -51,21 +51,30 @@ const options = [
 
 <Controls />
 
+{/* api-table:start */}
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
+| `as` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | No | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
 | `explanation` | `ReactNode` | No | React content (JSX, string, number, etc.) |
 | `hint` | `string` | No | - |
-| `onAnswer` | `(correct: boolean) =&gt; void` | No | Callback: `(correct: boolean) => void` |
-| `options` | `QuizOption[]` | Yes | Array of `QuizOption` objects |
+| `onAnswer` | `(correct: boolean) => void` | No | Callback: `(correct: boolean) => void` |
+| `options` | [`QuizOption`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/quiz/quiz.tsx)`[]` | Yes | Array of `QuizOption` objects |
 | `question` | `string` | Yes | - |
+
+### QuizResultIcon
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `d` | `string` | Yes | - |
 
 ### QuizOptionButton
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `index` | `number` | Yes | - |
-| `onSelect` | `(index: number) =&gt; void` | Yes | Callback: `(index: number) => void` |
-| `option` | `QuizOption` | Yes | `QuizOption` object |
+| `onSelect` | `(index: number) => void` | Yes | Callback: `(index: number) => void` |
+| `option` | [`QuizOption`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/quiz/quiz.tsx) | Yes | `QuizOption` object |
 | `selectedIndex` | `null \| number` | Yes | `null` or `number` |
 | `submitted` | `boolean` | Yes | `true` or `false` |
 
@@ -74,7 +83,7 @@ const options = [
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `hint` | `string` | Yes | - |
-| `onShow` | `() =&gt; void` | Yes | Callback function |
+| `onShow` | `() => void` | Yes | Callback function |
 | `showHint` | `boolean` | Yes | `true` or `false` |
 
 ### QuizResult
@@ -83,6 +92,24 @@ const options = [
 | ---- | ---- | -------- | ----------- |
 | `explanation` | `ReactNode` | Yes | React content (JSX, string, number, etc.) |
 | `isCorrect` | `boolean` | Yes | `true` or `false` |
+
+### QuizHeader
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `Heading` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | Yes | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
+| `question` | `string` | Yes | - |
+
+### QuizActions
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `canSubmit` | `boolean` | Yes | `true` or `false` |
+| `onReset` | `() => void` | Yes | Callback function |
+| `onSubmit` | `() => void` | Yes | Callback function |
+| `submitted` | `boolean` | Yes | `true` or `false` |
+
+{/* api-table:end */}
 
 ## Type Definitions
 

@@ -1,7 +1,14 @@
 import { render } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import type { ComponentProps } from "react";
+import { describe, expect, expectTypeOf, it } from "vitest";
 
-import { HeatOverlay, type HeatPoint } from "./heat-overlay";
+import {
+  HeatOverlay,
+  type HeatOverlayLabels,
+  type HeatOverlayProps,
+  type HeatOverlayTone,
+  type HeatPoint,
+} from "./heat-overlay";
 
 const sample: HeatPoint[] = [
   { id: "a", tone: "danger", weight: 1, x: 120, y: 80 },
@@ -9,6 +16,25 @@ const sample: HeatPoint[] = [
 ];
 
 describe("HeatOverlay", () => {
+  it("types points as HeatPoint[] and keeps the other props", () => {
+    expectTypeOf<HeatOverlayProps["points"]>().toEqualTypeOf<HeatPoint[]>();
+    expectTypeOf<ComponentProps<typeof HeatOverlay>["points"]>().toEqualTypeOf<
+      HeatPoint[]
+    >();
+    expectTypeOf<HeatOverlayProps["intensity"]>().toEqualTypeOf<
+      number | undefined
+    >();
+    expectTypeOf<HeatOverlayProps["defaultTone"]>().toEqualTypeOf<
+      HeatOverlayTone | undefined
+    >();
+    expectTypeOf<HeatOverlayProps["labels"]>().toEqualTypeOf<
+      HeatOverlayLabels | undefined
+    >();
+    expectTypeOf<HeatOverlayProps["className"]>().toEqualTypeOf<
+      string | undefined
+    >();
+  });
+
   it("renders nothing when points is empty", () => {
     const { container } = render(<HeatOverlay points={[]} />);
     expect(container.firstChild).toBeNull();

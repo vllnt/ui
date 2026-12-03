@@ -17,7 +17,7 @@ const ROUTES = [
   "/docs",
   "/docs/installation",
   "/docs/theming",
-  "/philosophy",
+  "/vision",
   "/templates",
   "/themes",
   "/design",
@@ -34,7 +34,7 @@ const SINGLE_H1_ROUTES = new Set([
   "/docs",
   "/docs/installation",
   "/docs/theming",
-  "/philosophy",
+  "/vision",
 ]);
 
 /**
@@ -105,7 +105,7 @@ test.describe("i18n language switcher", () => {
     await page.goto("/components");
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await page
-      .getByRole("link", { name: "fr", exact: true })
+      .getByRole("link", { name: /^FR, / })
       .first()
       .click();
     await page.waitForURL(`${baseURL}/fr/components`);
@@ -119,11 +119,29 @@ test.describe("i18n language switcher", () => {
     await page.goto("/fr/components");
     await expect(page.locator("html")).toHaveAttribute("lang", "fr");
     await page
-      .getByRole("link", { name: "en", exact: true })
+      .getByRole("link", { name: /^EN, / })
       .first()
       .click();
     await page.waitForURL(`${baseURL}/components`);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  });
+});
+
+test.describe("default-locale prefix", () => {
+  test("an English page never links to the /en/ prefix", async ({ page }) => {
+    for (const route of [
+      "/",
+      "/components",
+      "/components/button",
+      "/docs/installation",
+    ]) {
+      await page.goto(route);
+
+      await expect(
+        page.locator('a[href="/en"], a[href^="/en/"]'),
+        route,
+      ).toHaveCount(0);
+    }
   });
 });
 

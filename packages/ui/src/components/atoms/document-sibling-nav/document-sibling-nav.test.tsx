@@ -74,6 +74,22 @@ describe("DocumentSiblingNav", () => {
     ).toBeInTheDocument();
   });
 
+  it("keeps the default caption for a label passed as undefined", () => {
+    render(
+      <DocumentSiblingNav
+        labels={{ next: undefined, previous: "Précédent" }}
+        next={BAR}
+        previous={FOO}
+      />,
+    );
+    expect(
+      screen.getByRole("link", { name: /Précédent.*Foo post/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Newer.*Bar post/ }),
+    ).toBeInTheDocument();
+  });
+
   it("forwards anchorProps to the rendered <a>", () => {
     render(
       <DocumentSiblingNav
@@ -83,5 +99,22 @@ describe("DocumentSiblingNav", () => {
     const link = screen.getByRole("link");
     expect(link).toHaveAttribute("rel", "next");
     expect(link).toHaveAttribute("target", "_blank");
+  });
+});
+
+describe("DocumentSiblingNav accessible names", () => {
+  it("names each link from its visible text, with no aria-label (WCAG 2.5.3)", () => {
+    render(
+      <DocumentSiblingNav
+        next={{ href: "/b", meta: "May 2026", title: "Bar post" }}
+        previous={{ href: "/a", title: "Foo post" }}
+        variant="with-meta"
+      />,
+    );
+    const older = screen.getByRole("link", { name: "Older: Foo post" });
+    expect(older).not.toHaveAttribute("aria-label");
+    expect(
+      screen.getByRole("link", { name: "Newer: Bar post May 2026" }),
+    ).not.toHaveAttribute("aria-label");
   });
 });

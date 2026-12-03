@@ -2,20 +2,30 @@
 
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
+import type { MaterialProps } from "../../../lib/material";
+import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 
 /**
  * Tone of a single metric line — drives the dot color.
  *
+ * Prefer `"warning"`. The older `"warn"` still renders the same tone.
+ *
  * @public
  */
-export type MetricClusterTone = "danger" | "neutral" | "success" | "warn";
+export type MetricClusterTone =
+  | "danger"
+  | "neutral"
+  | "success"
+  | "warn"
+  | "warning";
 
 const TONE_DOT: Record<MetricClusterTone, string> = {
   danger: "bg-red-500",
   neutral: "bg-muted-foreground",
   success: "bg-emerald-500",
   warn: "bg-amber-500",
+  warning: "bg-amber-500",
 };
 
 /**
@@ -84,7 +94,8 @@ export type MetricClusterProps = {
   x: number;
   /** Anchor Y in canvas pixels. */
   y: number;
-} & ComponentPropsWithoutRef<"div">;
+} & MaterialProps &
+  ComponentPropsWithoutRef<"div">;
 
 const Row = (props: { entry: MetricClusterEntry }): React.ReactElement => {
   const { entry } = props;
@@ -132,53 +143,57 @@ const Row = (props: { entry: MetricClusterEntry }): React.ReactElement => {
  *
  * @public
  */
-export const MetricCluster = ({
-  ref,
-  ...props
-}: MetricClusterProps & { ref?: React.Ref<HTMLDivElement> }) => {
-  const {
-    anchor = "top-right",
-    className,
-    labels,
-    metrics,
-    title,
-    x,
-    y,
-    ...rest
-  } = props;
-  const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
-  return (
-    <div
-      aria-label={resolvedLabels.region}
-      className={cn(
-        "pointer-events-none absolute z-20 flex flex-col gap-1 rounded-md border border-border bg-background/90 p-2 shadow-sm backdrop-blur",
-        className,
-      )}
-      data-metric-cluster
-      data-metric-cluster-anchor={anchor}
-      ref={ref}
-      role="status"
-      style={{
-        left: x,
-        top: y,
-        transform: ANCHOR_TRANSFORM[anchor],
-      }}
-      {...rest}
-    >
-      {title ? (
-        <header
-          className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground"
-          data-metric-cluster-title
-        >
-          {title}
-        </header>
-      ) : null}
-      <ul className="space-y-0.5">
-        {metrics.map((entry) => (
-          <Row entry={entry} key={entry.id} />
-        ))}
-      </ul>
-    </div>
-  );
-};
-MetricCluster.displayName = "MetricCluster";
+export const MetricCluster = /* @__PURE__ */ named(
+  "MetricCluster",
+  ({
+    ref,
+    ...props
+  }: MetricClusterProps & { ref?: React.Ref<HTMLDivElement> }) => {
+    const {
+      anchor = "top-right",
+      className,
+      labels,
+      material = "glass",
+      metrics,
+      title,
+      x,
+      y,
+      ...rest
+    } = props;
+    const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
+    return (
+      <div
+        aria-label={resolvedLabels.region}
+        className={cn(
+          "vllnt-glass vllnt-glass-dense pointer-events-none absolute z-20 flex flex-col gap-1 rounded-md border p-2",
+          className,
+        )}
+        data-material={material}
+        data-metric-cluster
+        data-metric-cluster-anchor={anchor}
+        ref={ref}
+        role="status"
+        style={{
+          left: x,
+          top: y,
+          transform: ANCHOR_TRANSFORM[anchor],
+        }}
+        {...rest}
+      >
+        {title ? (
+          <header
+            className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground"
+            data-metric-cluster-title
+          >
+            {title}
+          </header>
+        ) : null}
+        <ul className="space-y-0.5">
+          {metrics.map((entry) => (
+            <Row entry={entry} key={entry.id} />
+          ))}
+        </ul>
+      </div>
+    );
+  },
+);

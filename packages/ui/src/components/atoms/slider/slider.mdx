@@ -24,9 +24,7 @@ import { Slider } from '@vllnt/ui'
 ## Usage
 
 ```tsx
-<Slider>
-  <Slider.displayName />
-</Slider>
+<Slider aria-label="Volume" defaultValue={[40]} max={100} step={1} />
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
@@ -35,5 +33,20 @@ import { Slider } from '@vllnt/ui'
 
 <Controls />
 
-### Slider.displayName
+{/* api-table:start */}
 
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `asChild` | `boolean` | No | `true` or `false` |
+| `children` | `React.ReactNode` | No | React content (JSX, string, number, etc.) |
+| `defaultValue` | `number[]` | No | Array of `number` |
+| `inverted` | `boolean` | No | `true` or `false` |
+| `onValueChange` | `(value: number[]) => void` | No | Callback: `(value: number[]) => void` |
+| `onValueCommit` | `(value: number[]) => void` | No | Callback: `(value: number[]) => void` |
+| `preserveThumbOrder` | `boolean` | No | `true` or `false` |
+| `thumbLabels` | `string[]` | No | Array of `string` |
+| `value` | `number[]` | No | Array of `number` |
+
+Also accepts the other props of `PrimitiveProps`.
+
+{/* api-table:end */}

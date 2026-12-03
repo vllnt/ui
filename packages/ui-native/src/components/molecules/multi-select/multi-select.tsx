@@ -1,10 +1,10 @@
 "use client";
 
-import { type Ref, useMemo, useState } from "react";
+import { type Ref, useCallback, useMemo, useState } from "react";
 
 import {
-  Pressable,
-  ScrollView,
+  FlatList,
+  type ListRenderItemInfo,
   StyleSheet,
   Text as NativeText,
   View,
@@ -13,7 +13,9 @@ import {
 
 import { useAnnounceOnChange } from "../../../primitives/accessibility";
 import { useGroupDisabled } from "../../../primitives/control-group";
+import { InteractivePressable } from "../../../primitives/interactive-pressable";
 import { ModalLayer } from "../../../primitives/modal-layer";
+import { screenReaderListProps } from "../../../primitives/screen-reader-list";
 import { toggleMultipleSelected } from "../../../primitives/selection";
 import { typeStyle } from "../../../primitives/type-style";
 import type { ControllableStateOptions } from "../../../primitives/use-controllable-state";
@@ -51,13 +53,57 @@ export type MultiSelectProps = Omit<ViewProps, "children"> & {
 };
 
 const styles = StyleSheet.create({
-  action: { alignItems: "center", justifyContent: "center", minHeight: 44 },
+  action: { alignItems: "center", justifyContent: "center" },
   heading: { marginBottom: 8 },
   modal: { flex: 1, justifyContent: "flex-end" },
-  option: { justifyContent: "center", minHeight: 44 },
+  option: { justifyContent: "center" },
   panel: { borderTopWidth: 1, maxHeight: "80%" },
-  trigger: { borderWidth: 1, justifyContent: "center", minHeight: 44 },
+  trigger: { borderWidth: 1, justifyContent: "center" },
 });
+
+type MultiSelectOptionRowProps = {
+  readonly disabled: boolean | undefined;
+  readonly onToggle: (option: MultiSelectOption) => void;
+  readonly option: MultiSelectOption;
+  readonly selected: boolean;
+};
+
+function MultiSelectOptionRow({
+  disabled,
+  onToggle,
+  option,
+  selected,
+}: MultiSelectOptionRowProps) {
+  const theme = useTheme();
+  return (
+    <InteractivePressable
+      accessibilityLabel={option.label}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: selected, disabled }}
+      disabled={disabled}
+      onPress={() => {
+        onToggle(option);
+      }}
+      selected={selected}
+      style={[
+        styles.option,
+        {
+          backgroundColor: selected
+            ? theme.colors.accent
+            : theme.colors.background,
+          borderRadius: theme.radius.sm,
+          paddingHorizontal: theme.spacing[3],
+        },
+      ]}
+    >
+      <NativeText style={typeStyle(theme, "bodySmall", "foreground")}>
+        {selected ? "✓ " : ""}
+        {option.label}
+      </NativeText>
+    </InteractivePressable>
+  );
+}
+MultiSelectOptionRow.displayName = "MultiSelectOptionRow";
 
 /**
  * Native multi-select with optional real text filtering and modal options. The
@@ -98,6 +144,23 @@ function MultiSelect({
         .includes(normalizedQuery),
     );
   }, [options, query]);
+  const toggleOption = useCallback(
+    (option: MultiSelectOption) => {
+      setSelectedIds(toggleMultipleSelected(selectedIds, option, getId));
+    },
+    [getId, selectedIds, setSelectedIds],
+  );
+  const renderOption = useCallback(
+    ({ item }: ListRenderItemInfo<MultiSelectOption>) => (
+      <MultiSelectOptionRow
+        disabled={disabled || item.disabled}
+        onToggle={toggleOption}
+        option={item}
+        selected={selectedIds.has(item.id)}
+      />
+    ),
+    [disabled, selectedIds, toggleOption],
+  );
   const noResults = visibleOptions.length === 0;
   useAnnounceOnChange(
     query.trim()
@@ -110,7 +173,7 @@ function MultiSelect({
 
   return (
     <View ref={ref} style={style} {...props}>
-      <Pressable
+      <InteractivePressable
         accessibilityLabel={labels.open}
         accessibilityRole="button"
         accessibilityState={{ disabled, expanded: open }}
@@ -130,7 +193,6 @@ function MultiSelect({
             backgroundColor: theme.colors.background,
             borderColor: theme.colors.input,
             borderRadius: theme.radius.md,
-            opacity: disabled ? 0.5 : 1,
             paddingHorizontal: theme.spacing[3],
           },
         ]}
@@ -147,7 +209,7 @@ function MultiSelect({
             ? selectedLabels.join(", ")
             : labels.placeholder}
         </NativeText>
-      </Pressable>
+      </InteractivePressable>
       <ModalLayer
         animationType={reducedMotion ? "none" : "fade"}
         contentProps={{ style: styles.modal }}
@@ -190,46 +252,12 @@ function MultiSelect({
               value={query}
             />
           ) : null}
-          <ScrollView keyboardShouldPersistTaps="handled">
-            {visibleOptions.map((option) => {
-              const selected = selectedIds.has(option.id);
-              return (
-                <Pressable
-                  accessibilityLabel={option.label}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{
-                    checked: selected,
-                    disabled: disabled || option.disabled,
-                  }}
-                  disabled={disabled || option.disabled}
-                  key={option.id}
-                  onPress={() => {
-                    setSelectedIds(
-                      toggleMultipleSelected(selectedIds, option, getId),
-                    );
-                  }}
-                  style={[
-                    styles.option,
-                    {
-                      backgroundColor: selected
-                        ? theme.colors.accent
-                        : theme.colors.background,
-                      borderRadius: theme.radius.sm,
-                      opacity: disabled || option.disabled ? 0.5 : 1,
-                      paddingHorizontal: theme.spacing[3],
-                    },
-                  ]}
-                >
-                  <NativeText
-                    style={typeStyle(theme, "bodySmall", "foreground")}
-                  >
-                    {selected ? "✓ " : ""}
-                    {option.label}
-                  </NativeText>
-                </Pressable>
-              );
-            })}
-            {noResults ? (
+          <FlatList
+            {...screenReaderListProps(visibleOptions.length)}
+            data={visibleOptions}
+            keyboardShouldPersistTaps="handled"
+            keyExtractor={(option) => option.id}
+            ListEmptyComponent={
               <NativeText
                 accessibilityLiveRegion="polite"
                 style={typeStyle(theme, "bodySmall", {
@@ -239,9 +267,10 @@ function MultiSelect({
               >
                 {labels.empty}
               </NativeText>
-            ) : null}
-          </ScrollView>
-          <Pressable
+            }
+            renderItem={renderOption}
+          />
+          <InteractivePressable
             accessibilityLabel={labels.close}
             accessibilityRole="button"
             onPress={() => {
@@ -253,7 +282,7 @@ function MultiSelect({
             <NativeText style={typeStyle(theme, "bodySmall", "foreground")}>
               {labels.close}
             </NativeText>
-          </Pressable>
+          </InteractivePressable>
         </View>
       </ModalLayer>
     </View>

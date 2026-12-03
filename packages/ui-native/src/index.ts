@@ -49,6 +49,7 @@ export * from "./components/molecules/date-field/date-field";
 export * from "./components/molecules/date-picker/date-picker";
 export * from "./components/organisms/date-range-picker/date-range-picker";
 export * from "./components/atoms/dialog/dialog";
+export * from "./components/atoms/display/display";
 export * from "./components/atoms/document-sibling-nav/document-sibling-nav";
 export * from "./components/atoms/drawer/drawer";
 export * from "./components/atoms/dropdown-menu/dropdown-menu";
@@ -68,6 +69,7 @@ export * from "./components/atoms/glass-progress/glass-progress";
 export * from "./components/atoms/grid/grid";
 export * from "./components/atoms/heading/heading";
 export * from "./components/molecules/horizontal-scroll-row/horizontal-scroll-row";
+export * from "./components/atoms/icon/icon";
 export * from "./components/molecules/inline-input/inline-input";
 export * from "./components/atoms/input/input";
 export * from "./components/molecules/input-group/input-group";
@@ -129,8 +131,10 @@ export * from "./components/molecules/sidebar-toggle/sidebar-toggle";
 export * from "./components/atoms/skeleton/skeleton";
 export * from "./components/atoms/slider/slider";
 export * from "./components/atoms/slideshow/slideshow";
+export * from "./components/atoms/spacer/spacer";
 export * from "./components/atoms/spinner/spinner";
 export * from "./components/atoms/spinning-text/spinning-text";
+export * from "./components/atoms/stack/stack";
 export * from "./components/molecules/stat-card/stat-card";
 export * from "./components/molecules/status-board/status-board";
 export * from "./components/atoms/status-indicator/status-indicator";
@@ -169,6 +173,9 @@ export * from "./components/atoms/typewriter/typewriter";
 export * from "./components/molecules/view-switcher/view-switcher";
 export * from "./components/molecules/workspace-switcher/workspace-switcher";
 export * from "./components/molecules/world-clock-bar/world-clock-bar";
+export { GlassSurface, useGlassTextColor } from "./primitives/glass-surface";
+export type { GlassSurfaceProps } from "./primitives/glass-surface";
+export type { Material, MaterialProps } from "./primitives/material";
 export type {
   ModalLayerCloseReason,
   ModalLayerPresentationProps,
@@ -202,11 +209,21 @@ export type {
   ControllableStateResult,
   ControllableStateSetter,
 } from "./primitives/use-controllable-state";
+export { useGlassAvailability } from "./primitives/use-glass-availability";
 export {
   defaultReducedMotionService,
   useReducedMotion,
 } from "./primitives/use-reduced-motion";
 export type { ReducedMotionService } from "./primitives/use-reduced-motion";
+export {
+  defaultGlassAccessibilityService,
+  GlassAvailabilityProvider,
+} from "./theme/glass-availability";
+export type {
+  GlassAccessibilityService,
+  GlassAvailabilityProviderProps,
+  GlassPreference,
+} from "./theme/glass-availability";
 export { ThemeProvider, useTheme } from "./theme/theme-provider";
 export type {
   ThemeProviderProps,

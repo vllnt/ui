@@ -58,6 +58,21 @@ const QUESTIONS = [
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `backdrop` | `string` | No | - |
+| `backdropAlt` | `string` | No | - |
+| `labels` | [`GeographyQuizMapLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/geography-quiz-map/geography-quiz-map.tsx) | No | `GeographyQuizMapLabels` object |
+| `onComplete` | `(answers: `[`QuizAnswer`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/geography-quiz-map/geography-quiz-map.tsx)`[]) => void` | No | Callback: `(answers: QuizAnswer[]) => void` |
+| `questions` | [`QuizQuestion`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/geography-quiz-map/geography-quiz-map.tsx)`[]` | Yes | Array of `QuizQuestion` objects |
+| `regions` | [`QuizRegion`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/geography-quiz-map/geography-quiz-map.tsx)`[]` | Yes | Array of `QuizRegion` objects |
+
+Also accepts all native `<section>` element props.
+
+{/* api-table:end */}
+
 ## Slots
 
 - **`GeographyQuizMapPrompt`** — top-center bar that renders the current question prompt. Hidden once the quiz completes.

@@ -16,6 +16,9 @@ import {
   useState,
 } from "react";
 
+import { named } from "../../../lib/named";
+import { projectEquirectangular } from "../../../lib/project-equirectangular";
+import { assignRef } from "../../../lib/ui-sdk";
 import { cn } from "../../../lib/utils";
 
 const VIEWBOX_WIDTH = 1000;
@@ -111,15 +114,8 @@ function useStoryMapContext(): Ctx {
   return ctx;
 }
 
-function projectEquirectangular(position: GeoPosition): {
-  x: number;
-  y: number;
-} {
-  const [lng, lat] = position;
-  return {
-    x: ((lng + 180) / 360) * VIEWBOX_WIDTH,
-    y: ((90 - lat) / 180) * VIEWBOX_HEIGHT,
-  };
+function projectToStage(position: GeoPosition) {
+  return projectEquirectangular(position, VIEWBOX_WIDTH, VIEWBOX_HEIGHT);
 }
 
 /**
@@ -189,67 +185,68 @@ function ChapterHeader({ subtitle, title }: ChapterHeaderProps): ReactNode {
  *
  * @public
  */
-export const StoryMapChapter = ({
-  ref: forwardedRef,
-  ...props
-}: StoryMapChapterProps & { ref?: React.Ref<HTMLElement> }) => {
-  const {
-    center,
-    children,
-    className,
-    color = "red",
-    id,
-    media,
-    subtitle,
-    title,
-    zoom = 2,
-    ...rest
-  } = props;
-  const generatedId = useId();
-  const chapterId = id ?? generatedId;
-  const localRef = useRef<HTMLElement | null>(null);
-  const { registerChapter, registerMarker, unregisterMarker } =
-    useStoryMapContext();
+export const StoryMapChapter = /* @__PURE__ */ named(
+  "StoryMapChapter",
+  ({
+    ref: forwardedRef,
+    ...props
+  }: StoryMapChapterProps & { ref?: React.Ref<HTMLElement> }) => {
+    const {
+      center,
+      children,
+      className,
+      color = "red",
+      id,
+      media,
+      subtitle,
+      title,
+      zoom = 2,
+      ...rest
+    } = props;
+    const generatedId = useId();
+    const chapterId = id ?? generatedId;
+    const localRef = useRef<HTMLElement | null>(null);
+    const { registerChapter, registerMarker, unregisterMarker } =
+      useStoryMapContext();
 
-  useEffect(() => {
-    registerMarker({ center, color, id: chapterId, zoom });
-    return () => {
-      unregisterMarker(chapterId);
-    };
-  }, [center, chapterId, color, registerMarker, unregisterMarker, zoom]);
+    useEffect(() => {
+      registerMarker({ center, color, id: chapterId, zoom });
+      return () => {
+        unregisterMarker(chapterId);
+      };
+    }, [center, chapterId, color, registerMarker, unregisterMarker, zoom]);
 
-  const refCallback = useCallback(
-    (node: HTMLElement | null) => {
-      localRef.current = node;
-      registerChapter(chapterId, node);
-      if (typeof forwardedRef === "function") forwardedRef(node);
-      else if (forwardedRef) forwardedRef.current = node;
-    },
-    [chapterId, forwardedRef, registerChapter],
-  );
+    const refCallback = useCallback(
+      (node: HTMLElement | null) => {
+        localRef.current = node;
+        registerChapter(chapterId, node);
+        assignRef(forwardedRef, node);
+      },
+      [chapterId, forwardedRef, registerChapter],
+    );
 
-  return (
-    <article
-      className={cn(
-        "flex min-h-screen flex-col justify-center gap-3 py-12",
-        className,
-      )}
-      data-chapter-id={chapterId}
-      id={chapterId}
-      ref={refCallback}
-      {...rest}
-    >
-      <ChapterHeader subtitle={subtitle} title={title} />
-      {media ? <ChapterMedia media={media} /> : null}
-      {children ? (
-        <div className="space-y-2 text-sm leading-relaxed text-foreground [&_blockquote]:my-3 [&_blockquote]:border-l-2 [&_blockquote]:border-primary [&_blockquote]:pl-3 [&_blockquote]:italic [&_blockquote]:text-muted-foreground">
-          {children}
-        </div>
-      ) : null}
-    </article>
-  );
-};
-StoryMapChapter.displayName = "StoryMapChapter";
+    return (
+      <article
+        className={cn(
+          "flex min-h-screen flex-col justify-center gap-3 py-12",
+          className,
+        )}
+        data-chapter-id={chapterId}
+        id={chapterId}
+        ref={refCallback}
+        {...rest}
+      >
+        <ChapterHeader subtitle={subtitle} title={title} />
+        {media ? <ChapterMedia media={media} /> : null}
+        {children ? (
+          <div className="space-y-2 text-sm leading-relaxed text-foreground [&_blockquote]:my-3 [&_blockquote]:border-l-2 [&_blockquote]:border-primary [&_blockquote]:pl-3 [&_blockquote]:italic [&_blockquote]:text-muted-foreground">
+            {children}
+          </div>
+        ) : null}
+      </article>
+    );
+  },
+);
 
 type Marker = RegisterArguments;
 
@@ -271,7 +268,7 @@ function Stage({
   const innerWidth = VIEWBOX_WIDTH / zoom;
   const innerHeight = VIEWBOX_HEIGHT / zoom;
   const center = active
-    ? projectEquirectangular(active.center)
+    ? projectToStage(active.center)
     : { x: VIEWBOX_WIDTH / 2, y: VIEWBOX_HEIGHT / 2 };
   const viewX = center.x - innerWidth / 2;
   const viewY = center.y - innerHeight / 2;
@@ -303,7 +300,7 @@ function Stage({
         />
       ) : null}
       {markers.map((marker) => {
-        const point = projectEquirectangular(marker.center);
+        const point = projectToStage(marker.center);
         const isActive = marker.id === activeId;
         return (
           <g
@@ -557,59 +554,65 @@ const Shell = function Shell({
  *
  * @public
  */
-export const StoryMap = ({
-  ref,
-  ...props
-}: StoryMapProps & { ref?: React.Ref<HTMLElement> }) => {
-  const { backdrop, backdropAlt, children, className, labels, ...rest } = props;
-  const titleId = useId();
-  const resolvedLabels = useMemo(
-    () => ({ ...DEFAULT_LABELS, ...labels }),
-    [labels],
-  );
+export const StoryMap = /* @__PURE__ */ named(
+  "StoryMap",
+  ({ ref, ...props }: StoryMapProps & { ref?: React.Ref<HTMLElement> }) => {
+    const { backdrop, backdropAlt, children, className, labels, ...rest } =
+      props;
+    const titleId = useId();
+    const resolvedLabels = useMemo(
+      () => ({ ...DEFAULT_LABELS, ...labels }),
+      [labels],
+    );
 
-  const {
-    activeId,
-    markerEntries,
-    registerChapter,
-    registerMarker,
-    setActiveId,
-    unregisterMarker,
-  } = useChapterRegistry();
-
-  const ctx = useMemo<Ctx>(
-    () => ({
+    const {
       activeId,
+      markerEntries,
       registerChapter,
       registerMarker,
       setActiveId,
       unregisterMarker,
-    }),
-    [activeId, registerChapter, registerMarker, setActiveId, unregisterMarker],
-  );
+    } = useChapterRegistry();
 
-  const orderedIds = useMemo(
-    () => chapterIdsFromChildren(children),
-    [children],
-  );
+    const ctx = useMemo<Ctx>(
+      () => ({
+        activeId,
+        registerChapter,
+        registerMarker,
+        setActiveId,
+        unregisterMarker,
+      }),
+      [
+        activeId,
+        registerChapter,
+        registerMarker,
+        setActiveId,
+        unregisterMarker,
+      ],
+    );
 
-  return (
-    <StoryMapContext.Provider value={ctx}>
-      <Shell
-        activeId={activeId}
-        backdrop={backdrop}
-        backdropAlt={backdropAlt}
-        className={className}
-        labels={resolvedLabels}
-        markers={markerEntries}
-        orderedIds={orderedIds}
-        ref={ref}
-        titleId={titleId}
-        {...rest}
-      >
-        {children}
-      </Shell>
-    </StoryMapContext.Provider>
-  );
-};
-StoryMap.displayName = "StoryMap";
+    const orderedIds = useMemo(
+      () => chapterIdsFromChildren(children),
+      [children],
+    );
+
+    return (
+      <StoryMapContext.Provider value={ctx}>
+        <Shell
+          activeId={activeId}
+          backdrop={backdrop}
+          backdropAlt={backdropAlt}
+          className={className}
+          labels={resolvedLabels}
+          markers={markerEntries}
+          orderedIds={orderedIds}
+          ref={ref}
+          titleId={titleId}
+          {...rest}
+        >
+          {children}
+        </Shell>
+      </StoryMapContext.Provider>
+    );
+  },
+);

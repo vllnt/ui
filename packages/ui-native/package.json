@@ -56,13 +56,18 @@
     "registry.json",
     "registry.schema.json",
     "CHANGELOG.md",
-    "README.md"
+    "README.md",
+    "docs",
+    "llms.txt"
   ],
   "sideEffects": false,
   "scripts": {
-    "boundaries:check": "node --test scripts/check-boundaries.test.mjs && node scripts/check-boundaries.mjs",
+    "boundaries:check": "node --test scripts/check-boundaries.test.mjs scripts/optional-peers.test.mjs && node scripts/check-boundaries.mjs",
     "build": "tsup",
+    "prepack": "node ../../scripts/agent-docs.mjs write ui-native",
+    "postpack": "node ../../scripts/agent-docs.mjs clean ui-native",
     "check:atomic": "node ../../scripts/check-atomic-levels.mjs src/components --base src/primitives --base src/theme",
+    "check:parity": "node --test scripts/check-parity.test.mjs && node scripts/check-parity.mjs --check",
     "clean": "rm -rf dist node_modules coverage",
     "generate:index": "node scripts/generate-index.mjs",
     "generate:index:check": "node scripts/generate-index.mjs --check",
@@ -74,8 +79,18 @@
     "typecheck": "tsc --noEmit --incremental --tsBuildInfoFile node_modules/.cache/tsc/typecheck.tsbuildinfo --project tsconfig.json"
   },
   "peerDependencies": {
+    "expo-blur": ">=57.0.3",
+    "expo-glass-effect": ">=57.0.5",
     "react": ">=19.1.0 <20",
     "react-native": ">=0.81.0 <1"
+  },
+  "peerDependenciesMeta": {
+    "expo-blur": {
+      "optional": true
+    },
+    "expo-glass-effect": {
+      "optional": true
+    }
   },
   "dependencies": {
     "@vllnt/ui-core": "workspace:*"
@@ -84,10 +99,10 @@
     "@react-native/babel-preset": "0.86.3",
     "@testing-library/react-native": "^13.3.3",
     "@types/jest": "^29.5.14",
-    "@types/node": "^22",
+    "@types/node": "^22.20.5",
     "@types/react": "19.3.0",
-    "@vllnt/eslint-config": "^2.0.0",
-    "@vllnt/typescript": "^2.0.0",
+    "@vllnt/eslint-config": "^2.1.0",
+    "@vllnt/typescript": "^3.0.0",
     "eslint": "^9.39.5",
     "jest": "^29.7.0",
     "react": "19.2.3",

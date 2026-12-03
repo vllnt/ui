@@ -1,13 +1,6 @@
-import { resolve } from "node:path";
-
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-  resolve: {
-    alias: {
-      "@": resolve(__dirname, "./src"),
-    },
-  },
   test: {
     coverage: {
       exclude: [
@@ -25,9 +18,14 @@ export default defineConfig({
     },
     environment: "jsdom",
     globals: true,
-    include: ["src/**/*.test.{ts,tsx}"],
+    include: ["src/**/*.test.{ts,tsx}", "eslint-rules/**/*.test.js"],
     // Shared dev hosts: keep test parallelism low.
     maxWorkers: 2,
     setupFiles: ["./src/test-setup.ts"],
+    typecheck: {
+      enabled: true,
+      include: ["src/**/*.test-d.{ts,tsx}"],
+      tsconfig: "./tsconfig.typecheck.json",
+    },
   },
 });

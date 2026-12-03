@@ -13,6 +13,11 @@ describe("native catalog", () => {
     expect(
       screen.getByLabelText("Native manifest inventory"),
     ).toBeOnTheScreen();
+    expect(screen.getByText("Type and layout")).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Display" })).toBeOnTheScreen();
+    expect(screen.getByRole("image", { name: "Verified" })).toBeOnTheScreen();
+    expect(screen.getByText("Start")).toBeOnTheScreen();
+    expect(screen.getByText("End")).toBeOnTheScreen();
     expect(screen.getByText("Renderer boundary")).toBeOnTheScreen();
     expect(screen.getByText("Interactive composites")).toBeOnTheScreen();
     expect(screen.getByText("1 of 2 modules reviewed")).toBeOnTheScreen();
@@ -27,5 +32,18 @@ describe("native catalog", () => {
 
     expect(screen.getByText("Catalog review complete")).toBeOnTheScreen();
     expect(screen.getByText("Interaction count: 1")).toBeOnTheScreen();
+  });
+
+  it("switches the glass demo between the glass and solid material", () => {
+    render(<App />);
+
+    expect(screen.getByText("Static glass container")).toBeOnTheScreen();
+    expect(screen.getByText("Material: Glass")).toBeOnTheScreen();
+
+    fireEvent.press(screen.getByRole("button", { name: "Solid" }));
+    expect(screen.getByText("Material: Solid")).toBeOnTheScreen();
+
+    fireEvent.press(screen.getByRole("button", { name: "Glass" }));
+    expect(screen.getByText("Material: Glass")).toBeOnTheScreen();
   });
 });

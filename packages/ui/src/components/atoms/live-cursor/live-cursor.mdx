@@ -38,6 +38,21 @@ import { LiveCursor } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `color` | `string` | No | - |
+| `labels` | [`LiveCursorLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/live-cursor/live-cursor.tsx) | No | `LiveCursorLabels` object |
+| `name` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `status` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `x` | `number` | Yes | - |
+| `y` | `number` | Yes | - |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
 ## With status
 
 Pass \`status\` to render a secondary line in the chip — e.g. \`"editing"\`, \`"idle"\`, role / object id.

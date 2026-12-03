@@ -18,13 +18,16 @@ pnpm dlx shadcn@latest add https://ui.vllnt.com/r/textarea.json
 ## Import
 
 ```tsx
-import { Textarea } from '@vllnt/ui'
+import { Label, Textarea } from '@vllnt/ui'
 ```
 
 ## Usage
 
 ```tsx
-<Textarea>Textarea content</Textarea>
+<div className="grid w-80 gap-2">
+  <Label htmlFor="message">Message</Label>
+  <Textarea id="message" placeholder="Type your message" />
+</div>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
@@ -32,4 +35,6 @@ import { Textarea } from '@vllnt/ui'
 ## API Reference
 
 <Controls />
+
+`Textarea` renders a `<textarea>`. It accepts all native `<textarea>` element props and takes `ref` as a normal prop. `className` is merged with its own classes.
 

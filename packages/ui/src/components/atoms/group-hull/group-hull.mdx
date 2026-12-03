@@ -39,6 +39,18 @@ import { GroupHull } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `description` | `string` | No | - |
+| `eyebrow` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `title` | `string` | Yes | - |
+
+Also accepts all native `<section>` element props.
+
+{/* api-table:end */}
+
 ## Notes
 
 - The hull does not lay out its children — wrap an absolutely-positioned slot inside a parent that supplies the canvas coordinate space.

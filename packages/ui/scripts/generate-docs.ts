@@ -11,29 +11,45 @@
  * - Code preview examples with Canvas sourceState="shown"
  * - CVA variant tables with story canvases
  *
- * Usage: pnpm -F @vllnt/ui storybook:generate-docs [--force]
+ * Usage: pnpm -F @vllnt/ui storybook:generate-docs [--force] [--api-only] [--dry-run]
+ *
+ *   --api-only  refresh only the props tables of existing docs: the text between the
+ *               api-table markers, or, in a page without markers, the tables after
+ *               `<Controls />` when nothing hand-written sits there. Other text is never touched.
+ *   --dry-run   with --api-only, print what would change and write nothing.
+ *
+ * The relative imports end in `.ts` so the script also runs under plain Node (type stripping).
  */
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'fs'
-import { basename, dirname, join } from 'path'
+import { basename, dirname, join, relative, sep } from 'path'
 import { fileURLToPath } from 'url'
 
+import { refreshApiTable, wrapApiTable } from './lib/api-region.ts'
 import {
+  type ComponentDirectory,
+  describeAccepted,
   extractExports,
   extractTypeBlock,
   extractVariants,
   listComponentDirectories,
-  parsePropsFromBlock as parseSourceProps,
+  parseMembers,
   type PropInfo as SourcePropInfo,
+  readObjectType,
   toPascalCase,
   type VariantInfo,
-} from './lib/component-source'
+} from './lib/component-source.ts'
+import { SHELL_PART_DIRS } from './lib/shell-parts.ts'
+import { createTypeResolver, splitReferences, splitUnion, type TypeResolution } from './lib/type-resolver.ts'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
 
 const COMPONENTS_DIR = join(__dirname, '../src/components')
 const REGISTRY_PATH = join(__dirname, '../../../apps/registry/registry.json')
+const REPO_ROOT = join(__dirname, '../../..')
+/** Where a type that stays named in a table is linked to: the file that declares it. */
+const SOURCE_URL = 'https://github.com/vllnt/ui/blob/main/'
 const REACT_NODE_IGNORED_PROP_NAMES = new Set(['children', 'className', 'ref', 'key', 'style'])
 const NON_TRIVIAL_PROP_NAMES = new Set(['className', 'children', 'ref', 'key', 'style'])
 const NON_TRIVIAL_NO_CHILDREN_PROP_NAMES = new Set(['className', 'ref', 'key', 'style'])
@@ -56,6 +72,8 @@ interface TypeDefinition {
   name: string
   fields: PropInfo[]
   source: string
+  /** What the type takes besides its own fields, e.g. "Also accepts all native `<div>` element props." */
+  accepts?: string
 }
 
 interface ComponentMeta {
@@ -69,6 +87,10 @@ interface ComponentMeta {
   registryDependencies: string[]
   variants: VariantInfo[]
   props: PropInfo[]
+  /** What the props type takes besides `props`, as one sentence. */
+  accepts?: string
+  /** Resolves a type written in the component source to what the tables show. */
+  resolveType: (type: string) => TypeResolution
   exports: string[]
   hasStories: boolean
   storyExports: string[]
@@ -98,9 +120,10 @@ function toKebabCase(str: string): string {
 
 function classifyType(rawType: string): string {
   const t = rawType.trim()
+  if (/^\(.*\)\[\]$/.test(t) && !t.includes('=>')) return 'array'
   if (t.includes('=>') || t.startsWith('(')) return 'callback'
   if (t === 'ReactNode' || t === 'React.ReactNode') return 'reactnode'
-  if (t.includes('|')) return 'union'
+  if (splitUnion(t).length > 1) return 'union'
   if (t.endsWith('[]') || t.startsWith('Array<')) return 'array'
   if (t === 'boolean') return 'boolean'
   if (t === 'string' || t === 'number') return 'primitive'
@@ -133,7 +156,7 @@ function describeType(prop: PropInfo, typeDefinitions: TypeDefinition[]): string
     case 'reactnode':
       return 'React content (JSX, string, number, etc.)'
     case 'union': {
-      const parts = t.split('|').map((p) => p.trim())
+      const parts = splitUnion(t)
       const allStrings = parts.every((p) => p.startsWith('"') || p.startsWith("'"))
       if (allStrings) {
         return parts.map((p) => `\`${p.replace(/['"]/g, '')}\``).join(', ')
@@ -153,7 +176,7 @@ function describeType(prop: PropInfo, typeDefinitions: TypeDefinition[]): string
 }
 
 function parsePropsFromBlock(block: string): PropInfo[] {
-  return parseSourceProps(block)
+  return parseMembers(block)
     .filter(({ name, type }) => !(REACT_NODE_IGNORED_PROP_NAMES.has(name) && type === 'ReactNode'))
     .map((prop) => ({ ...prop, description: '' }))
 }
@@ -161,19 +184,20 @@ function parsePropsFromBlock(block: string): PropInfo[] {
 function extractAllTypes(source: string): TypeDefinition[] {
   const types: TypeDefinition[] = []
 
-  const typeRegex = /(?:export\s+)?type\s+(\w+)\s*=\s*\{/g
+  const typeRegex = /(?:export\s+)?type\s+(\w+)\s*(?:<[^{};]*?>)?\s*=/g
   let match
   while ((match = typeRegex.exec(source)) !== null) {
     const name = match[1]
     if (!name) continue
-    const block = extractTypeBlock(source, match.index + match[0].length - 1)
-    if (block) {
-      const fields = parsePropsFromBlock(block)
-      types.push({ name, fields, source: block })
+    const declaration = readObjectType(source, match.index + match[0].length)
+    if (declaration) {
+      const fields = parsePropsFromBlock(declaration.body)
+      const accepted = describeAccepted(`${declaration.head} ${declaration.tail}`)
+      types.push({ name, fields, source: declaration.body, ...(accepted ? { accepts: accepted } : {}) })
     }
   }
 
-  const interfaceRegex = /(?:export\s+)?interface\s+(\w+)\s*(?:extends\s+[^{]+)?\{/g
+  const interfaceRegex = /(?:export\s+)?interface\s+(\w+)\s*(?:<[^{]*?>)?\s*(?:extends\s+[^{]+)?\{/g
   while ((match = interfaceRegex.exec(source)) !== null) {
     const name = match[1]
     if (!name) continue
@@ -187,9 +211,15 @@ function extractAllTypes(source: string): TypeDefinition[] {
   return types
 }
 
+/** `<Name>Props`, matched ignoring case so `AIChatInputProps` belongs to `AiChatInput`. */
+function findPropsType(componentName: string, allTypes: TypeDefinition[]): TypeDefinition | undefined {
+  const wanted = `${componentName}Props`.toLowerCase()
+  return allTypes.find((t) => t.name.toLowerCase() === wanted)
+}
+
 function extractProps(source: string, componentName: string, allTypes: TypeDefinition[]): PropInfo[] {
   const propsTypeName = `${componentName}Props`
-  const typeDef = allTypes.find((t) => t.name === propsTypeName)
+  const typeDef = findPropsType(componentName, allTypes)
   if (typeDef) return typeDef.fields
 
   const typePatterns = [
@@ -247,10 +277,10 @@ function extractSubComponents(source: string, mainName: string, allTypes: TypeDe
   const subCompRegex = /(?:const|function)\s+([A-Z]\w+)\s*(?:=\s*forwardRef|[\(:])/g
   while ((match = subCompRegex.exec(source)) !== null) {
     const name = match[1]
-    if (!name || name === mainName) continue
+    if (!name || name.toLowerCase() === mainName.toLowerCase()) continue
     if (attachedImplNames.has(name)) continue
 
-    if (name.startsWith(mainName)) {
+    if (name.toLowerCase().startsWith(mainName.toLowerCase())) {
       const propsTypeName = `${name}Props`
       const typeDef = typesByName.get(propsTypeName)
       if (typeDef && typeDef.fields.length > 0) {
@@ -506,11 +536,24 @@ function exampleChildren(name: string): string {
   return `${name} content`
 }
 
+/**
+ * A page of a site shell part may not hold this repo's URL (`shell-brand-guard.test.ts`), so
+ * the types that stay named there are not linked: the resolver reports none as declared.
+ */
+function unlinkedInShellParts(
+  dirPath: string,
+  resolveType: (type: string) => TypeResolution
+): (type: string) => TypeResolution {
+  const inShellPart = SHELL_PART_DIRS.includes(relative(COMPONENTS_DIR, dirPath).split(sep).join('/'))
+  return inShellPart ? (type) => ({ ...resolveType(type), declared: {} }) : resolveType
+}
+
 function analyzeComponent(dirPath: string, registryItems: RegistryItem[]): ComponentMeta | null {
   const dirName = basename(dirPath)
-  const files = readdirSync(dirPath).filter(
-    (f) => f.endsWith('.tsx') && !f.includes('.test.') && !f.includes('.visual.') && !f.includes('.stories.') && !f.includes('.mdx')
+  const sources = readdirSync(dirPath).filter(
+    (f) => /\.tsx?$/.test(f) && !f.includes('.test.') && !f.includes('.visual.') && !f.includes('.stories.')
   )
+  const files = sources.filter((f) => f.endsWith('.tsx'))
 
   let mainFile = files.find((f) => f === `${dirName}.tsx`)
   if (!mainFile) mainFile = files.find((f) => f.endsWith('.tsx'))
@@ -567,6 +610,15 @@ function analyzeComponent(dirPath: string, registryItems: RegistryItem[]): Compo
     registryDependencies: registryItem?.registryDependencies ?? [],
     variants: extractVariants(source),
     props,
+    accepts: findPropsType(name, allTypes)?.accepts,
+    resolveType: unlinkedInShellParts(
+      dirPath,
+      createTypeResolver(
+        filePath,
+        (path) => (existsSync(path) ? readFileSync(path, 'utf-8') : undefined),
+        sources.map((f) => join(dirPath, f))
+      )
+    ),
     exports,
     hasStories,
     storyExports,
@@ -586,12 +638,88 @@ function escapeForMdx(str: string): string {
     .replace(/\}/g, '\\}')
 }
 
+/**
+ * For a table cell: types and descriptions sit in inline code spans, where `<`, `>` and `{` are
+ * literal, but a bare `|` still splits the cell. So only `|` and `\` need escaping.
+ */
 function escapeForMdxTable(str: string): string {
-  return str
-    .replace(/\\/g, '\\\\')
-    .replace(/\|/g, '\\|')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
+  return str.replace(/\\/g, '\\\\').replace(/\|/g, '\\|')
+}
+
+const TABLE_HEADER = `| Prop | Type | Required | Description |`
+const TABLE_DIVIDER = `| ---- | ---- | -------- | ----------- |`
+const TABLE_ROW = /^\| `([^`]+)` \| (.+) \| (Yes|No) \| (.*) \|$/
+
+/**
+ * The Type cell: the resolved type in code spans, and each type this repo declares that stays
+ * named as a link to the file that declares it, e.g. ``[`ChecklistItem`](https://…/checklist.tsx)`[]` ``.
+ */
+function typeCell({ declared, text }: TypeResolution): string {
+  return splitReferences(text, Object.keys(declared))
+    .map((part) => {
+      const file = part.reference ? declared[part.reference] : undefined
+      return part.reference && file
+        ? `[\`${part.reference}\`](${SOURCE_URL}${relative(REPO_ROOT, file)})`
+        : `\`${escapeForMdxTable(part.text)}\``
+    })
+    .join('')
+}
+
+/** The type a Type cell shows, without the code spans and the links. */
+function typeOfCell(cell: string): string {
+  return cell
+    .replace(/\[`([^`]*)`\]\([^)]*\)/g, '$1')
+    .replace(/`/g, '')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/\\\|/g, '|')
+    .replace(/\\\\/g, '\\')
+}
+
+/**
+ * True for a line the generator writes in a props table: the header, the divider, or a row
+ * whose description is what `describeType` gives for its own type. A row with any other
+ * description was written by hand.
+ */
+function isGeneratedTableLine(line: string, typeDefinitions: TypeDefinition[]): boolean {
+  if (line === TABLE_HEADER || line === TABLE_DIVIDER) return true
+  const row = TABLE_ROW.exec(line)
+  if (!row) return false
+  const [, name = '', cell = '', required = '', description = ''] = row
+  const written = describeType({ name, type: typeOfCell(cell), required: required === 'Yes', description: '' }, typeDefinitions)
+  return escapeForMdxTable(written) === description
+}
+
+function propsTable(
+  fields: PropInfo[],
+  typeDefinitions: TypeDefinition[],
+  resolveType: (type: string) => TypeResolution
+): string[] {
+  const rows = fields.filter((p) => !NON_TRIVIAL_NO_CHILDREN_PROP_NAMES.has(p.name))
+  if (rows.length === 0) return []
+  return [
+    TABLE_HEADER,
+    TABLE_DIVIDER,
+    ...rows.map((prop) => {
+      const resolved = resolveType(prop.type)
+      const description = describeType({ ...prop, type: resolved.text }, typeDefinitions)
+      return `| \`${prop.name}\` | ${typeCell(resolved)} | ${prop.required ? 'Yes' : 'No'} | ${escapeForMdxTable(description)} |`
+    }),
+    '',
+  ]
+}
+
+/**
+ * The generated part of `## API Reference`: the props table, one line on what else the
+ * props type accepts, then one table per sub-component. Empty when there is nothing to show.
+ */
+function apiTableBlock({ accepts, props, resolveType, subComponents, typeDefinitions }: ComponentMeta): string {
+  const lines = propsTable(props, typeDefinitions, resolveType)
+  if (lines.length > 0 && accepts) lines.push(accepts, '')
+  for (const sub of subComponents) {
+    lines.push(`### ${sub.name}`, '', ...propsTable(sub.props, typeDefinitions, resolveType))
+  }
+  return lines.join('\n').trimEnd()
 }
 
 function generateMdx(component: ComponentMeta): string {
@@ -679,54 +807,18 @@ function generateMdx(component: ComponentMeta): string {
   lines.push(`## API Reference`)
   lines.push('')
 
-  if (props.length > 0) {
-    if (subComponents.length > 0) {
-      lines.push(`### ${name}`)
-      lines.push('')
-    }
-
-    lines.push(`<Controls />`)
-    lines.push('')
-
-    const nonTrivialProps = props.filter(
-      (p) => !NON_TRIVIAL_NO_CHILDREN_PROP_NAMES.has(p.name)
-    )
-
-    if (nonTrivialProps.length > 0) {
-      lines.push(`| Prop | Type | Required | Description |`)
-      lines.push(`| ---- | ---- | -------- | ----------- |`)
-      for (const prop of nonTrivialProps) {
-        const cleanType = escapeForMdxTable(prop.type)
-        const desc = describeType(prop, typeDefinitions)
-        lines.push(`| \`${prop.name}\` | \`${cleanType}\` | ${prop.required ? 'Yes' : 'No'} | ${desc} |`)
-      }
-      lines.push('')
-    }
-  } else {
-    lines.push(`<Controls />`)
+  if (props.length > 0 && subComponents.length > 0) {
+    lines.push(`### ${name}`)
     lines.push('')
   }
 
-  if (subComponents.length > 0) {
-    for (const sub of subComponents) {
-      lines.push(`### ${sub.name}`)
-      lines.push('')
-      if (sub.props.length > 0) {
-        const nonTrivialProps = sub.props.filter(
-          (p) => !NON_TRIVIAL_NO_CHILDREN_PROP_NAMES.has(p.name)
-        )
-        if (nonTrivialProps.length > 0) {
-          lines.push(`| Prop | Type | Required | Description |`)
-          lines.push(`| ---- | ---- | -------- | ----------- |`)
-          for (const prop of nonTrivialProps) {
-            const cleanType = escapeForMdxTable(prop.type)
-            const desc = describeType(prop, typeDefinitions)
-            lines.push(`| \`${prop.name}\` | \`${cleanType}\` | ${prop.required ? 'Yes' : 'No'} | ${desc} |`)
-          }
-          lines.push('')
-        }
-      }
-    }
+  lines.push(`<Controls />`)
+  lines.push('')
+
+  const apiTables = apiTableBlock(component)
+  if (apiTables) {
+    lines.push(wrapApiTable(apiTables))
+    lines.push('')
   }
 
   if (typeDefinitions.length > 0) {
@@ -749,9 +841,9 @@ function generateMdx(component: ComponentMeta): string {
         lines.push(`| Field | Type | Required | Description |`)
         lines.push(`| ----- | ---- | -------- | ----------- |`)
         for (const field of typeDef.fields) {
-          const cleanType = escapeForMdxTable(field.type)
-          const desc = describeType(field, typeDefinitions)
-          lines.push(`| \`${field.name}\` | \`${cleanType}\` | ${field.required ? 'Yes' : 'No'} | ${desc} |`)
+          const resolved = component.resolveType(field.type)
+          const desc = escapeForMdxTable(describeType({ ...field, type: resolved.text }, typeDefinitions))
+          lines.push(`| \`${field.name}\` | ${typeCell(resolved)} | ${field.required ? 'Yes' : 'No'} | ${desc} |`)
         }
         lines.push('')
       }
@@ -836,17 +928,62 @@ function isManualDoc(filePath: string): boolean {
   return firstLine.includes('{/* manual */}')
 }
 
+/** `--api-only`: refreshes the props tables of the docs that exist and nothing else in them. */
+function refreshApiDocs(componentDirs: ComponentDirectory[], registryItems: RegistryItem[], dryRun: boolean): void {
+  const counts = { skipped: 0, unchanged: 0, updated: 0 }
+
+  for (const { name: dir, path: dirPath } of componentDirs) {
+    const component = analyzeComponent(dirPath, registryItems)
+    const docPath = component ? join(dirPath, `${component.fileName}.mdx`) : undefined
+    const skip = (reason: string): void => {
+      console.log(`  SKIP ${dir}: ${reason}`)
+      counts.skipped++
+    }
+
+    if (!component || !docPath || !existsSync(docPath)) {
+      skip('no component file or doc')
+    } else if (isManualDoc(docPath)) {
+      skip('manual doc')
+    } else {
+      const block = apiTableBlock(component)
+      const result = block
+        ? refreshApiTable(readFileSync(docPath, 'utf-8'), block, (line) =>
+            isGeneratedTableLine(line, component.typeDefinitions)
+          )
+        : { reason: 'no props table to generate' }
+      if ('reason' in result) {
+        skip(result.reason)
+      } else if (result.changed) {
+        if (!dryRun) writeFileSync(docPath, result.mdx)
+        console.log(`  ${dryRun ? 'WOULD UPDATE' : 'UPDATE'} ${dir}`)
+        counts.updated++
+      } else {
+        counts.unchanged++
+      }
+    }
+  }
+
+  console.log(`\nSummary${dryRun ? ' (dry run, nothing written)' : ''}:`)
+  console.log(`  Updated:   ${counts.updated}`)
+  console.log(`  Unchanged: ${counts.unchanged}`)
+  console.log(`  Skipped:   ${counts.skipped}`)
+}
+
 async function main(): Promise<void> {
   const forceRegenerate = process.argv.includes('--force')
+  const registryItems = loadRegistry()
+  const componentDirs = listComponentDirectories(COMPONENTS_DIR)
+
+  if (process.argv.includes('--api-only')) {
+    console.log('Refreshing API tables...\n')
+    refreshApiDocs(componentDirs, registryItems, process.argv.includes('--dry-run'))
+    return
+  }
 
   console.log('Generating MDX docs...\n')
   if (forceRegenerate) {
     console.log('Force mode: overwriting docs (except {/* manual */} files)\n')
   }
-
-  const registryItems = loadRegistry()
-
-  const componentDirs = listComponentDirectories(COMPONENTS_DIR)
 
   let generated = 0
   let skipped = 0

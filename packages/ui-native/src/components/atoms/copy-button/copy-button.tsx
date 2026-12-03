@@ -3,7 +3,6 @@
 import { type Ref, useCallback, useEffect, useRef, useState } from "react";
 
 import {
-  Pressable,
   type PressableProps,
   StyleSheet,
   Text as NativeText,
@@ -12,6 +11,7 @@ import {
 
 import { useAnnounceOnChange } from "../../../primitives/accessibility";
 import { useGroupDisabled } from "../../../primitives/control-group";
+import { InteractivePressable } from "../../../primitives/interactive-pressable";
 import type { ClipboardService } from "../../../primitives/platform-services";
 import { typeStyle } from "../../../primitives/type-style";
 import { useTheme } from "../../../theme/theme-provider";
@@ -51,8 +51,6 @@ const styles = StyleSheet.create({
   root: {
     alignItems: "center",
     justifyContent: "center",
-    minHeight: 44,
-    minWidth: 44,
   },
 });
 
@@ -158,12 +156,13 @@ function CopyButton({
   useEffect(() => {
     if (previousStatus.current !== status) {
       previousStatus.current = status;
+      // react-doctor-disable-next-line react-doctor/no-pass-data-to-parent, react-doctor/no-pass-live-state-to-parent -- status also changes when the clipboard prop appears or disappears, not only in handlers, so one effect reports every change
       onStatusChange?.(status);
     }
   }, [onStatusChange, status]);
 
   return (
-    <Pressable
+    <InteractivePressable
       {...props}
       accessibilityLabel={currentLabel}
       accessibilityRole="button"
@@ -181,7 +180,6 @@ function CopyButton({
           borderColor: theme.colors.input,
           borderRadius: theme.radius.md,
           borderWidth: 1,
-          opacity: isDisabled ? 0.5 : state.pressed ? 0.8 : 1,
           paddingHorizontal: theme.spacing[3],
           paddingVertical: theme.spacing[2],
         },
@@ -192,12 +190,12 @@ function CopyButton({
         accessibilityLiveRegion="polite"
         style={typeStyle(theme, "bodySmall", {
           color: "foreground",
-          fontWeight: theme.typography.fontWeight.caption,
+          fontWeight: theme.typography.fontWeight.label,
         })}
       >
         {currentLabel}
       </NativeText>
-    </Pressable>
+    </InteractivePressable>
   );
 }
 CopyButton.displayName = "CopyButton";

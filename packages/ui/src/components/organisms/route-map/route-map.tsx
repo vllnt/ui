@@ -7,6 +7,9 @@ import {
   useMemo,
 } from "react";
 
+import type { MaterialProps } from "../../../lib/material";
+import { named } from "../../../lib/named";
+import { projectEquirectangular } from "../../../lib/project-equirectangular";
 import { cn } from "../../../lib/utils";
 
 const VIEWBOX_WIDTH = 1000;
@@ -107,16 +110,6 @@ const DEFAULT_LABELS = {
   region: "Route map",
 } as const satisfies Required<RouteMapLabels>;
 
-function projectEquirectangular(position: GeoPosition): {
-  x: number;
-  y: number;
-} {
-  const [lng, lat] = position;
-  const x = ((lng + 180) / 360) * VIEWBOX_WIDTH;
-  const y = ((90 - lat) / 180) * VIEWBOX_HEIGHT;
-  return { x, y };
-}
-
 /**
  * Props for {@link RouteMap}.
  *
@@ -141,7 +134,8 @@ export type RouteMapProps = {
   showProgressIndicator?: boolean;
   /** Ordered list of waypoints along the route. */
   waypoints: RouteWaypoint[];
-} & ComponentPropsWithoutRef<"section">;
+} & MaterialProps &
+  ComponentPropsWithoutRef<"section">;
 
 type ProjectedWaypoint = {
   ordinal: number;
@@ -152,7 +146,11 @@ type ProjectedWaypoint = {
 
 function projectWaypoints(waypoints: RouteWaypoint[]): ProjectedWaypoint[] {
   return waypoints.map((waypoint, index) => {
-    const point = projectEquirectangular(waypoint.position);
+    const point = projectEquirectangular(
+      waypoint.position,
+      VIEWBOX_WIDTH,
+      VIEWBOX_HEIGHT,
+    );
     return {
       ordinal: waypoint.order ?? index + 1,
       raw: waypoint,
@@ -451,64 +449,65 @@ function Stage(props: StageProps): ReactNode {
  *
  * @public
  */
-export const RouteMap = ({
-  ref,
-  ...props
-}: RouteMapProps & { ref?: React.Ref<HTMLElement> }) => {
-  const {
-    animated = false,
-    animationDurationSeconds = 4,
-    backdrop,
-    backdropAlt,
-    children,
-    className,
-    color = "red",
-    labels,
-    lineStyle = "solid",
-    showProgressIndicator = false,
-    waypoints,
-    ...rest
-  } = props;
-  const titleId = useId();
-  const pathId = useId();
-  const resolvedLabels = useMemo(
-    () => ({ ...DEFAULT_LABELS, ...labels }),
-    [labels],
-  );
-  const projected = useMemo(() => projectWaypoints(waypoints), [waypoints]);
-  const pathDefinition = useMemo(() => pathFor(projected), [projected]);
-  const totalLength = useMemo(() => pathLength(projected), [projected]);
+export const RouteMap = /* @__PURE__ */ named(
+  "RouteMap",
+  ({ ref, ...props }: RouteMapProps & { ref?: React.Ref<HTMLElement> }) => {
+    const {
+      animated = false,
+      animationDurationSeconds = 4,
+      backdrop,
+      backdropAlt,
+      children,
+      className,
+      color = "red",
+      labels,
+      lineStyle = "solid",
+      material = "glass",
+      showProgressIndicator = false,
+      waypoints,
+      ...rest
+    } = props;
+    const titleId = useId();
+    const pathId = useId();
+    const resolvedLabels = useMemo(
+      () => ({ ...DEFAULT_LABELS, ...labels }),
+      [labels],
+    );
+    const projected = useMemo(() => projectWaypoints(waypoints), [waypoints]);
+    const pathDefinition = useMemo(() => pathFor(projected), [projected]);
+    const totalLength = useMemo(() => pathLength(projected), [projected]);
 
-  return (
-    <section
-      aria-label={resolvedLabels.region}
-      className={cn(
-        "relative aspect-[2/1] w-full overflow-hidden rounded-2xl border bg-background text-foreground",
-        className,
-      )}
-      ref={ref}
-      {...rest}
-    >
-      <Stage
-        animated={animated}
-        animationDurationSeconds={animationDurationSeconds}
-        backdrop={backdrop}
-        backdropAlt={backdropAlt}
-        color={color}
-        lineStyle={lineStyle}
-        pathDefinition={pathDefinition}
-        pathId={pathId}
-        showProgressIndicator={showProgressIndicator}
-        totalLength={totalLength}
-        waypoints={projected}
-      />
-      {children ? (
-        <div className="absolute bottom-3 left-3 z-10 max-w-xs rounded-md border bg-background/95 px-3 py-2 text-xs text-foreground shadow-sm backdrop-blur">
-          {children}
-        </div>
-      ) : null}
-      <DataSummary titleId={titleId} waypoints={waypoints} />
-    </section>
-  );
-};
-RouteMap.displayName = "RouteMap";
+    return (
+      <section
+        aria-label={resolvedLabels.region}
+        className={cn(
+          "relative aspect-[2/1] w-full overflow-hidden rounded-2xl border bg-background text-foreground",
+          className,
+        )}
+        data-material={material}
+        ref={ref}
+        {...rest}
+      >
+        <Stage
+          animated={animated}
+          animationDurationSeconds={animationDurationSeconds}
+          backdrop={backdrop}
+          backdropAlt={backdropAlt}
+          color={color}
+          lineStyle={lineStyle}
+          pathDefinition={pathDefinition}
+          pathId={pathId}
+          showProgressIndicator={showProgressIndicator}
+          totalLength={totalLength}
+          waypoints={projected}
+        />
+        {children ? (
+          <div className="vllnt-glass vllnt-glass-dense absolute bottom-3 left-3 z-10 max-w-xs rounded-md border px-3 py-2 text-xs text-foreground">
+            {children}
+          </div>
+        ) : null}
+        <DataSummary titleId={titleId} waypoints={waypoints} />
+      </section>
+    );
+  },
+);

@@ -39,6 +39,21 @@ import { NewsletterSignup } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `autoComplete` | `string` | No | - |
+| `labels` | [`NewsletterSignupLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/newsletter-signup/newsletter-signup.tsx) | No | `NewsletterSignupLabels` object |
+| `onStatusChange` | `(status: "error" \| "idle" \| "sending" \| "sent") => void` | No | Callback: `(status: "error" \| "idle" \| "sending" \| "sent") => void` |
+| `onSubmit` | `(email: string) => Promise<void> \| void` | Yes | Callback: `(email: string) => Promise<void> \| void` |
+| `validate` | `(email: string) => string \| true` | No | Callback: `(email: string) => string \| true` |
+| `variant` | `"inline" \| "stacked"` | No | `inline`, `stacked` |
+
+Also accepts the other native `<form>` element props.
+
+{/* api-table:end */}
+
 ## State machine
 
 ```

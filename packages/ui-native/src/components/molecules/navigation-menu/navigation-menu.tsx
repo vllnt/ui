@@ -1,14 +1,9 @@
 "use client";
 
 import type { ReactNode, Ref } from "react";
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-  type ViewProps,
-} from "react-native";
+import { ScrollView, StyleSheet, View, type ViewProps } from "react-native";
 
+import { InteractivePressable } from "../../../primitives/interactive-pressable";
 import {
   defaultLinkingService,
   type LinkingService,
@@ -47,8 +42,6 @@ const styles = StyleSheet.create({
   trigger: {
     alignItems: "center",
     justifyContent: "center",
-    minHeight: 44,
-    minWidth: 44,
   },
 });
 
@@ -116,6 +109,7 @@ function NavigationMenu({
         horizontal
         showsHorizontalScrollIndicator={false}
       >
+        {/* react-doctor-disable-next-line react-doctor/rn-no-scrollview-mapped-list -- horizontal bar of a handful of top-level destinations; every item must stay mounted for screen readers */}
         {items.map((item) => {
           const current = isSingleSelected(
             currentId,
@@ -126,7 +120,7 @@ function NavigationMenu({
             item.panel !== undefined &&
             isSingleSelected(expandedId, item, (candidate) => candidate.id);
           return (
-            <Pressable
+            <InteractivePressable
               accessibilityHint={accessibilityLabel ?? label}
               accessibilityLabel={item.label}
               accessibilityRole={navigationRole(item)}
@@ -140,17 +134,13 @@ function NavigationMenu({
               onPress={() => {
                 activate(item);
               }}
-              style={({ pressed }) => [
+              selected={current}
+              style={[
                 styles.trigger,
                 {
                   backgroundColor:
-                    current || expanded
-                      ? theme.colors.accent
-                      : pressed
-                        ? theme.colors.muted
-                        : "transparent",
+                    current || expanded ? theme.colors.accent : "transparent",
                   borderRadius: theme.radius.md,
-                  opacity: item.disabled ? 0.5 : pressed ? 0.8 : 1,
                   paddingHorizontal: theme.spacing[4],
                 },
               ]}
@@ -162,7 +152,7 @@ function NavigationMenu({
               >
                 {item.label}
               </Text>
-            </Pressable>
+            </InteractivePressable>
           );
         })}
       </ScrollView>

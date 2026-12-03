@@ -40,6 +40,26 @@ import { DataTable } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `caption` | `string` | No | - |
+| `columns` | `ColumnDef<TData>[]` | Yes | Array of `ColumnDef<TData>` |
+| `data` | `TData[]` | Yes | Array of `TData` |
+| `emptyMessage` | `string` | No | - |
+| `enableFiltering` | `boolean` | No | `true` or `false` |
+| `enablePagination` | `boolean` | No | `true` or `false` |
+| `enableSelection` | `boolean` | No | `true` or `false` |
+| `filterableColumns` | [`DataTableFilter`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/data-table/data-table.tsx)`[]` | No | Array of `DataTableFilter` objects |
+| `getRowId` | `(originalRow: TData, index: number, parent?: Row<TData>) => string` | No | Callback: `(originalRow: TData, index: number, parent?: Row<TData>) => string` |
+| `pageSize` | `number` | No | - |
+| `searchPlaceholder` | `string` | No | - |
+
+Also accepts all native `HTMLDivElement` attributes.
+
+{/* api-table:end */}
+
 ## Notes
 
 - Pair with \`FilterBar\` for filter chips and \`Pagination\` for the page controls if the table doesn't slot them inline.

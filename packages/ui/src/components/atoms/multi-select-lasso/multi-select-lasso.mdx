@@ -38,6 +38,19 @@ import { MultiSelectLasso } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `count` | `number` | No | - |
+| `hint` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `labels` | [`MultiSelectLassoLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/multi-select-lasso/multi-select-lasso.tsx) | No | `MultiSelectLassoLabels` object |
+| `rect` | [`LassoRect`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/multi-select-lasso/multi-select-lasso.tsx)` \| null` | Yes | `LassoRect` or `null` |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
 ## No count
 
 Omit \`count\` and \`hint\` to render a quiet rectangle without badges.

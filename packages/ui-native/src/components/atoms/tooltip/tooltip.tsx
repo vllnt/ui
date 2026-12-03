@@ -1,8 +1,14 @@
 "use client";
 
-import type { ReactNode, Ref } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { type ReactNode, type Ref, useEffect, useRef } from "react";
 
+import { StyleSheet, Text, View } from "react-native";
+
+import {
+  type PlacementProps,
+  useAnchoredPanel,
+} from "../../../primitives/anchored-placement";
+import { InteractivePressable } from "../../../primitives/interactive-pressable";
 import {
   ModalLayer,
   type ModalLayerCloseReason,
@@ -16,10 +22,17 @@ import { useReducedMotion } from "../../../primitives/use-reduced-motion";
 import { useTheme } from "../../../theme/theme-provider";
 
 /** Props for explicit press and accessibility-help tooltip semantics. */
-export type TooltipProps = {
+export type TooltipProps = PlacementProps & {
   readonly children: ReactNode;
   readonly closeLabel: string;
   readonly defaultOpen?: boolean;
+  /**
+   * Milliseconds between pressing the trigger and the tooltip opening, for
+   * pointer-free hover-intent parity. Defaults to 0: a press opens it at once
+   * (web waits 700 ms for hover intent). Pressing again before it opens
+   * cancels it.
+   */
+  readonly delayDuration?: number;
   readonly helpHint: string;
   readonly label: string;
   readonly onOpenChange?: (open: boolean) => void;
@@ -31,31 +44,36 @@ export type TooltipProps = {
 };
 
 const styles = StyleSheet.create({
-  close: { alignItems: "center", justifyContent: "center", minHeight: 44 },
+  anchored: { borderWidth: 1, maxWidth: 320, minWidth: 160 },
+  close: { alignItems: "center", justifyContent: "center" },
   content: { flex: 1, justifyContent: "center" },
   surface: { alignSelf: "center", borderWidth: 1, maxWidth: 420, width: "88%" },
   trigger: {
     alignItems: "center",
     justifyContent: "center",
-    minHeight: 44,
-    minWidth: 44,
   },
 });
 
 /**
- * Native help disclosure opened by press. It deliberately does not claim
- * focus or hover behavior when a modal would immediately move focus away.
+ * Native help disclosure opened by press and placed against its trigger. It
+ * deliberately does not claim focus or hover behavior when a modal would
+ * immediately move focus away.
  */
 function Tooltip({
+  align,
+  alignOffset,
   children,
   closeLabel,
   defaultOpen = false,
+  delayDuration = 0,
   helpHint,
   label,
   onOpenChange,
   onRequestClose,
   open,
   ref,
+  side = "top",
+  sideOffset,
   trigger,
   triggerLabel,
 }: TooltipProps) {
@@ -64,25 +82,50 @@ function Tooltip({
   const [visible, setVisible] = useControllableState(
     controllableOptions(open, defaultOpen, onOpenChange),
   );
+  const triggerRef = useRef<View>(null);
+  const pending = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const placement = useAnchoredPanel({
+    active: visible,
+    align,
+    alignOffset,
+    anchorRef: triggerRef,
+    side,
+    sideOffset,
+  });
+  const cancelPending = () => {
+    clearTimeout(pending.current);
+    pending.current = undefined;
+  };
+  useEffect(() => cancelPending, []);
   const close = (reason: ModalLayerCloseReason) => {
+    cancelPending();
     onRequestClose?.(reason);
     setVisible(false);
+  };
+  const pressTrigger = () => {
+    if (visible || pending.current !== undefined) {
+      cancelPending();
+      setVisible(false);
+    } else if (delayDuration > 0) {
+      pending.current = setTimeout(() => {
+        pending.current = undefined;
+        setVisible(true);
+      }, delayDuration);
+    } else {
+      setVisible(true);
+    }
   };
 
   return (
     <>
-      <Pressable
+      <InteractivePressable
         accessibilityHint={helpHint}
         accessibilityLabel={triggerLabel}
         accessibilityRole="button"
         accessibilityState={{ expanded: visible }}
-        onPress={() => {
-          setVisible(!visible);
-        }}
-        style={({ pressed }) => [
-          styles.trigger,
-          { opacity: pressed ? 0.8 : 1 },
-        ]}
+        onPress={pressTrigger}
+        ref={triggerRef}
+        style={styles.trigger}
       >
         {typeof trigger === "string" || typeof trigger === "number" ? (
           <Text style={typeStyle(theme, "bodySmall", "foreground")}>
@@ -91,7 +134,7 @@ function Tooltip({
         ) : (
           trigger
         )}
-      </Pressable>
+      </InteractivePressable>
       <ModalLayer
         animationType={reduceMotion ? "none" : "fade"}
         contentProps={{ style: styles.content }}
@@ -101,8 +144,9 @@ function Tooltip({
         visible={visible}
       >
         <View
+          onLayout={placement.onLayout}
           style={[
-            styles.surface,
+            placement.style ? styles.anchored : styles.surface,
             {
               backgroundColor: theme.colors.popover,
               borderColor: theme.colors.border,
@@ -110,13 +154,14 @@ function Tooltip({
               gap: theme.spacing[3],
               padding: theme.spacing[4],
             },
+            placement.style,
           ]}
         >
           <Text
             accessibilityRole="header"
             style={typeStyle(theme, "bodySmall", {
               color: "popoverForeground",
-              fontWeight: theme.typography.fontWeight.caption,
+              fontWeight: theme.typography.fontWeight.label,
             })}
           >
             {label}
@@ -128,9 +173,10 @@ function Tooltip({
           ) : (
             children
           )}
-          <Pressable
+          <InteractivePressable
             accessibilityLabel={closeLabel}
             accessibilityRole="button"
+            filled
             onPress={() => {
               close("requestClose");
             }}
@@ -145,7 +191,7 @@ function Tooltip({
             <Text style={{ color: theme.colors.secondaryForeground }}>
               {closeLabel}
             </Text>
-          </Pressable>
+          </InteractivePressable>
         </View>
       </ModalLayer>
     </>

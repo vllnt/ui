@@ -3,7 +3,9 @@
 import * as React from "react";
 
 import { normalizeDate } from "../../../lib/format";
+import { named } from "../../../lib/named";
 import { useLiveDate } from "../../../lib/use-live-date";
+import { useMounted } from "../../../lib/use-mounted";
 import { cn } from "../../../lib/utils";
 import { Badge } from "../../atoms/badge/badge";
 import {
@@ -42,7 +44,45 @@ const MINUTE_MS = 60 * SECOND_MS;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 
-function formatRelative(eventDate: Date, now: Date): string {
+const SHORT_DATE_OPTIONS: Intl.DateTimeFormatOptions = {
+  day: "numeric",
+  month: "short",
+};
+
+const ABSOLUTE_OPTIONS: Intl.DateTimeFormatOptions = {
+  hour: "numeric",
+  minute: "2-digit",
+  month: "short",
+  second: "2-digit",
+};
+
+type DateFormatters = {
+  absolute: Intl.DateTimeFormat;
+  shortDate: Intl.DateTimeFormat;
+};
+
+const LOCAL_FORMATTERS: DateFormatters = {
+  absolute: new Intl.DateTimeFormat("en-US", ABSOLUTE_OPTIONS),
+  shortDate: new Intl.DateTimeFormat("en-US", SHORT_DATE_OPTIONS),
+};
+
+/** Server render and hydration use UTC so both sides print the same text. */
+const UTC_FORMATTERS: DateFormatters = {
+  absolute: new Intl.DateTimeFormat("en-US", {
+    ...ABSOLUTE_OPTIONS,
+    timeZone: "UTC",
+  }),
+  shortDate: new Intl.DateTimeFormat("en-US", {
+    ...SHORT_DATE_OPTIONS,
+    timeZone: "UTC",
+  }),
+};
+
+function formatRelative(
+  eventDate: Date,
+  now: Date,
+  shortDate: Intl.DateTimeFormat,
+): string {
   const deltaMs = now.getTime() - eventDate.getTime();
 
   if (deltaMs < 5 * SECOND_MS) {
@@ -65,23 +105,7 @@ function formatRelative(eventDate: Date, now: Date): string {
     return `${Math.floor(deltaMs / DAY_MS)}d ago`;
   }
 
-  return SHORT_DATE_FORMATTER.format(eventDate);
-}
-
-const SHORT_DATE_FORMATTER = new Intl.DateTimeFormat("en-US", {
-  day: "numeric",
-  month: "short",
-});
-
-const ABSOLUTE_FORMATTER = new Intl.DateTimeFormat("en-US", {
-  hour: "numeric",
-  minute: "2-digit",
-  month: "short",
-  second: "2-digit",
-});
-
-function formatAbsolute(eventDate: Date): string {
-  return ABSOLUTE_FORMATTER.format(eventDate);
+  return shortDate.format(eventDate);
 }
 
 function sortEventsDesc(events: LiveFeedEvent[]): LiveFeedEvent[] {
@@ -94,10 +118,12 @@ function sortEventsDesc(events: LiveFeedEvent[]): LiveFeedEvent[] {
 
 function LiveFeedRow({
   event,
+  formatters,
   isLatest,
   now,
 }: {
   event: LiveFeedEvent;
+  formatters: DateFormatters;
   isLatest: boolean;
   now: Date;
 }) {
@@ -118,9 +144,9 @@ function LiveFeedRow({
           <time
             className="whitespace-nowrap text-xs text-muted-foreground"
             dateTime={eventDate.toISOString()}
-            title={formatAbsolute(eventDate)}
+            title={formatters.absolute.format(eventDate)}
           >
-            {formatRelative(eventDate, now)}
+            {formatRelative(eventDate, now, formatters.shortDate)}
           </time>
         </div>
         {event.message ? (
@@ -138,64 +164,67 @@ function LiveFeedRow({
   );
 }
 
-export const LiveFeed = ({
-  className,
-  description,
-  emptyLabel = "No events yet",
-  events,
-  maxItems = 50,
-  now,
-  ref,
-  tickMs = 30_000,
-  title = "Live feed",
-  ...props
-}: LiveFeedProps & { ref?: React.Ref<HTMLDivElement> }) => {
-  const liveNow = useLiveDate(now, tickMs);
-  const visibleEvents = React.useMemo(
-    () => sortEventsDesc(events).slice(0, maxItems),
-    [events, maxItems],
-  );
+export const LiveFeed = /* @__PURE__ */ named(
+  "LiveFeed",
+  ({
+    className,
+    description,
+    emptyLabel = "No events yet",
+    events,
+    maxItems = 50,
+    now,
+    ref,
+    tickMs = 30_000,
+    title = "Live feed",
+    ...props
+  }: LiveFeedProps & { ref?: React.Ref<HTMLDivElement> }) => {
+    const liveNow = useLiveDate(now, tickMs);
+    const formatters = useMounted() ? LOCAL_FORMATTERS : UTC_FORMATTERS;
+    const visibleEvents = React.useMemo(
+      () => sortEventsDesc(events).slice(0, maxItems),
+      [events, maxItems],
+    );
 
-  return (
-    <Card className={cn("shadow-sm", className)} ref={ref} {...props}>
-      <CardHeader className="flex flex-row items-start justify-between gap-3 gap-y-0 pb-3">
-        <div className="space-y-1">
-          <CardTitle className="text-base">{title}</CardTitle>
-          {description ? (
-            <CardDescription>{description}</CardDescription>
-          ) : null}
-        </div>
-        <Badge variant="outline">
-          <span
-            aria-hidden="true"
-            className="relative mr-1.5 inline-flex size-2"
-          >
-            <span className="absolute inline-flex size-2 animate-ping rounded-full bg-emerald-500 opacity-70 motion-reduce:animate-none" />
-            <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
-          </span>{" "}
-          Live
-        </Badge>
-      </CardHeader>
-      <CardContent className="pt-0">
-        {visibleEvents.length === 0 ? (
-          <div className="py-8 text-center text-sm text-muted-foreground">
-            {emptyLabel}
+    return (
+      <Card className={cn("shadow-sm", className)} ref={ref} {...props}>
+        <CardHeader className="flex flex-row items-start justify-between gap-3 gap-y-0 pb-3">
+          <div className="space-y-1">
+            <CardTitle className="text-base">{title}</CardTitle>
+            {description ? (
+              <CardDescription>{description}</CardDescription>
+            ) : null}
           </div>
-        ) : (
-          <ul className="max-h-[360px] divide-y divide-border/60 overflow-y-auto">
-            {visibleEvents.map((event, index) => (
-              <LiveFeedRow
-                event={event}
-                isLatest={index === 0}
-                key={event.id}
-                now={liveNow}
-              />
-            ))}
-          </ul>
-        )}
-      </CardContent>
-    </Card>
-  );
-};
-
-LiveFeed.displayName = "LiveFeed";
+          <Badge variant="outline">
+            <span
+              aria-hidden="true"
+              className="relative mr-1.5 inline-flex size-2"
+            >
+              <span className="absolute inline-flex size-2 animate-ping rounded-full bg-emerald-500 opacity-70 motion-reduce:animate-none" />
+              <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
+            </span>{" "}
+            Live
+          </Badge>
+        </CardHeader>
+        <CardContent className="pt-0">
+          {visibleEvents.length === 0 ? (
+            <div className="py-8 text-center text-sm text-muted-foreground">
+              {emptyLabel}
+            </div>
+          ) : (
+            <ul className="max-h-[360px] divide-y divide-border/60 overflow-y-auto">
+              {visibleEvents.map((event, index) => (
+                <LiveFeedRow
+                  event={event}
+                  formatters={formatters}
+                  isLatest={index === 0}
+                  key={event.id}
+                  now={liveNow}
+                />
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+    );
+  },
+);

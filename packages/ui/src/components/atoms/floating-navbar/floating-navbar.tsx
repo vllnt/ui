@@ -2,37 +2,14 @@
 
 import * as React from "react";
 
+import type { MaterialProps } from "../../../lib/material";
+import { named } from "../../../lib/named";
+import { usePrefersReducedMotion } from "../../../lib/use-prefers-reduced-motion";
 import { cn } from "../../../lib/utils";
 
-/** Props for {@link FloatingNavbar}. */
-export type FloatingNavbarProps = React.ComponentPropsWithoutRef<"nav">;
-
-function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = React.useState(false);
-
-  React.useEffect(() => {
-    if (
-      typeof window === "undefined" ||
-      typeof window.matchMedia !== "function"
-    ) {
-      return;
-    }
-
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const onChange = (): void => {
-      setReduced(query.matches);
-    };
-
-    onChange();
-    query.addEventListener("change", onChange);
-
-    return () => {
-      query.removeEventListener("change", onChange);
-    };
-  }, []);
-
-  return reduced;
-}
+/** Props for {@link FloatingNavbar}. `material="solid"` opts out of glass. */
+export type FloatingNavbarProps = MaterialProps &
+  React.ComponentPropsWithoutRef<"nav">;
 
 function useScrollVisibility(reduced: boolean): boolean {
   const [visible, setVisible] = React.useState(true);
@@ -64,6 +41,10 @@ function useScrollVisibility(reduced: boolean): boolean {
  *
  * Respects `prefers-reduced-motion`: the bar stays visible.
  *
+ * The design library names the site header `Site header`, and its code name is
+ * `NavbarSaas`. A `floating` style will join `NavbarSaas` as an added prop.
+ * Until then, use this component for a floating bar.
+ *
  * @example
  * ```tsx
  * <FloatingNavbar>
@@ -71,27 +52,31 @@ function useScrollVisibility(reduced: boolean): boolean {
  * </FloatingNavbar>
  * ```
  */
-export const FloatingNavbar = ({
-  children,
-  className,
-  ref,
-  ...props
-}: FloatingNavbarProps & { ref?: React.Ref<HTMLElement> }) => {
-  const reduced = usePrefersReducedMotion();
-  const visible = useScrollVisibility(reduced);
+export const FloatingNavbar = /* @__PURE__ */ named(
+  "FloatingNavbar",
+  ({
+    children,
+    className,
+    material = "glass",
+    ref,
+    ...props
+  }: FloatingNavbarProps & { ref?: React.Ref<HTMLElement> }) => {
+    const reduced = usePrefersReducedMotion();
+    const visible = useScrollVisibility(reduced);
 
-  return (
-    <nav
-      className={cn(
-        "fixed inset-x-0 top-4 z-50 mx-auto flex w-fit items-center gap-4 rounded-full border bg-card/70 px-6 py-2 shadow-lg backdrop-blur transition-transform duration-300",
-        visible ? "" : "-translate-y-[150%]",
-        className,
-      )}
-      ref={ref}
-      {...props}
-    >
-      {children}
-    </nav>
-  );
-};
-FloatingNavbar.displayName = "FloatingNavbar";
+    return (
+      <nav
+        className={cn(
+          "vllnt-glass-floating fixed inset-x-0 top-4 z-50 mx-auto flex w-fit items-center gap-4 rounded-full border px-6 py-2 transition-transform duration-300",
+          visible ? "" : "-translate-y-[150%]",
+          className,
+        )}
+        data-material={material}
+        ref={ref}
+        {...props}
+      >
+        {children}
+      </nav>
+    );
+  },
+);

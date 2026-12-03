@@ -47,6 +47,19 @@ import { PromptTemplates } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `categories` | [`PromptTemplateCategory`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/prompt-templates/prompt-templates.tsx)`[]` | No | Array of `PromptTemplateCategory` objects |
+| `labels` | [`PromptTemplatesLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/prompt-templates/prompt-templates.tsx) | No | `PromptTemplatesLabels` object |
+| `onSelect` | `(resolved: string, template: `[`PromptTemplate`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/prompt-templates/prompt-templates.tsx)`) => void` | No | Callback: `(resolved: string, template: PromptTemplate) => void` |
+| `templates` | [`PromptTemplate`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/prompt-templates/prompt-templates.tsx)`[]` | Yes | Array of `PromptTemplate` objects |
+
+Also accepts all native `<section>` element props.
+
+{/* api-table:end */}
+
 ## Variable placeholders
 
 Placeholders use `{{name}}` syntax. They are detected automatically; pass an explicit `variables` array on a template entry when the same placeholder appears more than once or when you want to override the detection order.

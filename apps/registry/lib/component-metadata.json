@@ -769,6 +769,26 @@
       {
         "id": "core-badge--variant-secondary",
         "name": "Variant Secondary"
+      },
+      {
+        "id": "core-badge--variant-soft",
+        "name": "Variant Soft"
+      },
+      {
+        "id": "core-badge--with-dot",
+        "name": "With Dot"
+      },
+      {
+        "id": "core-badge--tones",
+        "name": "Tones"
+      },
+      {
+        "id": "core-badge--sizes",
+        "name": "Sizes"
+      },
+      {
+        "id": "core-badge--borders",
+        "name": "Borders"
       }
     ],
     "title": "Badge"
@@ -999,6 +1019,10 @@
         "name": "Size Icon"
       },
       {
+        "id": "core-button--size-icon-lg",
+        "name": "Size Icon Lg"
+      },
+      {
         "id": "core-button--size-lg",
         "name": "Size Lg"
       },
@@ -1025,6 +1049,10 @@
       {
         "id": "core-button--variant-secondary",
         "name": "Variant Secondary"
+      },
+      {
+        "id": "core-button--variant-unstyled",
+        "name": "Variant Unstyled"
       }
     ],
     "title": "Button"
@@ -1063,6 +1091,26 @@
       {
         "id": "form-calendar--default",
         "name": "Default"
+      },
+      {
+        "id": "form-calendar--caption-dropdown",
+        "name": "Caption Dropdown"
+      },
+      {
+        "id": "form-calendar--week-numbers",
+        "name": "Week Numbers"
+      },
+      {
+        "id": "form-calendar--nav-layout-around",
+        "name": "Nav Layout Around"
+      },
+      {
+        "id": "form-calendar--nav-layout-after",
+        "name": "Nav Layout After"
+      },
+      {
+        "id": "form-calendar--reverse-months",
+        "name": "Reverse Months"
       }
     ],
     "title": "Calendar"
@@ -1539,6 +1587,34 @@
       }
     ],
     "title": "Command"
+  },
+  "command-dock": {
+    "category": "navigation",
+    "defaultStoryId": "canvas-commanddock--default",
+    "description": "Floating bottom dock with quick-action buttons + a command-palette trigger.",
+    "name": "command-dock",
+    "platforms": [
+      "web"
+    ],
+    "stories": [
+      {
+        "id": "canvas-commanddock--default",
+        "name": "Default"
+      },
+      {
+        "id": "canvas-commanddock--no-palette",
+        "name": "No Palette"
+      },
+      {
+        "id": "canvas-commanddock--actions-only",
+        "name": "Actions Only"
+      },
+      {
+        "id": "canvas-commanddock--with-badges",
+        "name": "With Badges"
+      }
+    ],
+    "title": "Command Dock"
   },
   "comment-pin": {
     "category": "utility",
@@ -2028,6 +2104,10 @@
       {
         "id": "overlay-dialog--default",
         "name": "Default"
+      },
+      {
+        "id": "overlay-dialog--no-overlay",
+        "name": "No Overlay"
       }
     ],
     "title": "Dialog"
@@ -2038,7 +2118,8 @@
     "description": "Oversized hero/display text driven by the display tokens, with an optional reduced-motion-safe reveal.",
     "name": "display",
     "platforms": [
-      "web"
+      "web",
+      "native"
     ],
     "stories": [
       {
@@ -3061,34 +3142,6 @@
     ],
     "title": "Item"
   },
-  "jarvis-dock": {
-    "category": "navigation",
-    "defaultStoryId": "canvas-jarvisdock--default",
-    "description": "Floating bottom dock with quick-action buttons + a command-palette trigger.",
-    "name": "jarvis-dock",
-    "platforms": [
-      "web"
-    ],
-    "stories": [
-      {
-        "id": "canvas-jarvisdock--default",
-        "name": "Default"
-      },
-      {
-        "id": "canvas-jarvisdock--no-palette",
-        "name": "No Palette"
-      },
-      {
-        "id": "canvas-jarvisdock--actions-only",
-        "name": "Actions Only"
-      },
-      {
-        "id": "canvas-jarvisdock--with-badges",
-        "name": "With Badges"
-      }
-    ],
-    "title": "Jarvis Dock"
-  },
   "kbd": {
     "category": "core",
     "defaultStoryId": "core-kbd--default",
@@ -3129,6 +3182,10 @@
       {
         "id": "core-kbd--variant-bracket",
         "name": "Variant Bracket"
+      },
+      {
+        "id": "core-kbd--variant-glass",
+        "name": "Variant Glass"
       },
       {
         "id": "core-kbd--bracket-shortcut-mac",
@@ -3305,12 +3362,28 @@
         "name": "Default"
       },
       {
+        "id": "core-link--foreground",
+        "name": "Foreground"
+      },
+      {
         "id": "core-link--muted",
         "name": "Muted"
       },
       {
         "id": "core-link--underline",
         "name": "Underline"
+      },
+      {
+        "id": "core-link--size-sm",
+        "name": "Size Sm"
+      },
+      {
+        "id": "core-link--size-lg",
+        "name": "Size Lg"
+      },
+      {
+        "id": "core-link--skip",
+        "name": "Skip"
       },
       {
         "id": "core-link--external",
@@ -4495,6 +4568,10 @@
         "name": "Indeterminate"
       },
       {
+        "id": "data-progressbar--blocks",
+        "name": "Blocks"
+      },
+      {
         "id": "data-progressbar--step-label",
         "name": "Step Label"
       },
@@ -5266,6 +5343,18 @@
       {
         "id": "form-segmentedcontrol--controlled",
         "name": "Controlled"
+      },
+      {
+        "id": "form-segmentedcontrol--fit",
+        "name": "Fit"
+      },
+      {
+        "id": "form-segmentedcontrol--hairline",
+        "name": "Hairline"
+      },
+      {
+        "id": "form-segmentedcontrol--fit-hairline-on-glass",
+        "name": "Fit Hairline On Glass"
       }
     ],
     "title": "Segmented Control"
@@ -5283,6 +5372,10 @@
       {
         "id": "form-select--default",
         "name": "Default"
+      },
+      {
+        "id": "form-select--invalid",
+        "name": "Invalid"
       }
     ],
     "title": "Select"
@@ -5352,6 +5445,22 @@
       {
         "id": "core-separator--default",
         "name": "Default"
+      },
+      {
+        "id": "core-separator--dashed",
+        "name": "Dashed"
+      },
+      {
+        "id": "core-separator--vertical",
+        "name": "Vertical"
+      },
+      {
+        "id": "core-separator--dashed-vertical",
+        "name": "Dashed Vertical"
+      },
+      {
+        "id": "core-separator--semantic",
+        "name": "Semantic"
       }
     ],
     "title": "Separator"
@@ -5652,6 +5761,78 @@
     ],
     "title": "Sidebar Toggle"
   },
+  "site-frame": {
+    "category": "navigation",
+    "defaultStoryId": "layout-siteframe--default",
+    "description": "Theme provider and skip link around the pages of a site, with the system theme by default.",
+    "name": "site-frame",
+    "platforms": [
+      "web"
+    ],
+    "stories": [
+      {
+        "id": "layout-siteframe--default",
+        "name": "Default"
+      }
+    ],
+    "title": "Site Frame"
+  },
+  "site-main": {
+    "category": "navigation",
+    "defaultStoryId": "layout-sitemain--default",
+    "description": "The page landmark of a site: a main element with the id that the skip link jumps to.",
+    "name": "site-main",
+    "platforms": [
+      "web"
+    ],
+    "stories": [
+      {
+        "id": "layout-sitemain--default",
+        "name": "Default"
+      },
+      {
+        "id": "layout-sitemain--flex-child",
+        "name": "Flex Child"
+      }
+    ],
+    "title": "Site Main"
+  },
+  "site-shell": {
+    "category": "navigation",
+    "defaultStoryId": "layout-siteshell--default",
+    "description": "The whole shell of a site in one order: theme provider, skip link, header, page, footer and a theme control.",
+    "name": "site-shell",
+    "platforms": [
+      "web"
+    ],
+    "stories": [
+      {
+        "id": "layout-siteshell--default",
+        "name": "Default"
+      },
+      {
+        "id": "layout-siteshell--with-theme-control",
+        "name": "With Theme Control"
+      }
+    ],
+    "title": "Site Shell"
+  },
+  "site-shell-static": {
+    "category": "navigation",
+    "defaultStoryId": "layout-siteshellstatic--default",
+    "description": "The shell of a site that hydrates no part of the shell: theme provider, skip link, header, page and footer.",
+    "name": "site-shell-static",
+    "platforms": [
+      "web"
+    ],
+    "stories": [
+      {
+        "id": "layout-siteshellstatic--default",
+        "name": "Default"
+      }
+    ],
+    "title": "Site Shell Static"
+  },
   "skeleton": {
     "category": "core",
     "defaultStoryId": "core-skeleton--default",
@@ -5916,6 +6097,14 @@
       {
         "id": "data-statusindicator--variants",
         "name": "Variants"
+      },
+      {
+        "id": "data-statusindicator--with-icon",
+        "name": "With Icon"
+      },
+      {
+        "id": "data-statusindicator--icon-on-glass",
+        "name": "Icon On Glass"
       }
     ],
     "title": "Status Indicator"
@@ -6230,6 +6419,22 @@
       {
         "id": "core-text--sizes",
         "name": "Sizes"
+      },
+      {
+        "id": "core-text--mono-family",
+        "name": "Mono Family"
+      },
+      {
+        "id": "core-text--measure",
+        "name": "Measure"
+      },
+      {
+        "id": "core-text--definition-list",
+        "name": "Definition List"
+      },
+      {
+        "id": "core-text--list-items",
+        "name": "List Items"
       }
     ],
     "title": "Text"
@@ -7076,6 +7281,38 @@
       }
     ],
     "title": "Viewport Bookmarks"
+  },
+  "vllnt-mark": {
+    "category": "core",
+    "defaultStoryId": "core-vllntmark--default",
+    "description": "The V mark of the vllnt brand as an inline SVG that draws in the current text colour.",
+    "name": "vllnt-mark",
+    "platforms": [
+      "web"
+    ],
+    "stories": [
+      {
+        "id": "core-vllntmark--default",
+        "name": "Default"
+      },
+      {
+        "id": "core-vllntmark--sizes",
+        "name": "Sizes"
+      },
+      {
+        "id": "core-vllntmark--on-dark",
+        "name": "On Dark"
+      },
+      {
+        "id": "core-vllntmark--with-title",
+        "name": "With Title"
+      },
+      {
+        "id": "core-vllntmark--lockup-oss",
+        "name": "Lockup Oss"
+      }
+    ],
+    "title": "VLLNT Mark"
   },
   "wallet-card": {
     "category": "content",

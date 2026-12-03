@@ -42,6 +42,24 @@ import { CanvasShell } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `bottomBar` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `bottomSlot` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `chromeInset` | `number \| string` | No | `number` or `string` |
+| `contentPadding` | [`CanvasShellInsets`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/templates/canvas-shell/canvas-shell-route-config.ts) | No | - |
+| `leftBar` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `leftRail` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `rightBar` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `rightDock` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `topBar` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+
+Also accepts all native `<section>` element props.
+
+{/* api-table:end */}
+
 ## Notes
 
 - The shell handles fixed-chrome insets so the central viewport fills the remaining space.

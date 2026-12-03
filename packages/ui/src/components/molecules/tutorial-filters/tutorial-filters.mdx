@@ -38,16 +38,20 @@ import { TutorialFilters } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `currentDifficulty` | `string` | Yes | - |
 | `currentTags` | `string[]` | Yes | Array of `string` |
 | `difficultyOptions` | `string[]` | No | Array of `string` |
 | `isPending` | `boolean` | No | `true` or `false` |
-| `labels` | `TutorialFiltersLabels` | Yes | `TutorialFiltersLabels` object |
-| `onFilterChange` | `(updates: FilterUpdates) =&gt; void` | Yes | Callback: `(updates: FilterUpdates) => void` |
+| `labels` | [`TutorialFiltersLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/tutorial-filters/tutorial-filters.tsx) | Yes | `TutorialFiltersLabels` object |
+| `onFilterChange` | `(updates: `[`FilterUpdates`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/tutorial-filters/tutorial-filters.tsx)`) => void` | Yes | Callback: `(updates: FilterUpdates) => void` |
 | `searchQuery` | `string` | Yes | - |
 | `tags` | `string[]` | Yes | Array of `string` |
+
+{/* api-table:end */}
 
 ## Type Definitions
 

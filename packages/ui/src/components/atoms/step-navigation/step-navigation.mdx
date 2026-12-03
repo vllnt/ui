@@ -40,6 +40,8 @@ import { StepNavigation } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `canNext` | `boolean` | Yes | `true` or `false` |
@@ -47,10 +49,11 @@ import { StepNavigation } from '@vllnt/ui'
 | `currentStep` | `number` | Yes | - |
 | `nextIcon` | `ReactNode` | No | React content (JSX, string, number, etc.) |
 | `nextLabel` | `string` | No | - |
-| `onNext` | `() =&gt; void` | Yes | Callback function |
-| `onPrev` | `() =&gt; void` | Yes | Callback function |
+| `onNext` | `() => void` | Yes | Callback function |
+| `onPrev` | `() => void` | Yes | Callback function |
 | `previousIcon` | `ReactNode` | No | React content (JSX, string, number, etc.) |
 | `previousLabel` | `string` | No | - |
 | `stepLabel` | `string` | No | - |
 | `totalSteps` | `number` | Yes | - |
 
+{/* api-table:end */}

@@ -24,7 +24,9 @@ import { ProTip, CommonMistake } from '@vllnt/ui'
 ## Usage
 
 ```tsx
-<ProTip>ProTip content</ProTip>
+<ProTip title="Cache the lookup" variant="performance">
+  Memoize the query so the table does not refetch on every render.
+</ProTip>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
@@ -33,11 +35,15 @@ import { ProTip, CommonMistake } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `icon` | `ReactNode` | No | React content (JSX, string, number, etc.) |
 | `title` | `string` | No | - |
-| `variant` | `ProTipVariant` | No | - |
+| `variant` | `"advanced" \| "best-practice" \| "expert" \| "gotcha" \| "performance" \| "tip"` | No | `advanced`, `best-practice`, `expert`, `gotcha`, `performance`, `tip` |
+
+{/* api-table:end */}
 
 ## Type Definitions
 

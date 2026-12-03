@@ -4,9 +4,15 @@ const NAMING_CONVENTION = '@typescript-eslint/naming-convention'
 
 /* The preset's project-wide naming-convention options. Rule options replace
    rather than merge, so the scoped overrides below extend this list. */
-const [, ...namingConventionOptions] = nextjs.find(
+const projectNamingConfig = nextjs.find(
   (config) => !config.files && config.rules?.[NAMING_CONVENTION],
-).rules[NAMING_CONVENTION]
+)
+if (!projectNamingConfig) {
+  throw new Error(
+    `@vllnt/eslint-config nextjs preset has no project-wide ${NAMING_CONVENTION} rule`,
+  )
+}
+const [, ...namingConventionOptions] = projectNamingConfig.rules[NAMING_CONVENTION]
 
 export default [
   {
@@ -23,6 +29,12 @@ export default [
     ],
   },
   ...nextjs,
+  {
+    /* `/DESIGN.md` is a public URL (the DESIGN.md convention for agents), so
+       its route folder keeps the upper-case name. */
+    files: ['app/DESIGN.md/**'],
+    rules: { 'unicorn/filename-case': 'off' },
+  },
   {
     linterOptions: {
       reportUnusedDisableDirectives: 'error',
@@ -105,8 +117,18 @@ export default [
   },
   {
     /* Data keyed by external names (npm packages, sandbox paths, CSS custom
-       properties) that cannot be camelCase; only keys needing quotes are exempt. */
-    files: ['lib/codesandbox.ts', 'lib/theme-tokens.ts'],
+       properties, feed MIME types, JSON-LD and hreflang keys, HTTP header
+       names) that cannot be
+       camelCase; only keys needing quotes are exempt. */
+    files: [
+      'lib/article-seo.test.ts',
+      'lib/article-seo.ts',
+      'lib/codesandbox.ts',
+      'lib/jsonld.test.ts',
+      'lib/middleware.test.ts',
+      'lib/sitemap.test.ts',
+      'lib/theme-tokens.ts',
+    ],
     rules: {
       [NAMING_CONVENTION]: [
         'error',

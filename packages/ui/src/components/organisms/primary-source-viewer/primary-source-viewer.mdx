@@ -80,6 +80,20 @@ import {
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `labels` | [`PrimarySourceViewerLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/primary-source-viewer/primary-source-viewer.tsx) | No | `PrimarySourceViewerLabels` object |
+| `origin` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `period` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `source` | [`PrimarySource`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/primary-source-viewer/primary-source-viewer.tsx) | Yes | `PrimarySource` object |
+| `title` | `ReactNode` | Yes | React content (JSX, string, number, etc.) |
+
+Also accepts all native `<section>` element props.
+
+{/* api-table:end */}
+
 ## Annotation regions
 
 `PrimarySourceAnnotation.region` is expressed as **percentages** of the source dimensions (`x`, `y`, `width`, `height` — each 0–100). Percentage coordinates stay valid across zoom + rotation since they live in the source coordinate space.

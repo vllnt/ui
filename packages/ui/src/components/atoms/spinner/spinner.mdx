@@ -24,7 +24,7 @@ import { Spinner } from '@vllnt/ui'
 ## Usage
 
 ```tsx
-<Spinner>Spinner content</Spinner>
+<Spinner size="lg" />
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
@@ -33,7 +33,12 @@ import { Spinner } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `size` | `"lg" \| "md" \| "sm"` | No | `lg`, `md`, `sm` |
 
+Also accepts all native `HTMLDivElement` attributes.
+
+{/* api-table:end */}

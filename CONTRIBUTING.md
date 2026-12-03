@@ -34,9 +34,20 @@ with `git commit --no-verify`. See AGENTS.md → *React health* for details.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/). The release workflow groups `feat:`/`fix:`/other into the generated notes.
 - PRs require passing CI (`.github/workflows/ci.yml`) before merge.
 
+## Privacy Guard
+
+The **Privacy Guard** check keeps personal addresses and private hostnames out of git history. On every PR it checks the commits the PR adds (on `main`, the pushed range): author, committer, `Co-authored-by` and `Signed-off-by` emails must be GitHub noreply addresses, and commit messages must not name private hostnames or internal IPs. It also runs gitleaks on those commits and scans the tracked tree against [`.privacy-denylist`](.privacy-denylist).
+
+- Commit as your GitHub noreply address (`<id>+<login>@users.noreply.github.com`) and do not leave `user.email` unset.
+- A squash merge copies each commit author's email into a `Co-authored-by` trailer, so every commit in a PR needs a noreply author.
+- Check a range locally with `PRIVACY_COMMIT_RANGE=origin/main..HEAD bash scripts/check-commit-emails.sh`. The `.githooks/pre-push` hook runs the same check on each push (bypass once with `git push --no-verify`).
+- Findings print the commit, field and category only, never the matched value.
+- Old accepted exposure is covered by the baseline in [`.privacy-baseline`](.privacy-baseline) (the standard vllnt baseline file): on `main` the check scans the commits after that SHA, and history is not rewritten. Move the baseline only with owner approval.
+- A weekly, non-required `Privacy Guard history audit` scans the full history of every ref. It stays red while the accepted exposure is still in history.
+
 ## Adding a component
 
-1. Pick the component's [Atomic Design level](docs/agents/COMPONENTS.md#atomic-design-levels) (`atoms`, `molecules`, `organisms` or `templates`), create `packages/ui/src/components/{level}/{name}/` following the folder layout and patterns in [docs/agents/COMPONENTS.md](docs/agents/COMPONENTS.md#folder-layout) (ref-as-prop + `displayName`, `cn()`, Radix, CVA), and add the export to `packages/ui/src/components/index.ts` (import from `./{level}/{name}/{name}`; there are no per-folder `index.ts` files). `pnpm check:atomic` verifies the level against the component's imports.
+1. Pick the component's [Atomic Design level](docs/agents/COMPONENTS.md#atomic-design-levels) (`atoms`, `molecules`, `organisms` or `templates`), create `packages/ui/src/components/{level}/{name}/` following the folder layout and patterns in [docs/agents/COMPONENTS.md](docs/agents/COMPONENTS.md#folder-layout) (ref-as-prop + `displayName`, `cn()`, ui-sdk, CVA), and add the export to `packages/ui/src/components/index.ts` (import from `./{level}/{name}/{name}`; there are no per-folder `index.ts` files). `pnpm check:atomic` verifies the level against the component's imports.
 
 2. Regenerate registry docs:
 
@@ -44,6 +55,8 @@ with `git commit --no-verify`. See AGENTS.md → *React health* for details.
    pnpm -F @vllnt/ui storybook:generate
    pnpm -F @vllnt/ui storybook:generate-docs
    ```
+
+   The props tables in a docs page are generated from the component's props type and sit between `{/* api-table:start */}` and `{/* api-table:end */}`. After you change a props type, refresh them with `pnpm -F @vllnt/ui storybook:generate-docs --api-only` (add `--dry-run` to preview). Only the text between the markers changes; a table written by hand is left as it is, and a component with no props table needs a short API section written by hand.
 
 3. Run the full gate locally:
 
@@ -63,7 +76,7 @@ pnpm ci:native
 ## Adding a native component
 
 1. Pick the component's [Atomic Design level](docs/agents/COMPONENTS.md#react-native-vllntui-native) and add `packages/ui-native/src/components/{level}/{name}/{name}.tsx` using React Native core primitives, semantic theme tokens, native accessibility APIs, controlled/uncontrolled state where applicable, and caller-owned selection IDs.
-2. Do not import DOM, Radix, Tailwind, NativeWind, or browser globals. Inject capabilities such as clipboard and file selection when React Native core does not provide a portable service.
+2. Do not import DOM, ui-sdk, Tailwind, NativeWind, or browser globals. Inject capabilities such as clipboard and file selection when React Native core does not provide a portable service.
 3. Add the component to `packages/ui-native/registry.json` in alphabetical order with honest `portable-options` or `native-adapted` compatibility and its native source path (`src/components/{level}/{name}/{name}.tsx`).
 4. Run `pnpm -F @vllnt/ui-native generate:index`; never hand-maintain the generated barrel. `pnpm -F @vllnt/ui-native check:atomic` verifies the level against the component's imports.
 5. Add interaction/accessibility tests and run the native checks listed below. Update the Expo catalog when the new family needs integration proof.
@@ -79,9 +92,9 @@ Native remains source-only until the manifest reports package availability. Do n
 
 ## Releases
 
-Stable `@vllnt/ui` versions are prepared in a normal version-bump PR. A maintainer then dispatches `.github/workflows/publish.yml` from `main`; the workflow validates the pre-bumped version, publishes with OIDC-signed provenance, tags it, and creates the GitHub release. Web canaries publish automatically after pushes to `main`.
+Stable `@vllnt/ui` versions are prepared in a normal version-bump PR. A maintainer then pushes the matching `vX.Y.Z` tag for the merged commit on `main` (`git fetch origin && git tag -a vX.Y.Z origin/main -m vX.Y.Z && git push origin vX.Y.Z`); `.github/workflows/publish.yml` validates the tag against the pre-bumped version, publishes with OIDC-signed provenance, and creates the GitHub release. Web canaries publish automatically after pushes to `main`.
 
-`@vllnt/ui-core` and `@vllnt/ui-native` are experimental and share the `0.1.0` canary base. `.github/workflows/native-canary.yml` runs quality gates and can publish canaries from `main` on the `canary` dist-tag only: `@vllnt/ui-core` behind the repository variable `CORE_CANARY_PUBLISH_ENABLED`, and the core/native pair behind `NATIVE_CANARY_PUBLISH_ENABLED`. Both variables are unset by default, so nothing publishes until the owner enables a path. There is no manual dispatch, stable tag, Git tag, or GitHub Release path. Stable promotion and native availability remain subject to separate validation holds. See [docs/RELEASING.md](docs/RELEASING.md).
+`@vllnt/ui-core` and `@vllnt/ui-native` are experimental and share the `0.1.0` canary base. `.github/workflows/native-canary.yml` runs quality gates and can publish canaries from `main` on the `canary` dist-tag only: `@vllnt/ui-core` behind the repository variable `CORE_CANARY_PUBLISH_ENABLED`, and the core/native pair behind `NATIVE_CANARY_PUBLISH_ENABLED`. Both variables are unset by default, so nothing publishes until the owner enables a path. That workflow has no manual dispatch, stable tag, Git tag, or GitHub Release path. Stable `latest` releases of the two packages are a separate workflow, `.github/workflows/native-release.yml`, run only by a pushed `ui-core-vX.Y.Z` or `ui-native-vX.Y.Z` tag. Stable promotion and native availability remain subject to separate validation holds. See [docs/RELEASING.md](docs/RELEASING.md).
 
 ## Reporting bugs / requesting features
 

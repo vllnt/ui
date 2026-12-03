@@ -58,6 +58,24 @@ import { GanttChart, type GanttGroup } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `endDate` | `Date \| string` | Yes | `Date` or `string` |
+| `groups` | [`GanttGroup`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/gantt-chart/gantt-chart.tsx)`[]` | Yes | Array of `GanttGroup` objects |
+| `labels` | [`GanttChartLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/gantt-chart/gantt-chart.tsx) | No | `GanttChartLabels` object |
+| `locale` | `string` | No | - |
+| `milestones` | [`GanttMilestone`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/gantt-chart/gantt-chart.tsx)`[]` | No | Array of `GanttMilestone` objects |
+| `now` | `Date \| string` | No | `Date` or `string` |
+| `scale` | `"day" \| "month" \| "quarter" \| "week"` | No | `day`, `month`, `quarter`, `week` |
+| `startDate` | `Date \| string` | Yes | `Date` or `string` |
+| `taskColumnWidth` | `number` | No | - |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
 ## Scales
 
 `scale` selects the tick interval and axis label format:
