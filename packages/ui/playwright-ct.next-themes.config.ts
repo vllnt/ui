@@ -20,6 +20,8 @@ export default defineConfig({
 
   use: {
     ctPort: 3101,
+    // Its own build: the main config builds with the stub of next-themes
+    ctCacheDir: 'playwright/.cache/next-themes',
     ctViteConfig: {
       resolve: {
         alias: {

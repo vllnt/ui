@@ -162,6 +162,12 @@ jobs:
       - name: Install Playwright browsers
         run: pnpm -F @vllnt/ui exec playwright install --with-deps chromium
 
+      # Behavior tests with the real next-themes (its script and its storage),
+      # which the main config swaps for a stub. They hold no snapshots.
+      - name: Run next-themes browser tests
+        working-directory: packages/ui
+        run: pnpm test:visual:next-themes
+
       - name: Run Playwright CT visual tests
         working-directory: packages/ui
         run: pnpm test:visual --update-snapshots
