@@ -1,9 +1,10 @@
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { HOSTILE_LINK_DATA } from "../__tests__/hostile-link-data";
 import type { ShellLinkData, ShellLinkSlot } from "../index";
 
-import { shellLinkProps } from "./shell-link";
+import { linkMark, shellLinkProps } from "./shell-link";
 
 const SLOTS = [
   "bar",
@@ -52,5 +53,31 @@ describe("shellLinkProps", () => {
       "data-shell-slot": "bar",
       "data-to": undefined,
     });
+  });
+});
+
+describe("shellLinkProps hrefLang", () => {
+  it("passes on the language of the target page", () => {
+    expect(shellLinkProps("footer", { hrefLang: "en" })).toEqual({
+      "data-shell-slot": "footer",
+      hrefLang: "en",
+    });
+  });
+
+  it("adds no hrefLang key for a link without one", () => {
+    expect(Object.keys(shellLinkProps("bar", {}))).toEqual(["data-shell-slot"]);
+  });
+});
+
+describe("linkMark", () => {
+  it("renders nothing without a mark", () => {
+    expect(linkMark()).toBeUndefined();
+    expect(linkMark("")).toBeUndefined();
+  });
+
+  it("renders a space, then the mark as small muted text", () => {
+    expect(renderToStaticMarkup(linkMark("EN"))).toBe(
+      ' <span class="text-xs text-muted-foreground">EN</span>',
+    );
   });
 });

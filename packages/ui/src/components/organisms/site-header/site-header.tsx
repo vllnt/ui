@@ -16,7 +16,7 @@ import {
   SHELL_DESKTOP_MIN_WIDTH,
   SHELL_TABLET_MIN_WIDTH,
 } from "../../../lib/shell-layout";
-import { shellLinkProps } from "../../../lib/shell-link";
+import { linkMark, shellLinkProps } from "../../../lib/shell-link";
 import {
   SHELL_MATERIAL,
   SHELL_SURFACE,
@@ -32,6 +32,7 @@ import { useMinWidth, useOutsidePress } from "./menu-hooks";
 import {
   BAR,
   barLinkClass,
+  CtaAnchor,
   ExternalNavLink,
   isCurrent,
   LocaleBarLink,
@@ -106,6 +107,7 @@ function NavLink({
         {...shellLinkProps(slot, item)}
       >
         {item.label}
+        {linkMark(item.mark)}
       </Link>
     </UiLink>
   );
@@ -141,18 +143,34 @@ function BarLinks({
   );
 }
 
-/** The button at the right, in the bar or in the menu. */
+/**
+ * The button at the right, in the bar or in the menu. A button to another site
+ * is a plain anchor that opens a new tab (see `CtaAnchor`) and leaves the menu
+ * open, like an external nav link.
+ */
 function CtaButton({
   className,
   cta,
+  external,
   onClick,
   size,
 }: {
   className: string;
   cta: NonNullable<SiteHeaderProps["cta"]>;
+  external?: string;
   onClick?: () => void;
   size: "lg" | "sm";
 }): React.ReactElement {
+  if (cta.external) {
+    return (
+      <Button asChild className={className} size={size}>
+        <CtaAnchor
+          cta={cta}
+          {...(external === undefined ? {} : { external })}
+        />
+      </Button>
+    );
+  }
   return (
     <Button asChild className={className} size={size}>
       <Link
@@ -233,6 +251,8 @@ function Bar({
   path,
   reach,
 }: BarProps): React.ReactElement {
+  const external =
+    labels.external === undefined ? {} : { external: labels.external };
   return (
     <div className={BAR.row}>
       {/* With a network the title is the switcher, and its list has the link
@@ -253,14 +273,7 @@ function Bar({
       {/* The navigation holds the menu button, so the landmark stays at every
        * width. The link list inside it hides below 768 px. */}
       <nav aria-label={labels.primary} className={BAR.nav}>
-        <BarLinks
-          {...(labels.external === undefined
-            ? {}
-            : { external: labels.external })}
-          homeHref={homeHref}
-          items={items}
-          path={path}
-        />
+        <BarLinks {...external} homeHref={homeHref} items={items} path={path} />
         <div className={BAR.actions}>
           {actions}
           {locale ? (
@@ -268,7 +281,9 @@ function Bar({
               <LocaleBarLink link={locale} />
             </Button>
           ) : null}
-          {cta ? <CtaButton className={BAR.cta} cta={cta} size="sm" /> : null}
+          {cta ? (
+            <CtaButton className={BAR.cta} cta={cta} {...external} size="sm" />
+          ) : null}
           {reach === "never" ? null : (
             <MenuButton
               buttonReference={buttonReference}
@@ -361,6 +376,9 @@ function Menu({
           <CtaButton
             className={MENU.cta}
             cta={menuCta}
+            {...(labels.external === undefined
+              ? {}
+              : { external: labels.external })}
             onClick={onNavigate}
             size="lg"
           />

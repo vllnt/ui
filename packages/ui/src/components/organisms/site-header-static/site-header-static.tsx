@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { named } from "../../../lib/named";
-import { shellLinkProps } from "../../../lib/shell-link";
+import { linkMark, shellLinkProps } from "../../../lib/shell-link";
 import {
   SHELL_MATERIAL,
   SHELL_SURFACE,
@@ -12,6 +12,7 @@ import { Link as UiLink } from "../../atoms/link/link";
 import {
   BAR,
   barLinkClass,
+  CtaAnchor,
   ExternalNavLink,
   isCurrent,
   LocaleBarLink,
@@ -115,6 +116,7 @@ function NavAnchor({
         {...shellLinkProps(slot, item)}
       >
         {item.label}
+        {linkMark(item.mark)}
       </a>
     </UiLink>
   );
@@ -174,9 +176,12 @@ function PrimaryNav(props: PartsProps): null | React.ReactElement {
         ) : null}
         {cta ? (
           <Button asChild className={BAR.cta} size="sm">
-            <a href={cta.href} {...shellLinkProps("cta", cta)}>
-              {cta.label}
-            </a>
+            <CtaAnchor
+              cta={cta}
+              {...(labels.external === undefined
+                ? {}
+                : { external: labels.external })}
+            />
           </Button>
         ) : null}
       </div>
@@ -241,7 +246,7 @@ function TitlePopover({
  * here: the title of the bar holds it at every width.
  */
 function MenuLinks(props: PartsProps): React.ReactElement {
-  const { cta, items, locale } = props;
+  const { cta, items, labels, locale } = props;
   return (
     <>
       {items.map((item) => (
@@ -266,9 +271,12 @@ function MenuLinks(props: PartsProps): React.ReactElement {
       ) : null}
       {cta ? (
         <Button asChild className={`${MENU.cta} md:hidden`} size="lg">
-          <a href={cta.href} {...shellLinkProps("cta", cta)}>
-            {cta.label}
-          </a>
+          <CtaAnchor
+            cta={cta}
+            {...(labels.external === undefined
+              ? {}
+              : { external: labels.external })}
+          />
         </Button>
       ) : null}
     </>

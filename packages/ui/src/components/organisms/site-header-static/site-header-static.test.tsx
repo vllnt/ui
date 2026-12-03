@@ -424,3 +424,84 @@ describe("SiteHeaderStatic data", () => {
     },
   );
 });
+
+/** The new link options on every kind of nav link and on the button. */
+const OPTIONS = {
+  cta: { external: true, href: "https://example.com/start", label: "Start" },
+  items: [
+    {
+      bar: "tablet",
+      href: "/guides",
+      hrefLang: "en",
+      label: "Guides",
+      mark: "EN",
+    },
+    {
+      bar: "desktop",
+      external: true,
+      href: STATUS,
+      hrefLang: "en",
+      label: "Status",
+      mark: "EN",
+    },
+    { href: "/about", hrefLang: "en", label: "About", mark: "EN" },
+  ],
+} satisfies Partial<SiteHeaderStaticProps>;
+
+const OPTION_LINKS: [string, string, string][] = [
+  ["a nav link in the bar", `${BAR_NAV} a[href="/guides"]`, "Guides"],
+  [
+    "an external nav link in the bar",
+    `${BAR_NAV} a[href="${STATUS}"]`,
+    "Status",
+  ],
+  ["a nav link in the menu", '#site-menu a[href="/about"]', "About"],
+  [
+    "an external nav link in the menu",
+    `#site-menu a[href="${STATUS}"]`,
+    "Status",
+  ],
+];
+
+describe("SiteHeaderStatic link options", () => {
+  it.each(OPTION_LINKS)("puts hrefLang on %s", (_name, selector) => {
+    expect(
+      requireElement(dom({ ...EVERY_ANCHOR, ...OPTIONS }), selector),
+    ).toHaveAttribute("hreflang", "en");
+  });
+
+  it.each(OPTION_LINKS)(
+    "puts the mark right after the label on %s",
+    (_name, selector, label) => {
+      const link = requireElement(
+        dom({ ...EVERY_ANCHOR, ...OPTIONS }),
+        selector,
+      );
+      expect(link.textContent).toMatch(new RegExp(`^${label} EN`));
+      expect(requireElement(link, "span.text-xs")).toHaveTextContent(/^EN$/);
+    },
+  );
+
+  it.each([
+    ["in the bar", `${BAR_NAV} a[href="https://example.com/start"]`],
+    ["in the menu", '#site-menu a[href="https://example.com/start"]'],
+  ])("opens an external button %s in a new tab", (_name, selector) => {
+    const link = requireElement(dom({ ...EVERY_ANCHOR, ...OPTIONS }), selector);
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(link).toHaveAttribute("data-shell-slot", "cta");
+    expect(requireElement(link, '[aria-hidden="true"]')).toHaveTextContent("↗");
+    expect(requireElement(link, ".sr-only")).toHaveTextContent(
+      "(opens in a new tab)",
+    );
+  });
+
+  it("keeps an internal button in the same tab", () => {
+    const link = requireElement(
+      dom(EVERY_ANCHOR),
+      `${BAR_NAV} a[href="/start"]`,
+    );
+    expect(link).not.toHaveAttribute("target");
+    expect(link).toHaveTextContent(/^Start$/);
+  });
+});
