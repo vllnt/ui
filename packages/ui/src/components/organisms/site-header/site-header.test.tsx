@@ -720,8 +720,7 @@ const RICH_NETWORK = {
 function lockup(item: { label: string }): React.ReactNode {
   return (
     <span data-lockup="">
-      <svg aria-hidden="true" />
-      {item.label}
+      <svg aria-hidden="true" />◆ {item.label}
     </span>
   );
 }
@@ -769,21 +768,21 @@ describe("SiteHeader switcher rows", () => {
     expect(row).not.toHaveAttribute("aria-label");
   });
 
-  it("shows renderNetworkLabel and names the anchor by label", () => {
+  it("names a renderNetworkLabel row by its label, then its mark, and hides the lockup", () => {
     renderHeader({ network: RICH_NETWORK, renderNetworkLabel: lockup });
-    const labels = ["Docs", "App", "Blog"];
+    const rows = ["Docs", "App EN", "Blog"].map((name) => switcherRow(name));
     expect(
-      labels.map((label) => {
-        const row = switcherRow(label);
-        return [
-          row.getAttribute("aria-label"),
-          row.querySelector("[data-lockup]")?.textContent,
-        ];
-      }),
-    ).toEqual(labels.map((label) => [label, label]));
-    expect(switcherRow("Docs")).toHaveAttribute("aria-current", "true");
-    expect(switcherRow("App")).toHaveAccessibleDescription(
-      "Ship your app Soon",
-    );
+      rows.map((row) => [
+        row.getAttribute("aria-label"),
+        row.querySelector("[data-lockup]")?.closest('[aria-hidden="true"]') ===
+          null,
+      ]),
+    ).toEqual([
+      [null, false],
+      [null, false],
+      [null, false],
+    ]);
+    expect(rows[0]).toHaveAttribute("aria-current", "true");
+    expect(rows[1]).toHaveAccessibleDescription("Ship your app Soon");
   });
 });
