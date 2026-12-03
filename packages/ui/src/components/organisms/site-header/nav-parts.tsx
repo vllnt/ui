@@ -102,9 +102,9 @@ export type SiteHeaderProps = {
   material?: ShellMaterial;
   /**
    * The sites to switch between. The title of the bar becomes the button that
-   * opens them, at every width: the current site first, linked home, then the
-   * others. The menu never repeats them. Without it the title is a plain link
-   * home.
+   * opens them, at every width. The groups render in the order you give, and
+   * any row can be `current`: it keeps its place and links home. The menu never
+   * repeats them. Without it the title is a plain link home.
    */
   network?: SiteNetwork;
 };

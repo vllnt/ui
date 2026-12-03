@@ -262,7 +262,8 @@ once near the root to restore the saved preset before paint.
 <html data-theme="maia" class="dark">
 ```
 
-- `maia` (Ink) is the default theme: no accent, and `--primary` is the ink
+- `maia` (Ink) renders the same as the default theme, the vllnt theme you get
+  with no `data-theme`: no accent, and `--primary` is the ink
   colour (black in light, white in dark). It overrides nothing, so
   `data-theme="maia"` renders as the core does: flat, monochrome, JetBrains
   Mono, radius 4 and 6 px. The attribute stays valid.

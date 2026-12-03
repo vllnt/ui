@@ -177,8 +177,9 @@ function PrimaryNav(props: PartsProps): null | React.ReactElement {
 
 /**
  * The title of the bar, at every width: the lockup and a chevron are the
- * button, the list of sites is the popover it opens, and its first row is the
- * current site, linked home. The button carries no `aria-expanded`: a script
+ * button, the list of sites is the popover it opens (the groups in the order
+ * you give, the `current` row linked home). The button carries no
+ * `aria-expanded`: a script
  * would have to keep it, and the browser exposes the state of a popover button
  * itself. The panel follows the button in the markup, which the open fill and
  * the chevron read.

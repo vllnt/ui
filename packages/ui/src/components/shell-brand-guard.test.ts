@@ -10,41 +10,28 @@ import { describe, expect, it } from "vitest";
  *
  * This guard reads every file of every shell part (source, stories, mdx,
  * tests) and fails on the library's own brand name in any case, which also
- * covers its domain. Two spellings pass, and no others:
+ * covers its domain and a `vllnt-` prefix on a cookie name, a data key or a
+ * class. One spelling passes: `@vllnt/ui`, the import path of the package
+ * itself (mdx Import sections).
  *
- * - `@vllnt/ui`, the import path of the package itself (mdx Import sections).
- * - `vllnt-` as a class prefix, the library's own utility prefix (for example
- *   `vllnt-glass`). The shell uses none today; the allowance exists so a
- *   library class is never mistaken for a brand.
+ * The guard finds parts by name, so it covers a new one the day it lands: a
+ * folder named `site-*` or `shell-*` under `components/<level>/`, the two parts
+ * that carry no prefix (`skip-link`, `theme-bar`), and every `lib/shell-*`
+ * file. `scripts/shell-parts.test.mjs` keeps the generator's list of folders
+ * equal to the ones the guard finds.
  */
 const SRC = join(__dirname, "..");
+const COMPONENTS = join(SRC, "components");
+const LIB = join(SRC, "lib");
 
-const SHELL_PATHS = [
-  "components/atoms/site-main",
-  "components/atoms/skip-link",
-  "components/molecules/site-footer",
-  "components/molecules/site-frame",
-  "components/molecules/theme-bar",
-  "components/organisms/site-header",
-  "components/organisms/site-header-static",
-  "components/templates/site-shell",
-  "components/templates/site-shell-static",
-  "lib/shell-layout.ts",
-  "lib/shell-material.ts",
-] as const;
+const SHELL_DIR = /^(?:site-|shell-|skip-link$|theme-bar$)/;
 
-/** This file names the brand to forbid it, so the scan skips it. */
-const THIS_FILE = "components/shell-brand-guard.test.ts";
+const PACKAGE_PATH = /@vllnt\/ui\b/g;
 
-const ALLOWED = [/@vllnt\/ui\b/g, /\bvllnt-(?=[a-z])/g];
-
-/** The brand spellings left in `source` after the allowed ones come out. */
+/** The brand spellings left in `source` after the package path comes out. */
 function findBrandHits(source: string): string[] {
-  const stripped = ALLOWED.reduce(
-    (text, allowed) => text.replace(allowed, ""),
-    source,
-  );
-  return stripped
+  return source
+    .replaceAll(PACKAGE_PATH, "")
     .split("\n")
     .flatMap((line, index) =>
       /vllnt/i.test(line) ? [`line ${index + 1}: ${line.trim()}`] : [],
@@ -57,9 +44,20 @@ function listFiles(path: string): string[] {
   return readdirSync(path).flatMap((entry) => listFiles(join(path, entry)));
 }
 
-const shellFiles = SHELL_PATHS.flatMap((path) =>
-  listFiles(join(SRC, path)),
-).filter((file) => relative(SRC, file) !== THIS_FILE);
+const shellPaths = [
+  ...readdirSync(COMPONENTS, { withFileTypes: true })
+    .filter((level) => level.isDirectory())
+    .flatMap((level) =>
+      readdirSync(join(COMPONENTS, level.name), { withFileTypes: true })
+        .filter((part) => part.isDirectory() && SHELL_DIR.test(part.name))
+        .map((part) => join(COMPONENTS, level.name, part.name)),
+    ),
+  ...readdirSync(LIB)
+    .filter((name) => name.startsWith("shell-"))
+    .map((name) => join(LIB, name)),
+];
+
+const shellFiles = shellPaths.flatMap((path) => listFiles(path));
 
 describe("findBrandHits", () => {
   it.each([
@@ -69,13 +67,15 @@ describe("findBrandHits", () => {
     ["the domain", 'href: "https://vllnt.com"'],
     ["a sub-domain", 'href: "https://ui.vllnt.com/r/x.json"'],
     ["a scoped name other than the package", "@vllnt/other"],
+    ["a brand-prefixed cookie name", 'name: "vllnt-theme"'],
+    ["a brand-prefixed data key", '"data-vllnt-to": site.id'],
+    ["a brand-prefixed class", 'className="vllnt-glass"'],
   ])("flags %s", (_name, source) => {
     expect(findBrandHits(source)).not.toHaveLength(0);
   });
 
   it.each([
     ["the package import path", "import { SiteShell } from '@vllnt/ui'"],
-    ["a library class prefix", 'className="vllnt-glass"'],
     ["neutral sample data", 'brand="Acme" href="https://example.com"'],
   ])("allows %s", (_name, source) => {
     expect(findBrandHits(source)).toEqual([]);

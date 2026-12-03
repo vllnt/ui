@@ -7,7 +7,7 @@ import * as Stories from './site-header.stories'
 
 The header of a site that hydrates: a bar across the page with a title, links, an optional language link and button, and a menu below 1200 px. It holds no brand, link or copy of its own; the page gives them all.
 
-With a `network`, **the title is the site switcher**: one button that shows your brand and a chevron, and opens the list of sites (the current site first, linked home, then the others). Without a `network` the title is a plain link home.
+With a `network`, **the title is the site switcher**: one button that shows your brand and a chevron, and opens the list of sites (the groups in the order you give, the `current` row linked home). Without a `network` the title is a plain link home.
 
 <Primary />
 
@@ -94,7 +94,7 @@ import { SiteHeader } from '@vllnt/ui'
 
 ### Network
 
-`network` is `{ label, groups }`. Each group is `{ id, heading?, items }` and each item is `{ label, href, current }`. You build the groups from your own list of sites: the library holds none. The row marked `current` is listed first and links to `homeHref`, never to its own `href`. No row carries a `rel`.
+`network` is `{ label, groups }`. Each group is `{ id, heading?, items }` and each item is `{ label, href, current }`. You build the groups from your own list of sites: the library holds none. The groups render in the order you give, and any row can be `current`: it keeps its place and links to `homeHref`, never to its own `href`. To list the visitor's own site first, build the groups that way. No row carries a `rel`.
 
 ### Items
 

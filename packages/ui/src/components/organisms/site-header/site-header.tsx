@@ -341,8 +341,8 @@ function Menu({
  * no brand, link or copy of its own; the page gives them all.
  *
  * With a `network`, the title is the button that opens the list of sites (the
- * current site first, linked home, then the others), and the menu leaves that
- * list out. Without one the title is a plain link home. Both cases need
+ * groups in the order you give, the `current` row linked home), and the menu
+ * leaves that list out. Without one the title is a plain link home. Both cases need
  * `brand`.
  *
  * While open, the menu keeps focus inside: the first link takes focus, Tab and

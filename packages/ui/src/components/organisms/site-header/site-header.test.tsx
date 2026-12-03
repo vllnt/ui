@@ -137,7 +137,52 @@ describe("SiteHeader with a network: the title is the switcher", () => {
     expect(panel?.querySelectorAll("a[href]")).toHaveLength(4);
   });
 
-  it("lists the current site first, linked home and marked current", () => {
+  it("keeps the order given and the current row in its place", () => {
+    renderHeader({
+      homeHref: "/en",
+      network: {
+        groups: [
+          {
+            id: "parent",
+            items: [
+              { current: false, href: "https://example.com", label: "Acme" },
+            ],
+          },
+          {
+            heading: "Products",
+            id: "products",
+            items: [
+              { current: false, href: "https://app.example.com", label: "App" },
+              {
+                current: true,
+                href: "https://docs.example.com",
+                label: "Docs",
+              },
+              {
+                current: false,
+                href: "https://blog.example.com",
+                label: "Blog",
+              },
+            ],
+          },
+        ],
+        label: "Acme network",
+      },
+    });
+    const panel = requireElement(document, "#site-network");
+    const links = [...panel.querySelectorAll("a")];
+    expect(links.map((link) => link.textContent)).toEqual([
+      "Acme",
+      "App",
+      "Docs",
+      "Blog",
+    ]);
+    expect(links[2]).toHaveAttribute("aria-current", "true");
+    expect(links[2]).toHaveAttribute("href", "/en");
+    expect(panel.querySelectorAll("[aria-current]")).toHaveLength(1);
+  });
+
+  it("links the current row home and marks it current", () => {
     renderHeader({ homeHref: "/en", network: NETWORK });
     const panel = requireElement(document, "#site-network");
     const links = [...panel.querySelectorAll("a")];

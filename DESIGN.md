@@ -195,7 +195,7 @@ A product theme is a named override layer on the core tokens, authored in the `t
 
 | Theme | `data-theme` | Identity |
 |-------|--------------|----------|
-| Maia | `maia` | The default theme. It overrides nothing, so `data-theme="maia"` renders as the core does (flat, monochrome, JetBrains Mono, radius 4 / 6). The attribute stays valid |
+| Maia | `maia` | The same look as the default theme, the vllnt theme. It overrides nothing, so `data-theme="maia"` renders as the core does (flat, monochrome, JetBrains Mono, radius 4 / 6). The attribute stays valid |
 | PaaS | `paas` | Core neutrals and status tones, JetBrains Mono for sans, display and mono with its own fallback stack. Dark is the design default; light works too. No accent: `--primary` follows the core |
 
 Maia was the first product theme and its values became the core default (#768). The Penpot export kept for review in `packages/design/sources/` (the generator never reads it) is the 8 Nov pink export and is provenance only. Its product-specific names still map onto core roles:
