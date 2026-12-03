@@ -6,7 +6,16 @@ import { defineConfig } from "tsup";
 const outputDirectory = resolve(import.meta.dirname, "dist");
 const relativeSpecifierPattern =
   /(\b(?:from|import)\s*(?:\(\s*)?)(["'])(\.\.?\/[^"'?#]+)\2/g;
+/**
+ * Bare deep imports of a dependency or peer, mapped to the full file path Node
+ * ESM needs. `next` has no `exports` map, so `next/link` resolves only as
+ * `next/link.js`; the Pages Router loads this package through Node on the
+ * server.
+ */
 const dependencyDeepSpecifiers = new Map([
+  ["next/image", "next/image.js"],
+  ["next/link", "next/link.js"],
+  ["next/navigation", "next/navigation.js"],
   [
     "react-syntax-highlighter/dist/esm/prism-light",
     "react-syntax-highlighter/dist/esm/prism-light.js",

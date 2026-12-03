@@ -9,8 +9,10 @@
  * when a new deep import is missing from that list, before Node-based
  * consumers (SSR, test runners) hit ERR_MODULE_NOT_FOUND.
  *
- * Only packages in `dependencies` count: optional peers such as `next` may be
- * absent where the package gets built.
+ * Only packages in `dependencies` are resolved on disk: optional peers such as
+ * `next` may be absent where the package gets built. `next` has no `exports`
+ * map, so `next/link` only resolves as the file `next/link.js`; its imports are
+ * checked by name and must end in `.js`.
  *
  * Usage: pnpm -F @vllnt/ui check:dist-imports   (run `pnpm -F @vllnt/ui build` first)
  */
@@ -35,7 +37,12 @@ function deepDependencyImport(specifier) {
   return isDeep && packageName in dependencies ? packageName : undefined;
 }
 
+function isNextImport(specifier) {
+  return specifier.startsWith("next/");
+}
+
 function resolvesToFile(specifier) {
+  if (isNextImport(specifier)) return /\.[cm]?js$/.test(specifier);
   try {
     const path = fileURLToPath(import.meta.resolve(specifier));
     return existsSync(path) && statSync(path).isFile();
@@ -58,7 +65,10 @@ for (const entry of readdirSync(distributionDirectory, { recursive: true })) {
   for (const [, , specifier] of readFileSync(file, "utf8").matchAll(
     specifierPattern,
   )) {
-    if (deepDependencyImport(specifier) && !importers.has(specifier)) {
+    if (
+      (deepDependencyImport(specifier) || isNextImport(specifier)) &&
+      !importers.has(specifier)
+    ) {
       importers.set(specifier, relative(packageDirectory, file));
     }
   }
