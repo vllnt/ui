@@ -33,6 +33,16 @@ Release automation can regenerate this file from Conventional Commits with
   stubs must also match the `.js` form, as the README recipe now does.
   `check:dist-imports` now fails on a `next/*` import without `.js` and on any
   `.css` import left in `dist`.
+- **FlowDiagram fills the fullscreen dialog** - the canvas was 0 px high in
+  fullscreen, so the dialog showed only its header and the close button. It now
+  fills the dialog body under the title, at any window size. The diagram in the
+  page keeps its size (#838).
+- **FlowDiagram zoom buttons step from the real zoom** - Zoom in and Zoom out
+  stepped from a private copy of the zoom, so the first press after load landed
+  on 1.2 (zooming out from a fit at 2.0) and Fit view or a wheel zoom were
+  ignored. They now move 0.2 from the zoom the canvas has and stop at its
+  limits. The `zoom` that `useFlowDiagram()` returns follows the canvas too
+  (#839).
 
 ## [0.4.0] - 2026-12-03
 
