@@ -40,6 +40,14 @@ function refuseClipboardWrites(): void {
   });
 }
 
+/** Makes `navigator.clipboard.writeText` reject, in frames with a clipboard. */
+function refuseClipboardText(): void {
+  if (!("clipboard" in navigator)) return;
+  Object.defineProperty(navigator.clipboard, "writeText", {
+    value: () => Promise.reject(new DOMException("Denied", "NotAllowedError")),
+  });
+}
+
 async function openImageDialog(page: Page): Promise<void> {
   await page.goto("/components/button");
   await page.getByRole("button", { exact: true, name: "Image" }).click();
@@ -113,4 +121,37 @@ test("Copy image link copies the absolute card URL", async ({
 
   expect(copied).toMatch(/\/api\/og\?.*slug=button/u);
   expect(copied).toContain("v=");
+});
+
+test("Escape closes the dialog and returns focus to the Image button", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await openImageDialog(page);
+
+  await page.keyboard.press("Escape");
+
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(
+    page.getByRole("button", { exact: true, name: "Image" }),
+  ).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test("Copy image link shows an error toast when the clipboard refuses", async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await page.addInitScript(refuseClipboardText);
+  await openImageDialog(page);
+
+  await page.getByRole("button", { name: "Copy image link" }).click();
+
+  await expect(
+    page.locator("li").filter({ hasText: "Could not copy the image link." }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Copy image link" }),
+  ).toBeVisible();
+  expect(errors).toEqual([]);
 });

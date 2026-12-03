@@ -700,7 +700,8 @@
       "imageCopied": "Image copiée !",
       "downloadImage": "Télécharger le PNG",
       "copyImageLink": "Copier le lien de l'image",
-      "copyImageUnsupported": "Impossible de copier l'image : elle a été téléchargée à la place."
+      "copyImageUnsupported": "Impossible de copier l'image : elle a été téléchargée à la place.",
+      "copyImageLinkFailed": "Impossible de copier le lien de l'image."
     },
     "storybookEmbed": {
       "dark": "Sombre",

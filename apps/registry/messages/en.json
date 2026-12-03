@@ -700,7 +700,8 @@
       "imageCopied": "Image copied!",
       "downloadImage": "Download PNG",
       "copyImageLink": "Copy image link",
-      "copyImageUnsupported": "Could not copy the image, so it was downloaded instead."
+      "copyImageUnsupported": "Could not copy the image, so it was downloaded instead.",
+      "copyImageLinkFailed": "Could not copy the image link."
     },
     "storybookEmbed": {
       "dark": "Dark",

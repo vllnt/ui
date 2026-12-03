@@ -10,10 +10,11 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
   toast,
   Toaster,
 } from "@vllnt/ui";
-import { Check, Copy, Download, Image, Link2 } from "lucide-react";
+import { Check, Copy, Download, Image as ImageIcon, Link2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { browserEnvironment, copyImage, downloadImage } from "./share-image";
@@ -86,10 +87,15 @@ function ShareImageActions({
   }, [flagImageCopied, handleDownload, image, slug, t]);
 
   const handleCopyLink = React.useCallback(async () => {
-    await navigator.clipboard.writeText(image.url);
+    try {
+      await navigator.clipboard.writeText(image.url);
+    } catch {
+      toast.error(t("copyImageLinkFailed"));
+      return;
+    }
     flagLinkCopied();
     track("og_image_link_copy", { component: slug });
-  }, [flagLinkCopied, image.url, slug]);
+  }, [flagLinkCopied, image.url, slug, t]);
 
   return (
     <div className="flex flex-wrap gap-2">
@@ -132,22 +138,16 @@ export function ShareImageButton({
   title,
 }: ShareImageProps): React.ReactElement {
   const t = useTranslations("shared.shareEmbed");
-  const [open, setOpen] = React.useState(false);
 
   return (
     <>
-      <Button
-        className="gap-2"
-        onClick={() => {
-          setOpen(true);
-        }}
-        size="sm"
-        variant="outline"
-      >
-        <Image aria-hidden className="size-3" />
-        {t("image")}
-      </Button>
-      <Dialog onOpenChange={setOpen} open={open}>
+      <Dialog>
+        <DialogTrigger asChild>
+          <Button className="gap-2" size="sm" variant="outline">
+            <ImageIcon aria-hidden className="size-3" />
+            {t("image")}
+          </Button>
+        </DialogTrigger>
         <DialogContent className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle>{t("imageTitle", { title })}</DialogTitle>
