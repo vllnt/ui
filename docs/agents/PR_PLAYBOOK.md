@@ -67,6 +67,8 @@ are frozen, so two captures of one build match.
   is listed as "Matched on retry" and does not fail. A shot that differs by 3
   pixels or fewer is listed as "Tiny" and does not fail either. Any other
   change fails the check.
+- A story that throws (Storybook shows its error screen) or never renders is
+  listed as "Failed to render" and fails the check, even when it is new.
 - The job summary lists each changed, removed or failed shot. The
   `visual-diff-*` artifacts hold a Playwright report (`html/index.html`) with
   the before, after and diff image of each.
