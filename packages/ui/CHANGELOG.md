@@ -24,6 +24,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `data-*` attributes; the shell keeps the `data-*` keys and drops the rest. The
   `ShellLinkData` and `ShellLinkSlot` types are exported from the root. A call
   with no new prop renders the 0.4.0 markup plus `data-shell-slot`.
+- **`ShellLinkEvents` reports clicks on shell links** (#770) - a `"use client"`
+  part that renders nothing and adds one click listener on the document. A
+  click on an `a[data-shell-slot]` anchor, or on a child of one, calls
+  `onLinkClick({ event, link, slot })`. Anchors with any other slot value are
+  ignored, a new handler does not add a second listener, and unmount removes
+  the listener. It needs a hydrated app. The `ShellLinkEventsProps` and
+  `ShellLinkClick` types are exported from the root.
 
 ### Fixed
 

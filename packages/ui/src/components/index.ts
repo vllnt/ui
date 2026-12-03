@@ -2037,6 +2037,11 @@ export {
   type SiteFrameProps,
   SiteThemeProvider,
 } from "./molecules/site-frame/site-frame";
+export {
+  type ShellLinkClick,
+  ShellLinkEvents,
+  type ShellLinkEventsProps,
+} from "./molecules/site-frame/shell-link-events";
 export { ThemeBar, type ThemeBarProps } from "./molecules/theme-bar/theme-bar";
 export {
   SiteFooter,

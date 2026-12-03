@@ -5,7 +5,7 @@ import * as Stories from './site-frame.stories'
 
 # SiteFrame
 
-The theme provider and the skip link around the body of every page. It exports two parts: `SiteFrame`, the default composition, and `SiteThemeProvider`, `next-themes` set up for a site shell (the `class` attribute, the system theme by default, no transition on change).
+The theme provider and the skip link around the body of every page. It exports `SiteFrame`, the default composition, `SiteThemeProvider`, `next-themes` set up for a site shell (the `class` attribute, the system theme by default, no transition on change), and `ShellLinkEvents`, which reports clicks on shell links.
 
 <Primary />
 
@@ -16,7 +16,7 @@ Add it with the shadcn CLI from the component registry: the registry page of thi
 ## Import
 
 ```tsx
-import { SiteFrame, SiteThemeProvider } from '@vllnt/ui'
+import { ShellLinkEvents, SiteFrame, SiteThemeProvider } from '@vllnt/ui'
 ```
 
 ## Usage
@@ -48,6 +48,28 @@ The app keeps the `html` and `body` elements, its fonts and its own providers. U
 ### SiteThemeProvider
 
 Takes every `next-themes` `ThemeProvider` prop. Its defaults are `attribute="class"`, `defaultTheme="system"`, `enableSystem` and `disableTransitionOnChange`; any prop you pass replaces one.
+
+### ShellLinkEvents
+
+Reports clicks on the links of the shell, so an app can send them to its own analytics. The header, the footer and the site list mark each link with `data-shell-slot` (`bar`, `cta`, `footer`, `menu` or `switcher`). `ShellLinkEvents` adds one click listener on the document and calls `onLinkClick` with the `event`, the `link` (the anchor, also when the click lands on a child of it) and the `slot`. It renders nothing, ignores anchors with any other slot value, always calls the handler of the last render, and removes its listener on unmount.
+
+It runs in the browser only, so it needs a hydrated app: mount it once, in a `"use client"` file. A page with no React can select on `a[data-shell-slot]` in its own script.
+
+```tsx
+"use client";
+
+import { ShellLinkEvents } from '@vllnt/ui'
+
+export function AcmeLinkTracking() {
+  return (
+    <ShellLinkEvents
+      onLinkClick={({ link, slot }) => {
+        if (link.hostname !== "example.com") report("outbound", { slot, href: link.href });
+      }}
+    />
+  );
+}
+```
 
 ## Accessibility
 
