@@ -79,7 +79,7 @@ None of this ships yet. It is tracked in [vllnt/ui#683](https://github.com/vllnt
 The default look stays flat: black and white, no shadow, solid surfaces. Glass is opt-in: `data-glass="on"` on the page or on one surface turns it on, for AR and media HUDs over a live image.
 
 - **Readable first.** Panels that carry text use enough blur and tint, or opacity, to meet WCAG 2.2 AA contrast.
-- **Solid when needed.** A solid surface replaces glass automatically when the user asks for reduced transparency or more contrast, on low-power devices, and on native platforms without blur. Every glass component also ships a solid variant.
+- **Solid when needed.** A solid surface replaces glass automatically when the user asks for reduced transparency or more contrast, on native platforms without blur, and when the app sets `data-glass="off"` (for example on low-power devices). Every glass component also ships a solid variant.
 - **Within a budget.** Blur costs rendering time, so the number of blurred layers and their radius have a performance budget.
 
 Opt-in glass, its solid fallbacks and a static blur budget ship today. A budget check on real pages is planned for 0.5.0 ([vllnt/ui#684](https://github.com/vllnt/ui/issues/684)).
@@ -157,7 +157,7 @@ The next minor keeps the flat default theme and makes the library easier for app
 - **Shared site shell:** a header with a site switcher and a footer that any site can use, with its own data ([vllnt/ui#770](https://github.com/vllnt/ui/issues/770)).
 - **Component contracts and define-once:** a contract per component in `@vllnt/ui-core`, then components generated from one definition ([vllnt/ui#727](https://github.com/vllnt/ui/issues/727), [vllnt/ui#738](https://github.com/vllnt/ui/issues/738)).
 - **No `next/*` in components:** a framework adapter for links, images and navigation ([vllnt/ui#737](https://github.com/vllnt/ui/issues/737)).
-- **Accessibility under glass:** WCAG 2.2 AA is kept; reduced transparency, reduced motion, higher contrast and forced colors all fall back to solid ([vllnt/ui#681](https://github.com/vllnt/ui/issues/681)).
+- **Accessibility under glass:** WCAG 2.2 AA is kept; glass turns solid under reduced transparency, more contrast and forced colors, and reduced motion stops glass animation ([vllnt/ui#681](https://github.com/vllnt/ui/issues/681)).
 
 ### Planned for 0.6.0
 
@@ -165,7 +165,7 @@ Full plan: the `v060-genui-spatial` phase in the [Roadmap](https://github.com/vl
 
 - **Generative and streaming UI primitives:** streamed and partial states, AI message parts, tool-result cards, agent layouts and human-in-the-loop states (approve, edit, retry), on a renderer-agnostic, typed agent-to-UI event contract ([vllnt/ui#672](https://github.com/vllnt/ui/issues/672), [vllnt/ui#675](https://github.com/vllnt/ui/issues/675)).
   - Built on the AI SDK UI layer (`ai` and `@ai-sdk/react`: `useChat`, streamed message parts and tool parts), as an optional peer dependency or a separate optional entry point, so the core kit installs without it.
-- **Spatial input and 3D:** gesture and voice on top of the affordance contract, and optional 3D scene adapters ([vllnt/ui#680](https://github.com/vllnt/ui/issues/680), [vllnt/ui#678](https://github.com/vllnt/ui/issues/678)).
+- **Spatial input and 3D:** gesture and voice on top of the affordance contract, optional 3D scene adapters and holographic components ([vllnt/ui#680](https://github.com/vllnt/ui/issues/680), [vllnt/ui#678](https://github.com/vllnt/ui/issues/678), [vllnt/ui#679](https://github.com/vllnt/ui/issues/679)).
 
 ### 3D, AR and holographic interfaces
 

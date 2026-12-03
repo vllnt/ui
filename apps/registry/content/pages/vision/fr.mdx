@@ -79,7 +79,7 @@ Rien de ceci n'est encore disponible. Le suivi se fait dans [vllnt/ui#683](https
 L'apparence par défaut reste plate : noir et blanc, sans ombre, des surfaces opaques. Le verre est en option : `data-glass="on"` sur la page ou sur une surface l'active, pour les HUD d'AR et de média posés sur une image en direct.
 
 - **La lisibilité d'abord.** Les panneaux qui portent du texte ont assez de flou et de teinte, ou d'opacité, pour respecter le contraste WCAG 2.2 AA.
-- **Opaque quand il le faut.** Une surface opaque remplace automatiquement le verre quand l'utilisateur demande moins de transparence ou plus de contraste, sur les appareils peu puissants et sur les plateformes natives sans flou. Chaque composant en verre propose aussi une variante opaque.
+- **Opaque quand il le faut.** Une surface opaque remplace automatiquement le verre quand l'utilisateur demande moins de transparence ou plus de contraste, sur les plateformes natives sans flou, et quand l'application définit `data-glass="off"` (par exemple sur les appareils peu puissants). Chaque composant en verre propose aussi une variante opaque.
 - **Dans un budget.** Le flou coûte du temps de rendu : le nombre de couches floutées et leur rayon ont un budget de performance.
 
 Le verre en option, ses replis opaques et un budget de flou statique sont disponibles aujourd'hui. Une vérification du budget sur de vraies pages est prévue pour la 0.5.0 ([vllnt/ui#684](https://github.com/vllnt/ui/issues/684)).
@@ -157,7 +157,7 @@ La prochaine version mineure garde le thème plat par défaut et rend la bibliot
 - **Un cadre de site partagé :** un en-tête avec sélecteur de site et un pied de page que tout site peut utiliser, avec ses propres données ([vllnt/ui#770](https://github.com/vllnt/ui/issues/770)).
 - **Contrats de composant et définition unique :** un contrat par composant dans `@vllnt/ui-core`, puis des composants générés depuis une seule définition ([vllnt/ui#727](https://github.com/vllnt/ui/issues/727), [vllnt/ui#738](https://github.com/vllnt/ui/issues/738)).
 - **Aucun `next/*` dans les composants :** un adaptateur de framework pour les liens, les images et la navigation ([vllnt/ui#737](https://github.com/vllnt/ui/issues/737)).
-- **Accessibilité sous le verre :** le niveau WCAG 2.2 AA est maintenu ; transparence réduite, mouvement réduit, contraste renforcé et couleurs forcées repassent tous en opaque ([vllnt/ui#681](https://github.com/vllnt/ui/issues/681)).
+- **Accessibilité sous le verre :** le niveau WCAG 2.2 AA est maintenu ; le verre repasse en opaque sous transparence réduite, contraste renforcé et couleurs forcées, et le mouvement réduit arrête l'animation du verre ([vllnt/ui#681](https://github.com/vllnt/ui/issues/681)).
 
 ### Prévu pour la 0.6.0
 
@@ -165,7 +165,7 @@ Plan complet : la phase `v060-genui-spatial` de la [feuille de route](https://
 
 - **Primitives d'UI générative et en flux :** états partiels et en flux, parties de message IA, cartes de résultat d'outil, mises en page d'agent et états avec validation humaine (approuver, modifier, réessayer), sur un contrat d'événements agent-vers-UI typé et indépendant du moteur de rendu ([vllnt/ui#672](https://github.com/vllnt/ui/issues/672), [vllnt/ui#675](https://github.com/vllnt/ui/issues/675)).
   - Construit sur la couche UI de l'AI SDK (`ai` et `@ai-sdk/react` : `useChat`, parties de message et d'outil en flux), en dépendance pair optionnelle ou en point d'entrée optionnel séparé, pour que le kit de base s'installe sans elle.
-- **Entrée spatiale et 3D :** le geste et la voix sur le contrat d'affordance, et des adaptateurs de scène 3D optionnels ([vllnt/ui#680](https://github.com/vllnt/ui/issues/680), [vllnt/ui#678](https://github.com/vllnt/ui/issues/678)).
+- **Entrée spatiale et 3D :** le geste et la voix sur le contrat d'affordance, des adaptateurs de scène 3D optionnels et des composants holographiques ([vllnt/ui#680](https://github.com/vllnt/ui/issues/680), [vllnt/ui#678](https://github.com/vllnt/ui/issues/678), [vllnt/ui#679](https://github.com/vllnt/ui/issues/679)).
 
 ### Interfaces 3D, AR et holographiques
 
