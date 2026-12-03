@@ -177,6 +177,7 @@ export function Example() {
 | `@vllnt/ui` | All components, types, and utilities |
 | `@vllnt/ui/<component>` | One component directory, for example `@vllnt/ui/button`, `@vllnt/ui/toggle-group`, `@vllnt/ui/dropdown-menu`: the same names the root exports from it |
 | `@vllnt/ui/utils` | `cn`, `cx` |
+| `@vllnt/ui/theme-cookie` | `themeCookieScript`, `themeCookieString`: the theme cookie script and writer for a page with no React (imports no React) |
 | `@vllnt/ui/tailwind-preset` | Tailwind CSS preset config |
 | `@vllnt/ui/styles.css` | Full styles (Tailwind base + theme variables + utilities) |
 | `@vllnt/ui/themes/default.css` | Theme CSS variables only (no Tailwind base) |
