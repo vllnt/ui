@@ -42,7 +42,8 @@ export type SiteShellProps = {
    * reads the cookie before the first paint and writes it when the visitor
    * changes the theme; a plain visit sets none. Without it the choice lives in
    * `localStorage`, one origin at a time. The name and the domain come from the
-   * app. See {@link ThemeCookieOptions}.
+   * app. Leave it off inside a `SiteThemeProvider` that has it. See
+   * {@link ThemeCookieOptions}.
    * @example { domain: ".example.com", name: "site-theme" }
    */
   themeCookie?: ThemeCookieOptions;
@@ -85,12 +86,9 @@ const SiteShell = /* @__PURE__ */ named(
     mainClassName,
     settings,
     skipLabel,
-    themeCookie,
+    ...frame
   }: SiteShellProps): React.ReactElement => (
-    <SiteFrame
-      skipLabel={skipLabel}
-      {...(themeCookie === undefined ? {} : { themeCookie })}
-    >
+    <SiteFrame skipLabel={skipLabel} {...frame}>
       {header}
       <SiteMain
         {...(mainClassName === undefined ? {} : { className: mainClassName })}

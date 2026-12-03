@@ -1,8 +1,6 @@
 import type { ThemeProviderProps } from "next-themes";
 
 import {
-  DEFAULT_THEME_NAMES,
-  DEFAULT_THEME_STORAGE_KEY,
   type ThemeCookieOptions,
   themeCookieScript,
 } from "../../../lib/shell-theme-cookie";
@@ -40,8 +38,8 @@ export function ThemeCookieSeed({
     enableSystem = true,
     nonce,
     scriptProps,
-    storageKey = DEFAULT_THEME_STORAGE_KEY,
-    themes = DEFAULT_THEME_NAMES,
+    storageKey = "theme",
+    themes = ["light", "dark"],
   } = provider;
   return (
     <script

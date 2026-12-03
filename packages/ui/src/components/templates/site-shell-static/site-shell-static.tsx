@@ -25,7 +25,9 @@ export type SiteShellStaticProps = {
    * reads it before the first paint, so a visitor who picked dark in an app
    * with a theme control sees dark here with no flash. It never writes the
    * cookie: this shell has no control to change the theme. Without it the page
-   * follows `localStorage` and the system.
+   * follows `localStorage` and the system. Leave it off inside a
+   * `SiteThemeProvider` that has it: the shell would add a second seed with the
+   * default settings.
    * @example { name: "site-theme" }
    */
   themeCookie?: Pick<ThemeCookieOptions, "name">;

@@ -155,22 +155,22 @@ describe("themeCookieString", () => {
     );
   });
 
-  it("writes every attribute it is given, the domain as it is", () => {
+  it("writes every option it is given, the domain as it is", () => {
     expect(
       themeCookieString(
-        {
-          domain: ".example.com",
-          maxAge: 600,
-          name: "site-theme",
-          path: "/app",
-          sameSite: "strict",
-        },
+        { domain: ".example.com", maxAge: 600, name: "site-theme" },
         "light",
         false,
       ),
     ).toBe(
-      "site-theme=light; Max-Age=600; Path=/app; SameSite=Strict; Domain=.example.com",
+      "site-theme=light; Max-Age=600; Path=/; SameSite=Lax; Domain=.example.com",
     );
+  });
+
+  it("always sets the whole host and Lax, which the options cannot change", () => {
+    const text = themeCookieString({ name: "t" }, "dark", false);
+    expect(text).toContain("; Path=/;");
+    expect(text).toContain("; SameSite=Lax");
   });
 
   it("adds Secure on https only", () => {

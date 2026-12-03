@@ -6,16 +6,14 @@
  * It holds no cookie name and no domain: the app passes both in.
  */
 
-const ONE_YEAR = 31_536_000;
-
-/** The `next-themes` defaults, for a provider that sets neither. */
-export const DEFAULT_THEME_STORAGE_KEY = "theme";
-export const DEFAULT_THEME_NAMES: readonly string[] = ["light", "dark"];
-
 /**
  * The cookie that carries the theme choice across the apps of one site, e.g. a
  * `docs` and a `blog` app on subdomains of `example.com`. `next-themes` stays
  * the store of the page: the cookie is a copy that other apps can read.
+ *
+ * The cookie covers the whole host (`Path=/`) and uses `SameSite=Lax`, so a
+ * visitor who follows a link from another site still gets it. It never carries
+ * `HttpOnly`, because the page script reads it.
  *
  * @example
  * <SiteShell
@@ -43,16 +41,6 @@ export type ThemeCookieOptions = {
    * @example "site-theme"
    */
   name: string;
-  /**
-   * The cookie's `Path`.
-   * @default "/"
-   */
-  path?: string;
-  /**
-   * The cookie's `SameSite`.
-   * @default "lax"
-   */
-  sameSite?: "lax" | "strict";
 };
 
 /** What the seed script needs to know about the `next-themes` provider. */
@@ -92,13 +80,13 @@ export function themeCookieScript({
   themes,
 }: ThemeCookieSeedSettings): string {
   const allowed = enableSystem ? [...themes, "system"] : themes;
-  return `(function(n,k,t){try{document.cookie.split("; ").some(function(p){if(p.indexOf(n+"=")===0){var v=decodeURIComponent(p.slice(n.length+1));if(t.indexOf(v)>-1)localStorage.setItem(k,v);return 1}})}catch(e){}})(${toScriptLiteral(name)},${toScriptLiteral(storageKey)},${toScriptLiteral(allowed)})`;
+  return `((n,k,t)=>{try{let v=decodeURIComponent(("; "+document.cookie).split("; "+n+"=")[1].split(";")[0]);t.includes(v)&&localStorage.setItem(k,v)}catch{}})(${toScriptLiteral(name)},${toScriptLiteral(storageKey)},${toScriptLiteral(allowed)})`;
 }
 
 /**
  * The text to assign to `document.cookie` to save a theme choice.
  *
- * @param cookie - The cookie's name and attributes.
+ * @param cookie - The cookie's name, domain and lifetime.
  * @param value - The theme the visitor chose.
  * @param secure - Whether the page is on https, which adds `Secure`.
  * @returns the cookie text, with the attributes in a fixed order.
@@ -108,19 +96,6 @@ export function themeCookieString(
   value: string,
   secure: boolean,
 ): string {
-  const {
-    domain,
-    maxAge = ONE_YEAR,
-    name,
-    path = "/",
-    sameSite = "lax",
-  } = cookie;
-  return [
-    `${name}=${encodeURIComponent(value)}`,
-    `Max-Age=${maxAge}`,
-    `Path=${path}`,
-    `SameSite=${sameSite === "strict" ? "Strict" : "Lax"}`,
-    ...(domain === undefined ? [] : [`Domain=${domain}`]),
-    ...(secure ? ["Secure"] : []),
-  ].join("; ");
+  const { domain, maxAge = 31_536_000, name } = cookie;
+  return `${name}=${encodeURIComponent(value)}; Max-Age=${maxAge}; Path=/; SameSite=Lax${domain === undefined ? "" : `; Domain=${domain}`}${secure ? "; Secure" : ""}`;
 }
