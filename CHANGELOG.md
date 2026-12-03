@@ -21,8 +21,10 @@ Release automation can regenerate this file from Conventional Commits with
   and `next/image.js`, and `FlowDiagram`'s `@xyflow/react` stylesheet comes from
   `@vllnt/ui/styles.css` instead of an import in the component. An app that does
   not import `styles.css` must import `@xyflow/react/dist/style.css` itself (see
-  `MIGRATION.md`). `check:dist-imports` now fails on a `next/*` import without
-  `.js` and on any `.css` import left in `dist`.
+  `MIGRATION.md`). A Vite or other non-Next build that aliases `next/*` to
+  stubs must also match the `.js` form, as the README recipe now does.
+  `check:dist-imports` now fails on a `next/*` import without `.js` and on any
+  `.css` import left in `dist`.
 
 ## [0.4.0] - 2026-12-03
 

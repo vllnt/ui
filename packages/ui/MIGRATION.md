@@ -793,6 +793,20 @@ update:
 
 # Upgrading from 0.4.0 to 0.5.0
 
+## Vite and other non-Next bundlers: alias `next/*.js` too
+
+The built files now import `next/link.js`, `next/navigation.js` and
+`next/image.js`, with the extension, so Node ESM can resolve them (#820). If you
+alias these modules to stubs, as the README's "Without Next.js" recipe does,
+make each alias also match the `.js` form, or the build fails to resolve
+`next/navigation.js`:
+
+```ts
+{ find: /^next\/link(\.js)?$/, replacement: stub("link.js") },
+{ find: /^next\/image(\.js)?$/, replacement: stub("image.js") },
+{ find: /^next\/navigation(\.js)?$/, replacement: stub("navigation.js") },
+```
+
 ## `FlowDiagram` gets its `@xyflow/react` styles from `styles.css`
 
 `FlowDiagram` needs the `@xyflow/react` stylesheet. In 0.4.0 the built component

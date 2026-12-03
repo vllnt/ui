@@ -67,9 +67,9 @@ const stub = (file: string) =>
 export default defineConfig({
   resolve: {
     alias: [
-      { find: /^next\/link$/, replacement: stub("link.js") },
-      { find: /^next\/image$/, replacement: stub("image.js") },
-      { find: /^next\/navigation$/, replacement: stub("navigation.js") },
+      { find: /^next\/link(\.js)?$/, replacement: stub("link.js") },
+      { find: /^next\/image(\.js)?$/, replacement: stub("image.js") },
+      { find: /^next\/navigation(\.js)?$/, replacement: stub("navigation.js") },
     ],
   },
 });
