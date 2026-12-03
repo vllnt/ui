@@ -29,8 +29,8 @@ document.addEventListener("DOMContentLoaded", function () {
 /**
  * Runs after the scripts of the shell and before the page content. It records
  * the class there and at the first frame that can show content. A frame the
- * browser paints before the body is parsed shows nothing, so it is no flash, and
- * a busy machine paints one now and then.
+ * browser paints before it parses the body shows nothing, so that frame is no
+ * flash, and a busy machine paints one now and then.
  */
 const BEFORE_CONTENT_PROBE = `
 window.__probe.beforeContent = document.documentElement.className;
