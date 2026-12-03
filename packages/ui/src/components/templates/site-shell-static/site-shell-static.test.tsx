@@ -1,11 +1,14 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { render, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { useTheme } from "next-themes";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { runInlineScript } from "../../../__tests__/run-inline-script";
 import { stubMatchMedia } from "../../../__tests__/stub-match-media";
 import { SiteFooter } from "../../molecules/site-footer/site-footer";
+import { SiteThemeProvider } from "../../molecules/site-frame/site-frame";
 import { SiteHeaderStatic } from "../../organisms/site-header-static/site-header-static";
 
 import { SiteShellStatic } from "./site-shell-static";
@@ -51,8 +54,14 @@ function renderShell(mainClassName?: string) {
 
 beforeEach(() => {
   stubMatchMedia(false);
+  localStorage.clear();
   document.documentElement.className = "";
   document.documentElement.removeAttribute("style");
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  document.cookie = "site-theme=; Max-Age=0; Path=/";
 });
 
 describe("SiteShellStatic", () => {
@@ -103,5 +112,88 @@ describe("SiteShellStatic", () => {
     );
     expect(source).not.toMatch(/theme-bar/);
     expect(source).not.toMatch(/["']use client["']/);
+  });
+});
+
+function ThemeSetter(): React.ReactElement {
+  const { setTheme } = useTheme();
+  return (
+    <button
+      onClick={() => {
+        setTheme("dark");
+      }}
+      type="button"
+    >
+      Set dark
+    </button>
+  );
+}
+
+describe("SiteShellStatic themeCookie", () => {
+  it("renders the seed script before the script of next-themes", () => {
+    const { container } = render(
+      <SiteShellStatic
+        footer={<footer />}
+        header={<header />}
+        skipLabel="Skip"
+        themeCookie={{ name: "site-theme" }}
+      >
+        <p>Page text</p>
+      </SiteShellStatic>,
+    );
+    const [seed, provider, ...rest] = [...container.querySelectorAll("script")];
+    expect(rest).toEqual([]);
+    expect(seed?.textContent).toContain("site-theme");
+    expect(provider?.textContent).not.toContain("document.cookie");
+  });
+
+  it("seeds the stored theme from the cookie", () => {
+    document.cookie = "site-theme=dark; Path=/";
+    const { container } = render(
+      <SiteShellStatic
+        footer={<footer />}
+        header={<header />}
+        skipLabel="Skip"
+        themeCookie={{ name: "site-theme" }}
+      >
+        <p>Page text</p>
+      </SiteShellStatic>,
+    );
+    const seed = container.querySelector("script")?.textContent ?? "";
+    runInlineScript(seed);
+    expect(localStorage.getItem("theme")).toBe("dark");
+  });
+
+  it("only reads: a theme change writes no cookie", () => {
+    const write = vi.spyOn(document, "cookie", "set");
+    render(
+      <SiteShellStatic
+        footer={<footer />}
+        header={<header />}
+        skipLabel="Skip"
+        themeCookie={{ name: "site-theme" }}
+      >
+        <ThemeSetter />
+      </SiteShellStatic>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Set dark" }));
+    expect(document.documentElement).toHaveClass("dark");
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it("is the read-only half: the same change in a provider with the cookie writes it", () => {
+    const write = vi.spyOn(document, "cookie", "set");
+    render(
+      <SiteThemeProvider themeCookie={{ name: "site-theme" }}>
+        <ThemeSetter />
+      </SiteThemeProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Set dark" }));
+    expect(write).toHaveBeenCalledTimes(1);
+  });
+
+  it("changes nothing without it: one script", () => {
+    const { container } = renderShell();
+    expect(container.querySelectorAll("script")).toHaveLength(1);
   });
 });

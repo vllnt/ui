@@ -42,12 +42,37 @@ The app keeps the `html` and `body` elements, its fonts and its own providers. U
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `skipLabel` | `string` | Yes | - |
+| `themeCookie` | `ThemeCookieOptions` | No | - |
 
 {/* api-table:end */}
 
 ### SiteThemeProvider
 
-Takes every `next-themes` `ThemeProvider` prop. Its defaults are `attribute="class"`, `defaultTheme="system"`, `enableSystem` and `disableTransitionOnChange`; any prop you pass replaces one.
+Takes every `next-themes` `ThemeProvider` prop. Its defaults are `attribute="class"`, `defaultTheme="system"`, `enableSystem` and `disableTransitionOnChange`; any prop you pass replaces one. It also takes `themeCookie`, below.
+
+### Share the theme across apps
+
+By default each app keeps the visitor's theme in its own `localStorage`. `themeCookie` keeps it in a cookie that you name, so apps on one site (`example.com`, `docs.example.com`) open in the same theme.
+
+```tsx
+<SiteThemeProvider themeCookie={{ domain: '.example.com', name: 'site-theme' }}>
+  {children}
+</SiteThemeProvider>
+```
+
+| Field | Default | Notes |
+| ----- | ------- | ----- |
+| `name` | - | Required. Use letters, digits, `_` and `-`. Use the same name in every app of the site, and a different one for an unrelated app. |
+| `domain` | the page host | Used as given. Pass the parent domain, with a leading dot, to share across subdomains. |
+| `maxAge` | one year | In seconds. |
+| `path` | `/` | |
+| `sameSite` | `lax` | `lax` or `strict`. |
+
+- **First paint.** A small inline script runs before the one of `next-themes`. It reads the cookie and, for a theme the provider knows, copies it to the `next-themes` storage. The HTML is the same for every visitor, so a cache can serve it, and the page paints in the shared theme with no flash.
+- **Writes.** The cookie is written when the visitor changes the theme (`light`, `dark` or `system`), and never on a plain visit.
+- **Fallbacks.** A cookie with an unknown value is ignored. If the browser blocks cookies, or drops one whose `domain` is not a parent of the page host, the theme stays per app, as without the prop.
+- **Where to set it.** On the outermost theme provider: a provider nested inside another is a no-op. The script takes the `nonce` and `scriptProps` of the provider.
+- The cookie is not `HttpOnly`, because the browser script reads it. It holds a theme name and nothing else.
 
 ## Accessibility
 

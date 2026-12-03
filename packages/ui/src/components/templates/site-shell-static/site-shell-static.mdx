@@ -47,8 +47,19 @@ import { SiteFooter, SiteHeaderStatic, SiteShellStatic } from '@vllnt/ui'
 | `header` | `ReactNode` | Yes | React content (JSX, string, number, etc.) |
 | `mainClassName` | `string` | No | - |
 | `skipLabel` | `string` | Yes | - |
+| `themeCookie` | `Pick<ThemeCookieOptions, "name">` | No | - |
 
 {/* api-table:end */}
+
+### Theme cookie
+
+`themeCookie` reads the cookie that `SiteShell` or `SiteFrame` writes on another app of the site, so this page paints in the shared theme with no flash. It takes only the cookie `name`, because this shell never writes the cookie: it has no control to change the theme.
+
+```tsx
+<SiteShellStatic themeCookie={{ name: 'site-theme' }} ... />
+```
+
+Use the same `name` as the app that writes it. Without the prop, nothing changes. See `SiteFrame` for the first paint and the fallbacks.
 
 ## Accessibility
 
