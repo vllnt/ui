@@ -401,6 +401,37 @@ async function assertTailwindConfigBuilds() {
       );
     }
   }
+
+  // `FlowDiagram` gets the @xyflow/react stylesheet from styles.css: the build
+  // drops the component's own import of it from dist.
+  await writeFile(
+    join(temporaryDirectory, "styles-input.css"),
+    '@import "@vllnt/ui/styles.css";\n',
+  );
+  run(
+    process.execPath,
+    [
+      join(temporaryDirectory, "node_modules", "tailwindcss", "lib", "cli.js"),
+      "--config",
+      "tailwind.config.cjs",
+      "--input",
+      "styles-input.css",
+      "--output",
+      "styles-output.css",
+    ],
+    temporaryDirectory,
+  );
+  const stylesOutput = readFileSync(
+    join(temporaryDirectory, "styles-output.css"),
+    "utf8",
+  );
+  // Whole line: the components name `.react-flow__*` classes in Tailwind
+  // variants, but only the @xyflow/react stylesheet has this rule on a line.
+  if (!stylesOutput.split("\n").includes(".react-flow__pane {")) {
+    throw new Error(
+      "The Tailwind CLI output for @vllnt/ui/styles.css has no @xyflow/react rule (.react-flow__pane), so FlowDiagram would render unstyled.",
+    );
+  }
 }
 
 /**
