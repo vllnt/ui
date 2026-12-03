@@ -2067,6 +2067,7 @@ export type {
 export type {
   NetworkSwitcherGroup,
   NetworkSwitcherItem,
+  RenderNetworkLabel,
   SiteNetwork,
 } from "./organisms/site-header/network-list";
 export {

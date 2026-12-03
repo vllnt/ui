@@ -58,6 +58,7 @@ type BarProps = Pick<
   | "labels"
   | "locale"
   | "network"
+  | "renderNetworkLabel"
 > & {
   buttonReference: RefObject<HTMLButtonElement | null>;
   material: ShellMaterial;
@@ -232,6 +233,7 @@ function Bar({
   open,
   path,
   reach,
+  renderNetworkLabel,
 }: BarProps): React.ReactElement {
   return (
     <div className={BAR.row}>
@@ -246,6 +248,7 @@ function Bar({
           material={material}
           network={network}
           path={path}
+          renderLabel={renderNetworkLabel}
         />
       ) : (
         <Brand brand={brand} homeHref={homeHref} label={labels.home} />
