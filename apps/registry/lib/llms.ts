@@ -75,7 +75,7 @@ const DOCS_SECTION: LlmsSection = {
     })),
     {
       notes:
-        "where VLLNT UI is going: generative UI with json-render and the AI SDK, voice-first, 3D, AR and holographic interfaces, glass by default, what ships today, and the design principles",
+        "where VLLNT UI is going: generative UI with json-render and the AI SDK, voice-first, 3D, AR and holographic interfaces, opt-in glass, what ships today, and the design principles",
       title: "Vision",
       url: `${SITE_URL}/vision`,
     },

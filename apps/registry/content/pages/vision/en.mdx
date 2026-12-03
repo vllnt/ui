@@ -1,11 +1,11 @@
 ---
 title: Vision
 seoTitle: "Vision: generative, voice-first and spatial UI | VLLNT UI"
-description: "Where VLLNT UI is going: generative UI with json-render and the AI SDK, voice-first, 3D, AR and holographic interfaces, glass by default, and what ships today."
+description: "Where VLLNT UI is going: generative UI with json-render and the AI SDK, voice-first, 3D, AR and holographic interfaces, opt-in glass, and what ships today."
 type: docs
 og:
   title: "Vision: generative, voice-first and spatial UI | VLLNT UI"
-  description: "Where VLLNT UI is going: generative UI with json-render and the AI SDK, voice-first, 3D, AR and holographic interfaces, glass by default, and what ships today."
+  description: "Where VLLNT UI is going: generative UI with json-render and the AI SDK, voice-first, 3D, AR and holographic interfaces, opt-in glass, and what ships today."
   type: docs
 ---
 
@@ -74,15 +74,15 @@ For that, VLLNT UI needs:
 
 None of this ships yet. It is tracked in [vllnt/ui#683](https://github.com/vllnt/ui/issues/683).
 
-## Glass by default
+## Glass, opt-in
 
-Glass is to become the default look of VLLNT UI everywhere, page chrome and this site included. Underneath, the base stays the same: black and white, Inter and JetBrains Mono.
+The default look stays flat: black and white, no shadow, solid surfaces. Glass is opt-in: `data-glass="on"` on the page or on one surface turns it on, for AR and media HUDs over a live image.
 
 - **Readable first.** Panels that carry text use enough blur and tint, or opacity, to meet WCAG 2.2 AA contrast.
-- **Solid when needed.** A solid surface replaces glass automatically when the user asks for reduced transparency or more contrast, on low-power devices, and on native platforms without blur. Every glass component also ships a solid variant.
+- **Solid when needed.** A solid surface replaces glass automatically when the user asks for reduced transparency or more contrast, on native platforms without blur, and when the app sets `data-glass="off"` (for example on low-power devices). Every glass component also ships a solid variant.
 - **Within a budget.** Blur costs rendering time, so the number of blurred layers and their radius have a performance budget.
 
-This is decided but not built yet: today the default theme is solid. The switch is tracked in [vllnt/ui#684](https://github.com/vllnt/ui/issues/684).
+Opt-in glass, its solid fallbacks and a static blur budget ship today. A budget check on real pages is planned for 0.5.0 ([vllnt/ui#684](https://github.com/vllnt/ui/issues/684)).
 
 ## Working with the Vercel AI stack
 
@@ -145,18 +145,27 @@ Beyond aesthetics, VLLNT UI prioritizes:
 
 None of these ship yet. They are the next steps toward the vision.
 
-- **Spatial foundations** (proposed for 0.5.0): depth tokens, one affordance contract for pointer, touch and gaze, target sizes that adapt to the input (24 px pointer, 44 pt touch, 60 pt spatial), and motion tokens. The proposal is an open RFC: [vllnt/ui#631](https://github.com/vllnt/ui/issues/631).
+- **Spatial foundations** (planned for 0.5.0): depth tokens, one affordance contract for pointer, touch and gaze, target sizes that adapt to the input (24 px pointer, 44 pt touch, 60 pt spatial), and motion tokens. The RFC is merged; the build is tracked in [vllnt/ui#631](https://github.com/vllnt/ui/issues/631).
 - **Spatial renderers** such as visionOS or WebXR, built on the same core.
 
 ### Planned for 0.5.0
 
-The next minor after 0.4.0 stable has three headline pillars of equal weight. Full plan: the `v050-glass-spatial-genui` phase in the [Roadmap](https://github.com/vllnt/ui/blob/main/ROADMAP.md).
+The next minor keeps the flat default theme and makes the library easier for apps and agents to adopt. Full plan: the `v050-foundations-shell` phase in the [Roadmap](https://github.com/vllnt/ui/blob/main/ROADMAP.md).
 
-- **Liquid Glass default theme:** the default vllnt theme is rebranded on material tokens (clear and tinted glass, blur, depth, sheen), with an automatic solid fallback and a `backdrop-filter` budget ([vllnt/ui#684](https://github.com/vllnt/ui/issues/684)).
-- **Spatial/AR-ready foundations:** depth and material tokens, one affordance contract and input-agnostic targets for pointer, touch, gaze, gesture and voice ([vllnt/ui#631](https://github.com/vllnt/ui/issues/631), [vllnt/ui#680](https://github.com/vllnt/ui/issues/680)).
+- **Opt-in glass:** glass stays opt-in, with an automatic solid fallback and a `backdrop-filter` budget checked in CI ([vllnt/ui#684](https://github.com/vllnt/ui/issues/684)).
+- **Spatial/AR-ready foundations:** depth and motion tokens, one affordance contract and input-agnostic targets for pointer, touch and gaze ([vllnt/ui#631](https://github.com/vllnt/ui/issues/631)).
+- **Shared site shell:** a header with a site switcher and a footer that any site can use, with its own data ([vllnt/ui#770](https://github.com/vllnt/ui/issues/770)).
+- **Component contracts and define-once:** a contract per component in `@vllnt/ui-core`, then components generated from one definition ([vllnt/ui#727](https://github.com/vllnt/ui/issues/727), [vllnt/ui#738](https://github.com/vllnt/ui/issues/738)).
+- **No `next/*` in components:** a framework adapter for links, images and navigation ([vllnt/ui#737](https://github.com/vllnt/ui/issues/737)).
+- **Accessibility under glass:** WCAG 2.2 AA is kept; glass turns solid under reduced transparency, more contrast and forced colors, and reduced motion stops glass animation ([vllnt/ui#681](https://github.com/vllnt/ui/issues/681)).
+
+### Planned for 0.6.0
+
+Full plan: the `v060-genui-spatial` phase in the [Roadmap](https://github.com/vllnt/ui/blob/main/ROADMAP.md).
+
 - **Generative and streaming UI primitives:** streamed and partial states, AI message parts, tool-result cards, agent layouts and human-in-the-loop states (approve, edit, retry), on a renderer-agnostic, typed agent-to-UI event contract ([vllnt/ui#672](https://github.com/vllnt/ui/issues/672), [vllnt/ui#675](https://github.com/vllnt/ui/issues/675)).
   - Built on the AI SDK UI layer (`ai` and `@ai-sdk/react`: `useChat`, streamed message parts and tool parts), as an optional peer dependency or a separate optional entry point, so the core kit installs without it.
-- **Accessibility under glass:** WCAG 2.2 AA is kept; reduced transparency, reduced motion, higher contrast and forced colors all fall back to solid ([vllnt/ui#681](https://github.com/vllnt/ui/issues/681)).
+- **Spatial input and 3D:** gesture and voice on top of the affordance contract, optional 3D scene adapters and holographic components ([vllnt/ui#680](https://github.com/vllnt/ui/issues/680), [vllnt/ui#678](https://github.com/vllnt/ui/issues/678), [vllnt/ui#679](https://github.com/vllnt/ui/issues/679)).
 
 ### 3D, AR and holographic interfaces
 
@@ -174,9 +183,9 @@ Each of these is open work, tracked in its own issue. Nothing here ships yet.
 - **Voice-first components:** a conversational surface, a live transcript, a listening indicator, push-to-talk, waveform and level meters, and spoken feedback with a text equivalent ([vllnt/ui#683](https://github.com/vllnt/ui/issues/683)).
 - **Voice-driven streamed UI** through the AI SDK's speech and transcription functions (some are still marked experimental) and through json-render ([vllnt/ui#672](https://github.com/vllnt/ui/issues/672)).
 
-### Glass by default
+### Glass, opt-in
 
-- **Glass tokens and the default switch:** blur, tint and opacity tokens, glass as the default theme, automatic solid fallbacks, contrast tests on glass and a `backdrop-filter` performance budget ([vllnt/ui#684](https://github.com/vllnt/ui/issues/684)).
+- **A blur budget checked on real pages:** the number of blurred layers on a page is counted in CI, on top of today's static check; glass stays opt-in and the default stays flat ([vllnt/ui#684](https://github.com/vllnt/ui/issues/684)).
 - **A complete props schema** for every component, so a model can produce a valid UI tree and a renderer can check it before showing it.
 - **A partial-props contract,** so any component can render from incomplete, streamed data.
 - **Per-user themes resolved at runtime,** kept inside the accessible token ranges.

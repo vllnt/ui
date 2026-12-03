@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { named } from "../../../lib/named";
+import type { ThemeCookieOptions } from "../../../lib/shell-theme-cookie";
 import { SiteMain } from "../../atoms/site-main/site-main";
 import { SiteFrame } from "../../molecules/site-frame/site-frame";
 import { ThemeBar } from "../../molecules/theme-bar/theme-bar";
@@ -35,6 +36,17 @@ export type SiteShellProps = {
   settings?: SiteShellSettings;
   /** The text of the skip link, which jumps to the page. */
   skipLabel: string;
+  /**
+   * Shares the theme choice between apps through a cookie, so a visitor who
+   * picks dark on one app sees dark on the others, with no flash. The shell
+   * reads the cookie before the first paint and writes it when the visitor
+   * changes the theme; a plain visit sets none. Without it the choice lives in
+   * `localStorage`, one origin at a time. The name and the domain come from the
+   * app. Leave it off inside a `SiteThemeProvider` that has it. See
+   * {@link ThemeCookieOptions}.
+   * @example { domain: ".example.com", name: "site-theme" }
+   */
+  themeCookie?: ThemeCookieOptions;
 };
 
 /**
@@ -74,8 +86,9 @@ const SiteShell = /* @__PURE__ */ named(
     mainClassName,
     settings,
     skipLabel,
+    ...frame
   }: SiteShellProps): React.ReactElement => (
-    <SiteFrame skipLabel={skipLabel}>
+    <SiteFrame skipLabel={skipLabel} {...frame}>
       {header}
       <SiteMain
         {...(mainClassName === undefined ? {} : { className: mainClassName })}

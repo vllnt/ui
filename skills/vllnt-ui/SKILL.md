@@ -178,6 +178,12 @@ In `@vllnt/ui-core`, `productThemes` holds the same themes as native values, and
 A theme cannot set `text-transform`: add `uppercase` where a Label is set in capitals.
 The theme switcher and `useThemePreset` do not know the product themes yet.
 
+To share the theme between apps of one site, pass `themeCookie={{ domain: ".example.com", name: "site-theme" }}`
+to `SiteShell`, `SiteFrame` or `SiteThemeProvider` in every app. The consumer picks the name and the
+domain; the package has no default. The cookie is written when the visitor changes the theme, never
+on a plain visit. `SiteShellStatic` takes `themeCookie={{ name }}` and only reads it. Without the
+prop, the theme stays in the `localStorage` of each app.
+
 ---
 
 ## Component selection guide

@@ -1,26 +1,12 @@
 name: Storybook
 
+# No `paths` filter: "Visual Diff" must report on every PR so it can be a
+# required check. The `changes` job decides whether the rest runs.
 on:
   pull_request:
     branches: [main]
-    paths:
-      - "packages/ui/src/**"
-      - "packages/ui/.storybook/**"
-      - "packages/ui/scripts/**"
-      - "packages/ui/styles.css"
-      - "packages/ui/themes/**"
-      - ".github/workflows/storybook.yml"
-      - "scripts/check-rybbit-tag.mjs"
   push:
     branches: [main]
-    paths:
-      - "packages/ui/src/**"
-      - "packages/ui/.storybook/**"
-      - "packages/ui/scripts/**"
-      - "packages/ui/styles.css"
-      - "packages/ui/themes/**"
-      - ".github/workflows/storybook.yml"
-      - "scripts/check-rybbit-tag.mjs"
 
 permissions:
   contents: read
@@ -30,8 +16,58 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Whether anything that can change rendered pixels changed: the PR's own diff
+  # (its merge commit against the base) or, on main, the pushed range. The path
+  # list lives in packages/ui/scripts/visual-diff/visual-paths.sh, read from
+  # the base commit.
+  changes:
+    name: Visual Changes
+    runs-on: ubuntu-latest
+    outputs:
+      visual: ${{ steps.decide.outputs.visual }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - name: Check changed paths
+        id: decide
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            base=HEAD^1
+          else
+            base=$BEFORE
+            git fetch --no-tags --depth=1 origin "$base" || base=
+          fi
+          # The base commit's copy of the list judges the change, so a PR
+          # cannot loosen it. Paths are NUL-separated and renames count as a
+          # delete plus an add, so neither quoting nor a move hides a path.
+          # Anything that cannot be decided runs every visual job.
+          list="$RUNNER_TEMP/changed-files"
+          judge="$RUNNER_TEMP/visual-paths.sh"
+          status=0
+          if [ -z "$base" ]; then
+            echo "::warning::Could not fetch the base commit; running the visual jobs."
+          elif ! git diff --name-only --no-renames -z "$base" HEAD > "$list"; then
+            echo "::warning::Could not list the changed files; running the visual jobs."
+          elif ! git show "$base:packages/ui/scripts/visual-diff/visual-paths.sh" > "$judge"; then
+            echo "::warning::The base commit has no visual-paths.sh; running the visual jobs."
+          else
+            bash "$judge" < "$list" || status=$?
+            # 0 visual, 1 not visual; anything else fails this job, and
+            # Visual Diff fails with it.
+            test "$status" -le 1
+          fi
+          if [ "$status" -eq 0 ]; then visual=true; else visual=false; fi
+          echo "visual=$visual" | tee -a "$GITHUB_OUTPUT"
+
   verify-stories:
     name: Verify Stories
+    needs: changes
+    if: needs.changes.outputs.visual == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -53,6 +89,8 @@ jobs:
 
   build-storybook:
     name: Build Storybook
+    needs: changes
+    if: needs.changes.outputs.visual == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -141,9 +179,13 @@ jobs:
           pnpm test-storybook --url http://127.0.0.1:6006 --maxWorkers=2 --testTimeout=60000
           kill $SERVER_PID 2>/dev/null || true
 
-  visual-regression:
-    name: Visual Regression
-    needs: build-storybook
+  # The *.visual.tsx Playwright CT files also assert focus, scroll lock, CSS
+  # and layout. Their screenshots are not compared here: CI has no stored
+  # baselines, and the Visual Diff jobs below are the pixel gate.
+  component-tests:
+    name: Playwright CT
+    needs: changes
+    if: needs.changes.outputs.visual == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -162,23 +204,21 @@ jobs:
       - name: Install Playwright browsers
         run: pnpm -F @vllnt/ui exec playwright install --with-deps chromium
 
-      - name: Run Playwright CT visual tests
+      # Behavior tests with the real next-themes (its script and its storage),
+      # which the main config swaps for a stub. They hold no snapshots.
+      - name: Run next-themes browser tests
         working-directory: packages/ui
-        run: pnpm test:visual --update-snapshots
+        run: pnpm test:visual:next-themes
 
-      - name: Upload visual snapshots
+      - name: Run Playwright CT assertions
+        working-directory: packages/ui
+        run: pnpm test:visual --ignore-snapshots
+
+      - name: Upload Playwright CT results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: visual-snapshots
-          path: packages/ui/.snapshots
-          retention-days: 30
-
-      - name: Upload visual test results
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: visual-test-results
+          name: playwright-ct-results
           path: |
             packages/ui/playwright-report
             packages/ui/test-results
@@ -189,7 +229,8 @@ jobs:
   # until someone has looked at the changes and added the approval label.
   build-base-storybook:
     name: Build Base Storybook
-    if: github.event_name == 'pull_request'
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.visual == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -219,7 +260,8 @@ jobs:
 
   visual-diff-shard:
     name: Visual Diff (${{ matrix.shard }}/8)
-    needs: [build-storybook, build-base-storybook]
+    needs: [changes, build-storybook, build-base-storybook]
+    if: needs.changes.outputs.visual == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -275,8 +317,8 @@ jobs:
           status=0
           node scripts/visual-diff/run.mjs --base storybook-base --head storybook-static \
             --shard "$SHARD/8" --workers 4 --deep "$DEEP" --out .visual-diff || status=$?
-          # 1 means some shots changed: the Visual Diff job below decides.
-          test "$status" -le 1
+          # 1 (changed) and 3 (failed to render): the Visual Diff job below decides.
+          test "$status" -le 1 || test "$status" -eq 3
 
       - name: Upload visual diff
         if: always()
@@ -289,25 +331,43 @@ jobs:
           include-hidden-files: true
           retention-days: 14
 
+  # Always reports on a PR, so it can be the required check. With no visual
+  # path changed it passes at once; otherwise every shard must have finished.
   visual-diff:
     name: Visual Diff
-    needs: visual-diff-shard
+    needs: [changes, visual-diff-shard]
     if: always() && github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       pull-requests: read
     steps:
+      - name: Skip when nothing visual changed
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          VISUAL: ${{ needs.changes.outputs.visual }}
+        run: |
+          if [ "$CHANGES" != "success" ]; then
+            echo "::error::The Visual Changes job did not finish ($CHANGES)."
+            exit 1
+          fi
+          if [ "$VISUAL" != "true" ]; then
+            echo "::notice::No file that can change rendered pixels changed (packages/ui/scripts/visual-diff/visual-paths.sh); no screenshots taken."
+          fi
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.changes.outputs.visual == 'true'
         with:
           persist-credentials: false
           sparse-checkout: packages/ui/scripts/visual-diff
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: needs.changes.outputs.visual == 'true'
         with:
           node-version-file: .node-version
 
       - name: Download shard summaries
+        if: needs.changes.outputs.visual == 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: visual-diff-*
@@ -316,6 +376,7 @@ jobs:
       # The label is read when the job runs, so after adding it, re-run this
       # job alone: the shards' screenshots are kept.
       - name: Pass when there is no change or the change is approved
+        if: needs.changes.outputs.visual == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
@@ -329,6 +390,10 @@ jobs:
           status=0
           node packages/ui/scripts/visual-diff/run.mjs --merge shards/visual-diff-* || status=$?
           if [ "$status" -eq 0 ]; then exit 0; fi
+          if [ "$status" -eq 3 ]; then
+            echo "::error::A story failed to render. The visual-change-approved label cannot approve this: fix the story, or re-run the workflow if the base build failed to render."
+            exit 3
+          fi
           if [ "$status" -ne 1 ]; then exit "$status"; fi
           if gh api "repos/$REPO/issues/$PR/labels" --jq '.[].name' | grep -qx 'visual-change-approved'; then
             echo "::notice::Visual changes approved with the visual-change-approved label."

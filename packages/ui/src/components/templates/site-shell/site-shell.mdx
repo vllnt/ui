@@ -53,6 +53,16 @@ import { SiteFooter, SiteHeader, SiteShell } from '@vllnt/ui'
 | --- | ----- | ----- |
 | `theme` | `{ label, options: { dark, light, system } }` | Adds `ThemeBar` after the footer. Without it the site has no control and follows the system. |
 
+### Theme cookie
+
+`themeCookie` keeps the theme in a cookie that you name, so apps on one site open in the same theme with no flash.
+
+```tsx
+<SiteShell themeCookie={{ domain: '.example.com', name: 'site-theme' }} ... />
+```
+
+The cookie is written when the visitor changes the theme, never on a plain visit. Without the prop, nothing changes: the theme stays in the `localStorage` of the app. Set it on the outermost provider only: inside a `SiteThemeProvider` that has `themeCookie`, leave it off. See `SiteFrame` for the fields, the first paint, the fallbacks and what a nested provider does.
+
 ## States
 
 ### With the theme control

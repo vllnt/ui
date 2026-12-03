@@ -22,6 +22,7 @@ export {
 export type { Material, MaterialProps } from "./lib/material";
 export type { ShellLinkData, ShellLinkSlot } from "./lib/shell-link";
 export { SHELL_MATERIAL, type ShellMaterial } from "./lib/shell-material";
+export type { ThemeCookieOptions } from "./lib/shell-theme-cookie";
 export {
   CUSTOM_THEME_NAME,
   DEFAULT_THEME_PRESET,

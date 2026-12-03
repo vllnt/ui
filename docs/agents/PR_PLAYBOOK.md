@@ -63,10 +63,30 @@ by pixel. Components the PR touches also get open, hover, focus and 390 px
 shots. The clock, React's scheduler, `Math.random`, CSS and SVG animations
 are frozen, so two captures of one build match.
 
+- It reports on every PR, so it can be a required check. A first job,
+  **Visual Changes**, lists the PR's changed files (a rename counts as both
+  paths) and checks them against the base branch's copy of
+  `packages/ui/scripts/visual-diff/visual-paths.sh` (library source, themes,
+  `packages/design` tokens, Storybook, Tailwind, PostCSS and CT config,
+  `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.node-version`,
+  this workflow). When none matches, the Storybook jobs are skipped and
+  **Visual Diff** passes at once with a notice. When the list cannot be
+  checked (no base copy, base not fetchable), every job runs. A new file that
+  can change rendered pixels belongs in that list; since the base copy
+  decides, a PR that adds a path is itself judged by the old list.
+- The workflow, the visual-diff scripts and the Storybook/CT config are in
+  `.github/CODEOWNERS`: a PR that changes them needs the owner's review once
+  code-owner review is required on `main`.
+
 - A changed shot is taken up to twice more; one that matches only on a retry
   is listed as "Matched on retry" and does not fail. A shot that differs by 3
   pixels or fewer is listed as "Tiny" and does not fail either. Any other
   change fails the check.
+- A story that throws (Storybook shows its error screen) or never renders is
+  listed as "Failed to render" and fails the check, even when it is new. The
+  `visual-change-approved` label cannot approve it: fix the story. If only the
+  base build failed to render, re-run the whole workflow. A story that renders
+  and crashes later (for example in an effect) is still screenshotted.
 - The job summary lists each changed, removed or failed shot. The
   `visual-diff-*` artifacts hold a Playwright report (`html/index.html`) with
   the before, after and diff image of each.
