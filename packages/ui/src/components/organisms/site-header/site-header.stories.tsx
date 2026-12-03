@@ -92,6 +92,34 @@ export const WithActions: Story = {
   },
 };
 
+/**
+ * A link to a page in another language, with its mark, and a button to
+ * another site.
+ */
+export const LinkOptions: Story = {
+  args: {
+    cta: { external: true, href: "https://example.com/start", label: "Start" },
+    items: [
+      { bar: "tablet", href: "/guides", label: "Guides" },
+      {
+        bar: "desktop",
+        href: "/en/changelog",
+        hrefLang: "en",
+        label: "Changelog",
+        mark: "EN",
+      },
+      { href: "/about", label: "About" },
+      {
+        external: true,
+        href: "https://status.example.com",
+        hrefLang: "en",
+        label: "Status",
+        mark: "EN",
+      },
+    ],
+  },
+};
+
 export const TitleOnly: Story = {
   args: {
     cta: undefined,

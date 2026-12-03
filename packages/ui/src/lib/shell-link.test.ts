@@ -56,6 +56,19 @@ describe("shellLinkProps", () => {
   });
 });
 
+describe("shellLinkProps hrefLang", () => {
+  it("passes on the language of the target page", () => {
+    expect(shellLinkProps("footer", { hrefLang: "en" })).toEqual({
+      "data-shell-slot": "footer",
+      hrefLang: "en",
+    });
+  });
+
+  it("adds no hrefLang key for a link without one", () => {
+    expect(Object.keys(shellLinkProps("bar", {}))).toEqual(["data-shell-slot"]);
+  });
+});
+
 describe("linkMark", () => {
   it("draws nothing without a mark", () => {
     expect(linkMark()).toBeUndefined();
