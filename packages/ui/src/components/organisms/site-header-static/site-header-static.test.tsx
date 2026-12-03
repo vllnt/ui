@@ -580,7 +580,7 @@ describe("SiteHeaderStatic switcher row table", () => {
     expect(html({ network })).not.toMatch(/<img|<b>|<i>/);
     const row = switcherRow(
       dom({ network }),
-      "X<b>EN</b>",
+      "X <b>EN</b>",
       `${HTML_TEXT} <i>Soon</i>`,
     );
     expect(row.querySelector("img, b, i")).toBeNull();

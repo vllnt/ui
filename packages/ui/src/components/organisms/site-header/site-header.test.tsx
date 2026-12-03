@@ -835,7 +835,7 @@ describe("SiteHeader switcher row table", () => {
         status: "<i>Soon</i>",
       }),
     });
-    const row = switcherRow("X<b>EN</b>", `${HTML_TEXT} <i>Soon</i>`);
+    const row = switcherRow("X <b>EN</b>", `${HTML_TEXT} <i>Soon</i>`);
     expect(row.querySelector("img, b, i")).toBeNull();
   });
 
