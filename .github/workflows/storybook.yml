@@ -141,9 +141,11 @@ jobs:
           pnpm test-storybook --url http://127.0.0.1:6006 --maxWorkers=2 --testTimeout=60000
           kill $SERVER_PID 2>/dev/null || true
 
-  visual-regression:
-    name: Visual Regression
-    needs: build-storybook
+  # The *.visual.tsx Playwright CT files also assert focus, scroll lock, CSS
+  # and layout. Their screenshots are not compared here: CI has no stored
+  # baselines, and the Visual Diff jobs below are the pixel gate.
+  component-tests:
+    name: Playwright CT
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -168,23 +170,15 @@ jobs:
         working-directory: packages/ui
         run: pnpm test:visual:next-themes
 
-      - name: Run Playwright CT visual tests
+      - name: Run Playwright CT assertions
         working-directory: packages/ui
-        run: pnpm test:visual --update-snapshots
+        run: pnpm test:visual --ignore-snapshots
 
-      - name: Upload visual snapshots
+      - name: Upload Playwright CT results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: visual-snapshots
-          path: packages/ui/.snapshots
-          retention-days: 30
-
-      - name: Upload visual test results
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: visual-test-results
+          name: playwright-ct-results
           path: |
             packages/ui/playwright-report
             packages/ui/test-results
@@ -281,8 +275,8 @@ jobs:
           status=0
           node scripts/visual-diff/run.mjs --base storybook-base --head storybook-static \
             --shard "$SHARD/8" --workers 4 --deep "$DEEP" --out .visual-diff || status=$?
-          # 1 means some shots changed: the Visual Diff job below decides.
-          test "$status" -le 1
+          # 1 (changed) and 3 (failed to render): the Visual Diff job below decides.
+          test "$status" -le 1 || test "$status" -eq 3
 
       - name: Upload visual diff
         if: always()
@@ -335,6 +329,10 @@ jobs:
           status=0
           node packages/ui/scripts/visual-diff/run.mjs --merge shards/visual-diff-* || status=$?
           if [ "$status" -eq 0 ]; then exit 0; fi
+          if [ "$status" -eq 3 ]; then
+            echo "::error::A story failed to render. The visual-change-approved label cannot approve this: fix the story, or re-run the workflow if the base build failed to render."
+            exit 3
+          fi
           if [ "$status" -ne 1 ]; then exit "$status"; fi
           if gh api "repos/$REPO/issues/$PR/labels" --jq '.[].name' | grep -qx 'visual-change-approved'; then
             echo "::notice::Visual changes approved with the visual-change-approved label."
