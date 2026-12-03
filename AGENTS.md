@@ -22,7 +22,7 @@ This file is the **index**. Detailed rules live in [`docs/agents/`](./docs/agent
 
 | Target | Status | What exists today |
 |--------|--------|-------------------|
-| Web (React DOM, Next.js) | **Shipped** | `@vllnt/ui` on npm (`latest` 0.3.0; 0.4.0 at canary). |
+| Web (React DOM, Next.js) | **Shipped** | `@vllnt/ui` on npm (`latest` 0.4.0; 0.5.0 at canary). |
 | Mobile: React Native (iOS, Android, Expo) | **Canary** | `@vllnt/ui-native` and `@vllnt/ui-core` publish canaries only; no stable release yet. Each canary pair is installed in a clean Expo app and exported for iOS and Android before it counts ([`packages/ui-native/README.md`](./packages/ui-native/README.md)). |
 | Desktop: Electron, Tauri | **Roadmap** | Nothing desktop-specific: no desktop tests, packaging or guidance in this repo. |
 | Desktop: native macOS apps (SwiftUI, AppKit) | **Roadmap** | No renderer. |
