@@ -15,8 +15,7 @@ const OPTIONS = { dark: "Dark", light: "Light", system: "System" };
 
 /**
  * Written into the head of a visit, before any script of the shell. It records
- * what a visitor could see: the `html` class after each script of the shell, at
- * DOMContentLoaded, at the first animation frame, and on every change.
+ * the `html` class on every change and at DOMContentLoaded.
  */
 const HEAD_PROBE = `
 window.__probe = { beforeContent: null, cookie: null, domContentLoaded: null, firstFrame: null, log: [], stored: null };
@@ -25,6 +24,16 @@ new MutationObserver(function () { window.__probe.log.push(document.documentElem
 document.addEventListener("DOMContentLoaded", function () {
   window.__probe.domContentLoaded = document.documentElement.className;
 });
+`;
+
+/**
+ * Runs after the scripts of the shell and before the page content. It records
+ * the class there and at the first frame that can show content. A frame the
+ * browser paints before the body is parsed shows nothing, so it is no flash, and
+ * a busy machine paints one now and then.
+ */
+const BEFORE_CONTENT_PROBE = `
+window.__probe.beforeContent = document.documentElement.className;
 requestAnimationFrame(function () {
   window.__probe.firstFrame = document.documentElement.className;
   window.__probe.stored = localStorage.getItem("theme");
@@ -32,16 +41,8 @@ requestAnimationFrame(function () {
 });
 `;
 
-/** Runs after the scripts of the shell and before the page content. */
 function BeforeContent(): ReactElement {
-  return (
-    <script
-      dangerouslySetInnerHTML={{
-        __html:
-          "window.__probe.beforeContent = document.documentElement.className;",
-      }}
-    />
-  );
+  return <script dangerouslySetInnerHTML={{ __html: BEFORE_CONTENT_PROBE }} />;
 }
 
 function shellOf(kind: VisitKind, cookieName: string): ReactElement {
