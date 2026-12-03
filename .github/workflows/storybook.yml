@@ -18,7 +18,8 @@ concurrency:
 jobs:
   # Whether anything that can change rendered pixels changed: the PR's own diff
   # (its merge commit against the base) or, on main, the pushed range. The path
-  # list lives in packages/ui/scripts/visual-diff/visual-paths.sh.
+  # list lives in packages/ui/scripts/visual-diff/visual-paths.sh, read from
+  # the base commit.
   changes:
     name: Visual Changes
     runs-on: ubuntu-latest
@@ -41,14 +42,24 @@ jobs:
             base=$BEFORE
             git fetch --no-tags --depth=1 origin "$base" || base=
           fi
-          # A range that cannot be read counts as visual: run everything.
-          if [ -n "$base" ] && files=$(git diff --name-only "$base" HEAD); then
-            status=0
-            echo "$files" | bash packages/ui/scripts/visual-diff/visual-paths.sh || status=$?
-            test "$status" -le 1
-          else
+          # The base commit's copy of the list judges the change, so a PR
+          # cannot loosen it. Paths are NUL-separated and renames count as a
+          # delete plus an add, so neither quoting nor a move hides a path.
+          # Anything that cannot be decided runs every visual job.
+          list="$RUNNER_TEMP/changed-files"
+          judge="$RUNNER_TEMP/visual-paths.sh"
+          status=0
+          if [ -z "$base" ]; then
+            echo "::warning::Could not fetch the base commit; running the visual jobs."
+          elif ! git diff --name-only --no-renames -z "$base" HEAD > "$list"; then
             echo "::warning::Could not list the changed files; running the visual jobs."
-            status=0
+          elif ! git show "$base:packages/ui/scripts/visual-diff/visual-paths.sh" > "$judge"; then
+            echo "::warning::The base commit has no visual-paths.sh; running the visual jobs."
+          else
+            bash "$judge" < "$list" || status=$?
+            # 0 visual, 1 not visual; anything else fails this job, and
+            # Visual Diff fails with it.
+            test "$status" -le 1
           fi
           if [ "$status" -eq 0 ]; then visual=true; else visual=false; fi
           echo "visual=$visual" | tee -a "$GITHUB_OUTPUT"
