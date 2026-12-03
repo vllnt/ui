@@ -39,7 +39,7 @@ const badgeVariants = cva(
         true: "gap-1.5",
       },
       size: {
-        default: "px-2.5 py-0.5 text-xs",
+        default: "px-4 py-0.5 text-xs", // THROWAWAY pixel change
         header: "px-3 py-1 text-sm",
         inline: "px-1.5 py-0 text-[10px] leading-4",
         sm: "px-2 py-0 text-[11px] leading-[1.125rem]",
