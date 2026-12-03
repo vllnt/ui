@@ -48,6 +48,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `rel="noopener noreferrer"`, a ↗ and the `labels.external` text, in the bar
   and in the menu of `SiteHeader` and `SiteHeaderStatic`. A call that uses none
   of them renders the same markup as before.
+- **`ShellLinkEvents` reports clicks on shell links** (#770) - a `"use client"`
+  part that renders nothing and adds one click listener on the document. A
+  click on an `a[data-shell-slot]` anchor, or on a child of one, calls
+  `onLinkClick({ event, link, slot })`. Anchors with any other slot value are
+  ignored, a new handler does not add a second listener, and unmount removes
+  the listener. It needs a hydrated app. The `ShellLinkEventsProps` and
+  `ShellLinkClick` types are exported from the root.
 
 - **`Slider` part classes and `thumbProps`** (#752) - `controlClassName`,
   `trackClassName`, `rangeClassName` and `thumbClassName` are merged into each

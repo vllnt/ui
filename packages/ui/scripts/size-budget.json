@@ -55,7 +55,7 @@
     {
       "name": "* (every export, up front)",
       "export": "*",
-      "maxBytes": 1952120
+      "maxBytes": 1952740
     }
   ]
 }
