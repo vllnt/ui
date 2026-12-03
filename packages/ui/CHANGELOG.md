@@ -23,6 +23,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   the shell brand guard also fails on a `vllnt-` prefix and finds new shell
   parts by name. No behaviour change.
 
+### Added
+
+- **`data-*` attributes and slots on shell links** (#770) - every anchor the
+  shell draws (`SiteHeader`, `SiteHeaderStatic`, `SiteFooter`) now carries
+  `data-shell-slot` (`bar`, `menu`, `cta`, `switcher` or `footer`), so a script
+  can tell where a link sits. `SiteNavItem`, `SiteLocaleLink`, the header `cta`,
+  `NetworkSwitcherItem` and `SiteFooterLink` take an optional `data` object of
+  `data-*` attributes; the shell keeps the `data-*` keys and drops the rest. The
+  `ShellLinkData` and `ShellLinkSlot` types are exported from the root. A call
+  with no new prop renders the 0.4.0 markup plus `data-shell-slot`.
+
 ### Fixed
 
 - **The Pages Router builds with the root entry and no `transpilePackages`** -
@@ -38,6 +49,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   stubs must also match the `.js` form, as the README recipe now does.
   `check:dist-imports` now fails on a `next/*` import without `.js` and on any
   `.css` import left in `dist`.
+- **FlowDiagram fills the fullscreen dialog** - the canvas was 0 px high in
+  fullscreen, so the dialog showed only its header and the close button. It now
+  fills the dialog body under the title, at any window size. The diagram in the
+  page keeps its size (#838).
+- **FlowDiagram zoom buttons step from the real zoom** - Zoom in and Zoom out
+  stepped from a private copy of the zoom, so the first press after load landed
+  on 1.2 (zooming out from a fit at 2.0) and Fit view or a wheel zoom were
+  ignored. They now move 0.2 from the zoom the canvas has and stop at its
+  limits. The `zoom` that `useFlowDiagram()` returns follows the canvas too
+  (#839).
 
 ## [0.4.0] - 2026-12-03
 

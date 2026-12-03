@@ -6,6 +6,7 @@ import {
   getNodesBounds,
   getViewportForBounds,
   useReactFlow,
+  useStore,
 } from "@xyflow/react";
 
 import type {
@@ -18,34 +19,26 @@ const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 2;
 const ZOOM_STEP = 0.2;
 
+/**
+ * Zoom buttons that step from the zoom the canvas has now. React Flow owns the
+ * viewport, so a wheel, a pinch and Fit view move it too and no copy can go
+ * stale.
+ */
 function useZoomControls(reactFlow: ReturnType<typeof useReactFlow>) {
-  const [zoom, setZoom] = useState(1);
+  const zoom = useStore((state) => state.transform[2]);
 
   const zoomIn = useCallback(() => {
-    const newZoom = Math.min(zoom + ZOOM_STEP, MAX_ZOOM);
-    setZoom(newZoom);
+    const newZoom = Math.min(reactFlow.getZoom() + ZOOM_STEP, MAX_ZOOM);
     void reactFlow.zoomTo(newZoom, { duration: 200 });
-  }, [zoom, reactFlow]);
+  }, [reactFlow]);
 
   const zoomOut = useCallback(() => {
-    const newZoom = Math.max(zoom - ZOOM_STEP, MIN_ZOOM);
-    setZoom(newZoom);
+    const newZoom = Math.max(reactFlow.getZoom() - ZOOM_STEP, MIN_ZOOM);
     void reactFlow.zoomTo(newZoom, { duration: 200 });
-  }, [zoom, reactFlow]);
+  }, [reactFlow]);
 
   const fitView = useCallback(() => {
     void reactFlow.fitView({ duration: 200, padding: 0.2 });
-  }, [reactFlow]);
-
-  // Sync zoom state with react flow viewport
-  useEffect(() => {
-    const rafId = requestAnimationFrame(() => {
-      const viewport = reactFlow.getViewport();
-      setZoom(viewport.zoom);
-    });
-    return () => {
-      cancelAnimationFrame(rafId);
-    };
   }, [reactFlow]);
 
   return { fitView, zoom, zoomIn, zoomOut };

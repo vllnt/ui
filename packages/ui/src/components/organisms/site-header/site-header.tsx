@@ -16,6 +16,7 @@ import {
   SHELL_DESKTOP_MIN_WIDTH,
   SHELL_TABLET_MIN_WIDTH,
 } from "../../../lib/shell-layout";
+import { shellLinkProps } from "../../../lib/shell-link";
 import {
   SHELL_MATERIAL,
   SHELL_SURFACE,
@@ -39,6 +40,7 @@ import {
   MenuGlyph,
   menuPanelClass,
   menuReach,
+  type NavSlot,
   type SiteHeaderProps,
   type SiteNavItem,
 } from "./nav-parts";
@@ -76,12 +78,14 @@ function NavLink({
   external,
   item,
   onClick,
+  slot,
 }: {
   className: string;
   current: boolean;
   external?: string;
   item: SiteNavItem;
   onClick?: () => void;
+  slot: NavSlot;
 }): React.ReactElement {
   if (item.external) {
     return (
@@ -89,6 +93,7 @@ function NavLink({
         className={className}
         {...(external === undefined ? {} : { external })}
         item={item}
+        slot={slot}
       />
     );
   }
@@ -98,6 +103,7 @@ function NavLink({
         aria-current={current ? "page" : undefined}
         href={item.href}
         {...(onClick === undefined ? {} : { onClick })}
+        {...shellLinkProps(slot, item)}
       >
         {item.label}
       </Link>
@@ -127,10 +133,36 @@ function BarLinks({
           current={isCurrent(path, item.href, homeHref)}
           item={item}
           key={item.href}
+          slot="bar"
           {...(external === undefined ? {} : { external })}
         />
       ))}
     </div>
+  );
+}
+
+/** The button at the right, in the bar or in the menu. */
+function CtaButton({
+  className,
+  cta,
+  onClick,
+  size,
+}: {
+  className: string;
+  cta: NonNullable<SiteHeaderProps["cta"]>;
+  onClick?: () => void;
+  size: "lg" | "sm";
+}): React.ReactElement {
+  return (
+    <Button asChild className={className} size={size}>
+      <Link
+        href={cta.href}
+        {...(onClick === undefined ? {} : { onClick })}
+        {...shellLinkProps("cta", cta)}
+      >
+        {cta.label}
+      </Link>
+    </Button>
   );
 }
 
@@ -144,7 +176,12 @@ function Brand({
   label: string;
 }): React.ReactElement {
   return (
-    <Link aria-label={label} className={BAR.brand} href={homeHref}>
+    <Link
+      aria-label={label}
+      className={BAR.brand}
+      href={homeHref}
+      {...shellLinkProps("bar")}
+    >
       {brand}
     </Link>
   );
@@ -231,11 +268,7 @@ function Bar({
               <LocaleBarLink link={locale} />
             </Button>
           ) : null}
-          {cta ? (
-            <Button asChild className={BAR.cta} size="sm">
-              <Link href={cta.href}>{cta.label}</Link>
-            </Button>
-          ) : null}
+          {cta ? <CtaButton className={BAR.cta} cta={cta} size="sm" /> : null}
           {reach === "never" ? null : (
             <MenuButton
               buttonReference={buttonReference}
@@ -310,6 +343,7 @@ function Menu({
               ? {}
               : { external: labels.external })}
             onClick={onNavigate}
+            slot="menu"
           />
         ))}
         {/* The hairline sets the links off from what follows: with no locale
@@ -324,11 +358,12 @@ function Menu({
           </UiLink>
         ) : null}
         {menuCta ? (
-          <Button asChild className={MENU.cta} size="lg">
-            <Link href={menuCta.href} onClick={onNavigate}>
-              {menuCta.label}
-            </Link>
-          </Button>
+          <CtaButton
+            className={MENU.cta}
+            cta={menuCta}
+            onClick={onNavigate}
+            size="lg"
+          />
         ) : null}
       </nav>
     </div>

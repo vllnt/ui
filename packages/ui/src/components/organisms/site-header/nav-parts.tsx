@@ -5,10 +5,18 @@ import type {
 } from "react";
 
 import { PAGE_COLUMN, SHELL_HIT_AREA } from "../../../lib/shell-layout";
+import {
+  type ShellLinkData,
+  shellLinkProps,
+  type ShellLinkSlot,
+} from "../../../lib/shell-link";
 import { SHELL_SURFACE, type ShellMaterial } from "../../../lib/shell-material";
 import { Link as UiLink } from "../../atoms/link/link";
 
 import type { SiteNetwork } from "./network-list";
+
+/** The slots a nav link can sit in: the bar, or the menu. */
+export type NavSlot = Extract<ShellLinkSlot, "bar" | "menu">;
 
 /** One link of the header. */
 export type SiteNavItem = {
@@ -18,6 +26,11 @@ export type SiteNavItem = {
    * 1200 px: give a `bar` to every link a desktop visitor needs.
    */
   bar?: "desktop" | "tablet";
+  /**
+   * Extra `data-*` attributes for the anchor, e.g. `{ "data-to": "pricing" }`.
+   * The header ignores any other key.
+   */
+  data?: ShellLinkData;
   /**
    * Marks a link to another site: it opens in a new tab, gets a ↗ and the
    * `labels.external` text, and is never the current link.
@@ -31,6 +44,11 @@ export type SiteNavItem = {
 export type SiteLocaleLink = {
   /** Names the link in the bar, e.g. `FR, Read this page in French`. */
   ariaLabel: string;
+  /**
+   * Extra `data-*` attributes for the anchor, in the bar and in the menu. The
+   * header ignores any other key.
+   */
+  data?: ShellLinkData;
   href: string;
   /** The language of the target page, e.g. `fr`. */
   hrefLang: string;
@@ -58,8 +76,11 @@ export type SiteHeaderProps = {
    * that runs no script.
    */
   brand: ReactNode;
-  /** The button at the right. Without it the bar and the menu have none. */
-  cta?: { href: string; label: string };
+  /**
+   * The button at the right. Without it the bar and the menu have none. `data`
+   * adds `data-*` attributes to the anchor, in the bar and in the menu.
+   */
+  cta?: { data?: ShellLinkData; href: string; label: string };
   /**
    * The path of the page, in the same form as the hrefs. It defaults to the
    * browser path, which suits an app whose hrefs are its URLs. An app that
@@ -236,9 +257,10 @@ type SlotProps = { link: SiteLocaleLink } & Omit<
 
 /** The locale link in the bar: the short label, named by `ariaLabel`. */
 export function LocaleBarLink({
-  link: { ariaLabel, href, hrefLang, label, onClick },
+  link,
   ...rest
 }: SlotProps): React.ReactElement {
+  const { ariaLabel, href, hrefLang, label, onClick } = link;
   return (
     <a
       {...rest}
@@ -246,6 +268,7 @@ export function LocaleBarLink({
       href={href}
       hrefLang={hrefLang}
       onClick={onClick}
+      {...shellLinkProps("bar", link)}
     >
       {label}
     </a>
@@ -257,9 +280,10 @@ export function LocaleBarLink({
  * language.
  */
 export function LocaleMenuLink({
-  link: { href, hrefLang, label, name, onClick },
+  link,
   ...rest
 }: SlotProps): React.ReactElement {
+  const { href, hrefLang, label, name, onClick } = link;
   return (
     <a
       {...rest}
@@ -267,6 +291,7 @@ export function LocaleMenuLink({
       hrefLang={hrefLang}
       lang={hrefLang}
       onClick={onClick}
+      {...shellLinkProps("menu", link)}
     >
       <GlobeGlyph />
       <span>
@@ -287,14 +312,21 @@ export function ExternalNavLink({
   className,
   external,
   item,
+  slot,
 }: {
   className: string;
   external?: string;
   item: SiteNavItem;
+  slot: NavSlot;
 }): React.ReactElement {
   return (
     <UiLink asChild className={className} variant="muted">
-      <a href={item.href} rel="noopener noreferrer" target="_blank">
+      <a
+        href={item.href}
+        rel="noopener noreferrer"
+        target="_blank"
+        {...shellLinkProps(slot, item)}
+      >
         {item.label}
         <span aria-hidden="true">↗</span>
         {external ? <span className="sr-only"> ({external})</span> : null}

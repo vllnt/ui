@@ -1,5 +1,6 @@
 import type { ComponentType, MouseEventHandler, ReactNode } from "react";
 
+import { type ShellLinkData, shellLinkProps } from "../../../lib/shell-link";
 import { SHELL_SURFACE, type ShellMaterial } from "../../../lib/shell-material";
 import { Link as UiLink } from "../../atoms/link/link";
 
@@ -11,6 +12,11 @@ export type NetworkSwitcherItem = {
    * app's own home, never to this `href`.
    */
   current: boolean;
+  /**
+   * Extra `data-*` attributes for the anchor of the row, the current row
+   * included. The header ignores any other key.
+   */
+  data?: ShellLinkData;
   href: string;
   label: string;
 };
@@ -33,7 +39,8 @@ export type SiteNetwork = {
 
 /**
  * What the link of the current site takes: the anchor props it needs, so a
- * router link fits as well as a plain `a`.
+ * router link fits as well as a plain `a`. The `data-*` keys carry the slot and
+ * the row's `data`.
  */
 export type HomeLinkProps = {
   "aria-current": "true";
@@ -41,7 +48,7 @@ export type HomeLinkProps = {
   className?: string;
   href: string;
   onClick?: MouseEventHandler<HTMLAnchorElement>;
-};
+} & ShellLinkData;
 
 /** The id of the switcher panel. Tests and end-to-end checks read it. */
 export const NETWORK_PANEL_ID = "site-network";
@@ -100,6 +107,7 @@ function Row({
           aria-current="true"
           href={homeHref}
           {...(onNavigate === undefined ? {} : { onClick: onNavigate })}
+          {...shellLinkProps("switcher", item)}
         >
           {item.label}
         </HomeLink>
@@ -108,7 +116,9 @@ function Row({
   }
   return (
     <UiLink asChild className={LINK_ROW} variant="muted">
-      <a href={item.href}>{item.label}</a>
+      <a href={item.href} {...shellLinkProps("switcher", item)}>
+        {item.label}
+      </a>
     </UiLink>
   );
 }

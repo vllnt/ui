@@ -42,8 +42,8 @@ const flowRuntime = vi.hoisted(() => {
     fitView: vi.fn(() => Promise.resolve()),
     flowLibraryLoads: 0,
     getNodesBounds: vi.fn(() => ({ height: 80, width: 120, x: 0, y: 0 })),
-    getViewport: vi.fn(() => ({ x: 0, y: 0, zoom: 1 })),
     getViewportForBounds: vi.fn(() => ({ x: 10, y: 20, zoom: 1.25 })),
+    getZoom: vi.fn(() => 1),
     imageLibraryLoads: 0,
     toPng: vi.fn(() => Promise.resolve("data:image/png;base64,diagram")),
     zoomTo: vi.fn(() => Promise.resolve()),
@@ -100,9 +100,11 @@ vi.mock("@xyflow/react", () => {
     useReactFlow: () => ({
       fitView: flowRuntime.fitView,
       getNodes: () => flowRuntime.currentNodes,
-      getViewport: flowRuntime.getViewport,
+      getZoom: flowRuntime.getZoom,
       zoomTo: flowRuntime.zoomTo,
     }),
+    useStore: (selector: (state: { transform: number[] }) => number) =>
+      selector({ transform: [0, 0, flowRuntime.getZoom()] }),
   };
 });
 
@@ -149,6 +151,7 @@ describe("FlowDiagram", () => {
       ...nodes,
     );
     vi.clearAllMocks();
+    flowRuntime.getZoom.mockReturnValue(1);
     flowRuntime.clipboardWrite.mockReset();
     flowRuntime.clipboardWrite.mockResolvedValue();
     flowRuntime.toPng.mockResolvedValue("data:image/png;base64,diagram");
@@ -277,6 +280,40 @@ describe("FlowDiagram", () => {
       padding: 0.2,
     });
     expect(onNodeClick).toHaveBeenCalledWith(nodes[0]);
+  });
+
+  it("steps the zoom buttons from the zoom the canvas has now", async () => {
+    await renderDiagram(<FlowDiagram edges={edges} nodes={nodes} />);
+
+    flowRuntime.getZoom.mockReturnValue(1.6);
+    fireEvent.click(screen.getByLabelText("Zoom in"));
+    expect(flowRuntime.zoomTo).toHaveBeenLastCalledWith(
+      expect.closeTo(1.8, 5),
+      {
+        duration: 200,
+      },
+    );
+
+    flowRuntime.getZoom.mockReturnValue(0.9);
+    fireEvent.click(screen.getByLabelText("Zoom out"));
+    expect(flowRuntime.zoomTo).toHaveBeenLastCalledWith(
+      expect.closeTo(0.7, 5),
+      {
+        duration: 200,
+      },
+    );
+  });
+
+  it("keeps the zoom buttons inside the zoom limits", async () => {
+    await renderDiagram(<FlowDiagram edges={edges} nodes={nodes} />);
+
+    flowRuntime.getZoom.mockReturnValue(2);
+    fireEvent.click(screen.getByLabelText("Zoom in"));
+    expect(flowRuntime.zoomTo).toHaveBeenLastCalledWith(2, { duration: 200 });
+
+    flowRuntime.getZoom.mockReturnValue(0.1);
+    fireEvent.click(screen.getByLabelText("Zoom out"));
+    expect(flowRuntime.zoomTo).toHaveBeenLastCalledWith(0.1, { duration: 200 });
   });
 
   it("opens fullscreen mode and closes it from the portal control", async () => {
