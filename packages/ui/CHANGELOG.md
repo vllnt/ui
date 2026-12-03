@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- **`next/link`, `next/navigation` and `next/image` resolve under Node ESM** -
+  the built files import them as `next/link.js`, `next/navigation.js` and
+  `next/image.js`, because `next` has no `exports` map. A Pages Router app that
+  imports a component that uses them through its subpath (for example
+  `@vllnt/ui/breadcrumb`) no longer fails `next build` with
+  `ERR_MODULE_NOT_FOUND`, and needs no `transpilePackages` for it. Importing the
+  root entry on the Pages Router still needs `transpilePackages: ["@vllnt/ui"]`,
+  because `FlowDiagramContent` imports a `.css` file that Node cannot load
+  (#820).
+
 ## [0.4.0] - 2026-12-03
 
 Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).
