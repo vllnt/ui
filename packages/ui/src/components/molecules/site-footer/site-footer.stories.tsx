@@ -76,3 +76,37 @@ export const OneColumnNoBottom: Story = {
     columns: COLUMNS.slice(0, 1),
   },
 };
+
+/** Links to pages in another language: `hrefLang` and a muted mark. */
+export const LinkOptions: Story = {
+  args: {
+    columns: [
+      {
+        heading: "Product",
+        id: "product",
+        links: [
+          { href: "/pricing", label: "Pricing" },
+          {
+            href: "/en/changelog",
+            hrefLang: "en",
+            label: "Changelog",
+            mark: "EN",
+          },
+        ],
+      },
+      {
+        heading: "Sites",
+        id: "sites",
+        links: [
+          {
+            external: true,
+            href: "https://example.com",
+            hrefLang: "en",
+            label: "Acme",
+            mark: "EN",
+          },
+        ],
+      },
+    ],
+  },
+};

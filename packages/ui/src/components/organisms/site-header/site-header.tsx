@@ -16,7 +16,7 @@ import {
   SHELL_DESKTOP_MIN_WIDTH,
   SHELL_TABLET_MIN_WIDTH,
 } from "../../../lib/shell-layout";
-import { shellLinkProps } from "../../../lib/shell-link";
+import { linkMark, shellLinkProps } from "../../../lib/shell-link";
 import {
   SHELL_MATERIAL,
   SHELL_SURFACE,
@@ -32,6 +32,7 @@ import { useMinWidth, useOutsidePress } from "./menu-hooks";
 import {
   BAR,
   barLinkClass,
+  CtaAnchor,
   ExternalNavLink,
   isCurrent,
   LocaleBarLink,
@@ -107,6 +108,7 @@ function NavLink({
         {...shellLinkProps(slot, item)}
       >
         {item.label}
+        {linkMark(item.mark)}
       </Link>
     </UiLink>
   );
@@ -142,27 +144,39 @@ function BarLinks({
   );
 }
 
-/** The button at the right, in the bar or in the menu. */
+/**
+ * The button at the right, in the bar or in the menu. A button to another site
+ * is a plain anchor that opens a new tab (see `CtaAnchor`) and leaves the menu
+ * open, like an external nav link.
+ */
 function CtaButton({
-  className,
   cta,
+  external,
   onClick,
-  size,
+  place,
 }: {
-  className: string;
   cta: NonNullable<SiteHeaderProps["cta"]>;
+  external?: string;
   onClick?: () => void;
-  size: "lg" | "sm";
+  place: "bar" | "menu";
 }): React.ReactElement {
   return (
-    <Button asChild className={className} size={size}>
-      <Link
-        href={cta.href}
-        {...(onClick === undefined ? {} : { onClick })}
-        {...shellLinkProps("cta", cta)}
-      >
-        {cta.label}
-      </Link>
+    <Button
+      asChild
+      className={place === "bar" ? BAR.cta : MENU.cta}
+      size={place === "bar" ? "sm" : "lg"}
+    >
+      {cta.external ? (
+        <CtaAnchor cta={cta} external={external} />
+      ) : (
+        <Link
+          href={cta.href}
+          {...(onClick === undefined ? {} : { onClick })}
+          {...shellLinkProps("cta", cta)}
+        >
+          {cta.label}
+        </Link>
+      )}
     </Button>
   );
 }
@@ -257,9 +271,7 @@ function Bar({
        * width. The link list inside it hides below 768 px. */}
       <nav aria-label={labels.primary} className={BAR.nav}>
         <BarLinks
-          {...(labels.external === undefined
-            ? {}
-            : { external: labels.external })}
+          external={labels.external}
           homeHref={homeHref}
           items={items}
           path={path}
@@ -271,7 +283,9 @@ function Bar({
               <LocaleBarLink link={locale} />
             </Button>
           ) : null}
-          {cta ? <CtaButton className={BAR.cta} cta={cta} size="sm" /> : null}
+          {cta ? (
+            <CtaButton cta={cta} external={labels.external} place="bar" />
+          ) : null}
           {reach === "never" ? null : (
             <MenuButton
               buttonReference={buttonReference}
@@ -362,10 +376,10 @@ function Menu({
         ) : null}
         {menuCta ? (
           <CtaButton
-            className={MENU.cta}
             cta={menuCta}
+            external={labels.external}
             onClick={onNavigate}
-            size="lg"
+            place="menu"
           />
         ) : null}
       </nav>

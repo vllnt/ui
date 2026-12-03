@@ -221,3 +221,75 @@ describe("SiteFooter data", () => {
     expect(document.querySelector('a[href="https://evil.example"]')).toBeNull();
   });
 });
+
+describe("SiteFooter link options", () => {
+  const columns: SiteFooterColumn[] = [
+    {
+      heading: "Product",
+      id: "product",
+      links: [
+        { href: "/pricing", hrefLang: "en", label: "Pricing", mark: "EN" },
+        {
+          external: true,
+          href: "https://example.com",
+          hrefLang: "en",
+          label: "Acme",
+          mark: "EN",
+        },
+      ],
+    },
+  ];
+
+  it.each([
+    ["an internal link", "/pricing", "Pricing"],
+    ["an external link", "https://example.com", "Acme"],
+  ])("puts hrefLang and the mark on %s", (_name, href, label) => {
+    renderFooter({ columns });
+    const link = requireElement(document, `footer a[href="${href}"]`);
+    expect(link).toHaveAttribute("hreflang", "en");
+    expect(link.textContent).toMatch(new RegExp(`^${label} EN`));
+    expect(requireElement(link, "span.text-xs")).toHaveTextContent(/^EN$/);
+  });
+
+  it("renders no hreflang and no mark for empty strings", () => {
+    renderFooter({
+      columns: [
+        {
+          heading: "Product",
+          id: "product",
+          links: [
+            { href: "/pricing", hrefLang: "", label: "Pricing", mark: "" },
+            {
+              external: true,
+              href: "https://example.com",
+              hrefLang: "",
+              label: "Acme",
+              mark: "",
+            },
+          ],
+        },
+      ],
+    });
+    const internal = requireElement(document, 'footer a[href="/pricing"]');
+    const external = requireElement(
+      document,
+      'footer a[href="https://example.com"]',
+    );
+    expect(internal).not.toHaveAttribute("hreflang");
+    expect(external).not.toHaveAttribute("hreflang");
+    expect(internal.textContent).toBe("Pricing");
+    expect(external.textContent).toBe("Acme↗ (other site)");
+  });
+
+  it("names a marked link with its label, then the mark", () => {
+    renderFooter({ columns });
+    expect(screen.getByRole("link", { name: "Pricing EN" })).toHaveAttribute(
+      "href",
+      "/pricing",
+    );
+    expect(screen.getByRole("link", { name: /^Acme EN/ })).toHaveAttribute(
+      "href",
+      "https://example.com",
+    );
+  });
+});

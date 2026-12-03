@@ -81,18 +81,23 @@ overrides:
   "@humanfs/node@<0.16.8": "0.17.0"
   # GHSA-4x5r-pxfx-6jf8 (low): @babel/core <=7.29.0 via expo config plugins.
   "@babel/core@<7.29.6": "7.29.7"
+  # GHSA-37g9-w4hg-h9qr (high): ws 8 <8.23.0. convex pins ws 8.21.0 exactly (still in convex 1.51.1);
+  # convex is only an auto-installed peer of @convex-dev/eslint-plugin, so lint-only. Same major.
+  "ws@>=8.0.0 <8.23.0": "8.23.0"
   # valibot <=1.4.1 advisory (moderate, prod): @hookform/resolvers resolves 1.2.0 without it.
   "valibot@<1.4.2": "1.5.0"
   # uuid <11.1.1 advisory (moderate, dev): @storybook/test-runner > jest-junit pulls uuid 8.
   "uuid@<11.1.1": "11.1.1"
   # GHSA-3g3m-2fjr-6pw4 (medium): glob 9-13 AbortSignal bypass; the fix exists only in 14.
+  # GHSA-qxr8-q827-836c (medium): glob 13.0.5-14.0.5; fixed in 14.0.6.
   # Pulled by jest 30 (^10), the Expo toolchain and the Storybook docgen plugin (^13), all build/test only.
   # glob 14 keeps the API those callers use (glob, globSync, hasMagic, escape); verified with lint, build, Storybook tests and ci:native.
-  "glob@>=9.0.0 <14.0.2": "14.0.2"
+  "glob@>=9.0.0 <14.0.6": "14.0.6"
   # GHSA-g3hv-75wg-m249 (medium): minimatch 7-10 globparts amplification; the fix exists only in 11.
   # Pulled by glob, typescript-estree, @expo/fingerprint and @ts-morph/common. Callers only use minimatch() and Minimatch#match;
   # minimatch 11 dropped makeRe, which none of them call. Drop with the glob override once the parents move to glob 14 / minimatch 11.
-  "minimatch@>=7.0.0 <11.0.1": "11.0.1"
+  # GHSA-cf2h-pxjq-68xw (high, 11.0.0-11.0.6) and GHSA-c859-jr93-m5j4 (medium, 7.4.0-11.0.7): fixed in 11.0.8.
+  "minimatch@>=7.0.0 <11.0.8": "11.0.8"
 
 # Dependency install scripts: deny by default. With strictDepBuilds, a package
 # whose script is not listed here fails the install. Every entry is blocked:

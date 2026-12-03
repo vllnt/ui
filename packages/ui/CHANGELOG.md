@@ -40,6 +40,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   no flash. The cookie is written when the visitor changes the theme, never on a
   plain visit, and `SiteShellStatic` takes `themeCookie` to read it only.
   Without the prop nothing changes.
+- **Link options on the shell's nav, footer and button** (#770) -
+  `SiteNavItem` and `SiteFooterLink` take `hrefLang` (set as `hreflang`) and
+  `mark`, a short muted mark after the label such as `EN`. The mark sits inside
+  the link, so its name reads `Label EN`. The header `cta` takes `external`,
+  which means what it means on a nav link: a new tab with
+  `rel="noopener noreferrer"`, a ↗ and the `labels.external` text, in the bar
+  and in the menu of `SiteHeader` and `SiteHeaderStatic`. A call that uses none
+  of them renders the same markup as before.
+- **`ShellLinkEvents` reports clicks on shell links** (#770) - a `"use client"`
+  part that renders nothing and adds one click listener on the document. A
+  click on an `a[data-shell-slot]` anchor, or on a child of one, calls
+  `onLinkClick({ event, link, slot })`. Anchors with any other slot value are
+  ignored, a new handler does not add a second listener, and unmount removes
+  the listener. It needs a hydrated app. The `ShellLinkEventsProps` and
+  `ShellLinkClick` types are exported from the root.
 
 - **`TooltipArrow`, and `Tooltip` `closeDelay` and `toggleable`** (#751) -
   `TooltipArrow` points at the trigger from the side the tooltip lands on, and
