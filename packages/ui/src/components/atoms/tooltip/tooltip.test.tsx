@@ -1,3 +1,5 @@
+import { createRef } from "react";
+
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import type * as SdkTooltip from "@ui-sdk/react/tooltip";
 import { createTooltipController } from "@ui-sdk/react/tooltip";
@@ -581,7 +583,7 @@ describe("Tooltip content while closed", () => {
 
 describe("TooltipArrow", () => {
   it("renders a hidden arrow inside the content and merges className", () => {
-    const ref = { current: null as HTMLDivElement | null };
+    const ref = createRef<HTMLDivElement>();
     render(
       <Tooltip defaultOpen>
         <TooltipTrigger>Trigger</TooltipTrigger>
