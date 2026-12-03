@@ -11,6 +11,8 @@ import {
   generateOGImageURL,
   generateTwitterMetadata,
   OG_CARD_REVISION,
+  ogCacheControl,
+  ogPlatforms,
   pageMetadata,
 } from "./og";
 import { getLibraryVersion } from "./stats";
@@ -144,6 +146,7 @@ describe("generated component card", () => {
     locale: "en",
     og: {
       description: "A long SEO description.",
+      platforms: "web,native",
       slug: "button",
       title: "Button for React and React Native",
       type: "component",
@@ -160,6 +163,7 @@ describe("generated component card", () => {
     expect(url.searchParams.get("v")).toBe(VERSION);
     expect(url.searchParams.get("r")).toBe(OG_CARD_REVISION);
     expect(url.searchParams.get("slug")).toBe("button");
+    expect(url.searchParams.get("platforms")).toBe("web,native");
     expect(generateOGImageURL({ title: "Docs", type: "docs" })).toContain(
       `v=${VERSION}`,
     );
@@ -279,5 +283,32 @@ describe("generateTwitterMetadata", () => {
         url: expect.stringContaining("/api/og?title=Report+a+bug"),
       },
     ]);
+  });
+});
+
+describe("ogPlatforms", () => {
+  it("writes web first, whatever the registry order", () => {
+    expect(ogPlatforms(["native", "web"])).toBe("web,native");
+    expect(ogPlatforms(["web"])).toBe("web");
+  });
+});
+
+describe("ogCacheControl", () => {
+  const version = getLibraryVersion();
+
+  it("caches a card for a year when the URL names this revision and version", () => {
+    expect(ogCacheControl({ r: OG_CARD_REVISION, v: version })).toBe(
+      "public, max-age=31536000, immutable",
+    );
+  });
+
+  it("caches any other card URL for five minutes only", () => {
+    expect(ogCacheControl({ r: "stale", v: version })).toBe(
+      "public, max-age=300",
+    );
+    expect(ogCacheControl({ r: OG_CARD_REVISION, v: "9.9.9" })).toBe(
+      "public, max-age=300",
+    );
+    expect(ogCacheControl({})).toBe("public, max-age=300");
   });
 });

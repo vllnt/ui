@@ -11,22 +11,33 @@ import {
   OG_HOST,
   OG_IMAGE_HEIGHT,
   OG_IMAGE_WIDTH,
+  ogCacheControl,
   ogImageParametersSchema,
 } from "@/lib/og";
-import { findComponent } from "@/lib/registry";
+import { componentCategorySchema } from "@/lib/registry";
 import { getLibraryVersion } from "@/lib/stats";
-import type { ComponentCategory } from "@/types/registry";
 
 import { loadCardFonts } from "./fonts";
-import { MonolithCard, type MonolithCardProps } from "./monolith";
+import {
+  type CardKind,
+  MonolithCard,
+  type MonolithCardProps,
+} from "./monolith";
 
 type CardParameters = z.infer<typeof ogImageParametersSchema>;
 
-/**
- * Every card URL carries the library version and the template revision
- * (`v`, `r`), so one URL always draws the same card and caches for a year.
- */
-const CACHE_CONTROL = "public, max-age=31536000, immutable";
+/** The title steps each page type uses. */
+const CARD_KIND: Record<CardParameters["type"], CardKind> = {
+  component: "item",
+  docs: "section",
+  home: "home",
+  page: "section",
+};
+
+const PLATFORM_LABELS: Record<string, string> = {
+  native: "Native",
+  web: "Web",
+};
 
 function parseSearchParameters(
   searchParameters: URLSearchParams,
@@ -38,7 +49,8 @@ function parseSearchParameters(
 
 /**
  * The facts row: the released version, then, on a component card, its
- * category and platforms.
+ * category and platforms. Everything but the version comes from the URL, so
+ * one URL always draws the same card.
  *
  * @param parameters - the validated card parameters
  * @returns e.g. ["v0.4.0", "Form", "Web + Native"]
@@ -46,16 +58,14 @@ function parseSearchParameters(
 function cardFacts(parameters: CardParameters): string[] {
   const version = `v${getLibraryVersion()}`;
   if (parameters.type !== "component") return [version];
-  const component = parameters.slug
-    ? findComponent(parameters.slug)
-    : undefined;
-  const category: ComponentCategory | undefined = component?.category;
-  const categoryLabel = category
-    ? getCategoryLabel(category)
+  const category = componentCategorySchema.safeParse(parameters.category);
+  const categoryLabel = category.success
+    ? getCategoryLabel(category.data)
     : parameters.category;
-  const platforms = component?.platforms.includes("native")
-    ? "Web + Native"
-    : "Web";
+  const platforms = (parameters.platforms ?? "web")
+    .split(",")
+    .map((platform) => PLATFORM_LABELS[platform] ?? platform)
+    .join(" + ");
   return categoryLabel
     ? [version, categoryLabel, platforms]
     : [version, platforms];
@@ -73,6 +83,7 @@ async function cardProps(
     eyebrow: t(`eyebrow.${parameters.type}`),
     facts: cardFacts(parameters),
     host: OG_HOST,
+    kind: CARD_KIND[parameters.type],
     title: parameters.title,
   };
 }
@@ -110,7 +121,7 @@ export async function GET(
 
     return new ImageResponse(React.createElement(MonolithCard, props), {
       fonts,
-      headers: { "Cache-Control": CACHE_CONTROL },
+      headers: { "Cache-Control": ogCacheControl(parameters) },
       height: OG_IMAGE_HEIGHT,
       width: OG_IMAGE_WIDTH,
     });

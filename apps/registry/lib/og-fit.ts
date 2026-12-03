@@ -1,12 +1,20 @@
 /**
- * Text fitting for the share cards. Every JetBrains Mono glyph advances 0.6em,
- * so a line's width is its length times `0.6 × size`: the card breaks its own
- * lines with that math and renders one element per line, and the renderer
- * never wraps them again. Same rules as the vllnt sites' cards.
+ * Text fitting for the share cards. JetBrains Mono is a monospace font, so
+ * a line's width is its length times `0.58 × size` (see {@link GLYPH_WIDTH}):
+ * the card breaks its own lines with that math and renders one element per
+ * line, and the renderer never wraps them again. Same rules as the vllnt
+ * sites' cards.
  */
 
-/** The advance of a JetBrains Mono glyph, in em. */
-export const MONO_ADVANCE = 0.6;
+import { CARD_GLYPH_RANGES } from "./og-glyphs";
+
+/**
+ * The width one glyph takes in the column math, in em: JetBrains Mono
+ * advances 0.6em, and the title's -0.02em tracking takes it to 0.58. The
+ * shared card rules use 0.58 for every text, which leaves the untracked lead
+ * a little slack at the end of its lines.
+ */
+export const GLYPH_WIDTH = 0.58;
 
 /** One size step: font size, line height and the most lines it may take. */
 export type FitStep = {
@@ -26,24 +34,21 @@ export type FitResult = {
 
 /** The box the text fits in. */
 export type FitBox = {
-  /** Letter spacing in em; negative tightens. */
-  readonly tracking?: number;
   /** Line width in px. */
   readonly width: number;
 };
 
 /**
- * The glyph count of one line.
+ * The glyph count of one line: `floor(width / (size × 0.58))`.
  *
  * @param width - the line width in px
  * @param size - the font size in px
- * @param tracking - letter spacing in em (negative tightens)
  * @returns the column count, at least 1
  * @example
  * columns(1056, 88); // 20
  */
-export function columns(width: number, size: number, tracking = 0): number {
-  return Math.max(1, Math.floor(width / (size * (MONO_ADVANCE + tracking))));
+export function columns(width: number, size: number): number {
+  return Math.max(1, Math.floor(width / (size * GLYPH_WIDTH)));
 }
 
 /**
@@ -87,7 +92,8 @@ export function wrap(text: string, cols: number): string[] {
 
 /**
  * The greedy wrap's line count at the narrowest measure that keeps it, so
- * the lines come out as even as they can.
+ * the lines come out as even as they can. The measure never drops below the
+ * longest word, so balancing never splits a word that fits on a line.
  *
  * @param text - one paragraph
  * @param cols - the widest measure in glyphs
@@ -98,7 +104,11 @@ export function wrap(text: string, cols: number): string[] {
 export function balance(text: string, cols: number): string[] {
   const greedy = wrap(text, cols);
   if (greedy.length < 2) return greedy;
-  const narrowest = Math.ceil(text.length / greedy.length);
+  const longestWord = Math.max(...text.split(/ +/u).map((word) => word.length));
+  const narrowest = Math.min(
+    cols,
+    Math.max(Math.ceil(text.length / greedy.length), longestWord),
+  );
   const measures = Array.from(
     { length: Math.max(0, cols - narrowest) },
     (_, index) => narrowest + index,
@@ -155,7 +165,7 @@ export function clamp(
  *
  * @param text - the text, already passed through {@link cardText}
  * @param steps - size steps, largest first
- * @param box - the line width and the letter spacing
+ * @param box - the line width
  * @returns the lines and the chosen step
  * @example
  * fitText("Button", [{ lineHeight: 1.05, maxLines: 1, size: 88 }], { width: 1056 });
@@ -163,18 +173,18 @@ export function clamp(
 export function fitText(
   text: string,
   steps: readonly [FitStep, ...FitStep[]],
-  { tracking = 0, width }: FitBox,
+  { width }: FitBox,
 ): FitResult {
   const fitted = steps
     .map((step) => ({
-      lines: balance(text, columns(width, step.size, tracking)),
+      lines: balance(text, columns(width, step.size)),
       step,
     }))
     .find(({ lines, step }) => lines.length <= step.maxLines);
   if (fitted) return { ...fitted.step, lines: fitted.lines, truncated: false };
 
   const last = steps.at(-1) ?? steps[0];
-  const cols = columns(width, last.size, tracking);
+  const cols = columns(width, last.size);
   return {
     lineHeight: last.lineHeight,
     lines: clamp(wrap(text, cols), last.maxLines, cols),
@@ -183,14 +193,23 @@ export function fitText(
   };
 }
 
+/** A code point as a regular expression escape, e.g. `\u{2026}`. */
+function escape(point: number): string {
+  return `\\u{${point.toString(16)}}`;
+}
+
 /**
- * Characters the card's font files draw for sure: ASCII, Latin-1 and Latin
- * Extended, some modifier letters, general punctuation, the euro and
- * trademark signs, four arrows and the minus. Any other character would make
- * the renderer download a fallback font while it draws, so the card drops it.
+ * Any character outside {@link CARD_GLYPH_RANGES}, the glyphs both card fonts
+ * draw. The renderer would download a fallback font for such a character
+ * while it draws, so the card drops it. The narrow no-break space passes:
+ * {@link printLine} prints it as a space.
  */
-const UNDRAWABLE =
-  /[^ -~\u00A0-\u024F\u02BB\u02BC\u02C6\u02DA\u02DC\u2000-\u206F\u20AC\u2122\u2190-\u2193\u2212]/gu;
+const UNDRAWABLE = new RegExp(
+  `[^${CARD_GLYPH_RANGES.map(([first, last]) =>
+    first === last ? escape(first) : `${escape(first)}-${escape(last)}`,
+  ).join("")}\\u{202f}]`,
+  "gu",
+);
 
 /**
  * Text as the card sets it: NFC, plain spaces (no-break spaces stay), no

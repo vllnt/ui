@@ -8,6 +8,10 @@ import { describe, expect, it } from "vitest";
 import { HOSTILE_LINK_DATA } from "../../../__tests__/hostile-link-data";
 import { requireElement } from "../../../__tests__/require-element";
 import type { ShellLinkData, ShellLinkSlot } from "../../../lib/shell-link";
+import type {
+  NetworkSwitcherItem,
+  SiteNetwork,
+} from "../site-header/network-list";
 
 import type { SiteHeaderStaticProps } from "./site-header-static";
 import { SiteHeaderStatic } from "./site-header-static";
@@ -426,6 +430,108 @@ describe("SiteHeaderStatic data", () => {
   );
 });
 
+/** The new link options on every kind of nav link and on the button. */
+const OPTIONS = {
+  cta: { external: true, href: "https://example.com/start", label: "Start" },
+  items: [
+    {
+      bar: "tablet",
+      href: "/guides",
+      hrefLang: "en",
+      label: "Guides",
+      mark: "EN",
+    },
+    {
+      bar: "desktop",
+      external: true,
+      href: STATUS,
+      hrefLang: "en",
+      label: "Status",
+      mark: "EN",
+    },
+    { href: "/about", hrefLang: "en", label: "About", mark: "EN" },
+  ],
+} satisfies Partial<SiteHeaderStaticProps>;
+
+const OPTION_LINKS: [string, string, string][] = [
+  ["a nav link in the bar", `${BAR_NAV} a[href="/guides"]`, "Guides"],
+  [
+    "an external nav link in the bar",
+    `${BAR_NAV} a[href="${STATUS}"]`,
+    "Status",
+  ],
+  ["a nav link in the menu", '#site-menu a[href="/about"]', "About"],
+  [
+    "an external nav link in the menu",
+    `#site-menu a[href="${STATUS}"]`,
+    "Status",
+  ],
+];
+
+describe("SiteHeaderStatic link options", () => {
+  it.each(OPTION_LINKS)("puts hrefLang on %s", (_name, selector) => {
+    expect(
+      requireElement(dom({ ...EVERY_ANCHOR, ...OPTIONS }), selector),
+    ).toHaveAttribute("hreflang", "en");
+  });
+
+  it.each(OPTION_LINKS)(
+    "puts the mark right after the label on %s",
+    (_name, selector, label) => {
+      const link = requireElement(
+        dom({ ...EVERY_ANCHOR, ...OPTIONS }),
+        selector,
+      );
+      expect(link.textContent).toMatch(new RegExp(`^${label} EN`));
+      expect(requireElement(link, "span.text-xs")).toHaveTextContent(/^EN$/);
+    },
+  );
+
+  it.each([
+    ["in the bar", `${BAR_NAV} a[href="https://example.com/start"]`],
+    ["in the menu", '#site-menu a[href="https://example.com/start"]'],
+  ])("opens an external button %s in a new tab", (_name, selector) => {
+    const link = requireElement(dom({ ...EVERY_ANCHOR, ...OPTIONS }), selector);
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(link).toHaveAttribute("data-shell-slot", "cta");
+    expect(requireElement(link, '[aria-hidden="true"]')).toHaveTextContent("↗");
+    expect(requireElement(link, ".sr-only")).toHaveTextContent(
+      "(opens in a new tab)",
+    );
+  });
+
+  it("renders no hreflang and no mark for empty strings", () => {
+    const root = dom({
+      ...EVERY_ANCHOR,
+      items: [
+        {
+          bar: "tablet",
+          href: "/guides",
+          hrefLang: "",
+          label: "Guides",
+          mark: "",
+        },
+      ],
+    });
+    const links = [
+      requireElement(root, `${BAR_NAV} a[href="/guides"]`),
+      requireElement(root, '#site-menu a[href="/guides"]'),
+    ];
+    expect(links.filter((link) => link.hasAttribute("hreflang"))).toEqual([]);
+    expect(links.map((link) => link.textContent)).toEqual(["Guides", "Guides"]);
+  });
+
+  it("keeps an internal button in the same tab", () => {
+    const link = requireElement(
+      dom(EVERY_ANCHOR),
+      `${BAR_NAV} a[href="/start"]`,
+    );
+    expect(link).not.toHaveAttribute("target");
+    expect(link).toHaveTextContent(/^Start$/);
+  });
+});
+
 const RICH_NETWORK = {
   groups: [
     {
@@ -528,5 +634,73 @@ describe("SiteHeaderStatic switcher rows", () => {
     ]);
     expect(rows[0]).toHaveAttribute("aria-current", "true");
     expect(rows[1]).toHaveAccessibleDescription("Ship your app Soon");
+  });
+});
+
+const ROW_HREF = "https://x.example.com";
+const HTML_TEXT = '<img src="x" onerror="alert(1)">';
+
+function oneRow(fields: Partial<NetworkSwitcherItem>): SiteNetwork {
+  return {
+    groups: [
+      {
+        id: "g",
+        items: [{ current: false, href: ROW_HREF, label: "X", ...fields }],
+      },
+    ],
+    label: "Acme network",
+  };
+}
+
+const DESCRIBED_CASES = [
+  {
+    description: "Soon",
+    fields: { status: "Soon" },
+    id: "site-network-g-0-s",
+    name: "a status without a description",
+  },
+  {
+    description: "Ship it",
+    fields: { description: "Ship it" },
+    id: "site-network-g-0-d",
+    name: "a description without a status",
+  },
+] as const;
+
+describe("SiteHeaderStatic switcher row table", () => {
+  it.each(DESCRIBED_CASES)("describes $name", ({ description, fields, id }) => {
+    const row = switcherRow(dom({ network: oneRow(fields) }), "X", description);
+    expect(row).toHaveAttribute("aria-describedby", id);
+  });
+
+  it("draws description, status and mark as text, never as HTML", () => {
+    const network = oneRow({
+      description: HTML_TEXT,
+      mark: "<b>EN</b>",
+      status: "<i>Soon</i>",
+    });
+    expect(html({ network })).not.toMatch(/<img|<b>|<i>/);
+    const row = switcherRow(
+      dom({ network }),
+      "X <b>EN</b>",
+      `${HTML_TEXT} <i>Soon</i>`,
+    );
+    expect(row.querySelector("img, b, i")).toBeNull();
+  });
+
+  it("keeps data-* and drops other keys on a row with the new fields", () => {
+    const network = oneRow({
+      data: HOSTILE_LINK_DATA,
+      description: "D",
+      hrefLang: "en",
+      mark: "EN",
+      status: "S",
+    });
+    const row = switcherRow(dom({ network }), "X EN", "D S");
+    expect(row).toHaveAttribute("href", ROW_HREF);
+    expect(row).toHaveAttribute("data-to", "kept");
+    expect(row).toHaveAttribute("hreflang", "en");
+    expect(row).not.toHaveAttribute("style");
+    expect(row).not.toContainHTML("injected");
   });
 });

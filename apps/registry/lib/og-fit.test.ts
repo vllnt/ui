@@ -18,10 +18,11 @@ const STEPS: readonly [FitStep, ...FitStep[]] = [
 ];
 
 describe("columns", () => {
-  it("counts 0.6em glyphs across the width, tracking included", () => {
+  it("counts 0.58em glyphs across the width", () => {
     expect(columns(1056, 88)).toBe(20);
-    expect(columns(1056, 88, -0.02)).toBe(20);
-    expect(columns(1056, 48)).toBe(36);
+    expect(columns(1056, 72)).toBe(25);
+    expect(columns(1056, 48)).toBe(37);
+    expect(columns(900, 28)).toBe(55);
     expect(columns(10, 88)).toBe(1);
   });
 });
@@ -51,6 +52,16 @@ describe("balance", () => {
     const text = "Keyboard Shortcuts Help Dialog";
     expect(wrap(text, 24)).toEqual(["Keyboard Shortcuts Help", "Dialog"]);
     expect(balance(text, 24)).toEqual(["Keyboard Shortcuts", "Help Dialog"]);
+  });
+});
+
+describe("balance never splits a word that fits", () => {
+  it("keeps the measure at least as wide as the longest word", () => {
+    expect(balance("Superlongword ab", 13)).toEqual(["Superlongword", "ab"]);
+    expect(balance("NavigationMenu / Viewport Item", 20)).toEqual([
+      "NavigationMenu",
+      "/ Viewport Item",
+    ]);
   });
 });
 
@@ -102,7 +113,8 @@ describe("fitText", () => {
 
 describe("cardText", () => {
   it("drops glyphs the font files do not draw", () => {
-    expect(cardText("Chart 📈 図表 ✓ ready")).toBe("Chart ready");
+    expect(cardText("Chart 📈 図表 ✓ ready")).toBe("Chart ✓ ready");
+    expect(cardText("a\u00AD\u0180\u2047b")).toBe("ab");
   });
 
   it("keeps Latin accents, punctuation and no-break spaces", () => {

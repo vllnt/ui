@@ -1,9 +1,13 @@
 import { VllntMark } from "@vllnt/ui";
 import type { ReactElement } from "react";
 
-import { cardText, fitText, printLine } from "@/lib/og-fit";
+import { cardText, type FitStep, fitText, printLine } from "@/lib/og-fit";
 
-/** The card size: 1200×630, the size every vllnt site's share card uses. */
+/**
+ * The vllnt share card, direction A "Monolith", to the cross-site card rules:
+ * every number below comes from them. All values are px on a 1200×630 PNG.
+ */
+
 export const CARD_WIDTH = 1200;
 export const CARD_HEIGHT = 630;
 
@@ -20,39 +24,80 @@ const INSET_X = 72;
 const INSET_Y = 60;
 const CONTENT_WIDTH = CARD_WIDTH - 2 * INSET_X;
 
-/** The site brand "ui" and the V mark at 0.55em on its baseline, 0.4em apart. */
-const BRAND_SIZE = 40;
+/** The brand word "ui"; the V mark is 0.55 of its size, on its baseline. */
+const BRAND = { letterSpacing: "-0.01em", markHeight: 22, size: 40 } as const;
+
+/** What the card shows, which sets the title's size steps. */
+export type CardKind = "home" | "item" | "section";
 
 /**
- * Title steps, largest first: one line at 88px, then two at 72 and 56, then
- * three at 48, clamped with "…".
+ * Title steps per kind, largest first. The first step whose balanced wrap
+ * fits its line budget wins; the last one clamps with "…".
  */
-const TITLE_STEPS = [
-  { lineHeight: 1.05, maxLines: 1, size: 88 },
-  { lineHeight: 1.08, maxLines: 2, size: 72 },
-  { lineHeight: 1.1, maxLines: 2, size: 56 },
-  { lineHeight: 1.12, maxLines: 3, size: 48 },
-] as const;
-const TITLE_TRACKING = -0.02;
+const TITLE_STEPS: Record<CardKind, readonly [FitStep, ...FitStep[]]> = {
+  home: [
+    { lineHeight: 1.04, maxLines: 2, size: 104 },
+    { lineHeight: 1.06, maxLines: 2, size: 88 },
+    { lineHeight: 1.1, maxLines: 3, size: 72 },
+  ],
+  item: [
+    { lineHeight: 1.05, maxLines: 1, size: 88 },
+    { lineHeight: 1.08, maxLines: 2, size: 72 },
+    { lineHeight: 1.1, maxLines: 2, size: 56 },
+    { lineHeight: 1.12, maxLines: 3, size: 48 },
+  ],
+  section: [
+    { lineHeight: 1.06, maxLines: 2, size: 88 },
+    { lineHeight: 1.1, maxLines: 3, size: 72 },
+    { lineHeight: 1.12, maxLines: 3, size: 60 },
+  ],
+};
 
-const DESCRIPTION_STEPS = [{ lineHeight: 1.4, maxLines: 2, size: 24 }] as const;
+/** The lead under the title: 28px, at most two lines of a 900px measure. */
+const LEAD = {
+  maxWidth: 900,
+  steps: [{ lineHeight: 1.4, maxLines: 2, size: 28 }],
+} as const;
 
-/** The watermark: the V mark, far larger than the card is tall, bleeding off the right edge. */
-const WATERMARK_HEIGHT = 720;
-const WATERMARK_OPACITY = 0.14;
+/**
+ * The background V: 700 tall, bleeding off the top right. Each path keeps
+ * its ASCII ink density (0.25, 0.5, 0.75 or 1) as its opacity, and the whole
+ * mark multiplies it by this value, a quiet texture: the brightest cell is
+ * about 20/255 on black.
+ */
+export const OG_MARK_OPACITY = 0.08;
+const WATERMARK = { height: 700, right: -64, top: -12 } as const;
+
+/** The title a card prints when nothing of its own title is drawable. */
+export const FALLBACK_TITLE = "VLLNT UI";
 
 /** What the Monolith card prints. Every string is already localized. */
 export type MonolithCardProps = {
-  /** Muted line under the title, e.g. the component's purpose. */
+  /** The lead under the title, e.g. the component's purpose. */
   readonly description?: string;
   /** Top-right label without brackets, e.g. "COMPONENT". */
   readonly eyebrow: string;
-  /** Bottom-left facts, joined with " · ", e.g. ["v0.4.0", "Form", "Web + Native"]. */
+  /** Bottom-left facts, e.g. ["v0.4.0", "Form", "Web + Native"]. */
   readonly facts: readonly string[];
   /** Bottom-right host, e.g. "ui.vllnt.com". */
   readonly host: string;
+  readonly kind: CardKind;
   readonly title: string;
 };
+
+/**
+ * The title as the card prints it: {@link cardText}, or
+ * {@link FALLBACK_TITLE} when the title has no drawable character, e.g. an
+ * all-emoji or all-CJK title.
+ *
+ * @param title - the requested title
+ * @returns a title with at least one glyph
+ * @example
+ * cardTitle("📈"); // "VLLNT UI"
+ */
+export function cardTitle(title: string): string {
+  return cardText(title) || FALLBACK_TITLE;
+}
 
 /** The atom's largest size, used to read the mark's width over its height. */
 const MARK_PROBE_SIZE = 32;
@@ -78,78 +123,22 @@ function markAspect(): number {
 const MARK_ASPECT = markAspect();
 
 /**
- * The V mark of @vllnt/ui at any height: the atom, resized with `style`.
+ * The V mark of @vllnt/ui at any height: the atom, resized with `style`. It
+ * draws in white, and its shades are opacities of that colour.
  *
- * @param props - the mark height in px and the colour its shades are opacities of
+ * @param props - the mark height in px
  * @returns the mark
  */
-function Mark({
-  color,
-  height,
-}: {
-  readonly color: string;
-  readonly height: number;
-}): ReactElement {
+function Mark({ height }: { readonly height: number }): ReactElement {
   return (
     <VllntMark
       size={MARK_PROBE_SIZE}
-      style={{ color, height, width: height * MARK_ASPECT }}
-    />
-  );
-}
-
-function Lockup(): ReactElement {
-  return (
-    <div
       style={{
-        alignItems: "flex-end",
-        display: "flex",
-        fontSize: BRAND_SIZE,
-        fontWeight: 500,
-        gap: 0.4 * BRAND_SIZE,
-        lineHeight: 1,
+        color: COLOR.foreground,
+        height,
+        width: height * MARK_ASPECT,
       }}
-    >
-      <div style={{ display: "flex", marginBottom: 0.14 * BRAND_SIZE }}>
-        <Mark color={COLOR.foreground} height={0.55 * BRAND_SIZE} />
-      </div>
-      <span>ui</span>
-    </div>
-  );
-}
-
-function Lines({
-  color,
-  lineHeight,
-  lines,
-  size,
-  tracking = 0,
-  weight,
-}: {
-  readonly color: string;
-  readonly lineHeight: number;
-  readonly lines: readonly string[];
-  readonly size: number;
-  readonly tracking?: number;
-  readonly weight: 400 | 500;
-}): ReactElement {
-  return (
-    <div style={{ color, display: "flex", flexDirection: "column" }}>
-      {lines.map((line, index) => (
-        <span
-          key={`${String(index)}-${line}`}
-          style={{
-            fontSize: size,
-            fontWeight: weight,
-            letterSpacing: `${String(tracking)}em`,
-            lineHeight,
-            whiteSpace: "pre",
-          }}
-        >
-          {printLine(line)}
-        </span>
-      ))}
-    </div>
+    />
   );
 }
 
@@ -158,13 +147,33 @@ function Watermark(): ReactElement {
     <div
       style={{
         display: "flex",
-        opacity: WATERMARK_OPACITY,
+        opacity: OG_MARK_OPACITY,
         position: "absolute",
-        right: -96,
-        top: -48,
+        right: WATERMARK.right,
+        top: WATERMARK.top,
       }}
     >
-      <Mark color={COLOR.foreground} height={WATERMARK_HEIGHT} />
+      <Mark height={WATERMARK.height} />
+    </div>
+  );
+}
+
+function Lockup(): ReactElement {
+  return (
+    <div style={{ alignItems: "flex-end", display: "flex" }}>
+      <div style={{ display: "flex", marginBottom: 6, marginRight: 16 }}>
+        <Mark height={BRAND.markHeight} />
+      </div>
+      <span
+        style={{
+          fontSize: BRAND.size,
+          fontWeight: 600,
+          letterSpacing: BRAND.letterSpacing,
+          lineHeight: 1,
+        }}
+      >
+        ui
+      </span>
     </div>
   );
 }
@@ -173,51 +182,83 @@ function TopRow({ eyebrow }: { readonly eyebrow: string }): ReactElement {
   return (
     <div
       style={{
-        alignItems: "flex-start",
+        alignItems: "center",
         display: "flex",
         justifyContent: "space-between",
       }}
     >
       <Lockup />
       <span
-        style={{ color: COLOR.muted, fontSize: 22, letterSpacing: "0.08em" }}
+        style={{
+          color: COLOR.muted,
+          fontSize: 22,
+          letterSpacing: "0.08em",
+        }}
       >
-        {`[ ${cardText(eyebrow)} ]`}
+        {`[ ${cardText(eyebrow).toUpperCase()} ]`}
       </span>
+    </div>
+  );
+}
+
+/** One element per fitted line, so the renderer never wraps the text. */
+function Lines({
+  lines,
+  style,
+}: {
+  readonly lines: readonly string[];
+  readonly style: Readonly<Record<string, number | string>>;
+}): ReactElement {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", ...style }}>
+      {lines.map((line, index) => (
+        <div
+          key={`${String(index)}-${line}`}
+          style={{ display: "flex", whiteSpace: "pre" }}
+        >
+          {printLine(line)}
+        </div>
+      ))}
     </div>
   );
 }
 
 function Heading({
   description,
+  kind,
   title,
-}: Pick<MonolithCardProps, "description" | "title">): ReactElement {
-  const fittedTitle = fitText(cardText(title), TITLE_STEPS, {
-    tracking: TITLE_TRACKING,
+}: Pick<MonolithCardProps, "description" | "kind" | "title">): ReactElement {
+  const fittedTitle = fitText(cardTitle(title), TITLE_STEPS[kind], {
     width: CONTENT_WIDTH,
   });
-  const cleanDescription = description ? cardText(description) : "";
-  const fittedDescription = cleanDescription
-    ? fitText(cleanDescription, DESCRIPTION_STEPS, { width: CONTENT_WIDTH })
+  const lead = description ? cardText(description) : "";
+  const fittedLead = lead
+    ? fitText(lead, LEAD.steps, { width: LEAD.maxWidth })
     : undefined;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+    <div style={{ display: "flex", flexDirection: "column" }}>
       <Lines
-        color={COLOR.foreground}
-        lineHeight={fittedTitle.lineHeight}
         lines={fittedTitle.lines}
-        size={fittedTitle.size}
-        tracking={TITLE_TRACKING}
-        weight={500}
+        style={{
+          color: COLOR.foreground,
+          fontSize: fittedTitle.size,
+          fontWeight: 500,
+          letterSpacing: "-0.02em",
+          lineHeight: fittedTitle.lineHeight,
+        }}
       />
-      {fittedDescription ? (
+      {fittedLead ? (
         <Lines
-          color={COLOR.muted}
-          lineHeight={fittedDescription.lineHeight}
-          lines={fittedDescription.lines}
-          size={fittedDescription.size}
-          weight={400}
+          lines={fittedLead.lines}
+          style={{
+            color: COLOR.muted,
+            fontSize: fittedLead.size,
+            fontWeight: 400,
+            lineHeight: fittedLead.lineHeight,
+            marginTop: 20,
+            maxWidth: LEAD.maxWidth,
+          }}
         />
       ) : undefined}
     </div>
@@ -229,48 +270,43 @@ function Footer({
   host,
 }: Pick<MonolithCardProps, "facts" | "host">): ReactElement {
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-      <div
-        style={{
-          backgroundColor: COLOR.border,
-          display: "flex",
-          height: 1,
-          width: "100%",
-        }}
-      />
-      <div
-        style={{
-          color: COLOR.muted,
-          display: "flex",
-          fontSize: 22,
-          justifyContent: "space-between",
-          lineHeight: 1,
-        }}
-      >
-        <span>{facts.map((fact) => cardText(fact)).join(" · ")}</span>
-        <span>{host}</span>
-      </div>
+    <div
+      style={{
+        borderTop: `1px solid ${COLOR.border}`,
+        display: "flex",
+        fontSize: 24,
+        justifyContent: "space-between",
+        lineHeight: 1,
+        marginTop: 36,
+        paddingTop: 22,
+      }}
+    >
+      <span style={{ color: COLOR.muted, whiteSpace: "pre" }}>
+        {facts.map((fact) => printLine(cardText(fact))).join("  ·  ")}
+      </span>
+      <span style={{ color: COLOR.foreground }}>{host}</span>
     </div>
   );
 }
 
 /**
- * Direction A, "Monolith": pure black, a large V watermark bleeding off the
- * right edge, the lockup top-left and the eyebrow top-right, the title low,
- * a hairline, then the facts on the left and the host on the right. The card
- * breaks its text with monospace math (see `lib/og-fit.ts`), so the renderer
- * never wraps it.
+ * Direction A, "Monolith": pure black, a faint V bleeding off the top right,
+ * the lockup top-left and the eyebrow top-right, then at the bottom the
+ * title, the lead, and a footer with the facts on the left and the host on
+ * the right. The card breaks its text with monospace math (see
+ * `lib/og-fit.ts`), so the renderer never wraps it.
  *
- * @param props - the card's localized text
+ * @param props - the card's kind and localized text
  * @returns the 1200×630 card element
  * @example
- * <MonolithCard eyebrow="COMPONENT" facts={["v0.4.0", "Form", "Web"]} host="ui.vllnt.com" title="Button" />
+ * <MonolithCard eyebrow="COMPONENT" facts={["v0.4.0", "Form", "Web"]} host="ui.vllnt.com" kind="item" title="Button" />
  */
 export function MonolithCard({
   description,
   eyebrow,
   facts,
   host,
+  kind,
   title,
 }: MonolithCardProps): ReactElement {
   return (
@@ -290,8 +326,8 @@ export function MonolithCard({
     >
       <Watermark />
       <TopRow eyebrow={eyebrow} />
-      <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
-        <Heading description={description} title={title} />
+      <div style={{ display: "flex", flexDirection: "column" }}>
+        <Heading description={description} kind={kind} title={title} />
         <Footer facts={facts} host={host} />
       </div>
     </div>

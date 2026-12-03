@@ -3,7 +3,11 @@ import type { ReactNode } from "react";
 
 import { named } from "../../../lib/named";
 import { PAGE_COLUMN } from "../../../lib/shell-layout";
-import { type ShellLinkData, shellLinkProps } from "../../../lib/shell-link";
+import {
+  linkMark,
+  type ShellLinkData,
+  shellLinkProps,
+} from "../../../lib/shell-link";
 import type { ShellMaterial } from "../../../lib/shell-material";
 import { cn } from "../../../lib/utils";
 import { Link as UiLink } from "../../atoms/link/link";
@@ -19,7 +23,15 @@ export type SiteFooterLink = {
   /** Marks a link to another site: it gets a ↗ and the `otherSite` label. */
   external?: boolean;
   href: string;
+  /** The language of the target page, e.g. `en`, set as `hreflang`. */
+  hrefLang?: string;
   label: string;
+  /**
+   * A short mark after the label, in small muted text inside the link, e.g.
+   * `EN` for a page in another language. The link's name then reads
+   * `Label EN`.
+   */
+  mark?: string;
 };
 
 /** One column of the footer: a heading and its links. */
@@ -87,6 +99,7 @@ function FooterLinkItem({
       <UiLink asChild className={LINK_CLASS} size="lg" variant="muted">
         <a href={link.href} {...shellLinkProps("footer", link)}>
           {link.label}
+          {linkMark(link.mark)}
           <span aria-hidden="true">↗</span>
           <span className="sr-only"> ({otherSite})</span>
         </a>
@@ -97,6 +110,7 @@ function FooterLinkItem({
     <UiLink asChild className={LINK_CLASS} size="lg" variant="muted">
       <Link href={link.href} {...shellLinkProps("footer", link)}>
         {link.label}
+        {linkMark(link.mark)}
       </Link>
     </UiLink>
   );
