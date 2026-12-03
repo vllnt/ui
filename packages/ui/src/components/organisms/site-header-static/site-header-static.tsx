@@ -46,7 +46,13 @@ import {
 /** Props for {@link SiteHeaderStatic}. */
 export type SiteHeaderStaticProps = Pick<
   SiteHeaderProps,
-  "brand" | "cta" | "homeHref" | "items" | "material" | "network"
+  | "brand"
+  | "cta"
+  | "homeHref"
+  | "items"
+  | "material"
+  | "network"
+  | "renderNetworkLabel"
 > & {
   /**
    * The path of the page, in the same form as the hrefs. Without it no link is
@@ -198,7 +204,8 @@ function TitlePopover({
   homeHref,
   material,
   network,
-}: Pick<SiteHeaderProps, "brand" | "homeHref"> & {
+  renderNetworkLabel,
+}: Pick<SiteHeaderProps, "brand" | "homeHref" | "renderNetworkLabel"> & {
   material: ShellMaterial;
   network: NonNullable<SiteHeaderStaticProps["network"]>;
 }): React.ReactElement {
@@ -228,7 +235,11 @@ function TitlePopover({
         popover="auto"
       >
         <div className="flex flex-col gap-1">
-          <NetworkGroups groups={network.groups} homeHref={homeHref} />
+          <NetworkGroups
+            groups={network.groups}
+            homeHref={homeHref}
+            renderLabel={renderNetworkLabel}
+          />
         </div>
       </nav>
     </>
@@ -361,6 +372,7 @@ const SiteHeaderStatic = /* @__PURE__ */ named(
     labels,
     material = SHELL_MATERIAL,
     network,
+    renderNetworkLabel,
     status,
     ...slots
   }: SiteHeaderStaticProps): React.ReactElement => {
@@ -386,6 +398,7 @@ const SiteHeaderStatic = /* @__PURE__ */ named(
               homeHref={homeHref}
               material={material}
               network={network}
+              renderNetworkLabel={renderNetworkLabel}
             />
           ) : (
             <a

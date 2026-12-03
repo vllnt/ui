@@ -70,12 +70,12 @@ describe("shellLinkProps hrefLang", () => {
 });
 
 describe("linkMark", () => {
-  it("renders nothing without a mark", () => {
+  it("draws nothing without a mark", () => {
     expect(linkMark()).toBeUndefined();
     expect(linkMark("")).toBeUndefined();
   });
 
-  it("renders a space, then the mark as small muted text", () => {
+  it("draws the mark as muted text after a space", () => {
     expect(renderToStaticMarkup(linkMark("EN"))).toBe(
       ' <span class="text-xs text-muted-foreground">EN</span>',
     );

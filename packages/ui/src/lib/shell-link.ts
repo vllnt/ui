@@ -39,12 +39,13 @@ export function shellLinkProps(
   };
 }
 
+/** Small muted text: a link's mark, and the hints of a switcher row. */
+export const MUTED_TEXT = "text-xs text-muted-foreground";
+
 /**
- * The short mark a link shows after its label, e.g. `EN` for a page in another
- * language: small muted text inside the anchor, so the link's name reads
- * `Label EN`. A space before the mark keeps the two words apart in that name;
- * on screen the link's flex gap sets them apart, and the space takes no room.
- * Nothing renders without a mark.
+ * The mark of a link, e.g. `EN` for a page in another language: small muted
+ * text inside the anchor after a space, so the link's name reads `Label EN`.
+ * Nothing without a mark.
  */
 export function linkMark(mark?: string): ReactElement | undefined {
   return mark
@@ -52,11 +53,7 @@ export function linkMark(mark?: string): ReactElement | undefined {
         Fragment,
         {},
         " ",
-        createElement(
-          "span",
-          { className: "text-xs text-muted-foreground" },
-          mark,
-        ),
+        createElement("span", { className: MUTED_TEXT }, mark),
       )
     : undefined;
 }

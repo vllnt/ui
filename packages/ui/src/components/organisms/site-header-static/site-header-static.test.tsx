@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
@@ -524,5 +525,110 @@ describe("SiteHeaderStatic link options", () => {
     );
     expect(link).not.toHaveAttribute("target");
     expect(link).toHaveTextContent(/^Start$/);
+  });
+});
+
+const RICH_NETWORK = {
+  groups: [
+    {
+      id: "current",
+      items: [
+        {
+          current: true,
+          description: "Guides and API",
+          href: "https://docs.example.com",
+          label: "Docs",
+          status: "Beta",
+        },
+      ],
+    },
+    {
+      heading: "Products",
+      id: "products",
+      items: [
+        {
+          current: false,
+          description: "Ship your app",
+          href: "https://app.example.com",
+          hrefLang: "en",
+          label: "App",
+          mark: "EN",
+          status: "Soon",
+        },
+        { current: false, href: "https://blog.example.com", label: "Blog" },
+      ],
+    },
+  ],
+  label: "Acme network",
+};
+
+function lockup(item: { label: string }): React.ReactNode {
+  return (
+    <span data-lockup="">
+      <svg aria-hidden="true" />◆ {item.label}
+    </span>
+  );
+}
+
+function switcherRow(
+  container: HTMLElement,
+  name: string,
+  description?: string,
+): HTMLElement {
+  document.body.replaceChildren(container);
+  return within(requireElement(container, "#site-network")).getByRole("link", {
+    hidden: true,
+    name,
+    ...(description === undefined ? {} : { description }),
+  });
+}
+
+describe("SiteHeaderStatic switcher rows", () => {
+  it("shows the description and status and names them with aria-describedby", () => {
+    const container = dom({ network: RICH_NETWORK });
+    const row = switcherRow(container, "App EN", "Ship your app Soon");
+    expect(row).toHaveTextContent("Ship your app");
+    expect(row).toHaveTextContent("Soon");
+  });
+
+  it("puts mark and hrefLang on the anchor", () => {
+    const row = switcherRow(dom({ network: RICH_NETWORK }), "App EN");
+    expect(row).toHaveAttribute("hreflang", "en");
+  });
+
+  it("still links the current row home with aria-current", () => {
+    const container = dom({ homeHref: "/en", network: RICH_NETWORK });
+    const row = switcherRow(container, "Docs", "Guides and API Beta");
+    expect(row).toHaveAttribute("aria-current", "true");
+    expect(row).toHaveAttribute("href", "/en");
+  });
+
+  it("keeps a row with only current, href and label as its bare label", () => {
+    const row = switcherRow(dom({ network: RICH_NETWORK }), "Blog");
+    expect(row.innerHTML).toBe("Blog");
+    expect(row).not.toHaveAttribute("aria-describedby");
+  });
+
+  it("names a renderNetworkLabel row by its label, then its mark, and hides the lockup", () => {
+    const container = dom({
+      network: RICH_NETWORK,
+      renderNetworkLabel: lockup,
+    });
+    const rows = ["Docs", "App EN", "Blog"].map((name) =>
+      switcherRow(container, name),
+    );
+    expect(
+      rows.map((row) => [
+        row.getAttribute("aria-label"),
+        row.querySelector("[data-lockup]")?.closest('[aria-hidden="true"]') ===
+          null,
+      ]),
+    ).toEqual([
+      [null, false],
+      [null, false],
+      [null, false],
+    ]);
+    expect(rows[0]).toHaveAttribute("aria-current", "true");
+    expect(rows[1]).toHaveAccessibleDescription("Ship your app Soon");
   });
 });
