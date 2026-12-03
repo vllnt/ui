@@ -14,8 +14,10 @@
  * Merge the summaries of several shards (CI):
  *   node scripts/visual-diff/run.mjs --merge <out> [<out> ...]
  *
- * Exit code: 0 when no shot changed, 1 when a shot changed, disappeared or
- * failed to render, 2 on a usage or capture error.
+ * Exit code: 0 when no shot changed, 1 when a shot changed or disappeared,
+ * 2 on a usage or capture error, 3 when a shot failed to render. A person can
+ * accept exit 1 (CI's approval label); exit 3 is a broken story and cannot be
+ * accepted.
  */
 
 import { spawnSync } from "node:child_process";
@@ -237,6 +239,7 @@ function report(summary, out) {
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown);
   }
   console.log(`\n${markdown}`);
+  if (summary.errors.length > 0) process.exit(3);
   process.exit(failingCount(summary) === 0 ? 0 : 1);
 }
 
