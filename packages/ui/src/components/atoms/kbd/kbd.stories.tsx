@@ -83,3 +83,10 @@ export const Composed: Story = {
     </span>
   ),
 };
+
+// THROWAWAY (#736 proof): a story that throws must fail the visual diff.
+export const ProofThrows: Story = {
+  render: () => {
+    throw new Error("proof: this story never renders");
+  },
+};
