@@ -63,6 +63,17 @@ by pixel. Components the PR touches also get open, hover, focus and 390 px
 shots. The clock, React's scheduler, `Math.random`, CSS and SVG animations
 are frozen, so two captures of one build match.
 
+- It reports on every PR, so it can be a required check. A first job,
+  **Visual Changes**, lists the PR's changed files and checks them against
+  `packages/ui/scripts/visual-diff/visual-paths.sh` (library source, themes,
+  Storybook, Tailwind, PostCSS and CT config, `package.json`, `pnpm-lock.yaml`,
+  `pnpm-workspace.yaml`, `.node-version`, this workflow). When none matches,
+  the Storybook jobs are skipped and **Visual Diff** passes at once with a
+  notice. A new file that can change rendered pixels belongs in that list.
+- The workflow, the visual-diff scripts and the Storybook/CT config are in
+  `.github/CODEOWNERS`: a PR that changes them needs the owner's review once
+  code-owner review is required on `main`.
+
 - A changed shot is taken up to twice more; one that matches only on a retry
   is listed as "Matched on retry" and does not fail. A shot that differs by 3
   pixels or fewer is listed as "Tiny" and does not fail either. Any other
