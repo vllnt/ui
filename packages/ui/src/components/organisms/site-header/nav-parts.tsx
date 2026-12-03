@@ -130,9 +130,11 @@ export type SiteHeaderProps = {
   network?: SiteNetwork;
   /**
    * Draws the visible content of each switcher row in place of its `label`,
-   * e.g. the app's own lockup. The lockup is decorative: a visually hidden copy of
-   * `label`, then the mark, names the row's anchor, so
-   * the label must hold the visible text. `SiteHeader` is a client component:
+   * e.g. the app's own lockup. The lockup is decorative: a visually hidden copy
+   * of `label`, then the mark, names the row's anchor, so the label must hold
+   * the visible text. Draw static content: no links, buttons or focusable
+   * elements, since the lockup sits in the link and in an `aria-hidden`
+   * wrapper. `SiteHeader` is a client component:
    * pass the function from a `"use client"` file. Without it each row shows
    * its label.
    */

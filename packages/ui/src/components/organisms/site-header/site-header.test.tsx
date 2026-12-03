@@ -8,6 +8,7 @@ import { stubMatchMedia } from "../../../__tests__/stub-match-media";
 import type { ShellLinkData, ShellLinkSlot } from "../../../lib/shell-link";
 
 import type { SiteHeaderProps } from "./nav-parts";
+import type { NetworkSwitcherItem, SiteNetwork } from "./network-list";
 import { SiteHeader } from "./site-header";
 
 const LABELS = {
@@ -784,5 +785,75 @@ describe("SiteHeader switcher rows", () => {
     ]);
     expect(rows[0]).toHaveAttribute("aria-current", "true");
     expect(rows[1]).toHaveAccessibleDescription("Ship your app Soon");
+  });
+});
+
+const ROW_HREF = "https://x.example.com";
+const HTML_TEXT = '<img src="x" onerror="alert(1)">';
+
+function oneRow(fields: Partial<NetworkSwitcherItem>): SiteNetwork {
+  return {
+    groups: [
+      {
+        id: "g",
+        items: [{ current: false, href: ROW_HREF, label: "X", ...fields }],
+      },
+    ],
+    label: "Acme network",
+  };
+}
+
+const DESCRIBED_CASES = [
+  {
+    description: "Soon",
+    fields: { status: "Soon" },
+    id: "site-network-g-0-s",
+    name: "a status without a description",
+  },
+  {
+    description: "Ship it",
+    fields: { description: "Ship it" },
+    id: "site-network-g-0-d",
+    name: "a description without a status",
+  },
+] as const;
+
+describe("SiteHeader switcher row table", () => {
+  it.each(DESCRIBED_CASES)("describes $name", ({ description, fields, id }) => {
+    renderHeader({ network: oneRow(fields) });
+    expect(switcherRow("X", description)).toHaveAttribute(
+      "aria-describedby",
+      id,
+    );
+  });
+
+  it("draws description, status and mark as text, never as HTML", () => {
+    renderHeader({
+      network: oneRow({
+        description: HTML_TEXT,
+        mark: "<b>EN</b>",
+        status: "<i>Soon</i>",
+      }),
+    });
+    const row = switcherRow("X<b>EN</b>", `${HTML_TEXT} <i>Soon</i>`);
+    expect(row.querySelector("img, b, i")).toBeNull();
+  });
+
+  it("keeps data-* and drops other keys on a row with the new fields", () => {
+    renderHeader({
+      network: oneRow({
+        data: HOSTILE_LINK_DATA,
+        description: "D",
+        hrefLang: "en",
+        mark: "EN",
+        status: "S",
+      }),
+    });
+    const row = switcherRow("X EN", "D S");
+    expect(row).toHaveAttribute("href", ROW_HREF);
+    expect(row).toHaveAttribute("data-to", "kept");
+    expect(row).toHaveAttribute("hreflang", "en");
+    expect(row).not.toHaveAttribute("style");
+    expect(row).not.toContainHTML("injected");
   });
 });
