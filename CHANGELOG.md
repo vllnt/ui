@@ -10,6 +10,13 @@ Release automation can regenerate this file from Conventional Commits with
 
 ## [Unreleased]
 
+### Fixed
+
+- **FlowDiagram fills the fullscreen dialog** - the canvas was 0 px high in
+  fullscreen, so the dialog showed only its header and the close button. It now
+  fills the dialog body under the title, at any window size. The diagram in the
+  page keeps its size (#838).
+
 ## [0.4.0] - 2026-12-03
 
 **Known limitations** - A Next.js Pages Router app that imports the root entry
