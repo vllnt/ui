@@ -1,7 +1,7 @@
 /**
  * Checks that every bare deep import in the built `dist/` (an import of a file
  * inside a dependency, such as `react-syntax-highlighter/dist/esm/prism.js`)
- * resolves to a file under Node ESM.
+ * resolves to a file under Node ESM, and that no `.css` import is left.
  *
  * Bundlers add missing `.js` extensions and resolve directory indexes; Node
  * ESM does neither for packages without an `exports` map. tsup.config.ts
@@ -9,8 +9,17 @@
  * when a new deep import is missing from that list, before Node-based
  * consumers (SSR, test runners) hit ERR_MODULE_NOT_FOUND.
  *
- * Only packages in `dependencies` count: optional peers such as `next` may be
- * absent where the package gets built.
+ * Only packages in `dependencies` are resolved on disk: optional peers such as
+ * `next` may be absent where the package gets built. `next` has no `exports`
+ * map, so `next/link` only resolves as the file `next/link.js`; its imports are
+ * checked by name and must end in `.js`.
+ *
+ * Node ESM cannot load a `.css` file at all, and the Pages Router loads the
+ * package through Node on the server. A component that needs a dependency's
+ * stylesheet imports it in its source; styles.css lists it with `@import`, and
+ * tsup.config.ts drops that import from dist. This check fails on any `.css`
+ * import left in dist, and on an `@import` in styles.css that names a package
+ * outside `dependencies` or a file that does not resolve.
  *
  * Usage: pnpm -F @vllnt/ui check:dist-imports   (run `pnpm -F @vllnt/ui build` first)
  */
@@ -25,14 +34,26 @@ const { dependencies = {} } = JSON.parse(
   readFileSync(join(packageDirectory, "package.json"), "utf8"),
 );
 const specifierPattern = /\b(?:from|import)\s*(?:\(\s*)?(["'])([^"']+)\1/g;
+const stylesheetImportPattern = /^@import\s+["']([^"']+\.css)["']/gm;
+
+function packageNameOf(specifier) {
+  const nameLength = specifier.startsWith("@") ? 2 : 1;
+  return specifier.split("/").slice(0, nameLength).join("/");
+}
 
 function deepDependencyImport(specifier) {
   if (/^(?:\.|\/|node:)/.test(specifier)) return undefined;
-  const segments = specifier.split("/");
-  const nameLength = specifier.startsWith("@") ? 2 : 1;
-  const packageName = segments.slice(0, nameLength).join("/");
-  const isDeep = segments.length > nameLength;
+  const packageName = packageNameOf(specifier);
+  const isDeep = specifier !== packageName;
   return isDeep && packageName in dependencies ? packageName : undefined;
+}
+
+function isNextImport(specifier) {
+  return specifier.startsWith("next/");
+}
+
+function isStylesheet(specifier) {
+  return specifier.endsWith(".css");
 }
 
 function resolvesToFile(specifier) {
@@ -42,6 +63,29 @@ function resolvesToFile(specifier) {
   } catch {
     return false;
   }
+}
+
+/** Why a specifier in dist fails under Node ESM, or `undefined` when it is fine. */
+function problemInDist(specifier) {
+  if (isStylesheet(specifier)) {
+    return "is a stylesheet, which Node ESM cannot load. Add it with @import to styles.css; the build then drops it from dist.";
+  }
+  if (isNextImport(specifier)) {
+    return /\.[cm]?js$/.test(specifier)
+      ? undefined
+      : "has no .js extension, which Node ESM needs for next (it has no exports map). Add the path with .js to dependencyDeepSpecifiers in tsup.config.ts.";
+  }
+  return resolvesToFile(specifier)
+    ? undefined
+    : "does not resolve to a file under Node ESM. Add the fully specified path (e.g. with .js) to dependencyDeepSpecifiers in tsup.config.ts.";
+}
+
+/** Why an `@import` in styles.css would break an app, or `undefined` when it is fine. */
+function problemInStyles(specifier) {
+  if (!(packageNameOf(specifier) in dependencies)) {
+    return `is not in dependencies, so an app that installs @vllnt/ui would not have ${packageNameOf(specifier)}.`;
+  }
+  return resolvesToFile(specifier) ? undefined : "does not resolve to a file.";
 }
 
 if (!existsSync(distributionDirectory)) {
@@ -58,35 +102,50 @@ for (const entry of readdirSync(distributionDirectory, { recursive: true })) {
   for (const [, , specifier] of readFileSync(file, "utf8").matchAll(
     specifierPattern,
   )) {
-    if (deepDependencyImport(specifier) && !importers.has(specifier)) {
+    if (
+      (isStylesheet(specifier) ||
+        isNextImport(specifier) ||
+        deepDependencyImport(specifier)) &&
+      !importers.has(specifier)
+    ) {
       importers.set(specifier, relative(packageDirectory, file));
     }
   }
 }
 
-const results = [...importers]
-  .map(([specifier, file]) => ({
-    file,
-    ok: resolvesToFile(specifier),
-    specifier,
-  }))
-  .sort((a, b) => a.specifier.localeCompare(b.specifier));
+const stylesheets = [
+  ...readFileSync(join(packageDirectory, "styles.css"), "utf8").matchAll(
+    stylesheetImportPattern,
+  ),
+].map(([, specifier]) => specifier);
 
-for (const { ok, specifier } of results) {
-  console.log(`${ok ? "ok  " : "FAIL"}  ${specifier}`);
+const results = [
+  ...[...importers].map(([specifier, file]) => ({
+    file,
+    label: specifier,
+    problem: problemInDist(specifier),
+    specifier,
+  })),
+  ...stylesheets.map((specifier) => ({
+    file: "styles.css",
+    label: `@import ${specifier}`,
+    problem: problemInStyles(specifier),
+    specifier,
+  })),
+].sort((a, b) => a.label.localeCompare(b.label));
+
+for (const { label, problem } of results) {
+  console.log(`${problem ? "FAIL" : "ok  "}  ${label}`);
 }
 
-const unresolved = results.filter((result) => !result.ok);
-if (unresolved.length > 0) {
-  for (const { file, specifier } of unresolved) {
-    console.error(
-      `${file}: "${specifier}" does not resolve to a file under Node ESM.`,
-    );
+const failures = results.filter((result) => result.problem);
+if (failures.length > 0) {
+  for (const { file, problem, specifier } of failures) {
+    console.error(`${file}: "${specifier}" ${problem}`);
   }
-  console.error(
-    "Add the fully specified path (e.g. with .js) to dependencyDeepSpecifiers in tsup.config.ts.",
-  );
   process.exit(1);
 }
 
-console.log(`All ${importers.size} deep dependency imports resolve.`);
+console.log(
+  `All ${importers.size} deep dependency imports resolve, no .css import is left in dist, and all ${stylesheets.length} styles.css @import(s) resolve.`,
+);

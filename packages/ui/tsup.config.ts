@@ -6,7 +6,16 @@ import { defineConfig } from "tsup";
 const outputDirectory = resolve(import.meta.dirname, "dist");
 const relativeSpecifierPattern =
   /(\b(?:from|import)\s*(?:\(\s*)?)(["'])(\.\.?\/[^"'?#]+)\2/g;
+/**
+ * Bare deep imports of a dependency or peer, mapped to the full file path Node
+ * ESM needs. `next` has no `exports` map, so `next/link` resolves only as
+ * `next/link.js`; the Pages Router loads this package through Node on the
+ * server.
+ */
 const dependencyDeepSpecifiers = new Map([
+  ["next/image", "next/image.js"],
+  ["next/link", "next/link.js"],
+  ["next/navigation", "next/navigation.js"],
   [
     "react-syntax-highlighter/dist/esm/prism-light",
     "react-syntax-highlighter/dist/esm/prism-light.js",
@@ -35,6 +44,25 @@ function resolveDependencyDeepSpecifier(specifier: string): string | undefined {
     : dependencyDeepSpecifiers.get(specifier);
 }
 
+const stylesheetImportPattern = /^import\s*(["'])([^"']+\.css)\1;?[ \t]*\r?\n/gm;
+const shippedStylesheetPattern = /^@import\s+["']([^"']+\.css)["']/gm;
+
+/**
+ * The stylesheets `styles.css` loads with `@import`. Node ESM cannot load a
+ * `.css` file, which breaks the Pages Router (it loads this package through
+ * Node on the server), so the build drops these imports from the components in
+ * dist and the stylesheets ship in `styles.css` instead. Any other `.css` import
+ * left in dist fails `check:dist-imports`.
+ */
+async function readShippedStylesheets(): Promise<Set<string>> {
+  const css = await readFile(resolve(import.meta.dirname, "styles.css"), "utf8");
+  return new Set(
+    [...css.matchAll(shippedStylesheetPattern)].flatMap(([, specifier]) =>
+      specifier === undefined ? [] : [specifier],
+    ),
+  );
+}
+
 async function listJavaScriptFiles(directory: string): Promise<string[]> {
   const entries = await readdir(directory, { withFileTypes: true });
   const files = await Promise.all(
@@ -52,11 +80,17 @@ async function listJavaScriptFiles(directory: string): Promise<string[]> {
 async function makeEsmSpecifiersResolvable(): Promise<void> {
   const files = await listJavaScriptFiles(outputDirectory);
   const outputFiles = new Set(files.map((file) => resolve(file)));
+  const shippedStylesheets = await readShippedStylesheets();
 
   await Promise.all(
     files.map(async (file) => {
       const source = await readFile(file, "utf8");
       const rewritten = source
+        .replace(
+          stylesheetImportPattern,
+          (match: string, _quote: string, specifier: string) =>
+            shippedStylesheets.has(specifier) ? "" : match,
+        )
         .replace(
           relativeSpecifierPattern,
           (match, prefix: string, quote: string, specifier: string) => {
