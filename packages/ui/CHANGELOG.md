@@ -25,6 +25,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `ShellLinkData` and `ShellLinkSlot` types are exported from the root. A call
   with no new prop renders the 0.4.0 markup plus `data-shell-slot`.
 
+- **`Toggle`, `ToggleGroup` and `ToggleGroupItem` `variant="unstyled"`** (#749) -
+  keeps the pressed state, roles, `aria-pressed` / `aria-checked`, `data-state`,
+  keyboard and `asChild`, and adds no classes of its own: each part's class list
+  is only its `className`, and `size` has no effect. On `ToggleGroup` it also
+  drops the group's layout classes and applies to every item.
+  `toggleVariants({ variant: "unstyled" })` returns only the caller's classes;
+  the other variants render the same class strings as before.
+
 ### Fixed
 
 - **The Pages Router builds with the root entry and no `transpilePackages`** -
