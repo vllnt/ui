@@ -5,6 +5,8 @@ import "../globals.css";
 import type { Metadata } from "next";
 import type React from "react";
 
+import { brandFont } from "@/lib/brand-font";
+
 /**
  * Standalone shell for chromeless `/embed/*` previews. Lives outside the
  * `[locale]` segment so embeds are locale-neutral (one canonical embed per
@@ -21,7 +23,7 @@ export default function EmbedLayout({
   readonly children: React.ReactNode;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html className={brandFont.variable} lang="en" suppressHydrationWarning>
       <body className="bg-transparent">{children}</body>
     </html>
   );
