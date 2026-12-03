@@ -265,4 +265,4 @@ Any component that uses React hooks must start with `"use client"`. There is a C
 - For UI changes: run unit + visual, or explicitly note which were skipped and why.
 - For bug fixes: add a regression test that fails before the fix and passes after.
 
-Visual regression baselines are **committed** to `packages/ui/.snapshots/`. Don't run `--update-snapshots` in CI; refresh locally and commit the diff.
+The pixel gate is the **Visual Diff** check ([PR playbook](./PR_PLAYBOOK.md#visual-diff-ci)): it screenshots every story of the base branch and the PR on the same runner, so no baseline is stored. CI runs the Playwright CT files with `--ignore-snapshots`, so their screenshots in `packages/ui/.snapshots/` are a local aid only.
