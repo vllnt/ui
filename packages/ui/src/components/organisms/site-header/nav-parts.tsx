@@ -13,7 +13,7 @@ import {
 import { SHELL_SURFACE, type ShellMaterial } from "../../../lib/shell-material";
 import { Link as UiLink } from "../../atoms/link/link";
 
-import type { SiteNetwork } from "./network-list";
+import type { RenderNetworkLabel, SiteNetwork } from "./network-list";
 
 /** The slots a nav link can sit in: the bar, or the menu. */
 export type NavSlot = Extract<ShellLinkSlot, "bar" | "menu">;
@@ -128,6 +128,14 @@ export type SiteHeaderProps = {
    * repeats them. Without it the title is a plain link home.
    */
   network?: SiteNetwork;
+  /**
+   * Draws the visible content of each switcher row in place of its `label`,
+   * e.g. the app's own lockup. The row's anchor is then named by `label`, so
+   * the label must hold the visible text. `SiteHeader` is a client component:
+   * pass the function from a `"use client"` file. Without it each row shows
+   * its label.
+   */
+  renderNetworkLabel?: RenderNetworkLabel;
 };
 
 /**

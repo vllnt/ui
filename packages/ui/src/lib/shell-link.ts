@@ -1,3 +1,5 @@
+import { createElement, Fragment, type ReactElement } from "react";
+
 /**
  * Extra attributes for a link of the shell: any `data-*` key. The shell passes
  * on this prefix alone, so a link can carry a hook for an app's own script or
@@ -30,4 +32,24 @@ export function shellLinkProps(
     key.startsWith("data-"),
   );
   return { ...Object.fromEntries(data), "data-shell-slot": slot };
+}
+
+/**
+ * The mark of a link, e.g. `EN` for a page in another language: small muted
+ * text inside the anchor after a space, so the link's name reads `Label EN`.
+ * Nothing without a mark.
+ */
+export function linkMark(mark?: string): ReactElement | undefined {
+  return mark
+    ? createElement(
+        Fragment,
+        {},
+        " ",
+        createElement(
+          "span",
+          { className: "text-xs text-muted-foreground" },
+          mark,
+        ),
+      )
+    : undefined;
 }

@@ -50,7 +50,7 @@ Pair it with `SiteShellStatic`. Use `SiteHeader` wherever the page can hydrate.
 | `locale` | `Omit<SiteLocaleLink, "onClick">` | No | - |
 | `status` | `ReactNode` | No | React content (JSX, string, number, etc.) |
 
-Also accepts the `brand`, `cta`, `homeHref`, `items`, `material` and `network` props of `SiteHeaderProps`.
+Also accepts the `brand`, `cta`, `homeHref`, `items`, `material`, `network` and `renderNetworkLabel` props of `SiteHeaderProps`, with the same switcher rows (`description`, `status`, `mark`, `hrefLang`). A server file can pass `renderNetworkLabel`: it runs while the page renders.
 
 {/* api-table:end */}
 
