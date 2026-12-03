@@ -16,11 +16,38 @@ export const OG_IMAGE_WIDTH = 1200;
 export const OG_IMAGE_HEIGHT = 630;
 
 /**
- * Revision of the card templates. The image URL carries it next to the
- * library version, and the route serves each URL as immutable: bump it when a
- * template changes between releases so crawlers fetch the new card.
+ * Revision of the card: a hash of the template, the fonts and the card's own
+ * strings. The image URL carries it next to the library version, so a change
+ * to any of them gives every card a new URL. `lib/og-revision.test.ts`
+ * recomputes the hash and fails, with the new value, when this one is stale.
  */
-export const OG_CARD_REVISION = "3";
+export const OG_CARD_REVISION = "9214f14fa5";
+
+/** Cache policy for a card URL that names the current revision and version. */
+export const OG_CACHE_IMMUTABLE = "public, max-age=31536000, immutable";
+
+/** Cache policy for any other card URL: hand-made, stale or from the future. */
+export const OG_CACHE_SHORT = "public, max-age=300";
+
+/**
+ * The cache policy of a card request. A URL this build generates, with the
+ * current revision and library version, keeps for a year. Any other URL
+ * might later draw a different card, so it keeps for five minutes.
+ *
+ * @param parameters - the request's `r` and `v`
+ * @returns the `Cache-Control` value
+ * @example
+ * ogCacheControl({ r: OG_CARD_REVISION, v: getLibraryVersion() }); // immutable
+ */
+export function ogCacheControl(parameters: {
+  readonly r?: string;
+  readonly v?: string;
+}): string {
+  return parameters.r === OG_CARD_REVISION &&
+    parameters.v === getLibraryVersion()
+    ? OG_CACHE_IMMUTABLE
+    : OG_CACHE_SHORT;
+}
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://ui.vllnt.com";
 
@@ -32,9 +59,14 @@ export const ogImageParametersSchema = z.object({
   description: z.string().max(500).optional(),
   /** Locale of the card's own labels; the title and description come localized. */
   lang: z.enum(locales).optional(),
-  /** Template revision, read as a cache key. */
+  /** Platforms of a component card, comma-separated, e.g. `web,native`. */
+  platforms: z
+    .string()
+    .regex(/^(?:native|web)(?:,(?:native|web))?$/u)
+    .optional(),
+  /** Card revision, read as a cache key. */
   r: z.string().max(20).optional(),
-  /** Registry slug of a component card: picks its preview and platforms. */
+  /** Registry slug of a component card. */
   slug: z
     .string()
     .max(100)
@@ -43,9 +75,21 @@ export const ogImageParametersSchema = z.object({
   title: z.string().min(1).max(200).default("VLLNT UI"),
   type: ogTypeSchema.default("page"),
   url: z.string().max(200).optional(),
-  /** Library version, read as a cache key (the route prints its own version). */
+  /** Library version, read as a cache key (the route prints its own). */
   v: z.string().max(40).optional(),
 });
+
+/**
+ * A component's platforms as a card URL writes them: web first.
+ *
+ * @param platforms - the registry platforms, e.g. ["native", "web"]
+ * @returns e.g. `web,native`
+ */
+export function ogPlatforms(platforms: readonly string[]): string {
+  return ["web", "native"]
+    .filter((platform) => platforms.includes(platform))
+    .join(",");
+}
 
 export type OGImageParametersInput = z.input<typeof ogImageParametersSchema>;
 
@@ -64,6 +108,7 @@ export function generateOGImageURL(parameters: OGImageParametersInput): string {
     ...(validated.category && { category: validated.category }),
     ...(validated.url && { url: validated.url }),
     ...(validated.slug && { slug: validated.slug }),
+    ...(validated.platforms && { platforms: validated.platforms }),
     ...(validated.lang && { lang: validated.lang }),
     r: OG_CARD_REVISION,
     v: getLibraryVersion(),

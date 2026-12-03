@@ -8,7 +8,7 @@ import type { ComponentContent } from "@/lib/component-content";
 import { findComponentDirectory } from "@/lib/component-directory";
 import { componentMeta } from "@/lib/component-meta";
 import { type ComponentSeo, getComponentSeo } from "@/lib/component-seo";
-import { generateOGImageURL } from "@/lib/og";
+import { generateOGImageURL, ogPlatforms } from "@/lib/og";
 import type { PlatformContext } from "@/lib/platform";
 import { registry, type RegistryComponent } from "@/lib/registry";
 import { canonical } from "@/lib/seo";
@@ -80,16 +80,33 @@ export function getComponentCopy(
   };
 }
 
-function componentOgImage(card: {
-  readonly category?: string;
-  readonly description: string;
-  readonly lang: Locale;
-  readonly slug: string;
-  readonly title: string;
-}): string {
+/**
+ * The absolute URL of a component's share card.
+ *
+ * @param card - what the card prints, in the page locale
+ * @param component - the registry component, for its slug and platforms
+ * @param locale - the page locale, for the card's own labels
+ * @returns the card URL
+ */
+function componentOgImage(
+  card: {
+    readonly category?: string;
+    readonly description: string;
+    readonly title: string;
+  },
+  component: RegistryComponent,
+  locale: Locale,
+): string {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://ui.vllnt.com";
+  const url = generateOGImageURL({
+    ...card,
+    lang: locale,
+    platforms: ogPlatforms(component.platforms),
+    slug: component.name,
+    type: "component",
+  });
 
-  return `${siteUrl}${generateOGImageURL({ ...card, type: "component" })}`;
+  return `${siteUrl}${url}`;
 }
 
 export function buildComponentArticle(input: {
@@ -115,7 +132,7 @@ export function buildComponentArticle(input: {
   return {
     description,
     keywords: localized?.frontmatter.keywords,
-    ogImage: componentOgImage({ ...card, lang: locale, slug: component.name }),
+    ogImage: componentOgImage(card, component, locale),
     path: articlePath,
     title,
     url: canonical(articlePath, locale),

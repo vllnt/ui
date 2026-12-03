@@ -19,6 +19,11 @@ uvx --from fonttools --with brotli pyftsubset JetBrainsMono-Regular.ttf \
   --layout-features='*' --flavor=woff2 --output-file=JetBrainsMono-Regular.woff2
 ```
 
-The share cards (`app/api/og`) cannot read woff2, so the Regular and Medium
-weights also ship as WOFF files of the same subset: run the same command with
-`--flavor=woff` and a `.woff` output file.
+The share cards (`app/api/og`) cannot read woff2, so the Regular, Medium and
+SemiBold weights also ship as WOFF files of the same subset: run the same
+command with `--flavor=woff` and a `.woff` output file. Then regenerate the
+cards' glyph list (`lib/og-glyphs.ts`) from the new files:
+
+```sh
+uvx --from fonttools python scripts/og-glyphs.py
+```
