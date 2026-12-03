@@ -121,16 +121,15 @@ describe("themeCookieScript", () => {
     ).not.toThrow();
   });
 
-  it("escapes the name, so a hostile one cannot run code or close the script", () => {
+  it("escapes the storage key, so a hostile one cannot run code or close the script", () => {
     const hostile = `x"+(globalThis.__injected=1)+"</script><script>alert(1)`;
-    const source = themeCookieScript({ ...SETTINGS, name: hostile });
+    const source = themeCookieScript({ ...SETTINGS, storageKey: hostile });
     expect(source).not.toContain("<");
     const context = runInlineScript(source);
     expect(context).not.toHaveProperty("__injected");
-    expect(localStorage.getItem("theme")).toBeNull();
   });
 
-  it("escapes the storage key and the themes the same way", () => {
+  it("escapes the themes the same way", () => {
     const source = themeCookieScript({
       ...SETTINGS,
       storageKey: "</script>",
@@ -139,12 +138,185 @@ describe("themeCookieScript", () => {
     expect(source).not.toContain("<");
   });
 
+  it("keeps a </script> in a theme inside the script when the HTML parses it", () => {
+    setCookie("site-theme", "dark");
+    const source = themeCookieScript({
+      ...SETTINGS,
+      themes: ["dark", "</script><img src=x onerror=alert(1)>"],
+    });
+    const template = document.createElement("template");
+    template.innerHTML = `<script>${source}</script>`;
+    const [script, ...rest] = [...template.content.childNodes];
+    expect(rest).toEqual([]);
+    expect(script?.textContent).toBe(source);
+    runInlineScript(script?.textContent ?? "");
+    expect(localStorage.getItem("theme")).toBe("dark");
+  });
+
   it.each([
     ["line separator", String.fromCodePoint(0x20_28)],
     ["paragraph separator", String.fromCodePoint(0x20_29)],
-  ])("still parses with a %s in the name", (_name, separator) => {
-    const source = themeCookieScript({ ...SETTINGS, name: `a${separator}b` });
+  ])("escapes a %s and still parses", (_name, separator) => {
+    const source = themeCookieScript({
+      ...SETTINGS,
+      storageKey: `a${separator}b`,
+    });
+    expect(source).not.toContain(separator);
     expect(() => runInlineScript(source)).not.toThrow();
+  });
+
+  it("joins a second script with ; and both run", () => {
+    setCookie("site-theme", "dark");
+    const source = [
+      themeCookieScript(SETTINGS),
+      themeCookieScript({ ...SETTINGS, storageKey: "mode" }),
+    ].join(";");
+    runInlineScript(source);
+    expect(localStorage.getItem("theme")).toBe("dark");
+    expect(localStorage.getItem("mode")).toBe("dark");
+  });
+});
+
+const PAINT: ThemeCookieSeedSettings = { ...SETTINGS, attribute: "class" };
+
+/** Runs the script on a page with no next-themes; the system theme is `system`. */
+function paint(
+  settings: Partial<ThemeCookieSeedSettings> = {},
+  system: "dark" | "light" = "light",
+): void {
+  runInlineScript(themeCookieScript({ ...PAINT, ...settings }), {
+    document,
+    localStorage,
+    window: { matchMedia: () => ({ matches: system === "dark" }) },
+  });
+}
+
+describe("themeCookieScript with attribute, on a page with no next-themes", () => {
+  beforeEach(() => {
+    document.documentElement.className = "";
+    document.documentElement.removeAttribute("data-theme");
+  });
+
+  it("puts the cookie's theme on <html> as a class", () => {
+    setCookie("site-theme", "dark");
+    paint();
+    expect(document.documentElement.className).toBe("dark");
+    expect(localStorage.getItem("theme")).toBe("dark");
+  });
+
+  it("replaces a theme class already there and keeps the others", () => {
+    document.documentElement.className = "light font-sans";
+    setCookie("site-theme", "dark");
+    paint();
+    expect(document.documentElement.className).toBe("font-sans dark");
+  });
+
+  it("sets a data attribute instead when asked", () => {
+    setCookie("site-theme", "dark");
+    paint({ attribute: "data-theme" });
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(document.documentElement.className).toBe("");
+  });
+
+  it("paints the stored theme when there is no cookie", () => {
+    localStorage.setItem("theme", "dark");
+    paint();
+    expect(document.documentElement.className).toBe("dark");
+  });
+
+  it("paints the stored theme when the cookie names no theme", () => {
+    localStorage.setItem("theme", "dark");
+    setCookie("site-theme", "purple");
+    paint();
+    expect(document.documentElement.className).toBe("dark");
+  });
+
+  it("follows the system with no cookie and nothing stored", () => {
+    paint({}, "dark");
+    expect(document.documentElement.className).toBe("dark");
+  });
+
+  it("follows the system for a cookie that holds system", () => {
+    setCookie("site-theme", "system");
+    paint({}, "dark");
+    expect(document.documentElement.className).toBe("dark");
+    expect(localStorage.getItem("theme")).toBe("system");
+  });
+
+  it("paints light by default when system is not a choice", () => {
+    paint({ enableSystem: false }, "dark");
+    expect(document.documentElement.className).toBe("light");
+  });
+
+  it("still paints the cookie's theme when storage is blocked", () => {
+    setCookie("site-theme", "dark");
+    expect(() =>
+      runInlineScript(themeCookieScript(PAINT), {
+        document,
+        get localStorage(): never {
+          throw new DOMException("blocked", "SecurityError");
+        },
+        window: { matchMedia: () => ({ matches: false }) },
+      }),
+    ).not.toThrow();
+    expect(document.documentElement.className).toBe("dark");
+  });
+
+  it.each(["data-", "data-x onload", 'data-x"y'] as const)(
+    "rejects the attribute %j",
+    (attribute) => {
+      expect(() => themeCookieScript({ ...SETTINGS, attribute })).toThrow(
+        TypeError,
+      );
+    },
+  );
+});
+
+/** Names and domains a browser would read as more than one cookie field. */
+const HOSTILE = [
+  ["a semicolon", "site-theme; Domain=evil.com"],
+  ["a comma", "a,b"],
+  ["an equals sign", "a=b"],
+  ["a space", "a b"],
+  ["a tab", "a\tb"],
+  ["a line feed", "a\nb"],
+  ["a NUL", "a\u0000b"],
+  ["a DEL", "a\u007Fb"],
+  ["a line separator", `a${String.fromCodePoint(0x20_28)}b`],
+  ["the empty string", ""],
+];
+
+describe("cookie names and domains", () => {
+  it.each(HOSTILE)(
+    "throws on a name with %s, in the script",
+    (_label, name) => {
+      expect(() => themeCookieScript({ ...SETTINGS, name })).toThrow(TypeError);
+    },
+  );
+
+  it.each(HOSTILE)(
+    "throws on a name with %s, in the writer",
+    (_label, name) => {
+      expect(() => themeCookieString({ name }, "dark", false)).toThrow(
+        TypeError,
+      );
+    },
+  );
+
+  it.each(HOSTILE)("throws on a domain with %s", (_label, domain) => {
+    expect(() =>
+      themeCookieString({ domain, name: "site-theme" }, "dark", false),
+    ).toThrow(TypeError);
+  });
+
+  it("accepts the names and domains a site uses", () => {
+    expect(() =>
+      themeCookieString(
+        { domain: ".example.com", name: "site_theme-2" },
+        "dark",
+        true,
+      ),
+    ).not.toThrow();
   });
 });
 

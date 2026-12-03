@@ -55,6 +55,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   ignored, a new handler does not add a second listener, and unmount removes
   the listener. It needs a hydrated app. The `ShellLinkEventsProps` and
   `ShellLinkClick` types are exported from the root.
+- **The theme cookie script for a page with no React** (#770) -
+  `themeCookieScript(settings)` and `themeCookieString(cookie, value, secure)`
+  are exported from the root and from `@vllnt/ui/theme-cookie`, which imports
+  no React, with the `ThemeCookieSeedSettings` type. The script is the one the
+  shells run. Its new optional `attribute` (`"class"` or a `data-*` name) also
+  puts the theme on `<html>` before the first paint, so a plain HTML page or
+  another framework shares the theme with no flash. A `themeCookie` whose
+  `name` or `domain` holds whitespace, a control character, `;`, `,`, `=` or
+  another character a cookie cannot hold now throws a `TypeError`, in the
+  builders and when a shell or `SiteThemeProvider` renders.
 
 ### Fixed
 

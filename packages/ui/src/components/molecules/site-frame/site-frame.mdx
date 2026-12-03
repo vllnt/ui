@@ -63,7 +63,7 @@ By default each app keeps the visitor's theme in its own `localStorage`. `themeC
 | Field | Default | Notes |
 | ----- | ------- | ----- |
 | `name` | - | Required. Use letters, digits, `_` and `-`. Use the same name in every app of the site, and a different one for an unrelated app. |
-| `domain` | the page host | Used as given. Pass the parent domain, with a leading dot, to share across subdomains. |
+| `domain` | the page host | Used as given. Pass the parent domain, with a leading dot, to share across subdomains. Letters, digits, `.`, `_` and `-` only. |
 | `maxAge` | one year | In seconds. |
 
 - **First paint.** A small inline script runs before the one of `next-themes`. It reads the cookie and, for a theme the provider knows, copies it to the `next-themes` storage. The HTML is the same for every visitor, so a cache can serve it, and the page paints in the shared theme with no flash.
@@ -72,6 +72,60 @@ By default each app keeps the visitor's theme in its own `localStorage`. `themeC
 - **Where to set it.** On the outermost provider only, with the `storageKey`, `themes` and `enableSystem` of your app on that provider: the seed takes its settings from it. The shells have no props for them, so a `SiteShell`, `SiteFrame` or `SiteShellStatic` inside a provider that has `themeCookie` needs none: leave it off, and the shell adds no seed. If you set it on that shell too, `next-themes` keeps the outer provider and ignores the inner one, so the shell adds a second seed with the default settings. It runs after the script of the outer provider, too late for that page's first paint, and each `themeCookie` still writes the cookie when the visitor changes the theme.
 - **Nonce.** The seed takes the `nonce` and `scriptProps` of the provider, so a strict CSP that allows its script allows the seed.
 - **The cookie.** It covers the whole host (`Path=/`), uses `SameSite=Lax` and holds a theme name and nothing else. It is not `HttpOnly`, because the browser script reads it.
+- **Bad names throw.** A `name` or `domain` with whitespace, a control character, `;`, `,`, `=` or another character a cookie cannot hold throws a `TypeError` when the page renders, on the server too. The library never writes a cookie that a browser would read as more fields than you meant.
+
+### A page with no React
+
+A page with no React (plain HTML, a static site, another framework) can share the same theme. Import the script builder and the writer from `@vllnt/ui/theme-cookie`. That entry pulls in no React.
+
+- **`themeCookieScript(settings)`** returns the source of the same script the shells run. With `attribute`, it also puts the theme on `<html>` before the first paint, as `next-themes` would: the cookie's theme, else the stored one, else the system theme. Use `"class"`, or a `data-*` name such as `"data-theme"`, to match your CSS.
+- **`themeCookieString(cookie, value, secure)`** returns the text to assign to `document.cookie` when your own theme control changes the theme.
+
+Write the script to a file at build time, and load it with a blocking `<script src>` in `<head>`, before any stylesheet that reads the theme:
+
+```js
+// build.mjs, run at build time
+import { writeFileSync } from "node:fs";
+import { themeCookieScript } from "@vllnt/ui/theme-cookie";
+
+writeFileSync(
+  "public/theme.js",
+  themeCookieScript({
+    attribute: "class",
+    enableSystem: true,
+    name: "site-theme",
+    storageKey: "theme",
+    themes: ["light", "dark"],
+  }),
+);
+```
+
+```html
+<head>
+  <script src="/theme.js"></script>
+</head>
+```
+
+Your theme control then saves the choice for the other apps:
+
+```js
+import { themeCookieString } from "@vllnt/ui/theme-cookie";
+
+function chooseTheme(theme) {
+  document.cookie = themeCookieString(
+    { domain: ".example.com", name: "site-theme" },
+    theme,
+    location.protocol === "https:",
+  );
+  localStorage.setItem("theme", theme);
+  document.documentElement.classList.remove("light", "dark");
+  document.documentElement.classList.add(theme);
+}
+```
+
+- **Same settings as the React apps.** Pass the `name`, `storageKey`, `themes` and `enableSystem` the shells use (`"theme"`, `["light", "dark"]` and `true` by default), and the page paints what a `SiteShellStatic` with the same `themeCookie` paints.
+- **Inline is fine too.** The output is one self-calling function with its inputs as escaped JSON, so you can also inline it in a `<script>` tag. Two outputs join with `;`. Your CSP must then allow it, by nonce or hash.
+- **What it leaves out.** It sets no `color-scheme` (leave that to your stylesheet) and does not follow the system theme as it changes after load.
 
 ### ShellLinkEvents
 

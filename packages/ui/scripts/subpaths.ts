@@ -9,7 +9,8 @@
  * The subpaths are derived from the barrel, so they cannot drift from it:
  * one subpath per component directory named in `src/components/index.ts`,
  * re-exporting exactly the names the root exports from that directory, plus
- * `utils` for `cn` and `cx`. `scripts/write-subpaths.ts` calls `writeSubpaths` after
+ * `utils` for `cn` and `cx` and `theme-cookie` for the theme cookie script and
+ * writer, which a page with no React imports without React. `scripts/write-subpaths.ts` calls `writeSubpaths` after
  * tsup; `package.json` maps `./*` to `dist/subpaths/*.js` and `*.d.ts`.
  *
  * Each `.js` file re-exports from the directory's own modules and carries no
@@ -44,6 +45,7 @@ const COMPONENT_SPECIFIER = /^\.\/[a-z]+\/[a-z0-9-]+(?:\/[a-z0-9-]+)?$/;
 /** Root-index modules outside the barrel that get a subpath of their own. */
 const LIBRARY_SUBPATHS: Record<string, string> = {
   "./lib/cx": "utils",
+  "./lib/shell-theme-cookie": "theme-cookie",
   "./lib/utils": "utils",
 };
 
