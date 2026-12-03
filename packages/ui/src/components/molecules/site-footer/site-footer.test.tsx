@@ -251,6 +251,36 @@ describe("SiteFooter link options", () => {
     expect(requireElement(link, "span.text-xs")).toHaveTextContent(/^EN$/);
   });
 
+  it("renders no hreflang and no mark for empty strings", () => {
+    renderFooter({
+      columns: [
+        {
+          heading: "Product",
+          id: "product",
+          links: [
+            { href: "/pricing", hrefLang: "", label: "Pricing", mark: "" },
+            {
+              external: true,
+              href: "https://example.com",
+              hrefLang: "",
+              label: "Acme",
+              mark: "",
+            },
+          ],
+        },
+      ],
+    });
+    const internal = requireElement(document, 'footer a[href="/pricing"]');
+    const external = requireElement(
+      document,
+      'footer a[href="https://example.com"]',
+    );
+    expect(internal).not.toHaveAttribute("hreflang");
+    expect(external).not.toHaveAttribute("hreflang");
+    expect(internal.textContent).toBe("Pricing");
+    expect(external.textContent).toBe("Acme↗ (other site)");
+  });
+
   it("names a marked link with its label, then the mark", () => {
     renderFooter({ columns });
     expect(screen.getByRole("link", { name: "Pricing EN" })).toHaveAttribute(

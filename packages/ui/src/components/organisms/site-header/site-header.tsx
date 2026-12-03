@@ -161,25 +161,19 @@ function CtaButton({
   onClick?: () => void;
   size: "lg" | "sm";
 }): React.ReactElement {
-  if (cta.external) {
-    return (
-      <Button asChild className={className} size={size}>
-        <CtaAnchor
-          cta={cta}
-          {...(external === undefined ? {} : { external })}
-        />
-      </Button>
-    );
-  }
   return (
     <Button asChild className={className} size={size}>
-      <Link
-        href={cta.href}
-        {...(onClick === undefined ? {} : { onClick })}
-        {...shellLinkProps("cta", cta)}
-      >
-        {cta.label}
-      </Link>
+      {cta.external ? (
+        <CtaAnchor cta={cta} external={external} />
+      ) : (
+        <Link
+          href={cta.href}
+          {...(onClick === undefined ? {} : { onClick })}
+          {...shellLinkProps("cta", cta)}
+        >
+          {cta.label}
+        </Link>
+      )}
     </Button>
   );
 }
@@ -251,8 +245,6 @@ function Bar({
   path,
   reach,
 }: BarProps): React.ReactElement {
-  const external =
-    labels.external === undefined ? {} : { external: labels.external };
   return (
     <div className={BAR.row}>
       {/* With a network the title is the switcher, and its list has the link
@@ -273,7 +265,12 @@ function Bar({
       {/* The navigation holds the menu button, so the landmark stays at every
        * width. The link list inside it hides below 768 px. */}
       <nav aria-label={labels.primary} className={BAR.nav}>
-        <BarLinks {...external} homeHref={homeHref} items={items} path={path} />
+        <BarLinks
+          external={labels.external}
+          homeHref={homeHref}
+          items={items}
+          path={path}
+        />
         <div className={BAR.actions}>
           {actions}
           {locale ? (
@@ -282,7 +279,12 @@ function Bar({
             </Button>
           ) : null}
           {cta ? (
-            <CtaButton className={BAR.cta} cta={cta} {...external} size="sm" />
+            <CtaButton
+              className={BAR.cta}
+              cta={cta}
+              external={labels.external}
+              size="sm"
+            />
           ) : null}
           {reach === "never" ? null : (
             <MenuButton
@@ -376,9 +378,7 @@ function Menu({
           <CtaButton
             className={MENU.cta}
             cta={menuCta}
-            {...(labels.external === undefined
-              ? {}
-              : { external: labels.external })}
+            external={labels.external}
             onClick={onNavigate}
             size="lg"
           />

@@ -176,12 +176,7 @@ function PrimaryNav(props: PartsProps): null | React.ReactElement {
         ) : null}
         {cta ? (
           <Button asChild className={BAR.cta} size="sm">
-            <CtaAnchor
-              cta={cta}
-              {...(labels.external === undefined
-                ? {}
-                : { external: labels.external })}
-            />
+            <CtaAnchor cta={cta} external={labels.external} />
           </Button>
         ) : null}
       </div>
@@ -271,12 +266,7 @@ function MenuLinks(props: PartsProps): React.ReactElement {
       ) : null}
       {cta ? (
         <Button asChild className={`${MENU.cta} md:hidden`} size="lg">
-          <CtaAnchor
-            cta={cta}
-            {...(labels.external === undefined
-              ? {}
-              : { external: labels.external })}
-          />
+          <CtaAnchor cta={cta} external={labels.external} />
         </Button>
       ) : null}
     </>

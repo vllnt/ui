@@ -350,10 +350,10 @@ export function CtaAnchor({
   cta,
   external,
   ...rest
-}: { cta: NonNullable<SiteHeaderProps["cta"]>; external?: string } & Omit<
-  ComponentPropsWithRef<"a">,
-  "children" | "href"
->): React.ReactElement {
+}: {
+  cta: NonNullable<SiteHeaderProps["cta"]>;
+  external?: string;
+} & Omit<ComponentPropsWithRef<"a">, "children" | "href">): React.ReactElement {
   return (
     <a
       href={cta.href}
@@ -362,9 +362,7 @@ export function CtaAnchor({
       {...shellLinkProps("cta", cta)}
     >
       {cta.label}
-      {cta.external ? (
-        <ExternalTail {...(external === undefined ? {} : { external })} />
-      ) : null}
+      {cta.external ? <ExternalTail external={external} /> : null}
     </a>
   );
 }
@@ -392,7 +390,7 @@ export function ExternalNavLink({
       <a href={item.href} {...NEW_TAB} {...shellLinkProps(slot, item)}>
         {item.label}
         {linkMark(item.mark)}
-        <ExternalTail {...(external === undefined ? {} : { external })} />
+        <ExternalTail external={external} />
       </a>
     </UiLink>
   );

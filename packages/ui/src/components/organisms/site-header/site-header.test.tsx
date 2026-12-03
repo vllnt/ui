@@ -785,4 +785,34 @@ describe("SiteHeader link options", () => {
     );
     expect(document.querySelector("#site-menu")).not.toHaveAttribute("hidden");
   });
+
+  it("closes the menu after a click on an internal button", () => {
+    renderHeader(EVERY_ANCHOR);
+    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    expect(document.querySelector("#site-menu")).not.toHaveAttribute("hidden");
+    fireEvent.click(requireElement(document, '#site-menu a[href="/start"]'));
+    expect(document.querySelector("#site-menu")).toHaveAttribute("hidden");
+  });
+
+  it("renders no hreflang and no mark for empty strings", () => {
+    renderHeader({
+      ...EVERY_ANCHOR,
+      items: [
+        {
+          bar: "tablet",
+          href: "/guides",
+          hrefLang: "",
+          label: "Guides",
+          mark: "",
+        },
+        { href: "/about", hrefLang: "", label: "About", mark: "" },
+      ],
+    });
+    const links = [
+      requireElement(document, `${BAR_NAV} a[href="/guides"]`),
+      requireElement(document, '#site-menu a[href="/about"]'),
+    ];
+    expect(links.filter((link) => link.hasAttribute("hreflang"))).toEqual([]);
+    expect(links.map((link) => link.textContent)).toEqual(["Guides", "About"]);
+  });
 });

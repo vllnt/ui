@@ -496,6 +496,27 @@ describe("SiteHeaderStatic link options", () => {
     );
   });
 
+  it("renders no hreflang and no mark for empty strings", () => {
+    const root = dom({
+      ...EVERY_ANCHOR,
+      items: [
+        {
+          bar: "tablet",
+          href: "/guides",
+          hrefLang: "",
+          label: "Guides",
+          mark: "",
+        },
+      ],
+    });
+    const links = [
+      requireElement(root, `${BAR_NAV} a[href="/guides"]`),
+      requireElement(root, '#site-menu a[href="/guides"]'),
+    ];
+    expect(links.filter((link) => link.hasAttribute("hreflang"))).toEqual([]);
+    expect(links.map((link) => link.textContent)).toEqual(["Guides", "Guides"]);
+  });
+
   it("keeps an internal button in the same tab", () => {
     const link = requireElement(
       dom(EVERY_ANCHOR),
