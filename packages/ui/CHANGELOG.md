@@ -8,15 +8,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- **`next/link`, `next/navigation` and `next/image` resolve under Node ESM** -
-  the built files import them as `next/link.js`, `next/navigation.js` and
-  `next/image.js`, because `next` has no `exports` map. A Pages Router app that
-  imports a component that uses them through its subpath (for example
-  `@vllnt/ui/breadcrumb`) no longer fails `next build` with
-  `ERR_MODULE_NOT_FOUND`, and needs no `transpilePackages` for it. Importing the
-  root entry on the Pages Router still needs `transpilePackages: ["@vllnt/ui"]`,
-  because `FlowDiagramContent` imports a `.css` file that Node cannot load
-  (#820).
+- **The Pages Router builds with the root entry and no `transpilePackages`** -
+  `next build` of a Pages Router app that imports `@vllnt/ui` no longer fails
+  with `ERR_MODULE_NOT_FOUND` for `next/link` or `ERR_UNKNOWN_FILE_EXTENSION`
+  for a `.css` file (#820). The Pages Router loads the package through Node ESM,
+  which needs `next/link.js` (`next` has no `exports` map) and cannot load a
+  `.css` file. The built files now import `next/link.js`, `next/navigation.js`
+  and `next/image.js`, and `FlowDiagram`'s `@xyflow/react` stylesheet comes from
+  `@vllnt/ui/styles.css` instead of an import in the component. An app that does
+  not import `styles.css` must import `@xyflow/react/dist/style.css` itself (see
+  `MIGRATION.md`). `check:dist-imports` now fails on a `next/*` import without
+  `.js` and on any `.css` import left in `dist`.
 
 ## [0.4.0] - 2026-12-03
 

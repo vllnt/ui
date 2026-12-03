@@ -91,7 +91,7 @@ External shared configs (separate npm packages): `@vllnt/eslint-config`, `@vllnt
 | `pnpm -F @vllnt/ui visual:diff --base <storybook-static> --head <storybook-static>` | Screenshot every story of two Storybook builds (light and dark) and list each shot whose pixels changed; exit 1 on any change. CI runs it on every PR against the base branch ([PR playbook](./docs/agents/PR_PLAYBOOK.md#4-ui-evidence-r4)) |
 | `pnpm -F @vllnt/ui test:coverage` | Vitest with coverage |
 | `pnpm -F @vllnt/ui size` | Fail when a representative export's bundle exceeds its budget in `packages/ui/scripts/size-budget.json` (run after build; CI gate) |
-| `pnpm -F @vllnt/ui check:dist-imports` | Fail when a deep dependency import in `packages/ui/dist` (e.g. `react-syntax-highlighter/dist/esm/prism.js`) does not resolve under Node ESM, or a `next/*` import has no `.js` (`next` has no `exports` map) (run after build; CI gate) |
+| `pnpm -F @vllnt/ui check:dist-imports` | Fail when a deep dependency import in `packages/ui/dist` (e.g. `react-syntax-highlighter/dist/esm/prism.js`) does not resolve under Node ESM, a `next/*` import has no `.js` (`next` has no `exports` map), or a `.css` import is left in dist (a dependency's stylesheet goes in `styles.css` with `@import`; the build drops it from dist) (run after build; CI gate) |
 | `pnpm check:circular` | Fail on circular imports |
 | `pnpm check:atomic` | Fail on Atomic Design level violations in `packages/ui/src/components` and `packages/ui-native/src/components` ([rules](./docs/agents/COMPONENTS.md#atomic-design-levels)) |
 | `pnpm doctor` | react-doctor health scan (top rules) |

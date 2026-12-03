@@ -790,3 +790,28 @@ update:
   animation; loaders marked `data-motion="essential"` keep spinning, slower.
 - `TabsContent` is a tab stop only when it holds nothing focusable, and the
   `ScrollArea` viewport only while it scrolls.
+
+# Upgrading from 0.4.0 to 0.5.0
+
+## `FlowDiagram` gets its `@xyflow/react` styles from `styles.css`
+
+`FlowDiagram` needs the `@xyflow/react` stylesheet. In 0.4.0 the built component
+imported it. A `.css` import cannot load under Node ESM, which the Pages Router
+uses for this package on the server, so `next build` failed on the root entry
+unless you set `transpilePackages: ["@vllnt/ui"]` (#820). In 0.5.0 the built
+component no longer imports it, and `@vllnt/ui/styles.css` starts with
+`@import "@xyflow/react/dist/style.css";`.
+
+- If you import `@vllnt/ui/styles.css`, as step 2 above says, nothing changes
+  and `FlowDiagram` looks the same. You can drop `transpilePackages` for this
+  package.
+- If you do not import `styles.css` (for example you load only
+  `@vllnt/ui/themes/default.css`), import the stylesheet yourself once, or
+  `FlowDiagram` renders unstyled:
+
+  ```ts
+  import "@xyflow/react/dist/style.css";
+  ```
+
+- Apps that copy the component source with the shadcn registry are not
+  affected: the copied `flow-diagram-content.tsx` still imports the stylesheet.
