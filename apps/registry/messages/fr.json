@@ -692,7 +692,15 @@
       "linkCopied": "Lien copie !",
       "share": "Partager",
       "shareDescription": "Partager le composant {title}",
-      "shareTitle": "Partager {title}"
+      "shareTitle": "Partager {title}",
+      "image": "Image",
+      "imageTitle": "Image de partage de {title}",
+      "imageDescription": "La carte que les réseaux sociaux affichent pour cette page. Copiez-la, téléchargez-la ou copiez son lien.",
+      "copyImage": "Copier l'image",
+      "imageCopied": "Image copiée !",
+      "downloadImage": "Télécharger le PNG",
+      "copyImageLink": "Copier le lien de l'image",
+      "copyImageUnsupported": "Impossible de copier l'image : elle a été téléchargée à la place."
     },
     "storybookEmbed": {
       "dark": "Sombre",
