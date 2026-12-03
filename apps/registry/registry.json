@@ -16,11 +16,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -39,10 +39,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -70,10 +70,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -92,10 +92,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -123,11 +123,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -155,11 +155,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -187,12 +187,12 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react",
         "class-variance-authority"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -220,11 +220,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -252,11 +252,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -275,11 +275,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -307,10 +307,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -338,12 +338,12 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority",
         "lucide-react"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -371,11 +371,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -403,10 +403,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "overlay",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -434,10 +434,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -456,10 +456,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -478,11 +478,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -500,11 +500,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -522,11 +522,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web",
         "native"
@@ -553,11 +553,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web",
         "native"
@@ -584,11 +584,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web",
         "native"
@@ -615,10 +615,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -646,11 +646,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "overlay",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -668,10 +668,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -690,11 +690,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -713,10 +713,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -735,10 +735,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -766,10 +766,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "billing",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -788,11 +788,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -820,11 +820,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -852,11 +852,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -884,12 +884,12 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react",
         "class-variance-authority"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -917,10 +917,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -939,11 +939,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -961,10 +961,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -983,11 +983,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web",
         "native"
@@ -1014,10 +1014,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -1036,10 +1036,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -1058,10 +1058,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -1089,11 +1089,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -1121,11 +1121,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "examples": [
         {
@@ -1222,11 +1222,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -1254,10 +1254,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -1285,10 +1285,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -1316,10 +1316,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -1338,10 +1338,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -1360,10 +1360,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -1382,10 +1382,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -1413,11 +1413,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -1435,10 +1435,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -1466,10 +1466,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -1497,12 +1497,12 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react",
         "class-variance-authority"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -1530,10 +1530,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -1552,10 +1552,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -1583,10 +1583,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -1614,10 +1614,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -1645,10 +1645,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -1667,10 +1667,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -1689,11 +1689,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "educational",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -1712,11 +1712,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "react-syntax-highlighter@^16.1.2"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -1744,10 +1744,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -1766,10 +1766,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -1797,10 +1797,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -1828,10 +1828,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "a11y": {
         "role": "combobox",
@@ -1964,10 +1964,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "overlay",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -1995,10 +1995,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -2017,10 +2017,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -2039,10 +2039,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -2061,10 +2061,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -2092,10 +2092,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -2114,10 +2114,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -2145,10 +2145,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -2167,10 +2167,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "overlay",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -2198,10 +2198,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -2220,10 +2220,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -2251,11 +2251,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -2274,11 +2274,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -2306,10 +2306,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -2337,10 +2337,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -2368,11 +2368,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -2391,10 +2391,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -2413,11 +2413,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -2435,11 +2435,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -2467,11 +2467,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "@tanstack/react-table"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -2490,10 +2490,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -2521,10 +2521,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -2552,10 +2552,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -2583,10 +2583,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "overlay",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "a11y": {
         "role": "dialog",
@@ -2634,10 +2634,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "a11y": {
         "notes": "Non-semantic by default (a div); set `as` to h1 for a hero heading. The optional reveal animation is gated behind prefers-reduced-motion, so it does not play when the user requests reduced motion."
@@ -2668,11 +2668,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -2690,11 +2690,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -2722,11 +2722,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -2744,10 +2744,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "overlay",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -2775,10 +2775,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "overlay",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -2806,10 +2806,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "overlay",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -2828,11 +2828,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "examples": [
         {
@@ -2868,10 +2868,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "educational",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -2890,10 +2890,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -2921,11 +2921,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web",
         "native"
@@ -2952,10 +2952,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -2983,11 +2983,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -3015,10 +3015,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -3046,10 +3046,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -3077,10 +3077,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -3108,10 +3108,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -3139,10 +3139,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -3170,11 +3170,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -3192,10 +3192,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -3223,10 +3223,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -3245,10 +3245,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -3267,10 +3267,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -3298,10 +3298,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -3320,10 +3320,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -3342,10 +3342,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -3364,11 +3364,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -3386,10 +3386,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -3408,11 +3408,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web",
         "native"
@@ -3439,10 +3439,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -3461,10 +3461,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -3492,10 +3492,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -3514,10 +3514,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -3536,10 +3536,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "a11y": {
         "role": "heading",
@@ -3571,10 +3571,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -3593,10 +3593,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -3615,10 +3615,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -3637,11 +3637,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "educational",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -3660,11 +3660,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -3692,10 +3692,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "overlay",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -3714,10 +3714,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -3736,10 +3736,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -3767,10 +3767,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -3798,11 +3798,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -3830,10 +3830,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -3861,10 +3861,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -3892,11 +3892,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -3924,10 +3924,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "deprecated",
       "replacedBy": "command-dock",
       "platforms": [
@@ -3947,11 +3947,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -3970,10 +3970,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -3992,10 +3992,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -4023,11 +4023,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "educational",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4046,11 +4046,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -4078,10 +4078,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4100,10 +4100,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4122,10 +4122,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4144,10 +4144,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4166,12 +4166,12 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react",
         "class-variance-authority"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -4199,11 +4199,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -4221,10 +4221,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -4252,10 +4252,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4274,10 +4274,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -4305,11 +4305,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -4327,11 +4327,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -4349,10 +4349,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4371,10 +4371,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4393,10 +4393,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4415,10 +4415,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -4446,13 +4446,13 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "@mdx-js/mdx@^3.1.1",
         "react-markdown@^10.1.0",
         "remark-gfm@^4.0.1"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4471,10 +4471,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -4502,11 +4502,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -4524,11 +4524,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -4556,10 +4556,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -4587,10 +4587,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4609,10 +4609,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4631,11 +4631,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4654,10 +4654,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -4685,10 +4685,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -4716,10 +4716,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4738,10 +4738,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -4769,10 +4769,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4791,11 +4791,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -4823,11 +4823,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4846,10 +4846,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -4877,10 +4877,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -4908,10 +4908,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4930,10 +4930,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4952,10 +4952,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4974,10 +4974,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -4996,11 +4996,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "billing",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -5019,10 +5019,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -5050,10 +5050,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -5081,10 +5081,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -5112,10 +5112,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "educational",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -5134,11 +5134,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -5156,10 +5156,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -5187,10 +5187,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -5218,10 +5218,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -5240,10 +5240,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -5271,10 +5271,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -5293,10 +5293,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -5315,10 +5315,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "overlay",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -5346,10 +5346,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -5377,10 +5377,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -5408,11 +5408,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "billing",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -5431,10 +5431,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -5453,10 +5453,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -5475,10 +5475,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -5497,11 +5497,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -5529,10 +5529,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -5560,10 +5560,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -5591,11 +5591,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -5613,11 +5613,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -5645,11 +5645,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -5668,10 +5668,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -5690,10 +5690,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "a11y": {
         "notes": "Styling-only wrapper that preserves the semantics of the HTML you nest (headings, lists, quotes, code), so document structure and reading order come from your content."
@@ -5715,11 +5715,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -5738,10 +5738,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -5760,10 +5760,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -5791,10 +5791,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -5813,10 +5813,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -5844,10 +5844,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -5875,10 +5875,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -5906,11 +5906,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -5938,10 +5938,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -5960,10 +5960,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -5991,11 +5991,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web",
         "native"
@@ -6022,10 +6022,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -6044,10 +6044,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -6075,10 +6075,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -6097,10 +6097,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -6119,10 +6119,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -6141,10 +6141,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -6163,10 +6163,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -6185,10 +6185,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -6207,11 +6207,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web",
         "native"
@@ -6238,11 +6238,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "overlay",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -6261,10 +6261,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -6283,11 +6283,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web",
         "native"
@@ -6314,10 +6314,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -6345,10 +6345,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -6376,10 +6376,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -6407,11 +6407,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -6439,10 +6439,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -6470,10 +6470,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -6492,10 +6492,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -6514,10 +6514,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -6545,11 +6545,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -6568,11 +6568,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -6600,10 +6600,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "overlay",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -6631,11 +6631,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "overlay",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -6654,10 +6654,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -6685,11 +6685,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "overlay",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -6717,11 +6717,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -6739,11 +6739,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web",
         "native"
@@ -6770,11 +6770,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -6792,11 +6792,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -6814,10 +6814,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -6845,10 +6845,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -6876,11 +6876,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -6908,11 +6908,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "next-themes"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -6931,10 +6931,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -6953,10 +6953,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -6975,10 +6975,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -6997,10 +6997,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -7028,10 +7028,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -7059,10 +7059,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -7090,10 +7090,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -7112,11 +7112,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -7134,10 +7134,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -7156,10 +7156,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -7187,11 +7187,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web",
         "native"
@@ -7218,11 +7218,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -7240,11 +7240,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -7272,10 +7272,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -7294,10 +7294,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -7325,11 +7325,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -7357,10 +7357,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -7388,10 +7388,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -7419,10 +7419,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -7450,10 +7450,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -7481,10 +7481,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -7503,10 +7503,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -7525,10 +7525,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -7556,10 +7556,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -7578,10 +7578,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -7600,10 +7600,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -7622,11 +7622,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -7654,10 +7654,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -7685,10 +7685,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -7716,10 +7716,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -7747,11 +7747,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "a11y": {
         "notes": "Renders a semantic element (p, span, div, label, dt, dd, or li) chosen by `as`; `dt` and `dd` need a `dl` parent and `li` a `ul` or `ol` parent, forwards `ref`, and inherits the design-system foreground contrast tokens. Use `tone=\"muted\"` on the default `background`, because on `muted` or `card` surfaces the muted foreground can fall below WCAG AA. For a real form label use the Label component, which wires the htmlFor association."
@@ -7782,11 +7782,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web",
         "native"
@@ -7813,10 +7813,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -7844,11 +7844,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web",
         "native"
@@ -7875,11 +7875,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web",
         "native"
@@ -7906,10 +7906,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -7937,10 +7937,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -7959,10 +7959,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -7981,10 +7981,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -8003,10 +8003,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -8025,11 +8025,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "ai",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -8057,10 +8057,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -8079,10 +8079,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -8101,10 +8101,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -8123,11 +8123,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web"
       ]
@@ -8145,10 +8145,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -8176,10 +8176,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -8207,11 +8207,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -8230,10 +8230,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "form",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -8261,10 +8261,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -8292,11 +8292,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "overlay",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -8324,11 +8324,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -8356,11 +8356,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -8388,10 +8388,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -8419,10 +8419,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "overlay",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -8450,10 +8450,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -8481,10 +8481,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -8512,10 +8512,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "billing",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -8534,10 +8534,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data-display",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -8565,10 +8565,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "utility",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -8596,10 +8596,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -8618,10 +8618,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -8649,10 +8649,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -8680,10 +8680,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -8702,10 +8702,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "learning",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -8724,11 +8724,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
       "stability": "stable",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "platforms": [
         "web",
         "native"
@@ -8755,11 +8755,11 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -8778,10 +8778,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -8800,10 +8800,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -8822,10 +8822,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -8853,10 +8853,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -8875,10 +8875,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "core",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -8897,10 +8897,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "content",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -8919,10 +8919,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -8941,10 +8941,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -8972,10 +8972,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "navigation",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
@@ -8994,10 +8994,10 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "data",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web",
@@ -9025,17 +9025,17 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.3.0",
+        "@vllnt/ui@^0.4.0",
         "lucide-react"
       ],
       "category": "overlay",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
       ]
     }
   ],
-  "version": "0.3.0",
-  "generatedAt": "2026-09-03T18:10:12.887Z"
+  "version": "0.4.0",
+  "generatedAt": "2026-12-03T01:41:26.112Z"
 }
