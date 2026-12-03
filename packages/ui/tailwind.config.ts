@@ -1,3 +1,4 @@
+// THROWAWAY: proof that a Tailwind config change runs the visual jobs.
 import type { Config } from 'tailwindcss'
 
 import preset from './src/tailwind-preset'
