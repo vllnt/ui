@@ -21,7 +21,7 @@ const kbdVariants = cva(
     },
     variants: {
       size: {
-        lg: "h-7 min-w-[1.75rem] px-[9px] text-sm",
+        lg: "h-7 min-w-[1.75rem] px-2 text-sm",
         md: "h-5 min-w-[1.25rem] px-1.5 text-xs",
         sm: "h-4 min-w-[1rem] px-1 text-[10px]",
       },
