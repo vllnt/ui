@@ -37,7 +37,7 @@ export const VariantOutline: Story = { args: { variant: "outline" } };
 export const VariantUnstyled: Story = {
   args: {
     className:
-      "rounded-sm border border-dashed border-border px-2 py-1 text-foreground data-[state=on]:border-solid",
+      "rounded-sm border border-dashed border-border px-2 py-1 text-foreground data-[state=on]:border-solid focus-visible:ring-2 focus-visible:ring-ring",
     variant: "unstyled",
   },
 };

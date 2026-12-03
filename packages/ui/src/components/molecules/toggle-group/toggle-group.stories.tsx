@@ -30,7 +30,7 @@ export const Unstyled: Story = {
     <ToggleGroup {...args}>
       {["Easy", "Medium", "Hard"].map((label) => (
         <ToggleGroupItem
-          className="rounded-sm border border-border px-3 py-1 text-foreground data-[state=on]:bg-accent data-[state=on]:text-accent-foreground"
+          className="rounded-sm border border-border px-3 py-1 text-foreground data-[state=on]:bg-accent data-[state=on]:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring"
           key={label}
           value={label.toLowerCase()}
         >

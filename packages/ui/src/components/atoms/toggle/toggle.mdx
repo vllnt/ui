@@ -69,6 +69,6 @@ Also accepts the other native `<button>` element props and the other props of `T
 
 <Canvas of={Stories.VariantOutline} sourceState="shown" />
 
-`unstyled` adds no classes: the toggle keeps its pressed state, `aria-pressed`, `data-state`, keyboard and `asChild`, and draws only what `className` gives it. `size` has no effect with it.
+`unstyled` adds no classes: the toggle keeps its pressed state, `aria-pressed`, `data-state`, keyboard and `asChild`, and draws only what `className` gives it. `size` has no effect with it. It also drops the focus ring and the disabled look, so give `className` its own `focus-visible:` and `disabled:` styles.
 
 <Canvas of={Stories.VariantUnstyled} sourceState="shown" />
