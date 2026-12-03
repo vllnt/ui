@@ -68,7 +68,10 @@ are frozen, so two captures of one build match.
   pixels or fewer is listed as "Tiny" and does not fail either. Any other
   change fails the check.
 - A story that throws (Storybook shows its error screen) or never renders is
-  listed as "Failed to render" and fails the check, even when it is new.
+  listed as "Failed to render" and fails the check, even when it is new. The
+  `visual-change-approved` label cannot approve it: fix the story. If only the
+  base build failed to render, re-run the whole workflow. A story that renders
+  and crashes later (for example in an effect) is still screenshotted.
 - The job summary lists each changed, removed or failed shot. The
   `visual-diff-*` artifacts hold a Playwright report (`html/index.html`) with
   the before, after and diff image of each.

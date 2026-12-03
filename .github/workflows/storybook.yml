@@ -269,8 +269,8 @@ jobs:
           status=0
           node scripts/visual-diff/run.mjs --base storybook-base --head storybook-static \
             --shard "$SHARD/8" --workers 4 --deep "$DEEP" --out .visual-diff || status=$?
-          # 1 means some shots changed: the Visual Diff job below decides.
-          test "$status" -le 1
+          # 1 (changed) and 3 (failed to render): the Visual Diff job below decides.
+          test "$status" -le 1 || test "$status" -eq 3
 
       - name: Upload visual diff
         if: always()
@@ -323,6 +323,10 @@ jobs:
           status=0
           node packages/ui/scripts/visual-diff/run.mjs --merge shards/visual-diff-* || status=$?
           if [ "$status" -eq 0 ]; then exit 0; fi
+          if [ "$status" -eq 3 ]; then
+            echo "::error::A story failed to render. The visual-change-approved label cannot approve this: fix the story, or re-run the workflow if the base build failed to render."
+            exit 3
+          fi
           if [ "$status" -ne 1 ]; then exit "$status"; fi
           if gh api "repos/$REPO/issues/$PR/labels" --jq '.[].name' | grep -qx 'visual-change-approved'; then
             echo "::notice::Visual changes approved with the visual-change-approved label."
