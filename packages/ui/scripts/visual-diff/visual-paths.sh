@@ -18,14 +18,14 @@ while IFS= read -r path || [ -n "$path" ]; do
     # Library source, stories, themes and the build config that Storybook
     # and Playwright CT read.
     packages/ui/src/* | packages/ui/themes/* | packages/ui/styles.css) ;;
-    packages/ui/.storybook/* | packages/ui/playwright/*) ;; # THROWAWAY: scripts/* dropped
+    packages/ui/.storybook/* | packages/ui/playwright/* | packages/ui/scripts/*) ;;
     packages/ui/package.json | packages/ui/tsconfig.json) ;;
     packages/ui/tailwind.config.ts | packages/ui/postcss.config.mjs) ;;
     packages/ui/playwright-ct.config.ts) ;;
     # Dependencies and toolchain: a hand-made upgrade can change pixels too.
     package.json | pnpm-lock.yaml | pnpm-workspace.yaml | .node-version) ;;
     # The gate itself.
-    scripts/check-rybbit-tag.mjs) ;; # THROWAWAY: workflow dropped
+    .github/workflows/storybook.yml | scripts/check-rybbit-tag.mjs) ;;
     *) continue ;;
   esac
   echo "$path"
