@@ -24,6 +24,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `data-*` attributes; the shell keeps the `data-*` keys and drops the rest. The
   `ShellLinkData` and `ShellLinkSlot` types are exported from the root. A call
   with no new prop renders the 0.4.0 markup plus `data-shell-slot`.
+- **A theme cookie shares the theme across apps** (#770) - `themeCookie` on
+  `SiteShell`, `SiteFrame` and `SiteThemeProvider` keeps the visitor's theme in
+  a cookie that the app names, so apps on one site open in the same theme with
+  no flash. The cookie is written when the visitor changes the theme, never on a
+  plain visit, and `SiteShellStatic` takes `themeCookie` to read it only.
+  Without the prop nothing changes.
 - **Link options on the shell's nav, footer and button** (#770) -
   `SiteNavItem` and `SiteFooterLink` take `hrefLang` (set as `hreflang`) and
   `mark`, a short muted mark after the label such as `EN`. The mark sits inside

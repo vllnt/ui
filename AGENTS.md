@@ -75,6 +75,7 @@ When a change would break one of these rules, say so in the PR body and link the
 | `apps/registry/` | `ui.vllnt.com` — Next.js registry + docs site | deployed (Vercel) |
 | `skills/` | Agent skills (e.g. `vllnt-ui` — how to consume `@vllnt/ui` + the design system) | — |
 | `.github/workflows/` | CI: `ci.yml`, `publish.yml`, `storybook.yml`, `pr-issue-link.yml` | — |
+| `.github/CODEOWNERS` | Owner review for CI workflows, the visual-diff scripts and the Storybook/CT config, so a PR cannot weaken its own gate | — |
 
 External shared configs (separate npm packages): `@vllnt/eslint-config`, `@vllnt/typescript`.
 
@@ -87,8 +88,8 @@ External shared configs (separate npm packages): `@vllnt/eslint-config`, `@vllnt
 | `pnpm build` | Build every package |
 | `pnpm lint` / `pnpm lint:fix` | Lint workspace |
 | `pnpm test:once` | Vitest single-run workspace-wide |
-| `pnpm -F @vllnt/ui test:visual` | Playwright CT visual snapshots (a render smoke test: CI rewrites the snapshots) |
-| `pnpm -F @vllnt/ui visual:diff --base <storybook-static> --head <storybook-static>` | Screenshot every story of two Storybook builds (light and dark) and list each shot whose pixels changed; exit 1 on any change. CI runs it on every PR against the base branch ([PR playbook](./docs/agents/PR_PLAYBOOK.md#4-ui-evidence-r4)) |
+| `pnpm -F @vllnt/ui test:visual` | Playwright CT tests (`*.visual.tsx`). CI runs them with `--ignore-snapshots`, so only their focus, scroll, CSS and layout assertions count there; Visual Diff is the pixel gate |
+| `pnpm -F @vllnt/ui visual:diff --base <storybook-static> --head <storybook-static>` | Screenshot every story of two Storybook builds (light and dark) and list each shot whose pixels changed; exit 1 on any change. CI runs it against the base branch on every PR that changes a path listed in `packages/ui/scripts/visual-diff/visual-paths.sh` (source, `packages/design` tokens, Storybook/Tailwind/PostCSS/CT config, dependencies, `.node-version`; the base branch's copy of that list decides); the **Visual Diff** check reports on every PR ([PR playbook](./docs/agents/PR_PLAYBOOK.md#visual-diff-ci)) |
 | `pnpm -F @vllnt/ui test:coverage` | Vitest with coverage |
 | `pnpm -F @vllnt/ui size` | Fail when a representative export's bundle exceeds its budget in `packages/ui/scripts/size-budget.json` (run after build; CI gate) |
 | `pnpm -F @vllnt/ui check:dist-imports` | Fail when a deep dependency import in `packages/ui/dist` (e.g. `react-syntax-highlighter/dist/esm/prism.js`) does not resolve under Node ESM, a `next/*` import has no `.js` (`next` has no `exports` map), or a `.css` import is left in dist (a dependency's stylesheet goes in `styles.css` with `@import`; the build drops it from dist) (run after build; CI gate) |

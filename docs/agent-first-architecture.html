@@ -123,7 +123,7 @@ td:first-child{font-weight:600}
     {"id": "R4", "rule": "Define once, generate the rest", "status": "proposed"},
     {"id": "R5", "rule": "Tokens only, no raw values", "status": "live in part"},
     {"id": "R6", "rule": "Every declared fact has a test", "status": "proposed"},
-    {"id": "R7", "rule": "A visual change fails until it is accepted", "status": "gap"},
+    {"id": "R7", "rule": "A visual change fails until it is accepted", "status": "live in part"},
     {"id": "R8", "rule": "Agent actions use the same callbacks as people", "status": "planned", "issues": [731, 732]},
     {"id": "R9", "rule": "Extend by adding an entry, never by forking", "status": "proposed"},
     {"id": "R10", "rule": "Docs match the installed version", "status": "planned", "issues": [722, 723]},
@@ -217,7 +217,7 @@ td:first-child{font-weight:600}
 <tr><td>R4</td><td>Define once, generate the rest. A person or agent writes the definition. Tools write the stories, tests, docs and registry entry.</td><td>Fail when a generated file is out of date</td><td><span class="chip s-prop">Proposed</span></td></tr>
 <tr><td>R5</td><td>Tokens only. No raw colour, size or spacing in a component.</td><td><code>tokens:check</code> today; a compile error on an unknown token later</td><td><span class="chip s-live">Live in part</span></td></tr>
 <tr><td>R6</td><td>Every declared fact has a test: each prop, variant, state, key and action.</td><td>Count facts in the definition against generated tests</td><td><span class="chip s-prop">Proposed</span></td></tr>
-<tr><td>R7</td><td>A visual change fails until a person or agent accepts it.</td><td>Compare the pull request against the base branch</td><td><span class="chip s-gap">Gap</span></td></tr>
+<tr><td>R7</td><td>A visual change fails until a person or agent accepts it.</td><td>Visual Diff compares the pull request against the base branch. Not a required check yet.</td><td><span class="chip s-live">Live in part</span></td></tr>
 <tr><td>R8</td><td>Agent actions use the same callbacks as people, are marked as agent-made, and can be cancelled.</td><td>e2e test that an agent change reaches the callback (#731, #732)</td><td><span class="chip s-plan">Planned</span></td></tr>
 <tr><td>R9</td><td>Extend by adding an entry, never by forking a component.</td><td>See <a href="#extend">extension points</a></td><td><span class="chip s-prop">Proposed</span></td></tr>
 <tr><td>R10</td><td>Docs match the installed version. They ship inside the package.</td><td>Fail when an export has no docs page (#722, #723)</td><td><span class="chip s-plan">Planned</span></td></tr>
@@ -498,7 +498,7 @@ export const environmentPicker = defineComponent({
 <tr><td>Unit</td><td>Props, controlled and uncontrolled value, callbacks</td><td><code>props</code>, <code>states</code></td><td><span class="chip s-live">Live</span>, hand-written: 330 web test files, 53 native</td></tr>
 <tr><td>Keyboard and focus</td><td>Enter, Escape, arrows, typing, focus return</td><td><code>behaviors</code></td><td><span class="chip s-live">Live in part</span>, hand-written; keys are listed in <code>meta.json</code></td></tr>
 <tr><td>Accessibility</td><td>Roles, names, contrast</td><td><code>behaviors</code>, <code>agent.label</code></td><td><span class="chip s-live">Live</span> on web stories</td></tr>
-<tr><td>Visual</td><td>Nothing changed that was not meant to</td><td><code>states</code>, variants, themes, widths</td><td><span class="chip s-gap">Gap</span>, see <a href="#visual-regression">section 9</a></td></tr>
+<tr><td>Visual</td><td>Nothing changed that was not meant to</td><td><code>states</code>, variants, themes, widths</td><td><span class="chip s-live">Live in part</span>: Visual Diff on every web story, not yet from the definition; see <a href="#visual-regression">section 9</a></td></tr>
 <tr><td>Parity</td><td>Every renderer behaves the same</td><td><code>platforms</code>, <code>cases</code></td><td><span class="chip s-gap">Gap</span></td></tr>
 <tr><td>End to end, by label</td><td>An agent can operate it</td><td><code>agent</code></td><td><span class="chip s-plan">#731, #732, #733</span></td></tr>
 <tr><td>Regression</td><td>A fixed bug stays fixed everywhere</td><td><code>cases</code></td><td><span class="chip s-live">Live in part</span>, hand-written per platform</td></tr>
@@ -512,8 +512,9 @@ export const environmentPicker = defineComponent({
 <h2>9. Visual regression</h2>
 <h3>9.1 Today</h3>
 <ul>
-  <li>243 visual test files exist for the web kit, and 34 baseline images are stored in the repository.</li>
-  <li>The CI job runs them with <code>--update-snapshots</code>. That rewrites the baseline on each run, so the job cannot fail on a visual change.</li>
+  <li>The Visual Diff check (#720, #736) builds Storybook for the base branch and the pull request, screenshots every story in light and dark on the same runner, and adds open, hover, focus and phone shots for components the pull request touches. A changed or removed shot fails until the <code>visual-change-approved</code> label is added. A story that fails to render fails, and the label cannot approve it. No baseline is stored.</li>
+  <li>It is not a required check yet, and its shots come from the stories, not from the definition.</li>
+  <li>The web kit's Playwright CT files (<code>*.visual.tsx</code>) run in CI with <code>--ignore-snapshots</code>: their behaviour assertions gate, their screenshots do not.</li>
   <li>The native kit has no visual tests.</li>
 </ul>
 <h3>9.2 Design</h3>
