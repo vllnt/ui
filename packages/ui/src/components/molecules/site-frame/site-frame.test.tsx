@@ -30,10 +30,16 @@ function scripts(container: HTMLElement): string[] {
   );
 }
 
+/** Parses server HTML with the DOM, not a regular expression. */
+function serverScripts(html: string): HTMLScriptElement[] {
+  const template = document.createElement("template");
+  template.innerHTML = html;
+  return [...template.content.querySelectorAll("script")];
+}
+
 /** Runs the seed script the way the browser does: before the provider mounts. */
 function runSeedOf(element: ReactElement): void {
-  const html = renderToString(element);
-  const source = /<script[^>]*>([^<]*)<\/script>/.exec(html)?.[1];
+  const source = serverScripts(renderToString(element))[0]?.textContent;
   if (source === undefined) throw new Error("no seed script in the HTML");
   runInlineScript(source);
 }
@@ -137,11 +143,11 @@ describe("SiteThemeProvider on the server", () => {
         <span>themed</span>
       </SiteThemeProvider>,
     );
-    const scriptTags = html.match(/<script[^>]*>/g) ?? [];
+    const scriptTags = serverScripts(html);
     expect(scriptTags).toHaveLength(2);
-    expect(scriptTags.every((tag) => tag.includes('nonce="abc123"'))).toBe(
-      true,
-    );
+    expect(
+      scriptTags.every((tag) => tag.getAttribute("nonce") === "abc123"),
+    ).toBe(true);
     expect(html.indexOf("document.cookie")).toBeGreaterThan(-1);
     expect(html.indexOf("document.cookie")).toBeLessThan(
       html.indexOf("localStorage.getItem(i)"),
@@ -154,7 +160,7 @@ describe("SiteThemeProvider on the server", () => {
         <span>themed</span>
       </SiteThemeProvider>,
     );
-    expect(html.match(/<script/g)).toHaveLength(1);
+    expect(serverScripts(html)).toHaveLength(1);
     expect(html).not.toContain("document.cookie");
   });
 
