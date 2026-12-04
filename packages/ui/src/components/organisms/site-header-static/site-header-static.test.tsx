@@ -704,3 +704,33 @@ describe("SiteHeaderStatic switcher row table", () => {
     expect(row).not.toContainHTML("injected");
   });
 });
+
+describe("SiteHeaderStatic switcher row health", () => {
+  it("renders the health on the server and reads it after description and status", () => {
+    const container = dom({
+      network: {
+        groups: [
+          {
+            id: "g",
+            items: [
+              {
+                current: false,
+                description: "Ship it",
+                health: { label: "Degraded", tone: "warning" },
+                href: "https://x.example.com",
+                label: "X",
+                status: "Early access",
+              },
+            ],
+          },
+        ],
+        label: "Acme network",
+      },
+    });
+    const row = switcherRow(container, "X", "Ship it Early access Degraded");
+    expect(row).toHaveAttribute(
+      "aria-describedby",
+      "site-network-g-0-d site-network-g-0-s site-network-g-0-h",
+    );
+  });
+});

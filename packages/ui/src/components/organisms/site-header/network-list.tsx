@@ -1,5 +1,6 @@
 import type { ComponentType, MouseEventHandler, ReactNode } from "react";
 
+import { type ShellHealth, shellHealthHint } from "../../../lib/shell-health";
 import {
   linkMark,
   MUTED_TEXT,
@@ -28,6 +29,14 @@ export type NetworkSwitcherItem = {
    * description.
    */
   description?: string;
+  /**
+   * The live state of the site, e.g. `{ label: "Degraded", tone: "warning" }`:
+   * a dot in the tone and the label after the status chip. Separate from
+   * `status`, which names the launch stage, e.g. `Beta`. Assistive
+   * tech reads the label as part of the link's description, after the
+   * description and the status.
+   */
+  health?: ShellHealth;
   href: string;
   /** Sets `hreflang` on the anchor, e.g. `en`. */
   hrefLang?: string;
@@ -147,10 +156,11 @@ function hint(text: string | undefined, id: string, className: string) {
 /**
  * What a row's anchor holds. A row with `current`, `href` and `label` alone
  * holds its label, as in 0.4.0. Otherwise the label (or what `render` draws),
- * the mark and the status share the first line and the description takes the
- * second. The description and the status sit inside the anchor, so the whole
- * row is the hit area. `aria-hidden` keeps them out of the link's name, and
- * `aria-describedby` reads them as its description. What `render` draws is
+ * the mark, the status and the health share the first line and the description
+ * takes the second. The description and the status sit inside the anchor, so the whole
+ * row is the hit area. `aria-hidden` keeps them and the health out of the
+ * link's name, and `aria-describedby` reads the description, the status, then
+ * the health as its description. What `render` draws is
  * decorative and hidden too: a visually hidden copy of the label names the
  * link, with no `aria-label` that would leave the visible hints out of the
  * name. The ids come from the group and the place of the row, with no hook,
@@ -162,13 +172,19 @@ function rowContent(
   render?: RenderNetworkLabel,
 ) {
   const { description, hrefLang, label, mark, status } = item;
-  if (!render && !description && !status && !mark) {
+  const health = shellHealthHint(item.health, `${id}-h`);
+  if (!render && !description && !status && !mark && !health) {
     return { children: label, className: "", hrefLang };
   }
+  const describedBy = [
+    description ? `${id}-d` : "",
+    status ? `${id}-s` : "",
+    health ? `${id}-h` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
   return {
-    "aria-describedby":
-      `${description ? `${id}-d ` : ""}${status ? `${id}-s` : ""}`.trim() ||
-      undefined,
+    "aria-describedby": describedBy || undefined,
     children: (
       <>
         <span className="flex flex-wrap items-center gap-x-2">
@@ -182,6 +198,7 @@ function rowContent(
           )}
           {linkMark(mark)}
           {hint(status, `${id}-s`, STATUS)}
+          {health}
         </span>
         {hint(description, `${id}-d`, DESCRIPTION)}
       </>
