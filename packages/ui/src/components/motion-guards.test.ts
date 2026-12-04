@@ -46,7 +46,8 @@ const TIMER_CALL = /\b(?:requestAnimationFrame|setInterval|setTimeout)\s*\(/;
 /**
  * Motion from script that runs with no user input: auto-rotation, auto-play,
  * loops, effects that play on mount. Each one reads `usePrefersReducedMotion`
- * and holds still, or (a loader, whose motion is the feedback) slows down.
+ * and holds still, or (a loader, whose motion is the feedback) slows down
+ * (SPATIAL.md §4.4, "Loaders slow down instead").
  */
 const STARTS_BY_ITSELF: Readonly<Record<string, string>> = {
   "atoms/animated-testimonials/animated-testimonials.tsx":

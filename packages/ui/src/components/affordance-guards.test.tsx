@@ -58,13 +58,14 @@ const CLASS_DELIMITERS = /[\s"'`{}()]+/;
 /* ---------------------------------------------------------------- A1 --- */
 
 /**
- * A class token that responds to the pointer on its own element. `group-hover:`
- * and `peer-hover:` follow another element and are not counted.
+ * A class token that responds to the pointer on its own element: `hover:` or
+ * `[&:hover]:`. `group-hover:` and `peer-hover:` follow another element, so
+ * the scan leaves them out.
  */
 function hoverClasses(source: string): string[] {
   return source
     .split(CLASS_DELIMITERS)
-    .filter((token) => /(?:^|:)hover:/.test(token));
+    .filter((token) => /(?:^|:)(?:hover|\[&:hover\]):/.test(token));
 }
 
 /**
@@ -74,7 +75,7 @@ function hoverClasses(source: string): string[] {
  * the caller's own element.
  */
 const INTERACTIVE =
-  /<(?:button|a|input|select|textarea|summary|label|details)[\s/>]|\brole=\{?\s*["'](?:button|link|tab|menuitem\w*|option|checkbox|radio|switch|slider|treeitem|gridcell|spinbutton|combobox|textbox|searchbox)["']|\btabIndex=|\bon(?:Click|PointerDown|MouseDown|KeyDown)=|\bhref=|<[A-Z][\w.]*?(?:Trigger|Close|Item|Action|Cancel|Button|Link|Toggle|Checkbox|Switch|Input|Select|Tab|Radio|Thumb|Handle)(?:Primitive|Part)?[\s/>]|\basChild\b|\bLinkComponent\b/;
+  /<(?:button|a|input|select|textarea|summary|label|details)[\s/>]|\brole=\{?\s*["'](?:button|link|tab|menuitem\w*|option|checkbox|radio|switch|slider|treeitem|gridcell|spinbutton|combobox|textbox|searchbox)["']|\btabIndex=|\bon(?:Click|PointerDown|MouseDown|KeyDown)=|\bhref=|<[A-Z][\w.]*?(?:Trigger|Close|Item|Action|Cancel|Button|Link|Toggle|Checkbox|Switch|Input|Select|Tab|Radio|Thumb|Handle)(?:Primitive|Part)?[\s/>]|\basChild\b(?!\??:)|\bLinkComponent\b/;
 
 /** Folders whose hover is the contract's, with the reason. */
 const HOVER_ALLOWED: Readonly<Record<string, string>> = {
@@ -112,9 +113,13 @@ describe("A1: static surfaces never respond", () => {
   it("counts hover on the element itself, not on a group or peer", () => {
     expect(
       hoverClasses(
-        'cn("hover:bg-secondary group-hover:opacity-100 data-[x]:hover:underline")',
+        'cn("hover:bg-secondary group-hover:opacity-100 data-[x]:hover:underline [&:hover]:bg-secondary")',
       ),
-    ).toEqual(["hover:bg-secondary", "data-[x]:hover:underline"]);
+    ).toEqual([
+      "hover:bg-secondary",
+      "data-[x]:hover:underline",
+      "[&:hover]:bg-secondary",
+    ]);
   });
 
   it("sees a control, a role, a part that acts or asChild as interactive", () => {
@@ -133,6 +138,7 @@ describe("A1: static surfaces never respond", () => {
     const inert = [
       '<div className="hover:bg-secondary">',
       "React.ComponentProps<HTMLTableElement>",
+      "asChild?: boolean;",
     ];
     expect(inert.filter((source) => INTERACTIVE.test(source))).toEqual([]);
   });
@@ -178,6 +184,11 @@ function triggerProblems(file: string, source: string): string[] {
         : [
             `${file}: <${name} asChild> wraps an element this test cannot see. Make sure the child takes focus (a <button>, a link with href, or tabIndex={0}), then add the file to AS_CHILD_TRIGGERS with the reason.`,
           ];
+    }
+    if (/\bdisabled\b/.test(attributes ?? "")) {
+      return [
+        `${file}: <${name} disabled> cannot take focus, so its tip is hover-only. Keep the trigger enabled and show the disabled state with aria-disabled.`,
+      ];
     }
     if (name === "HoverCardTrigger" && !/\bhref=/.test(attributes ?? "")) {
       return [
@@ -248,6 +259,9 @@ describe("A2: nothing is hover-only", () => {
       [],
     );
     expect(triggerProblems("x.tsx", "<TooltipTrigger>")).toEqual([]);
+    expect(
+      triggerProblems("x.tsx", "<TooltipTrigger disabled={busy}>"),
+    ).toHaveLength(1);
   });
 
   it("gives every trigger used in a component a focus path", () => {
@@ -281,7 +295,7 @@ describe("A2: nothing is hover-only", () => {
 
 /** An element a keyboard user reaches, rendered by the file itself. */
 const RENDERS_INTERACTIVE =
-  /<(?:button|a|select|textarea|summary)[\s>]|<input(?![^>]*type=["']hidden["'])[\s>]|\brole=\{?\s*["'](?:button|link|tab|menuitem\w*|option|checkbox|radio|switch|slider|treeitem|gridcell|spinbutton|combobox|textbox)["']|\btabIndex=\{\s*0\s*\}/;
+  /<(?:button|a|select|textarea|summary)[\s/>]|<input(?![^>]*type=["']hidden["'])[\s/>]|\brole=\{?\s*["'](?:button|link|tab|menuitem\w*|option|checkbox|radio|switch|slider|treeitem|gridcell|spinbutton|combobox|textbox)["']|\btabIndex=\{\s*0\s*\}/;
 
 const FOCUS_FIX =
   "Give each interactive element the --ring focus ring: focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 (DESIGN.md, Focus rings visible; SPATIAL.md §4.2).";
@@ -295,7 +309,8 @@ const FOCUS_ALLOWED: Readonly<Record<string, string>> = {
 /**
  * Known gaps on main when this guard landed (#848): each renders an
  * interactive element with no focus-visible style. The list can shrink and
- * never grow: a fixed file must leave it, and a new file cannot join it.
+ * never grow: a fixed file must leave it, and FOCUS_PENDING_CEILING stops a
+ * new file joining it.
  */
 const FOCUS_PENDING: readonly string[] = [
   "atoms/animated-tabs/animated-tabs.tsx",
@@ -355,6 +370,12 @@ const FOCUS_PENDING: readonly string[] = [
   "organisms/tutorial-mdx/tutorial-mdx.tsx",
 ];
 
+/**
+ * The most files FOCUS_PENDING may hold: 55 when the guard landed. Each A3
+ * follow-up that fixes files lowers it to the new length.
+ */
+const FOCUS_PENDING_CEILING = 55;
+
 function missingFocusStyle(): string[] {
   return FILES.filter(
     ({ code: source, file }) =>
@@ -371,6 +392,7 @@ describe("A3: focus is always visible", () => {
     expect(RENDERS_INTERACTIVE.test('<a\n href="/">')).toBe(true);
     expect(RENDERS_INTERACTIVE.test('role="tab"')).toBe(true);
     expect(RENDERS_INTERACTIVE.test("tabIndex={0}")).toBe(true);
+    expect(RENDERS_INTERACTIVE.test("<input/>")).toBe(true);
     expect(RENDERS_INTERACTIVE.test('<input type="hidden" />')).toBe(false);
     expect(RENDERS_INTERACTIVE.test("<Button>")).toBe(false);
   });
@@ -380,6 +402,17 @@ describe("A3: focus is always visible", () => {
       (file) => !FOCUS_PENDING.includes(file),
     );
     expect(offenders, FOCUS_FIX).toEqual([]);
+  });
+
+  it("never grows the pending list", () => {
+    expect(
+      FOCUS_PENDING.length,
+      "FOCUS_PENDING is a list of old gaps and cannot take a new file. Style focus-visible in the new file instead (see FOCUS_FIX).",
+    ).toBeLessThanOrEqual(FOCUS_PENDING_CEILING);
+    expect(
+      new Set(FOCUS_PENDING).size,
+      "FOCUS_PENDING lists a file twice.",
+    ).toBe(FOCUS_PENDING.length);
   });
 
   it("drops a pending file once it has a focus style", () => {

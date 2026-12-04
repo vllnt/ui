@@ -30,11 +30,12 @@ function code(source: string): string {
 
 /**
  * A read of the old scale: the CSS variable, a token path (`elevation.sm`), a
- * property read (`designTokens.elevation`, `tokens["elevation"]`) or a
- * Tailwind class built on it.
+ * property read (`designTokens.elevation`, `tokens["elevation"]`), a
+ * destructuring (`const { elevation } = designTokens`) or a Tailwind class
+ * built on it.
  */
 const ELEVATION_READ =
-  /--elevation\b|\belevation\s*\.\s*(?:none|sm|md|lg)\b|\.elevation\b|\[\s*["'`]elevation["'`]\s*\]|\b(?:shadow|drop-shadow)-elevation\b/;
+  /--elevation\b|\belevation\s*\.\s*(?:none|sm|md|lg)\b|\.elevation\b|\[\s*["'`]elevation["'`]\s*\]|\b(?:shadow|drop-shadow)-elevation\b|\{[^{}]*\belevation\b[^{}]*\}\s*=[^=>]/;
 
 describe("deprecated elevation scale", () => {
   it("finds a read of the old scale and ignores the word in prose", () => {
@@ -43,6 +44,8 @@ describe("deprecated elevation scale", () => {
       'tokens["elevation"]',
       "designTokens.elevation.sm",
       'className="shadow-elevation"',
+      "const { elevation } = designTokens;",
+      "const { shadow, elevation: old } = tokens;",
     ];
     expect(reads.filter((source) => !ELEVATION_READ.test(source))).toEqual([]);
     expect(ELEVATION_READ.test("elevation profile, playback controls")).toBe(
