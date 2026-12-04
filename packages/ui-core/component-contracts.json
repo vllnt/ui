@@ -5,12 +5,48 @@
     "badge": {
       "name": "Badge",
       "description": "A short, non-interactive label that tags or counts something, such as a status or a category.",
-      "platforms": { "web": {}, "native": {} },
+      "platforms": {
+        "web": {
+          "inherits": "span element attributes (title, aria-*, and the rest), forwarded to the root span"
+        },
+        "native": {}
+      },
       "props": {
+        "border": {
+          "type": "enum",
+          "values": ["none", "strong"],
+          "description": "Border weight. Leave it out to keep the border the variant draws. \"none\" removes the border; \"strong\" draws a full-contrast 1px border."
+        },
+        "dot": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show a leading status dot. The dot is decorative and hidden from assistive technology, so the label says the status in words. It takes its colour from tone, and follows the label colour without a tone."
+        },
+        "size": {
+          "type": "enum",
+          "values": ["default", "header", "inline", "sm"],
+          "default": "default",
+          "description": "Chip size: \"header\" for page headers, \"sm\" for dense lists and tables, \"inline\" to sit in running text."
+        },
+        "tone": {
+          "type": "enum",
+          "values": [
+            "neutral",
+            "primary",
+            "info",
+            "success",
+            "warning",
+            "danger",
+            "solid",
+            "danger-tint",
+            "danger-solid"
+          ],
+          "description": "Meaning of the chip. A status tone (neutral to danger) colours the dot and keeps the label and surface neutral; without a variant it uses the \"secondary\" surface. \"solid\", \"danger-tint\" and \"danger-solid\" set their own surface and replace the variant. Leave it out for the plain variant look."
+        },
         "variant": {
           "type": "enum",
           "values": ["default", "destructive", "outline", "secondary", "soft"],
-          "description": "Visual emphasis. Use \"destructive\" for errors or irreversible states."
+          "description": "Surface of the chip. \"destructive\" still works, but new code uses tone \"danger-solid\", or tone \"danger\" with a dot for a calmer chip."
         }
       }
     },

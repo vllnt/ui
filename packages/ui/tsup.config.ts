@@ -137,6 +137,10 @@ export default defineConfig({
     // Test and Storybook support modules; nothing in the public entries imports them.
     "!src/test-setup.ts",
     "!src/components/templates/canvas-shell/canvas-foundation-demo.tsx",
+    // Component definitions and their format type feed scripts/generate-definitions.ts
+    // at dev time; nothing ships them, and they import the @vllnt/ui-core devDependency.
+    "!src/**/*.definition.ts",
+    "!src/lib/component-definition.ts",
   ],
   format: ["esm"],
   dts: { entry: ["src/index.ts", "src/tailwind-preset.ts"] },
