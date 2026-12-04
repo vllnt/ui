@@ -256,6 +256,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **No dev-mode warnings from list keys, `CommandDialog` or
+  `ThemePresetProvider`** (#929) - `ChainOfThought`, `Quiz`, `SparklineGrid`
+  and `KeyboardShortcutsHelp` key their rows, so React no longer warns
+  "Each child in a list should have a unique key". `CommandDialog` names its
+  search field and list from `title` (default "Command Menu"); the field had
+  only a placeholder. `ThemePresetProvider` renders its restore script on the
+  server and keeps it through hydration, and leaves it out of a client-only
+  render, where React warned about a script it never runs. No API change.
+
 - **A modal leaves once its own exit ends** (#826) - closing a `Dialog`,
   `AlertDialog`, `Sheet`, `Drawer`, `CommandDialog`, `KeyboardShortcutsHelp`,
   `TableOfContentsPanel` or the `FlowDiagram` fullscreen view waited for
