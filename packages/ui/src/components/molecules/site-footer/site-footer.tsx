@@ -2,6 +2,11 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { named } from "../../../lib/named";
+import {
+  type ShellHealth,
+  shellHealthHint,
+  shellHintId,
+} from "../../../lib/shell-health";
 import { PAGE_COLUMN } from "../../../lib/shell-layout";
 import {
   linkMark,
@@ -22,6 +27,13 @@ export type SiteFooterLink = {
   data?: ShellLinkData;
   /** Marks a link to another site: it gets a ↗ and the `otherSite` label. */
   external?: boolean;
+  /**
+   * The live state of the target site, e.g. `{ label: "Degraded", tone:
+   * "warning" }`: a dot in the tone and the label, in small muted text after
+   * the link's text. The link's name stays its label; assistive tech reads the
+   * health label as the link's description. Nothing without it.
+   */
+  health?: ShellHealth;
   href: string;
   /** The language of the target page, e.g. `en`, set as `hreflang`. */
   hrefLang?: string;
@@ -88,29 +100,39 @@ function columnsGrid(count: number): string {
 const LINK_CLASS = "font-normal hover:no-underline";
 
 function FooterLinkItem({
+  id,
   link,
   otherSite,
 }: {
+  /** The id of the link's health, when it has one. */
+  id: string;
   link: SiteFooterLink;
   otherSite: string;
 }): React.ReactElement {
+  const health = shellHealthHint(link.health, id);
+  const props = {
+    ...shellLinkProps("footer", link),
+    ...(health ? { "aria-describedby": id } : {}),
+  };
   if (link.external) {
     return (
       <UiLink asChild className={LINK_CLASS} size="lg" variant="muted">
-        <a href={link.href} {...shellLinkProps("footer", link)}>
+        <a href={link.href} {...props}>
           {link.label}
           {linkMark(link.mark)}
           <span aria-hidden="true">↗</span>
           <span className="sr-only"> ({otherSite})</span>
+          {health}
         </a>
       </UiLink>
     );
   }
   return (
     <UiLink asChild className={LINK_CLASS} size="lg" variant="muted">
-      <Link href={link.href} {...shellLinkProps("footer", link)}>
+      <Link href={link.href} {...props}>
         {link.label}
         {linkMark(link.mark)}
+        {health}
       </Link>
     </UiLink>
   );
@@ -124,7 +146,9 @@ function FooterLinkItem({
  * It renders a `<footer>` landmark, so keep it outside `<main>`. The column
  * headings are `<h2>`, and each heading labels the list of its column. A
  * link marked `external` is a plain anchor with a ↗ and the `otherSite` text for
- * screen readers; the others go through `next/link`.
+ * screen readers; the others go through `next/link`. A link with `health` shows
+ * a dot and the health label after its text and reads the label as its
+ * description.
  *
  * @example
  * <SiteFooter
@@ -178,9 +202,13 @@ const SiteFooter = /* @__PURE__ */ named(
                   aria-labelledby={`footer-${column.id}`}
                   className="m-0 flex list-none flex-col p-0 min-[1200px]:gap-2"
                 >
-                  {column.links.map((link) => (
+                  {column.links.map((link, index) => (
                     <li key={`${link.href}|${link.label}`}>
-                      <FooterLinkItem link={link} otherSite={otherSite} />
+                      <FooterLinkItem
+                        id={shellHintId("footer", column.id, index, "h")}
+                        link={link}
+                        otherSite={otherSite}
+                      />
                     </li>
                   ))}
                 </ul>

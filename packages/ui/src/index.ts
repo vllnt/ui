@@ -20,6 +20,7 @@ export {
   type SupportedLanguage as UISupportedLanguage,
 } from "./lib/types";
 export type { Material, MaterialProps } from "./lib/material";
+export type { ShellHealth } from "./lib/shell-health";
 export type { ShellLinkData, ShellLinkSlot } from "./lib/shell-link";
 export { SHELL_MATERIAL, type ShellMaterial } from "./lib/shell-material";
 export {
