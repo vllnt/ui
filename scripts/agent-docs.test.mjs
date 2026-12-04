@@ -292,16 +292,32 @@ test("@vllnt/ui pages keep raw characters in code spans, never HTML entities", (
   assert.deepEqual(entities, []);
 });
 
+/**
+ * The barrel's type exports as `[folder, name]` pairs, read here rather than through
+ * `barrelExports`, so the test below does not depend on the code it checks.
+ */
+function barrelTypes(barrel) {
+  return [...barrel.matchAll(/export\s+(type\s+)?\{([^}]*)\}\s*from\s*"\.\/([^"]+)"/g)].flatMap(([, typeOnly, names, from]) =>
+    names
+      .split(",")
+      .map((entry) => entry.trim())
+      .filter((entry) => entry && (typeOnly || entry.startsWith("type ")))
+      .map((entry) => [from.split("/").slice(0, 2).join("/"), entry.replace(/^type\s+/, "").split(/\s+as\s+/).at(-1)]),
+  );
+}
+
 test("@vllnt/ui pages import every type the barrel exports for the component", () => {
   const config = PACKAGES.ui;
   const directory = join(root, config.directory);
   const pages = new Map(planComponentDocs(directory, config).map((page) => [page.folder, page.markdown]));
-  const missing = [...barrelExports(readFileSync(join(directory, config.barrel), "utf8"))]
-    .filter(([folder]) => pages.has(folder))
-    .flatMap(([folder, { types }]) => {
+  const expected = barrelTypes(readFileSync(join(directory, config.barrel), "utf8")).filter(([folder]) => pages.has(folder));
+  assert.ok(expected.length > 100, `expected the barrel to export over 100 component types, read ${expected.length}`);
+  const missing = expected
+    .filter(([folder, type]) => {
       const imports = /## Import\n\n```tsx\n([^]*?)```/.exec(pages.get(folder))?.[1] ?? "";
-      return types.filter((type) => !new RegExp(`\\btype ${type}\\b`).test(imports)).map((type) => `${folder}: type ${type}`);
-    });
+      return !new RegExp(`\\btype ${type}\\b`).test(imports);
+    })
+    .map(([folder, type]) => `${folder}: type ${type}`);
   assert.deepEqual(missing, []);
   assert.match(pages.get("molecules/transaction-list"), /^ {2}type Transaction,$/m);
 });
