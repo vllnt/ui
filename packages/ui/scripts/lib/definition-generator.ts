@@ -95,10 +95,19 @@ function checkDefinition(definition: LoadedDefinition, id: string): string[] {
       problems.push(`${id}: docs explain prop "${section.prop}", which is not in the contract.`);
       continue;
     }
+    const values = (property.values ?? []).map(String);
     for (const value of Object.keys(section.values ?? {})) {
-      if (!property.values?.map(String).includes(value)) {
+      if (!values.includes(value)) {
         problems.push(`${id}: docs describe ${section.prop}="${value}", which is not a contract value.`);
       }
+    }
+    if (section.order && [...section.order].sort().join("\n") !== [...values].sort().join("\n")) {
+      problems.push(`${id}: docs order for ${section.prop} must list each contract value once.`);
+    }
+    if (section.default !== undefined && (property.default !== undefined || !values.includes(section.default))) {
+      problems.push(
+        `${id}: docs default for ${section.prop} must be a contract value, on a prop whose contract has no default.`,
+      );
     }
   }
   return problems;
@@ -330,8 +339,11 @@ function typeCell(property: ContractProperty): string {
   return `\`${names[property.type] ?? property.type}\``;
 }
 
-const defaultCell = (property: ContractProperty): string =>
-  property.default === undefined ? "-" : `\`${JSON.stringify(property.default)}\``;
+/** The contract default, else the default the docs give for a prop whose contract has none. */
+const defaultCell = (property: ContractProperty, documented: string | undefined): string => {
+  const value = property.default ?? documented;
+  return value === undefined ? "-" : `\`${JSON.stringify(value)}\``;
+};
 
 function canvas(story: string): string {
   return `<Canvas of={Stories.${story}} sourceState="shown" />`;
@@ -341,8 +353,9 @@ function propertySection(section: DefinitionPropertyDocumentation, property: Con
   const lines = [`### ${section.prop}`, ``];
   if (property.type === "enum") {
     const columns: [string, (value: number | string) => string][] = [["Value", (value) => `\`${value}\``]];
-    if (property.default !== undefined) {
-      columns.push(["Default", (value) => (property.default === value ? "Yes" : "-")]);
+    const defaultValue = property.default ?? section.default;
+    if (defaultValue !== undefined) {
+      columns.push(["Default", (value) => (String(defaultValue) === String(value) ? "Yes" : "-")]);
     }
     const { values } = section;
     if (values !== undefined) {
@@ -351,7 +364,9 @@ function propertySection(section: DefinitionPropertyDocumentation, property: Con
     lines.push(
       `| ${columns.map(([title]) => title).join(" | ")} |`,
       `| ${columns.map(([title]) => "-".repeat(title.length)).join(" | ")} |`,
-      ...(property.values ?? []).map((value) => `| ${columns.map(([, cell]) => cell(value)).join(" | ")} |`),
+      ...(section.order ?? property.values ?? []).map(
+        (value) => `| ${columns.map(([, cell]) => cell(value)).join(" | ")} |`,
+      ),
       ``,
     );
   }
@@ -372,7 +387,7 @@ function renderDocs(id: string, definition: LoadedDefinition): string {
       if (!property) return [];
       const required = property.required === true ? "Yes" : "No";
       return [
-        `| \`${name}\` | ${typeCell(property)} | ${required} | ${defaultCell(property)} | ${tableCell(property.description)} |`,
+        `| \`${name}\` | ${typeCell(property)} | ${required} | ${defaultCell(property, docs.props.find((section) => section.prop === name)?.default)} | ${tableCell(property.description)} |`,
       ];
     });
   const lines = [

@@ -34,6 +34,7 @@ export const definition = {
   docs: {
     props: [
       {
+        default: "default",
         prop: "variant",
         stories: [
           "VariantDestructive",
@@ -43,8 +44,15 @@ export const definition = {
         ],
         text: [
           '`destructive` is deprecated. Use `tone="danger-solid"` for the same filled chip, or `tone="danger"` with a `dot` for a calmer one.',
-          "Without a `tone` the surface is `default`. When a status `tone` is set and `variant` is not, the surface is `secondary`.",
+          "When a status `tone` is set and `variant` is not, the surface is `secondary`.",
         ],
+        values: {
+          default: "Filled primary surface",
+          destructive: "Filled destructive surface. Deprecated, see below",
+          outline: "Hairline border, no fill",
+          secondary: "Secondary surface",
+          soft: "Muted surface",
+        },
       },
       {
         prop: "tone",
@@ -66,9 +74,12 @@ export const definition = {
         },
       },
       {
+        order: ["header", "default", "sm", "inline"],
         prop: "size",
         stories: ["Sizes"],
-        text: ["Heights shrink from `header` to `default`, `sm` and `inline`."],
+        text: [
+          "Heights shrink in that order: `header`, `default`, `sm`, `inline`.",
+        ],
         values: {
           default: "12px label, 22px tall",
           header: "14px, 30px tall, page headers",

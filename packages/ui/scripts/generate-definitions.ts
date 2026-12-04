@@ -18,7 +18,8 @@ const stale: string[] = [];
 
 for (const file of findDefinitionFiles(join(packageDirectory, "src/components"))) {
   for (const { content, path } of await generateFromDefinition(file)) {
-    const current = existsSync(path) ? readFileSync(path, "utf8") : undefined;
+    // Compare without \r, so a CRLF checkout (Windows autocrlf) is not reported as stale.
+    const current = existsSync(path) ? readFileSync(path, "utf8").replaceAll("\r", "") : undefined;
     if (current === content) continue;
     stale.push(relative(packageDirectory, path));
     if (!check) writeFileSync(path, content);

@@ -66,6 +66,14 @@ export type DefinitionCase<TArguments> = {
 
 /** The explanation of one prop on the docs page. Enum props get a values table built from the contract. */
 export type DefinitionPropertyDocumentation = {
+  /**
+   * The value an enum prop takes when left out, for a prop whose contract has no fixed default
+   * because other props change it (Badge `variant` without a status `tone`). Marks that row as
+   * the default; explain the exception in `text`.
+   */
+  readonly default?: string;
+  /** Enum values in table order. Leave it out for the contract order; when set, list each value once. */
+  readonly order?: readonly string[];
   readonly prop: string;
   /** Canvases shown after the text. */
   readonly stories?: readonly string[];

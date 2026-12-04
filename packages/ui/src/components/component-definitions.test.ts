@@ -20,7 +20,10 @@ const definitionFiles = findDefinitionFiles(__dirname);
 async function staleFiles(file: string): Promise<string[]> {
   const files = await generateFromDefinition(file);
   return files.flatMap(({ content, path }) => {
-    const current = existsSync(path) ? readFileSync(path, "utf8") : "";
+    // A checkout with CRLF line endings (Windows autocrlf) still matches: compare without \r.
+    const current = existsSync(path)
+      ? readFileSync(path, "utf8").replaceAll("\r", "")
+      : "";
     const name = relative(PACKAGE, path);
     if (!current.split("\n")[0]?.includes(GENERATED_MARK)) {
       return [`${name}: no generated header`];

@@ -15,10 +15,8 @@ const vllnt = {
 export default [
   {
     // Build-tool configs outside the typed component surface are not linted
-    // (postcss.config.mjs, tailwind.config.ts, tsup/playwright configs), nor are
-    // files generated from a component definition: scripts/generate-definitions.ts
-    // owns their shape and src/components/component-definitions.test.ts pins them.
-    ignores: ['node_modules/**', 'dist/**', 'storybook-static/**', 'storybook-base/**', '.visual-diff/**', '.storybook/**', 'eslint.config.js', 'eslint-rules/**', 'scripts/**', 'playwright-ct.config.ts', 'playwright-ct.next-themes.config.ts', 'playwright/**', 'postcss.config.mjs', 'tailwind.config.ts', 'tsup.config.ts', 'tsup.preset-cjs.config.ts', 'src/**/*.visual.tsx', 'src/**/*.stories.tsx', 'src/**/*.stories.ts', 'src/**/*.generated.test.tsx'],
+    // (postcss.config.mjs, tailwind.config.ts, tsup/playwright configs).
+    ignores: ['node_modules/**', 'dist/**', 'storybook-static/**', 'storybook-base/**', '.visual-diff/**', '.storybook/**', 'eslint.config.js', 'eslint-rules/**', 'scripts/**', 'playwright-ct.config.ts', 'playwright-ct.next-themes.config.ts', 'playwright/**', 'postcss.config.mjs', 'tailwind.config.ts', 'tsup.config.ts', 'tsup.preset-cjs.config.ts', 'src/**/*.visual.tsx', 'src/**/*.stories.tsx', 'src/**/*.stories.ts'],
   },
   ...react,
   {
@@ -324,6 +322,17 @@ export default [
     files: ['**/use-*.ts'],
     rules: {
       'max-lines-per-function': 'off',
+    },
+  },
+  {
+    // Generated from a component definition: scripts/generate-definitions.ts owns the
+    // layout (one table row per line, not prettier's wrapping), and the contract-value
+    // table is an array of elements rendered one at a time, never a list, so no key.
+    // src/components/component-definitions.test.ts pins the bytes. Every other rule applies.
+    files: ['src/**/*.generated.test.tsx'],
+    rules: {
+      'prettier/prettier': 'off',
+      'react/jsx-key': 'off',
     },
   },
 ]

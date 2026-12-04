@@ -50,7 +50,7 @@ For a status chip, set a `tone` and a `dot`. The dot carries the status colour; 
 | `dot` | `boolean` | No | `false` | Show a leading status dot. The dot is decorative and hidden from assistive technology, so the label says the status in words. It takes its colour from tone, and follows the label colour without a tone. |
 | `size` | `"default" \| "header" \| "inline" \| "sm"` | No | `"default"` | Chip size: "header" for page headers, "sm" for dense lists and tables, "inline" to sit in running text. |
 | `tone` | `"neutral" \| "primary" \| "info" \| "success" \| "warning" \| "danger" \| "solid" \| "danger-tint" \| "danger-solid"` | No | - | Meaning of the chip. A status tone (neutral to danger) colours the dot and keeps the label and surface neutral; without a variant it uses the "secondary" surface. "solid", "danger-tint" and "danger-solid" set their own surface and replace the variant. Leave it out for the plain variant look. |
-| `variant` | `"default" \| "destructive" \| "outline" \| "secondary" \| "soft"` | No | - | Surface of the chip. "destructive" still works, but new code uses tone "danger-solid", or tone "danger" with a dot for a calmer chip. |
+| `variant` | `"default" \| "destructive" \| "outline" \| "secondary" \| "soft"` | No | `"default"` | Surface of the chip. "destructive" still works, but new code uses tone "danger-solid", or tone "danger" with a dot for a calmer chip. |
 
 Also accepts span element attributes (title, aria-*, and the rest), forwarded to the root span.
 
@@ -60,17 +60,17 @@ Also accepts span element attributes (title, aria-*, and the rest), forwarded to
 
 ### variant
 
-| Value |
-| ----- |
-| `default` |
-| `destructive` |
-| `outline` |
-| `secondary` |
-| `soft` |
+| Value | Default | What it does |
+| ----- | ------- | ------------ |
+| `default` | Yes | Filled primary surface |
+| `destructive` | - | Filled destructive surface. Deprecated, see below |
+| `outline` | - | Hairline border, no fill |
+| `secondary` | - | Secondary surface |
+| `soft` | - | Muted surface |
 
 `destructive` is deprecated. Use `tone="danger-solid"` for the same filled chip, or `tone="danger"` with a `dot` for a calmer one.
 
-Without a `tone` the surface is `default`. When a status `tone` is set and `variant` is not, the surface is `secondary`.
+When a status `tone` is set and `variant` is not, the surface is `secondary`.
 
 <Canvas of={Stories.VariantDestructive} sourceState="shown" />
 
@@ -102,12 +102,12 @@ Colour is never the only signal: the label says the status in words. The dot is 
 
 | Value | Default | What it does |
 | ----- | ------- | ------------ |
-| `default` | Yes | 12px label, 22px tall |
 | `header` | - | 14px, 30px tall, page headers |
-| `inline` | - | 10px, 18px tall, inside running text |
+| `default` | Yes | 12px label, 22px tall |
 | `sm` | - | 11px, 20px tall, dense lists and tables |
+| `inline` | - | 10px, 18px tall, inside running text |
 
-Heights shrink from `header` to `default`, `sm` and `inline`.
+Heights shrink in that order: `header`, `default`, `sm`, `inline`.
 
 <Canvas of={Stories.Sizes} sourceState="shown" />
 

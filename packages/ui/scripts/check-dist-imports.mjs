@@ -21,18 +21,29 @@
  * import left in dist, and on an `@import` in styles.css that names a package
  * outside `dependencies` or a file that does not resolve.
  *
+ * Every bare import in dist must also name a package an app gets with @vllnt/ui: one in
+ * `dependencies` or `peerDependencies`, or a Node builtin. A devDependency (for example
+ * `@vllnt/ui-core`, which only type tests and component definitions use) is not installed
+ * with the package, so a dist file that imports one breaks the app that loads it.
+ *
  * Usage: pnpm -F @vllnt/ui check:dist-imports   (run `pnpm -F @vllnt/ui build` first)
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { builtinModules } from "node:module";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const packageDirectory = resolve(import.meta.dirname, "..");
 const distributionDirectory = join(packageDirectory, "dist");
-const { dependencies = {} } = JSON.parse(
+const { dependencies = {}, peerDependencies = {} } = JSON.parse(
   readFileSync(join(packageDirectory, "package.json"), "utf8"),
 );
+const installedWithPackage = new Set([
+  ...Object.keys(dependencies),
+  ...Object.keys(peerDependencies),
+  ...builtinModules,
+]);
 const specifierPattern = /\b(?:from|import)\s*(?:\(\s*)?(["'])([^"']+)\1/g;
 const stylesheetImportPattern = /^@import\s+["']([^"']+\.css)["']/gm;
 
@@ -46,6 +57,13 @@ function deepDependencyImport(specifier) {
   const packageName = packageNameOf(specifier);
   const isDeep = specifier !== packageName;
   return isDeep && packageName in dependencies ? packageName : undefined;
+}
+
+/** The package a bare import names when an app that installs @vllnt/ui would not have it. */
+function uninstalledPackage(specifier) {
+  if (/^(?:\.|\/|node:)/.test(specifier)) return undefined;
+  const packageName = packageNameOf(specifier);
+  return installedWithPackage.has(packageName) ? undefined : packageName;
 }
 
 function isNextImport(specifier) {
@@ -96,12 +114,17 @@ if (!existsSync(distributionDirectory)) {
 }
 
 const importers = new Map();
+const uninstalled = new Map();
 for (const entry of readdirSync(distributionDirectory, { recursive: true })) {
   const file = join(distributionDirectory, String(entry));
   if (!file.endsWith(".js")) continue;
   for (const [, , specifier] of readFileSync(file, "utf8").matchAll(
     specifierPattern,
   )) {
+    const packageName = uninstalledPackage(specifier);
+    if (packageName && !uninstalled.has(packageName)) {
+      uninstalled.set(packageName, relative(packageDirectory, file));
+    }
     if (
       (isStylesheet(specifier) ||
         isNextImport(specifier) ||
@@ -126,6 +149,13 @@ const results = [
     problem: problemInDist(specifier),
     specifier,
   })),
+  ...[...uninstalled].map(([packageName, file]) => ({
+    file,
+    label: `package ${packageName}`,
+    problem:
+      "is not in dependencies or peerDependencies, so an app that installs @vllnt/ui would not have it. Keep dev-only modules out of the tsup entry, or add the package to dependencies.",
+    specifier: packageName,
+  })),
   ...stylesheets.map((specifier) => ({
     file: "styles.css",
     label: `@import ${specifier}`,
@@ -147,5 +177,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  `All ${importers.size} deep dependency imports resolve, no .css import is left in dist, and all ${stylesheets.length} styles.css @import(s) resolve.`,
+  `All ${importers.size} deep dependency imports resolve, every bare import is a dependency, peer or Node builtin, no .css import is left in dist, and all ${stylesheets.length} styles.css @import(s) resolve.`,
 );
