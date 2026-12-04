@@ -1,6 +1,6 @@
 "use client";
 
-import { Children, memo } from "react";
+import { memo } from "react";
 
 import {
   Dialog as DialogRoot,
@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 
 import type { Material, MaterialProps } from "../../../lib/material";
 import { named } from "../../../lib/named";
+import { keyByOccurrence } from "../../../lib/occurrence-keys";
 import type { HeadingTag } from "../../../lib/types";
 import {
   dialogClose,
@@ -85,9 +86,9 @@ function ShortcutsList({
 }: Pick<KeyboardShortcutsHelpProps, "shortcuts">): React.ReactNode {
   return (
     <div className="space-y-3">
-      {Children.toArray(
-        shortcuts.map((shortcut) => (
-          <div className="flex items-center justify-between text-sm">
+      {keyByOccurrence(shortcuts, (shortcut) => shortcut.description).map(
+        ({ item: shortcut, key }) => (
+          <div className="flex items-center justify-between text-sm" key={key}>
             <span className="text-muted-foreground">
               {shortcut.description}
             </span>
@@ -102,7 +103,7 @@ function ShortcutsList({
               ))}
             </div>
           </div>
-        )),
+        ),
       )}
     </div>
   );
