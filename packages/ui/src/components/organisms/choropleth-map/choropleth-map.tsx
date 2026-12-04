@@ -15,6 +15,7 @@ import { clamp } from "../../../lib/clamp";
 import type { MaterialProps } from "../../../lib/material";
 import { named } from "../../../lib/named";
 import { projectEquirectangular } from "../../../lib/project-equirectangular";
+import { useEscapeKey } from "../../../lib/use-escape-key";
 import { cn } from "../../../lib/utils";
 
 const VIEWBOX_WIDTH = 1000;
@@ -464,6 +465,11 @@ function useChoroplethState(arguments_: {
   );
 
   const [hover, setHover] = useState<Hover | undefined>();
+  const clearHover = useCallback(() => {
+    setHover(undefined);
+  }, []);
+  /* WCAG 1.4.13: Escape closes the readout without moving the pointer. */
+  useEscapeKey(clearHover, { enabled: hover !== undefined });
 
   return useMemo<ChoroplethCtx>(
     () => ({

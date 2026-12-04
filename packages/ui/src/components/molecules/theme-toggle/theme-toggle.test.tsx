@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { stubMatchMedia } from "../../../__tests__/stub-match-media";
@@ -27,6 +27,19 @@ describe("ThemeToggle", () => {
       </ThemeProvider>,
     );
     expect(screen.getByLabelText("Toggle theme")).toBeInTheDocument();
+  });
+
+  it("closes a hover-opened menu on Escape while the pointer stays (WCAG 1.4.13)", () => {
+    render(
+      <ThemeProvider attribute="class">
+        <ThemeToggle dict={dict} />
+      </ThemeProvider>,
+    );
+    const trigger = screen.getByLabelText("Toggle theme");
+    fireEvent.mouseEnter(trigger);
+    expect(screen.getByRole("menu")).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 
   it("uses the localized aria-label", () => {

@@ -42,6 +42,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **`useHoverDismiss` hook** (issue #850) - lets Escape hide content that a
+  trigger shows on hover or focus, without moving the pointer or focus
+  (WCAG 1.4.13). Spread its `triggerProps` on the trigger (it calls the
+  trigger's own `onPointerEnter`, `onPointerLeave`, `onFocus` and `onBlur`)
+  and leave out the content's hover classes while `dismissed` is true.
+  Escape is only listened for while the trigger is hovered or focused.
+
 - **DropdownMenu virtual focus** (#750) - `DropdownMenuContent` takes
   `focusModel="virtual"`, the `aria-activedescendant` model of the WAI-ARIA
   menu pattern. DOM focus stays on the `role="menu"` element; ArrowUp,
@@ -227,6 +234,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   major, listed under Breaking.
 
 ### Fixed
+
+- **Hover content closes on Escape** (issue #850) - WCAG 1.4.13 asks that
+  content shown on hover or focus can be dismissed without moving the
+  pointer. Escape now hides the `MapMarker` popup, the `InteractiveTimeline`
+  event tooltip and the `PrimarySourceAnnotation` tooltip until the pointer
+  or focus comes back, clears the `ChoroplethMap` region readout, closes the
+  hover-opened `SocialFAB` panel (`onClose` gets `"escape"`) and closes the
+  hover-opened `ThemeToggle` menu, which ignored Escape while the pointer
+  was on it. `MapMarker` and `PrimarySourceAnnotation` still call your
+  `onPointerEnter`, `onPointerLeave`, `onFocus` and `onBlur`. No API change.
 
 - **`optimizePackageImports` prunes a root import under webpack** (#882) - in
   a Next 16 webpack build with `experimental.optimizePackageImports:

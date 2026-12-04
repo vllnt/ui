@@ -96,6 +96,18 @@ describe("ChoroplethMap", () => {
     expect(container.querySelector("[data-tooltip-region-id]")).toBeNull();
   });
 
+  it("closes the hover tooltip on Escape while the pointer stays (WCAG 1.4.13)", () => {
+    const { container } = render(
+      <ChoroplethMap data={DATA} regions={REGIONS}>
+        <ChoroplethTooltip />
+      </ChoroplethMap>,
+    );
+    fireEvent.mouseEnter(region(container, "FR"));
+    expect(container.querySelector("[data-tooltip-region-id]")).not.toBeNull();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(container.querySelector("[data-tooltip-region-id]")).toBeNull();
+  });
+
   it("invokes the tooltip render-prop with region + value", () => {
     const { container } = render(
       <ChoroplethMap data={DATA} regions={REGIONS}>
