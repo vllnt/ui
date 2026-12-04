@@ -70,12 +70,12 @@ Put a `TooltipArrow` inside `TooltipContent` to point at the trigger. It follows
 
 ## Close delay
 
-`closeDelay` on `Tooltip` is how many milliseconds the tooltip stays open after the pointer leaves the trigger and the tooltip. It defaults to 0.
+`closeDelay` on `Tooltip` is how many milliseconds the tooltip stays open after the pointer leaves the trigger and the tooltip. It defaults to 0. With `disableHoverableContent` the tooltip closes as soon as the pointer leaves the trigger, so `closeDelay` has no effect there.
 
 <Canvas of={Stories.CloseDelay} sourceState="shown" />
 
 ## Touch
 
-Touch screens have no hover, so a plain tooltip never opens there. `toggleable` on `Tooltip` makes a press on the trigger (finger, mouse or keyboard) open and close it; an outside press or Escape closes it too. With a mouse, hovering opens it first, so the first press keeps it open and the next closes it. Use it on an info button that exists to show the tip.
+Touch screens have no hover, so a plain tooltip never opens there. `toggleable` on `Tooltip` makes a press on the trigger (finger, mouse or keyboard) open and close it; an outside press or Escape closes it too. With a mouse, hovering opens it first, so the first press keeps it open and the next closes it. The keyboard works the same way: focusing the trigger opens the tooltip, so the first Enter or Space closes it and the next opens it again. Use it on an info button that exists to show the tip.
 
 <Canvas of={Stories.Toggleable} sourceState="shown" />

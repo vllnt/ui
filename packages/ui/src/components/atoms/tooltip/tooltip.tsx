@@ -73,7 +73,8 @@ const TooltipProvider = /* @__PURE__ */ named(
 type TooltipProps = React.ComponentProps<typeof TooltipRoot> & {
   /**
    * Milliseconds the tooltip stays open once the pointer leaves the trigger
-   * and the tooltip. Defaults to 0.
+   * and the tooltip. Defaults to 0. Has no effect with
+   * `disableHoverableContent`, which closes it as the pointer leaves.
    */
   closeDelay?: number;
   /** Milliseconds the pointer rests on the trigger before the tooltip opens. */
@@ -87,8 +88,9 @@ type TooltipProps = React.ComponentProps<typeof TooltipRoot> & {
    * A press on the trigger (finger, mouse or keyboard) opens and closes the
    * tooltip, so it opens on touch screens too; an outside press or Escape
    * closes it. With a mouse, hovering opens it first, so the first press keeps
-   * it open and the next closes it. Meant for an info button that exists to
-   * show the tip. Defaults to off.
+   * it open and the next closes it. The keyboard works the same way: focus
+   * opens it, so the first Enter or Space closes it. Meant for an info button
+   * that exists to show the tip. Defaults to off.
    */
   toggleable?: boolean;
 };
@@ -161,7 +163,8 @@ const TooltipTrigger = /* @__PURE__ */ named(
       <TooltipTriggerPart
         onPointerLeave={(event) => {
           onPointerLeave?.(event);
-          close?.();
+          // A finger "leaves" right before its click, so closing here would undo a toggleable tap.
+          if (event.pointerType !== "touch") close?.();
         }}
         render={withDataAttributes("button", triggerState, slot.render)}
         {...props}

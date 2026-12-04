@@ -692,6 +692,71 @@ describe("Tooltip toggleable", () => {
     expect(screen.queryByText("Storage tip")).toBeNull();
   });
 
+  it("opens and closes on taps inside a provider that disables hoverable content", () => {
+    render(
+      <TooltipProvider disableHoverableContent>
+        <Tooltip toggleable>
+          <TooltipTrigger aria-label="About storage">i</TooltipTrigger>
+          <TooltipContent>Storage tip</TooltipContent>
+        </Tooltip>
+      </TooltipProvider>,
+    );
+    const trigger = screen.getByRole("button", { name: "About storage" });
+    const tap = () => {
+      fireEvent.pointerDown(trigger, { pointerType: "touch" });
+      fireEvent.pointerUp(trigger, { pointerType: "touch" });
+      fireEvent.pointerLeave(trigger, { pointerType: "touch" });
+      fireEvent.click(trigger);
+    };
+    tap();
+    expect(screen.getByText("Storage tip")).not.toHaveAttribute(
+      "data-state",
+      "closed",
+    );
+    tap();
+    expect(screen.queryByText("Storage tip")).toBeNull();
+    tap();
+    expect(screen.getByText("Storage tip")).not.toHaveAttribute(
+      "data-state",
+      "closed",
+    );
+  });
+
+  it("closes on Escape after a press opened it", () => {
+    render(
+      <Tooltip toggleable>
+        <TooltipTrigger aria-label="About storage">i</TooltipTrigger>
+        <TooltipContent>Storage tip</TooltipContent>
+      </Tooltip>,
+    );
+    const trigger = screen.getByRole("button", { name: "About storage" });
+    fireEvent.click(trigger);
+    expect(screen.getByText("Storage tip")).toBeInTheDocument();
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: "Escape",
+    });
+    expect(screen.queryByText("Storage tip")).toBeNull();
+  });
+
+  it("closes on a press outside after a press opened it", () => {
+    render(
+      <div>
+        <Tooltip toggleable>
+          <TooltipTrigger aria-label="About storage">i</TooltipTrigger>
+          <TooltipContent>Storage tip</TooltipContent>
+        </Tooltip>
+        <p>Elsewhere</p>
+      </div>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "About storage" }));
+    expect(screen.getByText("Storage tip")).toBeInTheDocument();
+    const outside = screen.getByText("Elsewhere");
+    fireEvent.pointerDown(outside);
+    fireEvent.mouseDown(outside);
+    fireEvent.click(outside);
+    expect(screen.queryByText("Storage tip")).toBeNull();
+  });
+
   it("stays closed on a press by default", () => {
     render(
       <Tooltip>
