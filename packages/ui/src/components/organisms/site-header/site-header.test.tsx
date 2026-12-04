@@ -1049,10 +1049,13 @@ describe("SiteHeader switcher row health", () => {
     expect(row).toHaveAttribute("aria-describedby", "site-network-g-0-h");
   });
 
-  it("keeps a row whose health has an empty label as its bare label", () => {
-    renderHeader({ network: oneRow({ health: { label: "", tone: "info" } }) });
-    const row = switcherRow("X");
-    expect(row.innerHTML).toBe("X");
-    expect(row).not.toHaveAttribute("aria-describedby");
-  });
+  it.each(["", "  \t"])(
+    "keeps a row whose health label is %j as its bare label",
+    (label) => {
+      renderHeader({ network: oneRow({ health: { label, tone: "info" } }) });
+      const row = switcherRow("X");
+      expect(row.innerHTML).toBe("X");
+      expect(row).not.toHaveAttribute("aria-describedby");
+    },
+  );
 });
