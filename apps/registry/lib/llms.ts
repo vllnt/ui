@@ -13,7 +13,6 @@ import {
   getPublishedArticles,
 } from "@/lib/articles";
 import { registry, type RegistryComponent } from "@/lib/registry";
-import { setupPromptMarkdown } from "@/lib/setup-prompt";
 
 import { DOCS_PAGES, getDocsPath } from "./docs-pages";
 import type { LlmsFullPage } from "./llms-full";
@@ -56,8 +55,11 @@ const INSTALL_DETAILS = [
   "Native is experimental and currently available from repository source only. The planned `pnpm add @vllnt/ui-native@canary` command becomes valid after the first synchronized canary is published. Check `/r/native/registry.json` first.",
 ].join(" ");
 
-/** Free text, not a section: an llms.txt `##` section holds links and nothing else. */
-const SETUP_DETAILS = `Setup prompt for a consumer app. ${setupPromptMarkdown()}`;
+/**
+ * One sentence, not the prompt: the prompt holds a markdown heading, and an
+ * llms.txt parser reads every `## ` line as a section, code block or not.
+ */
+const SETUP_DETAILS = `Setting up @vllnt/ui in an app with a coding agent: the Installation page carries a setup prompt that installs the package, adds a note to the app's AGENTS.md and copies the agent skill. Fetch ${SITE_URL}/docs/installation with the header \`Accept: text/markdown\` to read it as markdown.`;
 
 const DOCS_SECTION: LlmsSection = {
   links: [

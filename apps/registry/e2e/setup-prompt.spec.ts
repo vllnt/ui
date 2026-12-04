@@ -31,7 +31,7 @@ const LOCALES = [
     noteLine:
       "- Avant d'utiliser un composant @vllnt/ui, lis `node_modules/@vllnt/ui/docs/llms.txt`",
     path: "/fr/docs/installation",
-    start: /^Installe @vllnt\/ui dans ce depot\./u,
+    start: /^Installe @vllnt\/ui dans ce dépôt\./u,
   },
 ] as const;
 
@@ -110,9 +110,10 @@ for (const viewport of VIEWPORTS) {
         const summaryBox = await summary.boundingBox();
         expect(summaryBox?.height).toBeGreaterThanOrEqual(44);
         await summary.click();
-        await expect(
-          page.getByTestId("setup-prompt").locator("details p"),
-        ).toHaveText(text);
+        const shown = page.getByTestId("setup-prompt").locator("details p");
+        await expect(shown).toBeVisible();
+        expect(await shown.textContent()).toBe(text);
+        expect(text).toContain("\n\n## @vllnt/ui\n\n");
 
         const right = await page
           .getByTestId("setup-prompt")

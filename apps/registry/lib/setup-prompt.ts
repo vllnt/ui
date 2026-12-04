@@ -1,6 +1,6 @@
 import { createTranslator } from "next-intl";
 
-import { defaultLocale, type Locale } from "@/i18n/locales";
+import type { Locale } from "@/i18n/locales";
 import en from "@/messages/en.json";
 import fr from "@/messages/fr.json";
 
@@ -13,8 +13,8 @@ const MESSAGES: Record<Locale, typeof en> = { en, fr };
 export const SETUP_PROMPT_VALUES = {
   componentPage: "node_modules/@vllnt/ui/docs/components/<name>.md",
   docsIndex: "node_modules/@vllnt/ui/docs/llms.txt",
+  filterExample: "pnpm --filter <app> add @vllnt/ui",
   legacyIndex: "node_modules/@vllnt/ui/llms.txt",
-  nextConfig: 'experimental: { optimizePackageImports: ["@vllnt/ui"] }',
   skillFolder: "node_modules/@vllnt/ui/skills/vllnt-ui/",
   subpathImport: 'import { Button } from "@vllnt/ui/button"',
 } as const;
@@ -34,8 +34,8 @@ export type SetupPrompt = {
  * installs `@vllnt/ui` with the project's package manager (and stops on a
  * supply-chain policy), writes a note in the app's `AGENTS.md` that points
  * later sessions at the docs shipped in the package, and installs the agent
- * skill. The Installation page, its markdown twin and `/llms.txt` all read it
- * from here.
+ * skill. The Installation page and its markdown twin read it from here, and
+ * `/llms.txt` links that twin.
  *
  * @param locale - locale of the prompt
  * @returns The prompt, its `AGENTS.md` note, and its title and description
@@ -53,22 +53,21 @@ export function setupPrompt(locale: Locale): SetupPrompt {
   return {
     description: t("description"),
     note,
-    text: t("prompt", { note, skillFolder: SETUP_PROMPT_VALUES.skillFolder }),
+    text: t("prompt", { ...SETUP_PROMPT_VALUES, note }),
     title: t("title"),
   };
 }
 
 /**
  * The setup prompt as markdown: its description, then the prompt in a `text`
- * code block. It has no heading, so `llms.txt` can carry it as free text and a
- * page can put its own heading above it.
+ * code block, with no heading, so the page puts its own heading above it.
  *
- * @param locale - locale of the prompt; `llms.txt` uses the default locale
+ * @param locale - locale of the prompt
  * @returns The markdown block
  * @example
  * `## ${setupPrompt("en").title}\n\n${setupPromptMarkdown("en")}`;
  */
-export function setupPromptMarkdown(locale: Locale = defaultLocale): string {
+export function setupPromptMarkdown(locale: Locale): string {
   const prompt = setupPrompt(locale);
 
   return `${prompt.description}\n\n\`\`\`text\n${prompt.text}\n\`\`\``;

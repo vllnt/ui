@@ -34,13 +34,14 @@ Release automation can regenerate this file from Conventional Commits with
   from one template per page type and are translated in every site locale.
 - **Setup prompt on the Installation page** (#724) - one prompt to paste into
   the coding agent of a consumer app. The agent installs `@vllnt/ui` with the
-  package manager of the lockfile (and stops to ask if a supply-chain policy
-  blocks it, never loosening the policy), writes a `## @vllnt/ui` note in the
-  app's `AGENTS.md` that points every later session at
+  package manager of the lockfile (asking which app in a monorepo, and stopping
+  to ask if a supply-chain policy blocks it, never loosening the policy),
+  appends a `## @vllnt/ui` note to the app's `AGENTS.md` (asking before it
+  changes an existing one) that points every later session at
   `node_modules/@vllnt/ui/docs/llms.txt`, the component pages and subpath
   imports, and copies the packaged `vllnt-ui` skill when it loads skills. The
-  text is stored once, translated in every site locale, and shown on the page,
-  in its markdown twin and in `/llms.txt`.
+  text is stored once and translated in every site locale; the page and its
+  markdown twin show it, and `/llms.txt` links the twin.
 - **A theme cookie shares the theme across apps** (#770) - `themeCookie` on
   `SiteShell`, `SiteFrame` and `SiteThemeProvider` keeps the visitor's theme in
   a cookie that the app names, so apps on one site open in the same theme with
