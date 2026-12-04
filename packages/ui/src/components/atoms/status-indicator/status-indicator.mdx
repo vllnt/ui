@@ -63,7 +63,7 @@ Every tone draws from the theme tokens (`success`, `warning`, `destructive`, `in
 
 The dot takes the tone (`bg-{tone}`), except on `solid`, where it takes the pill's text colour (`bg-current`) so it stays visible on the filled pill.
 
-In the default theme every pairing keeps text at 4.5:1 or more in light and dark. The `neutral` tone keeps its `muted` and `foreground` classes. The label carries the meaning; the colour only repeats it.
+Every pairing keeps text at 4.5:1 or more in light and dark, in the default theme and every preset (`src/lib/status-tone-contrast.test.ts`). A theme that sets its own `--success`, `--warning`, `--destructive` or `--info` should keep that test green. The `neutral` tone keeps its `muted` and `foreground` classes. The label carries the meaning; the colour only repeats it.
 
 <Canvas of={Stories.ToneMatrix} sourceState="shown" />
 

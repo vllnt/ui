@@ -133,10 +133,10 @@ describe("StatusIndicator", () => {
     solid: (token: string) => [`bg-${token}`, `text-${token}-foreground`],
   } as const;
   const PALETTE = /\b(?:emerald|amber|red|sky|white)\b|-\d{2,3}\b/;
-  const CASES = (Object.keys(TOKEN) as (keyof typeof TOKEN)[]).flatMap((tone) =>
-    (Object.keys(CLASSES) as (keyof typeof CLASSES)[]).map(
-      (variant) => [tone, variant] as const,
-    ),
+  const TONES = ["danger", "info", "success", "warning"] as const;
+  const VARIANTS = ["outline", "soft", "solid"] as const;
+  const CASES = TONES.flatMap((tone) =>
+    VARIANTS.map((variant) => [tone, variant] as const),
   );
 
   it.each(CASES)(
