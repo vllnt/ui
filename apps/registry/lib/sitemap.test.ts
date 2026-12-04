@@ -62,6 +62,17 @@ describe("sitemap URLs", () => {
     expect(all.some((url) => url.includes("platform="))).toBe(false);
   });
 
+  it("lists the native catalog route in both locales", () => {
+    const all = urls(dated({ articles }));
+
+    expect(all).toEqual(
+      expect.arrayContaining([
+        `${SITE}/components/native`,
+        `${SITE}/fr/components/native`,
+      ]),
+    );
+  });
+
   it("keeps the clean catalog and installation pages in both locales", () => {
     const all = urls(dated({ articles }));
 

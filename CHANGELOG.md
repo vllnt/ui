@@ -24,6 +24,13 @@ Release automation can regenerate this file from Conventional Commits with
 - **`LauncherDock`** (#875) - a centred floating launcher bar at the bottom of
   the screen ("Search… ⌘K") that calls `onOpen`, so the app opens its own
   palette. See `packages/ui/CHANGELOG.md`.
+- **`/components/native`, an indexable native catalog** (#853) - the registry
+  site lists the components that have a React Native version at
+  `/components/native` and `/fr/components/native`, with its own heading,
+  intro, social card and markdown twin. The page is in the sitemap for both
+  locales and is its own canonical, with en and fr hreflang. The
+  `/components?platform=native` filter shows the same list and now names
+  `/components/native` as its canonical; llms.txt links the new URL.
 - **Copy-prompt box on component and docs pages** (#725) - the registry site
   shows two prompts to paste into a coding agent: **Explain** summarises the
   page from its markdown twin (the page URL with `Accept: text/markdown`), and
