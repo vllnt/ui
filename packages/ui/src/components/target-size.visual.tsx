@@ -47,7 +47,10 @@ const TARGETS: readonly Target[] = [
   },
   ...[1, 2, 3, 4, 5].map((stars) => ({
     find: (page: Page) =>
-      page.getByRole("radio", { exact: true, name: `${stars} star${stars === 1 ? "" : "s"}` }),
+      page.getByRole("radio", {
+        exact: true,
+        name: `${stars} star${stars === 1 ? "" : "s"}`,
+      }),
     // Neighbouring stars sit 24 px apart and the gap must not change, so
     // each star's own area is that 24 px pitch; a bigger star target needs
     // the density decision of SPATIAL.md Q3.
