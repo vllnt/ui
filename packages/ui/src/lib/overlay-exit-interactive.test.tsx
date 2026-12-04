@@ -7,6 +7,7 @@ import {
   afterAll,
   afterEach,
   beforeAll,
+  beforeEach,
   describe,
   expect,
   it,
@@ -70,7 +71,16 @@ afterAll(() => {
   Reflect.deleteProperty(HTMLElement.prototype, "showPopover");
 });
 
+/**
+ * The exits run on the test's clock, not the wall clock: a busy machine cannot
+ * end a 150 ms exit before the test has looked at it.
+ */
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   document.head.querySelectorAll('style[data-test="veil"]').forEach((style) => {
     style.remove();
@@ -89,12 +99,22 @@ function finishingAnimation(target: Element, endTime: number) {
   };
 }
 
-const pause = (milliseconds: number) =>
-  act(async () => {
-    await new Promise((resolve) => {
-      setTimeout(resolve, milliseconds);
-    });
+/** One frame of the test's clock, in milliseconds. */
+const FRAME = 16;
+
+/**
+ * Moves the test's clock on by `milliseconds`, a frame at a time, and runs
+ * what comes due. React renders between frames, as it does in a browser.
+ */
+async function pause(milliseconds: number): Promise<void> {
+  const step = Math.min(milliseconds, FRAME);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(step);
   });
+  if (milliseconds > step) {
+    await pause(milliseconds - step);
+  }
+}
 
 const box = (area: {
   height: number;
@@ -318,7 +338,8 @@ const closing = (): HTMLElement | null =>
 async function closeWithEscape(overlay: Overlay) {
   const onOutside = vi.fn();
   render(<Page onOutside={onOutside} overlay={overlay} />);
-  await screen.findByRole("textbox", { name: "Secret" });
+  await pause(0);
+  screen.getByRole("textbox", { name: "Secret" });
   fireEvent.keyDown(panel() ?? document.body, { key: "Escape" });
   await pause(50);
   expect(closing()).not.toBeNull();
@@ -357,7 +378,8 @@ describe("a page while a modal runs its exit", () => {
       placeOnScreen();
       runExit();
       render(<Page onOutside={vi.fn()} overlay={overlay} />);
-      await screen.findByRole("textbox", { name: "Secret" });
+      await pause(0);
+      screen.getByRole("textbox", { name: "Secret" });
       fireEvent.click(screen.getByRole("button", { name: "Done" }));
       await pause(50);
       expect(closing()).not.toBeNull();
@@ -396,7 +418,8 @@ describe("a page while a modal runs its exit", () => {
       document.head.append(style);
       const onOutside = vi.fn();
       render(<Page onOutside={onOutside} overlay={overlay} />);
-      await screen.findByRole("textbox", { name: "Secret" });
+      await pause(0);
+      screen.getByRole("textbox", { name: "Secret" });
       const veil = document.querySelector('[data-slot$="-backdrop"]');
       expect(pointerOf(veil)).not.toBe("none");
 
@@ -500,8 +523,10 @@ describe("a modal inside another modal", () => {
     runExit();
     const onOuter = vi.fn();
     render(<Nested onOuter={onOuter} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Open inner" }));
-    await screen.findByRole("dialog", { name: "Inner" });
+    await pause(0);
+    fireEvent.click(screen.getByRole("button", { name: "Open inner" }));
+    await pause(0);
+    screen.getByRole("dialog", { name: "Inner" });
     expect(
       screen.queryByRole("button", { name: "Outer action" }),
     ).not.toBeInTheDocument();
@@ -546,7 +571,8 @@ describe("a dialog that stays mounted while closed", () => {
     placeOnScreen();
     runExit();
     render(<Kept />);
-    await screen.findByRole("textbox", { name: "Secret" });
+    await pause(0);
+    screen.getByRole("textbox", { name: "Secret" });
     expect(
       screen.queryByRole("button", { name: "Projects" }),
     ).not.toBeInTheDocument();
