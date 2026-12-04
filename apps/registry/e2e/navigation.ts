@@ -9,7 +9,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 const NAVIGATION_TIMEOUT = 15_000;
 
 /** How long React may take to hydrate a link after the page loads. */
-const HYDRATION_TIMEOUT = 15_000;
+const HYDRATION_TIMEOUT = 10_000;
 
 /**
  * Clicks `link` once React owns it, then waits for the client router to
@@ -43,4 +43,21 @@ export async function followLink(
     .toBe(true);
   await link.click();
   await expect(page).toHaveURL(url, { timeout: NAVIGATION_TIMEOUT });
+}
+
+/**
+ * Serves every `/embed/*` preview as an empty page, for tests that never look
+ * at the previews. On the dev server each catalog card's preview is its own
+ * app that takes seconds to render, and a dozen of them mount as the catalog
+ * scrolls, competing with the navigation under test.
+ *
+ * @param page - The page whose previews to stub, before it loads.
+ * @returns Once the route is in place.
+ * @example
+ * await stubPreviews(page);
+ */
+export async function stubPreviews(page: Page): Promise<void> {
+  await page.route("**/embed/**", (route) =>
+    route.fulfill({ body: "", contentType: "text/html" }),
+  );
 }

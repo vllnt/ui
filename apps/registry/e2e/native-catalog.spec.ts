@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import { followLink } from "./navigation";
+import { followLink, stubPreviews } from "./navigation";
 
 const LOCALES = [
   {
@@ -102,6 +102,8 @@ for (const { filter, heading, locale, native, prefix } of LOCALES) {
     });
 
     test("a user opens a native component from the route", async ({ page }) => {
+      await stubPreviews(page);
+      await page.request.get(`${prefix}/components/button?platform=native`);
       await page.goto(`${prefix}/components/native`);
       const button = page
         .locator(

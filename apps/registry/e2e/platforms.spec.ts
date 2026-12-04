@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { expect, test } from "@playwright/test";
 
-import { followLink } from "./navigation";
+import { followLink, stubPreviews } from "./navigation";
 
 type StructuredData = {
   readonly "@graph"?: StructuredData[];
@@ -151,6 +151,14 @@ test.describe("platform-aware component discovery", () => {
   test("carries only the native platform through page links and navigation", async ({
     page,
   }) => {
+    await stubPreviews(page);
+    for (const path of [
+      "/components/button?platform=native",
+      "/components?platform=native",
+      "/fr/components?platform=native",
+    ]) {
+      await page.request.get(path);
+    }
     await page.goto("/components?platform=native&ref=e2e");
 
     const firstComponentLink = page
@@ -172,11 +180,7 @@ test.describe("platform-aware component discovery", () => {
       "href",
       "/components/button?platform=native",
     );
-    await followLink(
-      page,
-      sidebarButton,
-      "/components/button?platform=native",
-    );
+    await followLink(page, sidebarButton, "/components/button?platform=native");
 
     const headerComponents = page
       .getByRole("link", { name: "Components", exact: true })
@@ -185,11 +189,7 @@ test.describe("platform-aware component discovery", () => {
       "href",
       "/components?platform=native",
     );
-    await followLink(
-      page,
-      headerComponents,
-      "/components?platform=native",
-    );
+    await followLink(page, headerComponents, "/components?platform=native");
 
     // The bar's language link is named "FR, read this page in French".
     const frenchLink = page.getByRole("link", { name: /^FR, / });
@@ -197,11 +197,7 @@ test.describe("platform-aware component discovery", () => {
       "href",
       "/fr/components?platform=native",
     );
-    await followLink(
-      page,
-      frenchLink,
-      "/fr/components?platform=native",
-    );
+    await followLink(page, frenchLink, "/fr/components?platform=native");
   });
 
   test("switches renderer setup on one installation route", async ({ page }) => {
