@@ -1,0 +1,53 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './time-field.stories'
+
+<Meta of={Stories} />
+
+# Time Field
+
+Native time input styled to match the design system.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/time-field.json
+```
+
+## Import
+
+```tsx
+import { TimeField } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<TimeField aria-label="Time" />
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `defaultValue` | `string` | No | - |
+| `onValueChange` | `(value: string) => void` | No | Callback: `(value: string) => void` |
+| `value` | `string` | No | - |
+
+Also accepts the other native `<input>` element props.
+
+{/* api-table:end */}
+
+## Examples
+
+### With Value
+
+<Canvas of={Stories.WithValue} sourceState="shown" />
+

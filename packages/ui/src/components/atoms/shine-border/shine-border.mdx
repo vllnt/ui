@@ -1,0 +1,52 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './shine-border.stories'
+
+<Meta of={Stories} />
+
+# Shine Border
+
+Wrapper that draws an animated gradient border around its content.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/shine-border.json
+```
+
+## Import
+
+```tsx
+import { ShineBorder } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<ShineBorder className="rounded-xl bg-card px-8 py-6">Featured</ShineBorder>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `borderWidth` | `number` | No | - |
+| `duration` | `number` | No | - |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
+## Examples
+
+### Thick
+
+<Canvas of={Stories.Thick} sourceState="shown" />
+

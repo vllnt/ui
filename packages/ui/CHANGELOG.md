@@ -49,11 +49,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `data-highlighted` and is named by the menu's `aria-activedescendant` (the
   item's stable `id`) and scrolls into view. Enter and Space run it, Escape
   and Tab close the menu and return focus to the trigger, and disabled items
-  are skipped. Items in this model have no `tabindex`. Checkbox and radio
-  items work, and submenus follow their menu. The default stays
-  `focusModel="roving"`, unchanged. A keyboard press on a menu that holds
-  focus now gives a checkbox or radio item's `onSelect` the highlighted item
-  as `event.target`, not the first item.
+  are skipped. Items in this model have no `tabindex`; the menu has
+  `tabindex="0"` and a focus ring, so a scrolling menu stays reachable from
+  the keyboard. Checkbox and radio items work, and submenus follow their
+  menu. The default stays `focusModel="roving"`, unchanged. A keyboard press
+  on a menu that holds focus now gives a checkbox or radio item's `onSelect`
+  the highlighted item as `event.target`, not the first item.
+
+- **`docs/llms.txt` and a page for every exported component** (issue #722) -
+  the package ships `docs/llms.txt`: the conventions (install and peers, styles
+  and the Tailwind preset, root and subpath imports, the `optimizePackageImports`
+  note for Next.js with webpack, theming tokens, `cn` and `cx`) and a relative
+  link to every component page. Each page, `docs/components/<name>.md`, is named
+  after the component's subpath `@vllnt/ui/<name>` and gives both imports
+  (subpath and root), props, variants, the story names (states) and an example.
+  The pages no longer carry the site install command or links to the latest
+  source. The 74 components that had no Storybook docs page now have one, with
+  an example taken from their stories, and packing fails when an exported
+  component has no page. The root `llms.txt` now links `docs/llms.txt` instead
+  of listing the components. The JavaScript bundles do not change.
 
 - **Spatial tokens: depth roles, target sizes, press and raise** (issue #846) -
   each depth step has a role (`z-0` base, `z-1` raised, `z-2` overlay, `z-3`

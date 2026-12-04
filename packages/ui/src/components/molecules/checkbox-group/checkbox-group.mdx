@@ -1,0 +1,85 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './checkbox-group.stories'
+
+<Meta of={Stories} />
+
+# Checkbox Group
+
+Group of related checkboxes backed by an array of selected values.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/checkbox-group.json
+```
+
+## Import
+
+```tsx
+import { CheckboxGroup, CheckboxGroupItem } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<CheckboxGroup defaultValue={["email"]}>
+  <CheckboxGroupItem value="email">Email</CheckboxGroupItem>
+  <CheckboxGroupItem value="sms">SMS</CheckboxGroupItem>
+  <CheckboxGroupItem value="push">Push notifications</CheckboxGroupItem>
+</CheckboxGroup>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `children` | `React.ReactNode` | Yes | React content (JSX, string, number, etc.) |
+| `defaultValue` | `string[]` | No | Array of `string` |
+| `disabled` | `boolean` | No | `true` or `false` |
+| `name` | `string` | No | - |
+| `onValueChange` | `(value: string[]) => void` | No | Callback: `(value: string[]) => void` |
+| `orientation` | `"horizontal" \| "vertical"` | No | `horizontal`, `vertical` |
+| `value` | `string[]` | No | Array of `string` |
+
+{/* api-table:end */}
+
+## Type Definitions
+
+### CheckboxGroupItemProps
+
+```tsx
+type CheckboxGroupItemProps = {
+  children?: React.ReactNode
+  className?: string
+  disabled?: boolean
+  id?: string
+  value: string
+}
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `children` | `React.ReactNode` | No | React content (JSX, string, number, etc.) |
+| `className` | `string` | No | - |
+| `disabled` | `boolean` | No | `true` or `false` |
+| `id` | `string` | No | - |
+| `value` | `string` | Yes | - |
+
+## Examples
+
+### Horizontal
+
+<Canvas of={Stories.Horizontal} sourceState="shown" />
+
+### Disabled
+
+<Canvas of={Stories.Disabled} sourceState="shown" />
+

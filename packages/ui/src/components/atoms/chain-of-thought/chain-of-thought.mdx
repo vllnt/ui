@@ -1,0 +1,88 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './chain-of-thought.stories'
+
+<Meta of={Stories} />
+
+# Chain of Thought
+
+Ordered, status-aware visualization of a model's chain of thought with per-step state.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/chain-of-thought.json
+```
+
+## Import
+
+```tsx
+import { ChainOfThought } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<ChainOfThought
+  steps={[
+    { description: "Loaded src/index.ts", status: "complete", title: "Read the file" },
+    { status: "active", title: "Apply the edit" },
+    { title: "Run the test suite" },
+  ]}
+/>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `steps` | [`ChainOfThoughtStep`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/chain-of-thought/chain-of-thought.tsx)`[]` | Yes | Array of `ChainOfThoughtStep` objects |
+
+{/* api-table:end */}
+
+## Type Definitions
+
+### ChainOfThoughtStep
+
+```tsx
+type ChainOfThoughtStep = {
+  description?: string
+  status?: ChainOfThoughtStatus
+  title: string
+}
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `description` | `string` | No | - |
+| `status` | `"active" \| "complete" \| "error" \| "pending"` | No | `active`, `complete`, `error`, `pending` |
+| `title` | `string` | Yes | - |
+
+## Variants
+
+### status
+
+| Value | Default |
+| ----- | ------- |
+| `active` | - |
+| `complete` | - |
+| `error` | - |
+| `pending` | Yes |
+
+## Examples
+
+### With Error
+
+<Canvas of={Stories.WithError} sourceState="shown" />
+
+### All Complete
+
+<Canvas of={Stories.AllComplete} sourceState="shown" />
+

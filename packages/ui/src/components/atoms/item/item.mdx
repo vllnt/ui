@@ -1,0 +1,78 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './item.stories'
+
+<Meta of={Stories} />
+
+# Item
+
+Flexible row layout with leading media, content, and trailing actions.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/item.json
+```
+
+## Import
+
+```tsx
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemMedia,
+  ItemTitle,
+} from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+import { Bell } from 'lucide-react'
+
+<Item>
+  <ItemMedia>
+    <Bell />
+  </ItemMedia>
+  <ItemContent>
+    <ItemTitle>Notifications</ItemTitle>
+    <ItemDescription>Manage how you receive alerts.</ItemDescription>
+  </ItemContent>
+  <ItemActions>
+    <Button size="sm" variant="outline">Edit</Button>
+  </ItemActions>
+</Item>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+## Variants
+
+### size
+
+| Value | Default |
+| ----- | ------- |
+| `default` | Yes |
+| `sm` | - |
+
+### variant
+
+| Value | Default |
+| ----- | ------- |
+| `default` | Yes |
+| `muted` | - |
+| `outline` | - |
+
+## Examples
+
+### Outline
+
+<Canvas of={Stories.Outline} sourceState="shown" />
+

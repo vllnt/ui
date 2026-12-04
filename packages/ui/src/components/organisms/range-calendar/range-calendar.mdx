@@ -1,0 +1,56 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './range-calendar.stories'
+
+<Meta of={Stories} />
+
+# Range Calendar
+
+Calendar that selects a start and end date as a range.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/range-calendar.json
+```
+
+## Import
+
+```tsx
+import { RangeCalendar } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<RangeCalendar />
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `defaultValue` | [`DateRange`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/calendar/calendar-matchers.ts) | No | - |
+| `numberOfMonths` | `number` | No | - |
+| `onValueChange` | `(range?: `[`DateRange`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/calendar/calendar-matchers.ts)`) => void` | No | Callback: `(range?: DateRange) => void` |
+| `value` | [`DateRange`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/calendar/calendar-matchers.ts) | No | - |
+
+{/* api-table:end */}
+
+## Examples
+
+### Single Month
+
+<Canvas of={Stories.SingleMonth} sourceState="shown" />
+
+### Preselected
+
+<Canvas of={Stories.Preselected} sourceState="shown" />
+

@@ -1,0 +1,35 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './scroll-progress.stories'
+
+<Meta of={Stories} />
+
+# Scroll Progress
+
+Fixed bar that tracks reading progress down the page.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/scroll-progress.json
+```
+
+## Import
+
+```tsx
+import { ScrollProgress } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<ScrollProgress />
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+

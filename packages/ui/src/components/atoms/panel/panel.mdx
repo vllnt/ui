@@ -1,0 +1,57 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './panel.stories'
+
+<Meta of={Stories} />
+
+# Panel
+
+Bordered, titled content surface with header, body, and footer slots.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/panel.json
+```
+
+## Import
+
+```tsx
+import {
+  Panel,
+  PanelBody,
+  PanelDescription,
+  PanelFooter,
+  PanelHeader,
+  PanelTitle,
+} from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<Panel>
+  <PanelHeader>
+    <PanelTitle>Workspace settings</PanelTitle>
+    <PanelDescription>Update how your team collaborates.</PanelDescription>
+  </PanelHeader>
+  <PanelBody>Body content goes here.</PanelBody>
+  <PanelFooter>
+    <Button size="sm">Save</Button>
+  </PanelFooter>
+</Panel>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+## Examples
+
+### Header And Body Only
+
+<Canvas of={Stories.HeaderAndBodyOnly} sourceState="shown" />
+

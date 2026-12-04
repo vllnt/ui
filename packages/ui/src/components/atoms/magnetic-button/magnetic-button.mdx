@@ -1,0 +1,53 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './magnetic-button.stories'
+
+<Meta of={Stories} />
+
+# Magnetic Button
+
+Button that drifts toward the pointer for a magnetic hover effect.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/magnetic-button.json
+```
+
+## Import
+
+```tsx
+import { MagneticButton } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<MagneticButton className="rounded-md bg-primary px-4 py-2 text-primary-foreground">
+  Hover me
+</MagneticButton>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `strength` | `number` | No | - |
+
+Also accepts all native `<button>` element props.
+
+{/* api-table:end */}
+
+## Examples
+
+### Strong
+
+<Canvas of={Stories.Strong} sourceState="shown" />
+

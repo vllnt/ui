@@ -1,0 +1,55 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './native-select.stories'
+
+<Meta of={Stories} />
+
+# Native Select
+
+Styled wrapper around the native select element.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/native-select.json
+```
+
+## Import
+
+```tsx
+import { NativeSelect } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<NativeSelect aria-label="Timezone" defaultValue="utc">
+  <option value="utc">UTC</option>
+  <option value="est">Eastern</option>
+  <option value="pst">Pacific</option>
+</NativeSelect>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `rootClassName` | `string` | No | - |
+
+Also accepts all native `<select>` element props.
+
+{/* api-table:end */}
+
+## Examples
+
+### Disabled
+
+<Canvas of={Stories.Disabled} sourceState="shown" />
+

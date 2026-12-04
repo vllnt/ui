@@ -1,0 +1,75 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './animated-testimonials.stories'
+
+<Meta of={Stories} />
+
+# Animated Testimonials
+
+Testimonial carousel with animated transitions between quotes.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/animated-testimonials.json
+```
+
+## Import
+
+```tsx
+import { AnimatedTestimonials } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<AnimatedTestimonials
+  testimonials={[
+    { name: "Ada Lovelace", quote: "This shipped our launch in a day.", title: "Engineer" },
+    { name: "Grace Hopper", quote: "The motion feels effortless.", title: "Admiral" },
+  ]}
+/>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `autoplay` | `boolean` | No | `true` or `false` |
+| `testimonials` | [`Testimonial`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/animated-testimonials/animated-testimonials.tsx)`[]` | Yes | Array of `Testimonial` objects |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
+## Type Definitions
+
+### Testimonial
+
+```tsx
+type Testimonial = {
+  name: string
+  quote: string
+  title: string
+}
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `name` | `string` | Yes | - |
+| `quote` | `string` | Yes | - |
+| `title` | `string` | Yes | - |
+
+## Examples
+
+### Autoplay
+
+<Canvas of={Stories.Autoplay} sourceState="shown" />
+
