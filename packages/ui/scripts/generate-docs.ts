@@ -721,7 +721,8 @@ function apiTableBlock({ accepts, props, resolveType, subComponents, typeDefinit
  * in `names` when given, as code and as a field table. Empty when there is none.
  */
 function typeDefinitionsBlock({ resolveType, typeDefinitions }: ComponentMeta, names?: string[]): string {
-  const shown = names ? typeDefinitions.filter((typeDef) => names.includes(typeDef.name)) : typeDefinitions
+  const wanted = names ? new Set(names) : undefined
+  const shown = wanted ? typeDefinitions.filter((typeDef) => wanted.has(typeDef.name)) : typeDefinitions
   if (shown.length === 0) return ''
   const lines = ['## Type Definitions', '']
   for (const typeDef of shown) {
