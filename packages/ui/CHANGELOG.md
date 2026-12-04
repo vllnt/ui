@@ -23,6 +23,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Full-screen site switcher, with search and slots** (#873) - `SiteNetwork`
+  takes `fullScreenBelow` (`640 | 768 | 1024`) with `labels.close`,
+  `search` (`{ label, empty }`), `header` and `footer`. Below the width the
+  open switcher is a full-screen modal sheet: a `dialog` with `aria-modal`,
+  named by the network label, focus on Close and kept inside, the page scroll
+  locked while it is the sheet and open, Esc and Close handing focus back to
+  the title, and 44 px targets. `search` filters the rows by label ignoring
+  case and accents, hides empty groups and reads the `empty` message in a
+  polite live region; `header` and `footer` render above and under the groups.
+  All of it renders in the panel too. The sheet comes from media queries keyed
+  by `data-fullscreen-below`, like `CommandDialog`, so server and client
+  markup match. A network without these keys renders as before;
+  `SiteHeaderStatic` ignores them.
 - **Health on switcher rows** (#872) - a `NetworkSwitcherItem` takes
   `health`, the same `ShellHealth` (`{ label, tone }`) as a footer link, and
   shows a dot in the tone and the label after the status chip. `status` stays
