@@ -53,7 +53,7 @@ import { MdxContent } from '@vllnt/ui'
 
 ```tsx
 type MDXContentProps = {
-  components?: Record<string, React.ComponentType<any>>
+  components?: Record<string, MDXComponent>
   content: string
   enableMDX?: boolean
 }
@@ -61,7 +61,7 @@ type MDXContentProps = {
 
 | Field | Type | Required | Description |
 | ----- | ---- | -------- | ----------- |
-| `components` | `Record&lt;string, React.ComponentType&lt;any&gt;&gt;` | No | - |
+| `components` | `Record<string, `[`MDXComponent`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/mdx-content/mdx-content.tsx)`>` | No | - |
 | `content` | `string` | Yes | - |
 | `enableMDX` | `boolean` | No | `true` or `false` |
 

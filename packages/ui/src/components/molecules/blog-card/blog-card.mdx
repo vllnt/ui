@@ -95,11 +95,11 @@ type ContentCardProps = {
 
 | Field | Type | Required | Description |
 | ----- | ---- | -------- | ----------- |
-| `formatDate` | `(date: string, lang: string) =&gt; string` | No | Callback: `(date: string, lang: string) => string` |
-| `getDictValue` | `(dict: Record&lt;string, unknown&gt;, path: string) =&gt; string` | No | Callback: `(dict: Record<string, unknown>, path: string) => string` |
+| `formatDate` | `(date: string, lang: string) => string` | No | Callback: `(date: string, lang: string) => string` |
+| `getDictValue` | `(dict: Record<string, unknown>, path: string) => string` | No | Callback: `(dict: Record<string, unknown>, path: string) => string` |
 | `href` | `string` | Yes | - |
 | `lang` | `string` | No | - |
-| `post` | `ContentCardPost` | Yes | `ContentCardPost` object |
+| `post` | [`ContentCardPost`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/blog-card/blog-card.tsx) | Yes | `ContentCardPost` object |
 | `readMoreLabel` | `string` | No | - |
 | `showBadge` | `boolean` | No | `true` or `false` |
 | `showDate` | `boolean` | No | `true` or `false` |

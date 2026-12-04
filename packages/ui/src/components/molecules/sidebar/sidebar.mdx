@@ -56,6 +56,7 @@ const sections = [
 
 ```tsx
 type SidebarItem = {
+  current?: boolean
   href: string
   title: string
 }
@@ -63,6 +64,7 @@ type SidebarItem = {
 
 | Field | Type | Required | Description |
 | ----- | ---- | -------- | ----------- |
+| `current` | `boolean` | No | `true` or `false` |
 | `href` | `string` | Yes | - |
 | `title` | `string` | Yes | - |
 
@@ -72,6 +74,8 @@ type SidebarItem = {
 type SidebarSection = {
   collapsible?: boolean
   defaultOpen?: boolean
+  family?: boolean
+  href?: string
   items: SidebarItem[]
   title?: string
 }
@@ -81,7 +85,9 @@ type SidebarSection = {
 | ----- | ---- | -------- | ----------- |
 | `collapsible` | `boolean` | No | `true` or `false` |
 | `defaultOpen` | `boolean` | No | `true` or `false` |
-| `items` | `SidebarItem[]` | Yes | Array of `SidebarItem` objects |
+| `family` | `boolean` | No | `true` or `false` |
+| `href` | `string` | No | - |
+| `items` | [`SidebarItem`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/sidebar/sidebar.tsx)`[]` | Yes | Array of `SidebarItem` objects |
 | `title` | `string` | No | - |
 
 ### CollapsibleSectionProps

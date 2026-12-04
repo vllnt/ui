@@ -53,6 +53,7 @@ import { KeyConcept, Glossary } from '@vllnt/ui'
 
 ```tsx
 type GlossaryProps = {
+  as?: HeadingTag
   className?: string
   icon?: ReactNode
   title?: string
@@ -61,6 +62,7 @@ type GlossaryProps = {
 
 | Field | Type | Required | Description |
 | ----- | ---- | -------- | ----------- |
+| `as` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | No | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
 | `className` | `string` | No | - |
 | `icon` | `ReactNode` | No | React content (JSX, string, number, etc.) |
 | `title` | `string` | No | - |

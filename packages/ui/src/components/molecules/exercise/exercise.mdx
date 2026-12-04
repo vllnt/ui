@@ -57,6 +57,7 @@ import { Exercise } from '@vllnt/ui'
 type HeaderProps = {
   completed: boolean
   config: { className: string; label: string }
+  Heading: HeadingTag
   onToggle: () => void
   title: string
 }
@@ -66,20 +67,25 @@ type HeaderProps = {
 | ----- | ---- | -------- | ----------- |
 | `completed` | `boolean` | Yes | `true` or `false` |
 | `config` | `{ className: string; label: string }` | Yes | - |
-| `onToggle` | `() =&gt; void` | Yes | Callback function |
+| `Heading` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | Yes | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
+| `onToggle` | `() => void` | Yes | Callback function |
 | `title` | `string` | Yes | - |
 
 ### HintProps
 
 ```tsx
 type HintProps = {
-  hint: string; onShow: () => void; showHint: boolean
+  hint: string
+  onShow: () => void
+  showHint: boolean
 }
 ```
 
 | Field | Type | Required | Description |
 | ----- | ---- | -------- | ----------- |
-| `hint` | `string; onShow: () =&gt; void; showHint: boolean` | Yes | Callback function |
+| `hint` | `string` | Yes | - |
+| `onShow` | `() => void` | Yes | Callback function |
+| `showHint` | `boolean` | Yes | `true` or `false` |
 
 ### SolutionProps
 
@@ -93,7 +99,7 @@ type SolutionProps = {
 
 | Field | Type | Required | Description |
 | ----- | ---- | -------- | ----------- |
-| `onToggle` | `() =&gt; void` | Yes | Callback function |
+| `onToggle` | `() => void` | Yes | Callback function |
 | `showSolution` | `boolean` | Yes | `true` or `false` |
 | `solution` | `ReactNode` | Yes | React content (JSX, string, number, etc.) |
 

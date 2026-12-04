@@ -137,17 +137,21 @@ function walk(directory) {
   });
 }
 
-/** Value exports of the barrel, grouped by component folder (`atoms/button`). */
+/**
+ * Exports of the barrel, grouped by component folder (`atoms/button`): the value names
+ * and the type names (`type X` in an `export { … }`, or every name of an `export type { … }`).
+ */
 export function barrelExports(barrel) {
   const folders = new Map();
-  for (const [, names, from] of barrel.matchAll(/export\s*\{([^}]*)\}\s*from\s*"\.\/([^"]+)"/g)) {
+  for (const [, typeOnly, names, from] of barrel.matchAll(/export\s+(type\s+)?\{([^}]*)\}\s*from\s*"\.\/([^"]+)"/g)) {
     const folder = from.split("/").slice(0, 2).join("/");
-    const values = names
-      .split(",")
-      .map((name) => name.trim())
-      .filter((name) => name && !name.startsWith("type "))
-      .map((name) => name.split(/\s+as\s+/).at(-1));
-    folders.set(folder, [...(folders.get(folder) ?? []), ...values]);
+    const exports = folders.get(folder) ?? { types: [], values: [] };
+    for (const name of names.split(",").map((entry) => entry.trim()).filter(Boolean)) {
+      const exported = name.replace(/^type\s+/, "").split(/\s+as\s+/).at(-1);
+      if (typeOnly || /^type\s/.test(name)) exports.types.push(exported);
+      else exports.values.push(exported);
+    }
+    folders.set(folder, exports);
   }
   return folders;
 }
@@ -212,10 +216,14 @@ export function collapseEmptyHeadings(markdown) {
   return `${output.join("\n").replace(/\n{3,}/g, "\n\n").trim()}\n`;
 }
 
-/** The `## Import` section: the component's subpath and the root entry, with the names the barrel exports. */
-export function importSection(name, values, packageName = "@vllnt/ui") {
-  const names = values.join(", ");
-  const list = names.length > 60 ? `{\n  ${values.join(",\n  ")},\n}` : `{ ${names} }`;
+/**
+ * The `## Import` section: the component's subpath and the root entry, with the names the
+ * barrel exports, values first, then types as `type X`.
+ */
+export function importSection(name, { types, values }, packageName = "@vllnt/ui") {
+  const entries = [...values, ...types.map((type) => `type ${type}`)];
+  const names = entries.join(", ");
+  const list = names.length > 60 ? `{\n  ${entries.join(",\n  ")},\n}` : `{ ${names} }`;
   return [
     "## Import",
     "",
@@ -235,9 +243,9 @@ export function importSection(name, values, packageName = "@vllnt/ui") {
  * generated `## Import` section, without the sections and links that only make sense
  * on the site or for the latest code, and with empty story headings collapsed.
  */
-export function componentPage(markdown, name, values) {
+export function componentPage(markdown, name, exports) {
   const sections = splitSections(markdown).filter((section) => !DROPPED_SECTIONS.includes(section.heading));
-  const imports = { heading: "Import", lines: importSection(name, values).split("\n") };
+  const imports = { heading: "Import", lines: importSection(name, exports).split("\n") };
   const at = sections.findIndex((section) => section.heading === "Import");
   if (at === -1) sections.splice(1, 0, imports);
   else sections[at] = imports;
@@ -260,15 +268,15 @@ export function planComponentDocs(packageDirectory, config) {
   }
   const pages = [];
   const undocumented = [];
-  for (const [folder, values] of barrelExports(readFileSync(join(packageDirectory, config.barrel), "utf8"))) {
-    if (values.length === 0) continue;
+  for (const [folder, exports] of barrelExports(readFileSync(join(packageDirectory, config.barrel), "utf8"))) {
+    if (exports.values.length === 0) continue;
     const source = sources.get(folder);
     if (!source) {
       undocumented.push(folder);
       continue;
     }
     const [group, name] = folder.split("/");
-    const markdown = componentPage(mdxToMarkdown(readFileSync(source, "utf8")), name, values);
+    const markdown = componentPage(mdxToMarkdown(readFileSync(source, "utf8")), name, exports);
     pages.push({ folder, group, markdown, path: join("docs", "components", `${name}.md`), ...describe(markdown) });
   }
   if (undocumented.length > 0) {

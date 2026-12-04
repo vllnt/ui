@@ -72,7 +72,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   note for Next.js with webpack, theming tokens, `cn` and `cx`) and a relative
   link to every component page. Each page, `docs/components/<name>.md`, is named
   after the component's subpath `@vllnt/ui/<name>` and gives both imports
-  (subpath and root), props, variants, the story names (states) and an example.
+  (subpath and root) with every value and type the component exports (types as
+  `type X`, issue #900), props, variants, the story names (states) and an
+  example. Types in the props and field tables are written out in full with
+  plain `<` and `>`, never as HTML entities such as `&lt;` (issue #900).
   The pages no longer carry the site install command or links to the latest
   source. The 74 components that had no Storybook docs page now have one, with
   an example taken from their stories, and packing fails when an exported

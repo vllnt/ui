@@ -13,9 +13,10 @@
  *
  * Usage: pnpm -F @vllnt/ui storybook:generate-docs [--force] [--api-only] [--dry-run]
  *
- *   --api-only  refresh only the props tables of existing docs: the text between the
- *               api-table markers, or, in a page without markers, the tables after
- *               `<Controls />` when nothing hand-written sits there. Other text is never touched.
+ *   --api-only  refresh only the generated API parts of existing docs: the props tables (the
+ *               text between the api-table markers, or, in a page without markers, the tables
+ *               after `<Controls />`) and the `## Type Definitions` section, each only when
+ *               nothing hand-written sits there. Other text is never touched.
  *   --dry-run   with --api-only, print what would change and write nothing.
  *
  * The relative imports end in `.ts` so the script also runs under plain Node (type stripping).
@@ -25,7 +26,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'fs'
 import { basename, dirname, join, relative, sep } from 'path'
 import { fileURLToPath } from 'url'
 
-import { refreshApiTable, wrapApiTable } from './lib/api-region.ts'
+import { type ApiRefresh, refreshApiTable, refreshTypeDefinitions, wrapApiTable } from './lib/api-region.ts'
 import { GENERATED_MARK } from './lib/definition-generator.ts'
 import {
   type ComponentDirectory,
@@ -629,16 +630,6 @@ function analyzeComponent(dirPath: string, registryItems: RegistryItem[]): Compo
   }
 }
 
-function escapeForMdx(str: string): string {
-  return str
-    .replace(/\\/g, '\\\\')
-    .replace(/\|/g, '\\|')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/\{/g, '\\{')
-    .replace(/\}/g, '\\}')
-}
-
 /**
  * For a table cell: types and descriptions sit in inline code spans, where `<`, `>` and `{` are
  * literal, but a bare `|` still splits the cell. So only `|` and `\` need escaping.
@@ -649,6 +640,8 @@ function escapeForMdxTable(str: string): string {
 
 const TABLE_HEADER = `| Prop | Type | Required | Description |`
 const TABLE_DIVIDER = `| ---- | ---- | -------- | ----------- |`
+const FIELD_HEADER = `| Field | Type | Required | Description |`
+const FIELD_DIVIDER = `| ----- | ---- | -------- | ----------- |`
 const TABLE_ROW = /^\| `([^`]+)` \| (.+) \| (Yes|No) \| (.*) \|$/
 
 /**
@@ -678,12 +671,12 @@ function typeOfCell(cell: string): string {
 }
 
 /**
- * True for a line the generator writes in a props table: the header, the divider, or a row
+ * True for a line the generator writes in a props or field table: the header, the divider, or a row
  * whose description is what `describeType` gives for its own type. A row with any other
  * description was written by hand.
  */
 function isGeneratedTableLine(line: string, typeDefinitions: TypeDefinition[]): boolean {
-  if (line === TABLE_HEADER || line === TABLE_DIVIDER) return true
+  if ([TABLE_HEADER, TABLE_DIVIDER, FIELD_HEADER, FIELD_DIVIDER].includes(line)) return true
   const row = TABLE_ROW.exec(line)
   if (!row) return false
   const [, name = '', cell = '', required = '', description = ''] = row
@@ -723,6 +716,34 @@ function apiTableBlock({ accepts, props, resolveType, subComponents, typeDefinit
   return lines.join('\n').trimEnd()
 }
 
+/**
+ * The `## Type Definitions` section: each object type of the component file, or only those
+ * in `names` when given, as code and as a field table. Empty when there is none.
+ */
+function typeDefinitionsBlock({ resolveType, typeDefinitions }: ComponentMeta, names?: string[]): string {
+  const wanted = names ? new Set(names) : undefined
+  const shown = wanted ? typeDefinitions.filter((typeDef) => wanted.has(typeDef.name)) : typeDefinitions
+  if (shown.length === 0) return ''
+  const lines = ['## Type Definitions', '']
+  for (const typeDef of shown) {
+    lines.push(`### ${typeDef.name}`, '', '```tsx', `type ${typeDef.name} = {`)
+    for (const field of typeDef.fields) {
+      lines.push(`  ${field.name}${field.required ? '' : '?'}: ${field.type}`)
+    }
+    lines.push('}', '```', '')
+    if (typeDef.fields.length > 0) {
+      lines.push(FIELD_HEADER, FIELD_DIVIDER)
+      for (const field of typeDef.fields) {
+        const resolved = resolveType(field.type)
+        const desc = escapeForMdxTable(describeType({ ...field, type: resolved.text }, typeDefinitions))
+        lines.push(`| \`${field.name}\` | ${typeCell(resolved)} | ${field.required ? 'Yes' : 'No'} | ${desc} |`)
+      }
+      lines.push('')
+    }
+  }
+  return lines.join('\n').trimEnd()
+}
+
 function generateMdx(component: ComponentMeta): string {
   const {
     name,
@@ -737,7 +758,6 @@ function generateMdx(component: ComponentMeta): string {
     storyExports,
     dirName,
     subComponents,
-    typeDefinitions,
   } = component
 
   const lines: string[] = []
@@ -822,33 +842,10 @@ function generateMdx(component: ComponentMeta): string {
     lines.push('')
   }
 
-  if (typeDefinitions.length > 0) {
-    lines.push(`## Type Definitions`)
+  const typeSection = typeDefinitionsBlock(component)
+  if (typeSection) {
+    lines.push(typeSection)
     lines.push('')
-    for (const typeDef of typeDefinitions) {
-      lines.push(`### ${typeDef.name}`)
-      lines.push('')
-      lines.push('```tsx')
-      lines.push(`type ${typeDef.name} = {`)
-      for (const field of typeDef.fields) {
-        const opt = field.required ? '' : '?'
-        lines.push(`  ${field.name}${opt}: ${field.type}`)
-      }
-      lines.push(`}`)
-      lines.push('```')
-      lines.push('')
-
-      if (typeDef.fields.length > 0) {
-        lines.push(`| Field | Type | Required | Description |`)
-        lines.push(`| ----- | ---- | -------- | ----------- |`)
-        for (const field of typeDef.fields) {
-          const resolved = component.resolveType(field.type)
-          const desc = escapeForMdxTable(describeType({ ...field, type: resolved.text }, typeDefinitions))
-          lines.push(`| \`${field.name}\` | ${typeCell(resolved)} | ${field.required ? 'Yes' : 'No'} | ${desc} |`)
-        }
-        lines.push('')
-      }
-    }
   }
 
   if (variants.length > 0) {
@@ -929,7 +926,7 @@ function isManualDoc(filePath: string): boolean {
   return firstLine.includes('{/* manual */}') || firstLine.includes(GENERATED_MARK)
 }
 
-/** `--api-only`: refreshes the props tables of the docs that exist and nothing else in them. */
+/** `--api-only`: refreshes the props tables and type definitions of the docs that exist, and nothing else in them. */
 function refreshApiDocs(componentDirs: ComponentDirectory[], registryItems: RegistryItem[], dryRun: boolean): void {
   const counts = { skipped: 0, unchanged: 0, updated: 0 }
 
@@ -946,18 +943,25 @@ function refreshApiDocs(componentDirs: ComponentDirectory[], registryItems: Regi
     } else if (isManualDoc(docPath)) {
       skip('manual or generated doc')
     } else {
+      const original = readFileSync(docPath, 'utf-8')
+      const isGenerated = (line: string): boolean => isGeneratedTableLine(line, component.typeDefinitions)
       const block = apiTableBlock(component)
-      const result = block
-        ? refreshApiTable(readFileSync(docPath, 'utf-8'), block, (line) =>
-            isGeneratedTableLine(line, component.typeDefinitions)
-          )
-        : { reason: 'no props table to generate' }
-      if ('reason' in result) {
-        skip(result.reason)
-      } else if (result.changed) {
-        if (!dryRun) writeFileSync(docPath, result.mdx)
-        console.log(`  ${dryRun ? 'WOULD UPDATE' : 'UPDATE'} ${dir}`)
+      const refreshes: ((mdx: string) => ApiRefresh)[] = [
+        (mdx) => (block ? refreshApiTable(mdx, block, isGenerated) : { reason: 'no props table to generate' }),
+        (mdx) => refreshTypeDefinitions(mdx, (names) => typeDefinitionsBlock(component, names), isGenerated),
+      ]
+      const reasons: string[] = []
+      const mdx = refreshes.reduce((current, refresh) => {
+        const result = refresh(current)
+        if ('reason' in result) reasons.push(result.reason)
+        return 'reason' in result ? current : result.mdx
+      }, original)
+      if (mdx !== original) {
+        if (!dryRun) writeFileSync(docPath, mdx)
+        console.log(`  ${dryRun ? 'WOULD UPDATE' : 'UPDATE'} ${dir}${reasons.length > 0 ? ` (kept: ${reasons.join('; ')})` : ''}`)
         counts.updated++
+      } else if (reasons.length > 0) {
+        skip(reasons.join('; '))
       } else {
         counts.unchanged++
       }

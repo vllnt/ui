@@ -28,6 +28,7 @@ export {
 export { BarChart } from "./organisms/chart/bar-chart";
 export { LineChart as Line } from "./organisms/chart/line-chart";
 export { type OnlyTypes } from "./molecules/types-only/types-only";
+export type { ButtonSize as Size } from "./atoms/button/button";
 `;
 
 const STORYBOOK_PAGE = `import { Meta, Primary, Controls, Canvas } from '@storybook/addon-docs/blocks'
@@ -128,7 +129,7 @@ test("describe returns the title and the first paragraph", () => {
 });
 
 test("componentPage gives subpath and root imports and drops site, repo and design-tool content", () => {
-  const page = componentPage(mdxToMarkdown(STORYBOOK_PAGE), "button", ["Button", "buttonVariants"]);
+  const page = componentPage(mdxToMarkdown(STORYBOOK_PAGE), "button", { types: [], values: ["Button", "buttonVariants"] });
   assert.match(
     page,
     /## Import\n\n```tsx\n\/\/ Subpath: this component's modules only\nimport \{ Button, buttonVariants \} from "@vllnt\/ui\/button"\n\n\/\/ Root entry: the same names\nimport \{ Button, buttonVariants \} from "@vllnt\/ui"\n```/,
@@ -141,8 +142,14 @@ test("componentPage gives subpath and root imports and drops site, repo and desi
 });
 
 test("componentPage adds the import section after the intro when the page has none", () => {
-  const page = componentPage("# Card\n\nA card.\n\n## Usage\n\n```tsx\n<Card />\n```\n", "card", ["Card"]);
+  const page = componentPage("# Card\n\nA card.\n\n## Usage\n\n```tsx\n<Card />\n```\n", "card", { types: [], values: ["Card"] });
   assert.match(page, /^# Card\n\nA card\.\n\n## Import\n\n```tsx\n[^]*from "@vllnt\/ui\/card"\n[^]*\n```\n\n## Usage/);
+});
+
+test("componentPage lists the exported types after the values, as type imports", () => {
+  const page = componentPage("# Card\n\nA card.\n", "card", { types: ["CardProps"], values: ["Card"] });
+  assert.match(page, /import \{ Card, type CardProps \} from "@vllnt\/ui\/card"\n/);
+  assert.match(page, /import \{ Card, type CardProps \} from "@vllnt\/ui"\n/);
 });
 
 test("collapseEmptyHeadings keeps code fences and headings with content", () => {
@@ -192,12 +199,12 @@ test("every package lists its generated paths in files, gitignore and docs", () 
   }
 });
 
-test("barrelExports groups value exports by component folder", () => {
+test("barrelExports groups value and type exports by component folder", () => {
   assert.deepEqual(Object.fromEntries(barrelExports(BARREL)), {
-    "atoms/animated-beam": ["AnimatedBeam"],
-    "atoms/button": ["Button", "buttonVariants"],
-    "molecules/types-only": [],
-    "organisms/chart": ["BarChart", "Line"],
+    "atoms/animated-beam": { types: ["AnimatedBeamProps"], values: ["AnimatedBeam"] },
+    "atoms/button": { types: ["ButtonProps", "Size"], values: ["Button", "buttonVariants"] },
+    "molecules/types-only": { types: ["OnlyTypes"], values: [] },
+    "organisms/chart": { types: [], values: ["BarChart", "Line"] },
   });
 });
 
@@ -225,7 +232,9 @@ test("write fills a package with docs, docs/llms.txt and llms.txt, clean removes
 
     // types-only exports no value, so it needs no page.
     assert.equal(write(config, directory), 3);
-    assert.match(readFileSync(join(directory, "docs/components/button.md"), "utf8"), /^# Button\n\nInteractive/);
+    const button = readFileSync(join(directory, "docs/components/button.md"), "utf8");
+    assert.match(button, /^# Button\n\nInteractive/);
+    assert.match(button, /import \{ Button, buttonVariants, type ButtonProps, type Size \} from "@vllnt\/ui\/button"/);
     assert.match(readFileSync(join(directory, "docs/components/chart.md"), "utf8"), /import \{ BarChart, Line \} from "@vllnt\/ui\/chart"/);
     assert.equal(existsSync(join(directory, "docs/components/types-only.md")), false);
     const index = readFileSync(join(directory, "docs/llms.txt"), "utf8");
@@ -246,7 +255,7 @@ test("@vllnt/ui has a page for every exported component, with no site, repo or b
   const config = PACKAGES.ui;
   const directory = join(root, config.directory);
   const pages = planComponentDocs(directory, config);
-  const exported = [...barrelExports(readFileSync(join(directory, config.barrel), "utf8"))].filter(([, values]) => values.length > 0);
+  const exported = [...barrelExports(readFileSync(join(directory, config.barrel), "utf8"))].filter(([, { values }]) => values.length > 0);
   assert.equal(pages.length, exported.length);
 
   // "vllnt" only as the package name, the CSS API (`--vllnt-*` variables, `vllnt-*`
@@ -260,4 +269,55 @@ test("@vllnt/ui has a page for every exported component, with no site, repo or b
         .map((line) => `${path}: ${line}`),
     );
   assert.deepEqual(leaks, []);
+});
+
+/** The text of each inline code span on a page, outside code fences (`` `a` `` and ``` ``a`b`` ```). */
+function codeSpans(markdown) {
+  return markdown
+    .split(/^\s*```.*$[^]*?^\s*```\s*$/m)
+    .flatMap((prose) => [...prose.matchAll(/(`+)([^`]|[^`][^]*?[^`])\1(?!`)/g)].map((match) => match[2]));
+}
+
+test("codeSpans reads single and double backtick spans, and skips code fences", () => {
+  assert.deepEqual(codeSpans("A `a<b` and ``c`d``.\n\n```tsx\n`not` a span\n```\n\n`e`"), ["a<b", "c`d", "e"]);
+});
+
+test("@vllnt/ui pages keep raw characters in code spans, never HTML entities", () => {
+  // Markdown shows `&lt;` inside a code span as the four characters, not as `<`.
+  const entities = planComponentDocs(join(root, PACKAGES.ui.directory), PACKAGES.ui).flatMap(({ markdown, path }) =>
+    codeSpans(markdown)
+      .filter((span) => /&(?:[a-z]+|#\d+|#x[\da-f]+);/i.test(span))
+      .map((span) => `${path}: \`${span}\``),
+  );
+  assert.deepEqual(entities, []);
+});
+
+/**
+ * The barrel's type exports as `[folder, name]` pairs, read here rather than through
+ * `barrelExports`, so the test below does not depend on the code it checks.
+ */
+function barrelTypes(barrel) {
+  return [...barrel.matchAll(/export\s+(type\s+)?\{([^}]*)\}\s*from\s*"\.\/([^"]+)"/g)].flatMap(([, typeOnly, names, from]) =>
+    names
+      .split(",")
+      .map((entry) => entry.trim())
+      .filter((entry) => entry && (typeOnly || entry.startsWith("type ")))
+      .map((entry) => [from.split("/").slice(0, 2).join("/"), entry.replace(/^type\s+/, "").split(/\s+as\s+/).at(-1)]),
+  );
+}
+
+test("@vllnt/ui pages import every type the barrel exports for the component", () => {
+  const config = PACKAGES.ui;
+  const directory = join(root, config.directory);
+  const pages = new Map(planComponentDocs(directory, config).map((page) => [page.folder, page.markdown]));
+  const expected = barrelTypes(readFileSync(join(directory, config.barrel), "utf8")).filter(([folder]) => pages.has(folder));
+  assert.ok(expected.length > 100, `expected the barrel to export over 100 component types, read ${expected.length}`);
+  const missing = expected
+    .filter(([folder, type]) => {
+      const imports = /## Import\n\n```tsx\n([^]*?)```/.exec(pages.get(folder))?.[1] ?? "";
+      return !new RegExp(`\\btype ${type}\\b`).test(imports);
+    })
+    .map(([folder, type]) => `${folder}: type ${type}`);
+  assert.deepEqual(missing, []);
+  assert.match(pages.get("molecules/transaction-list"), /^ {2}type Transaction,$/m);
 });
