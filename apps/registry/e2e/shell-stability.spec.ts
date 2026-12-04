@@ -195,7 +195,9 @@ test.describe("the query still reaches shell links", () => {
     page,
   }) => {
     test.skip(!process.env.PLAYWRIGHT_BASE_URL, PRODUCTION_ONLY);
-    await page.goto("/components");
+    // The catalog's Native option links its own route, /components/native, so
+    // the switch runs on a page whose selector keeps the `?platform=` query.
+    await page.goto("/families");
     const components = page.locator("header a", { hasText: "Components" });
     await expect(components.first()).toHaveAttribute("href", "/components");
 
@@ -205,7 +207,7 @@ test.describe("the query still reaches shell links", () => {
         .getByRole("navigation", { name: "Filter by implementation" })
         .getByRole("link", { name: "Native" })
         .click();
-      await expect(page).toHaveURL("/components?platform=native", {
+      await expect(page).toHaveURL("/families?platform=native", {
         timeout: 5000,
       });
     }).toPass({ timeout: 20_000 });
