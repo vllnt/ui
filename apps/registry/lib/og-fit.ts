@@ -91,6 +91,17 @@ export function wrap(text: string, cols: number): string[] {
 }
 
 /**
+ * The glyph count of the longest word, the narrowest measure that splits no
+ * word.
+ *
+ * @param text - one paragraph
+ * @returns the longest word's length
+ */
+function longestWord(text: string): number {
+  return Math.max(0, ...text.split(/ +/u).map((word) => word.length));
+}
+
+/**
  * The greedy wrap's line count at the narrowest measure that keeps it, so
  * the lines come out as even as they can. The measure never drops below the
  * longest word, so balancing never splits a word that fits on a line.
@@ -104,10 +115,9 @@ export function wrap(text: string, cols: number): string[] {
 export function balance(text: string, cols: number): string[] {
   const greedy = wrap(text, cols);
   if (greedy.length < 2) return greedy;
-  const longestWord = Math.max(...text.split(/ +/u).map((word) => word.length));
   const narrowest = Math.min(
     cols,
-    Math.max(Math.ceil(text.length / greedy.length), longestWord),
+    Math.max(Math.ceil(text.length / greedy.length), longestWord(text)),
   );
   const measures = Array.from(
     { length: Math.max(0, cols - narrowest) },
@@ -161,7 +171,8 @@ export function clamp(
 
 /**
  * Fits text into a box: the largest step whose balanced wrap fits its line
- * budget wins; when none fits, the last step clamps the text with "…".
+ * budget, with no word split across lines, wins; when none fits, the last
+ * step clamps the text with "…".
  *
  * @param text - the text, already passed through {@link cardText}
  * @param steps - size steps, largest first
@@ -176,10 +187,9 @@ export function fitText(
   { width }: FitBox,
 ): FitResult {
   const fitted = steps
-    .map((step) => ({
-      lines: balance(text, columns(width, step.size)),
-      step,
-    }))
+    .map((step) => ({ cols: columns(width, step.size), step }))
+    .filter(({ cols }) => longestWord(text) <= cols)
+    .map(({ cols, step }) => ({ lines: balance(text, cols), step }))
     .find(({ lines, step }) => lines.length <= step.maxLines);
   if (fitted) return { ...fitted.step, lines: fitted.lines, truncated: false };
 
