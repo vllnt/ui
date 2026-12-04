@@ -5,7 +5,7 @@ import type { ComponentSource } from "@/components/component-source-code";
 import { type Locale, routing } from "@/i18n/routing";
 import { getAiSeo } from "@/lib/ai-seo";
 import type { ComponentContent } from "@/lib/component-content";
-import { findComponentDirectory } from "@/lib/component-directory";
+import { findComponentSourceFile } from "@/lib/component-directory";
 import { componentMeta } from "@/lib/component-meta";
 import { type ComponentSeo, getComponentSeo } from "@/lib/component-seo";
 import { generateOGImageURL, ogPlatforms } from "@/lib/og";
@@ -44,8 +44,6 @@ type NativeDescriptionValues = {
   readonly description: string;
   readonly title: string;
 };
-
-const CHART_COMPONENTS = new Set(["area-chart", "bar-chart", "line-chart"]);
 
 const MAX_RELATED_COMPONENTS = 6;
 
@@ -140,30 +138,11 @@ export function buildComponentArticle(input: {
 }
 
 async function readWebSource(componentName: string): Promise<string> {
-  try {
-    const componentDirectory = findComponentDirectory(
-      path.join(
-        process.cwd(),
-        "..",
-        "..",
-        "packages",
-        "ui",
-        "src",
-        "components",
-      ),
-      CHART_COMPONENTS.has(componentName) ? "chart" : componentName,
-    );
-
-    return componentDirectory
-      ? await readFile(
-          path.join(componentDirectory, `${componentName}.tsx`),
-          "utf8",
-        )
-      : "";
-  } catch {
-    // Source file not found — skip code section
-    return "";
-  }
+  const sourceFile = findComponentSourceFile(
+    path.join(process.cwd(), "..", "..", "packages", "ui", "src", "components"),
+    componentName,
+  );
+  return sourceFile ? readFile(sourceFile, "utf8").catch(() => "") : "";
 }
 
 async function readNativeSource(component: RegistryComponent): Promise<string> {

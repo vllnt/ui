@@ -1050,3 +1050,105 @@ test("native publish step: skips published versions, requires the exact ui-core 
     rmSync(dir, { recursive: true, force: true });
   }
 });
+test("site content assets: separate write-only jobs after each publish, never a v* tag or npm", () => {
+  const web = read(".github/workflows/publish.yml");
+  const canaryJob = job(web, "canary-site-content");
+  const releaseJob = job(web, "release-site-content");
+  for (const [text, needs, channel] of [[canaryJob, "canary", "canary"], [releaseJob, "release", "stable"]]) {
+    assert.match(text, new RegExp(`needs: ${needs}\\n`));
+    assert.match(text, /permissions:\n {6}contents: write\n {4}steps:/);
+    assert.doesNotMatch(text, /id-token|environment:|npm publish|dist-tag|registry-url|git push|git tag/);
+    assert.match(text, /pnpm site:content "\$RUNNER_TEMP\/site-content" --archive "\$RUNNER_TEMP\/site-content-dist"/);
+    assert.match(text, new RegExp(`bash scripts/site-content-release\\.sh ${channel} `));
+  }
+  assert.match(job(web, "canary"), /echo "version=\$CANARY_VERSION" >> "\$GITHUB_OUTPUT"/);
+  assert.match(canaryJob, /npm version "\$CANARY_VERSION" --no-git-tag-version/);
+  const releaser = read("scripts/site-content-release.sh");
+  assert.deepEqual([...code(releaser).matchAll(/git\/refs?\/tags\/\$\{(\w+)\}/g)].map((match) => match[1]), ["CANARY_TAG", "CANARY_TAG"]);
+  assert.match(releaser, /readonly CANARY_TAG=canary\n/);
+  assert.doesNotMatch(code(releaser), /\bnpm\b|git push|git tag/);
+});
+test("site content release script: verifies the checksum, attaches stable, rolls the canary prerelease", () => {
+  const dir = mkdtempSync(join(tmpdir(), "site-content-release-"));
+  const script = fileURLToPath(new URL("./site-content-release.sh", import.meta.url));
+  const sha = "b".repeat(40);
+  try {
+    const bin = join(dir, "bin");
+    mkdirSync(bin);
+    // A stub gh: logs every call; `canary` exists only when the state files say so.
+    writeFileSync(join(bin, "gh"), `#!/usr/bin/env bash
+echo "gh $*" >> "${dir}/calls"
+case "$*" in
+  "api repos/o/r/git/ref/tags/canary") [ -f "${dir}/tag" ] ;;
+  "release view canary --json tagName") [ -f "${dir}/release" ] ;;
+  "release view canary --json assets --jq .assets[].name") printf '%s\\n' ui-site-content-0.5.0-canary.shaold.tar.gz ui-site-content-0.5.0-canary.shaold.tar.gz.sha256 ui-site-content-0.5.0-canary.shabbbbbbb.tar.gz ui-site-content-0.5.0-canary.shabbbbbbb.tar.gz.sha256 notes.txt ;;
+esac
+`, { mode: 0o755 });
+    const archives = join(dir, "dist");
+    mkdirSync(archives);
+    const pack = (version, body = "archive") => {
+      const name = `ui-site-content-${version}.tar.gz`;
+      writeFileSync(join(archives, name), body);
+      const digest = spawnSync("sha256sum", [name], { cwd: archives, encoding: "utf8" }).stdout;
+      writeFileSync(join(archives, `${name}.sha256`), digest);
+    };
+    const run = (...args) => {
+      rmSync(join(dir, "calls"), { force: true });
+      const result = spawnSync("bash", [script, ...args], {
+        encoding: "utf8",
+        env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, GH_REPO: "o/r", GITHUB_SHA: sha },
+      });
+      let calls = "";
+      try { calls = readFileSync(join(dir, "calls"), "utf8"); } catch {}
+      return { ...result, calls: calls.trim().split("\n").filter(Boolean) };
+    };
+
+    pack("0.5.0");
+    const stable = run("stable", "0.5.0", archives);
+    assert.equal(stable.status, 0, stable.stderr);
+    assert.deepEqual(stable.calls, [
+      "gh release view v0.5.0 --json tagName",
+      `gh release upload v0.5.0 ${archives}/ui-site-content-0.5.0.tar.gz ${archives}/ui-site-content-0.5.0.tar.gz.sha256 --clobber`,
+    ]);
+
+    const canary = "0.5.0-canary.shabbbbbbb";
+    pack(canary);
+    const first = run("canary", canary, archives);
+    assert.equal(first.status, 0, first.stderr);
+    assert.deepEqual(first.calls.slice(0, 4), [
+      "gh api repos/o/r/git/ref/tags/canary",
+      `gh api --method POST repos/o/r/git/refs -f ref=refs/tags/canary -f sha=${sha}`,
+      "gh release view canary --json tagName",
+      `gh release create canary --verify-tag --prerelease --latest=false --title canary --notes Rolling canary site content for @vllnt/ui@${canary} (commit ${sha}). Replaced on every canary publish; see docs/site-content.md.`,
+    ]);
+    writeFileSync(join(dir, "tag"), "");
+    writeFileSync(join(dir, "release"), "");
+    const next = run("canary", canary, archives);
+    assert.equal(next.status, 0, next.stderr);
+    assert.equal(next.calls[1], `gh api --method PATCH repos/o/r/git/refs/tags/canary -f sha=${sha} -F force=true`);
+    assert.match(next.calls[3], /^gh release edit canary --prerelease --title canary --notes /);
+    assert.deepEqual(next.calls.slice(4), [
+      `gh release upload canary ${archives}/ui-site-content-${canary}.tar.gz ${archives}/ui-site-content-${canary}.tar.gz.sha256 --clobber`,
+      "gh release view canary --json assets --jq .assets[].name",
+      "gh release delete-asset canary ui-site-content-0.5.0-canary.shaold.tar.gz --yes",
+      "gh release delete-asset canary ui-site-content-0.5.0-canary.shaold.tar.gz.sha256 --yes",
+    ]);
+    // Only refs/tags/canary is ever written.
+    for (const call of [...first.calls, ...next.calls].filter((line) => / --method /.test(line))) assert.match(call, /git\/refs(\/tags\/canary)? /);
+
+    // Refused before any gh call: wrong channel/version pairing, bad SHA, checksum mismatch, missing archive.
+    for (const args of [["stable", canary, archives], ["canary", "0.5.0", archives], ["beta", "0.5.0", archives], ["stable", "v0.5.0", archives], ["stable", "0.6.0", archives]]) {
+      const refused = run(...args);
+      assert.notEqual(refused.status, 0, args.join(" "));
+      assert.deepEqual(refused.calls, [], args.join(" "));
+    }
+    const badSha = spawnSync("bash", [script, "canary", canary, archives], { encoding: "utf8", env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, GH_REPO: "o/r", GITHUB_SHA: "main" } });
+    assert.equal(badSha.status, 2);
+    writeFileSync(join(archives, "ui-site-content-0.5.0.tar.gz"), "tampered");
+    const tampered = run("stable", "0.5.0", archives);
+    assert.notEqual(tampered.status, 0);
+    assert.deepEqual(tampered.calls, []);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
