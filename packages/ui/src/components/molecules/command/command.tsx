@@ -339,6 +339,7 @@ const CommandDialog = /* @__PURE__ */ named(
             placed && top === "upper-third" && UPPER_THIRD,
           )}
           closeButton={closeButton}
+          data-command-dialog=""
           data-fullscreen-below={placed ? fullScreenBelow : undefined}
           labels={labels}
         >

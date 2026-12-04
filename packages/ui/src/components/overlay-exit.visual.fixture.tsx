@@ -14,6 +14,13 @@ import {
   DialogTrigger,
 } from "./atoms/dialog/dialog";
 import {
+  Drawer,
+  DrawerContent,
+  DrawerDescription,
+  DrawerTitle,
+  DrawerTrigger,
+} from "./atoms/drawer/drawer";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -66,6 +73,14 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "./molecules/alert-dialog/alert-dialog";
+import {
+  Command,
+  CommandDialog,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "./molecules/command/command";
+import { FlowFullscreen } from "./organisms/flow-diagram/flow-fullscreen";
 
 export type ExitKind =
   | "alert-dialog"
@@ -81,6 +96,15 @@ export type ExitKind =
   | "sheet"
   | "table-of-contents-panel"
   | "tooltip";
+
+/** The modals that take content of the caller's own. */
+export type BusyKind =
+  | "alert-dialog"
+  | "command-dialog"
+  | "dialog"
+  | "drawer"
+  | "flow-fullscreen"
+  | "sheet";
 
 type OpenState = {
   onOpenChange: (open: boolean) => void;
@@ -275,4 +299,105 @@ export function ExitPreview({ kind }: { kind: ExitKind }): ReactNode {
       <output data-testid="clicks">{clicks}</output>
     </div>
   );
+}
+
+/**
+ * Content that keeps animating while the modal closes: a bar that fills over
+ * 20 s and a spinner that never stops.
+ */
+function Busy(): ReactNode {
+  return (
+    <>
+      <style>
+        {
+          "@keyframes busy-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }"
+        }
+      </style>
+      <div
+        data-testid="filling"
+        style={{
+          animation: "busy-fill 20s linear forwards",
+          background: "currentColor",
+          height: 4,
+        }}
+      />
+      <div className="size-4 animate-spin border" data-testid="spinner" />
+    </>
+  );
+}
+
+/** Each modal, closed, with a trigger labelled "Open" and busy content. */
+const BUSY: Record<BusyKind, () => ReactNode> = {
+  "alert-dialog": () => (
+    <AlertDialog>
+      <AlertDialogTrigger>Open</AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogTitle>Title</AlertDialogTitle>
+        <AlertDialogDescription>Body</AlertDialogDescription>
+        <Busy />
+      </AlertDialogContent>
+    </AlertDialog>
+  ),
+  "command-dialog": () => (
+    <OpenedByPage>
+      {(state) => (
+        <CommandDialog {...state}>
+          <Command>
+            <CommandInput placeholder="Search" />
+            <CommandList>
+              <CommandItem>One</CommandItem>
+            </CommandList>
+          </Command>
+          <Busy />
+        </CommandDialog>
+      )}
+    </OpenedByPage>
+  ),
+  dialog: () => (
+    <Dialog>
+      <DialogTrigger>Open</DialogTrigger>
+      <DialogContent>
+        <DialogTitle>Title</DialogTitle>
+        <DialogDescription>Body</DialogDescription>
+        <Busy />
+      </DialogContent>
+    </Dialog>
+  ),
+  drawer: () => (
+    <Drawer>
+      <DrawerTrigger>Open</DrawerTrigger>
+      <DrawerContent>
+        <DrawerTitle>Title</DrawerTitle>
+        <DrawerDescription>Body</DrawerDescription>
+        <Busy />
+      </DrawerContent>
+    </Drawer>
+  ),
+  "flow-fullscreen": () => (
+    <OpenedByPage>
+      {(state) => (
+        <FlowFullscreen {...state}>
+          <Busy />
+        </FlowFullscreen>
+      )}
+    </OpenedByPage>
+  ),
+  sheet: () => (
+    <Sheet>
+      <SheetTrigger>Open</SheetTrigger>
+      <SheetContent>
+        <SheetTitle>Title</SheetTitle>
+        <SheetDescription>Body</SheetDescription>
+        <Busy />
+      </SheetContent>
+    </Sheet>
+  ),
+};
+
+/**
+ * One modal of the kind, closed, whose content keeps animating while it
+ * closes: a bar that fills over 20 s and an endless spinner.
+ */
+export function BusyPreview({ kind }: { kind: BusyKind }): ReactNode {
+  return <div>{BUSY[kind]()}</div>;
 }

@@ -143,6 +143,7 @@ export {
   type PopupFocusHandlers,
   type PopupOverlay,
   useDialogPopup,
+  waitForOwnExit,
 } from "./lib/ui-sdk-dialog";
 export { HIT_AREA_24, HIT_AREA_24_RADIO_CHILD } from "./lib/hit-area";
 export { asChildRoot } from "./lib/as-child-root";

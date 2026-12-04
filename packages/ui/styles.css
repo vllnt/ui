@@ -934,7 +934,9 @@
 
 /*
  * CommandDialog `fullScreenBelow`: below the width named by
- * `data-fullscreen-below`, the dialog fills the viewport, minus the on-screen
+ * `data-fullscreen-below`, the dialog (marked `data-command-dialog`, so these
+ * rules never reach the site switcher, which uses the same attribute) fills
+ * the viewport, minus the on-screen
  * keyboard (ui-sdk writes `--keyboard-inset` on the dialog from the visual
  * viewport), drops its centring, slide, radius and border, and lets the list
  * scroll inside. The palette clears the safe areas (they are 0 unless the page
@@ -944,7 +946,7 @@
  * per supported width: a media query cannot read the attribute's value.
  */
 @media not all and (min-width: 640px) {
-  [data-fullscreen-below="640"][role="dialog"] {
+  [data-command-dialog][data-fullscreen-below="640"] {
     inset: 0 0 var(--keyboard-inset, 0px);
     max-width: none;
     grid-template-rows: minmax(0, 1fr);
@@ -958,22 +960,22 @@
     --tw-exit-translate-y: 0;
   }
 
-  [data-fullscreen-below="640"] > [cmdk-root] {
+  [data-command-dialog][data-fullscreen-below="640"] > [cmdk-root] {
     border-radius: 0;
     padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
       max(0px, calc(env(safe-area-inset-bottom, 0px) - var(--keyboard-inset, 0px)))
       env(safe-area-inset-left, 0px);
   }
 
-  [data-fullscreen-below="640"] [cmdk-input-wrapper] {
+  [data-command-dialog][data-fullscreen-below="640"] [cmdk-input-wrapper] {
     padding-right: 3rem;
   }
 
-  [data-fullscreen-below="640"] [cmdk-list] {
+  [data-command-dialog][data-fullscreen-below="640"] [cmdk-list] {
     max-height: none;
   }
 
-  [data-fullscreen-below="640"] > button {
+  [data-command-dialog][data-fullscreen-below="640"] > button {
     top: calc(env(safe-area-inset-top, 0px) + 2px);
     right: calc(env(safe-area-inset-right, 0px) + 2px);
     min-width: 44px;
@@ -982,7 +984,7 @@
 }
 
 @media not all and (min-width: 768px) {
-  [data-fullscreen-below="768"][role="dialog"] {
+  [data-command-dialog][data-fullscreen-below="768"] {
     inset: 0 0 var(--keyboard-inset, 0px);
     max-width: none;
     grid-template-rows: minmax(0, 1fr);
@@ -996,22 +998,22 @@
     --tw-exit-translate-y: 0;
   }
 
-  [data-fullscreen-below="768"] > [cmdk-root] {
+  [data-command-dialog][data-fullscreen-below="768"] > [cmdk-root] {
     border-radius: 0;
     padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
       max(0px, calc(env(safe-area-inset-bottom, 0px) - var(--keyboard-inset, 0px)))
       env(safe-area-inset-left, 0px);
   }
 
-  [data-fullscreen-below="768"] [cmdk-input-wrapper] {
+  [data-command-dialog][data-fullscreen-below="768"] [cmdk-input-wrapper] {
     padding-right: 3rem;
   }
 
-  [data-fullscreen-below="768"] [cmdk-list] {
+  [data-command-dialog][data-fullscreen-below="768"] [cmdk-list] {
     max-height: none;
   }
 
-  [data-fullscreen-below="768"] > button {
+  [data-command-dialog][data-fullscreen-below="768"] > button {
     top: calc(env(safe-area-inset-top, 0px) + 2px);
     right: calc(env(safe-area-inset-right, 0px) + 2px);
     min-width: 44px;
@@ -1020,7 +1022,7 @@
 }
 
 @media not all and (min-width: 1024px) {
-  [data-fullscreen-below="1024"][role="dialog"] {
+  [data-command-dialog][data-fullscreen-below="1024"] {
     inset: 0 0 var(--keyboard-inset, 0px);
     max-width: none;
     grid-template-rows: minmax(0, 1fr);
@@ -1034,22 +1036,22 @@
     --tw-exit-translate-y: 0;
   }
 
-  [data-fullscreen-below="1024"] > [cmdk-root] {
+  [data-command-dialog][data-fullscreen-below="1024"] > [cmdk-root] {
     border-radius: 0;
     padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
       max(0px, calc(env(safe-area-inset-bottom, 0px) - var(--keyboard-inset, 0px)))
       env(safe-area-inset-left, 0px);
   }
 
-  [data-fullscreen-below="1024"] [cmdk-input-wrapper] {
+  [data-command-dialog][data-fullscreen-below="1024"] [cmdk-input-wrapper] {
     padding-right: 3rem;
   }
 
-  [data-fullscreen-below="1024"] [cmdk-list] {
+  [data-command-dialog][data-fullscreen-below="1024"] [cmdk-list] {
     max-height: none;
   }
 
-  [data-fullscreen-below="1024"] > button {
+  [data-command-dialog][data-fullscreen-below="1024"] > button {
     top: calc(env(safe-area-inset-top, 0px) + 2px);
     right: calc(env(safe-area-inset-right, 0px) + 2px);
     min-width: 44px;
@@ -1083,6 +1085,118 @@ html:has(
   )
   [data-slot="launcher-dock"][data-hide-while-editing] {
   visibility: hidden;
+}
+
+/*
+ * SiteHeader's switcher with `network.fullScreenBelow`: the Close bar of the
+ * full-screen sheet takes no space above the width. Below it, the open
+ * switcher fills the viewport as a sheet that scrolls on its own, clear of the
+ * safe areas (0 unless the page sets `viewport-fit=cover`), with its Close bar
+ * pinned at the top, and every row, the search field and the Close button at
+ * least 44 px high. `[data-slot][hidden]` above still hides the shut switcher.
+ * One block per supported width: a media query cannot read the attribute.
+ */
+[data-slot="network-switcher"] [data-network-sheet-bar] {
+  display: none;
+}
+
+@media not all and (min-width: 640px) {
+  [data-slot="network-switcher"][data-fullscreen-below="640"] {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    margin: 0;
+    width: auto;
+    max-width: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-width: 0;
+    border-radius: 0;
+    padding: 0 max(1rem, env(safe-area-inset-right, 0px))
+      max(1.5rem, env(safe-area-inset-bottom, 0px))
+      max(1rem, env(safe-area-inset-left, 0px));
+  }
+
+  [data-slot="network-switcher"][data-fullscreen-below="640"]
+    [data-network-sheet-bar] {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    min-height: 3.5rem;
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  [data-slot="network-switcher"][data-fullscreen-below="640"]
+    :is([data-shell-slot="switcher"], input) {
+    min-height: 44px;
+  }
+}
+
+@media not all and (min-width: 768px) {
+  [data-slot="network-switcher"][data-fullscreen-below="768"] {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    margin: 0;
+    width: auto;
+    max-width: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-width: 0;
+    border-radius: 0;
+    padding: 0 max(1rem, env(safe-area-inset-right, 0px))
+      max(1.5rem, env(safe-area-inset-bottom, 0px))
+      max(1rem, env(safe-area-inset-left, 0px));
+  }
+
+  [data-slot="network-switcher"][data-fullscreen-below="768"]
+    [data-network-sheet-bar] {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    min-height: 3.5rem;
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  [data-slot="network-switcher"][data-fullscreen-below="768"]
+    :is([data-shell-slot="switcher"], input) {
+    min-height: 44px;
+  }
+}
+
+@media not all and (min-width: 1024px) {
+  [data-slot="network-switcher"][data-fullscreen-below="1024"] {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    margin: 0;
+    width: auto;
+    max-width: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-width: 0;
+    border-radius: 0;
+    padding: 0 max(1rem, env(safe-area-inset-right, 0px))
+      max(1.5rem, env(safe-area-inset-bottom, 0px))
+      max(1rem, env(safe-area-inset-left, 0px));
+  }
+
+  [data-slot="network-switcher"][data-fullscreen-below="1024"]
+    [data-network-sheet-bar] {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    min-height: 3.5rem;
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  [data-slot="network-switcher"][data-fullscreen-below="1024"]
+    :is([data-shell-slot="switcher"], input) {
+    min-height: 44px;
+  }
 }
 
 /*

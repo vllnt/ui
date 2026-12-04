@@ -42,6 +42,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Full-screen site switcher, with search and slots** (#873) - `SiteNetwork`
+  takes `fullScreenBelow` (`640 | 768 | 1024`) with `labels.close`,
+  `search` (`{ label, empty }`), `header` and `footer`. Below the width the
+  open switcher is a full-screen modal sheet: a `dialog` with `aria-modal`,
+  named by the network label, focus on Close and kept inside, the page scroll
+  locked while it is the sheet and open, Esc and Close handing focus back to
+  the title, and 44 px targets. `search` filters the rows by label ignoring
+  case and accents, hides empty groups and reads the `empty` message in a
+  polite live region; `header` and `footer` render above and under the groups.
+  All of it renders in the panel too. The sheet comes from media queries keyed
+  by `data-fullscreen-below`, like `CommandDialog`, so server and client
+  markup match. A network without these keys renders as before;
+  `SiteHeaderStatic` ignores them. The sheet is fixed inside the header, so a
+  page layer above `z-40` paints over it and a transformed, filtered or
+  `backdrop-blur` ancestor shrinks it (documented as known limits).
+  `CommandDialog`'s content now carries `data-command-dialog`, and its
+  full-screen rules key on it, so they never match the switcher.
+
 - **`useHoverDismiss` hook** (issue #850) - lets Escape hide content that a
   trigger shows on hover or focus, without moving the pointer or focus
   (WCAG 1.4.13). Spread its `triggerProps` on the trigger (it calls the
@@ -237,6 +255,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   major, listed under Breaking.
 
 ### Fixed
+
+- **A modal leaves once its own exit ends** (#826) - closing a `Dialog`,
+  `AlertDialog`, `Sheet`, `Drawer`, `CommandDialog`, `KeyboardShortcutsHelp`,
+  `TableOfContentsPanel` or the `FlowDiagram` fullscreen view waited for
+  every finite animation inside the panel, so a progress bar filling over
+  20 s kept the closing panel and its veil in the page for 20 s. ui-sdk asks
+  the closing popup for the animations of its whole subtree; the panel and
+  the veil now answer with their own animations only (and `::backdrop`), as
+  Radix did. The panel's own exit still plays; a zero, reduced-motion or
+  missing exit still ends at once, and an endless spinner inside never held
+  it. New experimental ref helper `waitForOwnExit` for a panel built on the
+  ui-sdk dialog parts directly; it is temporary and is removed once ui-sdk
+  waits for the element's own exit only (#826 option 1). No API change for
+  existing components.
 
 - **Hover content closes on Escape** (issue #850) - WCAG 1.4.13 asks that
   content shown on hover or focus can be dismissed without moving the
