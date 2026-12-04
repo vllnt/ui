@@ -1033,6 +1033,34 @@
 }
 
 /*
+ * LauncherDock `placement="below-desktop"`: the dock and its spacer hide at
+ * 1024 px and wider. A media query keeps the server and client markup the
+ * same. The selector outranks the `flex` utility it replaces.
+ */
+@media (min-width: 1024px) {
+  [data-slot^="launcher-dock"][data-placement="below-desktop"] {
+    display: none;
+  }
+}
+
+/*
+ * LauncherDock `hideWhileEditing`: while a text field outside the dock and
+ * outside any dialog has focus (the on-screen keyboard is up), the dock is
+ * hidden, so it takes no focus and is not announced. Without :has() support
+ * the selector is invalid and the dock stays shown.
+ */
+html:has(
+    :is(
+        input:not([type="button"], [type="checkbox"], [type="color"], [type="file"], [type="hidden"], [type="image"], [type="radio"], [type="range"], [type="reset"], [type="submit"], [readonly]),
+        textarea:not([readonly]),
+        [contenteditable]:not([contenteditable="false"])
+      ):focus:not([role="dialog"] *, [role="alertdialog"] *, [data-slot="launcher-dock"] *)
+  )
+  [data-slot="launcher-dock"][data-hide-while-editing] {
+  visibility: hidden;
+}
+
+/*
  * Safari < 15.4 lacks oklch(): every `oklch(var(--token) / a)` color drops to
  * its initial value, leaving the sticky navbar (and body) illegible. Give the
  * core chrome a solid sRGB fallback, theme-aware. Gated so any browser with

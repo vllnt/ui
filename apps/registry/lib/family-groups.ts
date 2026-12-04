@@ -219,9 +219,9 @@ const FAMILY_GROUPS: readonly FamilyGroupSet[] = [
       },
       {
         blurb:
-          "macOS-style docks and pinned bottom bars that host quick actions and calm canvas chrome.",
+          "macOS-style docks, a centred launcher bar, and pinned bottom bars that host quick actions, search, and calm canvas chrome.",
         heading: "Docks & Bottom Bars",
-        slugs: ["dock", "command-dock", "bottom-bar"],
+        slugs: ["dock", "command-dock", "launcher-dock", "bottom-bar"],
       },
       {
         blurb:

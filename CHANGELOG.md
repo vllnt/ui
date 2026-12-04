@@ -20,6 +20,10 @@ Release automation can regenerate this file from Conventional Commits with
 
 ### Added
 
+- Total component count: **327** (up from 326).
+- **`LauncherDock`** (#875) - a centred floating launcher bar at the bottom of
+  the screen ("Search… ⌘K") that calls `onOpen`, so the app opens its own
+  palette. See `packages/ui/CHANGELOG.md`.
 - **A theme cookie shares the theme across apps** (#770) - `themeCookie` on
   `SiteShell`, `SiteFrame` and `SiteThemeProvider` keeps the visitor's theme in
   a cookie that the app names, so apps on one site open in the same theme with
