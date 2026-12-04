@@ -15,7 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   with `cn` (tailwind-merge), which is what lets a surface `tone` replace the
   `variant` surface; another renderer has to do both. Badge renders the same
   class names for every `variant`, `tone`, `size`, `border` and `dot`
-  combination (a test checks all 2,700). The shadcn registry copies
+  combination (a test checked all 2,700 when the recipe landed). The shadcn registry copies
   the recipe into the installed `badge.tsx`, so that file still carries its
   classes. No API change.
 
@@ -31,6 +31,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   first row; the default theme is the vllnt theme (`maia` renders the same);
   the shell brand guard also fails on a `vllnt-` prefix and finds new shell
   parts by name. No behaviour change.
+
+- **Badge no longer changes fill on hover** (#848) - a badge is a static
+  surface, so `Badge` and `badgeVariants` drop their `hover:` fills in every
+  `variant` and `tone`. Migration: when you put `badgeVariants` on a link or
+  button, add `hover:bg-primary/80` (default, `tone="solid"`),
+  `hover:bg-secondary/80` (secondary, soft) or `hover:bg-destructive/80`
+  (destructive, `tone="danger-solid"`) to its `className`; for
+  `tone="danger-tint"`, add `hover:bg-destructive/15`.
 
 ### Added
 
@@ -243,11 +251,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **UnicodeSpinner slows under reduced motion** - each frame lasts 1.5 times
   as long under `prefers-reduced-motion: reduce`, as `Spinner` turns slower.
   It keeps moving because the motion is the loading feedback (#848).
-- **Static surfaces no longer respond to hover** - `Badge` (every `variant`
-  and `tone`, and so `CreditBadge`, `PlanBadge` and the `SubscriptionCard`
-  badge), `BentoCard`, `Watchlist` rows and `MarketTreemap` tiles drop their
-  hover fill, shadow or lift: none of them is an action (#848). A badge used
-  as a link or button (`badgeVariants` on an `<a>`) adds its own hover style.
+- **Static surfaces no longer respond to hover** - `CreditBadge`, `PlanBadge`,
+  the `SubscriptionCard` badge, `BentoCard`, `Watchlist` rows and
+  `MarketTreemap` tiles drop their hover fill, shadow or lift: none of them is
+  an action (#848).
 
 ## [0.4.0] - 2026-12-03
 

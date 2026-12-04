@@ -22,8 +22,8 @@
  *
  * Badge adds one rule outside the recipe: a status tone (`neutral`, `primary`,
  * `info`, `success`, `warning`, `danger`) with no `variant` uses the
- * `secondary` surface. `badge.recipe.test.tsx` checks that every prop
- * combination renders the classes Badge rendered before the recipe.
+ * `secondary` surface. A badge is a static surface, so no class here responds
+ * to hover (`badge.test.tsx` checks every variant and tone).
  */
 
 const filledDestructive =
