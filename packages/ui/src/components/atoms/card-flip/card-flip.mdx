@@ -1,0 +1,56 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './card-flip.stories'
+
+<Meta of={Stories} />
+
+# Card Flip
+
+Card that flips in 3D between a front and back face.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/card-flip.json
+```
+
+## Import
+
+```tsx
+import { CardFlip } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<CardFlip
+  front={<div className="rounded-xl border bg-card p-6">Front</div>}
+  back={<div className="rounded-xl border bg-primary p-6 text-primary-foreground">Back</div>}
+/>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `back` | `React.ReactNode` | Yes | React content (JSX, string, number, etc.) |
+| `flipOnHover` | `boolean` | No | `true` or `false` |
+| `front` | `React.ReactNode` | Yes | React content (JSX, string, number, etc.) |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
+## Examples
+
+### Click To Flip
+
+<Canvas of={Stories.ClickToFlip} sourceState="shown" />
+

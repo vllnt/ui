@@ -1,0 +1,70 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './toolbar.stories'
+
+<Meta of={Stories} />
+
+# Toolbar
+
+Horizontal control group (role=toolbar) with arrow-key roving focus and separators.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/toolbar.json
+```
+
+## Import
+
+```tsx
+import { Toolbar, ToolbarSeparator } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<Toolbar aria-label="Text formatting">
+  <Button size="sm" variant="ghost">Bold</Button>
+  <Button size="sm" variant="ghost">Italic</Button>
+  <ToolbarSeparator />
+  <Button size="sm" variant="ghost">Link</Button>
+</Toolbar>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `orientation` | `"horizontal" \| "vertical"` | No | `horizontal`, `vertical` |
+
+Also accepts all native `HTMLDivElement` attributes.
+
+{/* api-table:end */}
+
+## Type Definitions
+
+### ToolbarSeparatorProps
+
+```tsx
+type ToolbarSeparatorProps = {
+  orientation?: ToolbarOrientation
+}
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `orientation` | `"horizontal" \| "vertical"` | No | `horizontal`, `vertical` |
+
+## Examples
+
+### Vertical
+
+<Canvas of={Stories.Vertical} sourceState="shown" />
+

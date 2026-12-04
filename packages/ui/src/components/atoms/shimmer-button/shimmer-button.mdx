@@ -1,0 +1,51 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './shimmer-button.stories'
+
+<Meta of={Stories} />
+
+# Shimmer Button
+
+Button with a light sheen that sweeps across its surface.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/shimmer-button.json
+```
+
+## Import
+
+```tsx
+import { ShimmerButton } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<ShimmerButton>Get started</ShimmerButton>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `shimmerDuration` | `number` | No | - |
+
+Also accepts all native `<button>` element props.
+
+{/* api-table:end */}
+
+## Examples
+
+### Slow
+
+<Canvas of={Stories.Slow} sourceState="shown" />
+

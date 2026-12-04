@@ -1,0 +1,42 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './static-code.stories'
+
+<Meta of={Stories} />
+
+# StaticCode
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/static-code.json
+```
+
+## Import
+
+```tsx
+import { StaticCode } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<StaticCode language="typescript" code={'const greeting = "Hello"'} />
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `code` | `string` | Yes | - |
+| `language` | `string` | No | - |
+
+{/* api-table:end */}
+

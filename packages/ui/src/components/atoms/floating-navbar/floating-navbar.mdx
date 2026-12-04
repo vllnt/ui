@@ -1,0 +1,39 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './floating-navbar.stories'
+
+<Meta of={Stories} />
+
+# Floating Navbar
+
+Floating navigation bar that hides on scroll down and reveals on scroll up.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/floating-navbar.json
+```
+
+## Import
+
+```tsx
+import { FloatingNavbar } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<FloatingNavbar>
+  <a href="#home">Home</a>
+  <a href="#about">About</a>
+  <a href="#contact">Contact</a>
+</FloatingNavbar>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+

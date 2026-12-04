@@ -1,0 +1,80 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './typography.stories'
+
+<Meta of={Stories} />
+
+# Typography
+
+Semantic text primitives: headings, paragraph, lead, muted, blockquote, inline code, and list.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/typography.json
+```
+
+## Import
+
+```tsx
+import {
+  Blockquote,
+  H1,
+  H2,
+  H3,
+  H4,
+  InlineCode,
+  Lead,
+  List,
+  Muted,
+  P,
+} from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<H1>The quick brown fox</H1>
+<P>Body copy in the default paragraph style.</P>
+```
+
+## API Reference
+
+<Controls />
+
+## Variants
+
+### variant
+
+| Value | Default |
+| ----- | ------- |
+| `blockquote` | - |
+| `h1` | - |
+| `h2` | - |
+| `h3` | - |
+| `h4` | - |
+| `inlineCode` | - |
+| `lead` | - |
+| `list` | - |
+| `muted` | - |
+| `p` | Yes |
+
+## Examples
+
+### Headings
+
+<Canvas of={Stories.Headings} sourceState="shown" />
+
+### Body
+
+<Canvas of={Stories.Body} sourceState="shown" />
+
+### Quote
+
+<Canvas of={Stories.Quote} sourceState="shown" />
+
+### Bulleted List
+
+<Canvas of={Stories.BulletedList} sourceState="shown" />
+

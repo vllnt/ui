@@ -1,0 +1,57 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './reveal-text.stories'
+
+<Meta of={Stories} />
+
+# Reveal Text
+
+Reveals text with a directional slide-and-fade when it enters the viewport.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/reveal-text.json
+```
+
+## Import
+
+```tsx
+import { RevealText } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<RevealText>Reveal headline</RevealText>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `children` | `React.ReactNode` | Yes | React content (JSX, string, number, etc.) |
+| `delay` | `number` | No | - |
+| `direction` | `"down" \| "left" \| "right" \| "up"` | No | `down`, `left`, `right`, `up` |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
+## Examples
+
+### From Left
+
+<Canvas of={Stories.FromLeft} sourceState="shown" />
+
+### Delayed
+
+<Canvas of={Stories.Delayed} sourceState="shown" />
+

@@ -1,0 +1,53 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './dock.stories'
+
+<Meta of={Stories} />
+
+# Dock
+
+macOS-style dock whose icons magnify near the pointer.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/dock.json
+```
+
+## Import
+
+```tsx
+import { Dock, DockIcon } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<Dock>
+  <DockIcon>A</DockIcon>
+  <DockIcon>B</DockIcon>
+  <DockIcon>C</DockIcon>
+</Dock>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+## Type Definitions
+
+### DockMagnifier
+
+```tsx
+type DockMagnifier = {
+  register: (icon: HTMLDivElement) => () => void
+}
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `register` | `(icon: HTMLDivElement) => () => void` | Yes | Callback: `(icon: HTMLDivElement) => () => void` |
+

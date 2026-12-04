@@ -1,0 +1,47 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './fieldset.stories'
+
+<Meta of={Stories} />
+
+# Fieldset
+
+Groups related fields under a shared legend.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/fieldset.json
+```
+
+## Import
+
+```tsx
+import { Fieldset, FieldsetContent, FieldsetLegend } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<Fieldset>
+  <FieldsetLegend>Shipping address</FieldsetLegend>
+  <FieldsetContent>
+    <Label htmlFor="street">Street</Label>
+    <Input id="street" placeholder="123 Main St" />
+  </FieldsetContent>
+</Fieldset>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+## Examples
+
+### Disabled
+
+<Canvas of={Stories.Disabled} sourceState="shown" />
+

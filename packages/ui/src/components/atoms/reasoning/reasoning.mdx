@@ -1,0 +1,65 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './reasoning.stories'
+
+<Meta of={Stories} />
+
+# Reasoning
+
+Collapsible AI reasoning trace with streaming support and ordered or free-form steps.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/reasoning.json
+```
+
+## Import
+
+```tsx
+import { Reasoning } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<Reasoning
+  duration={4}
+  steps={[
+    "Parse the user request and identify the goal.",
+    "Check the cache for a recent matching answer.",
+    "Compose the final response from the retrieved context.",
+  ]}
+/>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `children` | `React.ReactNode` | No | React content (JSX, string, number, etc.) |
+| `duration` | `number` | No | - |
+| `isStreaming` | `boolean` | No | `true` or `false` |
+| `onOpenChange` | `(open: boolean) => void` | No | Callback: `(open: boolean) => void` |
+| `open` | `boolean` | No | `true` or `false` |
+| `steps` | `string[]` | No | Array of `string` |
+
+{/* api-table:end */}
+
+## Examples
+
+### Streaming
+
+<Canvas of={Stories.Streaming} sourceState="shown" />
+
+### Free Form
+
+<Canvas of={Stories.FreeForm} sourceState="shown" />
+

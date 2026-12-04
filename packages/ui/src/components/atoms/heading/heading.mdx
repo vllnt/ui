@@ -1,0 +1,56 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './heading.stories'
+
+<Meta of={Stories} />
+
+# Heading
+
+Semantic heading (h1–h6) with theme-overridable font-family, weight, and size design tokens.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/heading.json
+```
+
+## Import
+
+```tsx
+import { Heading } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<Heading level={1}>The quick brown fox</Heading>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `level` | `1 \| 2 \| 3 \| 4 \| 5 \| 6` | No | `1` or `2` or `3` or `4` or `5` or `6` |
+| `size` | `1 \| 2 \| 3 \| 4 \| 5 \| 6` | No | `1` or `2` or `3` or `4` or `5` or `6` |
+
+Also accepts all native `HTMLHeadingElement` attributes.
+
+{/* api-table:end */}
+
+## Examples
+
+### Levels
+
+<Canvas of={Stories.Levels} sourceState="shown" />
+
+### Decoupled Size
+
+<Canvas of={Stories.DecoupledSize} sourceState="shown" />
+
