@@ -188,6 +188,18 @@ describe("CommandDialog", () => {
     expect(
       screen.getByRole("combobox", { name: "Jump to page" }),
     ).toBeInTheDocument();
+    rerender(
+      <CommandDialog defaultOpen>
+        <CommandInput aria-label="Search pages" placeholder="Type a command" />
+        <CommandList>
+          <CommandItem>Profile</CommandItem>
+        </CommandList>
+      </CommandDialog>,
+    );
+
+    expect(
+      screen.getByRole("combobox", { name: "Search pages" }),
+    ).toBeInTheDocument();
   });
 
   it("runs an item and reports the dialog closing through onOpenChange", () => {
