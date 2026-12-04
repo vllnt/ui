@@ -268,11 +268,7 @@ describe("SiteShell themeCookie inside a plain next-themes ThemeProvider", () =>
   }
 
   const plain = (
-    <ThemeProvider
-      attribute="class"
-      defaultTheme="light"
-      enableSystem={false}
-    >
+    <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
       {shell(true)}
     </ThemeProvider>
   );
