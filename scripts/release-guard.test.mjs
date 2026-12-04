@@ -1054,8 +1054,12 @@ test("site content assets: separate write-only jobs after each publish, never a 
   const web = read(".github/workflows/publish.yml");
   const canaryJob = job(web, "canary-site-content");
   const releaseJob = job(web, "release-site-content");
-  for (const [text, needs, channel] of [[canaryJob, "canary", "canary"], [releaseJob, "release", "stable"]]) {
+  for (const [text, needs, channel, condition] of [
+    [canaryJob, "canary", "canary", "github.ref == 'refs/heads/main'"],
+    [releaseJob, "release", "stable", "startsWith(github.ref, 'refs/tags/v')"],
+  ]) {
     assert.match(text, new RegExp(`needs: ${needs}\\n`));
+    assert.ok(text.includes(`needs: ${needs}\n    if: ${condition}\n`), `${needs}-site-content must run only on ${condition}`);
     assert.match(text, /permissions:\n {6}contents: write\n {4}steps:/);
     assert.doesNotMatch(text, /id-token|environment:|npm publish|dist-tag|registry-url|git push|git tag/);
     assert.match(text, /pnpm site:content "\$RUNNER_TEMP\/site-content" --archive "\$RUNNER_TEMP\/site-content-dist"/);

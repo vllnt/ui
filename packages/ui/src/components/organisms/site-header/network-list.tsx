@@ -78,13 +78,79 @@ export type NetworkSwitcherGroup = {
   items: readonly NetworkSwitcherItem[];
 };
 
-/** The sites a header can switch between. */
+/**
+ * The sites a header can switch between. `SiteHeader` reads every key;
+ * `SiteHeaderStatic`, which runs no script, reads `groups` and `label` and
+ * ignores the rest.
+ */
 export type SiteNetwork = {
+  /**
+   * Content under the groups, inside the switcher, in the panel and in the
+   * full-screen sheet, e.g. a button that opens a command palette.
+   */
+  footer?: ReactNode;
   /** The groups, in order. The caller builds them from its own list of sites. */
   groups: readonly NetworkSwitcherGroup[];
+  /** Content above the groups (and above the search field), in both forms. */
+  header?: ReactNode;
   /** Names the list, and the title that opens it, e.g. `Acme network`. */
   label: string;
-};
+  /**
+   * A search field above the groups that filters the rows by label: case,
+   * accents and outer spaces do not count. A group with no match hides. `label` names the field; `empty` gives the message a polite live
+   * region reads when nothing matches, e.g. `(query) => \`No site matches
+   * “${query}”\``.
+   */
+  search?: { empty: (query: string) => string; label: string };
+} & (
+  | {
+      /**
+       * Below this width, in CSS px, the open switcher is a full-screen modal
+       * sheet. At or above it, and without it, the switcher opens as the panel
+       * under the title.
+       */
+      fullScreenBelow: 640 | 768 | 1024;
+      /** `close` names the Close button of the full-screen sheet. */
+      labels: { close: string };
+    }
+  | { fullScreenBelow?: undefined; labels?: { close: string } }
+);
+
+/**
+ * Reduces a label or a query to what the search compares: lower case, with no
+ * accents and no outer spaces.
+ */
+function searchKey(text: string): string {
+  return text.normalize("NFD").replaceAll(/\p{M}/gu, "").toLowerCase().trim();
+}
+
+/** Whether `label` holds `key`, a query already reduced by `searchKey`. */
+function labelHolds(label: string, key: string): boolean {
+  return searchKey(label).includes(key);
+}
+
+/**
+ * The groups, keeping the rows whose label holds `query`, ignoring case,
+ * accents and outer spaces. A group left with no row drops out. A blank query
+ * keeps every group.
+ *
+ * @param groups - the groups of the network.
+ * @param query - what the visitor typed.
+ * @returns the groups that still have rows.
+ */
+export function filterNetworkGroups(
+  groups: readonly NetworkSwitcherGroup[],
+  query: string,
+): readonly NetworkSwitcherGroup[] {
+  const key = searchKey(query);
+  if (key === "") return groups;
+  return groups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => labelHolds(item.label, key)),
+    }))
+    .filter((group) => group.items.length > 0);
+}
 
 /**
  * What the link of the current site takes: the anchor props it needs, so a

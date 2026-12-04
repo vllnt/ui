@@ -65,6 +65,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   the theme), so a control's hit area grows with the mode while its visible
   box, gaps and layout stay the same.
 
+- **Full-screen site switcher, with search and slots** (#873) - `SiteNetwork`
+  takes `fullScreenBelow` (`640 | 768 | 1024`) with `labels.close`,
+  `search` (`{ label, empty }`), `header` and `footer`. Below the width the
+  open switcher is a full-screen modal sheet: a `dialog` with `aria-modal`,
+  named by the network label, focus on Close and kept inside, the page scroll
+  locked while it is the sheet and open, Esc and Close handing focus back to
+  the title, and 44 px targets. `search` filters the rows by label ignoring
+  case and accents, hides empty groups and reads the `empty` message in a
+  polite live region; `header` and `footer` render above and under the groups.
+  All of it renders in the panel too. The sheet comes from media queries keyed
+  by `data-fullscreen-below`, like `CommandDialog`, so server and client
+  markup match. A network without these keys renders as before;
+  `SiteHeaderStatic` ignores them. The sheet is fixed inside the header, so a
+  page layer above `z-40` paints over it and a transformed, filtered or
+  `backdrop-blur` ancestor shrinks it (documented as known limits).
+  `CommandDialog`'s content now carries `data-command-dialog`, and its
+  full-screen rules key on it, so they never match the switcher.
+
 - **`useHoverDismiss` hook** (issue #850) - lets Escape hide content that a
   trigger shows on hover or focus, without moving the pointer or focus
   (WCAG 1.4.13). Spread its `triggerProps` on the trigger (it calls the
