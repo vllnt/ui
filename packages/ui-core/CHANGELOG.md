@@ -17,6 +17,10 @@ All notable changes to `@vllnt/ui-core` are documented in this file.
 
 ### Added
 
+- The Badge contract lists every Badge prop: `border`, `dot`, `size` and
+  `tone` join `variant`, with the values both renderers already take, and
+  web lists the span attributes it forwards. `BadgeVariant` is unchanged.
+
 - The component contract format: `ComponentContract`, `ComponentContracts`
   and its parts (`ContractProperty`, `ContractPlatform`, `ContractAccessibility`,
   and so on), documented in the README and described by
