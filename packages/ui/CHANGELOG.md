@@ -8,6 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **Badge stories and docs page are generated** (#738) - `badge.stories.tsx`,
+  `badge.mdx` and the new `badge.generated.test.tsx` are written from
+  `badge.definition.ts` and carry a "Generated from" header. Story names and
+  ids are unchanged, and each story renders the same HTML. The docs page now
+  takes its summary, prop descriptions and defaults from the Badge contract
+  in `@vllnt/ui-core`. No change to the `Badge` component.
+
 - **Shell docs say what the code does** (#770) - the site switcher renders
   `groups` in the order you give and any row can be `current`, not only a
   first row; the default theme is the vllnt theme (`maia` renders the same);
@@ -15,6 +22,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   parts by name. No behaviour change.
 
 ### Added
+
+- **Component definitions, piloted on Badge** (#738) - a component can be
+  described once in `<id>.definition.ts`: plain data typed against its
+  `@vllnt/ui-core` contract (story args, regression cases, docs sections).
+  `pnpm -F @vllnt/ui definitions:generate` writes its stories, generated tests
+  and docs page; `test:once` regenerates them in memory and fails on any
+  difference, so a hand edit fails CI. Component code stays hand-written.
+  `badge.contract.test-d.ts` checks Badge's props against its contract on web.
 
 - **`data-*` attributes and slots on shell links** (#770) - every anchor the
   shell draws (`SiteHeader`, `SiteHeaderStatic`, `SiteFooter`) now carries

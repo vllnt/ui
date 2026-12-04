@@ -15,8 +15,10 @@ const vllnt = {
 export default [
   {
     // Build-tool configs outside the typed component surface are not linted
-    // (postcss.config.mjs, tailwind.config.ts, tsup/playwright configs).
-    ignores: ['node_modules/**', 'dist/**', 'storybook-static/**', 'storybook-base/**', '.visual-diff/**', '.storybook/**', 'eslint.config.js', 'eslint-rules/**', 'scripts/**', 'playwright-ct.config.ts', 'playwright-ct.next-themes.config.ts', 'playwright/**', 'postcss.config.mjs', 'tailwind.config.ts', 'tsup.config.ts', 'tsup.preset-cjs.config.ts', 'src/**/*.visual.tsx', 'src/**/*.stories.tsx', 'src/**/*.stories.ts'],
+    // (postcss.config.mjs, tailwind.config.ts, tsup/playwright configs), nor are
+    // files generated from a component definition: scripts/generate-definitions.ts
+    // owns their shape and src/components/component-definitions.test.ts pins them.
+    ignores: ['node_modules/**', 'dist/**', 'storybook-static/**', 'storybook-base/**', '.visual-diff/**', '.storybook/**', 'eslint.config.js', 'eslint-rules/**', 'scripts/**', 'playwright-ct.config.ts', 'playwright-ct.next-themes.config.ts', 'playwright/**', 'postcss.config.mjs', 'tailwind.config.ts', 'tsup.config.ts', 'tsup.preset-cjs.config.ts', 'src/**/*.visual.tsx', 'src/**/*.stories.tsx', 'src/**/*.stories.ts', 'src/**/*.generated.test.tsx'],
   },
   ...react,
   {

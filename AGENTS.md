@@ -100,6 +100,7 @@ External shared configs (separate npm packages): `@vllnt/eslint-config`, `@vllnt
 | `pnpm doctor:errors` | Scan, exit non-zero on any **error** (CI/pre-commit gate) |
 | `pnpm doctor:staged` | Scan only staged files (what the pre-commit hook runs) |
 | `pnpm tokens:check` | Verify generated token artifacts |
+| `pnpm -F @vllnt/ui definitions:generate` | Write the files each component definition (`<id>.definition.ts`, pilot: Badge) generates: its stories, `<id>.generated.test.tsx` and docs page. `test:once` fails when a generated file differs from its definition |
 | `pnpm ci:native` | Verify core/native packages and Expo bundles |
 
 ---
@@ -218,4 +219,4 @@ The most-violated rules in PR review history:
 - Don't modify `LICENSE`, `CODE_OF_CONDUCT.md`, or `SECURITY.md` without explicit human authorization.
 - Don't add new dependencies without explaining the tradeoff (bundle size, maintenance, security surface).
 - Don't publish, push to `main`, or merge PRs without explicit authorization.
-- Don't hand-edit generated files (`apps/registry/lib/component-metadata.json`, `dist/`). Regenerate via the documented script.
+- Don't hand-edit generated files (`apps/registry/lib/component-metadata.json`, `dist/`, and any file whose first line says `Generated from`). Regenerate via the documented script; for a component definition, edit `<id>.definition.ts` and run `pnpm -F @vllnt/ui definitions:generate`.
