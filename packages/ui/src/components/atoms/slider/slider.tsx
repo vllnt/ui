@@ -73,8 +73,10 @@ type SliderProps = Omit<
     /**
      * Extra props for every thumb, such as `data-*` or `aria-describedby`, or
      * a function of the thumb's index for a range slider. Each one replaces
-     * the same attribute the slider sets on that thumb, its name included.
-     * The spoken value comes from `format` on the root.
+     * the same attribute the slider sets on that thumb. An `aria-label` here
+     * does not win over the root's `aria-labelledby`, and an object gives
+     * every thumb of a range the same name, so name thumbs with `thumbLabels`
+     * or the function form. The spoken value comes from `format` on the root.
      */
     thumbProps?: ((index: number) => SliderThumbProps) | SliderThumbProps;
     /** Classes merged into the track. */
