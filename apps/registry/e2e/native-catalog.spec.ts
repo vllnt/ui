@@ -1,8 +1,20 @@
 import { expect, type Page, test } from "@playwright/test";
 
 const LOCALES = [
-  { heading: "React Native components", locale: "en", prefix: "" },
-  { heading: "Composants React Native", locale: "fr", prefix: "/fr" },
+  {
+    filter: "Filter by implementation",
+    heading: "React Native components",
+    locale: "en",
+    native: "Native",
+    prefix: "",
+  },
+  {
+    filter: "Filtrer par implementation",
+    heading: "Composants React Native",
+    locale: "fr",
+    native: "Natif",
+    prefix: "/fr",
+  },
 ] as const;
 
 /** The component pages a catalog page links to, as slugs. */
@@ -18,7 +30,7 @@ async function cardSlugs(page: Page): Promise<string[]> {
   return [...new Set(slugs)].sort();
 }
 
-for (const { heading, locale, prefix } of LOCALES) {
+for (const { filter, heading, locale, native, prefix } of LOCALES) {
   test.describe(`${locale}: /components/native`, () => {
     test("is its own self-canonical page listing native components", async ({
       page,
@@ -61,6 +73,30 @@ for (const { heading, locale, prefix } of LOCALES) {
         new RegExp(`${prefix}/components/native$`),
       );
       await expect(page.locator('link[hreflang="fr"]')).toHaveCount(0);
+    });
+
+    test("no catalog link points at the ?platform=native twin", async ({
+      page,
+      request,
+    }) => {
+      const twin = /href="[^"]*\/components\?platform=native[^"]*"/;
+      const nativeRoute = `${prefix}/components/native`;
+
+      for (const path of [`${prefix}/components`, nativeRoute]) {
+        // The server HTML is what crawlers follow; the page is what users click.
+        const html = await (await request.get(path)).text();
+        expect(html).not.toMatch(twin);
+
+        await page.goto(path);
+        await expect(
+          page
+            .getByRole("navigation", { name: filter })
+            .getByRole("link", { exact: true, name: native }),
+        ).toHaveAttribute("href", nativeRoute);
+        await expect(
+          page.locator('a[href*="/components?platform=native"]'),
+        ).toHaveCount(0);
+      }
     });
 
     test("a user opens a native component from the route", async ({ page }) => {
