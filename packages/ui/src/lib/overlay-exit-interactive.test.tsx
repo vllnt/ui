@@ -79,10 +79,10 @@ afterEach(() => {
 
 const EXIT = 150;
 
-/** An animation that ends after `endTime` milliseconds, as the browser's does. */
-function finishingAnimation(endTime: number) {
+/** An animation of `target` that ends after `endTime` milliseconds, as the browser's does. */
+function finishingAnimation(target: Element, endTime: number) {
   return {
-    effect: { getComputedTiming: () => ({ endTime, localTime: 0 }) },
+    effect: { getComputedTiming: () => ({ endTime, localTime: 0 }), target },
     finished: new Promise((resolve) => {
       setTimeout(resolve, endTime);
     }),
@@ -129,9 +129,11 @@ function placeOnScreen(): void {
 
 /** A real exit, as the browser runs one: an animation that takes `EXIT` ms. */
 function runExit(): void {
-  vi.spyOn(Element.prototype, "getAnimations").mockImplementation(
-    () => [finishingAnimation(EXIT)] as unknown as Animation[],
-  );
+  vi.spyOn(Element.prototype, "getAnimations").mockImplementation(function (
+    this: Element,
+  ) {
+    return [finishingAnimation(this, EXIT)] as unknown as Animation[];
+  });
 }
 
 /** Where the page's own button is: over the veil, outside the panel. */

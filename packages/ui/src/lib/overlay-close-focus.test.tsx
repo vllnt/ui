@@ -392,10 +392,10 @@ describe("a panel copied before returnFocus existed", () => {
   });
 });
 
-/** An animation that ends after `endTime` milliseconds, as the browser's does. */
-function finishingAnimation(endTime: number) {
+/** An animation of `target` that ends after `endTime` milliseconds, as the browser's does. */
+function finishingAnimation(target: Element, endTime: number) {
   return {
-    effect: { getComputedTiming: () => ({ endTime, localTime: 0 }) },
+    effect: { getComputedTiming: () => ({ endTime, localTime: 0 }), target },
     finished: new Promise((resolve) => {
       setTimeout(resolve, endTime);
     }),
@@ -416,9 +416,11 @@ describe("a modal that is closing, while a 200 ms exit runs", () => {
 
   describe.each(MODALS)("%s", (_name, modal) => {
     it("is gone from the page behind it at once, and returns focus after the exit", async () => {
-      vi.spyOn(Element.prototype, "getAnimations").mockImplementation(
-        () => [finishingAnimation(200)] as unknown as Animation[],
-      );
+      vi.spyOn(Element.prototype, "getAnimations").mockImplementation(function (
+        this: Element,
+      ) {
+        return [finishingAnimation(this, 200)] as unknown as Animation[];
+      });
       const onCloseAutoFocus = vi.fn();
       const { trigger } = await openModal({ onCloseAutoFocus }, modal);
       await waitFor(() => {
@@ -514,9 +516,11 @@ describe("a panel copied before returnFocus existed, with an inline ref", () => 
   });
 
   it("runs onCloseAutoFocus once when its parent renders twice during the exit", async () => {
-    vi.spyOn(Element.prototype, "getAnimations").mockImplementation(
-      () => [finishingAnimation(200)] as unknown as Animation[],
-    );
+    vi.spyOn(Element.prototype, "getAnimations").mockImplementation(function (
+      this: Element,
+    ) {
+      return [finishingAnimation(this, 200)] as unknown as Animation[];
+    });
     const onCloseAutoFocus = vi.fn();
     await openModal({ onCloseAutoFocus }, (handlers) => (
       <RenderingParent

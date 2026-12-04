@@ -1,6 +1,11 @@
 import { expect, test as base } from "@playwright/experimental-ct-react";
 
-import { ExitPreview, type ExitKind } from "./overlay-exit.visual.fixture";
+import {
+  type BusyKind,
+  BusyPreview,
+  ExitPreview,
+  type ExitKind,
+} from "./overlay-exit.visual.fixture";
 
 /**
  * The exit of every overlay, in a real browser, with the classes the library
@@ -125,7 +130,7 @@ function watchPanel(selector: string): void {
 
 type Helpers = {
   /** Opens the overlay the way a user does. */
-  open: (opening: Opening, kind: ExitKind) => Promise<void>;
+  open: (opening: Opening, kind: BusyKind | ExitKind) => Promise<void>;
   /** Presses Escape and returns what the panel did until it left the page. */
   closeWithEscape: () => Promise<Exit>;
 };
@@ -334,5 +339,77 @@ test.describe("an overlay closed with Escape", () => {
         "milliseconds from Escape until the panel left the page",
       ).toBeLessThan(150);
     });
+  });
+});
+
+/*
+ * ui-sdk waits for every animation in a closing popup's subtree. A modal waits
+ * for its own exit only, as with Radix: a bar that fills over 20 s inside the
+ * panel must not hold the panel and its veil in the page (#826).
+ */
+test.describe("a modal closed with Escape while its content animates", () => {
+  test.use({ viewport: { height: 720, width: 1280 } });
+
+  /** The modals whose panel runs an exit of its own; the fullscreen flow has none. */
+  const BUSY_KINDS: readonly { exits: boolean; kind: BusyKind }[] = [
+    { exits: true, kind: "dialog" },
+    { exits: true, kind: "alert-dialog" },
+    { exits: true, kind: "sheet" },
+    { exits: true, kind: "drawer" },
+    { exits: true, kind: "command-dialog" },
+    { exits: false, kind: "flow-fullscreen" },
+  ];
+
+  for (const { exits, kind } of BUSY_KINDS) {
+    test(`${kind} leaves with its veil within 600 ms, not after the 20 s bar inside`, async ({
+      closeWithEscape,
+      mount,
+      open,
+      page,
+    }) => {
+      await mount(<BusyPreview kind={kind} />);
+      await open("click", kind);
+      const fillTime = await page
+        .getByTestId("filling")
+        .evaluate((bar: Element) =>
+          Number(bar.getAnimations()[0]?.effect?.getComputedTiming().endTime),
+        );
+      expect(fillTime, "the bar inside fills over 20 s").toBe(20_000);
+
+      const exit = await closeWithEscape();
+
+      expect(exit.removedAt, "the panel never left the page").not.toBeNull();
+      expect(
+        exit.removedAt ?? Number.POSITIVE_INFINITY,
+        "milliseconds from Escape until the panel left the page",
+      ).toBeLessThan(600);
+      if (exits) {
+        expect(
+          exit.removedAt ?? 0,
+          "the panel's own exit still runs",
+        ).toBeGreaterThan(60);
+      }
+      await expect(page.locator("[popover]")).toHaveCount(0);
+    });
+  }
+
+  test("a dialog with reduced motion still leaves at once", async ({
+    closeWithEscape,
+    mount,
+    open,
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await mount(<BusyPreview kind="dialog" />);
+    await open("click", "dialog");
+
+    const exit = await closeWithEscape();
+
+    expect(exit.removedAt, "the panel never left the page").not.toBeNull();
+    expect(
+      exit.removedAt ?? Number.POSITIVE_INFINITY,
+      "milliseconds from Escape until the panel left the page",
+    ).toBeLessThan(150);
+    await expect(page.locator("[popover]")).toHaveCount(0);
   });
 });
