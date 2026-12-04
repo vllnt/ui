@@ -148,10 +148,10 @@ describe("subpath exports", () => {
     );
   });
 
-  it("flattens the root module to one re-export per component module", () => {
+  it("flattens the root module to one re-export per component module, in barrel order", () => {
     const flat = renderFlatRoot(
       'export * from "./components/index.js";\nimport { cn } from "./lib/utils.js";\nexport { cn };\n',
-      subpaths,
+      componentsIndex,
       (specifier) => `./${specifier.slice(2)}.js`,
     );
 
@@ -168,18 +168,34 @@ describe("subpath exports", () => {
       .flatMap(({ modules }) => modules)
       .flatMap(({ names }) => names.map(({ exported }) => exported));
 
-    expect(reExported.sort()).toEqual(componentNames.sort());
     expect(new Set(reExported).size).toBe(reExported.length);
+    expect(reExported.toSorted()).toEqual(componentNames.toSorted());
+    const flatModules = [
+      ...flat.matchAll(
+        /^export \{[^}]*\} from "\.\/components\/([^"]+)\.js";$/gm,
+      ),
+    ].map((match) => `./${match[1]}`);
+    const barrelModules = [
+      ...new Set(
+        [...componentsIndex.matchAll(/^export \{([^}]*)\} from "([^"]+)";$/gm)]
+          .filter(([, names]) =>
+            names?.split(",").some((name) => /^\s*(?!type\s)\w/.test(name)),
+          )
+          .map((match) => match[2]),
+      ),
+    ];
+
+    expect(flatModules).toEqual(barrelModules);
   });
 
   it("refuses a root module without exactly one components star export", () => {
-    expect(() => renderFlatRoot("export {};", subpaths, String)).toThrow(
+    expect(() => renderFlatRoot("export {};", componentsIndex, String)).toThrow(
       "has 0",
     );
     expect(() =>
       renderFlatRoot(
         'export * from "./components/index.js";\n'.repeat(2),
-        subpaths,
+        componentsIndex,
         String,
       ),
     ).toThrow("has 2");

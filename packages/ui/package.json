@@ -127,6 +127,7 @@
     "definitions:check": "tsx scripts/generate-definitions.ts --check",
     "check:dist-imports": "node scripts/check-dist-imports.mjs",
     "check:use-client": "tsx scripts/check-use-client.ts",
+    "check:client-js": "node scripts/check-client-js.mjs",
     "size": "node scripts/check-size.mjs && node scripts/check-client-js.mjs"
   },
   "peerDependencies": {
@@ -185,6 +186,7 @@
     "esbuild": "0.28.2",
     "eslint": "^9.39.5",
     "jsdom": "^31.0.1",
+    "next": "16.4.6",
     "playwright": "~1.62.1",
     "postcss": "^8.5.33",
     "publint": "^0.3.25",
