@@ -137,6 +137,35 @@ test.describe("NetworkSwitcher fullScreenBelow={768} at 390 px", () => {
   });
 });
 
+test.describe("NetworkSwitcher footer opening a CommandDialog at 390 px", () => {
+  test.use({ viewport: { height: 844, width: 390 } });
+
+  test("hands focus to the palette and closes the sheet", async ({
+    mount,
+    page,
+  }) => {
+    const problems = collectProblems(page);
+    await mount(<NetworkSwitcherPreview />);
+    await page.getByRole("button", { name: /Acme network/ }).click();
+    await page.getByRole("button", { name: "Search everything" }).click();
+
+    await expect(page.getByPlaceholder("Search everything")).toBeFocused();
+    await expect(page.locator("#site-network")).toBeHidden();
+    await page.keyboard.press("Tab");
+    expect(
+      await page.evaluate(
+        () =>
+          document.activeElement?.closest("[role=dialog]")?.id !==
+          "site-network",
+      ),
+    ).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    expect(await bodyScrollLocked(page)).toBe(false);
+    expect(problems).toEqual([]);
+  });
+});
+
 test.describe("NetworkSwitcher fullScreenBelow={768} at 1280 px", () => {
   test.use({ viewport: { height: 800, width: 1280 } });
 

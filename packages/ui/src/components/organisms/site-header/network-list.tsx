@@ -124,6 +124,11 @@ function searchKey(text: string): string {
   return text.normalize("NFD").replaceAll(/\p{M}/gu, "").toLowerCase().trim();
 }
 
+/** Whether `label` holds `key`, a query already reduced by `searchKey`. */
+function labelHolds(label: string, key: string): boolean {
+  return searchKey(label).includes(key);
+}
+
 /**
  * The groups, keeping the rows whose label holds `query`, ignoring case,
  * accents and outer spaces. A group left with no row drops out. A blank query
@@ -142,7 +147,7 @@ export function filterNetworkGroups(
   return groups
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) => searchKey(item.label).includes(key)),
+      items: group.items.filter((item) => labelHolds(item.label, key)),
     }))
     .filter((group) => group.items.length > 0);
 }

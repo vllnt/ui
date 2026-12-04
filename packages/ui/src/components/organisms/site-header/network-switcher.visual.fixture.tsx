@@ -1,3 +1,12 @@
+import { useState } from "react";
+
+import {
+  CommandDialog,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "../../molecules/command/command";
+
 import { SiteHeader } from "./site-header";
 
 const LABELS = {
@@ -15,11 +24,6 @@ const SITES = Array.from({ length: 24 }, (_, index) => ({
 }));
 
 const NETWORK = {
-  footer: (
-    <button className="min-h-11 w-full text-left" type="button">
-      Search everything
-    </button>
-  ),
   fullScreenBelow: 768 as const,
   groups: [
     {
@@ -48,10 +52,23 @@ const NETWORK = {
 
 /**
  * A header whose switcher has every option, over a page tall enough to scroll.
- * Playwright CT passes props as plain data, so the `search.empty` callback and
- * the slots live in the browser here.
+ * Its `footer` opens a `CommandDialog`, as the docs example does. Playwright
+ * CT passes props as plain data, so the callbacks and the slots live in the
+ * browser here.
  */
 export function NetworkSwitcherPreview(): React.ReactElement {
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const footer = (
+    <button
+      className="min-h-11 w-full text-left"
+      onClick={() => {
+        setPaletteOpen(true);
+      }}
+      type="button"
+    >
+      Search everything
+    </button>
+  );
   return (
     <div>
       <SiteHeader
@@ -59,8 +76,18 @@ export function NetworkSwitcherPreview(): React.ReactElement {
         homeHref="/"
         items={[]}
         labels={LABELS}
-        network={NETWORK}
+        network={{ ...NETWORK, footer }}
       />
+      <CommandDialog
+        fullScreenBelow={768}
+        onOpenChange={setPaletteOpen}
+        open={paletteOpen}
+      >
+        <CommandInput placeholder="Search everything" />
+        <CommandList>
+          <CommandItem>Getting started</CommandItem>
+        </CommandList>
+      </CommandDialog>
       <main style={{ height: 3000 }}>Page</main>
     </div>
   );
