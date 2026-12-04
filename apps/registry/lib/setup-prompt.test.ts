@@ -64,7 +64,7 @@ const INSTRUCTIONS = {
   ],
 } as const;
 
-/** The `## ` headings `/llms.txt` is made of: its link sections. */
+/** The `## ` headings of `/llms.txt`: its link sections, and nothing else. */
 const LLMS_SECTION =
   /^## (?:Docs|Articles|Registry API|Components - .+|React Native components - Experimental)$/u;
 
@@ -98,7 +98,9 @@ describe("setupPrompt", () => {
     (locale) => {
       const { text } = setupPrompt(locale);
 
-      expect(text).not.toMatch(/\b0\.4\.0\b|optimizePackageImports|next\.config/u);
+      expect(text).not.toMatch(
+        /\b0\.4\.0\b|optimizePackageImports|next\.config/u,
+      );
     },
   );
 
@@ -117,7 +119,9 @@ describe("setupPrompt surfaces", () => {
     expect(llms).toContain(
       "Fetch https://ui.vllnt.com/docs/installation with the header `Accept: text/markdown`",
     );
-    expect(llms.indexOf("setup prompt")).toBeLessThan(llms.indexOf("\n## Docs"));
+    expect(llms.indexOf("setup prompt")).toBeLessThan(
+      llms.indexOf("\n## Docs"),
+    );
     expect(
       locales.filter((locale) => llms.includes(setupPrompt(locale).note)),
     ).toEqual([]);
@@ -125,9 +129,7 @@ describe("setupPrompt surfaces", () => {
 
   it("adds no heading to llms.txt besides its link sections", async () => {
     const llms = await buildLlmsTxt([]);
-    const headings = llms
-      .split("\n")
-      .filter((line) => line.startsWith("## "));
+    const headings = llms.split("\n").filter((line) => line.startsWith("## "));
 
     expect(headings.filter((line) => !LLMS_SECTION.test(line))).toEqual([]);
     expect(headings.length).toBeGreaterThan(2);
