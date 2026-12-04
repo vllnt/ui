@@ -109,7 +109,12 @@ describe("articleMetadata", () => {
         ? JSON.stringify(metadata.openGraph.images)
         : "";
 
-    expect(twitterImages).toEqual([expect.stringContaining("/api/og?")]);
+    expect(twitterImages).toEqual([
+      {
+        alt: "Fixture older article | VLLNT UI",
+        url: expect.stringContaining("/api/og?"),
+      },
+    ]);
     expect(openGraphImages).toContain("/api/og?");
     expect(articleSocialImage(withoutImage)).toMatch(
       /^https:\/\/ui\.vllnt\.com\/api\/og\?.*title=Fixture\+older\+article/,

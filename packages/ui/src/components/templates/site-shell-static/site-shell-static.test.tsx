@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { firstPaintClass } from "../../../__tests__/first-paint-class";
 import { runInlineScript } from "../../../__tests__/run-inline-script";
 import { stubMatchMedia } from "../../../__tests__/stub-match-media";
+import { themeCookieScript } from "../../../lib/shell-theme-cookie";
 import { SiteFooter } from "../../molecules/site-footer/site-footer";
 import { SiteThemeProvider } from "../../molecules/site-frame/site-frame";
 import { SiteHeaderStatic } from "../../organisms/site-header-static/site-header-static";
@@ -285,8 +286,9 @@ describe("SiteShellStatic inside a SiteThemeProvider with themeCookie", () => {
     const seeds = texts.filter((text) => text.includes("document.cookie"));
     expect(texts).toHaveLength(2);
     expect(seeds).toHaveLength(1);
-    expect(seeds[0]).toContain('"community-theme"');
-    expect(seeds[0]).not.toContain('"system"');
+    expect(seeds[0]).toMatch(
+      /\("site-theme","community-theme",\["light","dark"\]\)$/,
+    );
   });
 
   it("paints the theme of the cookie with the storageKey of the outer provider", () => {
@@ -313,4 +315,116 @@ describe("SiteShellStatic inside a SiteThemeProvider with themeCookie", () => {
     expect(texts[0]).toContain('"community-theme"');
     expect(texts[2]).toContain('"theme",["light","dark","system"]');
   });
+
+  it("breaks the stored theme with the default storageKey when the shell has the prop too, as the docs warn", () => {
+    const withDefaultKey = (
+      <SiteThemeProvider
+        defaultTheme="light"
+        enableSystem={false}
+        themeCookie={{ name: "site-theme" }}
+      >
+        {shellWithCookie}
+      </SiteThemeProvider>
+    );
+    document.cookie = "site-theme=system; Path=/";
+    expect(firstPaintClass(withDefaultKey)).toBe("light");
+    expect(localStorage.getItem("theme")).toBe("system");
+    document.documentElement.className = "";
+    expect(firstPaintClass(withDefaultKey)).toBe("system");
+  });
+});
+
+/** The `html` class and the stored theme after `paint` runs from `state`. */
+function result(
+  [cookie, stored]: readonly [null | string, null | string],
+  key: string,
+  paint: () => string,
+): [string, null | string] {
+  localStorage.clear();
+  document.documentElement.className = "";
+  document.cookie = "site-theme=; Max-Age=0; Path=/";
+  if (cookie !== null) document.cookie = `site-theme=${cookie}; Path=/`;
+  if (stored !== null) localStorage.setItem(key, stored);
+  return [paint(), localStorage.getItem(key)];
+}
+
+/** Runs the string as a page with no React would, with a light system. */
+function runString(source: string): string {
+  runInlineScript(source, {
+    document,
+    localStorage,
+    window: { matchMedia: () => ({ matches: false }) },
+  });
+  return document.documentElement.className;
+}
+
+describe("themeCookieScript with attribute, against the React path", () => {
+  const STATES = [
+    ["a dark cookie", "dark", null],
+    ["a light cookie over a dark store", "light", "dark"],
+    ["a dark store and no cookie", null, "dark"],
+    ["no cookie and nothing stored", null, null],
+    ["an unknown cookie over a dark store", "purple", "dark"],
+    ["a system cookie", "system", null],
+  ] as const;
+
+  it.each(STATES)(
+    "paints what SiteShellStatic paints, with %s",
+    (_label, cookie, stored) => {
+      const react = result([cookie, stored], "theme", () =>
+        firstPaintClass(
+          <SiteShellStatic
+            footer={<footer />}
+            header={<header />}
+            skipLabel="Skip"
+            themeCookie={{ name: "site-theme" }}
+          >
+            <p>Page</p>
+          </SiteShellStatic>,
+        ),
+      );
+      const string = result([cookie, stored], "theme", () =>
+        runString(
+          themeCookieScript({
+            attribute: "class",
+            enableSystem: true,
+            name: "site-theme",
+            storageKey: "theme",
+            themes: ["light", "dark"],
+          }),
+        ),
+      );
+      expect(string).toEqual(react);
+    },
+  );
+
+  it.each(STATES)(
+    "paints what a provider with a custom key and no system paints, with %s",
+    (_label, cookie, stored) => {
+      const react = result([cookie, stored], "mode", () =>
+        firstPaintClass(
+          <SiteThemeProvider
+            defaultTheme="light"
+            enableSystem={false}
+            storageKey="mode"
+            themeCookie={{ name: "site-theme" }}
+          >
+            <p>Page</p>
+          </SiteThemeProvider>,
+        ),
+      );
+      const string = result([cookie, stored], "mode", () =>
+        runString(
+          themeCookieScript({
+            attribute: "class",
+            enableSystem: false,
+            name: "site-theme",
+            storageKey: "mode",
+            themes: ["light", "dark"],
+          }),
+        ),
+      );
+      expect(string).toEqual(react);
+    },
+  );
 });

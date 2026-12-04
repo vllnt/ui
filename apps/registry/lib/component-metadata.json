@@ -1584,6 +1584,14 @@
       {
         "id": "overlay-command--default",
         "name": "Default"
+      },
+      {
+        "id": "overlay-command--full-screen-below",
+        "name": "Full Screen Below"
+      },
+      {
+        "id": "overlay-command--upper-third",
+        "name": "Upper Third"
       }
     ],
     "title": "Command"
@@ -5863,6 +5871,10 @@
       {
         "id": "core-slider--default",
         "name": "Default"
+      },
+      {
+        "id": "core-slider--part-classes",
+        "name": "Part Classes"
       }
     ],
     "title": "Slider"
@@ -6895,6 +6907,10 @@
       {
         "id": "core-toggle--variant-outline",
         "name": "Variant Outline"
+      },
+      {
+        "id": "core-toggle--variant-unstyled",
+        "name": "Variant Unstyled"
       }
     ],
     "title": "Toggle"
@@ -6912,6 +6928,10 @@
       {
         "id": "core-togglegroup--default",
         "name": "Default"
+      },
+      {
+        "id": "core-togglegroup--unstyled",
+        "name": "Unstyled"
       }
     ],
     "title": "Toggle Group"
@@ -6950,6 +6970,18 @@
       {
         "id": "overlay-tooltip--default",
         "name": "Default"
+      },
+      {
+        "id": "overlay-tooltip--with-arrow",
+        "name": "With Arrow"
+      },
+      {
+        "id": "overlay-tooltip--close-delay",
+        "name": "Close Delay"
+      },
+      {
+        "id": "overlay-tooltip--toggleable",
+        "name": "Toggleable"
       }
     ],
     "title": "Tooltip"

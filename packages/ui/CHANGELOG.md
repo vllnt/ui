@@ -28,6 +28,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Health on footer links** (#871) - `SiteFooterLink` takes `health`, a
+  `{ label, tone }` object, and shows a dot in the tone and the label after the
+  link's text. The link's name stays its label; assistive tech reads the health
+  label as the link's description through `aria-describedby`, with an id built
+  from the column and the link's place. The label carries the meaning, not the
+  colour. The `ShellHealth` type is exported from the root. A link without
+  `health` renders the same markup as before.
 - **`data-*` attributes and slots on shell links** (#770) - every anchor the
   shell draws (`SiteHeader`, `SiteHeaderStatic`, `SiteFooter`) now carries
   `data-shell-slot` (`bar`, `menu`, `cta`, `switcher` or `footer`), so a script
@@ -51,7 +58,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   a cookie that the app names, so apps on one site open in the same theme with
   no flash. The cookie is written when the visitor changes the theme, never on a
   plain visit, and `SiteShellStatic` takes `themeCookie` to read it only.
-  Without the prop nothing changes.
+  Without the prop nothing changes. A `name` or `domain` a cookie cannot hold
+  (whitespace, a control character, `;`, `,`, `=`; write an international
+  domain in punycode) or a `maxAge` that is not an integer throws a
+  `TypeError` when the shell or `SiteThemeProvider` renders; an empty `domain`
+  counts as none.
 - **Link options on the shell's nav, footer and button** (#770) -
   `SiteNavItem` and `SiteFooterLink` take `hrefLang` (set as `hreflang`) and
   `mark`, a short muted mark after the label such as `EN`. The mark sits inside
@@ -67,6 +78,52 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   ignored, a new handler does not add a second listener, and unmount removes
   the listener. It needs a hydrated app. The `ShellLinkEventsProps` and
   `ShellLinkClick` types are exported from the root.
+- **The theme cookie script for a page with no React** (#770) -
+  `themeCookieScript(settings)` and `themeCookieString(cookie, value, secure)`
+  are exported from the root and from `@vllnt/ui/theme-cookie`, which imports
+  no React, with the `ThemeCookieSeedSettings` type. The script is the one the
+  shells run. Its new optional `attribute` (`"class"` or a `data-*` name) also
+  puts the theme on `<html>` before the first paint, so a plain HTML page or
+  another framework shares the theme with no flash. Both builders check the
+  cookie the way the shells do.
+- **`CommandDialog` full screen and placement** (#874) - `fullScreenBelow`
+  (640, 768 or 1024) fills the viewport below that width: the list scrolls
+  inside, the content clears the safe areas (with `viewport-fit=cover`) and the
+  on-screen keyboard, and the close button is a 44 px target. Above it, and
+  without the prop, it stays the centred card. `top="upper-third"` pins the
+  card's top edge at 20% of the viewport so the search does not move as results
+  filter. `closeButton` and `labels` pass to `DialogContent`, and
+  `presentation` passes to `Dialog` untouched (`fullScreenBelow` and `top` apply
+  to `"dialog"` only). The full screen is a `styles.css` media query keyed by
+  `data-fullscreen-below`, so server and client markup match. Every placement
+  keeps the title, focus in the search, the focus trap, the scroll lock, Escape
+  and focus return. A call with none of the new props renders the same markup
+  as before.
+
+- **`Toggle`, `ToggleGroup` and `ToggleGroupItem` `variant="unstyled"`** (#749) -
+  keeps the pressed state, roles, `aria-pressed` / `aria-checked`, `data-state`,
+  keyboard and `asChild`, and adds no classes of its own: each part's class list
+  is only its `className`, and `size` has no effect. On `ToggleGroup` it also
+  drops the group's layout classes and applies to every item.
+  `toggleVariants({ variant: "unstyled" })` returns only the caller's classes;
+  the other variants render the same class strings as before.
+
+- **`TooltipArrow`, and `Tooltip` `closeDelay` and `toggleable`** (#751) -
+  `TooltipArrow` points at the trigger from the side the tooltip lands on, and
+  `TooltipContent` stops clipping its children once it holds one. `closeDelay`
+  keeps the tooltip open for that many milliseconds after the pointer leaves
+  (default 0). `toggleable` makes a press on the trigger open and close the
+  tooltip, so it opens on touch screens (default off). Without them, tooltips
+  behave and look as before; `TooltipContent` carries one extra class,
+  `has-[>[data-slot=tooltip-arrow]]:overflow-visible`, which applies only when
+  an arrow is inside.
+
+- **`Slider` part classes and `thumbProps`** (#752) - `controlClassName`,
+  `trackClassName`, `rangeClassName` and `thumbClassName` are merged into each
+  part's default classes, and `thumbProps` (an object, or a function of the
+  thumb's index) passes extra props, such as `data-*` or `aria-describedby`, to
+  every thumb; each replaces the same attribute the slider sets on that thumb.
+  Without them, the slider renders as before.
 
 ### Fixed
 

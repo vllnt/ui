@@ -32,7 +32,12 @@ import {
   withDataAttributes,
 } from "../../../lib/ui-sdk";
 import { cn } from "../../../lib/utils";
-import { Dialog, DialogContent, DialogTitle } from "../../atoms/dialog/dialog";
+import {
+  Dialog,
+  DialogContent,
+  type DialogLabels,
+  DialogTitle,
+} from "../../atoms/dialog/dialog";
 
 type SearchHandler = (search: string) => void;
 
@@ -260,23 +265,91 @@ const Command = /* @__PURE__ */ named(
   },
 );
 
-export type CommandDialogProps = React.ComponentProps<typeof Dialog> & {
+/**
+ * Pins the card's top edge at 20% of the viewport, so the search stays put
+ * while the list grows and shrinks, and keeps a short drop in place of the
+ * centred card's slide.
+ */
+const UPPER_THIRD =
+  "top-[20%] translate-y-0 [&[data-closed]]:slide-out-to-top-2 [&[data-state=open]]:slide-in-from-top-2";
+
+type DialogProps = React.ComponentProps<typeof Dialog>;
+
+/** Where the palette sits while it presents as a dialog. */
+type CommandDialogPlacement = {
+  /**
+   * Viewport width in px below which the dialog fills the screen: 640, 768 or
+   * 1024 (Tailwind's `sm`, `md` and `lg`). Below it the list scrolls inside
+   * the screen, the content clears the safe areas and the on-screen keyboard,
+   * and the close button grows to a 44 px target. Above it, and when unset,
+   * the palette is the centred card. The `styles.css` media queries pick the
+   * look, so the server and the client render the same markup.
+   */
+  fullScreenBelow?: 640 | 768 | 1024;
+  /**
+   * Where the card sits: `"center"` (default) centres it, `"upper-third"`
+   * pins its top edge at 20% of the viewport so the search does not move as
+   * results filter.
+   */
+  top?: "center" | "upper-third";
+};
+
+export type CommandDialogProps = Omit<DialogProps, "presentation"> & {
+  /** Draws the close button in the corner. Defaults to `true`. */
+  closeButton?: boolean;
+  /** Localizable strings of the dialog, such as the close button's name. */
+  labels?: DialogLabels;
   /** Accessible name of the dialog, announced but not shown. Defaults to `"Command Menu"`. */
   title?: string;
-};
+} & (
+    | (CommandDialogPlacement & {
+        /** How the dialog presents, as on `Dialog`. Defaults to `"dialog"`. */
+        presentation?: "dialog";
+      })
+    | {
+        fullScreenBelow?: never;
+        /**
+         * `"sheet"` and `"auto"` present as on `Dialog`; `fullScreenBelow`
+         * and `top` do not apply to them.
+         */
+        presentation: "auto" | "sheet";
+        top?: never;
+      }
+  );
 
 const CommandDialog = /* @__PURE__ */ named(
   "CommandDialog",
-  ({ children, title = "Command Menu", ...props }: CommandDialogProps) => (
-    <Dialog {...props}>
-      <DialogContent className="overflow-hidden p-0 shadow-lg">
-        <DialogTitle className="sr-only">{title}</DialogTitle>
-        <Command className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5">
-          {children}
-        </Command>
-      </DialogContent>
-    </Dialog>
-  ),
+  ({
+    children,
+    closeButton,
+    fullScreenBelow,
+    labels,
+    presentation,
+    title = "Command Menu",
+    top,
+    ...props
+  }: CommandDialogProps) => {
+    const placed = presentation === undefined || presentation === "dialog";
+
+    return (
+      <Dialog {...props} presentation={presentation}>
+        <DialogContent
+          className={cn(
+            "overflow-hidden p-0 shadow-lg",
+            placed && top === "upper-third" && UPPER_THIRD,
+          )}
+          closeButton={closeButton}
+          data-fullscreen-below={placed ? fullScreenBelow : undefined}
+          labels={labels}
+        >
+          <DialogTitle className="sr-only">{title}</DialogTitle>
+          <Command className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5">
+            {children}
+          </Command>
+        </DialogContent>
+      </Dialog>
+    );
+  },
 );
 
 type CommandInputProps = AsChildProps &

@@ -476,3 +476,54 @@ describe("SiteThemeProvider with themeCookie inside another provider", () => {
     expect(localStorage.getItem("theme")).toBe("dark");
   });
 });
+
+describe("themeCookie with a name or domain a cookie cannot hold", () => {
+  it.each([
+    ["a name with ;", { name: "site-theme; Domain=evil.com" }],
+    ["a name with a space", { name: "site theme" }],
+    ["a domain with ;", { domain: ".example.com; Secure", name: "site-theme" }],
+    [
+      "a domain with ,",
+      { domain: ".example.com,evil.com", name: "site-theme" },
+    ],
+  ])("throws on the server for %s", (_label, cookie) => {
+    vi.spyOn(console, "error").mockImplementation(() => null);
+    expect(() =>
+      renderToString(
+        <SiteThemeProvider themeCookie={cookie}>
+          <span>themed</span>
+        </SiteThemeProvider>,
+      ),
+    ).toThrow(TypeError);
+  });
+
+  it("renders with an empty domain, and writes the cookie with none", () => {
+    const write = vi.spyOn(document, "cookie", "set");
+    render(
+      <SiteThemeProvider
+        defaultTheme="light"
+        enableSystem
+        themeCookie={{ domain: "", name: "site-theme" }}
+      >
+        {bar()}
+      </SiteThemeProvider>,
+    );
+    fireEvent.click(screen.getByRole("radio", { name: "Dark" }));
+    expect(write).toHaveBeenCalledWith(
+      "site-theme=dark; Max-Age=31536000; Path=/; SameSite=Lax",
+    );
+  });
+
+  it("writes no cookie with a bad domain", () => {
+    vi.spyOn(console, "error").mockImplementation(() => null);
+    const write = vi.spyOn(document, "cookie", "set");
+    expect(() =>
+      render(
+        <SiteThemeProvider themeCookie={{ domain: "a;b", name: "site-theme" }}>
+          {bar()}
+        </SiteThemeProvider>,
+      ),
+    ).toThrow(TypeError);
+    expect(write).not.toHaveBeenCalled();
+  });
+});
