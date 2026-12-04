@@ -61,7 +61,9 @@ function deepDependencyImport(specifier) {
 
 /** The package a bare import names when an app that installs @vllnt/ui would not have it. */
 function uninstalledPackage(specifier) {
-  if (/^(?:\.|\/|node:)/.test(specifier)) return undefined;
+  // The specifier pattern also matches `from "…"` inside string literals in dist, so only
+  // a specifier shaped like an npm package name (optionally with a subpath) counts.
+  if (!/^(?:@[a-z\d][\w.-]*\/)?[a-z\d][\w.-]*(?:\/\S*)?$/.test(specifier)) return undefined;
   const packageName = packageNameOf(specifier);
   return installedWithPackage.has(packageName) ? undefined : packageName;
 }
