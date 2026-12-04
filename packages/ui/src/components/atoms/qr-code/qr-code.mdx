@@ -1,0 +1,73 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './qr-code.stories'
+
+<Meta of={Stories} />
+
+# QR Code
+
+Renders a QR code from a string value as a theme-aware SVG.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/qr-code.json
+```
+
+## Import
+
+```tsx
+import { QrCode } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<QrCode level="M" size={160} value="https://example.com" />
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `level` | `"H" \| "L" \| "M" \| "Q"` | No | `H`, `L`, `M`, `Q` |
+| `margin` | `number` | No | - |
+| `size` | `number` | No | - |
+| `title` | `string` | No | - |
+| `value` | `string` | Yes | - |
+
+{/* api-table:end */}
+
+## Type Definitions
+
+### QrEncoding
+
+```tsx
+type QrEncoding = {
+  count: number
+  path: string
+}
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `count` | `number` | Yes | - |
+| `path` | `string` | Yes | - |
+
+## Examples
+
+### High Error Correction
+
+<Canvas of={Stories.HighErrorCorrection} sourceState="shown" />
+
+### Small
+
+<Canvas of={Stories.Small} sourceState="shown" />
+

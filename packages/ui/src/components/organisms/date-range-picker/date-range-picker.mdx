@@ -1,0 +1,55 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './date-range-picker.stories'
+
+<Meta of={Stories} />
+
+# Date Range Picker
+
+Popover calendar for selecting a start and end date.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/date-range-picker.json
+```
+
+## Import
+
+```tsx
+import { DateRangePicker } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<DateRangePicker placeholder="Pick a date range" />
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `buttonClassName` | `string` | No | - |
+| `defaultValue` | [`DateRange`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/calendar/calendar-matchers.ts) | No | - |
+| `numberOfMonths` | `number` | No | - |
+| `onValueChange` | `(range?: `[`DateRange`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/calendar/calendar-matchers.ts)`) => void` | No | Callback: `(range?: DateRange) => void` |
+| `placeholder` | `string` | No | - |
+| `popoverLabel` | `string` | No | - |
+| `value` | [`DateRange`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/calendar/calendar-matchers.ts) | No | - |
+
+{/* api-table:end */}
+
+## Examples
+
+### Preselected
+
+<Canvas of={Stories.Preselected} sourceState="shown" />
+

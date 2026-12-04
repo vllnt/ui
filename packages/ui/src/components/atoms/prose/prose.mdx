@@ -1,0 +1,46 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './prose.stories'
+
+<Meta of={Stories} />
+
+# Prose
+
+Long-form content wrapper that styles raw HTML descendants with the token-driven type scale.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/prose.json
+```
+
+## Import
+
+```tsx
+import { Prose } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<Prose>
+  <h1>Article title</h1>
+  <p>An introductory paragraph.</p>
+  <ul>
+    <li>First point</li>
+    <li>Second point</li>
+  </ul>
+</Prose>
+```
+
+## API Reference
+
+<Controls />
+
+## Examples
+
+### Article
+
+<Canvas of={Stories.Article} sourceState="shown" />
+

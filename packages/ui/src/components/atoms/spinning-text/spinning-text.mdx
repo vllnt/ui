@@ -1,0 +1,54 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './spinning-text.stories'
+
+<Meta of={Stories} />
+
+# Spinning Text
+
+Text laid out in a circle that rotates continuously.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/spinning-text.json
+```
+
+## Import
+
+```tsx
+import { SpinningText } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<SpinningText>design system • </SpinningText>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `children` | `string` | Yes | - |
+| `duration` | `number` | No | - |
+| `radius` | `number` | No | - |
+| `reverse` | `boolean` | No | `true` or `false` |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
+## Examples
+
+### Reverse Fast
+
+<Canvas of={Stories.ReverseFast} sourceState="shown" />
+

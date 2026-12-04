@@ -1,0 +1,71 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './phone-input.stories'
+
+<Meta of={Stories} />
+
+# Phone Input
+
+Phone number input with a country dialing-code selector.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/phone-input.json
+```
+
+## Import
+
+```tsx
+import { PhoneInput } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<PhoneInput placeholder="555 000 1234" />
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `countries` | [`PhoneCountry`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/phone-input/phone-input.tsx)`[]` | No | Array of `PhoneCountry` objects |
+| `defaultCountry` | `string` | No | - |
+| `onCountryChange` | `(code: string) => void` | No | Callback: `(code: string) => void` |
+
+Also accepts the other native `<input>` element props.
+
+{/* api-table:end */}
+
+## Type Definitions
+
+### PhoneCountry
+
+```tsx
+type PhoneCountry = {
+  code: string
+  dialCode: string
+  label: string
+}
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `code` | `string` | Yes | - |
+| `dialCode` | `string` | Yes | - |
+| `label` | `string` | Yes | - |
+
+## Examples
+
+### Default Country
+
+<Canvas of={Stories.DefaultCountry} sourceState="shown" />
+

@@ -1,0 +1,75 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './particles.stories'
+
+<Meta of={Stories} />
+
+# Particles
+
+Floating particle field that drifts gently in the background.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/particles.json
+```
+
+## Import
+
+```tsx
+import { Particles } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<div className="relative h-64 overflow-hidden">
+  <Particles count={40} />
+</div>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `count` | `number` | No | - |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
+## Type Definitions
+
+### Particle
+
+```tsx
+type Particle = {
+  delay: number
+  duration: number
+  left: number
+  size: number
+  top: number
+}
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `delay` | `number` | Yes | - |
+| `duration` | `number` | Yes | - |
+| `left` | `number` | Yes | - |
+| `size` | `number` | Yes | - |
+| `top` | `number` | Yes | - |
+
+## Examples
+
+### Sparse
+
+<Canvas of={Stories.Sparse} sourceState="shown" />
+

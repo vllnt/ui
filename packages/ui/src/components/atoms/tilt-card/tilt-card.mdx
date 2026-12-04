@@ -1,0 +1,47 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './tilt-card.stories'
+
+<Meta of={Stories} />
+
+# Tilt Card
+
+Card that tilts in 3D toward the pointer for a parallax hover.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/tilt-card.json
+```
+
+## Import
+
+```tsx
+import { TiltCard } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<TiltCard className="flex h-40 w-64 items-center justify-center rounded-xl border bg-card">
+  Hover to tilt
+</TiltCard>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `maxTilt` | `number` | No | - |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+

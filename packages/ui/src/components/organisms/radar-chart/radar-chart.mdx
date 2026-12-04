@@ -1,0 +1,111 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './radar-chart.stories'
+
+<Meta of={Stories} />
+
+# Radar Chart
+
+Spider chart comparing several metrics on shared axes.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/radar-chart.json
+```
+
+## Import
+
+```tsx
+import { RadarChart } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<RadarChart
+  className="text-primary"
+  max={100}
+  data={[
+    { label: "Speed", value: 80 },
+    { label: "Power", value: 60 },
+    { label: "Range", value: 90 },
+  ]}
+/>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `color` | `string` | No | - |
+| `data` | [`RadarDatum`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/radar-chart/radar-chart.tsx)`[]` | Yes | Array of `RadarDatum` objects |
+| `levels` | `number` | No | - |
+| `max` | `number` | No | - |
+| `size` | `number` | No | - |
+
+Also accepts all native `HTMLDivElement` attributes.
+
+{/* api-table:end */}
+
+## Type Definitions
+
+### RadarDatum
+
+```tsx
+type RadarDatum = {
+  label: string
+  value: number
+}
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `label` | `string` | Yes | - |
+| `value` | `number` | Yes | - |
+
+### Point
+
+```tsx
+type Point = {
+  x: number
+  y: number
+}
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `x` | `number` | Yes | - |
+| `y` | `number` | Yes | - |
+
+### Spoke
+
+```tsx
+type Spoke = {
+  center: Point
+  count: number
+  index: number
+  radius: number
+}
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `center` | [`Point`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/radar-chart/radar-chart.tsx) | Yes | `Point` object |
+| `count` | `number` | Yes | - |
+| `index` | `number` | Yes | - |
+| `radius` | `number` | Yes | - |
+
+## Examples
+
+### Triangle
+
+<Canvas of={Stories.Triangle} sourceState="shown" />
+

@@ -1,0 +1,63 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './text-animate.stories'
+
+<Meta of={Stories} />
+
+# Text Animate
+
+Animates text in by word or character with configurable effects.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/text-animate.json
+```
+
+## Import
+
+```tsx
+import { TextAnimate } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<TextAnimate>Welcome aboard the platform</TextAnimate>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `animation` | `"blur" \| "fade" \| "slide-up"` | No | `blur`, `fade`, `slide-up` |
+| `by` | `"character" \| "word"` | No | `character`, `word` |
+| `children` | `string` | Yes | - |
+| `delay` | `number` | No | - |
+| `startOnView` | `boolean` | No | `true` or `false` |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
+## Examples
+
+### Slide Up
+
+<Canvas of={Stories.SlideUp} sourceState="shown" />
+
+### Blur
+
+<Canvas of={Stories.Blur} sourceState="shown" />
+
+### By Character
+
+<Canvas of={Stories.ByCharacter} sourceState="shown" />
+

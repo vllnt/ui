@@ -1,0 +1,51 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './magnetic.stories'
+
+<Meta of={Stories} />
+
+# Magnetic
+
+Wrapper that pulls its content toward the pointer for a magnetic effect.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/magnetic.json
+```
+
+## Import
+
+```tsx
+import { Magnetic } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<Magnetic className="rounded-xl border bg-card px-8 py-6">Pull me</Magnetic>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `strength` | `number` | No | - |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
+## Examples
+
+### Strong
+
+<Canvas of={Stories.Strong} sourceState="shown" />
+

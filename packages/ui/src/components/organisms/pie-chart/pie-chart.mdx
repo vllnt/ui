@@ -1,0 +1,135 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './pie-chart.stories'
+
+<Meta of={Stories} />
+
+# Pie Chart
+
+Proportional pie or donut chart for part-to-whole comparisons.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/pie-chart.json
+```
+
+## Import
+
+```tsx
+import { PieChart } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<PieChart
+  className="text-primary"
+  size={220}
+  data={[
+    { label: "Direct", value: 40 },
+    { label: "Referral", value: 25 },
+    { label: "Organic", value: 35 },
+  ]}
+/>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `color` | `string` | No | - |
+| `colors` | `string[]` | No | Array of `string` |
+| `data` | [`PieDatum`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/pie-chart/pie-chart.tsx)`[]` | Yes | Array of `PieDatum` objects |
+| `innerRadius` | `number` | No | - |
+| `size` | `number` | No | - |
+
+Also accepts all native `HTMLDivElement` attributes.
+
+{/* api-table:end */}
+
+## Type Definitions
+
+### PieDatum
+
+```tsx
+type PieDatum = {
+  color?: string
+  label: string
+  value: number
+}
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `color` | `string` | No | - |
+| `label` | `string` | Yes | - |
+| `value` | `number` | Yes | - |
+
+### Point
+
+```tsx
+type Point = {
+  x: number
+  y: number
+}
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `x` | `number` | Yes | - |
+| `y` | `number` | Yes | - |
+
+### Slice
+
+```tsx
+type Slice = {
+  color?: string
+  end: number
+  label: string
+  start: number
+  value: number
+}
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `color` | `string` | No | - |
+| `end` | `number` | Yes | - |
+| `label` | `string` | Yes | - |
+| `start` | `number` | Yes | - |
+| `value` | `number` | Yes | - |
+
+### SliceGeom
+
+```tsx
+type SliceGeom = {
+  center: Point
+  inner: number
+  outer: number
+}
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `center` | [`Point`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/pie-chart/pie-chart.tsx) | Yes | `Point` object |
+| `inner` | `number` | Yes | - |
+| `outer` | `number` | Yes | - |
+
+## Examples
+
+### Donut
+
+<Canvas of={Stories.Donut} sourceState="shown" />
+
+### Custom Palette
+
+<Canvas of={Stories.CustomPalette} sourceState="shown" />
+

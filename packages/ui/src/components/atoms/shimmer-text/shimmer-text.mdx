@@ -1,0 +1,52 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './shimmer-text.stories'
+
+<Meta of={Stories} />
+
+# Shimmer Text
+
+Text with a bright light band that sweeps across it.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/shimmer-text.json
+```
+
+## Import
+
+```tsx
+import { ShimmerText } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<ShimmerText>Loading your workspace</ShimmerText>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `children` | `React.ReactNode` | Yes | React content (JSX, string, number, etc.) |
+| `duration` | `number` | No | - |
+
+Also accepts all native `<span>` element props.
+
+{/* api-table:end */}
+
+## Examples
+
+### Fast
+
+<Canvas of={Stories.Fast} sourceState="shown" />
+
