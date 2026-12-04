@@ -11,7 +11,7 @@
     { "name": "Badge", "export": "Badge", "maxBytes": 19700 },
     { "name": "Card", "export": "Card", "maxBytes": 17200 },
     { "name": "Dialog", "export": "Dialog", "maxBytes": 84200 },
-    { "name": "DataTable", "export": "DataTable", "maxBytes": 127900 },
+    { "name": "DataTable", "export": "DataTable", "maxBytes": 128110 },
     {
       "name": "CodeBlock (up front)",
       "export": "CodeBlock",
@@ -55,7 +55,7 @@
     {
       "name": "* (every export, up front)",
       "export": "*",
-      "maxBytes": 1963560
+      "maxBytes": 1963880
     }
   ]
 }

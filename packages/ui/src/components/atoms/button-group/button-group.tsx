@@ -1,11 +1,15 @@
 import * as React from "react";
 
+import { HIT_AREA_DENSE } from "../../../lib/hit-area";
 import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 import { cva, type VariantProps } from "../../../lib/variants";
 
 const buttonGroupVariants = cva(
-  "isolate inline-flex w-fit [&>*:focus-visible]:z-10 [&>*:focus-within]:z-10",
+  [
+    HIT_AREA_DENSE,
+    "isolate inline-flex w-fit [&>*:focus-visible]:z-10 [&>*:focus-within]:z-10",
+  ],
   {
     defaultVariants: {
       orientation: "horizontal",

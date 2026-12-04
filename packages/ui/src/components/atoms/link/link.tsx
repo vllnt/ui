@@ -48,7 +48,7 @@ export type LinkProps = {
  * Composes onto custom routing components via `asChild`.
  *
  * `size="lg"` is the bar link: 14 px label, 4 px side padding, and a height
- * from `--size-control-xs` (32 px, 44 px under `@media (pointer: coarse)`).
+ * from `--size-control-xs` (32 px, 44 px in the touch and spatial input modes).
  * `variant="foreground"` takes the ink colour with no primary. `variant="skip"`
  * is a skip-to-content link: visually hidden until it takes focus, then shown
  * at the top left, 44 px high, above other content. Point it at the main

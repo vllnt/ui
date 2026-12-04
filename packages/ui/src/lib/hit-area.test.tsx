@@ -4,6 +4,8 @@ import tailwindcss from "tailwindcss";
 import { describe, expect, it } from "vitest";
 
 import localConfig from "../../tailwind.config";
+import { Button } from "../components/atoms/button/button";
+import { ButtonGroup } from "../components/atoms/button-group/button-group";
 import { Checkbox } from "../components/atoms/checkbox/checkbox";
 import {
   RadioGroup,
@@ -12,12 +14,25 @@ import {
 import { Rating } from "../components/atoms/rating/rating";
 import { Slider } from "../components/atoms/slider/slider";
 import { Switch } from "../components/atoms/switch/switch";
+import { Toggle } from "../components/atoms/toggle/toggle";
+import { Toolbar } from "../components/atoms/toolbar/toolbar";
+import { Calendar } from "../components/molecules/calendar/calendar";
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "../components/molecules/toggle-group/toggle-group";
 
-import { HIT_AREA_24, HIT_AREA_24_RADIO_CHILD } from "./hit-area";
+import {
+  HIT_AREA,
+  HIT_AREA_24,
+  HIT_AREA_24_RADIO_CHILD,
+  HIT_AREA_DENSE,
+} from "./hit-area";
 
 /*
- * WCAG 2.5.8: a pointer target is at least 24 x 24 CSS px. These controls are
- * smaller, so each carries a transparent ::after box. jsdom has no layout, so
+ * WCAG 2.5.8: a pointer target is at least 24 x 24 CSS px, and the input mode
+ * raises it to 44 (touch) or 60 (spatial) through --target-min. Each control
+ * carries a transparent ::after box of at least that size. jsdom has no layout, so
  * the tests compile the Tailwind CSS for the rendered markup, check the box it
  * describes and check which element owns it; a real browser measured the hit
  * areas and clicked them.
@@ -34,6 +49,8 @@ function controls(): Record<string, HTMLElement> {
       <Switch aria-label="Switch" />
       <Slider aria-label="Slider" defaultValue={[10]} />
       <Rating label="Stars" />
+      <Button>Button</Button>
+      <Toggle aria-label="Toggle">T</Toggle>
     </>,
   );
   const thumb = screen.getByRole("slider").parentElement;
@@ -43,11 +60,13 @@ function controls(): Record<string, HTMLElement> {
   }
 
   return {
+    button: screen.getByRole("button", { name: "Button" }),
     checkbox: screen.getByRole("checkbox", { name: "Checkbox" }),
     radio: screen.getByRole("radio", { name: "Radio" }),
     star,
     switch: screen.getByRole("switch", { name: "Switch" }),
     thumb,
+    toggle: screen.getByRole("button", { name: "Toggle" }),
   };
 }
 
@@ -67,6 +86,13 @@ async function compile(html: string): Promise<Root> {
   ]).process("@tailwind utilities;", { from: undefined });
 
   return postcss.parse(result.css);
+}
+
+/** The compiled CSS for `html` on one line. */
+async function flatCss(html: string): Promise<string> {
+  const root = await compile(html);
+
+  return root.toString().replaceAll(/\s+/g, " ");
 }
 
 /** Selectors of the generated rules that make an ::after box absolute. */
@@ -89,8 +115,8 @@ function absoluteBoxOwners(root: Root): string[] {
   return owners;
 }
 
-describe("HIT_AREA_24", () => {
-  it.each(["checkbox", "radio", "switch", "thumb", "star"])(
+describe("HIT_AREA", () => {
+  it.each(["button", "checkbox", "radio", "switch", "thumb", "star", "toggle"])(
     "puts a box on the element the pointer lands on, the %s",
     async (name) => {
       const element = controls()[name];
@@ -100,20 +126,76 @@ describe("HIT_AREA_24", () => {
     },
   );
 
-  it("compiles to a transparent, centred ::after box of at least 24 px", async () => {
-    const css = await compile(
-      `<i class="${HIT_AREA_24} ${HIT_AREA_24_RADIO_CHILD}">`,
-    );
-    const rules = css.toString().replaceAll(/\s+/g, " ");
+  it("compiles to a transparent, centred ::after box of at least --target-min, 24 px without the theme", async () => {
+    const rules = await flatCss(`<i class="${HIT_AREA}">`);
+    const target = String.raw`var\(--target-min,\s?1\.5rem\)`;
 
     expect(rules).toMatch(
       /\.after\\:absolute::after \{[^}]*position: absolute/,
     );
     expect(rules).toMatch(
+      new RegExp(String.raw`::after \{[^}]*min-height: ${target}`),
+    );
+    expect(rules).toMatch(
+      new RegExp(String.raw`::after \{[^}]*min-width: ${target}`),
+    );
+    expect(rules).toMatch(/\.after\\:size-full::after \{[^}]*height: 100%/);
+    expect(rules).not.toMatch(/background|content: "[^"]/);
+  });
+});
+
+describe("HIT_AREA_24", () => {
+  it("compiles to a fixed 24 px box, whatever the input mode", async () => {
+    const rules = await flatCss(
+      `<i class="${HIT_AREA_24} ${HIT_AREA_24_RADIO_CHILD}">`,
+    );
+
+    expect(rules).toMatch(
       /\.after\\:min-h-6::after \{[^}]*min-height: 1\.5rem/,
     );
     expect(rules).toMatch(/\.after\\:min-w-6::after \{[^}]*min-width: 1\.5rem/);
-    expect(rules).toMatch(/\.after\\:size-full::after \{[^}]*height: 100%/);
     expect(rules).toMatch(/>\[role=radio\]::after \{[^}]*min-height: 1\.5rem/);
+    expect(rules).not.toMatch(/--target-min/);
+  });
+});
+
+describe("HIT_AREA_DENSE", () => {
+  it("sets --target-min to the pointer size and draws nothing", async () => {
+    const declarations: string[] = [];
+    const root = await compile(`<i class="${HIT_AREA_DENSE}">`);
+    root.walkRules((rule) => {
+      if (rule.selector.includes("target-min")) {
+        rule.walkDecls((decl) => {
+          declarations.push(`${decl.prop}: ${decl.value.trim()}`);
+        });
+      }
+    });
+
+    expect(declarations).toEqual([
+      "--target-min: var(--size-target-pointer,1.5rem)",
+    ]);
+  });
+
+  it("is on the root of Calendar, ToggleGroup, Toolbar and ButtonGroup", () => {
+    render(
+      <>
+        <Calendar data-testid="Calendar" defaultMonth={new Date(2026, 0, 1)} />
+        <ToggleGroup
+          aria-label="Marks"
+          data-testid="ToggleGroup"
+          type="multiple"
+        >
+          <ToggleGroupItem value="b">B</ToggleGroupItem>
+        </ToggleGroup>
+        <Toolbar aria-label="Edit" data-testid="Toolbar" />
+        <ButtonGroup data-testid="ButtonGroup" />
+      </>,
+    );
+
+    ["Calendar", "ToggleGroup", "Toolbar", "ButtonGroup"].forEach((name) => {
+      expect(screen.getByTestId(name).className.split(" "), name).toContain(
+        HIT_AREA_DENSE,
+      );
+    });
   });
 });
