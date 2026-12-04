@@ -120,14 +120,14 @@ import { SiteShellStatic } from "@vllnt/ui/site-shell-static";
 - Passez `currentHref` : un composant serveur ne peut pas lire le chemin du navigateur, donc sans lui aucun lien n'est marqué comme courant.
 - `SiteHeaderStatic` n'a pas d'emplacement `actions`, pas de `labels.close` et pas de `onClick` sur le lien de langue. Il ajoute `status`, un nœud à côté de la marque.
 
-Ce qui arrive au navigateur, mesuré avec `next build` (Next.js 16, webpack) sur une page qui importe depuis `@vllnt/ui` :
+Ce qui arrive au navigateur, mesuré avec `next build` et webpack (Next.js 16 ; Turbopack, son bundler par défaut, n'a pas été mesuré) sur une page qui importe chaque partie depuis son sous-chemin :
 
 | Ce que la page rend | JavaScript en plus d'une page Next.js vide (gzip) |
 | ------------------- | ------------------------------------------------- |
 | `SiteHeaderStatic` seul | Aucun : la page charge les mêmes fichiers qu'une page vide. |
 | `SiteFooter` | Environ 10 Ko : `next/link`, qu'utilisent ses liens internes. |
-| `SiteShellStatic`, avec ou sans pied de page ni `themeCookie` | Environ 12 Ko : le fournisseur `next-themes` et `next/link`. |
-| L'un des cas ci-dessus, importé depuis la racine `@vllnt/ui` | Environ 500 Ko de plus, dès que la page rend un composant client. |
+| `SiteShellStatic`, avec ou sans `themeCookie` | Environ 12 Ko : le fournisseur `next-themes`. Ajouter `SiteFooter` n'ajoute rien de mesurable. |
+| L'un des cas ci-dessus, importé depuis la racine `@vllnt/ui` | Environ 500 Ko de plus, dès que la page rend un composant client ([#882](https://github.com/vllnt/ui/issues/882)). |
 
 L'en-tête lui-même n'envoie donc aucun JavaScript, et la coque n'envoie que son fournisseur de thème, si vous importez chaque partie depuis son sous-chemin :
 
@@ -137,7 +137,7 @@ import { SiteHeaderStatic } from "@vllnt/ui/site-header-static";
 import { SiteShellStatic } from "@vllnt/ui/site-shell-static";
 ```
 
-Depuis la racine `@vllnt/ui`, Next.js traite chaque module client que la racine réexporte comme une partie de la page : le premier composant client de la page (le fournisseur de thème de la coque, le `next/link` du pied de page) les amène tous. `experimental.optimizePackageImports` n'y a rien changé lors de ce test. Chaque page de l'App Router charge aussi le runtime de Next.js (environ 170 Ko gzip ici), quoi que fasse la coque ; le script de thème et l'amorce du cookie sont de petits scripts en ligne dans le HTML.
+Depuis la racine `@vllnt/ui`, Next.js traite chaque module client que la racine réexporte comme une partie de la page : le premier composant client de la page (le fournisseur de thème de la coque, le `next/link` du pied de page) les amène tous. `experimental.optimizePackageImports` n'y a rien changé lors de ce test ([#882](https://github.com/vllnt/ui/issues/882)). Turbopack n'a pas été mesuré. Chaque page de l'App Router charge aussi le runtime de Next.js (environ 170 Ko gzip ici), quoi que fasse la coque ; le script de thème et le script d'amorçage du cookie sont de petits scripts en ligne dans le HTML.
 
 ### Sélecteur de sites
 
@@ -249,23 +249,28 @@ Passez les mêmes `name`, `storageKey`, `themes` et `enableSystem` que vos appli
 
 ### Ne posez pas `themeCookie` deux fois
 
-> **Attention.** Posez `themeCookie` sur un seul fournisseur : le plus externe. Si votre application entoure la coque de son propre `SiteThemeProvider` qui a `themeCookie`, retirez la prop de la coque.
+> **Attention.** Posez `themeCookie` sur un seul fournisseur : le plus externe. Si votre application entoure la coque d'un fournisseur de thème, quel qu'il soit (un `SiteThemeProvider` ou un `ThemeProvider` de `next-themes`), retirez la prop de la coque.
 
-La coque n'a pas de props `storageKey`, `themes` ni `enableSystem` : un second `themeCookie` sur la coque ajoute donc un second script d'amorçage avec les réglages par défaut. `next-themes` garde le fournisseur externe et ignore l'interne, mais le second script s'exécute quand même. Avec un fournisseur externe qui a `enableSystem={false}` et la `storageKey` par défaut, cela casse le thème enregistré :
+La coque n'a pas de props `storageKey`, `themes` ni `enableSystem` : `themeCookie` sur une coque placée dans un autre fournisseur ajoute donc un script d'amorçage avec les réglages par défaut. `next-themes` garde le fournisseur externe et ignore l'interne, mais le script de la coque s'exécute quand même. Avec un fournisseur externe qui a `enableSystem={false}` et la `storageKey` par défaut, cela casse le thème enregistré :
 
 ```tsx
 // Faux : themeCookie sur les deux
 <SiteThemeProvider enableSystem={false} defaultTheme="light" themeCookie={{ name: "site-theme" }}>
   <SiteShell themeCookie={{ name: "site-theme" }} {...shell} />
 </SiteThemeProvider>
+
+// Faux aussi : themeCookie sur une coque dans un ThemeProvider de next-themes
+<ThemeProvider attribute="class" enableSystem={false} defaultTheme="light">
+  <SiteShell themeCookie={{ name: "site-theme" }} {...shell} />
+</ThemeProvider>
 ```
 
 1. Une autre application du site, qui accepte le thème système, écrit `site-theme=system`.
-2. Le script externe ignore `system`, comme il se doit. Celui de la coque l'accepte et enregistre `system` dans `localStorage`.
+2. Le fournisseur externe ignorerait `system` (le script d'un `SiteThemeProvider` le vérifie avec ses propres réglages). Celui de la coque l'accepte et enregistre `system` dans `localStorage`.
 3. Le fournisseur externe lit alors `system`, un thème qu'il ne connaît pas. `<html>` reçoit la classe `system`, ni `light` ni `dark`, et le contrôle du thème sélectionne Système.
-4. La valeur enregistrée reste : chaque visite suivante peint le même thème cassé, jusqu'à ce que le visiteur en choisisse un autre. Chaque changement de thème écrit aussi le cookie deux fois.
+4. La valeur enregistrée reste : chaque visite suivante peint le même thème cassé, jusqu'à ce que le visiteur en choisisse un autre. Avec `themeCookie` sur les deux, chaque changement de thème écrit aussi le cookie deux fois.
 
-À faire à la place : gardez `themeCookie`, `enableSystem`, `storageKey` et `themes` ensemble sur le fournisseur externe, et n'en donnez aucun à la coque.
+À faire à la place : gardez `themeCookie`, `enableSystem`, `storageKey` et `themes` ensemble sur le fournisseur externe, et n'en donnez aucun à la coque. Si le fournisseur externe est un `ThemeProvider` de `next-themes`, remplacez-le par `SiteThemeProvider` : il accepte toutes les props de `ThemeProvider`. Posez ensuite `themeCookie` sur celui-ci.
 
 ```tsx
 // Juste : un seul themeCookie, sur le fournisseur le plus externe
@@ -274,7 +279,7 @@ La coque n'a pas de props `storageKey`, `themes` ni `enableSystem` : un second `
 </SiteThemeProvider>
 ```
 
-Si vous n'avez pas de fournisseur à vous, posez `themeCookie` sur la coque et n'ajoutez aucun autre fournisseur.
+`themeCookie` ne va sur la coque que si elle est le seul fournisseur de thème de la page (aucun `SiteThemeProvider` ni `ThemeProvider` de `next-themes` autour d'elle).
 
 ### Événements de liens et mesure d'audience
 

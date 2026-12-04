@@ -9,7 +9,7 @@ The shell of a site that hydrates no part of the shell: the theme provider, the 
 
 It lives in its own module and never imports the theme control, so a page that renders it ships none of the control's code. Pair it with `SiteHeaderStatic`.
 
-Its only client code is the `next-themes` provider. Measured with `next build` (Next.js 16, webpack), a page with this shell, `SiteHeaderStatic` and `SiteFooter` loads about 12 KB gzip more than an empty page (the provider and the footer's `next/link`) when each part comes from its subpath. Imported from the root `@vllnt/ui`, the same page loads about 500 KB more: the provider is a client component, and with it Next.js brings every client module the root re-exports.
+Its only client code is the `next-themes` provider. Measured with `next build` and webpack (Next.js 16; Turbopack, its default bundler, was not measured), a page with this shell and `SiteHeaderStatic` loads about 12 KB gzip more than an empty page, all of it the provider, when each part comes from its subpath; adding `SiteFooter` adds nothing measurable. Imported from the root `@vllnt/ui`, the same page loads about 500 KB more: the provider is a client component, and with it Next.js brings every client module the root re-exports ([#882](https://github.com/vllnt/ui/issues/882)).
 
 <Primary />
 
@@ -65,7 +65,7 @@ import { SiteShellStatic } from '@vllnt/ui/site-shell-static'
 
 Use the same `name` as the app that writes it. Without the prop, nothing changes. See `SiteFrame` for the first paint and the fallbacks.
 
-**Never set it on both the shell and an outer provider.** Inside a `SiteThemeProvider` that has `themeCookie`, leave it off: the shell has no `storageKey` or `enableSystem`, so its seed adds a second one with the default settings. Under an outer provider with `enableSystem={false}` and the default `storageKey`, that seed stores a `system` cookie the outer provider does not know, and `<html>` gets the class `system` on every later visit.
+**Never set it on a shell inside another theme provider.** Inside any theme provider (a `SiteThemeProvider` or a plain `next-themes` `ThemeProvider`), leave it off: the shell has no `storageKey` or `enableSystem`, so its seed uses the default settings. Under an outer provider with `enableSystem={false}` and the default `storageKey`, that seed stores a `system` cookie the outer provider does not know, and `<html>` gets the class `system` on every later visit. If that outer provider is a plain `next-themes` `ThemeProvider`, replace it with `SiteThemeProvider`, which takes every `ThemeProvider` prop, and set `themeCookie` there.
 
 ## Accessibility
 

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { ThemeProvider } from "next-themes";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { firstPaintClass } from "../../../__tests__/first-paint-class";
@@ -246,5 +247,61 @@ describe("SiteShell themeCookie inside a provider with enableSystem={false}", ()
     expect(document.documentElement).toHaveClass("light");
     fireEvent.click(screen.getByRole("radio", { name: "Dark" }));
     expect(write).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("SiteShell themeCookie inside a plain next-themes ThemeProvider", () => {
+  const COOKIE = { name: "site-theme" };
+
+  function shell(withCookie: boolean): React.ReactElement {
+    return (
+      <SiteShell
+        footer={null}
+        header={null}
+        settings={SETTINGS}
+        skipLabel="Skip to content"
+        {...(withCookie ? { themeCookie: COOKIE } : {})}
+      >
+        <p>Page text</p>
+      </SiteShell>
+    );
+  }
+
+  const plain = (
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="light"
+      enableSystem={false}
+    >
+      {shell(true)}
+    </ThemeProvider>
+  );
+
+  const replaced = (
+    <SiteThemeProvider
+      defaultTheme="light"
+      enableSystem={false}
+      themeCookie={COOKIE}
+    >
+      {shell(false)}
+    </SiteThemeProvider>
+  );
+
+  it("breaks the stored theme when the shell has themeCookie, as the docs warn", () => {
+    document.cookie = "site-theme=system; Path=/";
+    firstPaintClass(plain);
+    expect(localStorage.getItem("theme")).toBe("system");
+    document.documentElement.className = "";
+    render(plain);
+    expect(document.documentElement).toHaveClass("system");
+    expect(document.documentElement).not.toHaveClass("light");
+  });
+
+  it("keeps the theme once a SiteThemeProvider with themeCookie replaces it", () => {
+    document.cookie = "site-theme=system; Path=/";
+    expect(firstPaintClass(replaced)).toBe("light");
+    expect(localStorage.getItem("theme")).toBeNull();
+    render(replaced);
+    expect(document.documentElement).toHaveClass("light");
   });
 });

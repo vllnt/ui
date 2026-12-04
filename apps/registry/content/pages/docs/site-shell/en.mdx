@@ -120,14 +120,14 @@ import { SiteShellStatic } from "@vllnt/ui/site-shell-static";
 - Pass `currentHref`: a server component cannot read the browser path, so without it no link is marked current.
 - `SiteHeaderStatic` has no `actions` slot, no `labels.close` and no `onClick` on the language link. It adds `status`, a node beside the brand.
 
-What reaches the browser, measured with `next build` (Next.js 16, webpack) on a page that imports from `@vllnt/ui`:
+What reaches the browser, measured with `next build` and webpack (Next.js 16; Turbopack, its default bundler, was not measured) on a page that imports each part from its subpath:
 
 | What the page renders | JavaScript beyond an empty Next.js page (gzip) |
 | --------------------- | ---------------------------------------------- |
 | `SiteHeaderStatic` alone | None: the page loads the same files as an empty page. |
 | `SiteFooter` | About 10 KB: `next/link`, which its internal links use. |
-| `SiteShellStatic`, with or without the footer or `themeCookie` | About 12 KB: the `next-themes` provider and `next/link`. |
-| Any of the above, imported from the root `@vllnt/ui` | About 500 KB more, as soon as the page renders one client component. |
+| `SiteShellStatic`, with or without `themeCookie` | About 12 KB: the `next-themes` provider. Adding `SiteFooter` adds nothing measurable. |
+| Any of the above, imported from the root `@vllnt/ui` | About 500 KB more, as soon as the page renders one client component ([#882](https://github.com/vllnt/ui/issues/882)). |
 
 So the header itself ships no JavaScript, and the shell ships only its theme provider, if you import each part from its subpath:
 
@@ -137,7 +137,7 @@ import { SiteHeaderStatic } from "@vllnt/ui/site-header-static";
 import { SiteShellStatic } from "@vllnt/ui/site-shell-static";
 ```
 
-From the root `@vllnt/ui`, Next.js treats every client module the root re-exports as part of the page, so the first client component on the page (the shell's theme provider, the footer's `next/link`) brings them all. `experimental.optimizePackageImports` did not change that in this test. Every App Router page also loads the Next.js runtime (about 170 KB gzip here), whatever the shell does; the theme script and the cookie seed are small inline scripts in the HTML.
+From the root `@vllnt/ui`, Next.js treats every client module the root re-exports as part of the page, so the first client component on the page (the shell's theme provider, the footer's `next/link`) brings them all. `experimental.optimizePackageImports` did not change that in this test ([#882](https://github.com/vllnt/ui/issues/882)). Turbopack was not measured. Every App Router page also loads the Next.js runtime (about 170 KB gzip here), whatever the shell does; the theme script and the cookie seed are small inline scripts in the HTML.
 
 ### Network switcher
 
@@ -249,23 +249,28 @@ Pass the same `name`, `storageKey`, `themes` and `enableSystem` as your React ap
 
 ### Do not set `themeCookie` twice
 
-> **Warning.** Set `themeCookie` on one provider only: the outermost one. If your app wraps the shell in its own `SiteThemeProvider` that has `themeCookie`, leave the prop off the shell.
+> **Warning.** Set `themeCookie` on one provider only: the outermost one. If your app wraps the shell in any theme provider, a `SiteThemeProvider` or a plain `next-themes` `ThemeProvider`, leave the prop off the shell.
 
-The shell has no `storageKey`, `themes` or `enableSystem` props, so a second `themeCookie` on the shell adds a second seed script with the default settings. `next-themes` keeps the outer provider and ignores the inner one, but the second seed still runs. With an outer provider that has `enableSystem={false}` and the default `storageKey`, this breaks the stored theme:
+The shell has no `storageKey`, `themes` or `enableSystem` props, so `themeCookie` on a shell inside another provider adds a seed script with the default settings. `next-themes` keeps the outer provider and ignores the inner one, but the shell's seed still runs. With an outer provider that has `enableSystem={false}` and the default `storageKey`, this breaks the stored theme:
 
 ```tsx
 // Wrong: themeCookie on both
 <SiteThemeProvider enableSystem={false} defaultTheme="light" themeCookie={{ name: "site-theme" }}>
   <SiteShell themeCookie={{ name: "site-theme" }} {...shell} />
 </SiteThemeProvider>
+
+// Wrong too: themeCookie on a shell inside a plain next-themes provider
+<ThemeProvider attribute="class" enableSystem={false} defaultTheme="light">
+  <SiteShell themeCookie={{ name: "site-theme" }} {...shell} />
+</ThemeProvider>
 ```
 
 1. Another app of the site, which allows the system theme, writes `site-theme=system`.
-2. The outer seed ignores `system`, as it should. The shell's seed accepts it and stores `system` in `localStorage`.
+2. The outer provider would ignore `system` (a `SiteThemeProvider` seed checks it against its own settings). The shell's seed accepts it and stores `system` in `localStorage`.
 3. The outer provider then reads `system`, a theme it does not know. `<html>` gets the class `system`, neither `light` nor `dark`, and the theme control selects System.
-4. The stored value stays, so every later visit paints the same broken theme until the visitor picks another one. Each theme change also writes the cookie twice.
+4. The stored value stays, so every later visit paints the same broken theme until the visitor picks another one. With `themeCookie` on both, each theme change also writes the cookie twice.
 
-Do this instead: keep `themeCookie`, `enableSystem`, `storageKey` and `themes` together on the outer provider, and give the shell none.
+Do this instead: keep `themeCookie`, `enableSystem`, `storageKey` and `themes` together on the outer provider, and give the shell none. If the outer provider is a plain `next-themes` `ThemeProvider`, replace it with `SiteThemeProvider`: it takes every `ThemeProvider` prop. Then set `themeCookie` there.
 
 ```tsx
 // Right: one themeCookie, on the outermost provider
@@ -274,7 +279,7 @@ Do this instead: keep `themeCookie`, `enableSystem`, `storageKey` and `themes` t
 </SiteThemeProvider>
 ```
 
-If you have no provider of your own, put `themeCookie` on the shell and add no other provider.
+Only when the shell is the only theme provider of the page (no `SiteThemeProvider` and no `next-themes` `ThemeProvider` around it) does `themeCookie` go on the shell.
 
 ### Link events and analytics
 

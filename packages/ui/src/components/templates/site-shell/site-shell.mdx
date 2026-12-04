@@ -63,7 +63,7 @@ import { SiteFooter, SiteHeader, SiteShell } from '@vllnt/ui'
 
 The cookie is written when the visitor changes the theme, never on a plain visit. Without the prop, nothing changes: the theme stays in the `localStorage` of the app. See `SiteFrame` for the fields, the first paint and the fallbacks.
 
-**Never set it on both the shell and an outer provider.** Inside a `SiteThemeProvider` that has `themeCookie`, leave it off the shell. The shell's seed uses the default settings, not the outer provider's: under an outer provider with `enableSystem={false}` and the default `storageKey`, a `system` cookie from another app gets stored, `<html>` gets the class `system` (neither `light` nor `dark`) on every later visit, and each change writes the cookie twice. Keep `themeCookie`, `enableSystem`, `storageKey` and `themes` together on the outer provider.
+**Never set it on a shell inside another theme provider.** Inside any theme provider (a `SiteThemeProvider` or a plain `next-themes` `ThemeProvider`), leave it off the shell. The shell's seed uses the default settings, not the outer provider's: under an outer provider with `enableSystem={false}` and the default `storageKey`, a `system` cookie from another app gets stored and `<html>` gets the class `system` (neither `light` nor `dark`) on every later visit; with `themeCookie` on both, each change also writes the cookie twice. Keep `themeCookie`, `enableSystem`, `storageKey` and `themes` together on the outer provider. If that outer provider is a plain `next-themes` `ThemeProvider`, replace it with `SiteThemeProvider`, which takes every `ThemeProvider` prop, and set `themeCookie` there.
 
 ## States
 
