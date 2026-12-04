@@ -42,6 +42,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **DropdownMenu virtual focus** (#750) - `DropdownMenuContent` takes
+  `focusModel="virtual"`, the `aria-activedescendant` model of the WAI-ARIA
+  menu pattern. DOM focus stays on the `role="menu"` element; ArrowUp,
+  ArrowDown, Home, End, typing and hover move the highlight, which carries
+  `data-highlighted` and is named by the menu's `aria-activedescendant` (the
+  item's stable `id`) and scrolls into view. Enter and Space run it, Escape
+  and Tab close the menu and return focus to the trigger, and disabled items
+  are skipped. Items in this model have no `tabindex`. Checkbox and radio
+  items work, and submenus follow their menu. The default stays
+  `focusModel="roving"`, unchanged. A keyboard press on a menu that holds
+  focus now gives a checkbox or radio item's `onSelect` the highlighted item
+  as `event.target`, not the first item.
+
 - **Spatial tokens: depth roles, target sizes, press and raise** (issue #846) -
   each depth step has a role (`z-0` base, `z-1` raised, `z-2` overlay, `z-3`
   floating, `z-4` modal) and two new fields, written as CSS variables in both

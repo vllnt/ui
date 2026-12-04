@@ -1336,3 +1336,269 @@ describe("DropdownMenuTrigger HTML props", () => {
     );
   });
 });
+
+/** Lets ui-sdk's focus work and the menu's highlight observer run. */
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+  });
+
+/** The item the menu's `aria-activedescendant` names. */
+const activeItem = (menu: HTMLElement) =>
+  document.querySelector(
+    `[id="${menu.getAttribute("aria-activedescendant") ?? ""}"]`,
+  );
+
+/** Opens the menu from its trigger with ArrowDown, as a keyboard user does. */
+async function openWithKeyboard(trigger: HTMLElement) {
+  trigger.focus();
+  fireEvent.keyDown(trigger, { key: "ArrowDown" });
+  await settle();
+
+  return screen.getByRole("menu");
+}
+
+/** Presses `key` on the menu, which holds focus in the virtual model. */
+async function press(menu: HTMLElement, key: string) {
+  fireEvent.keyDown(menu, { key });
+  await settle();
+}
+
+describe("DropdownMenu virtual focus", () => {
+  function renderMenu(onSelect = vi.fn()) {
+    render(
+      <DropdownMenu>
+        <DropdownMenuTrigger>Actions</DropdownMenuTrigger>
+        <DropdownMenuContent focusModel="virtual">
+          <DropdownMenuItem onSelect={() => onSelect("Cut")}>
+            Cut
+          </DropdownMenuItem>
+          <DropdownMenuItem disabled onSelect={() => onSelect("Copy")}>
+            Copy
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => onSelect("Paste")}>
+            Paste
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => onSelect("Delete")}>
+            Delete
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+
+    return screen.getByRole("button", { name: "Actions" });
+  }
+
+  it("keeps focus on the menu and names the highlighted item in aria-activedescendant", async () => {
+    const menu = await openWithKeyboard(renderMenu());
+
+    expect(menu).toHaveFocus();
+    expect(menu).toHaveAttribute("tabindex", "0");
+    expect(activeItem(menu)).toBe(item("Cut"));
+    expect(item("Cut")).toHaveAttribute("data-highlighted");
+    const items = screen.getAllByRole("menuitem");
+    expect(items.filter((found) => found.hasAttribute("tabindex"))).toEqual([]);
+    expect(new Set(items.map((found) => found.id)).size).toBe(4);
+
+    await press(menu, "ArrowDown");
+    expect(activeItem(menu)).toBe(item("Paste"));
+    expect(item("Paste")).toHaveAttribute("data-highlighted");
+    expect(item("Cut")).not.toHaveAttribute("data-highlighted");
+    await press(menu, "End");
+    expect(activeItem(menu)).toBe(item("Delete"));
+    await press(menu, "ArrowUp");
+    expect(activeItem(menu)).toBe(item("Paste"));
+    await press(menu, "Home");
+    expect(activeItem(menu)).toBe(item("Cut"));
+    expect(menu).toHaveFocus();
+  });
+
+  it("skips disabled items on the keyboard and never runs them", async () => {
+    const onSelect = vi.fn();
+    const menu = await openWithKeyboard(renderMenu(onSelect));
+
+    await press(menu, "ArrowDown");
+    expect(activeItem(menu)).toBe(item("Paste"));
+    await press(menu, "ArrowUp");
+    expect(activeItem(menu)).toBe(item("Cut"));
+    expect(menu).toHaveFocus();
+
+    fireEvent.click(item("Copy"));
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it("moves the highlight by typeahead", async () => {
+    const menu = await openWithKeyboard(renderMenu());
+
+    await press(menu, "d");
+    expect(activeItem(menu)).toBe(item("Delete"));
+    await press(menu, "c");
+    expect(activeItem(menu)).not.toBe(item("Copy"));
+    expect(menu).toHaveFocus();
+  });
+
+  it.each(["Enter", " "])(
+    "runs the highlighted item on %j, closes and returns focus to the trigger",
+    async (key) => {
+      const onSelect = vi.fn();
+      const trigger = renderMenu(onSelect);
+      const menu = await openWithKeyboard(trigger);
+
+      await press(menu, "ArrowDown");
+      expect(menu).toHaveFocus();
+      expect(activeItem(menu)).toBe(item("Paste"));
+      await press(menu, key);
+
+      expect(onSelect).toHaveBeenCalledExactlyOnceWith("Paste");
+      expect(trigger).toHaveAttribute("data-state", "closed");
+      expect(trigger).toHaveFocus();
+    },
+  );
+
+  it("closes on Escape and returns focus to the trigger", async () => {
+    const trigger = renderMenu();
+    const menu = await openWithKeyboard(trigger);
+    expect(menu).toHaveFocus();
+
+    await press(menu, "Escape");
+
+    expect(trigger).toHaveAttribute("data-state", "closed");
+    expect(trigger).toHaveFocus();
+  });
+
+  it("closes on Tab", async () => {
+    const trigger = renderMenu();
+    const menu = await openWithKeyboard(trigger);
+    expect(menu).toHaveFocus();
+
+    await press(menu, "Tab");
+
+    expect(trigger).toHaveAttribute("data-state", "closed");
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
+
+  it("follows the pointer and runs the item it presses", async () => {
+    const onSelect = vi.fn();
+    const trigger = renderMenu(onSelect);
+    fireEvent.click(trigger);
+    await settle();
+    const menu = screen.getByRole("menu");
+    expect(menu).toHaveFocus();
+
+    fireEvent.pointerMove(item("Delete"), {
+      clientX: 5,
+      clientY: 40,
+      pointerType: "mouse",
+    });
+    await settle();
+    expect(activeItem(menu)).toBe(item("Delete"));
+    expect(menu).toHaveFocus();
+
+    fireEvent.click(item("Delete"));
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith("Delete");
+    expect(trigger).toHaveAttribute("data-state", "closed");
+  });
+
+  it("toggles checkbox and radio items from the keyboard", async () => {
+    const onCheckedChange = vi.fn();
+    const onValueChange = vi.fn();
+    const selected: string[] = [];
+    const onSelect = ({ target }: Event) => {
+      if (target instanceof Element) {
+        selected.push(`${target.getAttribute("role")} ${target.textContent}`);
+      }
+    };
+    render(
+      <DropdownMenu>
+        <DropdownMenuTrigger>View</DropdownMenuTrigger>
+        <DropdownMenuContent focusModel="virtual">
+          <DropdownMenuCheckboxItem
+            checked={false}
+            onCheckedChange={onCheckedChange}
+            onSelect={onSelect}
+          >
+            Grid
+          </DropdownMenuCheckboxItem>
+          <DropdownMenuRadioGroup onValueChange={onValueChange} value="a">
+            <DropdownMenuRadioItem value="a">A</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem onSelect={onSelect} value="b">
+              B
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    const trigger = screen.getByRole("button", { name: "View" });
+    let menu = await openWithKeyboard(trigger);
+    expect(activeItem(menu)).toBe(
+      screen.getByRole("menuitemcheckbox", { name: /Grid/ }),
+    );
+    await press(menu, "Enter");
+    expect(onCheckedChange).toHaveBeenCalledWith(true, expect.anything());
+
+    menu = await openWithKeyboard(trigger);
+    await press(menu, "End");
+    expect(activeItem(menu)).toBe(
+      screen.getByRole("menuitemradio", { name: /B/ }),
+    );
+    await press(menu, " ");
+    expect(onValueChange).toHaveBeenCalledWith("b", expect.anything());
+    expect(selected).toStrictEqual([
+      "menuitemcheckbox Grid",
+      "menuitemradio B",
+    ]);
+  });
+
+  it("moves focus into a submenu and back, each menu naming its highlighted item", async () => {
+    render(
+      <DropdownMenu>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent focusModel="virtual">
+          <DropdownMenuItem>First</DropdownMenuItem>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>More</DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <DropdownMenuItem>Nested</DropdownMenuItem>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    const menu = await openWithKeyboard(
+      screen.getByRole("button", { name: "Menu" }),
+    );
+    const subTrigger = screen.getByRole("menuitem", { name: /More/ });
+
+    await press(menu, "ArrowDown");
+    expect(activeItem(menu)).toBe(subTrigger);
+    await press(menu, "ArrowRight");
+    const submenu = screen.getAllByRole("menu")[1];
+    expect(submenu).toHaveFocus();
+    expect(activeItem(submenu)).toBe(item("Nested"));
+    expect(item("Nested")).not.toHaveAttribute("tabindex");
+
+    await press(submenu, "ArrowLeft");
+    expect(screen.getAllByRole("menu")).toHaveLength(1);
+    expect(menu).toHaveFocus();
+    expect(activeItem(menu)).toBe(subTrigger);
+  });
+
+  it("keeps roving focus by default", async () => {
+    render(
+      <DropdownMenu>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem>One</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    const menu = await openWithKeyboard(
+      screen.getByRole("button", { name: "Menu" }),
+    );
+
+    expect(item("One")).toHaveFocus();
+    expect(item("One")).toHaveAttribute("tabindex", "-1");
+    expect(menu).toHaveAttribute("tabindex", "-1");
+    expect(menu).not.toHaveAttribute("aria-activedescendant");
+  });
+});

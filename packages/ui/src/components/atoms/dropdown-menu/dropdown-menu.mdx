@@ -61,6 +61,32 @@ import {
 
 `DropdownMenuItem`, `DropdownMenuCheckboxItem` and `DropdownMenuRadioItem` call `onSelect` when the user picks them. Call `event.preventDefault()` in it to keep the menu open. The event goes to the item, so `event.target` is the item. Picking the radio item that already holds the value still calls the group's `onValueChange`. Arrow keys, Home, End and typing skip disabled items.
 
+## Focus model
+
+By default the menu uses roving focus: each arrow key moves DOM focus onto the next item. Set `focusModel="virtual"` on `DropdownMenuContent` for the other model the WAI-ARIA menu pattern allows, as in the APG "Actions Menu Button Example Using aria-activedescendant": DOM focus stays on the `role="menu"` element and its `aria-activedescendant` names the highlighted item.
+
+```tsx
+<DropdownMenuContent focusModel="virtual">
+  <DropdownMenuItem>Cut</DropdownMenuItem>
+  <DropdownMenuItem disabled>Copy</DropdownMenuItem>
+  <DropdownMenuItem>Paste</DropdownMenuItem>
+</DropdownMenuContent>
+```
+
+Use it when the app already works this way, for example code moving from a Headless UI `Menu`, or when something must keep reading focus from the menu element. Otherwise keep the default: both models are valid menus.
+
+In the virtual model:
+
+- Opening the menu moves focus to the menu, and focus stays there. Opened with the keyboard, the first item is highlighted; opened with a pointer, nothing is until an arrow key or a hover.
+- ArrowUp, ArrowDown, Home, End and typing move the highlight. The highlighted item carries `data-highlighted`, its stable `id` is in the menu's `aria-activedescendant`, and it scrolls into view in a menu that scrolls.
+- Hovering an item highlights it.
+- Enter and Space run the highlighted item. Escape and Tab close the menu, and focus returns to the trigger.
+- Disabled items are skipped and never run.
+- Items, checkbox items and radio items all work. Items have no `tabindex`, so they never take focus themselves; the menu has `tabindex="0"`, since it is the one element of the widget that takes focus and a scrolling menu must be reachable from the keyboard. Tab still closes the menu.
+- Submenus follow their menu: ArrowRight (ArrowLeft in `dir="rtl"`) moves focus to the submenu, which names its own highlighted item, and ArrowLeft or Escape moves focus back to the menu.
+
+<Canvas of={Stories.VirtualFocus} />
+
 ## API Reference
 
 <Controls />
@@ -72,7 +98,7 @@ Every part merges `className` with its own classes. The parts below share one im
 | `DropdownMenu` | `dir` (`"ltr"` \| `"rtl"`), `modal` (`boolean`), `onOpenChange` (`(open: boolean) => void`), and the other props of the ui-sdk menu root. |
 | `DropdownMenuTrigger` | `asChild`, `ref` (`React.Ref<HTMLButtonElement>`), `value`, `defaultValue`, `defaultChecked`, `onChange`, `onSelect`, and the props of the ui-sdk `MenuTrigger` part. |
 | `DropdownMenuContent` | See the table below. Defaults: `align="center"`, `sideOffset={4}`. |
-| `DropdownMenuSubContent` | The same props as `DropdownMenuContent`. Default `sideOffset={0}`. |
+| `DropdownMenuSubContent` | The same props as `DropdownMenuContent`, except `focusModel`: a submenu follows its menu. Default `sideOffset={0}`. |
 | `DropdownMenuItem` | `asChild`, `inset` (`boolean`), `textValue` (`string`), `onSelect`, and the props of the ui-sdk menu item. |
 | `DropdownMenuCheckboxItem` | `checked` (`boolean` \| `"indeterminate"`), `onSelect` (`(event: Event) => void`), `textValue`, `asChild`, and the props of the ui-sdk checkbox item. |
 | `DropdownMenuRadioGroup` | `asChild`, `defaultValue`, `onChange`, `onSelect`, and the props of the ui-sdk radio group. |
@@ -89,6 +115,7 @@ Every part merges `className` with its own classes. The parts below share one im
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
+| `focusModel` | `"roving"` \| `"virtual"` | No | How the menu moves focus. `"roving"` (default) focuses each item. `"virtual"` keeps focus on the menu and points `aria-activedescendant` at the highlighted item. See [Focus model](#focus-model). |
 | `loop` | `boolean` | No | Wraps keyboard focus from the last item to the first. Defaults to `false`. |
 | `material` | `"glass"` \| `"solid"` | No | Surface material. Defaults to `"glass"`. |
 | `forceMount` | `boolean` | No | Keeps the content in the page while the menu is closed. |

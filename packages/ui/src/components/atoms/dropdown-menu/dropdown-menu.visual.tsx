@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/experimental-ct-react";
+import type { Locator, Page } from "@playwright/test";
 
 import { DropdownMenu } from "./dropdown-menu";
+import { VirtualFocusMenu } from "./dropdown-menu.visual.fixture";
 
 test.describe("DropdownMenu Visual", () => {
   test("default", async ({ mount, page }) => {
@@ -8,3 +10,111 @@ test.describe("DropdownMenu Visual", () => {
     await expect(page).toHaveScreenshot("dropdown-menu-default.png");
   });
 });
+
+/**
+ * Collects page errors and console errors, so a test can assert there were none.
+ *
+ * @param page - The page under test.
+ * @returns The list the listeners fill.
+ */
+function collectProblems(page: Page): string[] {
+  const problems: string[] = [];
+  page.on("pageerror", (error) => problems.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") {
+      problems.push(message.text());
+    }
+  });
+
+  return problems;
+}
+
+/**
+ * Checks that the menu keeps focus and names `name` as its active item, and
+ * that the item shows inside the menu's scrolled box.
+ *
+ * @param menu - The open menu.
+ * @param name - The item that should be highlighted.
+ */
+async function expectHighlighted(menu: Locator, name: string): Promise<void> {
+  const item = menu.getByRole("menuitem", { exact: true, name });
+  await expect(menu).toBeFocused();
+  await expect(item).toHaveAttribute("data-highlighted", "");
+  const id = await item.getAttribute("id");
+  expect(id).toBeTruthy();
+  await expect(menu).toHaveAttribute("aria-activedescendant", id ?? "");
+  const shown = await item.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const frame = element.closest('[role="menu"]')?.getBoundingClientRect();
+
+    return (
+      frame !== undefined &&
+      box.top >= frame.top - 1 &&
+      box.bottom <= frame.bottom + 1
+    );
+  });
+  expect(shown).toBe(true);
+}
+
+// Real-browser check of `focusModel="virtual"`: the keyboard path at desktop
+// and phone widths. No screenshots, so no baselines.
+for (const viewport of [
+  { height: 800, width: 1280 },
+  { height: 844, width: 390 },
+]) {
+  test.describe(`DropdownMenu focusModel="virtual" at ${viewport.width} px`, () => {
+    test.use({ viewport });
+
+    test("keeps focus on the menu while the keyboard moves the highlight", async ({
+      mount,
+      page,
+    }) => {
+      const problems = collectProblems(page);
+      await mount(<VirtualFocusMenu />);
+      const trigger = page.getByRole("button", { name: "Actions" });
+      const menu = page.getByRole("menu");
+
+      await trigger.focus();
+      await page.keyboard.press("ArrowDown");
+      await expect(menu).toBeVisible();
+      await expectHighlighted(menu, "Cut");
+      const items = menu.getByRole("menuitem");
+      await expect(items).toHaveCount(12);
+      for (const item of await items.all()) {
+        await expect(item).not.toHaveAttribute("tabindex");
+      }
+
+      await page.keyboard.press("End");
+      await expectHighlighted(menu, "Delete");
+      expect(await menu.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+
+      await page.keyboard.press("Home");
+      await expectHighlighted(menu, "Cut");
+
+      await page.keyboard.press("r");
+      await expectHighlighted(menu, "Rename");
+      await expect(
+        menu.getByRole("menuitem", { name: "Archive" }),
+      ).toHaveAttribute("aria-disabled", "true");
+      await page.keyboard.press("ArrowDown");
+      await expectHighlighted(menu, "Move");
+      await page.keyboard.press("ArrowUp");
+      await expectHighlighted(menu, "Rename");
+
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("Enter");
+      await expect(menu).toBeHidden();
+      await expect(page.getByRole("status")).toHaveText("Last action: Move");
+      await expect(trigger).toBeFocused();
+
+      await page.keyboard.press("Enter");
+      await expect(menu).toBeVisible();
+      await expect(menu).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(menu).toBeHidden();
+      await expect(trigger).toBeFocused();
+
+      expect(problems).toStrictEqual([]);
+    });
+  });
+}
