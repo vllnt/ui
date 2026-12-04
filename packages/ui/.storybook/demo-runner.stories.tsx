@@ -84,6 +84,42 @@ export const PauseFreezesTheSheet: Story = {
   render: () => <SheetExample />,
 }
 
+/** Presses Pause from its own `pointerdown`: the demo stops mid-click. */
+function PausesOnPress() {
+  return (
+    <button
+      onPointerDown={() => {
+        document.querySelector<HTMLButtonElement>('[data-demo-control]')?.click()
+      }}
+      type="button"
+    >
+      Step target
+    </button>
+  )
+}
+
+/**
+ * A step still in flight when the demo pauses moves no focus, so it cannot
+ * pull focus off the control a keyboard user just reached.
+ */
+export const PausedStepTakesNoFocus: Story = {
+  play: async (context) => {
+    const page = within(context.canvasElement.ownerDocument.body)
+    const target = context.canvas.getByRole('button', { name: 'Step target' })
+    await expect(document.hasFocus()).toBe(true)
+    await runDemo(
+      async (demo) => {
+        await demo.click(target)
+      },
+      context,
+      { animate: true, reducedMotion: false },
+    )
+    await expect(page.getByRole('button', { name: 'Play demo' })).toBeVisible()
+    await expect(target).not.toHaveFocus()
+  },
+  render: () => <PausesOnPress />,
+}
+
 /** Reduced motion: the end state at once, with no cursor, control or loop. */
 export const ReducedMotionShowsTheEndState: Story = {
   play: async (context) => {

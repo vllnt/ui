@@ -114,6 +114,8 @@ const state: {
   overlay: Overlay | undefined
   paused: boolean
   restart: (() => void) | undefined
+  /** The run whose user-event action is in flight, if any. */
+  step: AbortSignal | undefined
   /** On screen and the page visible. */
   visible: boolean
   /** A run stopped because the frame was hidden: start over once shown. */
@@ -126,6 +128,7 @@ const state: {
   overlay: undefined,
   paused: false,
   restart: undefined,
+  step: undefined,
   visible: true,
   waitingForView: false,
   x: Number.NaN,
@@ -138,10 +141,12 @@ let scriptedFocus = false
 
 /**
  * `focus()` while a demo plays: does nothing unless the frame already has
- * focus, so a step never takes it from the host page, and never scrolls.
+ * focus, so a step never takes it from the host page, and never scrolls. A
+ * step still in flight when its run stopped (a pause) moves no focus either,
+ * so it cannot pull focus off the control a keyboard user just reached.
  */
 function demoFocus(this: HTMLElement, options?: FocusOptions): void {
-  if (!document.hasFocus()) return
+  if (!document.hasFocus() || state.step?.aborted) return
   scriptedFocus = true
   try {
     nativeFocus.call(this, { ...options, preventScroll: true })
@@ -379,6 +384,16 @@ const typeCharacter = async (
 }
 
 const paced = (userEvent: UserEvent, overlay: Overlay, signal: AbortSignal): Demo => {
+  /** Runs one user-event action, marked as this run's step for {@link demoFocus}. */
+  const act = async (action: () => Promise<void>): Promise<void> => {
+    state.step = signal
+    try {
+      await action()
+    } finally {
+      if (state.step === signal) state.step = undefined
+    }
+  }
+
   const moveTo = async (target: Element): Promise<void> => {
     const box = target.getBoundingClientRect()
     const x = box.left + box.width / 2
@@ -420,7 +435,7 @@ const paced = (userEvent: UserEvent, overlay: Overlay, signal: AbortSignal): Dem
   const click = async (target: Element): Promise<void> => {
     await moveTo(target)
     ripple()
-    await userEvent.click(target)
+    await act(() => userEvent.click(target))
     await sleep(STEP_PAUSE, signal)
   }
 
@@ -428,16 +443,16 @@ const paced = (userEvent: UserEvent, overlay: Overlay, signal: AbortSignal): Dem
     click,
     async hover(target) {
       await moveTo(target)
-      await pointTo(userEvent, target)
+      await act(() => pointTo(userEvent, target))
       await sleep(STEP_PAUSE, signal)
     },
     async type(target, text) {
       await moveTo(target)
       ripple()
-      await userEvent.click(target)
+      await act(() => userEvent.click(target))
       for (const character of text) {
         await sleep(TYPE_DELAY, signal)
-        await typeCharacter(userEvent, target, character)
+        await act(() => typeCharacter(userEvent, target, character))
       }
       await sleep(STEP_PAUSE, signal)
     },
