@@ -197,7 +197,7 @@ describe("designTokens depth steps", () => {
   });
 
   it.each(STEP_MODES)(
-    "resolves depth.$step.shadow to no $mode layers",
+    "resolves the $mode shadow of depth $step to no layers",
     ({ mode, step }) => {
       expect(
         stepShadowLayers(designTokens.depth[step].shadow.value, mode),
@@ -313,7 +313,7 @@ describe("nativeTokens press and raise motion", () => {
 
 describe("native depth shadow mapping", () => {
   it.each(STEP_MODES)(
-    "draws depth.$step.shadow ($mode) as elevation 0 and empty iOS shadow props",
+    "draws the $mode depth $step shadow as elevation 0 and empty iOS shadow props",
     ({ mode, step: name }) => {
       const { shadow } = nativeTokens.depth[mode][name];
       expect(shadow).toEqual(NO_SHADOW);
@@ -322,7 +322,7 @@ describe("native depth shadow mapping", () => {
   );
 
   it.each(STEP_MODES)(
-    "takes depth.$step ($mode) elevation and iOS shadow props from its own shadow token",
+    "takes the $mode depth $step elevation and iOS shadow props from its own shadow token",
     ({ mode, step: name }) => {
       const layers = stepShadowLayers(
         designTokens.depth[name].shadow.value,
