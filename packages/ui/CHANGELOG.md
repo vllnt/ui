@@ -39,7 +39,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   a cookie that the app names, so apps on one site open in the same theme with
   no flash. The cookie is written when the visitor changes the theme, never on a
   plain visit, and `SiteShellStatic` takes `themeCookie` to read it only.
-  Without the prop nothing changes.
+  Without the prop nothing changes. A `name` or `domain` a cookie cannot hold
+  (whitespace, a control character, `;`, `,`, `=`; write an international
+  domain in punycode) or a `maxAge` that is not an integer throws a
+  `TypeError` when the shell or `SiteThemeProvider` renders; an empty `domain`
+  counts as none.
 - **Link options on the shell's nav, footer and button** (#770) -
   `SiteNavItem` and `SiteFooterLink` take `hrefLang` (set as `hreflang`) and
   `mark`, a short muted mark after the label such as `EN`. The mark sits inside
@@ -55,6 +59,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   ignored, a new handler does not add a second listener, and unmount removes
   the listener. It needs a hydrated app. The `ShellLinkEventsProps` and
   `ShellLinkClick` types are exported from the root.
+- **The theme cookie script for a page with no React** (#770) -
+  `themeCookieScript(settings)` and `themeCookieString(cookie, value, secure)`
+  are exported from the root and from `@vllnt/ui/theme-cookie`, which imports
+  no React, with the `ThemeCookieSeedSettings` type. The script is the one the
+  shells run. Its new optional `attribute` (`"class"` or a `data-*` name) also
+  puts the theme on `<html>` before the first paint, so a plain HTML page or
+  another framework shares the theme with no flash. Both builders check the
+  cookie the way the shells do.
+
+- **`Toggle`, `ToggleGroup` and `ToggleGroupItem` `variant="unstyled"`** (#749) -
+  keeps the pressed state, roles, `aria-pressed` / `aria-checked`, `data-state`,
+  keyboard and `asChild`, and adds no classes of its own: each part's class list
+  is only its `className`, and `size` has no effect. On `ToggleGroup` it also
+  drops the group's layout classes and applies to every item.
+  `toggleVariants({ variant: "unstyled" })` returns only the caller's classes;
+  the other variants render the same class strings as before.
+
+- **`TooltipArrow`, and `Tooltip` `closeDelay` and `toggleable`** (#751) -
+  `TooltipArrow` points at the trigger from the side the tooltip lands on, and
+  `TooltipContent` stops clipping its children once it holds one. `closeDelay`
+  keeps the tooltip open for that many milliseconds after the pointer leaves
+  (default 0). `toggleable` makes a press on the trigger open and close the
+  tooltip, so it opens on touch screens (default off). Without them, tooltips
+  behave and look as before; `TooltipContent` carries one extra class,
+  `has-[>[data-slot=tooltip-arrow]]:overflow-visible`, which applies only when
+  an arrow is inside.
 
 - **`Slider` part classes and `thumbProps`** (#752) - `controlClassName`,
   `trackClassName`, `rangeClassName` and `thumbClassName` are merged into each

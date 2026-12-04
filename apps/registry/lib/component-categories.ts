@@ -73,6 +73,16 @@ function groupComponentsByCategory(
 
 const groupedComponents = groupComponentsByCategory(components);
 
+/**
+ * The display name of a category, e.g. "Data Display".
+ *
+ * @param category - a registry category
+ * @returns its label
+ */
+function getCategoryLabel(category: ComponentCategory): string {
+  return categoryLabels.get(category) ?? category;
+}
+
 function getCategoryForComponent(
   componentName: string,
 ): ComponentCategory | undefined {
@@ -133,5 +143,6 @@ export {
   familyPath,
   getCategoryDescription,
   getCategoryForComponent,
+  getCategoryLabel,
   groupedComponents,
 };

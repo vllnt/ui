@@ -286,6 +286,7 @@
       "nativeMetaDescription": "{description} La source React Native de {title} est incluse dans VLLNT UI 0.4.0 pour iOS et Android. Elle est disponible uniquement comme source ; la publication npm est en attente.",
       "nativeMetaTitle": "{title} pour React et React Native",
       "notAvailable": "Indisponible",
+      "ogImageAlt": "Composant {title}, VLLNT UI v{version}",
       "platform": "Plateforme",
       "platformComparison": "Comparaison des plateformes",
       "platformNative": "Natif",
@@ -665,6 +666,14 @@
     },
     "code": "Code",
     "onThisPage": "Sur cette page",
+    "ogCard": {
+      "eyebrow": {
+        "component": "COMPOSANT",
+        "docs": "DOCS",
+        "home": "DESIGN SYSTEM",
+        "page": "VLLNT UI"
+      }
+    },
     "preview": "Apercu",
     "quickAdd": {
       "addToV0": "Ajouter a v0.dev",
@@ -683,7 +692,16 @@
       "linkCopied": "Lien copie !",
       "share": "Partager",
       "shareDescription": "Partager le composant {title}",
-      "shareTitle": "Partager {title}"
+      "shareTitle": "Partager {title}",
+      "image": "Image",
+      "imageTitle": "Image de partage de {title}",
+      "imageDescription": "La carte que les réseaux sociaux affichent pour cette page. Copiez-la, téléchargez-la ou copiez son lien.",
+      "copyImage": "Copier l'image",
+      "imageCopied": "Image copiée !",
+      "downloadImage": "Télécharger le PNG",
+      "copyImageLink": "Copier le lien de l'image",
+      "copyImageUnsupported": "Impossible de copier l'image : elle a été téléchargée à la place.",
+      "copyImageLinkFailed": "Impossible de copier le lien de l'image."
     },
     "storybookEmbed": {
       "dark": "Sombre",

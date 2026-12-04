@@ -1,3 +1,5 @@
+import { createRef } from "react";
+
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import type * as SdkTooltip from "@ui-sdk/react/tooltip";
 import { createTooltipController } from "@ui-sdk/react/tooltip";
@@ -16,6 +18,7 @@ import {
 
 import {
   Tooltip,
+  TooltipArrow,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
@@ -575,5 +578,193 @@ describe("Tooltip content while closed", () => {
       "data-state",
       "closed",
     );
+  });
+});
+
+describe("TooltipArrow", () => {
+  it("renders a hidden arrow inside the content and merges className", () => {
+    const ref = createRef<HTMLDivElement>();
+    render(
+      <Tooltip defaultOpen>
+        <TooltipTrigger>Trigger</TooltipTrigger>
+        <TooltipContent>
+          <TooltipArrow className="fill-tip" ref={ref} />
+          Body
+        </TooltipContent>
+      </Tooltip>,
+    );
+    const content = screen.getByText("Body");
+    const arrow = content.querySelector('[data-slot="tooltip-arrow"]');
+    expect(arrow).toBe(ref.current);
+    expect(arrow).toHaveAttribute("aria-hidden", "true");
+    expect(arrow).toHaveClass("rotate-45", "fill-tip");
+  });
+
+  it("lets the content stop clipping once it holds an arrow", () => {
+    const holdsArrow = ':has(> [data-slot="tooltip-arrow"])';
+    render(
+      <>
+        <Tooltip defaultOpen>
+          <TooltipTrigger>With</TooltipTrigger>
+          <TooltipContent>
+            <TooltipArrow />
+            With arrow
+          </TooltipContent>
+        </Tooltip>
+        <Tooltip defaultOpen>
+          <TooltipTrigger>Without</TooltipTrigger>
+          <TooltipContent>Without arrow</TooltipContent>
+        </Tooltip>
+      </>,
+    );
+    const withArrow = screen.getByText("With arrow");
+    const withoutArrow = screen.getByText("Without arrow");
+    expect(withArrow).toHaveClass(
+      "overflow-hidden",
+      "has-[>[data-slot=tooltip-arrow]]:overflow-visible",
+    );
+    expect(withoutArrow).toHaveClass(
+      "overflow-hidden",
+      "has-[>[data-slot=tooltip-arrow]]:overflow-visible",
+    );
+    // The overflow-visible rule applies where this selector matches.
+    expect(withArrow.matches(holdsArrow)).toBe(true);
+    expect(withoutArrow.matches(holdsArrow)).toBe(false);
+  });
+});
+
+/** A closed tooltip renders no content, so a closed one leaves no text in the page. */
+describe("Tooltip closeDelay", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const openThenLeave = async (closeDelay?: number) => {
+    vi.useFakeTimers();
+    render(
+      <Tooltip closeDelay={closeDelay} delayDuration={0}>
+        <TooltipTrigger>Hover me</TooltipTrigger>
+        <TooltipContent>Tip</TooltipContent>
+      </Tooltip>,
+    );
+    const trigger = screen.getByText("Hover me");
+    hover(trigger);
+    await advance(1);
+    expect(screen.getByText("Tip")).not.toHaveAttribute("data-state", "closed");
+    // Far from the trigger and the tooltip, so it leaves the hover bridge.
+    fireEvent.pointerLeave(trigger, {
+      clientX: 500,
+      clientY: 500,
+      pointerType: "mouse",
+    });
+  };
+
+  it("stays open for closeDelay after the pointer leaves", async () => {
+    await openThenLeave(200);
+    await advance(150);
+    expect(screen.getByText("Tip")).not.toHaveAttribute("data-state", "closed");
+    await advance(100);
+    expect(screen.queryByText("Tip")).toBeNull();
+  });
+
+  it("closes at once by default", async () => {
+    await openThenLeave();
+    await advance(1);
+    expect(screen.queryByText("Tip")).toBeNull();
+  });
+});
+
+describe("Tooltip toggleable", () => {
+  it("opens and closes on a press of the trigger", () => {
+    render(
+      <Tooltip toggleable>
+        <TooltipTrigger aria-label="About storage">i</TooltipTrigger>
+        <TooltipContent>Storage tip</TooltipContent>
+      </Tooltip>,
+    );
+    const trigger = screen.getByRole("button", { name: "About storage" });
+    fireEvent.click(trigger);
+    expect(screen.getByText("Storage tip")).not.toHaveAttribute(
+      "data-state",
+      "closed",
+    );
+    fireEvent.click(trigger);
+    expect(screen.queryByText("Storage tip")).toBeNull();
+  });
+
+  it("opens and closes on taps inside a provider that disables hoverable content", () => {
+    render(
+      <TooltipProvider disableHoverableContent>
+        <Tooltip toggleable>
+          <TooltipTrigger aria-label="About storage">i</TooltipTrigger>
+          <TooltipContent>Storage tip</TooltipContent>
+        </Tooltip>
+      </TooltipProvider>,
+    );
+    const trigger = screen.getByRole("button", { name: "About storage" });
+    const tap = () => {
+      fireEvent.pointerDown(trigger, { pointerType: "touch" });
+      fireEvent.pointerUp(trigger, { pointerType: "touch" });
+      fireEvent.pointerLeave(trigger, { pointerType: "touch" });
+      fireEvent.click(trigger);
+    };
+    tap();
+    expect(screen.getByText("Storage tip")).not.toHaveAttribute(
+      "data-state",
+      "closed",
+    );
+    tap();
+    expect(screen.queryByText("Storage tip")).toBeNull();
+    tap();
+    expect(screen.getByText("Storage tip")).not.toHaveAttribute(
+      "data-state",
+      "closed",
+    );
+  });
+
+  it("closes on Escape after a press opened it", () => {
+    render(
+      <Tooltip toggleable>
+        <TooltipTrigger aria-label="About storage">i</TooltipTrigger>
+        <TooltipContent>Storage tip</TooltipContent>
+      </Tooltip>,
+    );
+    const trigger = screen.getByRole("button", { name: "About storage" });
+    fireEvent.click(trigger);
+    expect(screen.getByText("Storage tip")).toBeInTheDocument();
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: "Escape",
+    });
+    expect(screen.queryByText("Storage tip")).toBeNull();
+  });
+
+  it("closes on a press outside after a press opened it", () => {
+    render(
+      <div>
+        <Tooltip toggleable>
+          <TooltipTrigger aria-label="About storage">i</TooltipTrigger>
+          <TooltipContent>Storage tip</TooltipContent>
+        </Tooltip>
+        <p>Elsewhere</p>
+      </div>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "About storage" }));
+    expect(screen.getByText("Storage tip")).toBeInTheDocument();
+    const outside = screen.getByText("Elsewhere");
+    fireEvent.pointerDown(outside);
+    fireEvent.mouseDown(outside);
+    fireEvent.click(outside);
+    expect(screen.queryByText("Storage tip")).toBeNull();
+  });
+
+  it("stays closed on a press by default", () => {
+    render(
+      <Tooltip>
+        <TooltipTrigger>Trigger</TooltipTrigger>
+        <TooltipContent>Tip</TooltipContent>
+      </Tooltip>,
+    );
+    fireEvent.click(screen.getByText("Trigger"));
+    expect(screen.queryByText("Tip")).toBeNull();
   });
 });
