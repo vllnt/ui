@@ -10,7 +10,7 @@ import { getAiSeo } from "@/lib/ai-seo";
 import { getComponentContent } from "@/lib/component-content";
 import { componentMeta } from "@/lib/component-meta";
 import { getComponentSeo } from "@/lib/component-seo";
-import { pageMetadata } from "@/lib/og";
+import { ogPlatforms, pageMetadata } from "@/lib/og";
 import { getPlatform } from "@/lib/platform";
 import { findComponent, registry } from "@/lib/registry";
 import { canonical } from "@/lib/seo";
@@ -20,6 +20,7 @@ import {
   getSidebarSections,
   groupedComponents,
 } from "@/lib/sidebar-sections";
+import { getLibraryVersion } from "@/lib/stats";
 
 import {
   buildComponentArticle,
@@ -105,10 +106,22 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
         "application/json+oembed": oembedUrl(canonical(pathname, locale)),
       },
     },
+    card: {
+      alt: t("ogImageAlt", { title, version: getLibraryVersion() }),
+      description: purposeDescription,
+      title,
+    },
     description,
     keywords: componentMdx?.frontmatter.keywords,
     locale,
-    og: { category, description, title: ogTitle, type: "component" },
+    og: {
+      category,
+      description,
+      platforms: ogPlatforms(component.platforms),
+      slug,
+      title: ogTitle,
+      type: "component",
+    },
     pathname,
     title: component.native
       ? ogTitle

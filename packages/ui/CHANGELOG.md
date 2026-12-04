@@ -39,7 +39,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   a cookie that the app names, so apps on one site open in the same theme with
   no flash. The cookie is written when the visitor changes the theme, never on a
   plain visit, and `SiteShellStatic` takes `themeCookie` to read it only.
-  Without the prop nothing changes.
+  Without the prop nothing changes. A `name` or `domain` a cookie cannot hold
+  (whitespace, a control character, `;`, `,`, `=`; write an international
+  domain in punycode) or a `maxAge` that is not an integer throws a
+  `TypeError` when the shell or `SiteThemeProvider` renders; an empty `domain`
+  counts as none.
 - **Link options on the shell's nav, footer and button** (#770) -
   `SiteNavItem` and `SiteFooterLink` take `hrefLang` (set as `hreflang`) and
   `mark`, a short muted mark after the label such as `EN`. The mark sits inside
@@ -55,6 +59,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   ignored, a new handler does not add a second listener, and unmount removes
   the listener. It needs a hydrated app. The `ShellLinkEventsProps` and
   `ShellLinkClick` types are exported from the root.
+- **The theme cookie script for a page with no React** (#770) -
+  `themeCookieScript(settings)` and `themeCookieString(cookie, value, secure)`
+  are exported from the root and from `@vllnt/ui/theme-cookie`, which imports
+  no React, with the `ThemeCookieSeedSettings` type. The script is the one the
+  shells run. Its new optional `attribute` (`"class"` or a `data-*` name) also
+  puts the theme on `<html>` before the first paint, so a plain HTML page or
+  another framework shares the theme with no flash. Both builders check the
+  cookie the way the shells do.
 - **`CommandDialog` presentation options** (#874) - `presentation`
   (`"centered"` by default, or `"fullscreen-below"`) fills the viewport below
   `fullScreenBelow` (640, 768 by default, or 1024 px) with safe-area padding

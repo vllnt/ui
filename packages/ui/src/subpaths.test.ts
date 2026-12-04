@@ -32,7 +32,7 @@ describe("subpath exports", () => {
     );
 
     expect(subpaths.map(({ name }) => name).sort()).toEqual(
-      [...directories, "utils"].sort(),
+      [...directories, "theme-cookie", "utils"].sort(),
     );
   });
 
@@ -50,7 +50,7 @@ describe("subpath exports", () => {
         return exported ? [exported] : [];
       });
     const subpathNames = subpaths
-      .filter(({ name }) => name !== "utils")
+      .filter(({ name }) => name !== "theme-cookie" && name !== "utils")
       .flatMap(({ name }) => exportedNames(name));
 
     expect(subpathNames.sort()).toEqual([...new Set(barrelNames)].sort());
@@ -83,6 +83,26 @@ describe("subpath exports", () => {
 
   it("adds utils for cn and cx", () => {
     expect(exportedNames("utils")).toEqual(["cn", "cx"]);
+  });
+
+  it("adds theme-cookie for the cookie script and writer, with no React", () => {
+    expect(exportedNames("theme-cookie")).toEqual([
+      "ThemeCookieOptions",
+      "ThemeCookieSeedSettings",
+      "themeCookieScript",
+      "themeCookieString",
+    ]);
+    expect(
+      subpaths.find(({ name }) => name === "theme-cookie")?.modules,
+    ).toEqual([
+      {
+        names: [
+          { exported: "themeCookieScript", local: "themeCookieScript" },
+          { exported: "themeCookieString", local: "themeCookieString" },
+        ],
+        specifier: "./lib/shell-theme-cookie",
+      },
+    ]);
   });
 
   it("groups every module of a directory under its subpath", () => {

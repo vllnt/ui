@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { useTheme } from "next-themes";
 
 import {
+  assertThemeCookie,
   type ThemeCookieOptions,
   themeCookieString,
 } from "../../../lib/shell-theme-cookie";
@@ -23,10 +24,14 @@ export type ThemeCookieSyncProps = {
  *
  * It renders nothing. It reads the theme through `next-themes`, so any
  * `setTheme` call in the app counts, the theme control's or another.
+ *
+ * A name or a domain that cannot stand in a cookie throws when it renders, on
+ * the server too, so the bug shows on the first render and not on a click.
  */
 export function ThemeCookieSync({
   cookie,
 }: ThemeCookieSyncProps): React.ReactNode {
+  assertThemeCookie(cookie);
   const { theme, themes } = useTheme();
   const previous = useRef<string | undefined>(undefined);
 
