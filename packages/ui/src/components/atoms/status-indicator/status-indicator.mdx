@@ -51,6 +51,20 @@ Also accepts all native `HTMLSpanElement` attributes.
 - Pair with \`StatusBoard\` for the full health grid and \`LiveFeed\` for the rolling event stream.
 - Distinct from \`SeverityBadge\` (one-shot incident severity): \`StatusIndicator\` reads as a live dot.
 
+## Tones
+
+Every tone draws from the theme tokens (`success`, `warning`, `destructive`, `info` and their `-foreground` pairs), so the pill follows light and dark and any theme that sets those tokens.
+
+| Variant | Pill | Text |
+| ------- | ---- | ---- |
+| `outline` | `border-{tone}/40` on `bg-background` | `text-{tone}` |
+| `soft` | `bg-{tone}/10` | `text-{tone}` |
+| `solid` | `bg-{tone}` | `text-{tone}-foreground` |
+
+In the default theme every pairing keeps text at 4.5:1 or more in light and dark. The `neutral` tone keeps its `muted` and `foreground` classes. The label carries the meaning; the colour only repeats it.
+
+<Canvas of={Stories.ToneMatrix} sourceState="shown" />
+
 ## Icon
 
 Pass `icon` to show a mark in place of the dot. The tone colours the icon alone: the pill and the label take the neutral variant, so the label stays foreground (lint rule A12). The icon is decorative (`aria-hidden`), so give an indicator that has no label an `aria-label`. When `icon` is set, `showDot` has no effect.

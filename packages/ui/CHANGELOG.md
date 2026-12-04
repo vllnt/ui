@@ -8,6 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **`StatusIndicator` tones come from theme tokens** (#870) - the `success`,
+  `warning`, `danger` and `info` tones on every variant (`outline`, `soft`,
+  `solid`), the dot (`dotVariants`) and the icon now use the `success`,
+  `warning`, `destructive` and `info` tokens and their `-foreground` pairs
+  instead of raw emerald, amber, red and sky classes. Soft fills are the tone at
+  10% opacity and outline borders at 40%. The pills follow light, dark and any
+  theme that sets these tokens; text stays at 4.5:1 or more in the default
+  theme. Visual change only, no API change.
 - **Shell docs say what the code does** (#770) - the site switcher renders
   `groups` in the order you give and any row can be `current`, not only a
   first row; the default theme is the vllnt theme (`maia` renders the same);
