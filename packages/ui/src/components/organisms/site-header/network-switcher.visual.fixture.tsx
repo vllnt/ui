@@ -54,9 +54,14 @@ const NETWORK = {
  * A header whose switcher has every option, over a page tall enough to scroll.
  * Its `footer` opens a `CommandDialog`, as the docs example does. Playwright
  * CT passes props as plain data, so the callbacks and the slots live in the
- * browser here.
+ * browser here. `headerWrapperClassName` puts the header in a wrapper with those
+ * classes, e.g. `backdrop-blur`, to show what an ancestor does to the sheet.
  */
-export function NetworkSwitcherPreview(): React.ReactElement {
+export function NetworkSwitcherPreview({
+  headerWrapperClassName,
+}: {
+  headerWrapperClassName?: string;
+}): React.ReactElement {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const footer = (
     <button
@@ -71,13 +76,15 @@ export function NetworkSwitcherPreview(): React.ReactElement {
   );
   return (
     <div>
-      <SiteHeader
-        brand="Acme"
-        homeHref="/"
-        items={[]}
-        labels={LABELS}
-        network={{ ...NETWORK, footer }}
-      />
+      <div className={headerWrapperClassName} data-testid="header-wrapper">
+        <SiteHeader
+          brand="Acme"
+          homeHref="/"
+          items={[]}
+          labels={LABELS}
+          network={{ ...NETWORK, footer }}
+        />
+      </div>
       <CommandDialog
         fullScreenBelow={768}
         onOpenChange={setPaletteOpen}

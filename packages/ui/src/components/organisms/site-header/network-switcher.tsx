@@ -6,6 +6,7 @@ import {
   type ReactNode,
   type RefObject,
   useCallback,
+  useEffect,
   useRef,
   useState,
 } from "react";
@@ -65,8 +66,38 @@ const OPEN_FILL =
  * The state of the disclosure, per page and per form. Esc closes it and hands
  * focus back to the button; a press outside closes it too. A new page closes
  * it, and so does a width that turns the panel into the full-screen sheet or
- * back (`sheet`), so focus never stays in a form that went away.
+ * back (`sheet`): focus then goes to the button, not to the top of the page.
  */
+/**
+ * After a width change closed the open switcher (the panel became the sheet or
+ * back), focus goes to the button when the switcher held it or the page lost
+ * it. It remembers the form the switcher had while open.
+ */
+function useFocusOnFormChange({
+  button,
+  open,
+  panel,
+  sheet,
+}: {
+  button: RefObject<HTMLButtonElement | null>;
+  open: boolean;
+  panel: RefObject<HTMLDivElement | null>;
+  sheet: boolean;
+}): void {
+  const openForm = useRef<boolean | undefined>(undefined);
+  useEffect(() => {
+    const before = openForm.current;
+    openForm.current = open ? sheet : undefined;
+    if (open || before === undefined || before === sheet) return;
+    const active = document.activeElement;
+    const lost =
+      active === null ||
+      active === document.body ||
+      panel.current?.contains(active) === true;
+    if (lost) button.current?.focus();
+  }, [button, open, panel, sheet]);
+}
+
 function useDisclosure(path: string, sheet: boolean) {
   const buttonReference = useRef<HTMLButtonElement>(null);
   const panelReference = useRef<HTMLDivElement>(null);
@@ -87,6 +118,12 @@ function useDisclosure(path: string, sheet: boolean) {
     buttonReference.current?.focus();
   }, [close]);
   useEscapeKey(closeToButton, { enabled: open });
+  useFocusOnFormChange({
+    button: buttonReference,
+    open,
+    panel: panelReference,
+    sheet,
+  });
   useOutsidePress({
     button: buttonReference,
     close,

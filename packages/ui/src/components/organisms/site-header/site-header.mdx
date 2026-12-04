@@ -149,7 +149,12 @@ Below the width, the open sheet:
 - closes on Close, Esc, a new path and following the link home, and hands focus back to the title;
 - makes every row, the search field and the Close button at least 44 px high, and scrolls on its own with the Close bar pinned at the top.
 
-A width change that crosses `fullScreenBelow` while the switcher is open closes it, so focus never stays in a form that went away. The sheet adds no motion, so a reduced-motion setting has nothing to turn off.
+A width change that crosses `fullScreenBelow` while the switcher is open (a rotated phone, a resized window) closes it. If focus was in the switcher, it moves to the title instead of falling to the top of the page. The sheet adds no motion, so a reduced-motion setting has nothing to turn off.
+
+**Known limits.** The sheet is `position: fixed` inside the header, with no portal:
+
+- **Stacking.** The header is `relative z-40`, so the sheet stacks inside the header's layer. A layer of your page with a `z-index` above 40 (a sticky bar, a toast region, a chat widget) paints over the open sheet. Keep page layers at 40 or below, or close them while the switcher is open.
+- **Containing block.** An ancestor of the header with a `transform`, a `filter`, a `backdrop-filter` (e.g. `backdrop-blur`), `perspective`, or `contain: paint` becomes the sheet's containing block, and the sheet shrinks to that ancestor's box instead of the viewport. With the header inside a `backdrop-blur` wrapper, the open sheet is only as tall as the header (a Playwright test checks this). Put such effects on a sibling layer behind the header, never on the header or any of its ancestors.
 
 **Keyboard order.** Tab walks Close (sheet only), the `header` slot, the search field, the rows, then the `footer` slot. In the search field, Arrow Down moves to the first row that matches. On the rows, Arrow Up and Down, Home and End move between rows and wrap; links and buttons in `header` and `footer` are not rows, so the arrows skip them.
 

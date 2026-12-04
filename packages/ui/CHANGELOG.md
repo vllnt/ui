@@ -54,7 +54,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   All of it renders in the panel too. The sheet comes from media queries keyed
   by `data-fullscreen-below`, like `CommandDialog`, so server and client
   markup match. A network without these keys renders as before;
-  `SiteHeaderStatic` ignores them.
+  `SiteHeaderStatic` ignores them. The sheet is fixed inside the header, so a
+  page layer above `z-40` paints over it and a transformed, filtered or
+  `backdrop-blur` ancestor shrinks it (documented as known limits).
+  `CommandDialog`'s content now carries `data-command-dialog`, and its
+  full-screen rules key on it, so they never match the switcher.
 
 - **`useHoverDismiss` hook** (issue #850) - lets Escape hide content that a
   trigger shows on hover or focus, without moving the pointer or focus

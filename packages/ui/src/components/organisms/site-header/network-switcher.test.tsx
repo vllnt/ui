@@ -325,3 +325,61 @@ describe("NetworkSwitcher listeners", () => {
     expect(document.body.style.overflow).toBe("");
   });
 });
+
+/**
+ * A `matchMedia` whose answer can change, like a resized window: every width
+ * query answers `wide`, and `resize` tells the listeners.
+ */
+function stubResizableMatchMedia(initiallyWide: boolean) {
+  let wide = initiallyWide;
+  const listeners = new Set<() => void>();
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((query: string) => ({
+      addEventListener: (_type: string, listener: () => void) => {
+        listeners.add(listener);
+      },
+      get matches() {
+        return wide;
+      },
+      media: query,
+      removeEventListener: (_type: string, listener: () => void) => {
+        listeners.delete(listener);
+      },
+    })),
+  );
+  return (nextWide: boolean): void => {
+    wide = nextWide;
+    act(() => {
+      [...listeners].forEach((listener) => {
+        listener();
+      });
+    });
+  };
+}
+
+describe("NetworkSwitcher crossing fullScreenBelow while open", () => {
+  it("closes when the panel turns into the sheet, focus on the title", () => {
+    const resize = stubResizableMatchMedia(true);
+    renderHeader();
+    const trigger = openSwitcher();
+    screen.getByRole("link", { name: "App" }).focus();
+    resize(false);
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.body.style.overflow).toBe("");
+    expect(trigger).toHaveFocus();
+  });
+
+  it("closes when the sheet turns into the panel, focus on the title", () => {
+    const resize = stubResizableMatchMedia(false);
+    renderHeader();
+    const trigger = openSwitcher();
+    expect(document.body.style.overflow).toBe("hidden");
+    screen.getByRole("link", { name: "App" }).focus();
+    resize(true);
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(document.body.style.overflow).toBe("");
+    expect(trigger).toHaveFocus();
+  });
+});

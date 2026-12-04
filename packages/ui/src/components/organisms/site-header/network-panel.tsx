@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import type { ChangeEvent, ReactNode, RefObject } from "react";
 
@@ -51,8 +53,9 @@ type NetworkPanelProps = {
 
 /**
  * The bar of the full-screen sheet: the network label as its title and the
- * Close button. CSS shows it below `fullScreenBelow`; above, it takes no space
- * and no focus.
+ * Close button, over a hairline that sets it off from the rows scrolling under
+ * it (the popover fill is the page colour in the dark theme). CSS shows it
+ * below `fullScreenBelow`; above, it takes no space and no focus.
  */
 function SheetBar({
   close,
@@ -65,7 +68,7 @@ function SheetBar({
 }): React.ReactElement {
   return (
     <div
-      className="items-center justify-between gap-2 bg-popover"
+      className="items-center justify-between gap-2 border-b border-border bg-popover"
       data-network-sheet-bar
     >
       <p className="m-0 text-base font-semibold" id={TITLE_ID}>
@@ -102,7 +105,7 @@ function SearchField({
       </label>
       <Input
         autoComplete="off"
-        className="h-9"
+        className="h-9 [@media(pointer:coarse)]:min-h-11"
         enterKeyHint="search"
         id={SEARCH_ID}
         onChange={(event: ChangeEvent<HTMLInputElement>) => {

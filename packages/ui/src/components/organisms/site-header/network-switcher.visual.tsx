@@ -166,6 +166,30 @@ test.describe("NetworkSwitcher footer opening a CommandDialog at 390 px", () => 
   });
 });
 
+// A known limit, not a goal: the sheet is `position: fixed` inside the
+// header, so an ancestor with a backdrop filter (or a transform or a filter)
+// becomes its containing block and the sheet shrinks to that ancestor's box.
+// site-header.mdx documents it.
+test.describe("NetworkSwitcher sheet under a backdrop-blur ancestor at 390 px", () => {
+  test.use({ viewport: { height: 844, width: 390 } });
+
+  test("shrinks to the ancestor's box instead of the viewport", async ({
+    mount,
+    page,
+  }) => {
+    await mount(
+      <NetworkSwitcherPreview headerWrapperClassName="backdrop-blur" />,
+    );
+    await page.getByRole("button", { name: /Acme network/ }).click();
+    const dialog = page.getByRole("dialog", { name: "Acme network" });
+    await expect(dialog).toBeAttached();
+    const wrapper = await page.getByTestId("header-wrapper").boundingBox();
+    const sheet = await dialog.boundingBox();
+    expect(wrapper?.height).toBeLessThan(100);
+    expect(sheet).toEqual(wrapper);
+  });
+});
+
 test.describe("NetworkSwitcher fullScreenBelow={768} at 1280 px", () => {
   test.use({ viewport: { height: 800, width: 1280 } });
 
