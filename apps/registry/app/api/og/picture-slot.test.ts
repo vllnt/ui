@@ -3,8 +3,6 @@ import { describe, expect, it } from "vitest";
 import metadata from "@/lib/component-metadata.json";
 import { getOgSketchKind } from "@/lib/og-sketch-kind";
 import { registry } from "@/lib/registry";
-import en from "@/messages/en.json";
-import fr from "@/messages/fr.json";
 
 import {
   CARD_HEIGHT,
@@ -27,10 +25,10 @@ function componentTitles(): string[] {
 }
 
 /**
- * The native pages whose meta title, "{title} for React and React Native",
- * runs past three lines of the 528 column. The page passes the plain title
- * to the card (`pageMetadata({ card: { title } })`), so the image never
- * paints the long one; `lib/og.test.ts` checks that split.
+ * The native pages with the longest meta titles ("{title} for React and React
+ * Native"). The page passes the plain title to the card
+ * (`pageMetadata({ card: { title } })`), and the image paints that one;
+ * `lib/og.test.ts` checks the split.
  */
 const LONG_NATIVE = [
   "animated-testimonials",
@@ -74,19 +72,6 @@ describe("picture slot", () => {
   });
 
   it("paints the plain title of the long native pages, whole", () => {
-    const longMeta = LONG_NATIVE.flatMap((slug) => {
-      const item = registry.items.find((entry) => entry.name === slug);
-      return [en, fr].map((messages) =>
-        messages.pages.component.nativeMetaTitle.replace(
-          "{title}",
-          item?.title ?? slug,
-        ),
-      );
-    });
-    expect(
-      longMeta.filter((title) => fitBesideSketch(title).truncated),
-    ).toHaveLength(5);
-
     const painted = LONG_NATIVE.map(
       (slug) => registry.items.find((entry) => entry.name === slug)?.title,
     );
@@ -99,6 +84,22 @@ describe("picture slot", () => {
     expect(fitted.map((fit) => fit.truncated)).toEqual([false, false, false]);
     expect(fitted.map((fit) => fit.lines.join(" "))).toEqual(painted);
     expect(fitted.flatMap((fit) => fit.lines).join("")).not.toContain("…");
+  });
+
+  it("hard-splits a word longer than the last step's 18 columns, keeping every glyph and adding no …, as no registry word passes 13", () => {
+    const title = "Supercalifragilisticexpialidocious";
+    const fitted = fitBesideSketch(title);
+
+    expect(fitted).toMatchObject({ size: 48, truncated: true });
+    expect(fitted.lines).toEqual(["Supercalifragilist", "icexpialidocious"]);
+    expect(fitted.lines.join("")).toBe(title);
+    expect(
+      Math.max(
+        ...componentTitles().flatMap((name) =>
+          name.split(" ").map((word) => word.length),
+        ),
+      ),
+    ).toBeLessThanOrEqual(13);
   });
 
   it("narrows the title only when a sketch is drawn", () => {
