@@ -1349,6 +1349,25 @@ const activeItem = (menu: HTMLElement) =>
     `[id="${menu.getAttribute("aria-activedescendant") ?? ""}"]`,
   );
 
+/**
+ * Records every focus move from now on, as "TAG name" of the element that took
+ * focus, so a test can assert focus never left the element holding it.
+ */
+function recordFocusMoves(): () => string[] {
+  const moves: string[] = [];
+  document.addEventListener(
+    "focusin",
+    ({ target }) => {
+      if (target instanceof HTMLElement) {
+        moves.push(`${target.tagName} ${target.getAttribute("role") ?? ""}`);
+      }
+    },
+    true,
+  );
+
+  return () => moves;
+}
+
 /** Opens the menu from its trigger with ArrowDown, as a keyboard user does. */
 async function openWithKeyboard(trigger: HTMLElement) {
   trigger.focus();
@@ -1393,11 +1412,9 @@ describe("DropdownMenu virtual focus", () => {
     const menu = await openWithKeyboard(renderMenu());
 
     expect(menu).toHaveFocus();
-    expect(menu).toHaveAttribute("tabindex", "0");
     expect(activeItem(menu)).toBe(item("Cut"));
     expect(item("Cut")).toHaveAttribute("data-highlighted");
     const items = screen.getAllByRole("menuitem");
-    expect(items.filter((found) => found.hasAttribute("tabindex"))).toEqual([]);
     expect(new Set(items.map((found) => found.id)).size).toBe(4);
 
     await press(menu, "ArrowDown");
@@ -1575,13 +1592,135 @@ describe("DropdownMenu virtual focus", () => {
     const submenu = screen.getAllByRole("menu")[1];
     expect(submenu).toHaveFocus();
     expect(activeItem(submenu)).toBe(item("Nested"));
-    expect(item("Nested")).not.toHaveAttribute("tabindex");
 
     await press(submenu, "ArrowLeft");
     expect(screen.getAllByRole("menu")).toHaveLength(1);
     expect(menu).toHaveFocus();
     expect(activeItem(menu)).toBe(subTrigger);
   });
+
+  it("keeps focus on the submenu while the keyboard or the pointer moves in it", async () => {
+    render(
+      <DropdownMenu>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent focusModel="virtual">
+          <DropdownMenuItem>First</DropdownMenuItem>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>More</DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <DropdownMenuItem>One</DropdownMenuItem>
+              <DropdownMenuItem>Two</DropdownMenuItem>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    const menu = await openWithKeyboard(
+      screen.getByRole("button", { name: "Menu" }),
+    );
+    await press(menu, "ArrowDown");
+    await press(menu, "ArrowRight");
+    const submenu = screen.getAllByRole("menu")[1];
+    const moves = recordFocusMoves();
+
+    await press(submenu, "ArrowDown");
+    expect(activeItem(submenu)).toBe(item("Two"));
+    await press(submenu, "ArrowUp");
+    expect(activeItem(submenu)).toBe(item("One"));
+    fireEvent.pointerLeave(submenu, {
+      pointerType: "mouse",
+      relatedTarget: document.body,
+    });
+    await settle();
+
+    expect(moves()).toStrictEqual([]);
+    expect(submenu).toHaveFocus();
+    expect(submenu).not.toHaveAttribute("aria-activedescendant");
+    expect(screen.getAllByRole("menu")).toHaveLength(2);
+  });
+
+  it("keeps focus on the menu with asChild link items", async () => {
+    render(
+      <DropdownMenu>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent focusModel="virtual">
+          <DropdownMenuItem asChild>
+            <a href="#one">Link one</a>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <a href="#two">Link two</a>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    const moves = recordFocusMoves();
+    const menu = await openWithKeyboard(
+      screen.getByRole("button", { name: "Menu" }),
+    );
+    await press(menu, "ArrowDown");
+
+    expect(activeItem(menu)).toBe(item("Link two"));
+    expect(menu).toHaveFocus();
+    expect(moves().filter((target) => target.startsWith("A"))).toStrictEqual(
+      [],
+    );
+  });
+
+  it("stops naming a highlighted item once it leaves the menu", async () => {
+    const actions = (names: string[]) => (
+      <DropdownMenu>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent focusModel="virtual">
+          {names.map((name) => (
+            <DropdownMenuItem key={name}>{name}</DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+    const { rerender } = render(actions(["One", "Two", "Three"]));
+    const menu = await openWithKeyboard(
+      screen.getByRole("button", { name: "Menu" }),
+    );
+    await press(menu, "ArrowDown");
+    expect(activeItem(menu)).toBe(item("Two"));
+
+    rerender(actions(["One", "Three"]));
+    await settle();
+
+    expect(menu).not.toHaveAttribute("aria-activedescendant");
+    await press(menu, "ArrowDown");
+    expect(activeItem(menu)).not.toBeNull();
+  });
+
+  it("renders its items without ui-sdk warnings", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => null);
+    const menu = await openWithKeyboard(renderMenu());
+    await press(menu, "ArrowDown");
+
+    expect(
+      warn.mock.calls.filter(([message]) =>
+        String(message).includes("[ui-sdk]"),
+      ),
+    ).toStrictEqual([]);
+    warn.mockRestore();
+  });
+
+  it.each(["roving", "virtual"] as const)(
+    "leaves an empty %s menu opened by the keyboard as roving focus does",
+    async (focusModel) => {
+      render(
+        <DropdownMenu>
+          <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+          <DropdownMenuContent focusModel={focusModel} />
+        </DropdownMenu>,
+      );
+      const trigger = screen.getByRole("button", { name: "Menu" });
+      const menu = await openWithKeyboard(trigger);
+
+      expect(trigger).toHaveFocus();
+      expect(menu).toHaveAttribute("tabindex", "-1");
+    },
+  );
 
   it("keeps roving focus by default", async () => {
     render(

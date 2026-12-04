@@ -240,7 +240,10 @@ const NAVIGATION_KEYS = new Set([
  * Moves the highlight past disabled items on the keys that move through the
  * menu. ui-sdk highlights whatever comes next, disabled or not. A menu without
  * disabled items stays with ui-sdk. ui-sdk highlights the item that takes
- * focus; in the virtual model items take none, so a `focusin` alone tells it.
+ * focus. In the virtual model an item's `focus()` focuses the menu, so a
+ * `focusin` on the item alone tells ui-sdk, which has no public way to set
+ * the highlight. That event also reaches React `onFocus` handlers on the item
+ * and the menu.
  */
 function skipDisabledItems(
   event: React.KeyboardEvent<HTMLElement>,
@@ -310,9 +313,23 @@ const VIRTUAL_FOCUS_RING =
 const FocusModelContext = React.createContext<FocusModel>("roving");
 
 /**
- * The `render` of an item. In the virtual model an item has no `tabindex`, as
- * in the APG example: ui-sdk's `focus()` on it then does nothing, so focus
- * stays on the menu while ui-sdk still moves the highlight.
+ * Gives focus to the item's menu whenever something focuses the item. ui-sdk
+ * focuses the item it highlights (on open from the keyboard, on each key, on
+ * hover, and on the submenu trigger when a submenu closes); in the virtual
+ * model the menu that holds the item takes that focus instead.
+ */
+function focusMenuInstead(item: HTMLElement | null): void {
+  if (item) {
+    item.focus = (options) => {
+      item.closest<HTMLElement>(MENU)?.focus(options);
+    };
+  }
+}
+
+/**
+ * The `render` of an item. In the virtual model the item's `focus()` focuses
+ * its menu, so the item never takes focus while ui-sdk still moves the
+ * highlight.
  */
 function useItemRender<State>(
   render: RenderProp<State> | undefined,
@@ -322,38 +339,58 @@ function useItemRender<State>(
   }
 
   return (props, state) =>
-    renderElement("div", { ...props, tabIndex: undefined }, render, state);
+    renderElement(
+      "div",
+      {
+        ...props,
+        ref: mergeProps({ ref: props.ref }, { ref: focusMenuInstead }).ref,
+      },
+      render,
+      state,
+    );
 }
 
 /**
- * Keeps a virtual-focus menu in step with its highlighted item: the menu's
- * `aria-activedescendant` names it, and the menu takes focus back when its
- * highlight moves while focus is elsewhere (an open from the keyboard, or a
- * submenu that opens or closes). Returns what stops it.
+ * A press on an item of the menu leaves focus on the menu: without it, the
+ * press would focus the item, as a link or a button rendered with `asChild`
+ * does. The click still runs the item.
+ */
+function keepFocusOnPress(event: MouseEvent): void {
+  const { currentTarget: menu, target } = event;
+  if (target instanceof Element && target.closest(MENU) === menu) {
+    event.preventDefault();
+  }
+}
+
+/**
+ * Keeps a virtual-focus menu's `aria-activedescendant` on its highlighted
+ * item, and clears it when the item loses the highlight or leaves the page.
+ * It never moves focus: the items do that (see `focusMenuInstead`). Returns
+ * what stops it.
  */
 function followHighlight(menu: HTMLElement): () => void {
   const sync = () => {
     const item = [...menu.querySelectorAll(HIGHLIGHTED_ITEM)].find(
       (found) => found.closest(MENU) === menu,
     );
-    if (!item?.id) {
+    if (item?.id) {
+      menu.setAttribute("aria-activedescendant", item.id);
+    } else {
       menu.removeAttribute("aria-activedescendant");
-      return;
-    }
-    menu.setAttribute("aria-activedescendant", item.id);
-    if (menu.ownerDocument.activeElement !== menu) {
-      menu.focus({ preventScroll: true });
     }
   };
   const observer = new MutationObserver(sync);
   observer.observe(menu, {
     attributeFilter: ["data-highlighted"],
+    childList: true,
     subtree: true,
   });
+  menu.addEventListener("mousedown", keepFocusOnPress);
   sync();
 
   return () => {
     observer.disconnect();
+    menu.removeEventListener("mousedown", keepFocusOnPress);
   };
 }
 
@@ -609,17 +646,9 @@ const triggerLabel = (props: Record<string, unknown>): DataAttributes =>
     ? { "aria-labelledby": props.id.replace(/-content$/, "-trigger") }
     : {};
 
-/**
- * Renders the element of a menu popup, with what Radix put on the content. In
- * the virtual model the menu is the one element of the widget that takes
- * focus, so it sits in the tab order, as a scrolling region must.
- */
+/** Renders the element of a menu popup, with what Radix put on the content. */
 const contentRenderer =
-  (
-    look: MenuLook,
-    render: ReturnType<typeof asChildProps>["render"],
-    virtual: boolean,
-  ) =>
+  (look: MenuLook, render: ReturnType<typeof asChildProps>["render"]) =>
   (renderProps: Record<string, unknown>, state: { open: boolean }) =>
     renderElement(
       "div",
@@ -627,7 +656,6 @@ const contentRenderer =
         ...renderProps,
         ...contentState(state),
         ...(look.labelledByTrigger ? triggerLabel(renderProps) : {}),
-        ...(virtual && { tabIndex: 0 }),
         ref: mergeProps({ ref: renderProps.ref }, { ref: guardElement }).ref,
       },
       render,
@@ -696,7 +724,7 @@ const Popup = ({
         keepMounted={forceMount}
         onKeyDown={keyDownHandler(onKeyDown, loop, virtual)}
         ref={menuRef}
-        render={contentRenderer(look, slot.render, virtual)}
+        render={contentRenderer(look, slot.render)}
         {...rest}
       >
         {slot.children}

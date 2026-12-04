@@ -1,7 +1,15 @@
 import { expect, test } from "@playwright/experimental-ct-react";
 import type { Locator, Page } from "@playwright/test";
 
-import { DropdownMenu } from "./dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "./dropdown-menu";
 import { VirtualFocusMenu } from "./dropdown-menu.visual.fixture";
 
 test.describe("DropdownMenu Visual", () => {
@@ -56,6 +64,34 @@ async function expectHighlighted(menu: Locator, name: string): Promise<void> {
   expect(shown).toBe(true);
 }
 
+/**
+ * Starts recording every element that takes focus, as "TAG role text".
+ *
+ * @param page - The page under test.
+ * @returns What reads the moves recorded so far.
+ */
+async function recordFocusMoves(page: Page): Promise<() => string[]> {
+  const moves: string[] = [];
+  await page.exposeFunction("recordFocusMove", (move: string) => {
+    moves.push(move);
+  });
+  await page.evaluate(() => {
+    document.addEventListener(
+      "focusin",
+      ({ target }) => {
+        if (target instanceof HTMLElement) {
+          Reflect.apply(Reflect.get(globalThis, "recordFocusMove"), undefined, [
+            `${target.tagName} ${target.getAttribute("role") ?? ""}`,
+          ]);
+        }
+      },
+      true,
+    );
+  });
+
+  return () => [...moves];
+}
+
 // Real-browser check of `focusModel="virtual"`: the keyboard path at desktop
 // and phone widths. No screenshots, so no baselines.
 for (const viewport of [
@@ -81,12 +117,14 @@ for (const viewport of [
       const items = menu.getByRole("menuitem");
       await expect(items).toHaveCount(12);
       for (const item of await items.all()) {
-        await expect(item).not.toHaveAttribute("tabindex");
+        await expect(item).toHaveAttribute("tabindex", "-1");
       }
 
       await page.keyboard.press("End");
       await expectHighlighted(menu, "Delete");
-      expect(await menu.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+      expect(
+        await menu.evaluate((element) => element.scrollTop),
+      ).toBeGreaterThan(0);
 
       await page.keyboard.press("Home");
       await expectHighlighted(menu, "Cut");
@@ -115,6 +153,95 @@ for (const viewport of [
       await expect(trigger).toBeFocused();
 
       expect(problems).toStrictEqual([]);
+    });
+
+    test("keeps focus on a submenu while the keyboard and the pointer move in it", async ({
+      mount,
+      page,
+    }) => {
+      const problems = collectProblems(page);
+      await mount(
+        <DropdownMenu>
+          <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+          <DropdownMenuContent align="start" focusModel="virtual">
+            <DropdownMenuItem>First</DropdownMenuItem>
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>More</DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                <DropdownMenuItem>One</DropdownMenuItem>
+                <DropdownMenuItem>Two</DropdownMenuItem>
+                <DropdownMenuItem>Three</DropdownMenuItem>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+          </DropdownMenuContent>
+        </DropdownMenu>,
+      );
+      await page.getByRole("button", { name: "Menu" }).focus();
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("ArrowRight");
+      const menus = page.getByRole("menu");
+      await expect(menus).toHaveCount(2);
+      const submenu = menus.nth(1);
+      await expect(submenu).toBeFocused();
+      const moves = await recordFocusMoves(page);
+
+      for (const key of ["ArrowDown", "ArrowDown", "ArrowUp", "End", "Home"]) {
+        await page.keyboard.press(key);
+      }
+      await expectHighlighted(submenu, "One");
+      await submenu.getByRole("menuitem", { name: "Two" }).hover();
+      await expectHighlighted(submenu, "Two");
+      const box = await submenu.boundingBox();
+      await page.mouse.move(
+        (box?.x ?? 0) + (box?.width ?? 0) + 40,
+        (box?.y ?? 0) + (box?.height ?? 0) + 40,
+      );
+      await expect(submenu).not.toHaveAttribute("aria-activedescendant");
+      await expect(submenu).toBeFocused();
+      expect(moves()).toStrictEqual([]);
+
+      await page.keyboard.press("ArrowDown");
+      await expectHighlighted(submenu, "One");
+      await page.keyboard.press("ArrowLeft");
+      await expect(menus).toHaveCount(1);
+      await expectHighlighted(menus.first(), "More");
+      await expect(menus.first()).toBeFocused();
+      expect(moves()).toStrictEqual(["DIV menu"]);
+      expect(problems).toStrictEqual([]);
+    });
+
+    test("never focuses an asChild link item, from the keyboard or a press", async ({
+      mount,
+      page,
+    }) => {
+      await mount(
+        <DropdownMenu>
+          <DropdownMenuTrigger>Links</DropdownMenuTrigger>
+          <DropdownMenuContent align="start" focusModel="virtual">
+            <DropdownMenuItem asChild>
+              <a href="#one">Link one</a>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <a href="#two">Link two</a>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>,
+      );
+      const moves = await recordFocusMoves(page);
+      await page.getByRole("button", { name: "Links" }).focus();
+      await page.keyboard.press("ArrowDown");
+      const menu = page.getByRole("menu");
+      await expectHighlighted(menu, "Link one");
+      await page.keyboard.press("ArrowDown");
+      await expectHighlighted(menu, "Link two");
+      const link = menu.getByRole("menuitem", { name: "Link one" });
+      await link.hover();
+      await page.mouse.down();
+      await expect(menu).toBeFocused();
+      await page.mouse.up();
+
+      expect(moves().filter((move) => move.startsWith("A "))).toStrictEqual([]);
     });
   });
 }
