@@ -67,6 +67,7 @@ afterAll(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -260,6 +261,23 @@ const CONDITIONS: [name: string, set: () => void][] = [
 
 const EXIT_TIMEOUT = { timeout: 1500 };
 
+/** One frame of the test's clock, in milliseconds. */
+const FRAME = 16;
+
+/**
+ * Moves the test's clock on by `milliseconds`, a frame at a time, and runs
+ * what comes due. React renders between frames, as it does in a browser.
+ */
+async function pause(milliseconds: number): Promise<void> {
+  const step = Math.min(milliseconds, FRAME);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(step);
+  });
+  if (milliseconds > step) {
+    await pause(milliseconds - step);
+  }
+}
+
 /** The panel of the modal, whatever its dialog role. */
 const panel = (): Element | null =>
   document.querySelector('[role="dialog"], [role="alertdialog"]');
@@ -290,27 +308,22 @@ describe("a modal that closes", () => {
     );
 
     it("keeps its panel and its veil in the page while its own 200 ms exit runs", async () => {
+      vi.useFakeTimers();
       reportAnimations((element, subtree) => [
         finishingAnimation(element, 200),
         ...(subtree ? [finishingAnimation(inside(element), 20_000)] : []),
       ]);
       const view = render(overlay({ open: true }));
-      await waitFor(() => {
-        expect(panel()).not.toBeNull();
-      });
+      await pause(0);
+      expect(panel()).not.toBeNull();
 
       view.rerender(overlay({ open: false }));
-      await act(async () => {
-        await new Promise((resolve) => {
-          setTimeout(resolve, 100);
-        });
-      });
+      await pause(100);
 
       expect(panel()).not.toBeNull();
       expect(popups().length).toBeGreaterThan(0);
-      await waitFor(() => {
-        expect(popups()).toHaveLength(0);
-      }, EXIT_TIMEOUT);
+      await pause(EXIT_TIMEOUT.timeout);
+      expect(popups()).toHaveLength(0);
     });
 
     it("leaves no password field in the page once it has closed", async () => {
