@@ -1,3 +1,12 @@
+import { useState } from "react";
+
+import {
+  CommandDialog,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "../../molecules/command/command";
+
 import { LauncherDock, type LauncherDockPlacement } from "./launcher-dock";
 
 const PARAGRAPHS = Array.from(
@@ -31,6 +40,36 @@ export function LauncherDockPage(props: {
         placement={props.placement}
         shortcut="mod+k"
       />
+    </main>
+  );
+}
+
+/**
+ * The dock wired to a `CommandDialog`, the way an app uses it: the dock's
+ * button opens the palette, Escape or an item closes it.
+ */
+export function LauncherDockPalette(): React.ReactElement {
+  const [open, setOpen] = useState(false);
+  const handleOpen = (): void => {
+    setOpen(true);
+  };
+  const handleSelect = (): void => {
+    setOpen(false);
+  };
+  return (
+    <main className="p-4">
+      {PARAGRAPHS.map((text) => (
+        <p className="h-16" key={text}>
+          {text}
+        </p>
+      ))}
+      <LauncherDock label="Search…" onOpen={handleOpen} />
+      <CommandDialog fullScreenBelow={768} onOpenChange={setOpen} open={open}>
+        <CommandInput placeholder="Find" />
+        <CommandList>
+          <CommandItem onSelect={handleSelect}>Go</CommandItem>
+        </CommandList>
+      </CommandDialog>
     </main>
   );
 }

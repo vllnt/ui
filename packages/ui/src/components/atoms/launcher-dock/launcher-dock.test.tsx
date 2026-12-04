@@ -21,8 +21,14 @@ function renderDock(props: Partial<LauncherDockProps> = {}) {
   return { dock, view };
 }
 
+const PAGE_HEIGHT = 5000;
+
 function scrollTo(y: number): void {
   act(() => {
+    Object.defineProperty(document.documentElement, "scrollHeight", {
+      configurable: true,
+      value: PAGE_HEIGHT,
+    });
     Object.defineProperty(window, "scrollY", { configurable: true, value: y });
     window.dispatchEvent(new Event("scroll"));
   });
@@ -119,11 +125,21 @@ describe("LauncherDock", () => {
     expect(dock).not.toHaveAttribute("data-hidden");
   });
 
-  it("stays shown on scroll while focus is inside the dock", () => {
+  it("stays shown on scroll while focus inside the dock is visible", () => {
     const { dock } = renderDock();
     screen.getByRole("button", { name: "Search…" }).focus();
     scrollTo(300);
     expect(dock).not.toHaveAttribute("data-hidden");
+  });
+
+  it("ignores the bounce past the end of the page", () => {
+    const { dock } = renderDock();
+    const end = PAGE_HEIGHT - window.innerHeight;
+    scrollTo(end);
+    expect(dock).toHaveAttribute("data-hidden");
+    scrollTo(end + 60);
+    scrollTo(end);
+    expect(dock).toHaveAttribute("data-hidden");
   });
 
   it("removes its scroll listener on unmount", () => {
@@ -133,66 +149,28 @@ describe("LauncherDock", () => {
     expect(remove).toHaveBeenCalledWith("scroll", expect.any(Function));
   });
 
-  it("hides while a text field has focus", () => {
+  it("marks the dock for the hide-while-editing styles by default", () => {
+    const { dock, view } = renderDock();
+    expect(dock).toHaveAttribute("data-hide-while-editing");
+    view.rerender(
+      <LauncherDock hideWhileEditing={false} label="Search…" onOpen={noop} />,
+    );
+    expect(dock).not.toHaveAttribute("data-hide-while-editing");
+  });
+
+  it("keeps the dock interactive while a text field has focus", () => {
     const view = render(
       <>
         <input aria-label="Name" />
-        <input aria-label="Agree" type="checkbox" />
         <LauncherDock label="Search…" onOpen={noop} />
       </>,
     );
-    const dock = view.container.querySelector('[data-slot="launcher-dock"]');
     act(() => {
       screen.getByRole("textbox", { name: "Name" }).focus();
     });
-    expect(dock).toHaveAttribute("data-hidden");
-    expect(dock).toHaveAttribute("inert");
-    act(() => {
-      screen.getByRole("checkbox", { name: "Agree" }).focus();
-    });
-    expect(dock).not.toHaveAttribute("data-hidden");
-  });
-
-  it("hides while a contenteditable has focus and shows on blur", () => {
-    const view = render(
-      <>
-        <div
-          aria-label="Note"
-          contentEditable
-          role="textbox"
-          suppressContentEditableWarning
-          tabIndex={0}
-        >
-          Note
-        </div>
-        <LauncherDock label="Search…" onOpen={noop} />
-      </>,
-    );
     const dock = view.container.querySelector('[data-slot="launcher-dock"]');
-    const editor = screen.getByRole("textbox", { name: "Note" });
-    act(() => {
-      editor.focus();
-    });
-    expect(dock).toHaveAttribute("data-hidden");
-    act(() => {
-      editor.blur();
-    });
+    expect(dock).not.toHaveAttribute("inert");
     expect(dock).not.toHaveAttribute("data-hidden");
-  });
-
-  it("stays shown while editing with hideWhileEditing={false}", () => {
-    const view = render(
-      <>
-        <textarea aria-label="Body" />
-        <LauncherDock hideWhileEditing={false} label="Search…" onOpen={noop} />
-      </>,
-    );
-    act(() => {
-      screen.getByRole("textbox", { name: "Body" }).focus();
-    });
-    expect(
-      view.container.querySelector('[data-slot="launcher-dock"]'),
-    ).not.toHaveAttribute("data-hidden");
   });
 
   it.each(["all", "below-desktop"] as const)(

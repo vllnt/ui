@@ -7,9 +7,15 @@ import * as Stories from './launcher-dock.stories'
 
 A centred floating launcher bar at the bottom of the screen, such as "Search… ⌘K". Pressing it calls `onOpen`; the app opens its own command palette. The dock does not own the palette.
 
-It hides on scroll down and while a text field has focus, clears the bottom safe area, and leaves a spacer where it is rendered, so it never covers the end of the page. Flat by default; `material="glass"` opts in to glass.
+It hides when the window scrolls down and while a text field outside a dialog has focus, clears the bottom safe area, and leaves a spacer where it is rendered, so it never covers the end of the page. Flat by default; `material="glass"` opts in to glass.
 
 <Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/launcher-dock.json
+```
 
 ## Import
 
@@ -77,6 +83,7 @@ In Next.js, export `viewport = { viewportFit: 'cover' }` from the root layout.
 | `hideWhileEditing` | `boolean` | No | `true` or `false` |
 | `label` | `string` | Yes | - |
 | `leading` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `material` | `"glass" \| "solid"` | No | `glass`, `solid` |
 | `onOpen` | `() => void` | Yes | Callback function |
 | `placement` | `"all" \| "below-desktop"` | No | `all`, `below-desktop` |
 | `shortcut` | `"mod+k"` | No | - |
@@ -93,11 +100,11 @@ Also accepts the other native `<div>` element props and the other props of `Mate
 | `label` | required | Text of the button and its accessible name. |
 | `onOpen` | required | Called when the button is pressed. |
 | `shortcut` | unset | `"mod+k"` shows ⌘K on Apple platforms and Ctrl K elsewhere, after mount only, so the server markup has no hint and hydration matches. The hint is `aria-hidden`; the button gets `aria-keyshortcuts` (`Meta+K` or `Control+K`). It is hidden on touch screens (`pointer: coarse`). |
-| `hideOnScroll` | `true` | Hides on scroll down, shows on scroll up and at the top. Moves under 8 px are ignored. It stays shown while focus is inside the dock. |
-| `hideWhileEditing` | `true` | Hides while a text field, textarea or contenteditable outside the dock has focus, when the on-screen keyboard is usually up. Checkboxes, buttons and other non-text inputs do not hide it. |
+| `hideOnScroll` | `true` | Hides when the window scrolls down, shows on scroll up and at the top. Only `window` scroll is watched, not inner scroll containers. Moves under 8 px are ignored, and the position is clamped to the page, so the iOS bounce at either end does not toggle it. It stays shown while keyboard focus (`:focus-visible`) is inside the dock. |
+| `hideWhileEditing` | `true` | Sets `data-hide-while-editing`. A `:has()` rule in `@vllnt/ui/styles.css` sets `visibility: hidden` while a text field, textarea or contenteditable has focus outside the dock and outside any `dialog` or `alertdialog`, when the on-screen keyboard is usually up. A palette input therefore does not hide it, and focus returns to its button when the palette closes. Checkboxes, buttons and other non-text inputs do not hide it. Browsers without `:has()` keep it shown. |
 | `placement` | `"all"` | `"below-desktop"` hides the dock and its spacer at 1024 px and wider. A media query in `@vllnt/ui/styles.css` does it, so the server and client markup match. |
 | `leading` / `trailing` | unset | Content before and after the button inside the bar, such as 44 px icon buttons. |
-| `material` | `"solid"` | `"glass"` sets `data-glass="on"` on the bar, so it is glass on any page; it turns solid under the usual fallbacks (reduced transparency, more contrast, forced colours). |
+| `material` | `"solid"` | Unlike the glass components, the dock defaults to flat. `"glass"` sets `data-glass="on"` on the bar, so it is glass on any page; it turns solid under the usual fallbacks (reduced transparency, more contrast, forced colours). |
 
 Other `<div>` props and `ref` go to the fixed dock element, which carries `data-slot="launcher-dock"`, `data-placement` and, while hidden, `data-hidden`.
 
@@ -118,6 +125,6 @@ Resize the preview past 1024 px: the dock and its spacer disappear.
 ## Accessibility
 
 - The bar holds a real `<button>` named by `label`, at least 44 px tall.
-- While hidden the dock is `inert`: it cannot take focus and is not announced. Focus inside the dock keeps it shown.
+- Hidden by scrolling, the dock is `inert`; hidden while editing, it is `visibility: hidden`. Either way it cannot take focus and is not announced. Keyboard focus inside the dock keeps it shown.
 - The show and hide slide is off under `prefers-reduced-motion: reduce`.
 - The dock sits at `z-40`, under dialogs and popovers.

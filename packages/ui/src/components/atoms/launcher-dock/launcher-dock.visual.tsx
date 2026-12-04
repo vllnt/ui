@@ -1,7 +1,10 @@
 import { expect, test } from "@playwright/experimental-ct-react";
 import type { Page } from "@playwright/test";
 
-import { LauncherDockPage } from "./launcher-dock.visual.fixture";
+import {
+  LauncherDockPage,
+  LauncherDockPalette,
+} from "./launcher-dock.visual.fixture";
 
 /**
  * Collects page errors and console errors, so a test can assert there were none.
@@ -127,12 +130,83 @@ test.describe("LauncherDock at 390 px", () => {
     expect(problems).toEqual([]);
   });
 
-  test("hides while a text field has focus", async ({ mount, page }) => {
+  test("hides while a text field has focus, and after it is removed shows again", async ({
+    mount,
+    page,
+  }) => {
     await mount(<LauncherDockPage />);
     const dock = page.locator('[data-slot="launcher-dock"]');
-    await page.getByRole("textbox", { name: "Name" }).focus();
+    const field = page.getByRole("textbox", { name: "Name" });
+    await field.focus();
+    await expect(dock).toHaveCSS("visibility", "hidden");
+    await page.keyboard.press("Tab");
+    expect(
+      await page.evaluate(
+        () =>
+          document.activeElement?.closest('[data-slot="launcher-dock"]') ??
+          null,
+      ),
+    ).toBeNull();
+    await field.focus();
+    await field.blur();
+    await expect(dock).toHaveCSS("visibility", "visible");
+    await field.focus();
+    await expect(dock).toHaveCSS("visibility", "hidden");
+    await field.evaluate((node) => {
+      node.remove();
+    });
+    await expect(dock).toHaveCSS("visibility", "visible");
+  });
+
+  test("opens the palette, stays shown, and gets focus back on Escape", async ({
+    mount,
+    page,
+  }) => {
+    const problems = collectProblems(page);
+    await mount(<LauncherDockPalette />);
+    const dock = page.locator('[data-slot="launcher-dock"]');
+    const button = page.getByRole("button", { name: "Search…" });
+    await button.click();
+    await expect(page.getByPlaceholder("Find")).toBeFocused();
+    await expect(dock).toHaveCSS("visibility", "visible");
+    await expect(dock).not.toHaveAttribute("inert");
+    await page.keyboard.press("Escape");
+    await expect(page.getByPlaceholder("Find")).toHaveCount(0);
+    await expect(button).toBeFocused();
+    await expect(dock).toHaveCSS("visibility", "visible");
+    await expect(dock).not.toHaveAttribute("data-hidden");
+    expect(problems).toEqual([]);
+  });
+
+  test("a mouse-focused button does not stop scroll hiding; keyboard focus does", async ({
+    mount,
+    page,
+  }) => {
+    await mount(<LauncherDockPage />);
+    const dock = page.locator('[data-slot="launcher-dock"]');
+    const button = page.getByRole("button", { name: "Search…" });
+    await button.click();
+    await expect(button).toBeFocused();
+    expect(await button.evaluate((node) => node.matches(":focus-visible"))).toBe(
+      false,
+    );
+    await page.mouse.wheel(0, 600);
     await expect(dock).toHaveAttribute("data-hidden", "");
-    await page.getByRole("textbox", { name: "Name" }).blur();
+
+    await page.mouse.wheel(0, -600);
+    await expect(dock).not.toHaveAttribute("data-hidden");
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+    });
+    await page.keyboard.press("Shift");
+    await button.focus();
+    expect(await button.evaluate((node) => node.matches(":focus-visible"))).toBe(
+      true,
+    );
+    await page.mouse.wheel(0, 600);
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY))
+      .toBeGreaterThan(100);
     await expect(dock).not.toHaveAttribute("data-hidden");
   });
 

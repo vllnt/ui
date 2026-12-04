@@ -20,12 +20,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   of the screen ("Search… ⌘K") whose button calls `onOpen`; the app opens its
   own palette, such as `CommandDialog` with `fullScreenBelow`. It takes
   `label`, `onOpen`, `shortcut="mod+k"` (⌘K or Ctrl K, rendered after mount),
-  `hideOnScroll` and `hideWhileEditing` (both `true` by default),
+  `hideOnScroll` (window scroll, clamped against the iOS bounce) and
+  `hideWhileEditing` (a `:has()` rule in `styles.css`; text fields inside a
+  dialog, such as the palette, do not hide it), both `true` by default,
   `placement="all" | "below-desktop"` (a media query hides it at 1024 px and
   wider), `leading` and `trailing` slots and `material` (solid by default,
   `"glass"` opt-in). It clears the bottom safe area (needs `viewport-fit=cover`)
-  and renders a spacer so it never covers the end of the page. While hidden it
-  is `inert`. `LauncherDockProps` and `LauncherDockPlacement` are exported, and
+  and renders a spacer so it never covers the end of the page. Hidden by
+  scrolling it is `inert`, hidden while editing it is `visibility: hidden`. `LauncherDockProps` and `LauncherDockPlacement` are exported, and
   `@vllnt/ui/launcher-dock` is its subpath. No new dependency.
 - **`data-*` attributes and slots on shell links** (#770) - every anchor the
   shell draws (`SiteHeader`, `SiteHeaderStatic`, `SiteFooter`) now carries

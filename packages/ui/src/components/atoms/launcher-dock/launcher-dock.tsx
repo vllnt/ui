@@ -1,19 +1,14 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Search } from "lucide-react";
 import type { ComponentPropsWithoutRef, ReactNode, RefObject } from "react";
 
-import type { MaterialProps } from "../../../lib/material";
+import type { Material, MaterialProps } from "../../../lib/material";
 import { named } from "../../../lib/named";
 import { assignRef } from "../../../lib/ui-sdk";
+import { useMounted } from "../../../lib/use-mounted";
 import { cn } from "../../../lib/utils";
 
 /**
@@ -33,15 +28,17 @@ export type LauncherDockProps = Omit<
   ComponentPropsWithoutRef<"div">,
   "children"
 > &
-  MaterialProps & {
-    /** Hide on scroll down, show again on scroll up or at the top. Defaults to `true`. */
+  Omit<MaterialProps, "material"> & {
+    /** Hide on scroll down of the window, show again on scroll up or at the top. Other scroll containers are not watched. Defaults to `true`. */
     hideOnScroll?: boolean;
-    /** Hide while a text field or contenteditable outside the dock has focus (the on-screen keyboard is up). Defaults to `true`. */
+    /** Hide while a text field or contenteditable outside the dock and outside any dialog has focus (the on-screen keyboard is up). CSS `:has()` does it; without `:has()` support the dock stays shown. Defaults to `true`. */
     hideWhileEditing?: boolean;
     /** Text of the launcher button, and its accessible name. */
     label: string;
     /** Content before the launcher button inside the bar, such as an icon button. */
     leading?: ReactNode;
+    /** Surface material. Defaults to `"solid"` (flat); `"glass"` opts in to glass. */
+    material?: Material;
     /** Runs when the user presses the launcher button. Open the palette here. */
     onOpen: () => void;
     /** Where the dock shows. Defaults to `"all"`. */
@@ -58,49 +55,12 @@ const APPLE_PLATFORM = /Mac|iPhone|iPad|iPod/;
 
 const SCROLL_THRESHOLD = 8;
 
-const NON_TEXT_INPUT_TYPES = new Set([
-  "button",
-  "checkbox",
-  "color",
-  "file",
-  "hidden",
-  "image",
-  "radio",
-  "range",
-  "reset",
-  "submit",
-]);
-
-const EDITABLE_ANCESTOR =
-  '[contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"]';
-
 const SHORTCUT_HINT = { apple: "⌘K", other: "Ctrl K" } as const;
 
 const SHORTCUT_KEYS = { apple: "Meta+K", other: "Control+K" } as const;
 
-function noopUnsubscribe(): void {
-  return;
-}
-
-function subscribeNoop(): () => void {
-  return noopUnsubscribe;
-}
-
 function readShortcutPlatform(): ShortcutPlatform {
   return APPLE_PLATFORM.test(navigator.userAgent) ? "apple" : "other";
-}
-
-function serverShortcutPlatform(): null {
-  return null;
-}
-
-function isTextEntry(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  if (target instanceof HTMLTextAreaElement) return !target.readOnly;
-  if (target instanceof HTMLInputElement) {
-    return !target.readOnly && !NON_TEXT_INPUT_TYPES.has(target.type);
-  }
-  return target.isContentEditable || target.closest(EDITABLE_ANCESTOR) !== null;
 }
 
 function useScrolledAway(
@@ -110,13 +70,18 @@ function useScrolledAway(
   const [scrolledAway, setScrolledAway] = useState(false);
   useEffect(() => {
     if (!enabled) return;
-    let lastY = window.scrollY;
+    const readY = (): number =>
+      Math.min(
+        Math.max(window.scrollY, 0),
+        Math.max(document.documentElement.scrollHeight - window.innerHeight, 0),
+      );
+    let lastY = readY();
     const handleScroll = (): void => {
-      const y = window.scrollY;
+      const y = readY();
       const delta = y - lastY;
       if (Math.abs(delta) < SCROLL_THRESHOLD && y > 0) return;
       lastY = y;
-      if (delta > 0 && rootRef.current?.contains(document.activeElement)) {
+      if (delta > 0 && rootRef.current?.querySelector(":focus-visible")) {
         return;
       }
       setScrolledAway(delta > 0 && y > 0);
@@ -129,42 +94,12 @@ function useScrolledAway(
   return enabled && scrolledAway;
 }
 
-function useEditingElsewhere(
-  enabled: boolean,
-  rootRef: RefObject<HTMLDivElement | null>,
-): boolean {
-  const [editing, setEditing] = useState(false);
-  useEffect(() => {
-    if (!enabled) return;
-    const sync = (target: EventTarget | null): void => {
-      const inDock =
-        target instanceof Node && rootRef.current?.contains(target) === true;
-      setEditing(!inDock && isTextEntry(target));
-    };
-    const handleFocusIn = (event: FocusEvent): void => {
-      sync(event.target);
-    };
-    const handleFocusOut = (event: FocusEvent): void => {
-      sync(event.relatedTarget);
-    };
-    document.addEventListener("focusin", handleFocusIn, { passive: true });
-    document.addEventListener("focusout", handleFocusOut, { passive: true });
-    return () => {
-      document.removeEventListener("focusin", handleFocusIn);
-      document.removeEventListener("focusout", handleFocusOut);
-    };
-  }, [enabled, rootRef]);
-  return enabled && editing;
-}
-
 function useDockVisibility(
   hideOnScroll: boolean,
-  hideWhileEditing: boolean,
   ref: React.Ref<HTMLDivElement> | undefined,
 ): { hidden: boolean; setRoot: (node: HTMLDivElement | null) => void } {
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const scrolledAway = useScrolledAway(hideOnScroll, rootRef);
-  const editing = useEditingElsewhere(hideWhileEditing, rootRef);
+  const hidden = useScrolledAway(hideOnScroll, rootRef);
   const setRoot = useCallback(
     (node: HTMLDivElement | null): void => {
       rootRef.current = node;
@@ -172,18 +107,14 @@ function useDockVisibility(
     },
     [ref],
   );
-  return { hidden: scrolledAway || editing, setRoot };
+  return { hidden, setRoot };
 }
 
 function useShortcutPlatform(
   shortcut: LauncherDockProps["shortcut"],
 ): null | ShortcutPlatform {
-  const platform = useSyncExternalStore(
-    subscribeNoop,
-    readShortcutPlatform,
-    serverShortcutPlatform,
-  );
-  return shortcut === undefined ? null : platform;
+  const mounted = useMounted();
+  return mounted && shortcut !== undefined ? readShortcutPlatform() : null;
 }
 
 function LauncherButton(props: {
@@ -222,7 +153,8 @@ function LauncherButton(props: {
 /**
  * Centred floating launcher bar at the bottom of the viewport, such as
  * "Search… ⌘K". Pressing it calls `onOpen`; the app opens its own palette.
- * It hides on scroll down and while a text field has focus, clears the
+ * It hides on scroll down of the window and while a text field outside a
+ * dialog has focus, clears the
  * bottom safe area, and renders a spacer in its place in the page flow, so
  * the dock never covers the end of the page. Flat by default;
  * `material="glass"` opts in to glass.
@@ -250,11 +182,7 @@ export const LauncherDock = /* @__PURE__ */ named(
     trailing,
     ...props
   }: LauncherDockProps & { ref?: React.Ref<HTMLDivElement> }) => {
-    const { hidden, setRoot } = useDockVisibility(
-      hideOnScroll,
-      hideWhileEditing,
-      ref,
-    );
+    const { hidden, setRoot } = useDockVisibility(hideOnScroll, ref);
     return (
       <>
         <div
@@ -269,6 +197,7 @@ export const LauncherDock = /* @__PURE__ */ named(
             className,
           )}
           data-hidden={hidden ? "" : undefined}
+          data-hide-while-editing={hideWhileEditing ? "" : undefined}
           data-placement={placement}
           data-slot="launcher-dock"
           inert={hidden}
