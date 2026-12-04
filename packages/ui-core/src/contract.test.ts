@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 
+import Ajv2020, { type SchemaObject } from "ajv/dist/2020.js";
+
 import {
   componentContracts,
   contractPropertyTypes,
@@ -8,6 +10,22 @@ import {
 
 const readJson = (name: string): unknown =>
   JSON.parse(readFileSync(new URL(`../${name}`, import.meta.url), "utf8"));
+
+const isSchemaObject = (value: unknown): value is SchemaObject =>
+  typeof value === "object" &&
+  value !== null &&
+  "$schema" in value &&
+  typeof value.$schema === "string";
+
+const schema = readJson("component-contracts.schema.json");
+if (!isSchemaObject(schema)) {
+  throw new TypeError("component-contracts.schema.json is not a JSON Schema.");
+}
+const matchesSchema = new Ajv2020({ allErrors: true }).compile(schema);
+
+/** The JSON Schema verdict, on the value as JSON would carry it (no `undefined`). */
+const schemaAccepts = (value: unknown): boolean =>
+  matchesSchema(JSON.parse(JSON.stringify(value)));
 
 const validButton = {
   description: "Triggers an action.",
@@ -35,210 +53,225 @@ const withButton = (button: unknown): unknown => ({
   version: "1.0.0",
 });
 
+const webSize = (size: unknown): unknown =>
+  withButton({ ...validButton, platforms: { web: { props: { size } } } });
+
+/**
+ * Rules the JSON Schema cannot express, because they compare two values:
+ * an enum default must be one of its values, and a platform prop that
+ * restates a shared prop keeps its type, every shared value and its default.
+ */
+type Verdict = "both reject" | "validator only";
+
+const rejections: readonly [string, unknown, string, Verdict][] = [
+  [
+    "a missing field",
+    withButton({ ...validButton, name: undefined }),
+    "components.button.name must be non-empty text.",
+    "both reject",
+  ],
+  [
+    "an unknown field",
+    withButton({ ...validButton, sizes: ["md"] }),
+    "components.button.sizes is not a contract field.",
+    "both reject",
+  ],
+  [
+    "no platform",
+    withButton({ ...validButton, platforms: {} }),
+    "components.button.platforms must list at least one platform.",
+    "both reject",
+  ],
+  [
+    "an unknown platform",
+    withButton({ ...validButton, platforms: { ios: {} } }),
+    "components.button.platforms.ios is not a platform.",
+    "both reject",
+  ],
+  [
+    "an unknown prop type",
+    withButton({
+      ...validButton,
+      props: { onPress: { description: "Press.", type: "function" } },
+    }),
+    `components.button.props.onPress.type must be one of ${contractPropertyTypes.join(", ")}.`,
+    "both reject",
+  ],
+  [
+    "an enum without values",
+    withButton({
+      ...validButton,
+      props: { size: { description: "Size.", type: "enum" } },
+    }),
+    "components.button.props.size.values must list at least one value.",
+    "both reject",
+  ],
+  [
+    "values on a non-enum prop",
+    withButton({
+      ...validButton,
+      props: {
+        disabled: { description: "Off.", type: "boolean", values: [true] },
+      },
+    }),
+    "components.button.props.disabled.values is only for enum props.",
+    "both reject",
+  ],
+  [
+    "duplicate values",
+    withButton({
+      ...validButton,
+      props: {
+        size: { description: "Size.", type: "enum", values: ["md", "md"] },
+      },
+    }),
+    "components.button.props.size.values must be unique.",
+    "both reject",
+  ],
+  [
+    "a required prop with a default",
+    withButton({
+      ...validButton,
+      props: {
+        label: {
+          default: "Go",
+          description: "Label.",
+          required: true,
+          type: "string",
+        },
+      },
+    }),
+    "components.button.props.label cannot be required and have a default.",
+    "both reject",
+  ],
+  [
+    "a label without a required flag",
+    withButton({
+      ...validButton,
+      accessibility: {
+        labels: { name: { description: "Name." } },
+        role: "button",
+      },
+    }),
+    "components.button.accessibility.labels.name.required is required.",
+    "both reject",
+  ],
+  [
+    "a label whose required flag is not a boolean",
+    withButton({
+      ...validButton,
+      accessibility: {
+        labels: { name: { description: "Name.", required: "yes" } },
+        role: "button",
+      },
+    }),
+    "components.button.accessibility.labels.name.required must be a boolean.",
+    "both reject",
+  ],
+  [
+    "a part without a description",
+    withButton({ ...validButton, parts: { icon: {} } }),
+    "components.button.parts.icon.description is required.",
+    "both reject",
+  ],
+  [
+    "a non-kebab-case id",
+    { components: { buttonGroup: validButton }, version: "1.0.0" },
+    "components.buttonGroup must be a kebab-case id.",
+    "both reject",
+  ],
+  [
+    "a version that is not semver",
+    { components: {}, version: "1" },
+    "contracts.version must be a semver version such as 1.0.0.",
+    "both reject",
+  ],
+  [
+    "a value that is not an object",
+    [],
+    "contracts must be an object.",
+    "both reject",
+  ],
+  [
+    "a default outside the values",
+    withButton({
+      ...validButton,
+      props: {
+        size: {
+          default: "xl",
+          description: "Size.",
+          type: "enum",
+          values: ["md"],
+        },
+      },
+    }),
+    "components.button.props.size.default must be one of its values.",
+    "validator only",
+  ],
+  [
+    "a platform that changes a shared prop's type",
+    webSize({ description: "Size.", type: "string" }),
+    "components.button.platforms.web.props.size must keep the shared type.",
+    "validator only",
+  ],
+  [
+    "a platform that drops a shared value",
+    webSize({
+      default: "md",
+      description: "Size.",
+      type: "enum",
+      values: ["lg"],
+    }),
+    "components.button.platforms.web.props.size must keep every shared value (missing md).",
+    "validator only",
+  ],
+  [
+    "a platform that changes the shared default",
+    webSize({
+      default: "lg",
+      description: "Size.",
+      type: "enum",
+      values: ["md", "lg"],
+    }),
+    "components.button.platforms.web.props.size must keep the shared default.",
+    "validator only",
+  ],
+];
+
 describe("validateComponentContracts", () => {
-  it("accepts the published contracts", () => {
+  it("accepts the published contracts, as does the JSON Schema", () => {
+    const published = readJson("component-contracts.json");
     expect(validateComponentContracts(componentContracts)).toEqual([]);
-    expect(
-      validateComponentContracts(readJson("component-contracts.json")),
-    ).toEqual([]);
+    expect(validateComponentContracts(published)).toEqual([]);
+    expect(schemaAccepts(published)).toBe(true);
   });
 
-  it("accepts a minimal contract", () => {
+  it("accepts a minimal contract, as does the JSON Schema", () => {
     expect(validateComponentContracts(withButton(validButton))).toEqual([]);
+    expect(schemaAccepts(withButton(validButton))).toBe(true);
   });
 
-  it.each([
-    [
-      "a missing field",
-      { ...validButton, name: undefined },
-      "components.button.name must be non-empty text.",
-    ],
-    [
-      "an unknown field",
-      { ...validButton, sizes: ["md"] },
-      "components.button.sizes is not a contract field.",
-    ],
-    [
-      "no platform",
-      { ...validButton, platforms: {} },
-      "components.button.platforms must list at least one platform.",
-    ],
-    [
-      "an unknown platform",
-      { ...validButton, platforms: { ios: {} } },
-      "components.button.platforms.ios is not a platform.",
-    ],
-    [
-      "an unknown prop type",
-      {
-        ...validButton,
-        props: { onPress: { description: "Press.", type: "function" } },
-      },
-      `components.button.props.onPress.type must be one of ${contractPropertyTypes.join(", ")}.`,
-    ],
-    [
-      "an enum without values",
-      {
-        ...validButton,
-        props: { size: { description: "Size.", type: "enum" } },
-      },
-      "components.button.props.size.values must list at least one value.",
-    ],
-    [
-      "values on a non-enum prop",
-      {
+  it.each(contractPropertyTypes)(
+    "accepts a %s prop, as does the JSON Schema",
+    (type) => {
+      const contracts = withButton({
         ...validButton,
         props: {
-          disabled: { description: "Off.", type: "boolean", values: [true] },
-        },
-      },
-      "components.button.props.disabled.values is only for enum props.",
-    ],
-    [
-      "duplicate values",
-      {
-        ...validButton,
-        props: {
-          size: { description: "Size.", type: "enum", values: ["md", "md"] },
-        },
-      },
-      "components.button.props.size.values must be unique.",
-    ],
-    [
-      "a default outside the values",
-      {
-        ...validButton,
-        props: {
-          size: {
-            default: "xl",
-            description: "Size.",
-            type: "enum",
-            values: ["md"],
+          ...validButton.props,
+          extra: {
+            description: "Extra.",
+            type,
+            ...(type === "enum" ? { values: ["a"] } : {}),
           },
         },
-      },
-      "components.button.props.size.default must be one of its values.",
-    ],
-    [
-      "a required prop with a default",
-      {
-        ...validButton,
-        props: {
-          label: {
-            default: "Go",
-            description: "Label.",
-            required: true,
-            type: "string",
-          },
-        },
-      },
-      "components.button.props.label cannot be required and have a default.",
-    ],
-    [
-      "a platform that changes a shared prop's type",
-      {
-        ...validButton,
-        platforms: {
-          web: { props: { size: { description: "Size.", type: "string" } } },
-        },
-      },
-      "components.button.platforms.web.props.size must keep the shared type.",
-    ],
-    [
-      "a label without a required flag",
-      {
-        ...validButton,
-        accessibility: {
-          labels: { name: { description: "Name." } },
-          role: "button",
-        },
-      },
-      "components.button.accessibility.labels.name.required is required.",
-    ],
-    [
-      "a part without a description",
-      { ...validButton, parts: { icon: {} } },
-      "components.button.parts.icon.description is required.",
-    ],
-  ])("rejects %s", (_case, button, problem) => {
-    expect(validateComponentContracts(withButton(button))).toContain(problem);
-  });
+      });
+      expect(validateComponentContracts(contracts)).toEqual([]);
+      expect(schemaAccepts(contracts)).toBe(true);
+    },
+  );
 
-  it("rejects a non-kebab-case id and a bad version", () => {
-    expect(
-      validateComponentContracts({
-        components: { buttonGroup: validButton },
-        version: "1",
-      }),
-    ).toEqual([
-      "contracts.version must be a semver version such as 1.0.0.",
-      "components.buttonGroup must be a kebab-case id.",
-    ]);
-  });
-
-  it("rejects a label whose required flag is not a boolean", () => {
-    expect(
-      validateComponentContracts(
-        withButton({
-          ...validButton,
-          accessibility: {
-            labels: { name: { description: "Name.", required: "yes" } },
-            role: "button",
-          },
-        }),
-      ),
-    ).toEqual([
-      "components.button.accessibility.labels.name.required must be a boolean.",
-    ]);
-  });
-
-  it("rejects a value that is not an object", () => {
-    expect(validateComponentContracts([])).toEqual([
-      "contracts must be an object.",
-    ]);
-  });
-});
-
-describe("component-contracts.schema.json", () => {
-  type Schema = {
-    $defs: {
-      component: { properties: Record<string, unknown>; required: string[] };
-      prop: {
-        properties: { type: { enum: string[] } } & Record<string, unknown>;
-        required: string[];
-      };
-    };
-  };
-  const schema = readJson("component-contracts.schema.json") as Schema;
-
-  it("lists the same prop types as the validator", () => {
-    expect(schema.$defs.prop.properties.type.enum).toEqual([
-      ...contractPropertyTypes,
-    ]);
-  });
-
-  it("lists the same component and prop fields as the validator", () => {
-    expect(Object.keys(schema.$defs.component.properties).sort()).toEqual([
-      "accessibility",
-      "description",
-      "name",
-      "parts",
-      "platforms",
-      "props",
-      "states",
-    ]);
-    expect(schema.$defs.component.required.sort()).toEqual([
-      "description",
-      "name",
-      "platforms",
-      "props",
-    ]);
-    expect(Object.keys(schema.$defs.prop.properties).sort()).toEqual([
-      "default",
-      "description",
-      "required",
-      "type",
-      "values",
-    ]);
+  it.each(rejections)("rejects %s", (...[, contracts, problem, verdict]) => {
+    expect(validateComponentContracts(contracts)).toContain(problem);
+    expect(schemaAccepts(contracts)).toBe(verdict === "validator only");
   });
 });

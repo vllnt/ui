@@ -434,6 +434,11 @@ function validateGlassTokens() {
   }
 }
 
+/**
+ * Validates the token source. Component contracts are validated by
+ * `validateComponentContracts` in `@vllnt/ui-core` (its tests) and by the
+ * `satisfies ComponentContracts` in the generated file.
+ */
 function validateSource() {
   assert(designTokens.name === "VLLNT UI", 'tokens.json name must be "VLLNT UI".');
   assert(
@@ -474,9 +479,6 @@ function validateSource() {
   );
   validateGlassTokens();
   validateThemes();
-
-  // Component contracts are checked by validateComponentContracts in
-  // @vllnt/ui-core (its tests) and by the `satisfies` in the generated file.
 }
 
 function cssFontFamily(value) {

@@ -51,7 +51,7 @@ Contracts are keyed by kebab-case id. Each one has:
 | `accessibility` | no | The WAI-ARIA `role`, and `labels` it needs, each with `required` and a `description`. |
 | `parts` | no | The pieces of a compound component, such as `CardHeader`, each with a `description`. |
 
-A prop has a `type` (`boolean`, `enum`, `node`, `number`, `string`, `style` or `text`), a `description`, and optionally `required` (default `false`), a `default`, and, for `enum` only, its `values`. Variants and sizes are enum props named `variant` and `size`. A platform prop with a shared prop's name widens it: same type, more values (web Button adds the `icon-lg` size and the `unstyled` variant).
+A prop has a `type` (`boolean`, `enum`, `node`, `number`, `string`, `style` or `text`), a `description`, and optionally `required` (default `false`), a `default`, and, for `enum` only, its `values`. Variants and sizes are enum props named `variant` and `size`. A platform prop with a shared prop's name widens it: same type and default, every shared value plus its own (web Button adds the `icon-lg` size and the `unstyled` variant). The validator rejects a restated prop that drops a shared value or changes the type or default; the JSON Schema cannot express that rule, or the rule that an enum default is one of its values.
 
 ```json
 "button": {
@@ -79,5 +79,10 @@ type Drift = ContractDrift<
 >;
 const noDrift: [Drift] extends [never] ? true : Drift = true;
 ```
+
+What the drift check does not cover:
+
+- **Defaults.** Types cannot see a prop's default value, so `default` in a contract is documentation that review keeps true, not a checked fact.
+- **Redeclared host attributes.** Props the renderer forwards (`TInherited`, such as `<button>` attributes on web) need no contract entry, so web may redeclare one, for example to narrow `type`, without the check noticing.
 
 Button is the first full contract. Badge, Card, Heading and Text list their portable options only, and have no drift check yet.

@@ -217,14 +217,33 @@ function checkProps(props: unknown, path: string): string[] {
   );
 }
 
-/** Platform props that change the kind of value a shared prop takes. */
-function retypedProps(shared: Shape, own: Shape, path: string): string[] {
-  return Object.entries(own)
-    .filter(([name, property]) => {
-      const base = shared[name];
-      return isShape(property) && isShape(base) && base.type !== property.type;
-    })
-    .map(([name]) => `${path}.props.${name} must keep the shared type.`);
+/** A platform prop that restates a shared prop widens it and nothing else: same type, every shared value, same default. */
+function checkRestated(base: Shape, property: Shape, path: string): string[] {
+  if (base.type !== property.type)
+    return [`${path} must keep the shared type.`];
+  const own = Array.isArray(property.values) ? property.values : [];
+  const missing = (Array.isArray(base.values) ? base.values : []).filter(
+    (value) => !own.includes(value),
+  );
+  return [
+    ...(missing.length > 0
+      ? [
+          `${path} must keep every shared value (missing ${missing.join(", ")}).`,
+        ]
+      : []),
+    ...(base.default === property.default
+      ? []
+      : [`${path} must keep the shared default.`]),
+  ];
+}
+
+function restatedProps(shared: Shape, own: Shape, path: string): string[] {
+  return Object.entries(own).flatMap(([name, property]) => {
+    const base = shared[name];
+    return isShape(property) && isShape(base)
+      ? checkRestated(base, property, `${path}.props.${name}`)
+      : [];
+  });
 }
 
 function checkPlatforms(contract: Shape, path: string): string[] {
@@ -247,7 +266,7 @@ function checkPlatforms(contract: Shape, path: string): string[] {
         ? [`${at}.inherits must be non-empty text.`]
         : []),
       ...("props" in entry ? checkProps(entry.props, `${at}.props`) : []),
-      ...(isShape(entry.props) ? retypedProps(shared, entry.props, at) : []),
+      ...(isShape(entry.props) ? restatedProps(shared, entry.props, at) : []),
     ];
   });
 }
@@ -347,7 +366,7 @@ type PlatformOwnProps<
     ? TOwn
     : NoProps;
 
-/** The props a component takes on one platform: the shared props, widened or extended by that platform's own. */
+/** The props a component declares on one platform: the shared props, with that platform's own props added or restated. */
 export type ContractPropsFor<
   TContract extends ComponentContract,
   TPlatform extends ComponentPlatform,
@@ -378,19 +397,37 @@ type IsRequired<TProperty> = TProperty extends { readonly required: true }
 type IsOptional<TProps, TName extends keyof TProps> =
   NoProps extends Pick<TProps, TName> ? true : false;
 
+type SharedValue<
+  TContract extends ComponentContract,
+  TName extends string,
+> = TName extends keyof TContract["props"]
+  ? ContractPropertyValue<TContract["props"][TName]>
+  : never;
+
+/**
+ * The values a prop takes on one platform: the platform's own values plus
+ * the shared ones, so a shared value the platform forgot to restate still
+ * counts.
+ */
+export type ContractPlatformValue<
+  TContract extends ComponentContract,
+  TPlatform extends ComponentPlatform,
+  TName extends keyof ContractPropsFor<TContract, TPlatform> & string,
+> =
+  | ContractPropertyValue<ContractPropsFor<TContract, TPlatform>[TName]>
+  | SharedValue<TContract, TName>;
+
 type PropertyDrift<
   TName extends string,
   TProperty extends ContractProperty,
+  TValue,
   TProps,
 > = TName extends keyof TProps
   ? IsEqual<IsRequired<TProperty>, IsOptional<TProps, TName>> extends true
     ? `${TName}: required differs from the contract`
-    : unknown extends ContractPropertyValue<TProperty>
+    : unknown extends TValue
       ? never
-      : IsEqual<
-            NonNullable<TProps[TName]>,
-            ContractPropertyValue<TProperty>
-          > extends true
+      : IsEqual<NonNullable<TProps[TName]>, TValue> extends true
         ? never
         : `${TName}: type or values differ from the contract`
   : `${TName}: missing from the component`;
@@ -402,9 +439,10 @@ type ContractKeys<
 
 /**
  * Every way a renderer's props differ from a contract on one platform, as
- * readable strings; `never` when they match. Pass the component's props and
+ * readable strings; `never` when they match. An enum prop must take the shared
+ * values plus the platform's own, and no others. Pass the component's props and
  * the host props it forwards (`TInherited`): a prop not in `TInherited` must
- * be in the contract.
+ * be in the contract. Defaults are not checked: types cannot see them.
  *
  * @example
  * expectTypeOf<
@@ -421,6 +459,7 @@ export type ContractDrift<
       [TName in ContractKeys<TContract, TPlatform>]: PropertyDrift<
         TName,
         ContractPropsFor<TContract, TPlatform>[TName],
+        ContractPlatformValue<TContract, TPlatform, TName>,
         TProps
       >;
     }[ContractKeys<TContract, TPlatform>]

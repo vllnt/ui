@@ -6,6 +6,7 @@ export {
   type ContractLabel,
   type ContractPart,
   type ContractPlatform,
+  type ContractPlatformValue,
   type ContractProperty,
   type ContractPropertyType,
   contractPropertyTypes,

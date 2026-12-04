@@ -22,13 +22,17 @@ All notable changes to `@vllnt/ui-core` are documented in this file.
   and so on), documented in the README and described by
   `component-contracts.schema.json`.
 - `validateComponentContracts(value)`: checks a parsed contracts file and
-  returns every problem as a sentence, with no dependency.
-- `ContractDrift`, `ContractPropsFor` and `ContractPropertyValue`: types a
-  renderer uses in a type test to prove its component props match a contract.
+  returns every problem as a sentence, with no dependency. Beyond the JSON
+  Schema, it rejects an enum default outside its values, and a platform prop
+  that restates a shared prop but changes its type, drops a shared value or
+  changes its default.
+- `ContractDrift`, `ContractPropsFor`, `ContractPlatformValue` and
+  `ContractPropertyValue`: types a renderer uses in a type test to prove its
+  component props match a contract. A platform's enum values are its own plus
+  the shared ones.
 - The full Button contract: purpose, shared props, web-only (`asChild`,
   `icon-lg`, `unstyled`) and native-only (`textStyle`, text `children`)
   props, states, and the required accessible name.
-
 
 - `llms.txt` in the tarball: an index of the README, tokens, contracts and
   changelog for agents reading `node_modules/@vllnt/ui-core/`. Written at pack time.

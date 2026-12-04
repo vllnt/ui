@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "VLLNT UI component contracts",
-  "description": "One renderer-neutral contract per component: purpose, props (type, default, required), states, accessibility, parts and supported platforms. Variants and sizes are enum props. validateComponentContracts in @vllnt/ui-core enforces the same rules plus two this schema cannot express: an enum default must be one of its values, and a platform prop that widens a shared prop keeps its type.",
+  "description": "One renderer-neutral contract per component: purpose, props (type, default, required), states, accessibility, parts and supported platforms. Variants and sizes are enum props. validateComponentContracts in @vllnt/ui-core enforces the same rules plus two this schema cannot express: an enum default must be one of its values, and a platform prop that restates a shared prop keeps its type, every shared value and its default.",
   "type": "object",
   "required": ["version", "components"],
   "properties": {
@@ -58,7 +58,7 @@
           "$ref": "#/$defs/text"
         },
         "props": {
-          "description": "Props this renderer adds, or shared props it widens (same type, more values).",
+          "description": "Props this renderer adds, or shared props it widens (same type and default, every shared value plus more).",
           "$ref": "#/$defs/props"
         }
       },
