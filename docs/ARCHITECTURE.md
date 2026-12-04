@@ -33,7 +33,7 @@ External contributor tooling still comes from `@vllnt/eslint-config` and `@vllnt
 
 ## Shared foundations
 
-`packages/design/tokens.json` is the authored token source. `packages/design/component-contracts.json` contains only portable semantic options such as Button variants, Text scales, and Heading levels. It deliberately excludes renderer details such as DOM attributes, `className`, `onClick`, React Native `style`, and `onPress`.
+`packages/design/tokens.json` is the authored token source. `packages/design/component-contracts.json` holds one contract per component: purpose, props (type, default, required), states, accessibility role and labels, parts, and the supported platforms. Variants and sizes are enum props. Shared props are renderer-neutral; a renderer's own props (web `asChild`, native `textStyle`) sit under that platform, and forwarded host props (DOM attributes, `className`, `onClick`, React Native `style`, `onPress`) are named only in words. The format is documented in the [`@vllnt/ui-core` README](../packages/ui-core/README.md#component-contracts), and each renderer's type tests fail when its component props drift from the contract.
 
 The token generator writes committed artifacts for deterministic builds:
 

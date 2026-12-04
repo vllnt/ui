@@ -196,7 +196,7 @@ describe("generated design contracts", () => {
   });
 
   it("keeps the portable pilot contract explicit", () => {
-    expect(componentContracts.components.button.variants).toEqual([
+    expect(componentContracts.components.button.props.variant.values).toEqual([
       "default",
       "destructive",
       "ghost",
@@ -204,7 +204,7 @@ describe("generated design contracts", () => {
       "outline",
       "secondary",
     ]);
-    expect(componentContracts.components.heading.levels).toEqual([
+    expect(componentContracts.components.heading.props.level.values).toEqual([
       1, 2, 3, 4, 5, 6,
     ]);
   });

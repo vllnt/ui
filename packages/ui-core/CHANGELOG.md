@@ -4,7 +4,31 @@ All notable changes to `@vllnt/ui-core` are documented in this file.
 
 ## [Unreleased]
 
+### Breaking
+
+- `component-contracts.json` and `componentContracts` use the new contract
+  format (version 0.2.0): each component has a `name`, `description`,
+  `platforms` and `props`, plus optional `states`, `accessibility` and
+  `parts`. Variants, sizes, levels, tones and weights moved to enum props, so
+  `components.button.variants` is now `components.button.props.variant.values`,
+  and Card `parts` is an object keyed by part name. The derived types
+  (`ButtonVariant`, `ButtonSize`, `BadgeVariant`, `CardPart`, `HeadingLevel`,
+  `TextSize`, `TextTone`, `TextWeight`) keep their names and values.
+
 ### Added
+
+- The component contract format: `ComponentContract`, `ComponentContracts`
+  and its parts (`ContractProperty`, `ContractPlatform`, `ContractAccessibility`,
+  and so on), documented in the README and described by
+  `component-contracts.schema.json`.
+- `validateComponentContracts(value)`: checks a parsed contracts file and
+  returns every problem as a sentence, with no dependency.
+- `ContractDrift`, `ContractPropsFor` and `ContractPropertyValue`: types a
+  renderer uses in a type test to prove its component props match a contract.
+- The full Button contract: purpose, shared props, web-only (`asChild`,
+  `icon-lg`, `unstyled`) and native-only (`textStyle`, text `children`)
+  props, states, and the required accessible name.
+
 
 - `llms.txt` in the tarball: an index of the README, tokens, contracts and
   changelog for agents reading `node_modules/@vllnt/ui-core/`. Written at pack time.

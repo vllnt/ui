@@ -31,6 +31,53 @@ const theme = createNativeTheme("dark", {
 });
 ```
 
-Exports include the authored token object, generated React Native-compatible themes, and renderer-neutral option unions for the pilot components. The JSON contracts are also available from `@vllnt/ui-core/tokens.json` and `@vllnt/ui-core/contracts.json`.
+Exports include the authored token object, generated React Native-compatible themes, the component contracts with their types and validator, and renderer-neutral option unions (`ButtonVariant`, `ButtonSize`, and so on) derived from the contracts. The JSON contracts are also available from `@vllnt/ui-core/tokens.json` and `@vllnt/ui-core/contracts.json`.
 
 `packages/design/tokens.json` and `packages/design/component-contracts.json` are the authored sources. Run `pnpm -F @vllnt/design-source tokens:generate` after changing either file. Generated artifacts are committed and checked for drift in CI.
+
+## Component contracts
+
+`component-contracts.json` (also `componentContracts`) describes each component once, for every renderer. An agent can read it to learn what a component is for, which props it takes on each platform, and what it needs to be accessible. Its JSON Schema is `component-contracts.schema.json`; `validateComponentContracts(value)` checks the same rules with no dependency and returns a list of problems (empty when valid).
+
+Contracts are keyed by kebab-case id. Each one has:
+
+| Field | Required | What |
+| --- | --- | --- |
+| `name` | yes | The exported component name, such as `Button`. |
+| `description` | yes | What the component is for and when to choose it. |
+| `platforms` | yes | The supported renderers (`web`, `native`). Each may name the host props it forwards (`inherits`, in words) and its own `props`. |
+| `props` | yes | Props every platform takes with the same name, type and values. |
+| `states` | no | States the component draws differently, such as `disabled` or `pressed`, each with a `description`. |
+| `accessibility` | no | The WAI-ARIA `role`, and `labels` it needs, each with `required` and a `description`. |
+| `parts` | no | The pieces of a compound component, such as `CardHeader`, each with a `description`. |
+
+A prop has a `type` (`boolean`, `enum`, `node`, `number`, `string`, `style` or `text`), a `description`, and optionally `required` (default `false`), a `default`, and, for `enum` only, its `values`. Variants and sizes are enum props named `variant` and `size`. A platform prop with a shared prop's name widens it: same type, more values (web Button adds the `icon-lg` size and the `unstyled` variant).
+
+```json
+"button": {
+  "name": "Button",
+  "description": "Triggers an action when pressed.",
+  "platforms": {
+    "web": { "props": { "asChild": { "type": "boolean", "default": false, "description": "Render the child element with the Button styles." } } },
+    "native": { "props": { "children": { "type": "text", "required": true, "description": "The label text." } } }
+  },
+  "props": {
+    "size": { "type": "enum", "values": ["default", "icon", "lg", "sm"], "default": "default", "description": "Height and padding." }
+  },
+  "accessibility": { "role": "button", "labels": { "name": { "required": true, "description": "The accessible name." } } }
+}
+```
+
+Renderers prove they match with the `ContractDrift` type. It lists every mismatch as a readable string (`"size: type or values differ from the contract"`, `"loading: not in the contract"`) and is `never` when the props match. Web and native Button run it in a type test (`button.contract.test-d.ts` and `button.contract.test.ts`):
+
+```ts
+type Drift = ContractDrift<
+  typeof componentContracts.components.button,
+  "web",
+  ButtonProps,
+  ButtonHTMLAttributes<HTMLButtonElement> // forwarded host props
+>;
+const noDrift: [Drift] extends [never] ? true : Drift = true;
+```
+
+Button is the first full contract. Badge, Card, Heading and Text list their portable options only, and have no drift check yet.
