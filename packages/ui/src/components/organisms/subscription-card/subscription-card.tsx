@@ -188,7 +188,7 @@ export const SubscriptionCard = /* @__PURE__ */ named(
               </CardDescription>
             </div>
             <Badge
-              className="shrink-0 whitespace-nowrap py-1 font-medium hover:bg-secondary"
+              className="shrink-0 whitespace-nowrap py-1 font-medium"
               dot
               tone={getStatusTone(status)}
             >

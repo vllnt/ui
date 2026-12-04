@@ -22,22 +22,20 @@
  *
  * Badge adds one rule outside the recipe: a status tone (`neutral`, `primary`,
  * `info`, `success`, `warning`, `danger`) with no `variant` uses the
- * `secondary` surface. `badge.recipe.test.tsx` checks that every prop
- * combination renders the classes Badge rendered before the recipe.
+ * `secondary` surface. A badge is a static surface, so no class here responds
+ * to hover (`badge.test.tsx` checks every variant and tone).
  */
 
 const filledDestructive =
-  "border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80";
-const filledPrimary =
-  "border-transparent bg-primary text-primary-foreground hover:bg-primary/80";
+  "border-transparent bg-destructive text-destructive-foreground";
+const filledPrimary = "border-transparent bg-primary text-primary-foreground";
 
 export const badgeRecipe = {
   base: "inline-flex items-center rounded-full border font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
   compoundVariants: [
     { class: filledDestructive, tone: "danger-solid" } as const,
     {
-      class:
-        "border-destructive/30 bg-destructive/10 text-foreground hover:bg-destructive/15",
+      class: "border-destructive/30 bg-destructive/10 text-foreground",
       tone: "danger-tint",
     } as const,
     { class: filledPrimary, tone: "solid" } as const,
@@ -79,9 +77,8 @@ export const badgeRecipe = {
       default: filledPrimary,
       destructive: filledDestructive,
       outline: "text-foreground",
-      secondary:
-        "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
-      soft: "border-transparent bg-muted text-foreground hover:bg-secondary/80",
+      secondary: "border-transparent bg-secondary text-secondary-foreground",
+      soft: "border-transparent bg-muted text-foreground",
     },
   },
 };

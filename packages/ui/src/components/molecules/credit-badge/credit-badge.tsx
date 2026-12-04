@@ -53,10 +53,7 @@ export const CreditBadge = /* @__PURE__ */ named(
   }: CreditBadgeProps & { ref?: React.Ref<HTMLSpanElement> }) => {
     return (
       <Badge
-        className={cn(
-          "py-1 text-[11px] font-medium shadow-none hover:bg-secondary",
-          className,
-        )}
+        className={cn("py-1 text-[11px] font-medium shadow-none", className)}
         dot
         ref={reference}
         tone={getStatusTone(status)}
