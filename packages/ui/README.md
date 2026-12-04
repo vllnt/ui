@@ -337,8 +337,8 @@ Resolve a recipe with `cva`, then merge the result with the package's `cn`
 (`lib/utils`, tailwind-merge). The merge is part of the recipe: it lets a later
 class replace an earlier one. In Badge, `variant="secondary"` with
 `tone="danger-tint"` gives `cva` output holding both `bg-secondary` and
-`bg-destructive/10`, and `cn` keeps only the tint. A renderer that only joins
-the classes draws the wrong surface.
+`bg-destructive/10`, and `cn` drops the secondary classes. A renderer that
+joins the classes without merging them draws the wrong surface.
 
 - Put `as const` on each compound rule and on `defaultVariants`, so their
   values stay literal types.

@@ -151,5 +151,4 @@ describe("Badge style recipe identity", () => {
     expect(combinations).toHaveLength(6 * 10 * 5 * 3 * 3);
     expect(differences).toEqual([]);
   });
-
 });

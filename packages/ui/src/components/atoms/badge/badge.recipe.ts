@@ -17,7 +17,8 @@
  * tailwind-merge). The merge is part of the recipe's meaning: it lets a later
  * class replace an earlier one, so a surface `tone` replaces the `variant`
  * surface. With `variant: "secondary"` and `tone: "danger-tint"`, `cva` returns
- * both `bg-secondary` and `bg-destructive/10`, and `cn` keeps only the tint.
+ * both `bg-secondary` and `bg-destructive/10`, and `cn` drops the secondary
+ * classes.
  *
  * Badge adds one rule outside the recipe: a status tone (`neutral`, `primary`,
  * `info`, `success`, `warning`, `danger`) with no `variant` uses the

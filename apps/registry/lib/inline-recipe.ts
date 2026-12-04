@@ -4,6 +4,31 @@ const RECIPE_IMPORT =
 const TOP_LEVEL_CONST = /^const\s+(\w+)/gm;
 
 /**
+ * The top-level names of `recipe` that the component already uses: imported
+ * before the recipe import, or declared after it.
+ *
+ * @param recipe - recipe text, without `export` keywords.
+ * @param before - component source before the recipe import.
+ * @param after - component source after the recipe import.
+ * @returns each clashing name, in recipe order.
+ */
+const clashingNames = (
+  recipe: string,
+  before: string,
+  after: string,
+): string[] =>
+  [...recipe.matchAll(TOP_LEVEL_CONST)]
+    .map(([, declared]) => declared ?? "")
+    .filter(
+      (declared) =>
+        new RegExp(`\\b${declared}\\b`).test(before) ||
+        new RegExp(
+          `^(?:export\\s+)?(?:const|let|var|function|class|type)\\s+${declared}\\b`,
+          "m",
+        ).test(after),
+    );
+
+/**
  * Replace the import of a same-folder style recipe (`./<name>.recipe`) with the
  * recipe's own declarations, without its leading doc comment and its `export`
  * keywords. A recipe imports nothing (`style-recipes.test.ts` in packages/ui
@@ -34,18 +59,9 @@ export const inlineRecipe = (
   }
   const recipe = readRecipe(`${name}.ts`)
     .replace(/^\/\*\*[\s\S]*?\*\/\s*/, "")
-    .replace(/^export const/gm, "const")
+    .replaceAll(/^export const/gm, "const")
     .trimEnd();
-  const clashes = [...recipe.matchAll(TOP_LEVEL_CONST)]
-    .map(([, declared]) => declared ?? "")
-    .filter(
-      (declared) =>
-        new RegExp(`\\b${declared}\\b`).test(before) ||
-        new RegExp(
-          `^(?:export\\s+)?(?:const|let|var|function|class|type)\\s+${declared}\\b`,
-          "m",
-        ).test(after),
-    );
+  const clashes = clashingNames(recipe, before, after);
   if (clashes.length > 0) {
     throw new Error(
       `./${name} declares ${clashes.join(", ")}, which the component also declares or imports`,
