@@ -122,6 +122,9 @@ describe("getOgSketchKind", () => {
     ["alert-dialog", "overlay", "dialog"],
     ["agent-activity", "ai", "chat"],
     ["table-of-contents", "navigation", "nav"],
+    ["gantt-chart", "data", "timeline"],
+    ["code-block", "content", "text"],
+    ["command", "overlay", "dialog"],
   ])("draws %s (%s) as %s", (name, category, kind) => {
     expect(getOgSketchKind({ category, name })).toBe(kind);
   });
@@ -136,8 +139,26 @@ describe("getOgSketchKind", () => {
     ["zzz", "__proto__"],
     ["zzz", "toString"],
     ["zzz", "hasOwnProperty"],
+    ["command-x", "utility"],
+    ["animated-grid-pattern", "content"],
   ])("keeps the text card for %s (%s)", (name, category) => {
     expect(getOgSketchKind({ category, name })).toBeUndefined();
+  });
+
+  it.each([
+    "platform",
+    "transform",
+    "performance",
+    "footprint",
+    "contour",
+    "trail",
+    "street",
+    "feedback",
+    "parameter",
+    "volatile",
+    "sitemap",
+  ])("matches whole words only, so %s draws nothing", (name) => {
+    expect(getOgSketchKind({ name })).toBeUndefined();
   });
 
   it("maps every registry component from its slug and category alone", () => {

@@ -27,42 +27,183 @@ export const OG_SKETCH_KINDS = [
 
 export type OgSketchKind = (typeof OG_SKETCH_KINDS)[number];
 
-/** Slug keywords, first match wins: the order settles overlaps. */
-const SLUG_RULES: readonly (readonly [RegExp, OgSketchKind])[] = [
+/**
+ * Slug rules, first match wins: the order settles overlaps. A rule names
+ * whole hyphen-separated words of the slug (`map` matches `route-map`, never
+ * `sitemap`), or a run of them (`hover-card`). A `^` prefix pins the words to
+ * the start of the slug and a `$` suffix to its end. A rule without a kind keeps the text card: a
+ * progress bar has no sketch, and its slug would otherwise read as a nav bar.
+ */
+const SLUG_RULES: readonly (readonly [
+  OgSketchKind | undefined,
+  readonly string[],
+])[] = [
+  ["timeline", ["gantt"]],
   [
-    /chart|-graph|gauge|heat-?map|sparkline|meter|treemap|metric|stat-card|threshold|ticker|usage|order-book/u,
     "chart",
+    [
+      "chart",
+      "graph",
+      "gauge",
+      "heatmap",
+      "heat-map",
+      "sparkline",
+      "meter",
+      "treemap",
+      "metric",
+      "stat-card",
+      "threshold",
+      "ticker",
+      "usage",
+      "order-book",
+    ],
   ],
-  [/map|globe/u, "map"],
-  [/timeline|gantt|stepper|step-by-step|tour|curriculum/u, "timeline"],
+  ["map", ["map", "globe"]],
+  ["timeline", ["timeline", "stepper", "step-by-step", "tour", "curriculum"]],
   [
-    /dialog|sheet|drawer|popover|tooltip|hover-card|toast|context-menu|dropdown-menu|^command$/u,
     "dialog",
+    [
+      "dialog",
+      "sheet",
+      "drawer",
+      "popover",
+      "tooltip",
+      "hover-card",
+      "toast",
+      "context-menu",
+      "dropdown-menu",
+      "^command$",
+    ],
   ],
+  ["nav", ["contents"]],
   [
-    /table(?!-of)|matrix|list|(?:^|-)board|-log$|feed|watchlist|inspector|transaction|tree/u,
     "table",
+    [
+      "table",
+      "matrix",
+      "list",
+      "checklist",
+      "watchlist",
+      "board",
+      "log",
+      "feed",
+      "inspector",
+      "transaction",
+      "tree",
+    ],
   ],
   [
-    /input|field|select(?!ion)|search|picker|calendar|otp|textarea|combobox|slider|upload|color|form|tags|filter/u,
     "input",
+    [
+      "input",
+      "field",
+      "fieldset",
+      "select",
+      "selector",
+      "search",
+      "picker",
+      "calendar",
+      "otp",
+      "textarea",
+      "combobox",
+      "slider",
+      "upload",
+      "form",
+      "tags",
+      "filter",
+      "filters",
+    ],
   ],
+  [undefined, ["progress-bar"]],
   [
-    /nav|(?<!progress)-bar$|^bar$|toolbar|dock|tabs|breadcrumb|contents|sidebar|rail|menubar|shell|frame|pagination|switcher|site-main/u,
     "nav",
+    [
+      "nav",
+      "navbar",
+      "navigation",
+      "bar",
+      "toolbar",
+      "dock",
+      "tabs",
+      "breadcrumb",
+      "breadcrumbs",
+      "sidebar",
+      "rail",
+      "menubar",
+      "shell",
+      "frame",
+      "pagination",
+      "switcher",
+      "site-main",
+    ],
   ],
-  [/button|toggle|switch|checkbox|radio|segmented|copy/u, "button"],
-  [/badge|pill|tag|chip|kbd|label|indicator|avatar|status|pulse/u, "badge"],
   [
-    /chat|message|prompt|conversation|thread|bubble|reasoning|thinking|citation|tool-call/u,
+    "button",
+    ["button", "toggle", "switch", "checkbox", "radio", "segmented", "copy"],
+  ],
+  [
+    "badge",
+    [
+      "badge",
+      "pill",
+      "tag",
+      "chip",
+      "kbd",
+      "label",
+      "indicator",
+      "avatar",
+      "status",
+      "pulse",
+    ],
+  ],
+  [
     "chat",
+    [
+      "chat",
+      "message",
+      "prompt",
+      "conversation",
+      "thread",
+      "bubble",
+      "reasoning",
+      "thinking",
+      "citation",
+      "tool-call",
+    ],
   ],
   [
-    /(?:^|-)text(?:-|$)|typography|heading|prose|quote|typewriter|display|mdx|^code|terminal/u,
     "text",
+    [
+      "text",
+      "typography",
+      "heading",
+      "prose",
+      "quote",
+      "typewriter",
+      "display",
+      "mdx",
+      "^code",
+      "terminal",
+    ],
   ],
-  [/card|panel|tile|(?:^|-)grid$|bento/u, "card"],
+  ["card", ["card", "cards", "flashcard", "panel", "tile", "grid$", "bento"]],
 ];
+
+/**
+ * Whether a slug holds a rule's words, whole.
+ *
+ * @param slug - the component slug, e.g. "heat-map-overlay"
+ * @param words - one word or a hyphenated run, with an optional `^` or `$`
+ * @returns true when the slug holds them between hyphens
+ */
+function hasWords(slug: string, words: string): boolean {
+  const padded = `-${slug}-`;
+  const needle = `-${words.replaceAll(/^\^|\$$/gu, "")}-`;
+  if (words.startsWith("^") && words.endsWith("$")) return padded === needle;
+  if (words.startsWith("^")) return padded.startsWith(needle);
+  if (words.endsWith("$")) return padded.endsWith(needle);
+  return padded.includes(needle);
+}
 
 /**
  * The one category that names a shape on its own: every AI part reads as a
@@ -83,8 +224,10 @@ export function getOgSketchKind(component: {
   readonly category?: string;
   readonly name: string;
 }): OgSketchKind | undefined {
-  const rule = SLUG_RULES.find(([pattern]) => pattern.test(component.name));
-  if (rule) return rule[1];
+  const rule = SLUG_RULES.find(([, words]) =>
+    words.some((word) => hasWords(component.name, word)),
+  );
+  if (rule) return rule[0];
   const { category } = component;
   return category && Object.hasOwn(CATEGORY_KINDS, category)
     ? CATEGORY_KINDS[category]
