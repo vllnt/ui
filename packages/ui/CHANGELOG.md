@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **`ThemePresetProvider` keeps its script to server markup** (#929) - the
+  inline restore script is server-rendered as before and kept through
+  hydration, then dropped. A client-only render renders none: React never
+  runs a script it creates on the client, and warned about it. No API change.
+
 - **Badge classes live in a style recipe** (#739) - `badge.recipe.ts` holds
   every class Badge draws (base, variants, compound rules, defaults) as plain
   data that imports nothing, so a renderer that is not React can read the same
@@ -256,14 +261,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- **No dev-mode warnings from list keys, `CommandDialog` or
-  `ThemePresetProvider`** (#929) - `ChainOfThought`, `Quiz`, `SparklineGrid`
-  and `KeyboardShortcutsHelp` key their rows, so React no longer warns
-  "Each child in a list should have a unique key". `CommandDialog` names its
-  search field and list from `title` (default "Command Menu"); the field had
-  only a placeholder. `ThemePresetProvider` renders its restore script on the
-  server and keeps it through hydration, and leaves it out of a client-only
-  render, where React warned about a script it never runs. No API change.
+- **Stable list keys** (#929) - `ChainOfThought`, `Quiz`, `SparklineGrid` and
+  `KeyboardShortcutsHelp` key each row by its text and how often that text
+  came before, so rows with the same title or label no longer trigger React's
+  "Each child in a list should have a unique key" warning.
+
+- **`CommandDialog` names its search field and list** (#929) - from `title`
+  (default "Command Menu"). The field had only a placeholder. An `aria-label`
+  you pass to `CommandInput` still wins.
 
 - **A modal leaves once its own exit ends** (#826) - closing a `Dialog`,
   `AlertDialog`, `Sheet`, `Drawer`, `CommandDialog`, `KeyboardShortcutsHelp`,
