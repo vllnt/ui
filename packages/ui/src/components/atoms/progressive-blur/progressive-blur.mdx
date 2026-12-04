@@ -1,0 +1,56 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './progressive-blur.stories'
+
+<Meta of={Stories} />
+
+# Progressive Blur
+
+Progressive blur overlay that fades focus toward one edge.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/progressive-blur.json
+```
+
+## Import
+
+```tsx
+import { ProgressiveBlur } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<div className="relative h-64 overflow-hidden">
+  <p>Content under the blur.</p>
+  <ProgressiveBlur direction="bottom" />
+</div>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `blur` | `number` | No | - |
+| `direction` | `"bottom" \| "left" \| "right" \| "top"` | No | `bottom`, `left`, `right`, `top` |
+| `layers` | `number` | No | - |
+
+Also accepts all native `<div>` element props and the props of `MaterialProps`.
+
+{/* api-table:end */}
+
+## Examples
+
+### Top Strong
+
+<Canvas of={Stories.TopStrong} sourceState="shown" />
+

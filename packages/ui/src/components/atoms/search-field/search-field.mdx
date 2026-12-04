@@ -1,0 +1,53 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './search-field.stories'
+
+<Meta of={Stories} />
+
+# Search Field
+
+Search input with a leading icon and a clear button.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/search-field.json
+```
+
+## Import
+
+```tsx
+import { SearchField } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<SearchField placeholder="Search..." />
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `defaultValue` | `string` | No | - |
+| `onValueChange` | `(value: string) => void` | No | Callback: `(value: string) => void` |
+| `value` | `string` | No | - |
+
+Also accepts the other native `<input>` element props.
+
+{/* api-table:end */}
+
+## Examples
+
+### With Value
+
+<Canvas of={Stories.WithValue} sourceState="shown" />
+

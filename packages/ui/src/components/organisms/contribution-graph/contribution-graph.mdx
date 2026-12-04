@@ -1,0 +1,95 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './contribution-graph.stories'
+
+<Meta of={Stories} />
+
+# Contribution Graph
+
+GitHub-style heatmap of daily activity over time.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/contribution-graph.json
+```
+
+## Import
+
+```tsx
+import { ContributionGraph } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<ContributionGraph
+  className="text-primary"
+  data={[
+    { count: 3, date: "2026-01-05" },
+    { count: 0, date: "2026-01-06" },
+    { count: 7, date: "2026-01-07" },
+  ]}
+/>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `cellGap` | `number` | No | - |
+| `cellSize` | `number` | No | - |
+| `color` | `string` | No | - |
+| `data` | [`ContributionDay`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/contribution-graph/contribution-graph.tsx)`[]` | Yes | Array of `ContributionDay` objects |
+| `levels` | `number` | No | - |
+| `weeks` | `number` | No | - |
+
+Also accepts all native `HTMLDivElement` attributes.
+
+{/* api-table:end */}
+
+## Type Definitions
+
+### ContributionDay
+
+```tsx
+type ContributionDay = {
+  count: number
+  date: string
+}
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `count` | `number` | Yes | - |
+| `date` | `string` | Yes | - |
+
+### Cell
+
+```tsx
+type Cell = {
+  count: number
+  date: string
+  level: number
+}
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `count` | `number` | Yes | - |
+| `date` | `string` | Yes | - |
+| `level` | `number` | Yes | - |
+
+## Examples
+
+### Last Twelve Weeks
+
+<Canvas of={Stories.LastTwelveWeeks} sourceState="shown" />
+

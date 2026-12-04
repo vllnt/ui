@@ -1,0 +1,55 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './dot-pattern.stories'
+
+<Meta of={Stories} />
+
+# Dot Pattern
+
+Decorative dotted background pattern built from token colors.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/dot-pattern.json
+```
+
+## Import
+
+```tsx
+import { DotPattern } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<div className="relative h-64 overflow-hidden">
+  <DotPattern />
+</div>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `dotRadius` | `number` | No | - |
+| `fade` | `boolean` | No | `true` or `false` |
+| `spacing` | `number` | No | - |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
+## Examples
+
+### Wide Spacing
+
+<Canvas of={Stories.WideSpacing} sourceState="shown" />
+

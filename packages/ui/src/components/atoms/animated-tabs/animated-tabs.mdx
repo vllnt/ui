@@ -1,0 +1,90 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './animated-tabs.stories'
+
+<Meta of={Stories} />
+
+# Animated Tabs
+
+Tabs with a sliding indicator that animates to the active item.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/animated-tabs.json
+```
+
+## Import
+
+```tsx
+import { AnimatedTabs } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<AnimatedTabs
+  tabs={[
+    { label: "Overview", value: "overview" },
+    { label: "Activity", value: "activity" },
+    { label: "Settings", value: "settings" },
+  ]}
+/>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `defaultValue` | `string` | No | - |
+| `onValueChange` | `(value: string) => void` | No | Callback: `(value: string) => void` |
+| `tabs` | [`AnimatedTab`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/animated-tabs/animated-tabs.tsx)`[]` | Yes | Array of `AnimatedTab` objects |
+| `value` | `string` | No | - |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
+## Type Definitions
+
+### AnimatedTab
+
+```tsx
+type AnimatedTab = {
+  label: string
+  value: string
+}
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `label` | `string` | Yes | - |
+| `value` | `string` | Yes | - |
+
+### IndicatorStyle
+
+```tsx
+type IndicatorStyle = {
+  left: number
+  width: number
+}
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `left` | `number` | Yes | - |
+| `width` | `number` | Yes | - |
+
+## Examples
+
+### Second Active
+
+<Canvas of={Stories.SecondActive} sourceState="shown" />
+

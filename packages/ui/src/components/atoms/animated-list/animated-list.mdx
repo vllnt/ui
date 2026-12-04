@@ -1,0 +1,49 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './animated-list.stories'
+
+<Meta of={Stories} />
+
+# Animated List
+
+List whose items animate in sequentially with a staggered entrance.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/animated-list.json
+```
+
+## Import
+
+```tsx
+import { AnimatedList } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<AnimatedList>
+  <span>First item</span>
+  <span>Second item</span>
+  <span>Third item</span>
+</AnimatedList>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `delay` | `number` | No | - |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+

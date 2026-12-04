@@ -1,0 +1,57 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './typewriter.stories'
+
+<Meta of={Stories} />
+
+# Typewriter
+
+Types text out character by character with a blinking cursor.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/typewriter.json
+```
+
+## Import
+
+```tsx
+import { Typewriter } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<Typewriter text="Building the future, one character at a time." />
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `cursor` | `boolean` | No | `true` or `false` |
+| `speed` | `number` | No | - |
+| `text` | `string` | Yes | - |
+
+Also accepts all native `<span>` element props.
+
+{/* api-table:end */}
+
+## Examples
+
+### Fast
+
+<Canvas of={Stories.Fast} sourceState="shown" />
+
+### No Cursor
+
+<Canvas of={Stories.NoCursor} sourceState="shown" />
+
