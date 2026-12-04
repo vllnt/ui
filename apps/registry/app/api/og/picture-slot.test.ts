@@ -26,16 +26,17 @@ function componentTitles(): string[] {
   ];
 }
 
-/** A native page's card title, "{title} for React and React Native", per locale. */
-function nativeTitles(): string[] {
-  return registry.items
-    .filter((item) => item.native)
-    .flatMap((item) =>
-      [en, fr].map((messages) =>
-        messages.pages.component.nativeMetaTitle.replace("{title}", item.title),
-      ),
-    );
-}
+/**
+ * The native pages whose meta title, "{title} for React and React Native",
+ * runs past three lines of the 528 column. The page passes the plain title
+ * to the card (`pageMetadata({ card: { title } })`), so the image never
+ * paints the long one; `lib/og.test.ts` checks that split.
+ */
+const LONG_NATIVE = [
+  "animated-testimonials",
+  "interactive-timeline",
+  "presence-sync-indicator",
+] as const;
 
 function fitBesideSketch(title: string): ReturnType<typeof fitCardTitle> {
   return fitCardTitle({ kind: "item", sketch: "card", title });
@@ -72,13 +73,32 @@ describe("picture slot", () => {
     expect(misfits).toEqual([]);
   });
 
-  it("cuts a long native title only between words", () => {
-    const splits = nativeTitles().filter((title) => {
-      const printed = fitBesideSketch(title).lines.join(" ").replace(/…$/u, "");
-      return !`${cardTitle(title)} `.startsWith(`${printed} `);
+  it("paints the plain title of the long native pages, whole", () => {
+    const longMeta = LONG_NATIVE.flatMap((slug) => {
+      const item = registry.items.find((entry) => entry.name === slug);
+      return [en, fr].map((messages) =>
+        messages.pages.component.nativeMetaTitle.replace(
+          "{title}",
+          item?.title ?? slug,
+        ),
+      );
     });
+    expect(
+      longMeta.filter((title) => fitBesideSketch(title).truncated),
+    ).toHaveLength(5);
 
-    expect(splits).toEqual([]);
+    const painted = LONG_NATIVE.map(
+      (slug) => registry.items.find((entry) => entry.name === slug)?.title,
+    );
+    expect(painted).toEqual([
+      "Animated Testimonials",
+      "Interactive Timeline",
+      "Presence Sync Indicator",
+    ]);
+    const fitted = painted.map((title) => fitBesideSketch(title ?? ""));
+    expect(fitted.map((fit) => fit.truncated)).toEqual([false, false, false]);
+    expect(fitted.map((fit) => fit.lines.join(" "))).toEqual(painted);
+    expect(fitted.flatMap((fit) => fit.lines).join("")).not.toContain("…");
   });
 
   it("narrows the title only when a sketch is drawn", () => {
