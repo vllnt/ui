@@ -1,5 +1,8 @@
 // manual
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, waitFor, within } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import {
   Sheet,
@@ -43,6 +46,29 @@ export const Default: Story = {
       </SheetContent>
     </Sheet>
   ),
+};
+
+/**
+ * Animated demo for the docs site (`globals=demo:true`); without that global
+ * it runs at full speed as an interaction test. It opens the sheet and closes
+ * it again.
+ */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 6000 } },
+  play: demoPlay(async (demo, { canvas, canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    const trigger = canvas.getByRole("button", { name: "Open Sheet" });
+    await demo.click(trigger);
+    const sheet = await page.findByRole("dialog", { name: "Sheet Title" });
+    await expect(sheet).toBeVisible();
+    await demo.wait(1200);
+    await demo.click(within(sheet).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(trigger).toHaveFocus());
+  }),
+  render: Default.render,
+  // Plays on load; Default covers the same sheet in the visual diff.
+  tags: ["demo", "visual-skip"],
 };
 
 export const Left: Story = {

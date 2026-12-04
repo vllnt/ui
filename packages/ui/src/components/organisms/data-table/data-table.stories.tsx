@@ -1,5 +1,8 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, waitFor, within } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { StatusIndicator } from "../../atoms/status-indicator/status-indicator";
 import { DataTable } from "./data-table";
@@ -76,3 +79,39 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+/**
+ * Animated demo for the docs site (`globals=demo:true`); without that global
+ * it runs at full speed as an interaction test. It searches for active
+ * workspaces, sorts them by name and selects them all.
+ */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 7000 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const workspaceNames = () =>
+      canvas
+        .getAllByRole("row")
+        .slice(1)
+        .map((row) => within(row).getAllByRole("cell")[1]?.textContent);
+    // The search box has no accessible name yet, only a placeholder.
+    await demo.type(canvas.getByRole("textbox"), "active");
+    await waitFor(() =>
+      expect(workspaceNames()).toEqual(["Northstar", "Comet"]),
+    );
+    await demo.click(canvas.getByRole("button", { name: "Workspace" }));
+    await waitFor(() =>
+      expect(workspaceNames()).toEqual(["Comet", "Northstar"]),
+    );
+    await expect(
+      canvas.getByRole("columnheader", { name: "Workspace" }),
+    ).toHaveAttribute("aria-sort", "ascending");
+    const selectAll = canvas.getByRole("checkbox", { name: "Select all rows" });
+    await demo.click(selectAll);
+    await expect(selectAll).toBeChecked();
+    for (const row of canvas.getAllByRole("row").slice(1)) {
+      await expect(within(row).getByRole("checkbox")).toBeChecked();
+    }
+  }),
+  // Plays on load; Default covers the same table in the visual diff.
+  tags: ["demo", "visual-skip"],
+};

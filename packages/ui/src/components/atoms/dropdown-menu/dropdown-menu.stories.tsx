@@ -1,6 +1,8 @@
 // manual
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import {
   DropdownMenu,
@@ -44,6 +46,35 @@ export const Default: Story = {
       </DropdownMenuContent>
     </DropdownMenu>
   ),
+};
+
+/**
+ * Animated demo for the docs site (`globals=demo:true`); without that global
+ * it runs at full speed as an interaction test. It opens the menu and moves
+ * through its items.
+ */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 7000 } },
+  play: demoPlay(async (demo, { canvas, canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    await demo.click(canvas.getByRole("button", { name: "Open Menu" }));
+    const menu = await page.findByRole("menu");
+    for (const name of ["Edit", "Duplicate", "Delete"]) {
+      await demo.hover(within(menu).getByRole("menuitem", { name }));
+    }
+    await expect(menu).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: "Open Menu" }),
+    ).toHaveAttribute("aria-expanded", "true");
+    await waitFor(() =>
+      expect(
+        within(menu).getByRole("menuitem", { name: "Delete" }),
+      ).toHaveAttribute("data-highlighted"),
+    );
+  }),
+  render: Default.render,
+  // Plays on load; Default covers the same menu in the visual diff.
+  tags: ["demo", "visual-skip"],
 };
 
 const FILE_ACTIONS = [
