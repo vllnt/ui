@@ -195,6 +195,7 @@ const table = [
 const widths = table[0].map((_, column) =>
   Math.max(...table.map((cells) => cells[column].length)),
 );
+console.log("== Bundle size budgets (scripts/check-size.mjs)");
 for (const cells of table) {
   console.log(
     cells
@@ -218,6 +219,7 @@ for (const { bytes, file } of everyModule.slice(0, 5)) {
 
 const failures = rows.filter((row) => !row.ok);
 if (failures.length > 0 || oversized.length > 0) {
+  console.error("\n✗ Bundle size budgets failed (scripts/check-size.mjs):");
   for (const { bytes, check } of failures) {
     console.error(
       `${check.name}: ${bytes} B exceeds the ${check.maxBytes} B budget.`,
