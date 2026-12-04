@@ -1,0 +1,53 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './scramble-text.stories'
+
+<Meta of={Stories} />
+
+# Scramble Text
+
+Scrambles characters then resolves them into the final text.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/scramble-text.json
+```
+
+## Import
+
+```tsx
+import { ScrambleText } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<ScrambleText text="DECRYPTED" />
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `duration` | `number` | No | - |
+| `scrambleCharacters` | `string` | No | - |
+| `text` | `string` | Yes | - |
+
+Also accepts all native `<span>` element props.
+
+{/* api-table:end */}
+
+## Examples
+
+### Slow
+
+<Canvas of={Stories.Slow} sourceState="shown" />
+

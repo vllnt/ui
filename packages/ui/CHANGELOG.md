@@ -42,6 +42,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **`docs/llms.txt` and a page for every exported component** (issue #722) -
+  the package ships `docs/llms.txt`: the conventions (install and peers, styles
+  and the Tailwind preset, root and subpath imports, the `optimizePackageImports`
+  note for Next.js with webpack, theming tokens, `cn` and `cx`) and a relative
+  link to every component page. Each page, `docs/components/<name>.md`, is named
+  after the component's subpath `@vllnt/ui/<name>` and gives both imports
+  (subpath and root), props, variants, the story names (states) and an example.
+  The pages no longer carry the site install command or links to the latest
+  source. The 74 components that had no Storybook docs page now have one, with
+  an example taken from their stories, and packing fails when an exported
+  component has no page. The root `llms.txt` now links `docs/llms.txt` instead
+  of listing the components. The JavaScript bundles do not change.
+
 - **Spatial tokens: depth roles, target sizes, press and raise** (issue #846) -
   each depth step has a role (`z-0` base, `z-1` raised, `z-2` overlay, `z-3`
   floating, `z-4` modal) and two new fields, written as CSS variables in both

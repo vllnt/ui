@@ -1,0 +1,70 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './cursor.stories'
+
+<Meta of={Stories} />
+
+# Cursor
+
+Custom cursor follower that trails the pointer.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/cursor.json
+```
+
+## Import
+
+```tsx
+import { Cursor } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<div className="relative h-64">
+  Move the pointer across the canvas.
+  <Cursor />
+</div>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `size` | `number` | No | - |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
+## Type Definitions
+
+### Point
+
+```tsx
+type Point = {
+  x: number
+  y: number
+}
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `x` | `number` | Yes | - |
+| `y` | `number` | Yes | - |
+
+## Examples
+
+### Large
+
+<Canvas of={Stories.Large} sourceState="shown" />
+

@@ -1,0 +1,94 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './animated-beam.stories'
+
+<Meta of={Stories} />
+
+# Animated Beam
+
+Animated gradient beam that connects two elements with a flowing light path.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/animated-beam.json
+```
+
+## Import
+
+```tsx
+import { AnimatedBeam } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+const containerRef = useRef<HTMLDivElement>(null)
+const fromRef = useRef<HTMLDivElement>(null)
+const toRef = useRef<HTMLDivElement>(null)
+
+<div ref={containerRef} className="relative flex items-center justify-between p-8">
+  <div ref={fromRef}>A</div>
+  <div ref={toRef}>B</div>
+  <AnimatedBeam containerRef={containerRef} fromRef={fromRef} toRef={toRef} />
+</div>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `containerRef` | `React.RefObject<HTMLElement \| null>` | Yes | - |
+| `curvature` | `number` | No | - |
+| `duration` | `number` | No | - |
+| `fromRef` | `React.RefObject<HTMLElement \| null>` | Yes | - |
+| `reverse` | `boolean` | No | `true` or `false` |
+| `toRef` | `React.RefObject<HTMLElement \| null>` | Yes | - |
+
+Also accepts all native `<svg>` element props.
+
+{/* api-table:end */}
+
+## Type Definitions
+
+### BeamGeometry
+
+```tsx
+type BeamGeometry = {
+  height: number
+  path: string
+  width: number
+}
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `height` | `number` | Yes | - |
+| `path` | `string` | Yes | - |
+| `width` | `number` | Yes | - |
+
+### GeometryInput
+
+```tsx
+type GeometryInput = {
+  container: HTMLElement | null
+  curvature: number
+  from: HTMLElement | null
+  to: HTMLElement | null
+}
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `container` | `HTMLElement \| null` | Yes | `HTMLElement` or `null` |
+| `curvature` | `number` | Yes | - |
+| `from` | `HTMLElement \| null` | Yes | `HTMLElement` or `null` |
+| `to` | `HTMLElement \| null` | Yes | `HTMLElement` or `null` |
+

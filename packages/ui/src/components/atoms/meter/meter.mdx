@@ -1,0 +1,70 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './meter.stories'
+
+<Meta of={Stories} />
+
+# Meter
+
+Static measurement bar (role=meter) for a known range, with optional segments.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/meter.json
+```
+
+## Import
+
+```tsx
+import { Meter } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<Meter label="Disk usage" min={0} max={100} value={72} valueText="72% used" />
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `label` | `string` | No | - |
+| `max` | `number` | No | - |
+| `min` | `number` | No | - |
+| `segments` | `number` | No | - |
+| `value` | `number` | Yes | - |
+| `valueText` | `string` | No | - |
+
+Also accepts the other native `HTMLDivElement` attributes.
+
+{/* api-table:end */}
+
+## Variants
+
+### variant
+
+| Value | Default |
+| ----- | ------- |
+| `default` | Yes |
+| `destructive` | - |
+| `secondary` | - |
+
+## Examples
+
+### Destructive
+
+<Canvas of={Stories.Destructive} sourceState="shown" />
+
+### Segmented
+
+<Canvas of={Stories.Segmented} sourceState="shown" />
+

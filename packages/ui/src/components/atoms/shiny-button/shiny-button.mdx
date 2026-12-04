@@ -1,0 +1,35 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './shiny-button.stories'
+
+<Meta of={Stories} />
+
+# Shiny Button
+
+Button with a glossy gradient sheen that sweeps on a loop.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/shiny-button.json
+```
+
+## Import
+
+```tsx
+import { ShinyButton } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<ShinyButton>Learn more</ShinyButton>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+

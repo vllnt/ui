@@ -1,0 +1,63 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './text-field.stories'
+
+<Meta of={Stories} />
+
+# Text Field
+
+Labelled text input bundling description and error message.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/text-field.json
+```
+
+## Import
+
+```tsx
+import { TextField } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<TextField
+  label="Email"
+  placeholder="you@example.com"
+  description="We will never share your email address."
+/>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `description` | `React.ReactNode` | No | React content (JSX, string, number, etc.) |
+| `error` | `React.ReactNode` | No | React content (JSX, string, number, etc.) |
+| `label` | `React.ReactNode` | No | React content (JSX, string, number, etc.) |
+| `labelClassName` | `string` | No | - |
+| `rootClassName` | `string` | No | - |
+
+Also accepts all native `<input>` element props.
+
+{/* api-table:end */}
+
+## Examples
+
+### With Error
+
+<Canvas of={Stories.WithError} sourceState="shown" />
+
+### Disabled
+
+<Canvas of={Stories.Disabled} sourceState="shown" />
+

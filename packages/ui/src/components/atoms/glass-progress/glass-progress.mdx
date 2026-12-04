@@ -1,0 +1,51 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './glass-progress.stories'
+
+<Meta of={Stories} />
+
+# Glass Progress
+
+Glass-styled progress bar with a translucent track and token-colored fill.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/glass-progress.json
+```
+
+## Import
+
+```tsx
+import { GlassProgress } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<GlassProgress value={60} />
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `value` | `number` | Yes | - |
+
+Also accepts all native `<div>` element props and the props of `MaterialProps`.
+
+{/* api-table:end */}
+
+## Examples
+
+### Full
+
+<Canvas of={Stories.Full} sourceState="shown" />
+

@@ -1,0 +1,51 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './spotlight-card.stories'
+
+<Meta of={Stories} />
+
+# Spotlight Card
+
+Card with a radial spotlight that follows the pointer.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/spotlight-card.json
+```
+
+## Import
+
+```tsx
+import { SpotlightCard } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<SpotlightCard>Move your pointer across me</SpotlightCard>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+## Type Definitions
+
+### Point
+
+```tsx
+type Point = {
+  x: number
+  y: number
+}
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `x` | `number` | Yes | - |
+| `y` | `number` | Yes | - |
+

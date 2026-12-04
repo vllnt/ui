@@ -1,0 +1,40 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './bento-grid.stories'
+
+<Meta of={Stories} />
+
+# Bento Grid
+
+Responsive bento-style grid layout with feature cards.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/bento-grid.json
+```
+
+## Import
+
+```tsx
+import { BentoGrid, BentoCard } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<BentoGrid>
+  <BentoCard className="col-span-2">Featured</BentoCard>
+  <BentoCard>Detail</BentoCard>
+  <BentoCard>Detail</BentoCard>
+  <BentoCard className="col-span-2">Wide</BentoCard>
+</BentoGrid>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
