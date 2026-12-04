@@ -53,6 +53,8 @@ import { FAQ, FAQItem } from '@vllnt/ui'
 ```tsx
 type FAQItemProps = {
   defaultOpen?: boolean
+  onOpenChange?: (open: boolean) => void
+  open?: boolean
   question: string
 }
 ```
@@ -60,17 +62,21 @@ type FAQItemProps = {
 | Field | Type | Required | Description |
 | ----- | ---- | -------- | ----------- |
 | `defaultOpen` | `boolean` | No | `true` or `false` |
+| `onOpenChange` | `(open: boolean) => void` | No | Callback: `(open: boolean) => void` |
+| `open` | `boolean` | No | `true` or `false` |
 | `question` | `string` | Yes | - |
 
 ### FAQProps
 
 ```tsx
 type FAQProps = {
+  as?: HeadingTag
   title?: string
 }
 ```
 
 | Field | Type | Required | Description |
 | ----- | ---- | -------- | ----------- |
+| `as` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | No | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
 | `title` | `string` | No | - |
 
