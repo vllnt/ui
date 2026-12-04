@@ -45,6 +45,7 @@
           "minProperties": 1,
           "additionalProperties": { "$ref": "#/$defs/semanticColor" }
         },
+        "border-strong": { "$ref": "#/$defs/modeColor" },
         "glass-border": { "$ref": "#/$defs/modeColor" },
         "glass-input": { "$ref": "#/$defs/modeColor" },
         "glass-muted-foreground": { "$ref": "#/$defs/modeColor" },
@@ -100,7 +101,12 @@
     "radius": { "$ref": "#/$defs/stringMap" },
     "size": { "$ref": "#/$defs/tokenGroup" },
     "opacity": { "$ref": "#/$defs/tokenGroup" },
-    "elevation": { "$ref": "#/$defs/stringMap" },
+    "elevation": {
+      "description": "Deprecated: read shadow.raised in place of sm, and shadow.overlay in place of md and lg. Stays for every 0.x release.",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "$ref": "#/$defs/token" }
+    },
     "shadow": {
       "type": "object",
       "minProperties": 1,
@@ -146,14 +152,27 @@
       "type": "object",
       "minProperties": 1,
       "propertyNames": { "pattern": "^z-[0-9]+$" },
-      "additionalProperties": { "$ref": "#/$defs/tokenGroup" }
+      "additionalProperties": {
+        "type": "object",
+        "required": ["border", "surface", "offset", "shadow", "tint"],
+        "properties": {
+          "border": { "$ref": "#/$defs/token" },
+          "surface": { "$ref": "#/$defs/token" },
+          "offset": { "$ref": "#/$defs/token" },
+          "shadow": { "$ref": "#/$defs/token" },
+          "tint": { "$ref": "#/$defs/token" }
+        },
+        "additionalProperties": false
+      }
     },
     "motion": {
       "type": "object",
-      "required": ["duration", "easing", "reducedMotion"],
+      "required": ["duration", "easing", "press", "raise", "reducedMotion"],
       "properties": {
         "duration": { "$ref": "#/$defs/stringMap" },
         "easing": { "$ref": "#/$defs/stringMap" },
+        "press": { "$ref": "#/$defs/motionToken" },
+        "raise": { "$ref": "#/$defs/motionToken" },
         "reducedMotion": { "type": "string", "minLength": 1 }
       },
       "additionalProperties": false
@@ -261,6 +280,16 @@
         "cssVariable": { "$ref": "#/$defs/cssVariable" },
         "light": { "$ref": "#/$defs/oklchChannel" },
         "dark": { "$ref": "#/$defs/oklchChannel" },
+        "role": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    },
+    "motionToken": {
+      "type": "object",
+      "required": ["duration", "easing", "role"],
+      "properties": {
+        "duration": { "type": "string", "pattern": "^\\{motion\\.duration\\.[a-z]+\\}$" },
+        "easing": { "type": "string", "pattern": "^\\{motion\\.easing\\.[a-z]+\\}$" },
         "role": { "type": "string", "minLength": 1 }
       },
       "additionalProperties": false

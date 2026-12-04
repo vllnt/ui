@@ -145,9 +145,12 @@ describe("penpot-tokens.json", () => {
         const { "badge-label": badgeLabel, ...allColors } =
           penpot[`vllnt/${name}/${mode}`].color;
         assert.ok(badgeLabel);
-        // `glass-*` are the glass material roles, covered by glass-tokens.test.mjs.
+        // `glass-*` are the glass material roles, covered by glass-tokens.test.mjs;
+        // `border-strong` is a depth hairline, covered by spatial-tokens.test.mjs.
         const colors = Object.fromEntries(
-          Object.entries(allColors).filter(([key]) => !key.startsWith("glass-")),
+          Object.entries(allColors).filter(
+            ([key]) => !key.startsWith("glass-") && key !== "border-strong",
+          ),
         );
         assert.deepEqual(Object.keys(colors).sort(), roles);
         for (const token of Object.values(colors)) {

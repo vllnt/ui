@@ -235,6 +235,11 @@ export const designTokens = {
       "dark": "#FFFFFF2E",
       "role": "Hairline of a glass surface, with alpha. Material token material.glass.hairline points at it"
     },
+    "border-strong": {
+      "light": "0.9219 0 0",
+      "dark": "0.3485 0 0",
+      "role": "Brighter hairline of the top depth steps, depth.z-3 (floating) and depth.z-4 (modal). Light equals border; dark is #3a3a3a, one step above border, on the pure black surface"
+    },
     "glass-input": {
       "light": "0.464 0 0",
       "dark": "0.7155 0 0",
@@ -492,8 +497,20 @@ export const designTokens = {
     },
     "target": {
       "min": {
+        "value": "{size.target.touch}",
+        "role": "Minimum touch target (44), an alias of size.target.touch. Interactive controls reach it under a coarse pointer"
+      },
+      "pointer": {
+        "value": "1.5rem",
+        "role": "Minimum pointer target (24), WCAG 2.2 SC 2.5.8. The hit area under a fine pointer"
+      },
+      "touch": {
         "value": "2.75rem",
-        "role": "Minimum touch target (44). Interactive controls reach it under a coarse pointer"
+        "role": "Touch target (44), Apple HIG and WCAG 2.2 SC 2.5.5. The hit area under a coarse pointer and on native"
+      },
+      "spatial": {
+        "value": "3.75rem",
+        "role": "Spatial target (60), visionOS guidance for gaze targets. Set by hand with data-input=\"spatial\""
       }
     }
   },
@@ -508,10 +525,22 @@ export const designTokens = {
     }
   },
   "elevation": {
-    "none": "none",
-    "sm": "0 1px 2px rgba(0, 0, 0, 0.05)",
-    "md": "0 4px 6px -1px rgba(0, 0, 0, 0.1)",
-    "lg": "0 10px 15px -3px rgba(0, 0, 0, 0.1)"
+    "none": {
+      "value": "none",
+      "role": "Deprecated: read depth.z-0.shadow. No shadow. Stays for every 0.x release"
+    },
+    "sm": {
+      "value": "0 1px 2px rgba(0, 0, 0, 0.05)",
+      "role": "Deprecated: read shadow.raised. Stays for every 0.x release"
+    },
+    "md": {
+      "value": "0 4px 6px -1px rgba(0, 0, 0, 0.1)",
+      "role": "Deprecated: read shadow.overlay. Stays for every 0.x release"
+    },
+    "lg": {
+      "value": "0 10px 15px -3px rgba(0, 0, 0, 0.1)",
+      "role": "Deprecated: read shadow.overlay. Stays for every 0.x release"
+    }
   },
   "shadow": {
     "raised": {
@@ -726,73 +755,113 @@ export const designTokens = {
   },
   "depth": {
     "z-0": {
+      "border": {
+        "value": "{color.border}",
+        "role": "Depth step 0 (base) border: the hairline of the page and static content"
+      },
+      "surface": {
+        "value": "{color.background}",
+        "role": "Depth step 0 (base) surface: the page fill"
+      },
       "offset": {
         "value": "0px",
-        "role": "Depth step 0 offset: flat, on the page"
+        "role": "Depth step 0 (base) offset: flat, on the page"
       },
       "shadow": {
         "value": "none",
-        "role": "Depth step 0 shadow: none"
+        "role": "Depth step 0 (base) shadow: none"
       },
       "tint": {
         "value": "{material.glass.opacity.default}",
-        "role": "Depth step 0 glass tint opacity"
+        "role": "Depth step 0 (base) glass tint opacity"
       }
     },
     "z-1": {
+      "border": {
+        "value": "{color.border}",
+        "role": "Depth step 1 (raised) border: the hairline of an interactive control at rest (button, input, chip, a card that acts)"
+      },
+      "surface": {
+        "value": "{color.card}",
+        "role": "Depth step 1 (raised) surface: the card fill"
+      },
       "offset": {
         "value": "2px",
-        "role": "Depth step 1 offset: raised surface"
+        "role": "Depth step 1 (raised) offset: raised surface"
       },
       "shadow": {
         "value": "{shadow.raised}",
-        "role": "Depth step 1 shadow"
+        "role": "Depth step 1 (raised) shadow"
       },
       "tint": {
         "value": "{material.glass.opacity.default}",
-        "role": "Depth step 1 glass tint opacity"
+        "role": "Depth step 1 (raised) glass tint opacity"
       }
     },
     "z-2": {
+      "border": {
+        "value": "{color.border}",
+        "role": "Depth step 2 (overlay) border: the hairline of a popover, menu, dropdown, tooltip or dialog"
+      },
+      "surface": {
+        "value": "{color.popover}",
+        "role": "Depth step 2 (overlay) surface: the popover fill"
+      },
       "offset": {
         "value": "8px",
-        "role": "Depth step 2 offset: overlay (dialog, popover, menu)"
+        "role": "Depth step 2 (overlay) offset: overlay (dialog, popover, menu)"
       },
       "shadow": {
         "value": "{shadow.overlay}",
-        "role": "Depth step 2 shadow"
+        "role": "Depth step 2 (overlay) shadow"
       },
       "tint": {
         "value": "{material.glass.opacity.default}",
-        "role": "Depth step 2 glass tint opacity"
+        "role": "Depth step 2 (overlay) glass tint opacity"
       }
     },
     "z-3": {
+      "border": {
+        "value": "{color.border-strong}",
+        "role": "Depth step 3 (floating) border: the brighter hairline of a sticky toolbar, dock or toast"
+      },
+      "surface": {
+        "value": "{color.popover}",
+        "role": "Depth step 3 (floating) surface: the popover fill"
+      },
       "offset": {
         "value": "16px",
-        "role": "Depth step 3 offset: floating surface (dock, floating bar)"
+        "role": "Depth step 3 (floating) offset: floating surface (dock, floating bar)"
       },
       "shadow": {
         "value": "{shadow.floating}",
-        "role": "Depth step 3 shadow"
+        "role": "Depth step 3 (floating) shadow"
       },
       "tint": {
         "value": "{material.glass.opacity.xl}",
-        "role": "Depth step 3 glass tint opacity"
+        "role": "Depth step 3 (floating) glass tint opacity"
       }
     },
     "z-4": {
+      "border": {
+        "value": "{color.border-strong}",
+        "role": "Depth step 4 (modal) border: the brighter hairline of the topmost surface, above a scrim"
+      },
+      "surface": {
+        "value": "{color.popover}",
+        "role": "Depth step 4 (modal) surface: the popover fill"
+      },
       "offset": {
         "value": "32px",
-        "role": "Depth step 4 offset: topmost surface"
+        "role": "Depth step 4 (modal) offset: topmost surface"
       },
       "shadow": {
         "value": "{shadow.floating}",
-        "role": "Depth step 4 shadow"
+        "role": "Depth step 4 (modal) shadow"
       },
       "tint": {
         "value": "{material.glass.opacity.xl}",
-        "role": "Depth step 4 glass tint opacity"
+        "role": "Depth step 4 (modal) glass tint opacity"
       }
     }
   },
@@ -806,6 +875,16 @@ export const designTokens = {
       "enter": "ease-out",
       "exit": "ease-in",
       "layout": "ease-in-out"
+    },
+    "press": {
+      "duration": "{motion.duration.fast}",
+      "easing": "{motion.easing.enter}",
+      "role": "Pressed sink: scale 0.98 and down one depth step, ease-out. Under reduced motion the scale drops"
+    },
+    "raise": {
+      "duration": "{motion.duration.base}",
+      "easing": "{motion.easing.enter}",
+      "role": "Hover or gaze raise and overlay entry, ease-out. An exit that plays it in reverse uses a data-[closed]: class"
     },
     "reducedMotion": "Collapse durations to 1ms or skip non-essential motion."
   },
@@ -1196,6 +1275,172 @@ export const nativeTokens = {
       "statusRing": "#737373"
     }
   },
+  "depth": {
+    "dark": {
+      "z-0": {
+        "border": "#262626",
+        "offset": 0,
+        "shadow": {
+          "elevation": 0,
+          "shadowColor": "#000000",
+          "shadowOffset": {
+            "height": 0,
+            "width": 0
+          },
+          "shadowOpacity": 0,
+          "shadowRadius": 0
+        },
+        "surface": "#050505",
+        "tint": 0.82
+      },
+      "z-1": {
+        "border": "#262626",
+        "offset": 2,
+        "shadow": {
+          "elevation": 0,
+          "shadowColor": "#000000",
+          "shadowOffset": {
+            "height": 0,
+            "width": 0
+          },
+          "shadowOpacity": 0,
+          "shadowRadius": 0
+        },
+        "surface": "#0a0a0a",
+        "tint": 0.82
+      },
+      "z-2": {
+        "border": "#262626",
+        "offset": 8,
+        "shadow": {
+          "elevation": 0,
+          "shadowColor": "#000000",
+          "shadowOffset": {
+            "height": 0,
+            "width": 0
+          },
+          "shadowOpacity": 0,
+          "shadowRadius": 0
+        },
+        "surface": "#0a0a0a",
+        "tint": 0.82
+      },
+      "z-3": {
+        "border": "#3a3a3a",
+        "offset": 16,
+        "shadow": {
+          "elevation": 0,
+          "shadowColor": "#000000",
+          "shadowOffset": {
+            "height": 0,
+            "width": 0
+          },
+          "shadowOpacity": 0,
+          "shadowRadius": 0
+        },
+        "surface": "#0a0a0a",
+        "tint": 0.9
+      },
+      "z-4": {
+        "border": "#3a3a3a",
+        "offset": 32,
+        "shadow": {
+          "elevation": 0,
+          "shadowColor": "#000000",
+          "shadowOffset": {
+            "height": 0,
+            "width": 0
+          },
+          "shadowOpacity": 0,
+          "shadowRadius": 0
+        },
+        "surface": "#0a0a0a",
+        "tint": 0.9
+      }
+    },
+    "light": {
+      "z-0": {
+        "border": "#e5e5e5",
+        "offset": 0,
+        "shadow": {
+          "elevation": 0,
+          "shadowColor": "#000000",
+          "shadowOffset": {
+            "height": 0,
+            "width": 0
+          },
+          "shadowOpacity": 0,
+          "shadowRadius": 0
+        },
+        "surface": "#ffffff",
+        "tint": 0.82
+      },
+      "z-1": {
+        "border": "#e5e5e5",
+        "offset": 2,
+        "shadow": {
+          "elevation": 0,
+          "shadowColor": "#000000",
+          "shadowOffset": {
+            "height": 0,
+            "width": 0
+          },
+          "shadowOpacity": 0,
+          "shadowRadius": 0
+        },
+        "surface": "#ffffff",
+        "tint": 0.82
+      },
+      "z-2": {
+        "border": "#e5e5e5",
+        "offset": 8,
+        "shadow": {
+          "elevation": 0,
+          "shadowColor": "#000000",
+          "shadowOffset": {
+            "height": 0,
+            "width": 0
+          },
+          "shadowOpacity": 0,
+          "shadowRadius": 0
+        },
+        "surface": "#ffffff",
+        "tint": 0.82
+      },
+      "z-3": {
+        "border": "#e5e5e5",
+        "offset": 16,
+        "shadow": {
+          "elevation": 0,
+          "shadowColor": "#000000",
+          "shadowOffset": {
+            "height": 0,
+            "width": 0
+          },
+          "shadowOpacity": 0,
+          "shadowRadius": 0
+        },
+        "surface": "#ffffff",
+        "tint": 0.9
+      },
+      "z-4": {
+        "border": "#e5e5e5",
+        "offset": 32,
+        "shadow": {
+          "elevation": 0,
+          "shadowColor": "#000000",
+          "shadowOffset": {
+            "height": 0,
+            "width": 0
+          },
+          "shadowOpacity": 0,
+          "shadowRadius": 0
+        },
+        "surface": "#ffffff",
+        "tint": 0.9
+      }
+    }
+  },
   "glass": {
     "dark": {
       "blur": {
@@ -1363,6 +1608,14 @@ export const nativeTokens = {
       "fast": 100,
       "base": 200,
       "slow": 300
+    },
+    "press": {
+      "duration": 100,
+      "easing": "ease-out"
+    },
+    "raise": {
+      "duration": 200,
+      "easing": "ease-out"
     }
   },
   "radius": {
@@ -1387,6 +1640,12 @@ export const nativeTokens = {
     "12": 48,
     "16": 64,
     "24": 96
+  },
+  "target": {
+    "min": 44,
+    "pointer": 24,
+    "touch": 44,
+    "spatial": 60
   },
   "typography": {
     "fontWeight": {

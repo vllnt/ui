@@ -34,6 +34,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Spatial tokens: depth roles, target sizes, press and raise** (issue #846) -
+  each depth step has a role (`z-0` base, `z-1` raised, `z-2` overlay, `z-3`
+  floating, `z-4` modal) and two new fields, written as CSS variables in both
+  modes: `--depth-z-N-border` (`--border` for `z-0` to `z-2`, the new
+  `--color-border-strong` for `z-3` and `z-4`: `--border` in light, `#3a3a3a`
+  in dark) and `--depth-z-N-surface` (`--background`, `--card`, then
+  `--popover`). The target sizes `--size-target-pointer` (24 px),
+  `--size-target-touch` (44 px) and `--size-target-spatial` (60 px) join
+  `--size-target-min`, which is now an alias of `size.target.touch` and stays
+  2.75rem. `motion.press` (100 ms) and `motion.raise` (200 ms), both ease-out,
+  are in `tokens.json` (no CSS variable). No existing CSS variable changes
+  value, and no component reads the new ones yet: flat and pure-black dark stay
+  the default.
+
 - **`LauncherDock`** (#875) - a centred floating launcher bar at the bottom
   of the screen ("Search… ⌘K") whose button calls `onOpen`; the app opens its
   own palette, such as `CommandDialog` with `fullScreenBelow`. It takes
@@ -156,6 +170,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   thumb's index) passes extra props, such as `data-*` or `aria-describedby`, to
   every thumb; each replaces the same attribute the slider sets on that thumb.
   Without them, the slider renders as before.
+
+### Deprecated
+
+- **`elevation.*` design tokens** (issue #846) - `elevation.none`, `sm`, `md`
+  and `lg` in `packages/design/tokens.json` say they are deprecated in their
+  role. Each is now a `{ value, role }` leaf with the same value as before, so a
+  reader of the raw JSON reads `.value`. To migrate, read `shadow.raised`
+  (`--shadow-raised`) in place of `elevation.sm`, and `shadow.overlay`
+  (`--shadow-overlay`) in place of `elevation.md` and `elevation.lg`, as the
+  Tailwind preset already does. `shadow.*` is empty in the flat default; an app
+  that wants the old look copies the old `elevation` value into its own theme.
+  The tokens stay for every 0.x release and leave no earlier than the next
+  major, listed under Breaking.
 
 ### Fixed
 

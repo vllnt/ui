@@ -17,6 +17,17 @@ All notable changes to `@vllnt/ui-core` are documented in this file.
 
 ### Added
 
+- Spatial tokens (issue #846). `designTokens` has a `border` and a `surface`
+  on each depth step `z-0` to `z-4` (roles base, raised, overlay, floating,
+  modal), the colour `color.border-strong`, the target sizes
+  `size.target.pointer`, `touch` and `spatial` (24, 44, 60), and
+  `motion.press` and `motion.raise`. `size.target.min` is now
+  `{size.target.touch}`, an alias with the same 44. `nativeTokens` gains
+  `depth.light` / `depth.dark` (border and surface colours, offset in points,
+  the shadow as React Native shadow props with an Android `elevation`, glass
+  tint), `target` in points (`min`, `pointer`, `touch`, `spatial`) and
+  `motion.press` / `motion.raise` (`duration` in ms and `easing`).
+
 - The Badge contract lists every Badge prop: `border`, `dot`, `size` and
   `tone` join `variant`, with the values both renderers already take, and
   web lists the span attributes it forwards. `BadgeVariant` is unchanged.
@@ -48,6 +59,14 @@ All notable changes to `@vllnt/ui-core` are documented in this file.
   Android `elevation`. `glass.solid` is the same surface with glass off
   (opaque Card color, no blur). `NativeTheme` carries it as `theme.glass`, and
   `NativeGlassTokens` and `NativeShadow` are exported.
+
+### Deprecated
+
+- `designTokens.elevation` (issue #846): each step is now `{ value, role }`
+  with the same value and a role that says it is deprecated. Read
+  `shadow.raised` in place of `elevation.sm`, and `shadow.overlay` in place of
+  `elevation.md` and `elevation.lg`. It stays for every 0.x release and leaves
+  no earlier than the next major.
 
 ## [0.1.0] - 2026-11-20
 

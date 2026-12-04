@@ -145,6 +145,16 @@ const pathVariable = (path) => `--${path.join("-")}`;
 const referencePath = (reference) => /^\{([a-z][a-z0-9.-]*)\}$/.exec(reference)?.[1].split(".");
 
 const sizeLeaves = tokenLeaves(designTokens.size, ["size"]);
+
+/** A size token's length: its value, or the value of the size token an alias (`{size.target.touch}`) names. */
+function sizeLength(value) {
+  if (!isReference(value)) return value;
+  const path = referencePath(value);
+  const target = sizeLeaves.find(([leafPath]) => leafPath.join(".") === path?.join("."));
+  assert(target !== undefined, `${value} is not a size token.`);
+  assert(!isReference(target[1].value), `${value} must name a size token with a length, not another alias.`);
+  return target[1].value;
+}
 const opacityLeaves = tokenLeaves(designTokens.opacity, ["opacity"]);
 
 // Glass material (#684). Names and values follow the Penpot libraries (glass
@@ -156,14 +166,19 @@ const glassLeaves = [
   ...tokenLeaves(designTokens.depth, ["depth"]),
 ];
 
+/** The motion tokens that pair a duration with an easing. */
+const motionTokenNames = ["press", "raise"];
+
 /** The shadow tokens a glass surface draws. */
 const glassShadowNames = ["glass", "glass-floating"];
 
 const isReference = (value) => value.startsWith("{");
 const isHexAlpha = (value) => /^#[0-9A-F]{8}$/.test(value);
+const isOklchChannels = (value) => /^[0-9.]+ [0-9.]+ [0-9.]+$/.test(value);
 
 /** Tokens with a light and a dark value; the libraries keep them in the mode sets. */
 const glassModeTokens = [
+  [["color", "border-strong"], designTokens.color["border-strong"]],
   [["color", "glass-border"], designTokens.color["glass-border"]],
   [["color", "glass-input"], designTokens.color["glass-input"]],
   [["color", "glass-muted-foreground"], designTokens.color["glass-muted-foreground"]],
@@ -181,13 +196,21 @@ const semanticRoleNames = new Set(
   Object.values(designTokens.color.semantic).map((color) => color.cssVariable.slice(2)),
 );
 
-/** A `{...}` token reference as a CSS value: a semantic role is an `oklch()` colour, anything else its variable. */
+/** A mode colour written as OKLCH channels (`color.border-strong`), not `#RRGGBBAA`. */
+const isChannelModeColor = (path) =>
+  path[0] === "color" && path.length === 2 && isOklchChannels(designTokens.color[path[1]]?.light ?? "");
+
+/**
+ * A `{...}` token reference as a CSS value: a semantic role or a mode colour
+ * written as channels is an `oklch()` colour, anything else its variable.
+ */
 function cssReference(reference, channels) {
   const path = referencePath(reference);
   assert(path !== undefined, `${reference} is not a token reference.`);
   if (path[0] === "color" && path.length === 2 && semanticRoleNames.has(path[1])) {
     return channels ? `var(--${path[1]})` : `oklch(var(--${path[1]}))`;
   }
+  if (isChannelModeColor(path) && !channels) return `oklch(var(${pathVariable(path)}))`;
   return `var(${pathVariable(path)})`;
 }
 
@@ -343,8 +366,8 @@ function validateTokenGroups(colorRoles) {
   const sizeNames = new Set(sizeLeaves.map(([path]) => path.join(".")));
   for (const [path, leaf] of sizeLeaves) {
     assert(
-      /^[0-9]+(?:\.[0-9]+)?(?:px|rem)$/.test(leaf.value),
-      `${path.join(".")} must be a px or rem length.`,
+      /^[0-9]+(?:\.[0-9]+)?(?:px|rem)$/.test(sizeLength(leaf.value)),
+      `${path.join(".")} must be a px or rem length, or an alias of a size token.`,
     );
     if (leaf.coarse !== undefined) {
       assert(
@@ -369,6 +392,31 @@ function validateTokenGroups(colorRoles) {
   for (const [name, token] of Object.entries(designTokens.shadow)) {
     for (const mode of modes) {
       assert(Array.isArray(token[mode]), `shadow.${name}.${mode} must be a list of layers (empty means none).`);
+    }
+  }
+}
+
+/** The depth steps (`z-0` up) carry a border and surface colour; press and raise name a duration and an easing. */
+function validateDepthAndMotion() {
+  for (const [step, fields] of Object.entries(designTokens.depth)) {
+    for (const field of ["border", "surface"]) {
+      const path = referencePath(fields[field]?.value ?? "");
+      assert(
+        path?.length === 2 && path[0] === "color",
+        `depth.${step}.${field} must reference a colour as {color.<role>}.`,
+      );
+    }
+  }
+  for (const name of motionTokenNames) {
+    for (const [field, group] of [
+      ["duration", "duration"],
+      ["easing", "easing"],
+    ]) {
+      const path = referencePath(designTokens.motion[name][field]);
+      assert(
+        path?.length === 3 && path[0] === "motion" && path[1] === group && path[2] in designTokens.motion[group],
+        `motion.${name}.${field} must reference a motion.${group} token.`,
+      );
     }
   }
 }
@@ -478,6 +526,7 @@ function validateSource() {
     new Set(colorEntries.map(([, color]) => color.cssVariable.slice(2))),
   );
   validateGlassTokens();
+  validateDepthAndMotion();
   validateThemes();
 }
 
@@ -524,7 +573,10 @@ function scalarLines(indentation) {
     ...spacingRoles.map(
       (role) => `${indentation}--spacing-${role}: ${spacingRoleValue(role)};`,
     ),
-    ...[...sizeLeaves, ...opacityLeaves].map(
+    ...sizeLeaves.map(
+      ([path, leaf]) => `${indentation}${pathVariable(path)}: ${sizeLength(leaf.value)};`,
+    ),
+    ...opacityLeaves.map(
       ([path, leaf]) => `${indentation}${pathVariable(path)}: ${leaf.value};`,
     ),
   ];
@@ -986,6 +1038,49 @@ function nativeShadow(name, layers) {
   };
 }
 
+/** The value a `{a.b.c}` reference names, following references until a literal. */
+function referencedValue(reference) {
+  let value = reference;
+  while (isReference(value)) {
+    const path = referencePath(value);
+    const node = path?.reduce((group, key) => group?.[key], designTokens);
+    assert(node !== undefined, `${value} is not a token.`);
+    value = typeof node === "string" ? node : node.value;
+  }
+  return value;
+}
+
+/**
+ * The depth steps of one mode in native units: `border` and `surface` as
+ * colours from the native palette, `offset` in points, `shadow` as React
+ * Native shadow props (the step's `shadow.*` token, with its Android
+ * `elevation`), and `tint` as the glass opacity, used only when glass is on.
+ */
+function nativeDepth(mode, palette) {
+  return mapValues(designTokens.depth, (step, name) => ({
+    border: nativeGlassColor(step.border.value, mode, palette),
+    offset: lengthToPoints(step.offset.value),
+    shadow: nativeShadow(
+      `depth.${name}.shadow`,
+      step.shadow.value === "none" ? [] : referencedShadowLayers(step.shadow.value, mode),
+    ),
+    surface: nativeGlassColor(step.surface.value, mode, palette),
+    tint: Number(referencedValue(step.tint.value)),
+  }));
+}
+
+/** Press and raise in native units: the duration in milliseconds and the CSS easing name. */
+const nativeMotionTokens = () =>
+  Object.fromEntries(
+    motionTokenNames.map((name) => [
+      name,
+      {
+        duration: milliseconds(referencedValue(designTokens.motion[name].duration)),
+        easing: referencedValue(designTokens.motion[name].easing),
+      },
+    ]),
+  );
+
 /** Where the glass values of one mode come from: the glass tokens. */
 const glassSource = (mode) => ({
   blur: (name) => designTokens.blur.glass[name].value,
@@ -1067,10 +1162,15 @@ function nativeTokens() {
 
   return {
     color: colors,
+    depth: Object.fromEntries(modes.map((mode) => [mode, nativeDepth(mode, colors[mode])])),
     glass: Object.fromEntries(modes.map((mode) => [mode, nativeGlass(mode, colors[mode])])),
-    motion: { duration: mapValues(designTokens.motion.duration, milliseconds) },
+    motion: {
+      duration: mapValues(designTokens.motion.duration, milliseconds),
+      ...nativeMotionTokens(),
+    },
     radius: mapValues(designTokens.radius, lengthToPoints),
     spacing: mapValues(designTokens.spacing.scale, remToPoints),
+    target: mapValues(designTokens.size.target, (leaf) => lengthToPoints(sizeLength(leaf.value))),
     typography: {
       fontWeight: mapValues(
         designTokens.typography.fontWeight,
@@ -1342,7 +1442,7 @@ function penpotTokens() {
       radius: mapValues(core.radius, penpotRadius),
       shadow: mapValues(designTokens.shadow, (token) => penpotShadow(token.light)),
       size: penpotGroup(designTokens.size, (value) =>
-        penpotToken(penpotNumber(value), "sizing"),
+        penpotToken(isReference(value) ? value : penpotNumber(value), "sizing"),
       ),
       spacing: {
         ...mapValues(designTokens.spacing.scale, (value) =>
