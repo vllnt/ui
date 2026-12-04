@@ -20,6 +20,16 @@ import { cn } from "../../../lib/utils";
 
 type PrimitiveProps = React.ComponentProps<typeof SliderPrimitive>;
 
+/**
+ * Extra props for a thumb, plus `data-*`. No `aria-valuetext`: the root's
+ * `format` sets the spoken value. No `children` or `ref`: the slider owns them.
+ */
+type SliderThumbProps = Omit<
+  React.ComponentProps<typeof SliderThumb>,
+  "aria-valuetext" | "children" | "className" | "index" | "ref" | "render"
+> &
+  Partial<Record<`data-${string}`, string>>;
+
 type SliderProps = Omit<
   PrimitiveProps,
   | "children"
@@ -35,6 +45,8 @@ type SliderProps = Omit<
     asChild?: boolean;
     /** Read with `asChild`: the element that becomes the slider. Its own children stay inside it, after the track and thumbs. */
     children?: React.ReactNode;
+    /** Classes merged into the control, the box around the track that takes presses. */
+    controlClassName?: string;
     defaultValue?: number[];
     /** Runs the way `dir="rtl"` does: the slider reads from the end side. Works on a horizontal slider. */
     inverted?: boolean;
@@ -45,8 +57,12 @@ type SliderProps = Omit<
      * instead of passing it, which ui-sdk does for every range.
      */
     preserveThumbOrder?: boolean;
+    /** Classes merged into the filled part of the track. */
+    rangeClassName?: string;
     /** The root is a `div`; a ref typed for the `span` Radix rendered still fits. */
     ref?: React.Ref<HTMLElement>;
+    /** Classes merged into every thumb. */
+    thumbClassName?: string;
     /**
      * Accessible name of each thumb, by index. A label replaces the whole name
      * of its thumb, `aria-label` and `aria-labelledby` included. Without labels,
@@ -54,8 +70,59 @@ type SliderProps = Omit<
      * slider's name, so a screen reader can tell them apart.
      */
     thumbLabels?: string[];
+    /**
+     * Extra props for every thumb, such as `data-*` or `aria-describedby`, or
+     * a function of the thumb's index for a range slider. Each one replaces
+     * the same attribute the slider sets on that thumb. An `aria-label` here
+     * does not win over the root's `aria-labelledby`, and an object gives
+     * every thumb of a range the same name, so name thumbs with `thumbLabels`
+     * or the function form. The spoken value comes from `format` on the root.
+     */
+    thumbProps?: ((index: number) => SliderThumbProps) | SliderThumbProps;
+    /** Classes merged into the track. */
+    trackClassName?: string;
     value?: number[];
   };
+
+/** The props that style or extend a part of the slider rather than its root. */
+type PartProps = Pick<
+  SliderProps,
+  | "controlClassName"
+  | "rangeClassName"
+  | "thumbClassName"
+  | "thumbLabels"
+  | "thumbProps"
+  | "trackClassName"
+>;
+
+/** Splits the part props off the root's, so they do not reach the root element. */
+function splitParts<Props extends PartProps>({
+  controlClassName,
+  rangeClassName,
+  thumbClassName,
+  thumbLabels,
+  thumbProps,
+  trackClassName,
+  ...rest
+}: Props) {
+  return {
+    parts: {
+      controlClassName,
+      rangeClassName,
+      thumbClassName,
+      thumbLabels,
+      thumbProps,
+      trackClassName,
+    },
+    rest,
+  };
+}
+
+const thumbPropsAt = (
+  thumbProps: SliderProps["thumbProps"],
+  index: number,
+): SliderThumbProps | undefined =>
+  typeof thumbProps === "function" ? thumbProps(index) : thumbProps;
 
 /** ui-sdk reports a lone value as a number; the Radix API is always a list. */
 const toList = (value: number | number[]) =>
@@ -130,7 +197,9 @@ type ThumbProps = {
   ariaLabel?: string;
   ariaLabelledBy?: string;
   baseId: string;
+  className?: string;
   count: number;
+  extra?: SliderThumbProps;
   index: number;
   label?: string;
   max: number;
@@ -164,7 +233,9 @@ function Thumb({
   ariaLabel,
   ariaLabelledBy,
   baseId,
+  className,
   count,
+  extra,
   index,
   label,
   max,
@@ -183,7 +254,9 @@ function Thumb({
       className={cn(
         HIT_AREA_24,
         "block size-5 rounded-full border-2 border-primary bg-background ring-offset-background transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 data-[orientation=horizontal]:[transform:translateX(calc(50%_-_var(--slider-thumb-position)))] data-[orientation=vertical]:[transform:translateY(calc(var(--slider-thumb-position)_-_50%))] forced-colors:border-[color:ButtonText] forced-colors:bg-[color:ButtonFace]",
+        className,
       )}
+      {...extra}
       index={index}
       ref={thumb}
     >
@@ -227,29 +300,52 @@ function ThumbInputs({
       ));
 }
 
-type BodyProps = Omit<ThumbProps, "index" | "label" | "now"> &
-  Parameters<typeof ThumbInputs>[0] & { thumbLabels?: string[] };
+type BodyProps = Omit<
+  ThumbProps,
+  "className" | "extra" | "index" | "label" | "now"
+> &
+  Parameters<typeof ThumbInputs>[0] &
+  PartProps;
 
 /** The track, the thumbs and, for a range, the form inputs. */
 function SliderBody({
+  controlClassName,
   count,
   disabled,
   form,
   name,
+  rangeClassName,
+  thumbClassName,
   thumbLabels,
+  thumbProps,
+  trackClassName,
   value,
   ...thumb
 }: BodyProps) {
   return (
     <>
-      <SliderControl className="relative flex w-full items-center">
-        <SliderTrack className="relative h-2 w-full grow overflow-hidden rounded-full bg-secondary forced-colors:border forced-colors:border-[color:ButtonText]">
-          <SliderIndicator className="absolute h-full bg-primary forced-colors:bg-[color:Highlight]" />
+      <SliderControl
+        className={cn("relative flex w-full items-center", controlClassName)}
+      >
+        <SliderTrack
+          className={cn(
+            "relative h-2 w-full grow overflow-hidden rounded-full bg-secondary forced-colors:border forced-colors:border-[color:ButtonText]",
+            trackClassName,
+          )}
+        >
+          <SliderIndicator
+            className={cn(
+              "absolute h-full bg-primary forced-colors:bg-[color:Highlight]",
+              rangeClassName,
+            )}
+          />
         </SliderTrack>
         {Array.from({ length: count }, (_, index) => (
           <Thumb
             {...thumb}
+            className={thumbClassName}
             count={count}
+            extra={thumbPropsAt(thumbProps, index)}
             index={index}
             key={index}
             label={thumbLabels?.[index]}
@@ -296,10 +392,10 @@ const Slider = /* @__PURE__ */ named(
     preserveThumbOrder: _preserveThumbOrder,
     ref,
     render,
-    thumbLabels,
     value,
-    ...props
+    ...rootProps
   }: SliderProps) => {
+    const { parts, rest: props } = splitParts(rootProps);
     const baseId = useId();
     const root = asChildRoot(asChild, children);
     const [, setElement] = useLazyElementRef<HTMLElement>(ref);
@@ -331,6 +427,7 @@ const Slider = /* @__PURE__ */ named(
               ariaDescribedBy={ariaDescribedBy}
               ariaLabel={ariaLabel}
               ariaLabelledBy={ariaLabelledBy}
+              {...parts}
               baseId={baseId}
               count={values.length}
               disabled={state.disabled}
@@ -338,7 +435,6 @@ const Slider = /* @__PURE__ */ named(
               max={max}
               min={min}
               name={name}
-              thumbLabels={thumbLabels}
               value={state.value}
             />
             {asChild ? root.content : null}
