@@ -310,6 +310,44 @@ import { Button } from "@vllnt/ui";
 <Button variant="outline" size="sm">Small Outline</Button>
 ```
 
+### Style recipes
+
+A component can keep its classes in a style recipe, `<name>.recipe.ts` next to
+the component: plain data that imports nothing, so any web renderer (React
+today; Web Components, Vue, Svelte or Solid later) reads the same classes.
+Badge is the first (`badge.recipe.ts`). A recipe has the shape of a `cva`
+config plus its base classes:
+
+```ts
+export const badgeRecipe = {
+  base: "inline-flex items-center rounded-full border",
+  variants: {
+    size: { default: "px-2.5 py-0.5 text-xs", sm: "px-2 py-0" },
+    tone: { solid: "" },
+  },
+  compoundVariants: [{ tone: "solid", class: "bg-primary" } as const],
+  defaultVariants: { size: "default" } as const,
+};
+
+const badgeVariants = cva(badgeRecipe.base, badgeRecipe);
+const className = cn(badgeVariants({ size, tone }), props.className);
+```
+
+Resolve a recipe with `cva`, then merge the result with the package's `cn`
+(`lib/utils`, tailwind-merge). The merge is part of the recipe: it lets a later
+class replace an earlier one. In Badge, `variant="secondary"` with
+`tone="danger-tint"` gives `cva` output holding both `bg-secondary` and
+`bg-destructive/10`, and `cn` drops the secondary classes. A renderer that
+joins the classes without merging them draws the wrong surface.
+
+- Put `as const` on each compound rule and on `defaultVariants`, so their
+  values stay literal types.
+- Import the recipe last in the component. The shadcn registry copies the
+  recipe's text into the installed file in place of that import.
+- That copy puts the recipe's top-level names (`badgeRecipe`, and helpers such
+  as `filledPrimary`) in the component's scope, so they must not clash with
+  names the component declares or imports.
+
 ### Composition Pattern
 
 ```tsx
