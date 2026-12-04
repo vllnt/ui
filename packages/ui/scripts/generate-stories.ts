@@ -7,7 +7,8 @@
  * Usage: pnpm -F @vllnt/ui storybook:generate
  *
  * Options:
- *   --force  Overwrite existing stories (skips files with "// manual" header)
+ *   --force  Overwrite existing stories (skips files with a "// manual" header, and stories
+ *            generated from a component definition: see generate-definitions.ts)
  */
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'fs'
@@ -21,6 +22,7 @@ import {
   toPascalCase,
   type VariantInfo,
 } from './lib/component-source'
+import { GENERATED_MARK } from './lib/definition-generator.ts'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -97,7 +99,7 @@ function analyzeComponent(dirPath: string): ComponentInfo | null {
 function isManualStory(filePath: string): boolean {
   if (!existsSync(filePath)) return false
   const firstLine = readFileSync(filePath, 'utf-8').split('\n')[0] ?? ''
-  return firstLine.includes('// manual')
+  return firstLine.includes('// manual') || firstLine.includes(GENERATED_MARK)
 }
 
 function generateStory(component: ComponentInfo): string {
@@ -186,7 +188,7 @@ async function main(): Promise<void> {
 
     if (existsSync(storyPath)) {
       if (isManualStory(storyPath)) {
-        console.log(`  SKIP ${component.name}: manual story (preserved)`)
+        console.log(`  SKIP ${component.name}: manual or generated story (preserved)`)
         skipped++
         continue
       }

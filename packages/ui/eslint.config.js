@@ -324,4 +324,15 @@ export default [
       'max-lines-per-function': 'off',
     },
   },
+  {
+    // Generated from a component definition: scripts/generate-definitions.ts owns the
+    // layout (one table row per line, not prettier's wrapping), and the contract-value
+    // table is an array of elements rendered one at a time, never a list, so no key.
+    // src/components/component-definitions.test.ts pins the bytes. Every other rule applies.
+    files: ['src/**/*.generated.test.tsx'],
+    rules: {
+      'prettier/prettier': 'off',
+      'react/jsx-key': 'off',
+    },
+  },
 ]

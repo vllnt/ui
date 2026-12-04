@@ -1,0 +1,117 @@
+import type {
+  ComponentContract,
+  ContractProperty,
+  ContractPropertyValue,
+  ContractPropsFor,
+} from "@vllnt/ui-core";
+
+/**
+ * The component definition format. This file holds types and no runtime code, so nothing ships.
+ *
+ * A definition is `src/components/<level>/<id>/<id>.definition.ts`. It exports `definition`:
+ * plain data (no functions), typed against the component's `@vllnt/ui-core` contract, so a
+ * wrong prop or value is a type error. `scripts/generate-definitions.ts` writes the
+ * component's stories, generated tests and docs page from it; see
+ * `scripts/lib/definition-generator.ts`.
+ */
+
+type WebProps<TContract extends ComponentContract> = ContractPropsFor<
+  TContract,
+  "web"
+>;
+
+/** Props a story or a case passes: the contract's web props with their contract values, plus text children. */
+export type DefinitionArguments<TContract extends ComponentContract> = {
+  readonly [TName in keyof WebProps<TContract>]?: WebProps<TContract>[TName] extends ContractProperty
+    ? ContractPropertyValue<WebProps<TContract>[TName]>
+    : never;
+} & { readonly children?: string };
+
+/** One component drawn inside a story's row. */
+export type DefinitionRowItem<TArguments> = {
+  /** Props for this item, on top of the story args. Key order is attribute order. */
+  readonly args: TArguments;
+  /** Draws the item inside a sentence: the text before it and the text after it. */
+  readonly sentence?: readonly [string, string];
+};
+
+/** One Storybook story. */
+export type DefinitionStory<TArguments> = {
+  readonly args?: TArguments;
+  /**
+   * The story's export name. The story id is `<title>--<name in kebab case>`, and Visual Diff
+   * keys its shots by that id, so renaming a story starts it over in Visual Diff.
+   */
+  readonly name: string;
+  /** Draws the component once per item, in a wrapping row, instead of once with the args. */
+  readonly row?: readonly DefinitionRowItem<TArguments>[];
+};
+
+/** A regression test, as data: render the component with `args`, then check its root element. */
+export type DefinitionCase<TArguments> = {
+  readonly args: TArguments;
+  readonly expect: {
+    /** Classes the root must have. */
+    readonly classes?: readonly string[];
+    /** CSS selectors that must match an element inside the root. */
+    readonly contains?: readonly string[];
+    /** Classes the root must not have. */
+    readonly withoutClasses?: readonly string[];
+    /** CSS selectors that must match nothing inside the root. */
+    readonly withoutSelectors?: readonly string[];
+  };
+  /** The test name: the behaviour, in words. */
+  readonly name: string;
+};
+
+/** The explanation of one prop on the docs page. Enum props get a values table built from the contract. */
+export type DefinitionPropertyDocumentation = {
+  /**
+   * The value an enum prop takes when left out, for a prop whose contract has no fixed default
+   * because other props change it (Badge `variant` without a status `tone`). Marks that row as
+   * the default; explain the exception in `text`.
+   */
+  readonly default?: string;
+  /** Enum values in table order. Leave it out for the contract order; when set, list each value once. */
+  readonly order?: readonly string[];
+  readonly prop: string;
+  /** Canvases shown after the text. */
+  readonly stories?: readonly string[];
+  /** Markdown paragraphs after the table. */
+  readonly text?: readonly string[];
+  /** What each value does, by value. Adds a description column to the values table. */
+  readonly values?: Readonly<Record<string, string>>;
+};
+
+/** The hand-written parts of the docs page. Everything else comes from the contract and the stories. */
+export type DefinitionDocumentation = {
+  /** One section per prop, in page order. */
+  readonly props: readonly DefinitionPropertyDocumentation[];
+  /** Closing `##` sections, such as the design tool mapping. */
+  readonly sections?: readonly {
+    readonly heading: string;
+    readonly text: readonly string[];
+  }[];
+  /** Usage examples, in order: lead text, a code sample and the story that draws it. */
+  readonly usage: readonly {
+    readonly code: string;
+    readonly story: string;
+    readonly text?: string;
+  }[];
+};
+
+/** One component, described once. See the file header. */
+export type ComponentDefinition<
+  TContract extends ComponentContract = ComponentContract,
+> = {
+  /** Args every story starts from. */
+  readonly args?: DefinitionArguments<TContract>;
+  readonly cases?: readonly DefinitionCase<DefinitionArguments<TContract>>[];
+  /** The component's entry in `componentContracts`: name, description and props. */
+  readonly contract: TContract;
+  readonly docs: DefinitionDocumentation;
+  /** In page and sidebar order. The first one is the primary story. */
+  readonly stories: readonly DefinitionStory<DefinitionArguments<TContract>>[];
+  /** The Storybook title, such as `Core/Badge`. The first part of every story id. */
+  readonly title: string;
+};
