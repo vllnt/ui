@@ -1033,6 +1033,17 @@
 }
 
 /*
+ * LauncherDock `placement="below-desktop"`: the dock and its spacer hide at
+ * 1024 px and wider. A media query keeps the server and client markup the
+ * same. The selector outranks the `flex` utility it replaces.
+ */
+@media (min-width: 1024px) {
+  [data-slot^="launcher-dock"][data-placement="below-desktop"] {
+    display: none;
+  }
+}
+
+/*
  * Safari < 15.4 lacks oklch(): every `oklch(var(--token) / a)` color drops to
  * its initial value, leaving the sticky navbar (and body) illegible. Give the
  * core chrome a solid sRGB fallback, theme-aware. Gated so any browser with

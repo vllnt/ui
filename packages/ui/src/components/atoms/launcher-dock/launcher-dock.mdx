@@ -1,0 +1,129 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './launcher-dock.stories'
+
+<Meta of={Stories} />
+
+# LauncherDock
+
+A centred floating launcher bar at the bottom of the screen, such as "Search… ⌘K". Pressing it calls \`onOpen\`; the app opens its own command palette. The dock does not own the palette.
+
+It hides on scroll down and while a text field has focus, clears the bottom safe area, and leaves a spacer where it is rendered, so it never covers the end of the page. Flat by default; \`material="glass"\` opts in to glass.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/launcher-dock.json
+```
+
+## Import
+
+```tsx
+import { LauncherDock } from '@vllnt/ui'
+```
+
+## Usage
+
+Render the dock as the last element of the page content: its spacer takes the dock's height there. Wire \`onOpen\` to a \`CommandDialog\`, full screen on phones:
+
+```tsx
+'use client'
+
+import { useState } from 'react'
+import {
+  CommandDialog,
+  CommandEmpty,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  LauncherDock,
+} from '@vllnt/ui'
+
+export function AcmeSearch() {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <LauncherDock label="Search Acme docs…" onOpen={() => setOpen(true)} shortcut="mod+k" />
+      <CommandDialog fullScreenBelow={768} onOpenChange={setOpen} open={open}>
+        <CommandInput placeholder="Search Acme docs…" />
+        <CommandList>
+          <CommandEmpty>No results.</CommandEmpty>
+          <CommandItem onSelect={() => setOpen(false)}>Getting started</CommandItem>
+        </CommandList>
+      </CommandDialog>
+    </>
+  )
+}
+```
+
+\`shortcut\` only shows the hint. Bind the key in the app, where the palette lives (for example a \`keydown\` listener that opens it on ⌘K or Ctrl K).
+
+### Viewport
+
+The safe-area padding reads \`env(safe-area-inset-bottom)\`, which is 0 unless the page sets \`viewport-fit=cover\`:
+
+```html
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+```
+
+In Next.js, export \`viewport = { viewportFit: 'cover' }\` from the root layout.
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `hideWhileEditing` | `boolean` | No | `true` or `false` |
+| `hideOnScroll` | `boolean` | No | `true` or `false` |
+| `label` | `string` | Yes | - |
+| `leading` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `onOpen` | `() => void` | Yes | Callback function |
+| `placement` | `"all" \| "below-desktop"` | No | `all`, `below-desktop` |
+| `shortcut` | `"mod+k"` | No | - |
+| `trailing` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+
+Also accepts the other native `<div>` element props and the other props of `MaterialProps`.
+
+{/* api-table:end */}
+
+### Defaults and behaviour
+
+| Prop | Default | Behaviour |
+| ---- | ------- | --------- |
+| `label` | required | Text of the button and its accessible name. |
+| `onOpen` | required | Called when the button is pressed. |
+| `shortcut` | unset | `"mod+k"` shows ⌘K on Apple platforms and Ctrl K elsewhere, after mount only, so the server markup has no hint and hydration matches. The hint is `aria-hidden`; the button gets `aria-keyshortcuts` (`Meta+K` or `Control+K`). It is hidden on touch screens (`pointer: coarse`). |
+| `hideOnScroll` | `true` | Hides on scroll down, shows on scroll up and at the top. Moves under 8 px are ignored. It stays shown while focus is inside the dock. |
+| `hideWhileEditing` | `true` | Hides while a text field, textarea or contenteditable outside the dock has focus, when the on-screen keyboard is usually up. Checkboxes, buttons and other non-text inputs do not hide it. |
+| `placement` | `"all"` | `"below-desktop"` hides the dock and its spacer at 1024 px and wider. A media query in `@vllnt/ui/styles.css` does it, so the server and client markup match. |
+| `leading` / `trailing` | unset | Content before and after the button inside the bar, such as 44 px icon buttons. |
+| `material` | `"solid"` | `"glass"` sets `data-glass="on"` on the bar, so it is glass on any page; it turns solid under the usual fallbacks (reduced transparency, more contrast, forced colours). |
+
+Other `<div>` props and `ref` go to the fixed dock element, which carries `data-slot="launcher-dock"`, `data-placement` and, while hidden, `data-hidden`.
+
+## With leading and trailing
+
+<Canvas of={Stories.WithTrailing} sourceState="shown" />
+
+## Glass
+
+<Canvas of={Stories.Glass} sourceState="shown" />
+
+## Below desktop
+
+Resize the preview past 1024 px: the dock and its spacer disappear.
+
+<Canvas of={Stories.BelowDesktop} sourceState="shown" />
+
+## Accessibility
+
+- The bar holds a real `<button>` named by \`label\`, at least 44 px tall.
+- While hidden the dock is `inert`: it cannot take focus and is not announced. Focus inside the dock keeps it shown.
+- The show and hide slide is off under `prefers-reduced-motion: reduce`.
+- The dock sits at `z-40`, under dialogs and popovers.
