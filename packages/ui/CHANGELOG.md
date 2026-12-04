@@ -34,6 +34,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **Spatial tokens: depth roles, target sizes, press and raise** (issue #846) -
+  each depth step has a role (`z-0` base, `z-1` raised, `z-2` overlay, `z-3`
+  floating, `z-4` modal) and two new fields, written as CSS variables in both
+  modes: `--depth-z-N-border` (`--border` for `z-0` to `z-2`, the new
+  `--color-border-strong` for `z-3` and `z-4`: `--border` in light, `#3a3a3a`
+  in dark) and `--depth-z-N-surface` (`--background`, `--card`, then
+  `--popover`). The target sizes `--size-target-pointer` (24 px),
+  `--size-target-touch` (44 px) and `--size-target-spatial` (60 px) join
+  `--size-target-min`, which stays 2.75rem and equals `size.target.touch`.
+  `motion.press` (100 ms) and `motion.raise` (200 ms), both ease-out, are in
+  `tokens.json` (no CSS variable). Every theme in `themes/presets.css` and
+  `themes/products.css` sets `--color-border-strong` next to its `--border`
+  (equal in light, 0.08 lighter in dark), so the top steps never draw a darker
+  hairline than the theme's border. No existing CSS variable changes value, and
+  no component reads the new ones yet: flat and pure-black dark stay the
+  default.
+
 - **`LauncherDock`** (#875) - a centred floating launcher bar at the bottom
   of the screen ("Search… ⌘K") whose button calls `onOpen`; the app opens its
   own palette, such as `CommandDialog` with `fullScreenBelow`. It takes
@@ -157,8 +174,43 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   every thumb; each replaces the same attribute the slider sets on that thumb.
   Without them, the slider renders as before.
 
+### Deprecated
+
+- **`elevation.*` design tokens** (issue #846) - the consumer-facing change is
+  in `@vllnt/ui-core` (`designTokens.elevation`, `tokens.json`); `@vllnt/ui`
+  itself has no `elevation` CSS variable or class. `elevation.none`, `sm`, `md`
+  and `lg` keep their string values; the new `deprecated` map in `tokens.json`
+  carries a "Deprecated:" note for each. To migrate, read `shadow.raised`
+  (`--shadow-raised`) in place of `elevation.sm`, and `shadow.overlay`
+  (`--shadow-overlay`) in place of `elevation.md` and `elevation.lg`, as the
+  Tailwind preset already does. `shadow.*` is empty in the flat default; an app
+  that wants the old look copies the old `elevation` value into its own theme.
+  The tokens stay for every 0.x release and leave no earlier than the next
+  major, listed under Breaking.
+
 ### Fixed
 
+- **`optimizePackageImports` prunes a root import under webpack** (#882) - in
+  a Next 16 webpack build with `experimental.optimizePackageImports:
+  ["@vllnt/ui"]`, a page that renders one client component imported from
+  `@vllnt/ui` loaded 680.6 KB gzipped of client JS against 182.4 KB for the
+  same component from its subpath (`Switch`: 680.6 KB against 189.2 KB). It
+  now loads the same as the subpath import (182.4 KB and 189.2 KB). The root
+  `dist/index.js` re-exported the components through a second barrel
+  (`export * from "./components/index.js"`), and Next's barrel optimizer
+  resolves a name behind a nested `export *` to that barrel, not to its
+  module. The root now re-exports each component from its own module, in the
+  barrel's order; the exported names and the bundle of every export are
+  unchanged. Turbopack, the Next 16 default, already
+  loaded the same for both imports. Plain webpack with no
+  `optimizePackageImports` still loads every client module the root reaches
+  (Next makes them all client entries of the page), so import by subpath
+  there, as the README says. A new `pnpm -F @vllnt/ui check:client-js`, which
+  `size` now runs after the bundle size budgets, builds a small Next app with
+  webpack and with Turbopack and fails when a root import of one client
+  component loads more than 5 KB gzipped over its subpath import (main's root
+  fails it with a 485.9 KB gap). `next` 16.4.6 is now a devDependency, since
+  the check needs Next 16.
 - **The Pages Router builds with the root entry and no `transpilePackages`** -
   `next build` of a Pages Router app that imports `@vllnt/ui` no longer fails
   with `ERR_MODULE_NOT_FOUND` for `next/link` or `ERR_UNKNOWN_FILE_EXTENSION`

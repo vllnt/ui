@@ -80,8 +80,11 @@ The token file follows `tokens.schema.json`:
   names; themes cannot override them. The web `--radius` (the Tailwind base) is
   `surface`.
 - `size`: `{ value, role }` leaves with a px or rem length (`control-xs`,
-  `target.min`). A leaf with `coarse: "{size.<name>}"` takes that token's value
-  under `@media (pointer: coarse)`; the generator writes the rule.
+  `target.pointer`, `target.touch`, `target.spatial`: 24, 44 and 60;
+  `target.min` equals `target.touch`, which a test checks). A leaf with
+  `coarse: "{size.<name>}"` takes that token's value under
+  `@media (pointer: coarse)`; the generator writes the rule. Native gets the
+  `target` group in points as `nativeTokens.target`.
 - `opacity`: `{ value, role }` leaves from 0 to 1 (`grain`, `contact`).
 - `themes`: named product themes (`maia`, `paas`). Each has a `label`, a
   `description`, an optional `defaultMode`, and optional overrides of existing
@@ -89,7 +92,12 @@ The token file follows `tokens.schema.json`:
   (`fontFamily`, `fontWeight`, `scale`), `radius` and `opacity`. Every key must
   already exist in the core, so a theme cannot add roles. `maia` has no
   overrides: it equals the default and stays so `data-theme="maia"` is valid.
-- `elevation`: allowed shadow tokens (Tailwind classes; not exported to Penpot).
+- `elevation`: deprecated shadow strings (not exported to Penpot or CSS). Read
+  `shadow.raised` in place of `sm`, and `shadow.overlay` in place of `md` and
+  `lg`. The values stay for every 0.x release.
+- `deprecated`: a map of token path (`elevation.sm`) to a note that starts with
+  "Deprecated: ", so a token is deprecated without a change to its shape. The
+  generator fails when a path names no token.
 - `shadow`: `{ role, light, dark }` library shadows (`raised`, `overlay`,
   `floating`). Each mode is a list of layers `{ offsetX, offsetY, blur, spread,
   color, inset }`; the generator writes `--shadow-<name>` in both modes and the
@@ -117,7 +125,18 @@ The token file follows `tokens.schema.json`:
 - `color.glass-muted-foreground` and `color.glass-input`: the muted text and
   control border colours that pass AA on the dense glass tint. They are read
   inside glass only; see "Glass material" in `DESIGN.md`.
-- `motion`: allowed durations, easing, and reduced-motion behavior.
+- `depth`: the steps `z-0` (base), `z-1` (raised), `z-2` (overlay), `z-3`
+  (floating) and `z-4` (modal). Each has `border` and `surface` (`{color.<role>}`
+  references), `shadow`, `offset` and `tint`, written as `--depth-z-N-<field>`
+  and as Penpot `depth` tokens. `z-0` to `z-2` use `border`, `z-3` and `z-4`
+  `color.border-strong` (`border` in light, `#3a3a3a` in dark). Every theme
+  that sets its own `--border` (`themes/presets.css`, the generated
+  `themes/products.css`) also sets `--color-border-strong`. Native gets them
+  per mode as `nativeTokens.depth`, with the shadow as React Native shadow props.
+- `motion`: allowed durations, easing, and reduced-motion behavior. `press` and
+  `raise` pair a `{motion.duration.*}` with a `{motion.easing.*}` reference
+  (100 ms and 200 ms, both ease-out); native gets them as
+  `nativeTokens.motion.press` and `.raise`.
 - `iconography`: icon library, sizes, stroke, and color policy.
 
 The public registry mirrors this file at `/r/design.json`.
