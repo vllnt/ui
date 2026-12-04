@@ -110,3 +110,57 @@ export const LinkOptions: Story = {
     ],
   },
 };
+
+/**
+ * Links with `health`: a dot in the tone and the label after the link's text.
+ * The link's name stays its label; the health label is its description.
+ */
+export const LinkHealth: Story = {
+  args: {
+    bottom: "All systems normal except Status.",
+    columns: [
+      {
+        heading: "Sites",
+        id: "sites",
+        links: [
+          {
+            external: true,
+            health: { label: "Operational", tone: "success" },
+            href: "https://docs.example.com",
+            label: "Docs",
+          },
+          {
+            external: true,
+            health: { label: "Degraded", tone: "warning" },
+            href: "https://status.example.com",
+            label: "Status",
+          },
+          {
+            external: true,
+            health: { label: "Outage", tone: "danger" },
+            href: "https://api.example.com",
+            label: "API",
+          },
+          {
+            external: true,
+            health: { label: "Maintenance", tone: "info" },
+            href: "https://blog.example.com",
+            label: "Blog",
+          },
+        ],
+      },
+      {
+        heading: "Product",
+        id: "product",
+        links: [
+          { href: "/pricing", label: "Pricing" },
+          {
+            health: { label: "Unknown", tone: "neutral" },
+            href: "/changelog",
+            label: "Changelog",
+          },
+        ],
+      },
+    ],
+  },
+};

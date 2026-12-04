@@ -29,6 +29,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   and renders a spacer so it never covers the end of the page. Hidden by
   scrolling it is `inert`, hidden while editing it is `visibility: hidden`. `LauncherDockProps` and `LauncherDockPlacement` are exported, and
   `@vllnt/ui/launcher-dock` is its subpath. No new dependency.
+- **Health on footer links** (#871) - `SiteFooterLink` takes `health`, a
+  `{ label, tone }` object, and shows a dot in the tone and the label after the
+  link's text. The link's name stays its label; assistive tech reads the health
+  label as the link's description through `aria-describedby`, with an id built
+  from the column and the link's place. The label carries the meaning, not the
+  colour. The `ShellHealth` type is exported from the root. A link without
+  `health` renders the same markup as before.
 - **`data-*` attributes and slots on shell links** (#770) - every anchor the
   shell draws (`SiteHeader`, `SiteHeaderStatic`, `SiteFooter`) now carries
   `data-shell-slot` (`bar`, `menu`, `cta`, `switcher` or `footer`), so a script
