@@ -12,7 +12,11 @@ import {
   MenuSub as MenuSubRoot,
   MenuSubTrigger as MenuSubTriggerPart,
 } from "@ui-sdk/react/menu";
-import { mergeProps, renderElement } from "@ui-sdk/react/primitive";
+import {
+  mergeProps,
+  renderElement,
+  type RenderProp,
+} from "@ui-sdk/react/primitive";
 import { Check, ChevronRight, Circle } from "lucide-react";
 
 import type { MaterialProps } from "./material";
@@ -78,6 +82,7 @@ const selections = {
 
 const MENU_ITEM =
   '[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]';
+const HIGHLIGHTED_ITEM = `:is(${MENU_ITEM})[data-highlighted]`;
 const RADIO_ITEM = '[role="menuitemradio"]';
 const MENU = '[role="menu"]';
 const ITEM_SELECT = "menu.itemSelect";
@@ -94,7 +99,7 @@ function pickedItem(press: Event | undefined): Element | null {
 
   return (
     target.closest(MENU_ITEM) ??
-    target.closest(MENU)?.querySelector(`${MENU_ITEM}[data-highlighted]`) ??
+    target.closest(MENU)?.querySelector(HIGHLIGHTED_ITEM) ??
     null
   );
 }
@@ -232,13 +237,18 @@ const NAVIGATION_KEYS = new Set([
 ]);
 
 /**
- * Moves focus past disabled items on the keys that move through the menu.
- * ui-sdk highlights whatever comes next, disabled or not. A menu without
- * disabled items stays with ui-sdk.
+ * Moves the highlight past disabled items on the keys that move through the
+ * menu. ui-sdk highlights whatever comes next, disabled or not. A menu without
+ * disabled items stays with ui-sdk. ui-sdk highlights the item that takes
+ * focus. In the virtual model an item's `focus()` focuses the menu, so a
+ * `focusin` on the item alone tells ui-sdk, which has no public way to set
+ * the highlight. That event also reaches React `onFocus` handlers on the item
+ * and the menu.
  */
 function skipDisabledItems(
   event: React.KeyboardEvent<HTMLElement>,
   loop: boolean,
+  virtual: boolean,
 ): void {
   const { currentTarget: popup, key, target } = event;
   if (
@@ -267,9 +277,163 @@ function skipDisabledItems(
     reach(key, items, current).find(isEnabled) ??
     (wraps ? reach(wrapKey, items, -1).find(isEnabled) : undefined);
   event.preventDefault();
-  next?.focus({ preventScroll: true });
+  if (virtual) {
+    next?.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+  } else {
+    next?.focus({ preventScroll: true });
+  }
   next?.scrollIntoView({ block: "nearest" });
 }
+
+/**
+ * How a menu moves focus. `"roving"` focuses each item in turn. `"virtual"`
+ * keeps focus on the menu and names the highlighted item in its
+ * `aria-activedescendant`, as in the WAI-ARIA APG menu button example that
+ * uses it.
+ */
+type FocusModel = "roving" | "virtual";
+
+type FocusModelProps = {
+  /**
+   * How the menu moves focus. `"roving"` (default) focuses each item.
+   * `"virtual"` keeps focus on the menu and points `aria-activedescendant` at
+   * the highlighted item. Submenus follow their menu.
+   */
+  focusModel?: FocusModel;
+};
+
+/**
+ * The ring of a virtual-focus menu, which holds focus itself: the highlight
+ * shows the item, the ring shows the menu has focus.
+ */
+const VIRTUAL_FOCUS_RING =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+/** The focus model of the menu a part sits in. A submenu takes its parent's. */
+const FocusModelContext = React.createContext<FocusModel>("roving");
+
+/**
+ * Gives focus to the item's menu whenever something focuses the item. ui-sdk
+ * focuses the item it highlights (on open from the keyboard, on each key, on
+ * hover, and on the submenu trigger when a submenu closes); in the virtual
+ * model the menu that holds the item takes that focus instead.
+ */
+function focusMenuInstead(item: HTMLElement | null): void {
+  if (item) {
+    item.focus = (options) => {
+      item.closest<HTMLElement>(MENU)?.focus(options);
+    };
+  }
+}
+
+/**
+ * The `render` of an item. In the virtual model the item's `focus()` focuses
+ * its menu, so the item never takes focus while ui-sdk still moves the
+ * highlight.
+ */
+function useItemRender<State>(
+  render: RenderProp<State> | undefined,
+): RenderProp<State> | undefined {
+  if (React.use(FocusModelContext) === "roving") {
+    return render;
+  }
+
+  return (props, state) =>
+    renderElement(
+      "div",
+      {
+        ...props,
+        ref: mergeProps({ ref: props.ref }, { ref: focusMenuInstead }).ref,
+      },
+      render,
+      state,
+    );
+}
+
+/**
+ * A press on an item of the menu leaves focus on the menu: without it, the
+ * press would focus the item, as a link or a button rendered with `asChild`
+ * does. The click still runs the item.
+ */
+function keepFocusOnPress(event: MouseEvent): void {
+  const { currentTarget: menu, target } = event;
+  if (target instanceof Element && target.closest(MENU) === menu) {
+    event.preventDefault();
+  }
+}
+
+/**
+ * Keeps a virtual-focus menu's `aria-activedescendant` on its highlighted
+ * item, and clears it when the item loses the highlight or leaves the page.
+ * It never moves focus: the items do that (see `focusMenuInstead`). Returns
+ * what stops it.
+ */
+function followHighlight(menu: HTMLElement): () => void {
+  const sync = () => {
+    const item = [...menu.querySelectorAll(HIGHLIGHTED_ITEM)].find(
+      (found) => found.closest(MENU) === menu,
+    );
+    if (item?.id) {
+      menu.setAttribute("aria-activedescendant", item.id);
+    } else {
+      menu.removeAttribute("aria-activedescendant");
+    }
+  };
+  const observer = new MutationObserver(sync);
+  observer.observe(menu, {
+    attributeFilter: ["data-highlighted"],
+    childList: true,
+    subtree: true,
+  });
+  menu.addEventListener("mousedown", keepFocusOnPress);
+  sync();
+
+  return () => {
+    observer.disconnect();
+    menu.removeEventListener("mousedown", keepFocusOnPress);
+  };
+}
+
+/**
+ * The focus model of a menu popup: its own, or else its parent menu's. In the
+ * virtual model the popup's `ref` also follows the highlight while the popup
+ * is in the page.
+ */
+function useFocusModel(
+  own: FocusModel | undefined,
+  ref: React.RefCallback<HTMLDivElement>,
+) {
+  const focusModel = own ?? React.use(FocusModelContext);
+  const stop = React.useRef<() => void>(undefined);
+  const followRef = React.useCallback(
+    (menu: HTMLDivElement | null) => {
+      stop.current?.();
+      stop.current = menu ? followHighlight(menu) : undefined;
+      ref(menu);
+    },
+    [ref],
+  );
+  const virtual = focusModel === "virtual";
+
+  return { focusModel, menuRef: virtual ? followRef : ref, virtual };
+}
+
+/**
+ * The `onKeyDown` of a menu popup: the caller's handler, then the skip past
+ * disabled items unless that handler called `preventDefault()`.
+ */
+const keyDownHandler =
+  (
+    onKeyDown: React.KeyboardEventHandler<HTMLDivElement> | undefined,
+    loop: boolean,
+    virtual: boolean,
+  ): React.KeyboardEventHandler<HTMLDivElement> =>
+  (event) => {
+    onKeyDown?.(event);
+    if (!event.defaultPrevented) {
+      skipDisabledItems(event, loop, virtual);
+    }
+  };
 
 type ContentOptions = { dismiss: DismissHandlers; loop?: boolean };
 
@@ -504,6 +668,7 @@ const Popup = ({
   children,
   className,
   finalFocus,
+  focusModel: own,
   forceMount,
   look,
   loop = false,
@@ -516,7 +681,7 @@ const Popup = ({
   onPointerDownOutside,
   ref,
   ...props
-}: WithLook<MenuContentProps>) => {
+}: WithLook<FocusModelProps & MenuContentProps>) => {
   const slot = asChildProps({ asChild, children });
   const register = React.use(MenuContentContext);
   const submenu = React.use(SubmenuContext);
@@ -535,12 +700,7 @@ const Popup = ({
     0,
     ref,
   );
-  const handleKeyDown: React.KeyboardEventHandler<HTMLDivElement> = (event) => {
-    onKeyDown?.(event);
-    if (!event.defaultPrevented) {
-      skipDisabledItems(event, loop);
-    }
-  };
+  const { focusModel, menuRef, virtual } = useFocusModel(own, contentRef);
   React.useEffect(() => {
     register?.({
       dismiss: {
@@ -554,20 +714,22 @@ const Popup = ({
   });
 
   return (
-    <MenuContentPart
-      className={cn(look.popup, className)}
-      collisionPadding={collisionPadding}
-      data-material={material}
-      dir={direction}
-      finalFocus={finalFocus ?? closeAutoFocus(onCloseAutoFocus)}
-      keepMounted={forceMount}
-      onKeyDown={handleKeyDown}
-      ref={contentRef}
-      render={contentRenderer(look, slot.render)}
-      {...rest}
-    >
-      {slot.children}
-    </MenuContentPart>
+    <FocusModelContext value={focusModel}>
+      <MenuContentPart
+        className={cn(look.popup, virtual && VIRTUAL_FOCUS_RING, className)}
+        collisionPadding={collisionPadding}
+        data-material={material}
+        dir={direction}
+        finalFocus={finalFocus ?? closeAutoFocus(onCloseAutoFocus)}
+        keepMounted={forceMount}
+        onKeyDown={keyDownHandler(onKeyDown, loop, virtual)}
+        ref={menuRef}
+        render={contentRenderer(look, slot.render)}
+        {...rest}
+      >
+        {slot.children}
+      </MenuContentPart>
+    </FocusModelContext>
   );
 };
 
@@ -594,11 +756,14 @@ const SubTrigger = ({
   ...props
 }: WithLook<MenuSubTriggerProps>) => {
   const slot = asChildProps({ asChild, children });
+  const render = useItemRender(
+    withDataAttributes("div", openState, slot.render),
+  );
 
   return (
     <MenuSubTriggerPart
       className={cn(look.subTrigger, inset && "pl-8", className)}
-      render={withDataAttributes("div", openState, slot.render)}
+      render={render}
       {...props}
     >
       {slot.children}
@@ -627,13 +792,14 @@ const Item = ({
   ...props
 }: WithLook<MenuItemProps>) => {
   const slot = asChildProps({ asChild, children });
+  const render = useItemRender(slot.render);
 
   return (
     <MenuItemPart
       className={cn(look.item, inset && "pl-8", className)}
       disabled={disabled}
       label={typeaheadLabel(disabled, textValue)}
-      render={slot.render}
+      render={render}
       {...props}
     >
       {slot.children}
@@ -753,6 +919,16 @@ const CheckboxItem = ({
     selectChecked(details, onSelect);
     onCheckedChange?.(next, details);
   };
+  const render = useItemRender(
+    withDataAttributes(
+      "div",
+      (state: { checked: boolean }) => ({
+        ...checkedState({ ...state, indeterminate }),
+        ...(indeterminate ? MIXED : {}),
+      }),
+      slot.render,
+    ),
+  );
 
   return (
     <MenuCheckboxItemPart
@@ -762,14 +938,7 @@ const CheckboxItem = ({
       disabled={disabled}
       label={typeaheadLabel(disabled, textValue)}
       onCheckedChange={handleCheckedChange}
-      render={withDataAttributes(
-        "div",
-        (state: { checked: boolean }) => ({
-          ...checkedState({ ...state, indeterminate }),
-          ...(indeterminate ? MIXED : {}),
-        }),
-        slot.render,
-      )}
+      render={render}
       value={value}
       {...props}
     >
@@ -912,6 +1081,9 @@ const RadioItem = ({
     },
     ref,
   );
+  const render = useItemRender(
+    withDataAttributes("div", checkedState, slot.render),
+  );
 
   return (
     <MenuRadioItemPart
@@ -920,7 +1092,7 @@ const RadioItem = ({
       disabled={disabled}
       label={typeaheadLabel(disabled, textValue)}
       ref={selectRef}
-      render={withDataAttributes("div", checkedState, slot.render)}
+      render={render}
       value={value}
       {...props}
     >
@@ -1058,6 +1230,7 @@ function createMenuParts(
 
 export {
   createMenuParts,
+  type FocusModelProps,
   type InheritedButtonProps,
   type MenuCheckboxItemProps,
   MenuContentContext,
