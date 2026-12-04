@@ -82,6 +82,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   puts the theme on `<html>` before the first paint, so a plain HTML page or
   another framework shares the theme with no flash. Both builders check the
   cookie the way the shells do.
+- **`CommandDialog` full screen and placement** (#874) - `fullScreenBelow`
+  (640, 768 or 1024) fills the viewport below that width: the list scrolls
+  inside, the content clears the safe areas (with `viewport-fit=cover`) and the
+  on-screen keyboard, and the close button is a 44 px target. Above it, and
+  without the prop, it stays the centred card. `top="upper-third"` pins the
+  card's top edge at 20% of the viewport so the search does not move as results
+  filter. `closeButton` and `labels` pass to `DialogContent`, and
+  `presentation` passes to `Dialog` untouched (`fullScreenBelow` and `top` apply
+  to `"dialog"` only). The full screen is a `styles.css` media query keyed by
+  `data-fullscreen-below`, so server and client markup match. Every placement
+  keeps the title, focus in the search, the focus trap, the scroll lock, Escape
+  and focus return. A call with none of the new props renders the same markup
+  as before.
 
 - **`Toggle`, `ToggleGroup` and `ToggleGroupItem` `variant="unstyled"`** (#749) -
   keeps the pressed state, roles, `aria-pressed` / `aria-checked`, `data-state`,

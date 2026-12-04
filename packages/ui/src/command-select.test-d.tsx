@@ -1,9 +1,11 @@
 import type * as React from "react";
 import { describe, expectTypeOf, it } from "vitest";
 
+import type { Dialog } from "./components/atoms/dialog/dialog";
 import type { Select, SelectTrigger } from "./components/atoms/select/select";
 import type {
   Command,
+  CommandDialog,
   CommandGroup,
   CommandInput,
   CommandItem,
@@ -95,5 +97,53 @@ describe("Command keeps the props cmdk took", () => {
     expectTypeOf<CommandGroupProps["value"]>().toEqualTypeOf<
       string | undefined
     >();
+  });
+});
+
+type DialogProps = React.ComponentProps<typeof Dialog>;
+type CommandDialogProps = React.ComponentProps<typeof CommandDialog>;
+
+describe("CommandDialog placement props", () => {
+  it("keeps the presentation type of Dialog", () => {
+    expectTypeOf<CommandDialogProps["presentation"]>().toEqualTypeOf<
+      DialogProps["presentation"]
+    >();
+  });
+
+  it("takes fullScreenBelow and top while it presents as a dialog", () => {
+    expectTypeOf<{
+      children: null;
+      fullScreenBelow: 768;
+      top: "upper-third";
+    }>().toExtend<CommandDialogProps>();
+    expectTypeOf<{
+      children: null;
+      fullScreenBelow: 1024;
+      presentation: "dialog";
+    }>().toExtend<CommandDialogProps>();
+  });
+
+  it("takes only the three widths", () => {
+    expectTypeOf<{
+      children: null;
+      fullScreenBelow: 900;
+    }>().not.toExtend<CommandDialogProps>();
+  });
+
+  it("refuses fullScreenBelow and top with a sheet or auto presentation", () => {
+    expectTypeOf<{
+      children: null;
+      fullScreenBelow: 768;
+      presentation: "sheet";
+    }>().not.toExtend<CommandDialogProps>();
+    expectTypeOf<{
+      children: null;
+      presentation: "auto";
+      top: "upper-third";
+    }>().not.toExtend<CommandDialogProps>();
+    expectTypeOf<{
+      children: null;
+      presentation: "sheet";
+    }>().toExtend<CommandDialogProps>();
   });
 });

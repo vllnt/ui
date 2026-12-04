@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { routing } from "@/i18n/routing";
+import { getPageContent } from "@/lib/content";
 import { DOCS_PAGES, getDocsPage, getDocsPath } from "@/lib/docs-pages";
 
 describe("DOCS_PAGES", () => {
@@ -25,4 +27,20 @@ describe("getDocsPath", () => {
       others.map((page) => `/docs/${page.slug}`),
     );
   });
+});
+
+describe("DOCS_PAGES content", () => {
+  it.each(
+    DOCS_PAGES.flatMap((page) =>
+      routing.locales.map((locale) => [page.slug, locale] as const),
+    ),
+  )(
+    "has its own %s page in %s, not the English fallback",
+    async (slug, locale) => {
+      const page = await getPageContent(`docs/${slug}`, locale);
+
+      expect(page.locale).toBe(locale);
+      expect(page.frontmatter.title).not.toBe("");
+    },
+  );
 });
