@@ -5,9 +5,9 @@ import * as Stories from './launcher-dock.stories'
 
 # LauncherDock
 
-A centred floating launcher bar at the bottom of the screen, such as "Search… ⌘K". Pressing it calls \`onOpen\`; the app opens its own command palette. The dock does not own the palette.
+A centred floating launcher bar at the bottom of the screen, such as "Search… ⌘K". Pressing it calls `onOpen`; the app opens its own command palette. The dock does not own the palette.
 
-It hides on scroll down and while a text field has focus, clears the bottom safe area, and leaves a spacer where it is rendered, so it never covers the end of the page. Flat by default; \`material="glass"\` opts in to glass.
+It hides on scroll down and while a text field has focus, clears the bottom safe area, and leaves a spacer where it is rendered, so it never covers the end of the page. Flat by default; `material="glass"` opts in to glass.
 
 <Primary />
 
@@ -25,7 +25,7 @@ import { LauncherDock } from '@vllnt/ui'
 
 ## Usage
 
-Render the dock as the last element of the page content: its spacer takes the dock's height there. Wire \`onOpen\` to a \`CommandDialog\`, full screen on phones:
+Render the dock as the last element of the page content: its spacer takes the dock's height there. Wire `onOpen` to a `CommandDialog`, full screen on phones:
 
 ```tsx
 'use client'
@@ -57,17 +57,17 @@ export function AcmeSearch() {
 }
 ```
 
-\`shortcut\` only shows the hint. Bind the key in the app, where the palette lives (for example a \`keydown\` listener that opens it on ⌘K or Ctrl K).
+`shortcut` only shows the hint. Bind the key in the app, where the palette lives (for example a `keydown` listener that opens it on ⌘K or Ctrl K).
 
 ### Viewport
 
-The safe-area padding reads \`env(safe-area-inset-bottom)\`, which is 0 unless the page sets \`viewport-fit=cover\`:
+The safe-area padding reads `env(safe-area-inset-bottom)`, which is 0 unless the page sets `viewport-fit=cover`:
 
 ```html
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 ```
 
-In Next.js, export \`viewport = { viewportFit: 'cover' }\` from the root layout.
+In Next.js, export `viewport = { viewportFit: 'cover' }` from the root layout.
 
 <Canvas of={Stories.Default} sourceState="shown" />
 
@@ -123,7 +123,7 @@ Resize the preview past 1024 px: the dock and its spacer disappear.
 
 ## Accessibility
 
-- The bar holds a real `<button>` named by \`label\`, at least 44 px tall.
+- The bar holds a real `<button>` named by `label`, at least 44 px tall.
 - While hidden the dock is `inert`: it cannot take focus and is not announced. Focus inside the dock keeps it shown.
 - The show and hide slide is off under `prefers-reduced-motion: reduce`.
 - The dock sits at `z-40`, under dialogs and popovers.

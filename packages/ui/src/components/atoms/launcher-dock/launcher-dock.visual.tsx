@@ -102,8 +102,9 @@ test.describe("LauncherDock at 390 px", () => {
     await page.mouse.wheel(0, 600);
     await expect(dock).toHaveAttribute("data-hidden", "");
     await expect(dock).toHaveAttribute("inert", "");
-    const hidden = await settledBox(page, BAR);
-    expect(hidden.y).toBeGreaterThanOrEqual(844 - 12);
+    await expect
+      .poll(async () => (await page.locator(BAR).boundingBox())?.y)
+      .toBeGreaterThanOrEqual(844 - 12);
     await page.getByRole("textbox", { name: "Name" }).focus();
     await page.keyboard.press("Tab");
     expect(
@@ -117,8 +118,12 @@ test.describe("LauncherDock at 390 px", () => {
     await page.mouse.wheel(0, -200);
     await expect(dock).not.toHaveAttribute("data-hidden");
     await expect(dock).not.toHaveAttribute("inert");
-    const shown = await settledBox(page, BAR);
-    expect(shown.y + shown.height).toBe(844 - 12);
+    await expect
+      .poll(async () => {
+        const box = await page.locator(BAR).boundingBox();
+        return (box?.y ?? 0) + (box?.height ?? 0);
+      })
+      .toBe(844 - 12);
     expect(problems).toEqual([]);
   });
 
