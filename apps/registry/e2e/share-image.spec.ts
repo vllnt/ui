@@ -105,7 +105,9 @@ test("Copy image falls back to a download when the clipboard refuses", async ({
   await expect(
     page.locator("li").filter({ hasText: FALLBACK_MESSAGE }),
   ).toBeVisible();
-  await expect(page.getByRole("status")).toHaveText(FALLBACK_MESSAGE);
+  await expect(
+    page.getByRole("status").filter({ hasText: FALLBACK_MESSAGE }),
+  ).toHaveText(FALLBACK_MESSAGE);
   expect(errors).toEqual([]);
 });
 

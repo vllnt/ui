@@ -712,6 +712,31 @@
       "loading": "Chargement de l'apercu…",
       "preview": "Apercu",
       "themeLabel": "Theme de l'apercu"
+    },
+    "copyPrompts": {
+      "copied": "Copie",
+      "copy": "Copier le prompt",
+      "description": "Copiez un prompt dans votre agent de code. Il pointe l'agent vers cette page, donc la reponse vient du contenu que vous lisez.",
+      "explain": {
+        "prompt": "{source} Resume-la en quelques lignes. Utilise uniquement cette page, et signale ce qu'elle ne couvre pas.",
+        "summary": "Resumer cette page en quelques lignes.",
+        "title": "Expliquer"
+      },
+      "repo": {
+        "componentPrompt": "{readOnly} {source} Lis ensuite l'element du registre {title} sur {registryUrl}. Trouve ou {title} remplacerait de l'UI ecrite a la main dans le projet courant, liste les fichiers et esquisse le plus petit changement. Si rien ne convient, dis-le.",
+        "componentSummary": "Trouver ou ce composant remplacerait de l'UI ecrite a la main dans votre projet. Lecture seule, aucune modification.",
+        "docsPrompt": "{readOnly} {source} Trouve ensuite ou cette page s'applique au projet courant, liste les fichiers concernes et esquisse le plus petit changement. Si rien ne convient, dis-le.",
+        "docsSummary": "Trouver ou cette page s'applique a votre projet. Lecture seule, aucune modification.",
+        "nativeComponentPrompt": "{readOnly} {source} La page montre la source React Native de {title} issue de @vllnt/ui-native. Trouve ou {title} remplacerait de l'UI React Native ecrite a la main dans le projet courant, liste les fichiers et esquisse le plus petit changement. Si rien ne convient, dis-le.",
+        "readOnly": "Tache en lecture seule : ne modifie, ne cree ni ne supprime aucun fichier et ne lance aucune installation ni commande `shadcn add`.",
+        "title": "Dans mon depot"
+      },
+      "showPrompt": "Voir le prompt",
+      "source": {
+        "markdown": "Recupere {url} avec l'en-tete de requete `Accept: text/markdown` pour lire cette page en markdown. Si tu ne peux pas definir l'en-tete, recupere la page telle quelle.",
+        "page": "Lis la page {url}."
+      },
+      "title": "Demandez a votre agent a propos de cette page"
     }
   },
   "sidebar": {
