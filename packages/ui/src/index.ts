@@ -108,6 +108,7 @@ export {
 } from "./lib/ui-sdk-dismiss";
 export {
   createMenuParts,
+  type FocusModelProps,
   type InheritedButtonProps,
   MenuContentContext,
   type MenuContentProps,

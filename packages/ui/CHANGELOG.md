@@ -47,6 +47,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   components use, exported from `@vllnt/ui` so custom controls and copied
   registry source draw the same ring.
 
+- **DropdownMenu virtual focus** (#750) - `DropdownMenuContent` takes
+  `focusModel="virtual"`, the `aria-activedescendant` model of the WAI-ARIA
+  menu pattern. DOM focus stays on the `role="menu"` element; ArrowUp,
+  ArrowDown, Home, End, typing and hover move the highlight, which carries
+  `data-highlighted` and is named by the menu's `aria-activedescendant` (the
+  item's stable `id`) and scrolls into view. Enter and Space run it, Escape
+  and Tab close the menu and return focus to the trigger, and disabled items
+  are skipped. No item takes focus, `asChild` links and buttons included:
+  an item's `focus()` focuses the menu, and a press keeps focus on it. When
+  the highlighted item is removed, `aria-activedescendant` is removed too.
+  Checkbox and radio items work, and a submenu keeps focus while the keyboard
+  or the pointer moves in it. A menu with no items leaves focus on the
+  trigger, as in the roving model. The default stays `focusModel="roving"`,
+  unchanged. In the virtual model, a keyboard press gives a checkbox or radio
+  item's `onSelect` the highlighted item as `event.target`, not the first
+  item.
+
 - **`docs/llms.txt` and a page for every exported component** (issue #722) -
   the package ships `docs/llms.txt`: the conventions (install and peers, styles
   and the Tailwind preset, root and subpath imports, the `optimizePackageImports`

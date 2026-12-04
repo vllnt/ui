@@ -71,6 +71,19 @@ describe("markdown route", () => {
     expect(body).toContain("(https://ui.vllnt.com/fr/components/button)");
   });
 
+  it("serves the native catalog with native components only", async () => {
+    const body = await markdownOf("fr", ["components", "native"]);
+
+    expect(body.startsWith("# React Native components")).toBe(true);
+    expect(body).toContain("(https://ui.vllnt.com/fr/components/button)");
+    expect(body).not.toContain(
+      "(https://ui.vllnt.com/fr/components/mdx-content)",
+    );
+    expect(body).toContain(
+      "Canonical page: https://ui.vllnt.com/fr/components/native",
+    );
+  });
+
   it("points a French page at its French canonical URL", async () => {
     const body = await markdownOf("fr", ["components", "button"]);
 

@@ -56,31 +56,33 @@ const catalogNativeComponents = nativeComponents.filter(
 );
 
 test.describe("platform-aware component discovery", () => {
-  test("redirects the retired native route into the filtered catalog", async ({
+  test("redirects the retired native route to the native catalog", async ({
     page,
   }) => {
-    const redirect = await page.request.get("/native?platform=web&ref=e2e", {
-      maxRedirects: 0,
-    });
-    expect(redirect.status()).toBe(308);
-    expect(redirect.headers().location).toBe(
-      "/components?platform=native&ref=e2e",
-    );
+    for (const prefix of ["", "/fr"]) {
+      const redirect = await page.request.get(
+        `${prefix}/native?platform=web&ref=e2e`,
+        { maxRedirects: 0 },
+      );
+      expect(redirect.status()).toBe(308);
+      expect(redirect.headers().location).toBe(
+        `${prefix}/components/native?ref=e2e`,
+      );
+    }
 
     await page.goto("/native?platform=web&ref=e2e");
-    await expect(page).toHaveURL("/components?platform=native&ref=e2e");
+    await expect(page).toHaveURL("/components/native?ref=e2e");
     await expect(
-      page.getByRole("navigation", { name: "Filter by implementation" }),
-    ).toBeVisible();
+      page
+        .getByRole("navigation", { name: "Filter by implementation" })
+        .getByRole("link", { name: "Native", exact: true }),
+    ).toHaveAttribute("aria-current", "page");
 
     const sidebar = page.getByRole("complementary");
     await expect(sidebar.getByText("Renderers", { exact: true })).toHaveCount(0);
     await expect(
       sidebar.getByRole("link", { name: "Native", exact: true }),
     ).toHaveCount(0);
-    await expect(
-      sidebar.locator('a[aria-current="page"]'),
-    ).toHaveText("Components");
   });
 
   test("filters the component list without changing its preview layout", async ({
@@ -94,7 +96,7 @@ test.describe("platform-aware component discovery", () => {
     ).toHaveAttribute("aria-current", "page");
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
-      /\/components$/,
+      /\/components\/native$/,
     );
     await expect(page.locator('meta[name="description"]')).toHaveAttribute(
       "content",
@@ -105,7 +107,7 @@ test.describe("platform-aware component discovery", () => {
     ).flatMap(flattenStructuredData);
     expect(
       structuredData.find((entry) => entry["@type"] === "CollectionPage")?.url,
-    ).toMatch(/\/components$/);
+    ).toMatch(/\/components\/native$/);
     expect(
       (
         structuredData.find((entry) => entry["@type"] === "BreadcrumbList") as
@@ -353,7 +355,7 @@ test.describe("platform-aware component discovery", () => {
     ).toBeVisible();
 
     await page.goto("/fr/native?ref=e2e");
-    await expect(page).toHaveURL("/fr/components?ref=e2e&platform=native");
+    await expect(page).toHaveURL("/fr/components/native?ref=e2e");
   });
 
   test("shows a simple unavailable Native row for Web-only components", async ({
