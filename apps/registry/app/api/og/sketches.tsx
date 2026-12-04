@@ -274,7 +274,7 @@ function ChartSketch(): ReactElement {
         >
           {CHART_BARS.map((value, index) => (
             <div
-              key={`${String(index)}-${String(value)}`}
+              key={value}
               style={{
                 backgroundColor: index === 5 ? INK.strong : INK.line,
                 borderRadius: "4px 4px 0 0",
@@ -322,10 +322,10 @@ function Bubble({ lines, own = false }: BubbleProps): ReactElement {
         padding: "14px 18px",
       }}
     >
-      {lines.map((width, index) => (
+      {lines.map((width) => (
         <Bar
           color={own ? INK.background : INK.muted}
-          key={`${String(index)}-${String(width)}`}
+          key={width}
           width={width}
         />
       ))}
@@ -606,7 +606,7 @@ function TableRow({
     >
       {cells.map((width, index) => (
         <div
-          key={`${String(index)}-${String(width)}`}
+          key={width}
           style={{ display: "flex", width: index === 0 ? 200 : 107 }}
         >
           <Bar color={strong ? INK.strong : INK.muted} width={width} />
