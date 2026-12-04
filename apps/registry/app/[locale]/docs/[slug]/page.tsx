@@ -7,6 +7,7 @@ import { notFound } from "next/navigation";
 import Script from "next/script";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { CopyPrompts } from "@/components/copy-prompts";
 import { PlatformSelector } from "@/components/platform-selector";
 import { PlatformSidebar } from "@/components/platform-sidebar";
 import { type Locale, routing } from "@/i18n/routing";
@@ -176,6 +177,10 @@ export default async function DocsSlugPage(props: Props) {
           </div>
 
           <MDXContent content={pageContent} />
+          <CopyPrompts
+            locale={locale}
+            page={{ kind: "docs", pathname: docsPath, platform }}
+          />
         </div>
       </div>
     </>
