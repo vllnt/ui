@@ -82,9 +82,7 @@ type ContentCardProps = {
   description: string
   getProgress?: () => ContentCardProgress | null
   href: string
-  linkComponent?: React.ComponentType<{
-  className?: string
-  href: string
+  linkComponent?: React.ComponentType<{ children: ReactNode; className?: string; href: string; }>
   metadata?: string[]
   progressLabel?: string
   tags?: string[]
@@ -97,11 +95,9 @@ type ContentCardProps = {
 | `badgeLabel` | `string` | Yes | - |
 | `badgeVariant` | `"default" \| "destructive" \| "outline" \| "secondary"` | No | `default`, `destructive`, `outline`, `secondary` |
 | `description` | `string` | Yes | - |
-| `getProgress` | `() =&gt; ContentCardProgress \| null` | No | Callback function |
+| `getProgress` | `() => `[`ContentCardProgress`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/progress-card/progress-card.tsx)` \| null` | No | Callback function |
 | `href` | `string` | Yes | - |
-| `linkComponent` | `React.ComponentType&lt;{` | No | - |
-| `className` | `string` | No | - |
-| `href` | `string` | Yes | - |
+| `linkComponent` | `React.ComponentType<{ children: ReactNode; className?: string; href: string; }>` | No | - |
 | `metadata` | `string[]` | No | Array of `string` |
 | `progressLabel` | `string` | No | - |
 | `tags` | `string[]` | No | Array of `string` |

@@ -45,9 +45,9 @@ The component only renders the banner. Storing the choice is the caller's job (`
 | `labels` | `{ close?: string; region?: string }` | No | Localizable strings, see [Labels](#labels) |
 | `layout` | `"card" \| "bar"` | No | Defaults to `"card"` |
 | `message` | `string` | No | Banner text |
-| `onAccept` | `() =&gt; void` | No | Callback function |
-| `onDecline` | `() =&gt; void` | No | Callback function |
-| `onOpenChange` | `(open: boolean) =&gt; void` | No | Callback: `(open: boolean) => void` |
+| `onAccept` | `() => void` | No | Callback function |
+| `onDecline` | `() => void` | No | Callback function |
+| `onOpenChange` | `(open: boolean) => void` | No | Callback: `(open: boolean) => void` |
 | `open` | `boolean` | No | `true` or `false` |
 | `position` | `"bottom-left" \| "bottom-center" \| "bottom-right"` | No | Card placement. Defaults to `"bottom-left"`. Ignored by `layout="bar"` |
 | `settingsHref` | `string` | No | URL of the privacy link. The link is hidden when not set |
