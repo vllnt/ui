@@ -93,7 +93,7 @@ const DOCS_SECTION: LlmsSection = {
       notes:
         "React Native support in 0.4.0; source-only until canary publication",
       title: "React Native component catalog",
-      url: `${SITE_URL}/components?platform=native`,
+      url: `${SITE_URL}/components/native`,
     },
     {
       notes: "starter kits for full VLLNT UI apps",
