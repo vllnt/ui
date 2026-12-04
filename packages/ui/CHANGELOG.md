@@ -89,6 +89,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `toggleVariants({ variant: "unstyled" })` returns only the caller's classes;
   the other variants render the same class strings as before.
 
+- **`TooltipArrow`, and `Tooltip` `closeDelay` and `toggleable`** (#751) -
+  `TooltipArrow` points at the trigger from the side the tooltip lands on, and
+  `TooltipContent` stops clipping its children once it holds one. `closeDelay`
+  keeps the tooltip open for that many milliseconds after the pointer leaves
+  (default 0). `toggleable` makes a press on the trigger open and close the
+  tooltip, so it opens on touch screens (default off). Without them, tooltips
+  behave and look as before; `TooltipContent` carries one extra class,
+  `has-[>[data-slot=tooltip-arrow]]:overflow-visible`, which applies only when
+  an arrow is inside.
+
+- **`Slider` part classes and `thumbProps`** (#752) - `controlClassName`,
+  `trackClassName`, `rangeClassName` and `thumbClassName` are merged into each
+  part's default classes, and `thumbProps` (an object, or a function of the
+  thumb's index) passes extra props, such as `data-*` or `aria-describedby`, to
+  every thumb; each replaces the same attribute the slider sets on that thumb.
+  Without them, the slider renders as before.
+
 ### Fixed
 
 - **The Pages Router builds with the root entry and no `transpilePackages`** -

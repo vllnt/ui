@@ -5,6 +5,7 @@ import * as React from "react";
 import {
   createTooltipController,
   Tooltip as TooltipRoot,
+  TooltipArrow as TooltipArrowPart,
   TooltipContent as TooltipContentPart,
   TooltipTrigger as TooltipTriggerPart,
 } from "@ui-sdk/react/tooltip";
@@ -70,6 +71,12 @@ const TooltipProvider = /* @__PURE__ */ named(
 );
 
 type TooltipProps = React.ComponentProps<typeof TooltipRoot> & {
+  /**
+   * Milliseconds the tooltip stays open once the pointer leaves the trigger
+   * and the tooltip. Defaults to 0. Has no effect with
+   * `disableHoverableContent`, which closes it as the pointer leaves.
+   */
+  closeDelay?: number;
   /** Milliseconds the pointer rests on the trigger before the tooltip opens. */
   delayDuration?: number;
   /**
@@ -77,6 +84,15 @@ type TooltipProps = React.ComponentProps<typeof TooltipRoot> & {
    * pointer cannot move onto it. Defaults to the provider's.
    */
   disableHoverableContent?: boolean;
+  /**
+   * A press on the trigger (finger, mouse or keyboard) opens and closes the
+   * tooltip, so it opens on touch screens too; an outside press or Escape
+   * closes it. With a mouse, hovering opens it first, so the first press keeps
+   * it open and the next closes it. The keyboard works the same way: focus
+   * opens it, so the first Enter or Space closes it. Meant for an info button
+   * that exists to show the tip. Defaults to off.
+   */
+  toggleable?: boolean;
 };
 
 const Tooltip = /* @__PURE__ */ named(
@@ -147,7 +163,8 @@ const TooltipTrigger = /* @__PURE__ */ named(
       <TooltipTriggerPart
         onPointerLeave={(event) => {
           onPointerLeave?.(event);
-          close?.();
+          // A finger "leaves" right before its click, so closing here would undo a toggleable tap.
+          if (event.pointerType !== "touch") close?.();
         }}
         render={withDataAttributes("button", triggerState, slot.render)}
         {...props}
@@ -264,7 +281,7 @@ const TooltipContent = /* @__PURE__ */ named(
         align={align}
         alignOffset={alignOffset}
         className={cn(
-          "vllnt-glass vllnt-glass-dense z-50 bg-transparent overflow-hidden rounded-md border px-3 py-1.5 text-sm text-popover-foreground animate-in fade-in-0 zoom-in-95 vllnt-radix-tooltip data-[closed]:animate-out data-[closed]:fade-out-0 data-[closed]:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
+          "vllnt-glass vllnt-glass-dense z-50 bg-transparent overflow-hidden has-[>[data-slot=tooltip-arrow]]:overflow-visible rounded-md border px-3 py-1.5 text-sm text-popover-foreground animate-in fade-in-0 zoom-in-95 vllnt-radix-tooltip data-[closed]:animate-out data-[closed]:fade-out-0 data-[closed]:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
           className,
         )}
         collisionPadding={popper.collisionPadding}
@@ -284,4 +301,38 @@ const TooltipContent = /* @__PURE__ */ named(
   },
 );
 
-export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger };
+type ArrowProps = Omit<
+  PlainClass<React.ComponentProps<typeof TooltipArrowPart>>,
+  "render"
+> & {
+  ref?: React.Ref<HTMLDivElement>;
+};
+
+/**
+ * Points at the trigger from the side the tooltip lands on, including after a
+ * flip. Place it inside `TooltipContent`, which then stops clipping its
+ * children. Hidden from assistive technology.
+ */
+const TooltipArrow = /* @__PURE__ */ named(
+  "TooltipArrow",
+  ({ className, ref, ...props }: ArrowProps) => (
+    <TooltipArrowPart
+      className={cn(
+        // An 8 px square offset by half its size: the diamond's centre sits on
+        // the content's edge, so it stays inside the 6 px padding.
+        "size-2 rotate-45 bg-popover data-[side=bottom]:-top-1 data-[side=left]:-right-1 data-[side=right]:-left-1 data-[side=top]:-bottom-1",
+        className,
+      )}
+      ref={ref}
+      {...props}
+    />
+  ),
+);
+
+export {
+  Tooltip,
+  TooltipArrow,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+};

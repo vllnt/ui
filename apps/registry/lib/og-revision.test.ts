@@ -13,18 +13,21 @@ import { componentCategorySchema } from "./registry";
 
 /**
  * Everything that changes how a card URL draws: the template, its fitting
- * and glyph list, the route that fills it, and the fonts. The card's strings
+ * and glyph list, the sketches and the kind map, the route that fills it,
+ * and the fonts. The card's strings
  * (eyebrow labels, category labels) join the hash below.
  */
 const CARD_FILES = [
   "app/api/og/fonts.ts",
   "app/api/og/monolith.tsx",
   "app/api/og/route.ts",
+  "app/api/og/sketches.tsx",
   "assets/fonts/jetbrains-mono/JetBrainsMono-Medium.woff",
   "assets/fonts/jetbrains-mono/JetBrainsMono-Regular.woff",
   "assets/fonts/jetbrains-mono/JetBrainsMono-SemiBold.woff",
   "lib/og-fit.ts",
   "lib/og-glyphs.ts",
+  "lib/og-sketch-kind.ts",
 ] as const;
 
 const APP_ROOT = fileURLToPath(new URL("..", import.meta.url));
