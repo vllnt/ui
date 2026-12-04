@@ -42,11 +42,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   in dark) and `--depth-z-N-surface` (`--background`, `--card`, then
   `--popover`). The target sizes `--size-target-pointer` (24 px),
   `--size-target-touch` (44 px) and `--size-target-spatial` (60 px) join
-  `--size-target-min`, which is now an alias of `size.target.touch` and stays
-  2.75rem. `motion.press` (100 ms) and `motion.raise` (200 ms), both ease-out,
-  are in `tokens.json` (no CSS variable). No existing CSS variable changes
-  value, and no component reads the new ones yet: flat and pure-black dark stay
-  the default.
+  `--size-target-min`, which stays 2.75rem and equals `size.target.touch`.
+  `motion.press` (100 ms) and `motion.raise` (200 ms), both ease-out, are in
+  `tokens.json` (no CSS variable). Every theme in `themes/presets.css` and
+  `themes/products.css` sets `--color-border-strong` next to its `--border`
+  (equal in light, 0.08 lighter in dark), so the top steps never draw a darker
+  hairline than the theme's border. No existing CSS variable changes value, and
+  no component reads the new ones yet: flat and pure-black dark stay the
+  default.
 
 - **`LauncherDock`** (#875) - a centred floating launcher bar at the bottom
   of the screen ("Search… ⌘K") whose button calls `onOpen`; the app opens its
@@ -173,10 +176,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Deprecated
 
-- **`elevation.*` design tokens** (issue #846) - `elevation.none`, `sm`, `md`
-  and `lg` in `packages/design/tokens.json` say they are deprecated in their
-  role. Each is now a `{ value, role }` leaf with the same value as before, so a
-  reader of the raw JSON reads `.value`. To migrate, read `shadow.raised`
+- **`elevation.*` design tokens** (issue #846) - the consumer-facing change is
+  in `@vllnt/ui-core` (`designTokens.elevation`, `tokens.json`); `@vllnt/ui`
+  itself has no `elevation` CSS variable or class. `elevation.none`, `sm`, `md`
+  and `lg` keep their string values; the new `deprecated` map in `tokens.json`
+  carries a "Deprecated:" note for each. To migrate, read `shadow.raised`
   (`--shadow-raised`) in place of `elevation.sm`, and `shadow.overlay`
   (`--shadow-overlay`) in place of `elevation.md` and `elevation.lg`, as the
   Tailwind preset already does. `shadow.*` is empty in the flat default; an app

@@ -146,15 +146,6 @@ const referencePath = (reference) => /^\{([a-z][a-z0-9.-]*)\}$/.exec(reference)?
 
 const sizeLeaves = tokenLeaves(designTokens.size, ["size"]);
 
-/** A size token's length: its value, or the value of the size token an alias (`{size.target.touch}`) names. */
-function sizeLength(value) {
-  if (!isReference(value)) return value;
-  const path = referencePath(value);
-  const target = sizeLeaves.find(([leafPath]) => leafPath.join(".") === path?.join("."));
-  assert(target !== undefined, `${value} is not a size token.`);
-  assert(!isReference(target[1].value), `${value} must name a size token with a length, not another alias.`);
-  return target[1].value;
-}
 const opacityLeaves = tokenLeaves(designTokens.opacity, ["opacity"]);
 
 // Glass material (#684). Names and values follow the Penpot libraries (glass
@@ -366,8 +357,8 @@ function validateTokenGroups(colorRoles) {
   const sizeNames = new Set(sizeLeaves.map(([path]) => path.join(".")));
   for (const [path, leaf] of sizeLeaves) {
     assert(
-      /^[0-9]+(?:\.[0-9]+)?(?:px|rem)$/.test(sizeLength(leaf.value)),
-      `${path.join(".")} must be a px or rem length, or an alias of a size token.`,
+      /^[0-9]+(?:\.[0-9]+)?(?:px|rem)$/.test(leaf.value),
+      `${path.join(".")} must be a px or rem length.`,
     );
     if (leaf.coarse !== undefined) {
       assert(
@@ -418,6 +409,18 @@ function validateDepthAndMotion() {
         `motion.${name}.${field} must reference a motion.${group} token.`,
       );
     }
+  }
+}
+
+/**
+ * `deprecated` maps a token path (`elevation.sm`) to its deprecation note, so a
+ * token keeps its shape while deprecated. Each path must name a token.
+ */
+function validateDeprecations() {
+  for (const [name, note] of Object.entries(designTokens.deprecated ?? {})) {
+    const node = name.split(".").reduce((group, key) => group?.[key], designTokens);
+    assert(node !== undefined && name.split(".")[0] !== "deprecated", `deprecated.${name} does not name a token.`);
+    assert(note.startsWith("Deprecated: "), `deprecated.${name} must start with "Deprecated: ".`);
   }
 }
 
@@ -527,6 +530,7 @@ function validateSource() {
   );
   validateGlassTokens();
   validateDepthAndMotion();
+  validateDeprecations();
   validateThemes();
 }
 
@@ -573,10 +577,7 @@ function scalarLines(indentation) {
     ...spacingRoles.map(
       (role) => `${indentation}--spacing-${role}: ${spacingRoleValue(role)};`,
     ),
-    ...sizeLeaves.map(
-      ([path, leaf]) => `${indentation}${pathVariable(path)}: ${sizeLength(leaf.value)};`,
-    ),
-    ...opacityLeaves.map(
+    ...[...sizeLeaves, ...opacityLeaves].map(
       ([path, leaf]) => `${indentation}${pathVariable(path)}: ${leaf.value};`,
     ),
   ];
@@ -1170,7 +1171,7 @@ function nativeTokens() {
     },
     radius: mapValues(designTokens.radius, lengthToPoints),
     spacing: mapValues(designTokens.spacing.scale, remToPoints),
-    target: mapValues(designTokens.size.target, (leaf) => lengthToPoints(sizeLength(leaf.value))),
+    target: mapValues(designTokens.size.target, (leaf) => lengthToPoints(leaf.value)),
     typography: {
       fontWeight: mapValues(
         designTokens.typography.fontWeight,
@@ -1341,6 +1342,7 @@ function renderProductThemes() {
     return [
       `${selector} {`,
       ...paletteLines(resolved.colors.light, "  "),
+      `  --color-border-strong: ${designTokens.color["border-strong"].light};`,
       `  --radius: ${resolved.radius.surface};`,
       ...themeTypographyLines(theme, "  "),
       ...themeOpacityLines(theme, "  "),
@@ -1348,6 +1350,7 @@ function renderProductThemes() {
       "",
       `${selector}.dark {`,
       ...paletteLines(resolved.colors.dark, "  "),
+      `  --color-border-strong: ${designTokens.color["border-strong"].dark};`,
       "}",
       "",
     ];
@@ -1442,7 +1445,7 @@ function penpotTokens() {
       radius: mapValues(core.radius, penpotRadius),
       shadow: mapValues(designTokens.shadow, (token) => penpotShadow(token.light)),
       size: penpotGroup(designTokens.size, (value) =>
-        penpotToken(isReference(value) ? value : penpotNumber(value), "sizing"),
+        penpotToken(penpotNumber(value), "sizing"),
       ),
       spacing: {
         ...mapValues(designTokens.spacing.scale, (value) =>

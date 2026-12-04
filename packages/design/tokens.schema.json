@@ -102,10 +102,14 @@
     "size": { "$ref": "#/$defs/tokenGroup" },
     "opacity": { "$ref": "#/$defs/tokenGroup" },
     "elevation": {
-      "description": "Deprecated: read shadow.raised in place of sm, and shadow.overlay in place of md and lg. Stays for every 0.x release.",
+      "description": "Deprecated (see deprecated): read shadow.raised in place of sm, and shadow.overlay in place of md and lg. Stays for every 0.x release.",
+      "$ref": "#/$defs/stringMap"
+    },
+    "deprecated": {
+      "description": "Deprecation notes by token path (elevation.sm). The token keeps its shape and value; the note says what to read instead.",
       "type": "object",
-      "minProperties": 1,
-      "additionalProperties": { "$ref": "#/$defs/token" }
+      "propertyNames": { "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9-]+)+$" },
+      "additionalProperties": { "type": "string", "pattern": "^Deprecated: " }
     },
     "shadow": {
       "type": "object",

@@ -158,12 +158,7 @@ describe("caption and label weights (D29 Q42)", () => {
 describe("touch targets (D16)", () => {
   it("sets size.target.min 44 and size.control-xs 32 in Penpot", () => {
     const core = penpot["vllnt/core"];
-    // size.target.min is an alias of size.target.touch (issue #846): it resolves to 44.
     assert.deepEqual(penpotToken("vllnt/core", "size.target.min"), {
-      $value: "{size.target.touch}",
-      $type: "sizing",
-    });
-    assert.deepEqual(penpotToken("vllnt/core", "size.target.touch"), {
       $value: "44",
       $type: "sizing",
     });

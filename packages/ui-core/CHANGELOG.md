@@ -21,8 +21,9 @@ All notable changes to `@vllnt/ui-core` are documented in this file.
   on each depth step `z-0` to `z-4` (roles base, raised, overlay, floating,
   modal), the colour `color.border-strong`, the target sizes
   `size.target.pointer`, `touch` and `spatial` (24, 44, 60), and
-  `motion.press` and `motion.raise`. `size.target.min` is now
-  `{size.target.touch}`, an alias with the same 44. `nativeTokens` gains
+  `motion.press` and `motion.raise`, and a `deprecated` map of token path to
+  deprecation note. `size.target.min` keeps its value (2.75rem, 44) and equals
+  `size.target.touch`. Existing keys keep their shape. `nativeTokens` gains
   `depth.light` / `depth.dark` (border and surface colours, offset in points,
   the shadow as React Native shadow props with an Android `elevation`, glass
   tint), `target` in points (`min`, `pointer`, `touch`, `spatial`) and
@@ -62,8 +63,8 @@ All notable changes to `@vllnt/ui-core` are documented in this file.
 
 ### Deprecated
 
-- `designTokens.elevation` (issue #846): each step is now `{ value, role }`
-  with the same value and a role that says it is deprecated. Read
+- `designTokens.elevation` (issue #846): the steps keep their string values;
+  `designTokens.deprecated["elevation.<step>"]` says each is deprecated. Read
   `shadow.raised` in place of `elevation.sm`, and `shadow.overlay` in place of
   `elevation.md` and `elevation.lg`. It stays for every 0.x release and leaves
   no earlier than the next major.

@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 // Spatial S1 (issue #846, docs/foundations/SPATIAL.md §4.1, §4.3, §4.4): depth
 // roles with a border and a surface, the three target sizes, press and raise
-// motion, and elevation.* deprecated without a value change.
+// motion, and elevation.* deprecated without a value or shape change.
 
 const repositoryRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const readText = (path) => readFileSync(join(repositoryRoot, path), "utf8");
@@ -101,12 +101,15 @@ describe("depth steps", () => {
 });
 
 describe("target sizes", () => {
-  it("adds pointer 24, touch 44 and spatial 60, and makes min an alias of touch", () => {
+  it("adds pointer 24, touch 44 and spatial 60, and keeps min a literal equal to touch", () => {
     const target = tokens.size.target;
     assert.equal(target.pointer.value, "1.5rem");
     assert.equal(target.touch.value, "2.75rem");
     assert.equal(target.spatial.value, "3.75rem");
-    assert.equal(target.min.value, "{size.target.touch}");
+    // min keeps its published shape (a literal length) and must equal touch.
+    assert.equal(target.min.value, "2.75rem");
+    assert.equal(target.min.value, target.touch.value);
+    assert.deepEqual(penpot["vllnt/core"].size.target.min, { $value: "44", $type: "sizing" });
     assert.deepEqual(native.target, { min: 44, pointer: 24, spatial: 60, touch: 44 });
     for (const [name, value] of [["pointer", "24"], ["touch", "44"], ["spatial", "60"]]) {
       assert.deepEqual(penpot["vllnt/core"].size.target[name], { $value: value, $type: "sizing" });
@@ -135,18 +138,18 @@ describe("press and raise motion", () => {
 });
 
 describe("elevation.*", () => {
-  it("keeps its values and says it is deprecated in every role", () => {
-    assert.deepEqual(
-      Object.fromEntries(Object.entries(tokens.elevation).map(([name, token]) => [name, token.value])),
-      {
-        none: "none",
-        sm: "0 1px 2px rgba(0, 0, 0, 0.05)",
-        md: "0 4px 6px -1px rgba(0, 0, 0, 0.1)",
-        lg: "0 10px 15px -3px rgba(0, 0, 0, 0.1)",
-      },
-    );
-    for (const [name, token] of Object.entries(tokens.elevation)) {
-      assert.match(token.role, /^Deprecated: /, name);
+  it("keeps its values as plain strings and has a Deprecated note for every step", () => {
+    assert.deepEqual(tokens.elevation, {
+      none: "none",
+      sm: "0 1px 2px rgba(0, 0, 0, 0.05)",
+      md: "0 4px 6px -1px rgba(0, 0, 0, 0.1)",
+      lg: "0 10px 15px -3px rgba(0, 0, 0, 0.1)",
+    });
+    for (const name of Object.keys(tokens.elevation)) {
+      assert.match(tokens.deprecated[`elevation.${name}`] ?? "", /^Deprecated: /, name);
     }
+    assert.match(tokens.deprecated["elevation.sm"], /shadow\.raised/);
+    assert.match(tokens.deprecated["elevation.md"], /shadow\.overlay/);
+    assert.match(tokens.deprecated["elevation.lg"], /shadow\.overlay/);
   });
 });
