@@ -19,7 +19,9 @@ import { getStoryContext } from "@storybook/test-runner";
  * (matched by its text) must also show when keyboard focus reaches the
  * trigger, or on Enter for a disclosure trigger (`aria-expanded`,
  * `aria-haspopup`), so nothing is hover-only (docs/foundations/SPATIAL.md
- * §4.2). A hover trigger is an element with a React pointer or mouse
+ * §4.2). The keyboard target is the focusable element the pointer was on,
+ * which owns what showed (a map hovered over one of its markers), else the
+ * trigger or what it holds. A hover trigger is an element with a React pointer or mouse
  * enter/over/move handler, a Tooltip or HoverCard trigger, or an element a
  * `role="tooltip"` names or describes. Content revealed by a CSS `:hover`
  * rule alone, on an element with none of those, is not found. The runner
@@ -262,6 +264,7 @@ function installHoverProbe() {
   const DISCLOSURE = '[aria-expanded], [aria-haspopup]:not([aria-haspopup="false"])';
   const HOVER_PROP = /^on(?:Mouse|Pointer)(?:Enter|Over|Move)$/;
   let baseline = new Set();
+  let pointed = null;
   const visible = (element) => {
     if (!element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) {
       return false;
@@ -327,15 +330,25 @@ function installHoverProbe() {
           text: (element.textContent ?? "").replace(/\s+/g, " ").trim(),
         }));
     },
+    /** Remembers the innermost element under the pointer, while hovering. */
+    point() {
+      pointed = [...document.querySelectorAll(":hover")].at(-1) ?? null;
+    },
     /**
-     * Focuses the trigger, or the focusable element around it, or the
+     * Focuses what the pointer was on while hovering, or the focusable
+     * element around it: that element owns the content shown (hovering a map
+     * lands on one of its markers, and a marker overlapping another takes its
+     * pointer). Else the trigger, or the focusable element around it, or the
      * disclosure (else the first focusable element) inside it. Returns "none"
      * when nothing takes focus, "disclosure" when the target opens its
      * content by Enter (`aria-expanded` or `aria-haspopup`), or "focus".
      */
     focus(index) {
       const trigger = document.querySelector(`[data-a11y-hover="${index}"]`);
+      const underPointer = pointed?.closest(FOCUSABLE);
+      pointed = null;
       const target =
+        underPointer ??
         trigger?.closest(FOCUSABLE) ??
         [...(trigger?.querySelectorAll(FOCUSABLE) ?? [])].find((element) =>
           element.matches(DISCLOSURE),
@@ -417,6 +430,7 @@ async function hoverContentFindings(page) {
       if (!hovered) continue;
       const content = await waitForReveal(page);
       if (content.length === 0) continue;
+      await page.evaluate(() => window.__a11yHover.point());
       const shown = content[0].html;
       const texts = content.map((item) => item.text).filter(Boolean);
       const where = await page.evaluate((at) => window.__a11yHover.describe(at), index);

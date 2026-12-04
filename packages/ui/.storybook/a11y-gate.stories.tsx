@@ -15,6 +15,9 @@ import {
  * a gate that stops seeing WCAG 2.5.8 or 1.4.13 fails the job, and also if it
  * finds one the list leaves out, so each story stays one mistake.
  *
+ * `SurfaceOverHints` is the one control: it plants no mistake and must pass,
+ * so the runner keeps matching hover content to the right keyboard target.
+ *
  * `!dev` keeps them out of the sidebar and search of the published
  * Storybook, `!autodocs` out of the docs, and `visual-skip` out of the visual
  * diff: they show broken UI on purpose.
@@ -149,4 +152,60 @@ export const TooltipOnDisclosure: Story = {
       </div>
     )
   },
+}
+
+function HintButton({ hint, label }: { hint: string; label: string }) {
+  const [open, setOpen] = useState(false)
+  const hintId = `control-hint-${label}`
+  useEffect(() => {
+    if (!open) return
+    const close = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    window.addEventListener('keydown', close)
+    return () => {
+      window.removeEventListener('keydown', close)
+    }
+  }, [open])
+  return (
+    <span style={{ position: 'relative' }}>
+      <button
+        aria-describedby={hintId}
+        onBlur={() => setOpen(false)}
+        onFocus={() => setOpen(true)}
+        onPointerEnter={() => setOpen(true)}
+        onPointerLeave={() => setOpen(false)}
+        style={{ minHeight: 24, minWidth: 24 }}
+        type="button"
+      >
+        {label}
+      </button>
+      <span
+        id={hintId}
+        role="tooltip"
+        style={{ display: open ? 'block' : 'none', left: 0, position: 'absolute', top: '2em' }}
+      >
+        {hint}
+      </span>
+    </span>
+  )
+}
+
+/**
+ * Control, must pass: a surface with its own pointer handler (like a map
+ * that pans) holds three buttons whose hints show on hover and on focus.
+ * Hovering the surface lands on the middle button, so the keyboard check
+ * must focus that button, not the first one, and find the same hint.
+ */
+export const SurfaceOverHints: Story = {
+  render: () => (
+    <div
+      onPointerMove={() => undefined}
+      style={{ display: 'flex', gap: 48, justifyContent: 'center', padding: 48 }}
+    >
+      <HintButton hint="Opens at 9:00" label="Lyon" />
+      <HintButton hint="Opens at 10:00" label="Nantes" />
+      <HintButton hint="Opens at 11:00" label="Lille" />
+    </div>
+  ),
 }
