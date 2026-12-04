@@ -1189,6 +1189,13 @@
       "reason": "Language context bound to next/navigation routes; native apps use app-level i18n."
     },
     {
+      "name": "launcher-dock",
+      "level": "atoms",
+      "status": "web-only",
+      "category": "navigation",
+      "reason": "Fixed launcher bar for a web page's command palette, with page scroll, safe-area and media-query placement; a native app uses its tab bar or a search field instead."
+    },
+    {
       "name": "learning-objectives",
       "level": "atoms",
       "status": "later",
