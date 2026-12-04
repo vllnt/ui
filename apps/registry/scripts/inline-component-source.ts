@@ -29,6 +29,9 @@
  *     relative `import()` throws (a lazy chunk must import a package specifier)
  *   - `import { A } from "./<helper>"`            → `from "@vllnt/ui"` when every
  *     binding is a public export
+ *   - `import { recipe } from "./<name>.recipe"`  → replaced by the recipe
+ *     module's text: a style recipe is plain data with no imports, and the
+ *     installed file carries its classes so the consumer can edit them
  *
  * Component folders are found by name through `lib/component-directory.ts`
  * (`packages/ui/src/components/<level>/<name>/`).
@@ -230,11 +233,36 @@ const inlineNamed = (code: string): string => {
   return `${code.replace(NAMED_IMPORT_PATTERN, "").trimEnd()}\n\n${namedDefinition}\n`;
 };
 
-const rewriteImports = (source: string): string => {
+const RECIPE_IMPORT_PATTERN =
+  /^import\s*\{[^}]*\}\s*from\s*["']\.\/([a-z][a-z0-9-]*\.recipe)["'];?[ \t]*\r?\n/m;
+
+/**
+ * Replaces the import of a same-folder style recipe (`./<name>.recipe`) with the
+ * recipe's own declarations, without its doc comment and `export` keywords. The
+ * recipe imports nothing (its test checks that), so its text stands alone. It
+ * takes the place of the import, so it must be the last import of the file.
+ */
+const inlineRecipe = (code: string, directory: string): string => {
+  const match = RECIPE_IMPORT_PATTERN.exec(code);
+  if (!match) return code;
+  const after = code.slice(match.index + match[0].length);
+  if (/^import\s/m.test(after)) {
+    throw new Error(
+      `The import of ./${match[1]} must be the last import of the component`,
+    );
+  }
+  const recipe = readFileSync(join(directory, `${match[1]}.ts`), "utf8")
+    .replace(/^\/\*\*[\s\S]*?\*\/\s*/, "")
+    .replace(/^export const/gm, "const")
+    .trimEnd();
+  return `${code.slice(0, match.index).trimEnd()}\n\n${recipe}\n${after}`;
+};
+
+const rewriteImports = (source: string, directory: string): string => {
   // Collect import lines that target lib utilities or sibling components
   // and replace each with a single deduped `import ... from "@vllnt/ui"` block.
   // `lib/variants` goes first: the public barrel does not export `cva`.
-  let code = inlineNamed(source).replace(
+  let code = inlineRecipe(inlineNamed(source), directory).replace(
     /from\s+["'](?:\.\.\/)+lib\/variants["']/g,
     `from "${VARIANTS_PACKAGE}"`,
   );
@@ -316,7 +344,7 @@ for (const item of registry.items) {
     relative(repoRoot, source.path),
     ALLOWED_DYNAMIC_RELATIVE_IMPORTS.get(item.name),
   );
-  const code = rewriteImports(sourceCode);
+  const code = rewriteImports(sourceCode, dirname(source.path));
 
   // Write rewritten source to shim path
   const shimDir = join(shimsRoot, item.name);

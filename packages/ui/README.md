@@ -310,6 +310,29 @@ import { Button } from "@vllnt/ui";
 <Button variant="outline" size="sm">Small Outline</Button>
 ```
 
+### Style recipes
+
+A component can keep its classes in a style recipe, `<name>.recipe.ts` next to
+the component: plain data that imports nothing, so any web renderer (React
+today; Web Components, Vue, Svelte or Solid later) reads the same classes.
+Badge is the first (`badge.recipe.ts`). A recipe has the shape of a `cva`
+config plus its base classes:
+
+```ts
+export const badgeRecipe = {
+  base: "inline-flex items-center rounded-full border",
+  variants: { size: { default: "px-2.5 py-0.5 text-xs", sm: "px-2 py-0" } },
+  compoundVariants: [{ tone: "solid", class: "bg-primary" } as const],
+  defaultVariants: { size: "default" } as const,
+};
+
+const badgeVariants = cva(badgeRecipe.base, badgeRecipe);
+```
+
+Put `as const` on each compound rule and on `defaultVariants` so their values
+stay literal types. Import the recipe last in the component: the shadcn
+registry copies the recipe into the installed file in place of that import.
+
 ### Composition Pattern
 
 ```tsx
