@@ -96,21 +96,25 @@ Also accepts the other native `<div>` element props.
 
 | Prop | Type | Default | Description |
 | ---- | ---- | ------- | ----------- |
-| `presentation` | `"centered" \| "fullscreen-below"` | `"centered"` | `"fullscreen-below"` fills the viewport below `fullScreenBelow`, with safe-area padding and the list scrolling inside, and stays the card above it. |
-| `fullScreenBelow` | `640 \| 768 \| 1024` | `768` | Width in px below which `"fullscreen-below"` fills the screen: Tailwind's `sm`, `md` and `lg`. |
-| `top` | `"center" \| "upper-third"` | `"center"` | `"upper-third"` pins the card's top edge at 20% of the viewport, so the search does not move while results filter. Below the full-screen width the full screen wins. |
-| `closeButton` | `boolean` | `true` | Draws the corner close button. On a touch screen it is the only way out of the full screen, so keep it there. |
+| `fullScreenBelow` | `640 \| 768 \| 1024` | unset | Below this viewport width (Tailwind's `sm`, `md` or `lg`) the dialog fills the screen: the list scrolls inside, the content clears the safe areas and the on-screen keyboard, and the close button grows to a 44 px target. Above it, and when unset, the palette is the centred card. |
+| `top` | `"center" \| "upper-third"` | `"center"` | `"upper-third"` pins the card's top edge at 20% of the viewport, so the search does not move while results filter. Below `fullScreenBelow` the full screen wins. |
+| `presentation` | `"dialog" \| "sheet" \| "auto"` | `"dialog"` | Passed to `Dialog` untouched. `fullScreenBelow` and `top` apply to `"dialog"` only; the types refuse them with `"sheet"` or `"auto"`. |
+| `closeButton` | `boolean` | `true` | Draws the corner close button. On a touch screen it is the way out of the full screen, so keep it there. |
+| `labels` | `DialogLabels` | - | Passed to `DialogContent`: `labels.close` names the close button (default `"Close"`). |
 | `title` | `string` | `"Command Menu"` | Accessible name of the dialog, announced but not shown. |
 
-Also accepts the props of `Dialog` (`open`, `defaultOpen`, `onOpenChange`). The `Dialog` presentations (`"dialog"`, `"sheet"`, `"auto"`) still go to the dialog root, as before.
+Also accepts the other props of `Dialog` (`open`, `defaultOpen`, `onOpenChange`).
 
-CSS media queries pick the look, so the server and the client render the same markup and nothing measures the window. A media query cannot read a prop, and Tailwind only builds class names written out in full, so `fullScreenBelow` takes one of three widths rather than any number. Every presentation keeps the dialog modal: focus starts in the search, Tab stays inside, the page does not scroll, Escape closes, and focus returns to the element that opened it.
+- The full screen comes from media queries in `@vllnt/ui/styles.css`, keyed by the `data-fullscreen-below` attribute, so the server and the client render the same markup and nothing measures the window. A media query cannot read a prop, so `fullScreenBelow` takes one of three widths rather than any number.
+- The safe-area padding needs `viewport-fit=cover` in the app's viewport meta (`<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">`); without it the insets are 0.
+- The dialog's bottom edge follows `--keyboard-inset`, which the dialog writes from the visual viewport while the on-screen keyboard is open, so the end of the list stays above the keyboard.
+- Every placement keeps the dialog modal: focus starts in the search, Tab stays inside, the page does not scroll, Escape closes, and focus returns to the element that opened it.
 
 ```tsx
 <CommandDialog
   open={open}
   onOpenChange={setOpen}
-  presentation="fullscreen-below"
+  fullScreenBelow={768}
   top="upper-third"
 >
   <CommandInput placeholder="Search..." />

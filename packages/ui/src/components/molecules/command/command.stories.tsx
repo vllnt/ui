@@ -86,7 +86,7 @@ const palette = (
  */
 export const FullScreenBelow: Story = {
   render: () => (
-    <CommandDialog defaultOpen presentation="fullscreen-below">
+    <CommandDialog defaultOpen fullScreenBelow={768}>
       {palette}
     </CommandDialog>
   ),

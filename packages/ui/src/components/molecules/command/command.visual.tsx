@@ -46,9 +46,7 @@ async function settledDialogBox(page: Page) {
   const dialog = page.getByRole("dialog", { name: "Command Menu" });
   await expect(dialog).toBeVisible();
   await expect
-    .poll(() =>
-      dialog.evaluate((element) => element.getAnimations().length),
-    )
+    .poll(() => dialog.evaluate((element) => element.getAnimations().length))
     .toBe(0);
   const box = await dialog.boundingBox();
   if (!box) {
@@ -58,10 +56,10 @@ async function settledDialogBox(page: Page) {
   return box;
 }
 
-// Real-browser check of CommandDialog `presentation` and `top`: the geometry
+// Real-browser check of CommandDialog `fullScreenBelow` and `top`: the geometry
 // at phone and desktop widths, the list scrolling inside the full screen, and
 // the dialog staying modal. No screenshots, so no baselines.
-test.describe("CommandDialog fullscreen-below at 390 px", () => {
+test.describe("CommandDialog fullScreenBelow={768} at 390 px", () => {
   test.use({ viewport: { height: 844, width: 390 } });
 
   test("fills the viewport, scrolls the list inside, stays modal", async ({
@@ -70,7 +68,7 @@ test.describe("CommandDialog fullscreen-below at 390 px", () => {
   }) => {
     const problems = collectProblems(page);
     await mount(
-      <CommandDialog defaultOpen presentation="fullscreen-below">
+      <CommandDialog defaultOpen fullScreenBelow={768}>
         <CommandInput placeholder="Search" />
         <CommandList>
           {ITEMS.map((item) => (
@@ -95,8 +93,17 @@ test.describe("CommandDialog fullscreen-below at 390 px", () => {
 
     const close = page.getByRole("button", { name: "Close" });
     const closeBox = await close.boundingBox();
-    expect(closeBox?.x).toBeGreaterThan(300);
-    expect(closeBox?.y).toBeLessThan(48);
+    expect(closeBox?.width).toBeGreaterThanOrEqual(44);
+    expect(closeBox?.height).toBeGreaterThanOrEqual(44);
+    expect((closeBox?.x ?? 0) + (closeBox?.width ?? 0)).toBeLessThanOrEqual(
+      390,
+    );
+    expect(closeBox?.y).toBeGreaterThanOrEqual(0);
+    expect(closeBox?.y).toBeLessThan(8);
+    const searchBox = await page.getByPlaceholder("Search").boundingBox();
+    expect((searchBox?.x ?? 0) + (searchBox?.width ?? 0)).toBeLessThanOrEqual(
+      closeBox?.x ?? 0,
+    );
 
     await expect(page.getByPlaceholder("Search")).toBeFocused();
     expect(
@@ -110,8 +117,7 @@ test.describe("CommandDialog fullscreen-below at 390 px", () => {
       await page.keyboard.press("Tab");
       expect(
         await page.evaluate(
-          () =>
-            document.activeElement?.closest("[role=dialog]") !== null,
+          () => document.activeElement?.closest("[role=dialog]") !== null,
         ),
       ).toBe(true);
     }
@@ -119,6 +125,40 @@ test.describe("CommandDialog fullscreen-below at 390 px", () => {
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toBeHidden();
     expect(problems).toEqual([]);
+  });
+
+  test("keeps the list's end above the on-screen keyboard", async ({
+    mount,
+    page,
+  }) => {
+    await mount(
+      <CommandDialog defaultOpen fullScreenBelow={768}>
+        <CommandInput placeholder="Search" />
+        <CommandList>
+          {ITEMS.map((item) => (
+            <CommandItem key={item}>{item}</CommandItem>
+          ))}
+        </CommandList>
+      </CommandDialog>,
+    );
+    await settledDialogBox(page);
+
+    // ui-sdk writes --keyboard-inset on the dialog from the visual viewport;
+    // desktop Chromium has no on-screen keyboard, so the test writes it.
+    await page
+      .getByRole("dialog")
+      .evaluate((element) =>
+        element.style.setProperty("--keyboard-inset", "300px"),
+      );
+    const box = await settledDialogBox(page);
+    expect(box).toEqual({ height: 544, width: 390, x: 0, y: 0 });
+    const listBox = await page.getByRole("listbox").boundingBox();
+    expect((listBox?.y ?? 0) + (listBox?.height ?? 0)).toBeLessThanOrEqual(544);
+    const scroll = await page.getByRole("listbox").evaluate((element) => ({
+      client: element.clientHeight,
+      height: element.scrollHeight,
+    }));
+    expect(scroll.height).toBeGreaterThan(scroll.client);
   });
 
   test("the default centered card does not fill the height", async ({
@@ -147,13 +187,13 @@ test.describe("CommandDialog fullscreen-below at 390 px", () => {
 test.describe("CommandDialog at 1280 px", () => {
   test.use({ viewport: { height: 800, width: 1280 } });
 
-  test("fullscreen-below stays a centred 512 px card above the breakpoint", async ({
+  test("fullScreenBelow={768} stays a centred 512 px card above the breakpoint", async ({
     mount,
     page,
   }) => {
     const problems = collectProblems(page);
     await mount(
-      <CommandDialog defaultOpen presentation="fullscreen-below">
+      <CommandDialog defaultOpen fullScreenBelow={768}>
         <CommandInput placeholder="Search" />
         <CommandList>
           {ITEMS.map((item) => (
@@ -175,11 +215,7 @@ test.describe("CommandDialog at 1280 px", () => {
     page,
   }) => {
     await mount(
-      <CommandDialog
-        defaultOpen
-        fullScreenBelow={1024}
-        presentation="fullscreen-below"
-      >
+      <CommandDialog defaultOpen fullScreenBelow={1024}>
         <CommandInput placeholder="Search" />
       </CommandDialog>,
     );
@@ -222,11 +258,7 @@ test.describe("CommandDialog fullScreenBelow={1024} at 834 px", () => {
 
   test("fills a tablet-width viewport", async ({ mount, page }) => {
     await mount(
-      <CommandDialog
-        defaultOpen
-        fullScreenBelow={1024}
-        presentation="fullscreen-below"
-      >
+      <CommandDialog defaultOpen fullScreenBelow={1024}>
         <CommandInput placeholder="Search" />
       </CommandDialog>,
     );

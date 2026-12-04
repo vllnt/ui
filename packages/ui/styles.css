@@ -908,6 +908,131 @@
 }
 
 /*
+ * CommandDialog `fullScreenBelow`: below the width named by
+ * `data-fullscreen-below`, the dialog fills the viewport, minus the on-screen
+ * keyboard (ui-sdk writes `--keyboard-inset` on the dialog from the visual
+ * viewport), drops its centring, slide, radius and border, and lets the list
+ * scroll inside. The palette clears the safe areas (they are 0 unless the page
+ * sets `viewport-fit=cover`), the search clears the close button, and the close
+ * button is a 44 px target. The selectors outrank the utilities they replace,
+ * the `data-[state=open]:slide-*` ones included, and come after them. One block
+ * per supported width: a media query cannot read the attribute's value.
+ */
+@media not all and (min-width: 640px) {
+  [data-fullscreen-below="640"][role="dialog"] {
+    inset: 0 0 var(--keyboard-inset, 0px);
+    max-width: none;
+    grid-template-rows: minmax(0, 1fr);
+    border-width: 0;
+    border-radius: 0;
+    --tw-translate-x: 0;
+    --tw-translate-y: 0;
+    --tw-enter-translate-x: 0;
+    --tw-enter-translate-y: 0;
+    --tw-exit-translate-x: 0;
+    --tw-exit-translate-y: 0;
+  }
+
+  [data-fullscreen-below="640"] > [cmdk-root] {
+    border-radius: 0;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+      max(0px, calc(env(safe-area-inset-bottom, 0px) - var(--keyboard-inset, 0px)))
+      env(safe-area-inset-left, 0px);
+  }
+
+  [data-fullscreen-below="640"] [cmdk-input-wrapper] {
+    padding-right: 3rem;
+  }
+
+  [data-fullscreen-below="640"] [cmdk-list] {
+    max-height: none;
+  }
+
+  [data-fullscreen-below="640"] > button {
+    top: calc(env(safe-area-inset-top, 0px) + 2px);
+    right: calc(env(safe-area-inset-right, 0px) + 2px);
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media not all and (min-width: 768px) {
+  [data-fullscreen-below="768"][role="dialog"] {
+    inset: 0 0 var(--keyboard-inset, 0px);
+    max-width: none;
+    grid-template-rows: minmax(0, 1fr);
+    border-width: 0;
+    border-radius: 0;
+    --tw-translate-x: 0;
+    --tw-translate-y: 0;
+    --tw-enter-translate-x: 0;
+    --tw-enter-translate-y: 0;
+    --tw-exit-translate-x: 0;
+    --tw-exit-translate-y: 0;
+  }
+
+  [data-fullscreen-below="768"] > [cmdk-root] {
+    border-radius: 0;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+      max(0px, calc(env(safe-area-inset-bottom, 0px) - var(--keyboard-inset, 0px)))
+      env(safe-area-inset-left, 0px);
+  }
+
+  [data-fullscreen-below="768"] [cmdk-input-wrapper] {
+    padding-right: 3rem;
+  }
+
+  [data-fullscreen-below="768"] [cmdk-list] {
+    max-height: none;
+  }
+
+  [data-fullscreen-below="768"] > button {
+    top: calc(env(safe-area-inset-top, 0px) + 2px);
+    right: calc(env(safe-area-inset-right, 0px) + 2px);
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media not all and (min-width: 1024px) {
+  [data-fullscreen-below="1024"][role="dialog"] {
+    inset: 0 0 var(--keyboard-inset, 0px);
+    max-width: none;
+    grid-template-rows: minmax(0, 1fr);
+    border-width: 0;
+    border-radius: 0;
+    --tw-translate-x: 0;
+    --tw-translate-y: 0;
+    --tw-enter-translate-x: 0;
+    --tw-enter-translate-y: 0;
+    --tw-exit-translate-x: 0;
+    --tw-exit-translate-y: 0;
+  }
+
+  [data-fullscreen-below="1024"] > [cmdk-root] {
+    border-radius: 0;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+      max(0px, calc(env(safe-area-inset-bottom, 0px) - var(--keyboard-inset, 0px)))
+      env(safe-area-inset-left, 0px);
+  }
+
+  [data-fullscreen-below="1024"] [cmdk-input-wrapper] {
+    padding-right: 3rem;
+  }
+
+  [data-fullscreen-below="1024"] [cmdk-list] {
+    max-height: none;
+  }
+
+  [data-fullscreen-below="1024"] > button {
+    top: calc(env(safe-area-inset-top, 0px) + 2px);
+    right: calc(env(safe-area-inset-right, 0px) + 2px);
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/*
  * Safari < 15.4 lacks oklch(): every `oklch(var(--token) / a)` color drops to
  * its initial value, leaving the sticky navbar (and body) illegible. Give the
  * core chrome a solid sRGB fallback, theme-aware. Gated so any browser with
