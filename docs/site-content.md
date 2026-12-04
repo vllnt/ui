@@ -30,7 +30,7 @@ All paths are relative to the archive root. There is no top-level folder.
 | `metadata/exports.json` | Every public `@vllnt/ui` export name, sorted | `packages/ui/src/index.ts` |
 | `content/components/<slug>/{en,fr}.mdx` | Component docs pages | `apps/registry/content/components` |
 | `components/<folder>/{meta,examples,props}.json` | Per-component metadata files, only where they exist | `packages/ui/src/components/<level>/<folder>` |
-| `source/web/<name>.tsx` | Web source shown on the component page, one per registry item | `packages/ui/src/components` |
+| `source/web/<name>.tsx` | Web source shown on the component page, for each registry item that has its own source file (a deprecated alias such as `jarvis-dock`, replaced by `command-dock`, has none) | `packages/ui/src/components` |
 | `source/native/<name>.tsx` | Native source, one per native registry component | `packages/ui-native/src/components` |
 | `native/registry.json`, `native/parity.json` | Native registry and parity contract, as committed | `packages/ui-native` |
 | `DESIGN.md` | Design guide (`/DESIGN.md`) | repo root |
@@ -80,6 +80,7 @@ The publish workflow attaches the assets in a separate job after the npm publish
 
 - **Stable:** the asset is added to the existing `v<version>` release and never replaced, except by a re-run that rebuilds the same bytes.
 - **Canary:** each canary publish moves the `canary` tag to its commit, uploads the new archive, then deletes the older `ui-site-content-*` assets. The canary only refreshes when `@vllnt/ui` publishes a canary (a push to `main` that touches the publish paths), so a docs-only change waits for the next one.
+- **`canary` is a moving tag.** In a clone of this repository, `git fetch --tags` can report `would clobber existing tag` for it; use `git fetch --tags --force`, or ignore that tag.
 
 Pin a ref by choosing the release: production uses the latest stable `v<version>`, a preview uses `canary`. For example, with the GitHub CLI:
 
@@ -87,6 +88,8 @@ Pin a ref by choosing the release: production uses the latest stable `v<version>
 gh release download v0.5.0 -R vllnt/ui -p 'ui-site-content-*'
 gh release download canary -R vllnt/ui -p 'ui-site-content-*'
 ```
+
+The canary job uploads the new archive before it deletes the old one, so a download in that window can get two. A canary download must give exactly one `ui-site-content-*.tar.gz` (and its `.sha256`); otherwise retry after a short wait, or fail the build.
 
 ## Verify before use
 
