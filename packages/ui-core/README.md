@@ -85,4 +85,4 @@ What the drift check does not cover:
 - **Defaults.** Types cannot see a prop's default value, so `default` in a contract is documentation that review keeps true, not a checked fact.
 - **Redeclared host attributes.** Props the renderer forwards (`TInherited`, such as `<button>` attributes on web) need no contract entry, so web may redeclare one, for example to narrow `type`, without the check noticing.
 
-Button is the first full contract. Badge, Card, Heading and Text list their portable options only, and have no drift check yet.
+Button and Badge are full contracts. Both have a web drift check, and Button also has a native one. Card, Heading and Text list their portable options only, and have no drift check yet.
