@@ -247,8 +247,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   the veil now answer with their own animations only (and `::backdrop`), as
   Radix did. The panel's own exit still plays; a zero, reduced-motion or
   missing exit still ends at once, and an endless spinner inside never held
-  it. New ref helper `waitForOwnExit` for a panel built on the ui-sdk
-  dialog parts directly. No API change for existing components.
+  it. New experimental ref helper `waitForOwnExit` for a panel built on the
+  ui-sdk dialog parts directly; it is temporary and is removed once ui-sdk
+  waits for the element's own exit only (#826 option 1). No API change for
+  existing components.
 
 - **Hover content closes on Escape** (issue #850) - WCAG 1.4.13 asks that
   content shown on hover or focus can be dismissed without moving the

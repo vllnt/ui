@@ -1,6 +1,6 @@
 import * as React from "react";
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import {
   afterAll,
   afterEach,
@@ -288,6 +288,30 @@ describe("a modal that closes", () => {
         expect(document.querySelector("[data-ending-style]")).toBeNull();
       },
     );
+
+    it("keeps its panel and its veil in the page while its own 200 ms exit runs", async () => {
+      reportAnimations((element, subtree) => [
+        finishingAnimation(element, 200),
+        ...(subtree ? [finishingAnimation(inside(element), 20_000)] : []),
+      ]);
+      const view = render(overlay({ open: true }));
+      await waitFor(() => {
+        expect(panel()).not.toBeNull();
+      });
+
+      view.rerender(overlay({ open: false }));
+      await act(async () => {
+        await new Promise((resolve) => {
+          setTimeout(resolve, 100);
+        });
+      });
+
+      expect(panel()).not.toBeNull();
+      expect(popups().length).toBeGreaterThan(0);
+      await waitFor(() => {
+        expect(popups()).toHaveLength(0);
+      }, EXIT_TIMEOUT);
+    });
 
     it("leaves no password field in the page once it has closed", async () => {
       const view = render(overlay({ open: true }));

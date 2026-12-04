@@ -329,6 +329,10 @@ function animationsOf(
  * An endless animation inside never held it, and a zero or reduced-motion
  * exit still ends at once. Use it as a ref on the panel and on the veil.
  *
+ * Temporary: removed once ui-sdk waits for the element's own exit and not its
+ * subtree (#826 option 1).
+ *
+ * @experimental
  * @param element - The element a part rendered, or `null` on unmount.
  */
 function waitForOwnExit(element: HTMLElement | null): void {
