@@ -31,7 +31,8 @@ export type SiteFooterLink = {
    * The live state of the target site, e.g. `{ label: "Degraded", tone:
    * "warning" }`: a dot in the tone and the label, in small muted text after
    * the link's text. The link's name stays its label; assistive tech reads the
-   * health label as the link's description. Nothing without it.
+   * health label as the link's description. Nothing without it, or with a
+   * blank label (empty or whitespace).
    */
   health?: ShellHealth;
   href: string;
@@ -49,7 +50,10 @@ export type SiteFooterLink = {
 /** One column of the footer: a heading and its links. */
 export type SiteFooterColumn = {
   heading: string;
-  /** Names the column; its heading gets `footer-${id}`. */
+  /**
+   * Names the column. Unique among the columns, with no spaces: it builds the
+   * ids that the heading (`footer-${id}`) and a link's health use.
+   */
   id: string;
   links: readonly SiteFooterLink[];
 };

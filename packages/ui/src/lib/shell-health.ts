@@ -29,13 +29,13 @@ export function shellHintId(...parts: readonly (number | string)[]): string {
  * text. It sits inside the anchor, so the link keeps one hit area. Being
  * `aria-hidden`, it stays out of the link's name, which remains the label. Its
  * `id` lets the anchor read it as its description through `aria-describedby`.
- * Nothing without a health or with an empty label.
+ * Nothing without a health, or with a blank label (empty or whitespace).
  */
 export function shellHealthHint(
   health: ShellHealth | undefined,
   id: string,
 ): ReactElement | undefined {
-  return health?.label
+  return health?.label.trim()
     ? createElement(
         "span",
         {

@@ -298,7 +298,7 @@ describe("SiteFooter link health", () => {
   const columns: SiteFooterColumn[] = [
     {
       heading: "Sites",
-      id: "our sites",
+      id: "our-sites",
       links: [
         {
           health: { label: "Degraded", tone: "warning" },
@@ -349,7 +349,7 @@ describe("SiteFooter link health", () => {
     );
   });
 
-  it("adds nothing to a link without health or with an empty label", () => {
+  it("adds nothing to a link without health or with an empty or blank label", () => {
     renderFooter({
       columns: [
         {
@@ -362,16 +362,22 @@ describe("SiteFooter link health", () => {
               href: "/status",
               label: "Status",
             },
+            {
+              health: { label: "   ", tone: "warning" },
+              href: "/uptime",
+              label: "Uptime",
+            },
           ],
         },
       ],
     });
-    const links = ["Pricing", "Status"].map((name) =>
+    const links = ["Pricing", "Status", "Uptime"].map((name) =>
       screen.getByRole("link", { name }),
     );
     expect(links.map((link) => link.textContent)).toEqual([
       "Pricing",
       "Status",
+      "Uptime",
     ]);
     expect(
       links.filter((link) => link.hasAttribute("aria-describedby")),

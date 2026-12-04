@@ -34,4 +34,10 @@ describe("shellHealthHint", () => {
       shellHealthHint({ label: "", tone: "danger" }, "x-h"),
     ).toBeUndefined();
   });
+
+  it("draws nothing for a label of whitespace only", () => {
+    expect(
+      shellHealthHint({ label: " \t\n", tone: "danger" }, "x-h"),
+    ).toBeUndefined();
+  });
 });
