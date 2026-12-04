@@ -179,7 +179,7 @@ describe("touch targets (D16)", () => {
       assert.equal(blocks.length, 1, "one coarse-pointer block");
       const declarations = blocks[0].match(/--size-[a-z-]+: [^;]+;/g);
       assert.deepEqual(declarations, ["--size-control-xs: var(--size-target-min);"]);
-      assert.match(blocks[0], /:root:not\(\[data-input\]\) \{/);
+      assert.match(blocks[0], /:root:not\(\[data-input="pointer"\]\):not\(\[data-input="spatial"\]\) \{/);
     });
   }
 

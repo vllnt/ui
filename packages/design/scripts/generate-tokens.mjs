@@ -775,7 +775,8 @@ const surfaceShadowNames = Object.keys(designTokens.shadow).filter(
 /**
  * The input mode (SPATIAL.md §4.3): `data-input="pointer" | "touch" | "spatial"`
  * on the root sets `--target-min`, the least hit area of a control, to
- * `size.target.<mode>`. With no attribute a coarse pointer means touch. Touch
+ * `size.target.<mode>`. With no attribute, or a value that is none of the
+ * three, a coarse pointer means touch. Touch
  * and spatial also give each size token with a `coarse` reference that token's
  * value, as the coarse-pointer rule did before the modes.
  */
@@ -795,10 +796,10 @@ function inputModeLines(indentation) {
     `${inner.slice(2)}}`,
   ];
   return [
-    `${indentation}/* Input mode: data-input="pointer" | "touch" | "spatial" on the root; with none, a coarse pointer means touch. */`,
+    `${indentation}/* Input mode: data-input="pointer" | "touch" | "spatial" on the root; with none or another value, a coarse pointer means touch. */`,
     ...mode(":root", "pointer"),
     `${indentation}@media (pointer: coarse) {`,
-    ...mode(":root:not([data-input])", "touch", `${indentation}    `),
+    ...mode(':root:not([data-input="pointer"]):not([data-input="spatial"])', "touch", `${indentation}    `),
     `${indentation}}`,
     ...mode(':root[data-input="touch"]', "touch"),
     ...mode(':root[data-input="spatial"]', "spatial"),

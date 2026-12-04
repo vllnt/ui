@@ -14,7 +14,12 @@ import { TargetSizePreview } from "./target-size.visual.fixture";
  * content and gaps keep their size. The hit area is measured the way a press
  * finds it, with `elementFromPoint`: the reach along both axes through the
  * centre, and every point on the edge of the centred square, must land on the
- * control or inside it.
+ * control or inside it. A grown area must never take a press from a
+ * neighbour: every whole pixel of each control's visible box, one pixel in,
+ * must land on that control, inside it, or fall through to an ancestor (a
+ * rounded corner), never on another element, in every mode. Controls packed
+ * closer than a touch target (lists, groups, a month of days) keep the
+ * pointer size.
  */
 
 const MODES = { pointer: 24, spatial: 60, touch: 44 } as const;
@@ -24,19 +29,24 @@ type Mode = keyof typeof MODES;
 type Box = { height: number; width: number; x: number; y: number };
 
 type Target = {
+  /**
+   * A control that sits next to others (a list item, a star) keeps the
+   * pointer size in every mode, so it must reach 24 px, never more.
+   */
+  dense?: true;
   /** The element a press lands on. */
   find: (page: Page) => Locator;
-  /** The modes it must meet, when not every one. */
-  modes?: readonly Mode[];
   name: string;
 };
 
 const TARGETS: readonly Target[] = [
   {
+    dense: true,
     find: (page) => page.getByRole("checkbox", { name: "Checkbox" }),
     name: "Checkbox",
   },
   {
+    dense: true,
     find: (page) => page.getByRole("radio", { exact: true, name: "Radio" }),
     name: "RadioGroupItem",
   },
@@ -51,10 +61,7 @@ const TARGETS: readonly Target[] = [
         exact: true,
         name: `${stars} star${stars === 1 ? "" : "s"}`,
       }),
-    // Neighbouring stars sit 24 px apart and the gap must not change, so
-    // each star's own area is that 24 px pitch; a bigger star target needs
-    // the density decision of SPATIAL.md Q3.
-    modes: ["pointer"] as const,
+    dense: true as const,
     name: `Rating star ${stars}`,
   })),
   {
@@ -151,25 +158,107 @@ async function layout(page: Page): Promise<Record<string, Box | number>> {
   };
 }
 
-test.use({ viewport: { height: 900, width: 1280 } });
+/** The controls whose visible box the check walks. */
+const CONTROLS =
+  "a[href], button, [role=checkbox], [role=gridcell], [role=radio], [role=switch]";
+
+/**
+ * Each control, inside the preview, whose visible box loses points to an
+ * element that is neither the control, inside it, nor around it, as
+ * "name: lost of total".
+ */
+async function stolenPoints(page: Page): Promise<string[]> {
+  return page.getByTestId("preview").evaluate((root, selector) => {
+    const losses: string[] = [];
+    for (const control of root.querySelectorAll<HTMLElement>(selector)) {
+      const rect = control.getBoundingClientRect();
+      if (rect.width < 4 || rect.height < 4) continue;
+      let lost = 0;
+      let total = 0;
+      // Whole pixels inside the box, one in from each edge.
+      const bottom = Math.floor(rect.bottom) - 1;
+      const right = Math.floor(rect.right) - 1;
+      for (let y = Math.ceil(rect.top) + 1; y < bottom; y += 1) {
+        for (let x = Math.ceil(rect.left) + 1; x < right; x += 1) {
+          total += 1;
+          const hit = document.elementFromPoint(x + 0.5, y + 0.5);
+          if (hit && !control.contains(hit) && !hit.contains(control)) {
+            lost += 1;
+          }
+        }
+      }
+      if (lost > 0) {
+        const name =
+          control.getAttribute("aria-label") ??
+          `${control.getAttribute("role") ?? control.tagName.toLowerCase()} "${control.textContent?.trim().slice(0, 12) ?? ""}"`;
+        losses.push(`${name}: ${lost} of ${total}`);
+      }
+    }
+    return losses;
+  }, CONTROLS);
+}
+
+test.use({ viewport: { height: 1400, width: 1280 } });
 
 for (const [mode, minimum] of Object.entries(MODES) as [Mode, number][]) {
-  test(`every interactive atom has a hit area of at least ${minimum} px with data-input="${mode}"`, async ({
+  test(`every interactive atom has a hit area of at least ${minimum} px (24 px when dense) with data-input="${mode}"`, async ({
     mount,
     page,
   }) => {
     await mount(<TargetSizePreview />);
     await setMode(page, mode);
     const short: string[] = [];
-    for (const target of TARGETS.filter(
-      ({ modes }) => modes === undefined || modes.includes(mode),
-    )) {
-      const area = await hitArea(target.find(page), minimum);
-      if (!area.square || area.width < minimum || area.height < minimum) {
+    for (const target of TARGETS) {
+      const least = target.dense ? MODES.pointer : minimum;
+      const area = await hitArea(target.find(page), least);
+      if (!area.square || area.width < least || area.height < least) {
         short.push(`${target.name}: ${area.width} x ${area.height}`);
       }
     }
-    expect(short, `hit areas under ${minimum} px`).toEqual([]);
+    expect(short, "hit areas under the mode's size").toEqual([]);
+  });
+}
+
+test.describe("under a coarse pointer", () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  for (const [value, least] of [
+    [undefined, MODES.touch],
+    ["foo", MODES.touch],
+    ["pointer", MODES.pointer],
+  ] as const) {
+    test(`a button's hit area is ${least} px with ${value === undefined ? "no data-input" : `data-input="${value}"`}`, async ({
+      mount,
+      page,
+    }) => {
+      await mount(<TargetSizePreview />);
+      await page.evaluate((input) => {
+        if (input !== undefined) {
+          document.documentElement.dataset.input = input;
+        }
+      }, value);
+      const area = await hitArea(
+        page.getByRole("button", { exact: true, name: "Small" }),
+        MODES.touch,
+      );
+      // Button sm is 36 px tall: it reaches 44 only when the area grows.
+      expect(area.height).toBe(least === MODES.touch ? MODES.touch : 36);
+    });
+  }
+});
+
+for (const mode of Object.keys(MODES) as Mode[]) {
+  test(`no control loses its visible box to a neighbour with data-input="${mode}"`, async ({
+    mount,
+    page,
+  }) => {
+    // The walk asks for every pixel of a month of days, slow on a busy machine.
+    test.setTimeout(120_000);
+    await mount(<TargetSizePreview />);
+    await setMode(page, mode);
+    expect(await stolenPoints(page), "points taken by another element").toEqual(
+      [],
+    );
   });
 }
 

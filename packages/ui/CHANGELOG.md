@@ -11,14 +11,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Interactive atoms grow their hit area with the input mode** (issue #849) -
   `Button` and `Toggle` (and `buttonVariants`, `toggleVariants` except
   `variant: "unstyled"`) now carry `HIT_AREA`, so they are `position:
-  relative` and draw a transparent `::after`; `Checkbox`, `RadioGroupItem`,
-  `Switch`, the `Slider` thumb and the `Rating` stars move from the fixed
-  24 px box to `HIT_AREA`. Nothing changes with a fine pointer. With
-  `data-input="touch"` or a coarse pointer each accepts presses across 44 px,
-  and with `data-input="spatial"` across 60 px; Rating stars keep their 24 px
-  pitch. A button you position yourself keeps your `absolute`, `fixed` or
-  `sticky` class when it goes through `cn`; a parent with `overflow: hidden`
-  clips the larger area.
+  relative` and draw a transparent `::after`; `Switch` and the `Slider` thumb
+  move from the fixed 24 px box to `HIT_AREA`. Nothing changes with a fine
+  pointer. With `data-input="touch"` or a coarse pointer each accepts presses
+  across 44 px, and with `data-input="spatial"` across 60 px. Controls that
+  sit next to each other keep 24 px in every mode: `Calendar`, `ToggleGroup`,
+  `Toolbar` and `ButtonGroup` carry `HIT_AREA_DENSE`, and `Checkbox`,
+  `RadioGroupItem` and the `Rating` stars keep `HIT_AREA_24`. A row of your
+  own controls closer than 44 px apart (icon buttons at `gap-1`, say) needs
+  `HIT_AREA_DENSE` on the row. A button you position yourself keeps your
+  `absolute`, `fixed` or `sticky` class when it goes through `cn`; a parent
+  with `overflow: hidden` clips the larger area.
 
 - **Badge classes live in a style recipe** (#739) - `badge.recipe.ts` holds
   every class Badge draws (base, variants, compound rules, defaults) as plain
@@ -54,16 +57,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
-- **Input mode and `HIT_AREA`** (issue #849) - the theme CSS (`styles.css`
-  and `themes/default.css`) reads `data-input="pointer" | "touch" | "spatial"`
-  on the root and sets `--target-min` to 24, 44 or 60 px
-  (`--size-target-pointer`, `-touch`, `-spatial`). With no attribute, a coarse
-  pointer means touch, as before; the attribute wins. The coarse-pointer rule
-  that raises `--size-control-xs` to 44 px is now the touch case, and spatial
-  applies it too. `HIT_AREA` and `HIT_AREA_RADIO_CHILD` are the classes of a
+- **Input mode, `HIT_AREA` and `HIT_AREA_DENSE`** (issue #849) - the theme
+  CSS (`styles.css` and `themes/default.css`) reads
+  `data-input="pointer" | "touch" | "spatial"` on the root and sets
+  `--target-min` to 24, 44 or 60 px (`--size-target-pointer`, `-touch`,
+  `-spatial`). With no attribute, or a value that is none of the three, a
+  coarse pointer means touch, as before; a known value wins. The
+  coarse-pointer rule that raises `--size-control-xs` to 44 px is now the
+  touch case, and spatial applies it too. `HIT_AREA` is the classes of a
   transparent, centred `::after` box of at least `--target-min` (24 px without
   the theme), so a control's hit area grows with the mode while its visible
-  box, gaps and layout stay the same.
+  box, gaps and layout stay the same. `HIT_AREA_DENSE` holds every `HIT_AREA`
+  inside an element at 24 px in every mode, for controls packed closer than a
+  touch target, so a grown box never takes presses from a neighbour.
 
 - **Full-screen site switcher, with search and slots** (#873) - `SiteNetwork`
   takes `fullScreenBelow` (`640 | 768 | 1024`) with `labels.close`,
@@ -264,11 +270,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   Without them, the slider renders as before.
 
 ### Deprecated
-
-- **`HIT_AREA_24` and `HIT_AREA_24_RADIO_CHILD`** (issue #849) - they are now
-  the same classes as `HIT_AREA` and `HIT_AREA_RADIO_CHILD`, which are still at
-  least 24 px and grow with the input mode. Import the new names; the old ones
-  stay for every 0.x release.
 
 - **`elevation.*` design tokens** (issue #846) - the consumer-facing change is
   in `@vllnt/ui-core` (`designTokens.elevation`, `tokens.json`); `@vllnt/ui`

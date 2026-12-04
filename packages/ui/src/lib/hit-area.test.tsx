@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import localConfig from "../../tailwind.config";
 import { Button } from "../components/atoms/button/button";
+import { ButtonGroup } from "../components/atoms/button-group/button-group";
 import { Checkbox } from "../components/atoms/checkbox/checkbox";
 import {
   RadioGroup,
@@ -14,12 +15,18 @@ import { Rating } from "../components/atoms/rating/rating";
 import { Slider } from "../components/atoms/slider/slider";
 import { Switch } from "../components/atoms/switch/switch";
 import { Toggle } from "../components/atoms/toggle/toggle";
+import { Toolbar } from "../components/atoms/toolbar/toolbar";
+import { Calendar } from "../components/molecules/calendar/calendar";
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "../components/molecules/toggle-group/toggle-group";
 
 import {
   HIT_AREA,
   HIT_AREA_24,
   HIT_AREA_24_RADIO_CHILD,
-  HIT_AREA_RADIO_CHILD,
+  HIT_AREA_DENSE,
 } from "./hit-area";
 
 /*
@@ -81,6 +88,13 @@ async function compile(html: string): Promise<Root> {
   return postcss.parse(result.css);
 }
 
+/** The compiled CSS for `html` on one line. */
+async function flatCss(html: string): Promise<string> {
+  const root = await compile(html);
+
+  return root.toString().replaceAll(/\s+/g, " ");
+}
+
 /** Selectors of the generated rules that make an ::after box absolute. */
 function absoluteBoxOwners(root: Root): string[] {
   const owners: string[] = [];
@@ -113,10 +127,7 @@ describe("HIT_AREA", () => {
   );
 
   it("compiles to a transparent, centred ::after box of at least --target-min, 24 px without the theme", async () => {
-    const css = await compile(
-      `<i class="${HIT_AREA} ${HIT_AREA_RADIO_CHILD}">`,
-    );
-    const rules = css.toString().replaceAll(/\s+/g, " ");
+    const rules = await flatCss(`<i class="${HIT_AREA}">`);
     const target = String.raw`var\(--target-min,\s?1\.5rem\)`;
 
     expect(rules).toMatch(
@@ -129,16 +140,62 @@ describe("HIT_AREA", () => {
       new RegExp(String.raw`::after \{[^}]*min-width: ${target}`),
     );
     expect(rules).toMatch(/\.after\\:size-full::after \{[^}]*height: 100%/);
-    expect(rules).toMatch(
-      new RegExp(
-        String.raw`>\[role=radio\]::after \{[^}]*min-height: ${target}`,
-      ),
-    );
     expect(rules).not.toMatch(/background|content: "[^"]/);
   });
+});
 
-  it("keeps the deprecated 24 names as the same classes", () => {
-    expect(HIT_AREA_24).toBe(HIT_AREA);
-    expect(HIT_AREA_24_RADIO_CHILD).toBe(HIT_AREA_RADIO_CHILD);
+describe("HIT_AREA_24", () => {
+  it("compiles to a fixed 24 px box, whatever the input mode", async () => {
+    const rules = await flatCss(
+      `<i class="${HIT_AREA_24} ${HIT_AREA_24_RADIO_CHILD}">`,
+    );
+
+    expect(rules).toMatch(
+      /\.after\\:min-h-6::after \{[^}]*min-height: 1\.5rem/,
+    );
+    expect(rules).toMatch(/\.after\\:min-w-6::after \{[^}]*min-width: 1\.5rem/);
+    expect(rules).toMatch(/>\[role=radio\]::after \{[^}]*min-height: 1\.5rem/);
+    expect(rules).not.toMatch(/--target-min/);
+  });
+});
+
+describe("HIT_AREA_DENSE", () => {
+  it("sets --target-min to the pointer size and draws nothing", async () => {
+    const declarations: string[] = [];
+    const root = await compile(`<i class="${HIT_AREA_DENSE}">`);
+    root.walkRules((rule) => {
+      if (rule.selector.includes("target-min")) {
+        rule.walkDecls((decl) => {
+          declarations.push(`${decl.prop}: ${decl.value.trim()}`);
+        });
+      }
+    });
+
+    expect(declarations).toEqual([
+      "--target-min: var(--size-target-pointer,1.5rem)",
+    ]);
+  });
+
+  it("is on the root of Calendar, ToggleGroup, Toolbar and ButtonGroup", () => {
+    render(
+      <>
+        <Calendar data-testid="Calendar" defaultMonth={new Date(2026, 0, 1)} />
+        <ToggleGroup
+          aria-label="Marks"
+          data-testid="ToggleGroup"
+          type="multiple"
+        >
+          <ToggleGroupItem value="b">B</ToggleGroupItem>
+        </ToggleGroup>
+        <Toolbar aria-label="Edit" data-testid="Toolbar" />
+        <ButtonGroup data-testid="ButtonGroup" />
+      </>,
+    );
+
+    ["Calendar", "ToggleGroup", "Toolbar", "ButtonGroup"].forEach((name) => {
+      expect(screen.getByTestId(name).className.split(" "), name).toContain(
+        HIT_AREA_DENSE,
+      );
+    });
   });
 });

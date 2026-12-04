@@ -523,7 +523,11 @@ The dark default foreground is the tightest figure (white backdrop, top of the p
 
 `themes/default.css` and `styles.css` declare them. The input mode comes from `data-input="pointer" | "touch" | "spatial"` on the root; with no attribute, `@media (pointer: coarse)` means touch and anything else pointer, and the attribute wins. The mode sets `--target-min` to `--size-target-pointer`, `-touch` or `-spatial`; touch and spatial also set `--size-control-xs: var(--size-target-min)`. Nothing else changes.
 
-A control grows its hit area, not its visible box: `HIT_AREA` (or `HIT_AREA_RADIO_CHILD` when a `[role=radio]` child takes the press) adds a transparent, centred `::after` of at least `--target-min`, so gaps, columns and static content keep their size in every mode. `Button`, `Toggle`, `Checkbox`, `RadioGroupItem`, `Switch`, the `Slider` thumb and the `Rating` stars carry it, and `target-size.visual.tsx` measures them in all three modes. A component may instead grow its visible box from these variables, as `h-control-xs` does, in its own change with a visual diff.
+A control grows its hit area, not its visible box: `HIT_AREA` adds a transparent, centred `::after` of at least `--target-min`, so gaps, columns and static content keep their size in every mode. `Button`, `Toggle`, `Switch` and the `Slider` thumb carry it. A value of `data-input` that is none of the three behaves like no attribute.
+
+A grown box must never take a press from a neighbour, so controls packed closer than a touch target keep the pointer size (24px) in every mode: the density rule. `HIT_AREA_DENSE` on a container sets `--target-min` back to `--size-target-pointer` for every `HIT_AREA` inside it; `Calendar`, `ToggleGroup`, `Toolbar` and `ButtonGroup` carry it. `Checkbox`, `RadioGroupItem` and the `Rating` stars sit next to labels and each other, so they keep the fixed 24px box, `HIT_AREA_24` (`HIT_AREA_24_RADIO_CHILD` for a `[role=radio]` child). Put `HIT_AREA_DENSE` on your own rows of controls closer than 44px apart. Whether touch and spatial should instead space dense controls out is SPATIAL.md Q3.
+
+`target-size.visual.tsx` measures every one of them in all three modes, checks that each grown or dense control reaches its size, and walks every pixel of each control's visible box to prove no neighbour takes it. A component may instead grow its visible box from these variables, as `h-control-xs` does, in its own change with a visual diff.
 
 The Tailwind preset maps them to three utilities, so a class reads the same token a component does:
 

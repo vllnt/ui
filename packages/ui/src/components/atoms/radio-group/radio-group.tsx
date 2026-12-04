@@ -13,7 +13,7 @@ import { Circle } from "lucide-react";
 import type * as React from "react";
 
 import { asChildRoot } from "../../../lib/as-child-root";
-import { HIT_AREA } from "../../../lib/hit-area";
+import { HIT_AREA_24 } from "../../../lib/hit-area";
 import type { OmittedElementProps } from "../../../lib/html-props";
 import { named } from "../../../lib/named";
 import {
@@ -172,7 +172,7 @@ const RadioGroupItem = /* @__PURE__ */ named(
     return (
       <Radio
         className={cn(
-          HIT_AREA,
+          HIT_AREA_24,
           "aspect-square size-4 rounded-full border border-primary text-primary ring-offset-background focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
           className,
         )}
