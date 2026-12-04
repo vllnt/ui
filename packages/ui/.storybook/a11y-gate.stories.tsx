@@ -1,0 +1,211 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useEffect, useState } from 'react'
+
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '../src/components/atoms/tooltip/tooltip'
+
+/**
+ * Planted mistakes that prove the accessibility gate in `test-runner.js`
+ * still catches them. Each story lists the findings it must produce in
+ * `parameters.a11y.expect`; the runner fails the story if any is missing, so
+ * a gate that stops seeing WCAG 2.5.8 or 1.4.13 fails the job, and also if it
+ * finds one the list leaves out, so each story stays one mistake.
+ *
+ * `SurfaceOverHints` is the one control: it plants no mistake and must pass,
+ * so the runner keeps matching hover content to the right keyboard target.
+ *
+ * `!dev` keeps them out of the sidebar and search of the published
+ * Storybook, `!autodocs` out of the docs, and `visual-skip` out of the visual
+ * diff: they show broken UI on purpose.
+ */
+const meta = {
+  tags: ['!dev', '!autodocs', 'visual-skip'],
+  title: 'A11y Gate/Planted',
+} satisfies Meta
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+const tinyButton = {
+  height: 16,
+  lineHeight: '16px',
+  padding: 0,
+  width: 16,
+} as const
+
+/** WCAG 2.5.8: three 16 px buttons, 2 px apart, so none has 24 px of room. */
+export const TargetUnder24px: Story = {
+  parameters: {
+    a11y: { expect: ['target-size'], reason: 'planted 2.5.8 failure' },
+  },
+  render: () => (
+    <div style={{ display: 'flex', gap: 2 }}>
+      <button aria-label="Bold" style={tinyButton} type="button">
+        B
+      </button>
+      <button aria-label="Italic" style={tinyButton} type="button">
+        I
+      </button>
+      <button aria-label="Underline" style={tinyButton} type="button">
+        U
+      </button>
+    </div>
+  ),
+}
+
+/**
+ * WCAG 1.4.13 and the "nothing is hover-only" rule: a Tooltip on a `<span>`,
+ * which keyboard focus never reaches.
+ */
+export const TooltipOnHoverOnly: Story = {
+  parameters: {
+    a11y: { expect: ['hover-only'], reason: 'planted 1.4.13 failure' },
+  },
+  render: () => (
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span>Storage: 82 %</span>
+        </TooltipTrigger>
+        <TooltipContent>8.2 of 10 GB used</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  ),
+}
+
+/** WCAG 1.4.13: a hand-rolled hint that opens on hover and ignores Escape. */
+export const HintNotDismissible: Story = {
+  parameters: {
+    a11y: {
+      expect: ['hover-only', 'hover-dismiss'],
+      reason: 'planted 1.4.13 failure',
+    },
+  },
+  render: function HintNotDismissible() {
+    const [open, setOpen] = useState(false)
+    return (
+      <span
+        onMouseEnter={() => setOpen(true)}
+        onMouseLeave={() => setOpen(false)}
+        style={{ position: 'relative' }}
+      >
+        Plan: Pro
+        {open ? (
+          <span role="tooltip" style={{ left: 0, position: 'absolute', top: '1.5em' }}>
+            Renews on 1 March
+          </span>
+        ) : null}
+      </span>
+    )
+  },
+}
+
+/**
+ * The "Enter on a disclosure" path must not pass a hover-only tooltip: this
+ * button opens a panel on Enter, but its tooltip (dismissible with Escape)
+ * only ever shows on hover.
+ */
+export const TooltipOnDisclosure: Story = {
+  parameters: {
+    a11y: { expect: ['hover-only'], reason: 'planted 1.4.13 failure' },
+  },
+  render: function TooltipOnDisclosure() {
+    const [hint, setHint] = useState(false)
+    const [panel, setPanel] = useState(false)
+    useEffect(() => {
+      if (!hint) return
+      const close = (event: KeyboardEvent): void => {
+        if (event.key === 'Escape') setHint(false)
+      }
+      window.addEventListener('keydown', close)
+      return () => {
+        window.removeEventListener('keydown', close)
+      }
+    }, [hint])
+    return (
+      <div style={{ position: 'relative' }}>
+        <button
+          aria-controls="planted-archive-panel"
+          aria-describedby="planted-archive-hint"
+          aria-expanded={panel}
+          onClick={() => setPanel((open) => !open)}
+          onPointerEnter={() => setHint(true)}
+          onPointerLeave={() => setHint(false)}
+          type="button"
+        >
+          Archive
+        </button>
+        <span
+          id="planted-archive-hint"
+          role="tooltip"
+          style={{ display: hint ? 'block' : 'none', left: 0, position: 'absolute', top: '2em' }}
+        >
+          Archived items are kept for 30 days
+        </span>
+        <div hidden={!panel} id="planted-archive-panel" style={{ marginTop: '4em' }}>
+          12 items archived
+        </div>
+      </div>
+    )
+  },
+}
+
+function HintButton({ hint, label }: { hint: string; label: string }) {
+  const [open, setOpen] = useState(false)
+  const hintId = `control-hint-${label}`
+  useEffect(() => {
+    if (!open) return
+    const close = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    window.addEventListener('keydown', close)
+    return () => {
+      window.removeEventListener('keydown', close)
+    }
+  }, [open])
+  return (
+    <span style={{ position: 'relative' }}>
+      <button
+        aria-describedby={hintId}
+        onBlur={() => setOpen(false)}
+        onFocus={() => setOpen(true)}
+        onPointerEnter={() => setOpen(true)}
+        onPointerLeave={() => setOpen(false)}
+        style={{ minHeight: 24, minWidth: 24 }}
+        type="button"
+      >
+        {label}
+      </button>
+      <span
+        id={hintId}
+        role="tooltip"
+        style={{ display: open ? 'block' : 'none', left: 0, position: 'absolute', top: '2em' }}
+      >
+        {hint}
+      </span>
+    </span>
+  )
+}
+
+/**
+ * Control, must pass: a surface with its own pointer handler (like a map
+ * that pans) holds three buttons whose hints show on hover and on focus.
+ * Hovering the surface lands on the middle button, so the keyboard check
+ * must focus that button, not the first one, and find the same hint.
+ */
+export const SurfaceOverHints: Story = {
+  render: () => (
+    <div
+      onPointerMove={() => undefined}
+      style={{ display: 'flex', gap: 48, justifyContent: 'center', padding: 48 }}
+    >
+      <HintButton hint="Opens at 9:00" label="Lyon" />
+      <HintButton hint="Opens at 10:00" label="Nantes" />
+      <HintButton hint="Opens at 11:00" label="Lille" />
+    </div>
+  ),
+}

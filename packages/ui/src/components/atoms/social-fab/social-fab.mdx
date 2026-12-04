@@ -72,7 +72,7 @@ type SharePlatformConfig = {
 
 | Field | Type | Required | Description |
 | ----- | ---- | -------- | ----------- |
-| `buildUrl` | `(pageUrl: string, pageTitle: string) =&gt; string` | Yes | Callback: `(pageUrl: string, pageTitle: string) => string` |
+| `buildUrl` | `(pageUrl: string, pageTitle: string) => string` | Yes | Callback: `(pageUrl: string, pageTitle: string) => string` |
 | `key` | `string` | Yes | - |
 | `label` | `string` | Yes | - |
 
@@ -90,7 +90,7 @@ type SocialFabActionConfig = {
 | ----- | ---- | -------- | ----------- |
 | `id` | `string` | Yes | - |
 | `label` | `string` | Yes | - |
-| `onClick` | `() =&gt; void` | Yes | Callback function |
+| `onClick` | `() => void` | Yes | Callback function |
 
 ### SocialFabLabels
 

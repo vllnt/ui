@@ -17,6 +17,7 @@ import { clamp } from "../../../lib/clamp";
 import type { MaterialProps } from "../../../lib/material";
 import { named } from "../../../lib/named";
 import { projectEquirectangular } from "../../../lib/project-equirectangular";
+import { useHoverDismiss } from "../../../lib/use-hover-dismiss";
 import { cn } from "../../../lib/utils";
 
 const MIN_ZOOM = 1;
@@ -326,9 +327,24 @@ export const MapMarker = /* @__PURE__ */ named(
     ref,
     ...props
   }: MapMarkerProps & { ref?: React.Ref<HTMLButtonElement> }) => {
-    const { children, className, onSelect, popup, position, title, ...rest } =
-      props;
+    const {
+      children,
+      className,
+      onBlur,
+      onFocus,
+      onPointerEnter,
+      onPointerLeave,
+      onSelect,
+      popup,
+      position,
+      title,
+      ...rest
+    } = props;
     const { project } = useMapContext();
+    const { dismissed, triggerProps } = useHoverDismiss(
+      { onBlur, onFocus, onPointerEnter, onPointerLeave },
+      Boolean(popup),
+    );
     const point = project(position);
     const markerId = useId();
     const popupId = `${markerId}-popup`;
@@ -350,6 +366,7 @@ export const MapMarker = /* @__PURE__ */ named(
           ref={ref}
           type="button"
           {...rest}
+          {...triggerProps}
         >
           <svg
             aria-hidden="true"
@@ -360,7 +377,10 @@ export const MapMarker = /* @__PURE__ */ named(
           </svg>
           {popup ? (
             <span
-              className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden min-w-32 max-w-xs -translate-x-1/2 rounded-md border bg-popover px-2 py-1 text-center text-xs text-popover-foreground shadow-md group-hover:block group-focus-visible:block"
+              className={cn(
+                "pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden min-w-32 max-w-xs -translate-x-1/2 rounded-md border bg-popover px-2 py-1 text-center text-xs text-popover-foreground shadow-md",
+                !dismissed && "group-hover:block group-focus-visible:block",
+              )}
               id={popupId}
               role="tooltip"
             >

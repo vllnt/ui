@@ -1,5 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
+import { followLink } from "./navigation";
+
 /**
  * The articles collection is read from `test/fixtures/articles` (see
  * `playwright.config.ts`), which holds two published articles and a draft. A
@@ -98,15 +100,11 @@ for (const locale of ["en", "fr"] as const) {
     }) => {
       const errors = consoleErrors(page);
       await page.goto(`${prefix}/articles`);
-      // A click that lands before the page hydrates is dropped; retry until it navigates.
-      const articleUrl = new RegExp(`${prefix}/articles/${NEWEST}$`);
-      await expect(async () => {
-        await page
-          .locator(`main a[href$="/articles/${NEWEST}"]`)
-          .first()
-          .click();
-        await expect(page).toHaveURL(articleUrl, { timeout: 5000 });
-      }).toPass({ timeout: 20_000 });
+      await followLink(
+        page,
+        page.locator(`main a[href$="/articles/${NEWEST}"]`).first(),
+        new RegExp(`${prefix}/articles/${NEWEST}$`),
+      );
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(
         /glass surfaces|surfaces en verre/i,
       );
