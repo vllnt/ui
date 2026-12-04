@@ -2248,6 +2248,10 @@
       {
         "id": "overlay-dropdownmenu--default",
         "name": "Default"
+      },
+      {
+        "id": "overlay-dropdownmenu--virtual-focus",
+        "name": "Virtual Focus"
       }
     ],
     "title": "Dropdown Menu"
