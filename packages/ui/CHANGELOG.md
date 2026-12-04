@@ -213,6 +213,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   ignored. They now move 0.2 from the zoom the canvas has and stop at its
   limits. The `zoom` that `useFlowDiagram()` returns follows the canvas too
   (#839).
+- **Globe3D holds still under reduced motion** - with `prefers-reduced-motion:
+  reduce`, `Globe3D` no longer auto-rotates, even with `autoRotate` on (the
+  default). Dragging still rotates it (#848).
+- **AnimatedTestimonials autoplay holds under reduced motion** - with
+  `autoplay` on and `prefers-reduced-motion: reduce`, it stays on the current
+  entry; Previous and Next still work (#848).
+- **UnicodeSpinner slows under reduced motion** - each frame lasts 1.5 times
+  as long under `prefers-reduced-motion: reduce`, as `Spinner` turns slower.
+  It keeps moving because the motion is the loading feedback (#848).
+- **Static surfaces no longer respond to hover** - `Badge` (every `variant`
+  and `tone`, and so `CreditBadge`, `PlanBadge` and the `SubscriptionCard`
+  badge), `BentoCard`, `Watchlist` rows and `MarketTreemap` tiles drop their
+  hover fill, shadow or lift: none of them is an action (#848). A badge used
+  as a link or button (`badgeVariants` on an `<a>`) adds its own hover style.
 
 ## [0.4.0] - 2026-12-03
 

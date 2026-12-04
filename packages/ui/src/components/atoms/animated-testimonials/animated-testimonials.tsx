@@ -3,6 +3,7 @@
 import * as React from "react";
 
 import { named } from "../../../lib/named";
+import { usePrefersReducedMotion } from "../../../lib/use-prefers-reduced-motion";
 import { cn } from "../../../lib/utils";
 
 /** Single testimonial entry. */
@@ -18,7 +19,10 @@ export type Testimonial = {
 /** Props for {@link AnimatedTestimonials}. */
 export type AnimatedTestimonialsProps =
   React.ComponentPropsWithoutRef<"div"> & {
-    /** Advance through entries on a timer. Defaults to `false`. */
+    /**
+     * Advance through entries on a timer. Defaults to `false`. Under
+     * `prefers-reduced-motion` it does not advance by itself.
+     */
     autoplay?: boolean;
     /** Testimonials to cycle through. */
     testimonials: Testimonial[];
@@ -27,7 +31,8 @@ export type AnimatedTestimonialsProps =
 /**
  * Carousel of testimonials with previous and next controls.
  *
- * Respects `prefers-reduced-motion`: entries swap without sliding.
+ * Respects `prefers-reduced-motion`: entries swap without sliding, and
+ * `autoplay` holds on the current entry.
  *
  * @example
  * ```tsx
@@ -45,6 +50,7 @@ export const AnimatedTestimonials = /* @__PURE__ */ named(
   }: AnimatedTestimonialsProps & { ref?: React.Ref<HTMLDivElement> }) => {
     const [activeIndex, setActiveIndex] = React.useState(0);
     const count = testimonials.length;
+    const reducedMotion = usePrefersReducedMotion();
 
     const goTo = React.useCallback(
       (step: number): void => {
@@ -54,7 +60,7 @@ export const AnimatedTestimonials = /* @__PURE__ */ named(
     );
 
     React.useEffect(() => {
-      if (!autoplay || count <= 1) {
+      if (!autoplay || reducedMotion || count <= 1) {
         return;
       }
 
@@ -65,7 +71,7 @@ export const AnimatedTestimonials = /* @__PURE__ */ named(
       return () => {
         clearInterval(timer);
       };
-    }, [autoplay, count, goTo]);
+    }, [autoplay, count, goTo, reducedMotion]);
 
     const active = testimonials[activeIndex];
 

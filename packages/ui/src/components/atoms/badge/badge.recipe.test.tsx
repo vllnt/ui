@@ -9,7 +9,9 @@ import { Badge } from "./badge";
 
 /**
  * Badge's `cva` call on `main` (f2ad94ee), before its classes moved to
- * `badge.recipe.ts`: the fixture of the identity test below. Delete this file
+ * `badge.recipe.ts`, less the `hover:` fills that #848 removed (a badge is a
+ * static surface, so it does not respond to hover): the fixture of the
+ * identity test below. Delete this file
  * (the identity test and its fixture) when Badge's classes change on purpose;
  * `style-recipes.test.ts` keeps checking that the recipe imports nothing.
  */
@@ -18,18 +20,15 @@ const badgeVariantsOnMain = cva(
   {
     compoundVariants: [
       {
-        class:
-          "border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80",
+        class: "border-transparent bg-destructive text-destructive-foreground",
         tone: "danger-solid",
       },
       {
-        class:
-          "border-destructive/30 bg-destructive/10 text-foreground hover:bg-destructive/15",
+        class: "border-destructive/30 bg-destructive/10 text-foreground",
         tone: "danger-tint",
       },
       {
-        class:
-          "border-transparent bg-primary text-primary-foreground hover:bg-primary/80",
+        class: "border-transparent bg-primary text-primary-foreground",
         tone: "solid",
       },
       { border: "none", class: "border-transparent" },
@@ -67,14 +66,12 @@ const badgeVariantsOnMain = cva(
         warning: "",
       },
       variant: {
-        default:
-          "border-transparent bg-primary text-primary-foreground hover:bg-primary/80",
+        default: "border-transparent bg-primary text-primary-foreground",
         destructive:
-          "border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80",
+          "border-transparent bg-destructive text-destructive-foreground",
         outline: "text-foreground",
-        secondary:
-          "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        soft: "border-transparent bg-muted text-foreground hover:bg-secondary/80",
+        secondary: "border-transparent bg-secondary text-secondary-foreground",
+        soft: "border-transparent bg-muted text-foreground",
       },
     },
   },

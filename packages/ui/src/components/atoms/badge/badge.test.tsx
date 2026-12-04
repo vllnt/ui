@@ -25,6 +25,21 @@ function getRoot(container: HTMLElement): HTMLElement {
 }
 
 describe("Badge", () => {
+  it("does not respond to hover in any variant or tone, as a static surface", () => {
+    const variants = [
+      "default",
+      "destructive",
+      "outline",
+      "secondary",
+      "soft",
+    ] as const;
+    const tones = [undefined, "danger-solid", "danger-tint", "solid"] as const;
+    const classes = variants.flatMap((variant) =>
+      tones.flatMap((tone) => badgeVariants({ tone, variant }).split(" ")),
+    );
+    expect(classes.filter((name) => name.includes("hover:"))).toEqual([]);
+  });
+
   it("renders a visible root that merges className", () => {
     const { container } = render(<Badge className="custom-class">Test</Badge>);
     expect(container.firstChild).toBeVisible();
@@ -151,13 +166,8 @@ describe("Badge", () => {
         </Badge>,
       );
       const root = getRoot(container);
-      expect(root).toHaveClass(
-        "bg-destructive",
-        "text-destructive-foreground",
-        "hover:bg-destructive/80",
-      );
+      expect(root).toHaveClass("bg-destructive", "text-destructive-foreground");
       expect(root).not.toHaveClass("bg-secondary");
-      expect(root).not.toHaveClass("hover:bg-secondary/80");
     });
 
     it("danger-tint is the one tinted surface, with a foreground label", () => {

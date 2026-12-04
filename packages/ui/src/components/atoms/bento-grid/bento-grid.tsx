@@ -44,7 +44,8 @@ export const BentoGrid = /* @__PURE__ */ named(
 );
 
 /**
- * Single tile inside a {@link BentoGrid} with a hover shadow lift.
+ * Single tile inside a {@link BentoGrid}. A static surface: it does not
+ * respond to hover.
  *
  * @example
  * ```tsx
@@ -62,7 +63,7 @@ export const BentoCard = /* @__PURE__ */ named(
     return (
       <div
         className={cn(
-          "group relative flex flex-col justify-between overflow-hidden rounded-xl border bg-card p-6 text-card-foreground shadow-sm transition-shadow hover:shadow-md",
+          "group relative flex flex-col justify-between overflow-hidden rounded-xl border bg-card p-6 text-card-foreground shadow-sm",
           className,
         )}
         ref={ref}
