@@ -18,7 +18,9 @@ const NETWORK = {
   groups: [
     {
       id: "current",
-      items: [{ current: true, href: "https://docs.example.com", label: "Docs" }],
+      items: [
+        { current: true, href: "https://docs.example.com", label: "Docs" },
+      ],
     },
     {
       id: "parent",
@@ -189,9 +191,7 @@ export const RichRows: Story = {
     ),
   },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(
-      canvas.getByRole("button", { name: /Acme network/ }),
-    );
+    await userEvent.click(canvas.getByRole("button", { name: /Acme network/ }));
     await expect(
       canvas.getByRole("link", { description: "Build and ship your app Beta" }),
     ).toBeVisible();
@@ -251,14 +251,90 @@ const HEALTH_NETWORK = {
 export const RowHealth: Story = {
   args: { network: HEALTH_NETWORK },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(
-      canvas.getByRole("button", { name: /Acme network/ }),
-    );
+    await userEvent.click(canvas.getByRole("button", { name: /Acme network/ }));
     await expect(
       canvas.getByRole("link", {
         description: "Build and ship your app Beta Degraded",
         name: "Acme App",
       }),
+    ).toBeVisible();
+  },
+};
+
+const SEARCH = {
+  empty: (query: string) => `No site matches “${query}”`,
+  label: "Search sites",
+};
+
+/**
+ * `fullScreenBelow`: below 768 px the open switcher fills the screen as a
+ * modal sheet with a Close button; from 768 px it stays the panel. The story
+ * opens it, so a narrow viewport shows the sheet.
+ */
+export const FullScreenBelow: Story = {
+  args: {
+    network: {
+      ...HEALTH_NETWORK,
+      fullScreenBelow: 768,
+      labels: { close: "Close sites" },
+      search: SEARCH,
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /Acme network/ }));
+    await expect(
+      canvas.getByRole("link", { description: /Degraded/, name: "Acme App" }),
+    ).toBeVisible();
+  },
+};
+
+/**
+ * `search`: a field above the groups filters the rows by label, ignoring case
+ * and accents. The story types a query that matches one row.
+ */
+export const WithSearch: Story = {
+  args: { network: { ...HEALTH_NETWORK, search: SEARCH } },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /Acme network/ }));
+    await userEvent.type(
+      canvas.getByRole("searchbox", { name: "Search sites" }),
+      "cloud",
+    );
+    await expect(
+      canvas.getByRole("link", { name: "Acme Cloud" }),
+    ).toBeVisible();
+    await expect(canvas.queryByRole("link", { name: "Acme App" })).toBeNull();
+  },
+};
+
+/**
+ * `header` and `footer`: content above and under the groups, here a line of
+ * text and a button that would open a command palette.
+ */
+export const WithHeaderFooter: Story = {
+  args: {
+    network: {
+      ...HEALTH_NETWORK,
+      footer: (
+        <button
+          className="inline-flex min-h-[var(--size-control-xs)] w-full items-center justify-between rounded-md border border-border px-2 text-sm"
+          type="button"
+        >
+          Search everything
+          <kbd className="text-xs text-muted-foreground">⌘K</kbd>
+        </button>
+      ),
+      header: (
+        <p className="m-0 px-2 text-xs text-muted-foreground">
+          Every Acme site, one account.
+        </p>
+      ),
+    },
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: /Acme network/ }));
+    await expect(
+      canvas.getByRole("button", { name: /Search everything/ }),
     ).toBeVisible();
   },
 };
