@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 
+import { useEscapeKey } from "../../../lib/use-escape-key";
 import { useViewportBelow } from "../../../lib/use-viewport-below";
 
 export type SocialFabState = {
@@ -118,6 +119,11 @@ export function useSocialFab(options: UseSocialFabOptions = {}) {
     },
     [expansion, shareMenu],
   );
+  const closeOnEscape = useCallback(() => {
+    close("escape");
+  }, [close]);
+  /* WCAG 1.4.13: Escape closes a hover-opened panel without moving the pointer. */
+  useEscapeKey(closeOnEscape, { enabled: expansion.isExpanded });
 
   return {
     close,

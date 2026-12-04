@@ -73,6 +73,28 @@ describe("InteractiveTimeline", () => {
     );
   });
 
+  it("hides an event tooltip on Escape until the pointer comes back (WCAG 1.4.13)", () => {
+    const { container } = render(
+      <InteractiveTimeline
+        endDate={TIMELINE_END}
+        events={EVENTS}
+        startDate={TIMELINE_START}
+        tracks={TRACKS}
+      />,
+    );
+    const marker = container.querySelector("[data-event-id='v1']");
+    const tooltip = container.querySelector("#v1-tooltip");
+    expect(marker).not.toBeNull();
+    if (!marker) return;
+    fireEvent.pointerEnter(marker);
+    expect(tooltip).toHaveClass("group-hover:block");
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(tooltip).not.toHaveClass("group-hover:block");
+    fireEvent.pointerLeave(marker);
+    fireEvent.pointerEnter(marker);
+    expect(tooltip).toHaveClass("group-hover:block");
+  });
+
   it("falls back to a single default track when none provided", () => {
     const { container } = render(
       <InteractiveTimeline

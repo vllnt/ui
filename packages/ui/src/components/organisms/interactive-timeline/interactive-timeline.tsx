@@ -17,6 +17,7 @@ import {
 
 import { clamp } from "../../../lib/clamp";
 import { named } from "../../../lib/named";
+import { useHoverDismiss } from "../../../lib/use-hover-dismiss";
 import { useMounted } from "../../../lib/use-mounted";
 import { cn } from "../../../lib/utils";
 
@@ -390,16 +391,25 @@ function eventGeometry(
 }
 
 type EventTooltipProps = {
+  /** Escape hid it: it waits for the pointer or focus to come back. */
+  dismissed: boolean;
   event: InteractiveTimelineEvent;
   tooltipId: string;
 };
 
-function EventTooltip({ event, tooltipId }: EventTooltipProps): ReactNode {
+function EventTooltip({
+  dismissed,
+  event,
+  tooltipId,
+}: EventTooltipProps): ReactNode {
   const formatDate = useDateFormatter();
 
   return (
     <span
-      className="pointer-events-none absolute left-1/2 top-5 hidden -translate-x-1/2 whitespace-nowrap rounded border bg-popover px-2 py-1 text-[11px] font-medium text-popover-foreground shadow-md group-hover:block group-focus-visible:block"
+      className={cn(
+        "pointer-events-none absolute left-1/2 top-5 hidden -translate-x-1/2 whitespace-nowrap rounded border bg-popover px-2 py-1 text-[11px] font-medium text-popover-foreground shadow-md",
+        !dismissed && "group-hover:block group-focus-visible:block",
+      )}
       id={tooltipId}
       role="tooltip"
     >
@@ -426,6 +436,7 @@ function EventNode({
   startTime,
   tracks,
 }: EventNodeProps): ReactNode {
+  const { dismissed, triggerProps } = useHoverDismiss<HTMLButtonElement>();
   const color = resolveEventColor(event, tracks, categories);
   const palette = COLOR_PALETTE[color];
   const { isDuration, left, visible, width } = eventGeometry(
@@ -462,6 +473,7 @@ function EventNode({
         width: isDuration ? `${(width * 100).toString()}%` : undefined,
       }}
       type="button"
+      {...triggerProps}
     >
       {isDuration ? (
         <span
@@ -480,7 +492,7 @@ function EventNode({
           )}
         />
       )}
-      <EventTooltip event={event} tooltipId={tooltipId} />
+      <EventTooltip dismissed={dismissed} event={event} tooltipId={tooltipId} />
     </button>
   );
 }

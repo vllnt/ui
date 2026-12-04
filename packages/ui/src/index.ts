@@ -163,6 +163,11 @@ export { useEscapeKey } from "./lib/use-escape-key";
 export { useEventCallback } from "./lib/use-event-callback";
 export { containTab, useFocusContainment } from "./lib/use-focus-containment";
 export { useHorizontalScroll } from "./lib/use-horizontal-scroll";
+export {
+  type HoverDismissHandlers,
+  useHoverDismiss,
+  type UseHoverDismissResult,
+} from "./lib/use-hover-dismiss";
 export { useLiveDate } from "./lib/use-live-date";
 export { useMagnetic } from "./lib/use-magnetic";
 export { useMounted } from "./lib/use-mounted";
