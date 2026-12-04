@@ -10,6 +10,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { CopyPrompts } from "@/components/copy-prompts";
 import { PlatformSelector } from "@/components/platform-selector";
 import { PlatformSidebar } from "@/components/platform-sidebar";
+import { SetupPromptBox } from "@/components/setup-prompt";
 import { type Locale, routing } from "@/i18n/routing";
 import { getPageContent } from "@/lib/content";
 import { DOCS_PAGES, getDocsPage, getDocsPath } from "@/lib/docs-pages";
@@ -176,6 +177,9 @@ export default async function DocsSlugPage(props: Props) {
             ) : null}
           </div>
 
+          {docsPage.slug === "installation" && platform === "web" ? (
+            <SetupPromptBox locale={locale} />
+          ) : null}
           <MDXContent content={pageContent} />
           <CopyPrompts
             locale={locale}
