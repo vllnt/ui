@@ -991,3 +991,71 @@ describe("SiteHeader switcher row table", () => {
     expect(row).not.toContainHTML("injected");
   });
 });
+
+describe("SiteHeader switcher row health", () => {
+  it("reads description, status, then health, and keeps the label as the name", () => {
+    renderHeader({
+      network: oneRow({
+        description: "Ship it",
+        health: { label: "Degraded", tone: "warning" },
+        status: "Early access",
+      }),
+    });
+    const row = switcherRow("X", "Ship it Early access Degraded");
+    expect(row).toHaveAttribute(
+      "aria-describedby",
+      "site-network-g-0-d site-network-g-0-s site-network-g-0-h",
+    );
+  });
+
+  it("draws the health after the status, with a hidden dot in the tone", () => {
+    renderHeader({
+      network: oneRow({
+        health: { label: "Outage", tone: "danger" },
+        status: "Beta",
+      }),
+    });
+    const row = switcherRow("X", "Beta Outage");
+    const hint = requireElement(row, "#site-network-g-0-h");
+    expect(hint).toHaveAttribute("aria-hidden", "true");
+    expect(hint).toHaveTextContent(/^Outage$/);
+    expect(hint.previousElementSibling).toHaveTextContent("Beta");
+    expect(requireElement(hint, "span")).toHaveClass("text-destructive");
+    expect(requireElement(hint, "span")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("describes a row with health alone, the current row included", () => {
+    renderHeader({
+      homeHref: "/en",
+      network: {
+        groups: [
+          {
+            id: "g",
+            items: [
+              {
+                current: true,
+                health: { label: "Operational", tone: "success" },
+                href: ROW_HREF,
+                label: "X",
+              },
+            ],
+          },
+        ],
+        label: "Acme network",
+      },
+    });
+    const row = switcherRow("X", "Operational");
+    expect(row).toHaveAttribute("aria-current", "true");
+    expect(row).toHaveAttribute("aria-describedby", "site-network-g-0-h");
+  });
+
+  it.each(["", "  \t"])(
+    "keeps a row whose health label is %j as its bare label",
+    (label) => {
+      renderHeader({ network: oneRow({ health: { label, tone: "info" } }) });
+      const row = switcherRow("X");
+      expect(row.innerHTML).toBe("X");
+      expect(row).not.toHaveAttribute("aria-describedby");
+    },
+  );
+});
