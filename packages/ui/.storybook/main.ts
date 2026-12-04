@@ -33,7 +33,6 @@ export default defineMain({
     '@storybook/addon-themes',
     '@storybook/addon-designs',
     '@storybook/addon-mcp',
-    '@chromatic-com/storybook',
     '@github-ui/storybook-addon-performance-panel',
   ],
 
