@@ -14,6 +14,7 @@ import {
   ogCacheControl,
   ogImageParametersSchema,
 } from "@/lib/og";
+import { getOgSketchKind, type OgSketchKind } from "@/lib/og-sketch-kind";
 import { componentCategorySchema } from "@/lib/registry";
 import { getLibraryVersion } from "@/lib/stats";
 
@@ -71,6 +72,21 @@ function cardFacts(parameters: CardParameters): string[] {
     : [version, platforms];
 }
 
+/**
+ * The sketch a component card draws, from the slug and category in the URL.
+ * Other cards, and components no rule matches, keep the text card.
+ *
+ * @param parameters - the validated card parameters
+ * @returns the sketch kind, or `undefined`
+ */
+function cardSketch(parameters: CardParameters): OgSketchKind | undefined {
+  if (parameters.type !== "component" || !parameters.slug) return undefined;
+  return getOgSketchKind({
+    category: parameters.category,
+    name: parameters.slug,
+  });
+}
+
 async function cardProps(
   parameters: CardParameters,
 ): Promise<MonolithCardProps> {
@@ -84,6 +100,7 @@ async function cardProps(
     facts: cardFacts(parameters),
     host: OG_HOST,
     kind: CARD_KIND[parameters.type],
+    sketch: cardSketch(parameters),
     title: parameters.title,
   };
 }
