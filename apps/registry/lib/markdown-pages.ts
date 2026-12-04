@@ -9,7 +9,11 @@ import {
   type MarkdownTarget,
   markdownTarget,
 } from "@/lib/markdown-negotiation";
-import { findComponent, registry } from "@/lib/registry";
+import {
+  findComponent,
+  registry,
+  type RegistryComponent,
+} from "@/lib/registry";
 import { canonical } from "@/lib/seo";
 import { setupPrompt, setupPromptMarkdown } from "@/lib/setup-prompt";
 import { registryItemUrl } from "@/lib/share";
@@ -66,17 +70,18 @@ function docsIndexMarkdown(locale: Locale): string {
   );
 }
 
-/** The component catalog: every registry item by category, with its summary and URL. */
-function componentsIndexMarkdown(locale: Locale): string {
-  const items = [...registry.items].sort((a, b) =>
-    a.name.localeCompare(b.name),
-  );
-  const categoryOf = (item: (typeof items)[number]) =>
-    item.category ?? "utility";
-  const sections = [...new Set(items.map(categoryOf))]
+/** The registry items by category, each with its summary and URL. */
+function categorySections(
+  items: readonly RegistryComponent[],
+  locale: Locale,
+): string {
+  const sorted = [...items].sort((a, b) => a.name.localeCompare(b.name));
+  const categoryOf = (item: RegistryComponent) => item.category ?? "utility";
+
+  return [...new Set(sorted.map(categoryOf))]
     .sort()
     .map((category) => {
-      const lines = items
+      const lines = sorted
         .filter((item) => categoryOf(item) === category)
         .map(
           (item) =>
@@ -86,11 +91,27 @@ function componentsIndexMarkdown(locale: Locale): string {
       return `## ${category}\n\n${lines.join("\n")}`;
     })
     .join("\n\n");
+}
 
+/** The component catalog: every registry item by category, with its summary and URL. */
+function componentsIndexMarkdown(locale: Locale): string {
   return titled(
     "Components",
     `${registry.items.length} components. Each one installs with \`pnpm dlx shadcn@latest add ${SITE_URL}/r/<name>.json\`.`,
-    sections,
+    categorySections(registry.items, locale),
+  );
+}
+
+/** The native catalog: the registry items that have a React Native renderer. */
+function nativeComponentsMarkdown(locale: Locale): string {
+  const items = registry.items.filter((item) =>
+    item.platforms.includes("native"),
+  );
+
+  return titled(
+    "React Native components",
+    `${items.length} components have a React Native version for iOS and Android. The native registry, with each renderer's status and source, is ${SITE_URL}/r/native/registry.json.`,
+    categorySections(items, locale),
   );
 }
 
@@ -132,6 +153,9 @@ function targetMarkdown(
 
     case "components-index":
       return componentsIndexMarkdown(locale);
+
+    case "components-native":
+      return nativeComponentsMarkdown(locale);
 
     case "design":
       return getDesignGuideMarkdown();
