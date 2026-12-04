@@ -50,11 +50,12 @@ export const Default: Story = {
 
 /**
  * Animated demo for the docs site (`globals=demo:true`); without that global
- * it runs at full speed as an interaction test. It opens the sheet and closes
- * it again.
+ * it runs at full speed as an interaction test. It opens the sheet, closes it
+ * and opens it again, so the end state (all that reduced motion shows) has
+ * the sheet open. sheet.test.tsx checks that focus returns to the trigger.
  */
 export const Demo: Story = {
-  parameters: { demo: { durationMs: 6000 } },
+  parameters: { demo: { durationMs: 8000 } },
   play: demoPlay(async (demo, { canvas, canvasElement }) => {
     const page = within(canvasElement.ownerDocument.body);
     const trigger = canvas.getByRole("button", { name: "Open Sheet" });
@@ -64,10 +65,14 @@ export const Demo: Story = {
     await demo.wait(1200);
     await demo.click(within(sheet).getByRole("button", { name: "Close" }));
     await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
-    await waitFor(() => expect(trigger).toHaveFocus());
+    await demo.click(trigger);
+    await expect(
+      await page.findByRole("dialog", { name: "Sheet Title" }),
+    ).toBeVisible();
   }),
   render: Default.render,
-  // Plays on load; Default covers the same sheet in the visual diff.
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
   tags: ["demo", "visual-skip"],
 };
 

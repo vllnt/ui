@@ -1,0 +1,100 @@
+import type { Meta, StoryContext, StoryObj } from '@storybook/react-vite'
+import { expect, within } from 'storybook/test'
+
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '../src/components/atoms/sheet/sheet'
+import { type Demo, runDemo } from './demo'
+
+/**
+ * Checks of the demo runner (`demo.ts`), run by the Storybook Tests like any
+ * story. The runner renders with reduced motion, so these call `runDemo`
+ * with the mode set rather than reading it from the browser.
+ *
+ * `!dev` keeps them out of the sidebar and search of the published
+ * Storybook, `!autodocs` out of the docs, and `visual-skip` out of the visual
+ * diff: their play functions start on load.
+ */
+const meta = {
+  tags: ['!dev', '!autodocs', 'visual-skip'],
+  title: 'Demo Runner/Checks',
+} satisfies Meta
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+function SheetExample() {
+  return (
+    <Sheet>
+      <SheetTrigger asChild>
+        <button className="rounded bg-primary px-4 py-2 text-primary-foreground" type="button">
+          Open Sheet
+        </button>
+      </SheetTrigger>
+      <SheetContent>
+        <SheetHeader>
+          <SheetTitle>Sheet Title</SheetTitle>
+          <SheetDescription>Sheet description with contextual information.</SheetDescription>
+        </SheetHeader>
+      </SheetContent>
+    </Sheet>
+  )
+}
+
+/** Opens the sheet, then holds long enough to be paused mid-loop. */
+const openSheet = async (demo: Demo, { canvas, canvasElement }: StoryContext): Promise<void> => {
+  await demo.click(canvas.getByRole('button', { name: 'Open Sheet' }))
+  await within(canvasElement.ownerDocument.body).findByRole('dialog', { name: 'Sheet Title' })
+  await demo.wait(5000)
+}
+
+const overlay = (): HTMLElement | null => document.getElementById('sb-demo-overlay')
+
+const cursorPosition = (): string => {
+  const cursor = document.querySelector('[data-demo-cursor]')
+  return cursor ? getComputedStyle(cursor).transform : 'none'
+}
+
+const settle = (milliseconds: number): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, milliseconds)
+  })
+
+/** Pause stops the loop where it is: the sheet stays open and the cursor stays put. */
+export const PauseFreezesTheSheet: Story = {
+  play: async (context) => {
+    const page = within(context.canvasElement.ownerDocument.body)
+    const run = runDemo(openSheet, context, { animate: true, reducedMotion: false })
+    const sheet = await page.findByRole('dialog', { name: 'Sheet Title' }, { timeout: 10_000 })
+    await context.userEvent.click(page.getByRole('button', { name: 'Pause demo' }))
+    await run
+    await expect(page.getByRole('button', { name: 'Play demo' })).toBeVisible()
+    const loop = overlay()?.dataset.demoLoop
+    const cursor = cursorPosition()
+    await settle(1500)
+    await expect(cursorPosition()).toBe(cursor)
+    await expect(overlay()?.dataset.demoLoop).toBe(loop)
+    await expect(sheet).toBeVisible()
+  },
+  render: () => <SheetExample />,
+}
+
+/** Reduced motion: the end state at once, with no cursor, control or loop. */
+export const ReducedMotionShowsTheEndState: Story = {
+  play: async (context) => {
+    const page = within(context.canvasElement.ownerDocument.body)
+    await runDemo(openSheet, context, { animate: true, reducedMotion: true })
+    const sheet = page.getByRole('dialog', { name: 'Sheet Title' })
+    await expect(sheet).toBeVisible()
+    await expect(overlay()?.hidden ?? true).toBe(true)
+    await expect(page.queryByRole('button', { name: /demo$/ })).toBeNull()
+    await settle(1500)
+    await expect(sheet).toBeVisible()
+  },
+  render: () => <SheetExample />,
+}

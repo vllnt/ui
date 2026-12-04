@@ -112,6 +112,7 @@ export const Demo: Story = {
       await expect(within(row).getByRole("checkbox")).toBeChecked();
     }
   }),
-  // Plays on load; Default covers the same table in the visual diff.
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
   tags: ["demo", "visual-skip"],
 };

@@ -1,6 +1,6 @@
 import type { StoryContext } from '@storybook/react-vite'
 import { bindPersistentLayer } from '@ui-sdk/core'
-import { FORCE_REMOUNT } from 'storybook/internal/core-events'
+import { FORCE_REMOUNT, STORY_CHANGED } from 'storybook/internal/core-events'
 import { addons } from 'storybook/preview-api'
 
 /**
@@ -20,10 +20,24 @@ import { addons } from 'storybook/preview-api'
  * "Pause demo" button, first in the tab order, stops the loop (WCAG 2.2.2);
  * any real key press or pointer press elsewhere in the frame also pauses it,
  * so a modal the demo opened cannot trap a keyboard user in a moving demo.
- * "Play demo" restarts it from the first step. The cursor is `aria-hidden`
- * and nothing in the overlay but the button takes pointer events. The overlay
- * is a ui-sdk persistent layer (as toasts are), so a menu or dialog the demo
- * opens leaves the button clickable and focusable instead of making it inert.
+ * "Play demo" restarts it from the first step. Focus the demo did not move
+ * there itself pauses too: Tab from the host page into the frame (Firefox
+ * stops on the <iframe> first, the next Tab lands on the button) never
+ * reaches this frame's keydown. A new story
+ * starts unpaused. The cursor is `aria-hidden` and nothing in the overlay but
+ * the button takes pointer events. The overlay is a ui-sdk persistent layer
+ * (as toasts are), so a menu or dialog the demo opens leaves the button
+ * clickable and focusable instead of making it inert.
+ *
+ * Embedded in another page: the loop runs only while the frame is on screen
+ * (an IntersectionObserver on the root element sees the top-level viewport,
+ * also across origins) and the page is visible. Hidden, the run stops; shown
+ * again, the story remounts and starts over. That is not a pause: the button
+ * keeps saying "Pause demo". While a demo plays, `focus()` in the frame never
+ * takes focus from the host page (it does nothing until the frame has focus)
+ * and never scrolls, and steps never scroll, so typing and scrolling in the
+ * host page are left alone. A `demo.type` into a field it could not focus
+ * sets the value as typing would.
  *
  * Each demo story declares its approximate loop length for the docs site,
  * `parameters: { demo: { durationMs } }`; demo mode warns in the console when
@@ -100,6 +114,10 @@ const state: {
   overlay: Overlay | undefined
   paused: boolean
   restart: (() => void) | undefined
+  /** On screen and the page visible. */
+  visible: boolean
+  /** A run stopped because the frame was hidden: start over once shown. */
+  waitingForView: boolean
   x: number
   y: number
 } = {
@@ -108,8 +126,32 @@ const state: {
   overlay: undefined,
   paused: false,
   restart: undefined,
+  visible: true,
+  waitingForView: false,
   x: Number.NaN,
   y: Number.NaN,
+}
+
+const nativeFocus = HTMLElement.prototype.focus
+/** True while a `focus()` call in the frame (a step, or a component) runs. */
+let scriptedFocus = false
+
+/**
+ * `focus()` while a demo plays: does nothing unless the frame already has
+ * focus, so a step never takes it from the host page, and never scrolls.
+ */
+function demoFocus(this: HTMLElement, options?: FocusOptions): void {
+  if (!document.hasFocus()) return
+  scriptedFocus = true
+  try {
+    nativeFocus.call(this, { ...options, preventScroll: true })
+  } finally {
+    scriptedFocus = false
+  }
+}
+
+const guardFocus = (on: boolean): void => {
+  HTMLElement.prototype.focus = on ? demoFocus : nativeFocus
 }
 
 const isDemoMode = (globals: StoryContext['globals']): boolean =>
@@ -184,6 +226,48 @@ const resume = (): void => {
   state.restart?.()
 }
 
+const setVisible = (visible: boolean): void => {
+  if (visible === state.visible) return
+  state.visible = visible
+  if (!visible) {
+    if (state.current && !state.current.signal.aborted) {
+      state.waitingForView = true
+      state.current.abort()
+    }
+    return
+  }
+  if (state.waitingForView && !state.paused) {
+    state.waitingForView = false
+    state.restart?.()
+  }
+}
+
+const watchVisibility = (): void => {
+  const view = { hidden: document.visibilityState === 'hidden', offscreen: false }
+  const update = (): void => setVisible(!view.hidden && !view.offscreen)
+  document.addEventListener('visibilitychange', () => {
+    view.hidden = document.visibilityState === 'hidden'
+    update()
+  })
+  new IntersectionObserver((entries) => {
+    const entry = entries.at(-1)
+    if (!entry) return
+    view.offscreen = !entry.isIntersecting
+    update()
+  }).observe(document.documentElement)
+}
+
+/**
+ * Focus that no `focus()` call moved (Tab, a click) pauses the demo. A pointer
+ * press on the control focuses it without `:focus-visible`: its click toggles.
+ */
+const pauseOnUserFocus = (event: FocusEvent): void => {
+  if (scriptedFocus || !state.overlay || state.overlay.root.hidden) return
+  const { control } = state.overlay
+  if (event.target === control && !control.matches(':focus-visible')) return
+  pause()
+}
+
 /** A real (trusted) key or pointer press outside the control pauses the demo. */
 const pauseOnUserInput = (event: Event): void => {
   if (!event.isTrusted || !state.overlay || state.overlay.root.hidden) return
@@ -214,6 +298,14 @@ const createOverlay = (): Overlay => {
   bindPersistentLayer(root)
   document.addEventListener('pointerdown', pauseOnUserInput, true)
   document.addEventListener('keydown', pauseOnUserInput, true)
+  document.addEventListener('focusin', pauseOnUserFocus, true)
+  watchVisibility()
+  addons.getChannel().on(STORY_CHANGED, () => {
+    state.current?.abort()
+    state.paused = false
+    state.waitingForView = false
+    hideOverlay()
+  })
   return { control, cursor, root }
 }
 
@@ -221,6 +313,7 @@ const showOverlay = (): Overlay => {
   state.overlay ??= createOverlay()
   const { control, cursor, root } = state.overlay
   root.hidden = false
+  guardFocus(true)
   setControl(control, state.paused)
   if (Number.isNaN(state.x)) {
     state.x = window.innerWidth / 2
@@ -239,7 +332,8 @@ const showOverlay = (): Overlay => {
   return state.overlay
 }
 
-const hideOverlay = (): void => {
+function hideOverlay(): void {
+  guardFocus(false)
   if (state.overlay) state.overlay.root.hidden = true
 }
 
@@ -262,9 +356,30 @@ const fullSpeed = (userEvent: UserEvent): Demo => ({
   wait: () => Promise.resolve(),
 })
 
+/**
+ * Types one character into `target`. Without focus (the frame does not have
+ * it, see {@link demoFocus}) it sets the value and fires `input` the way
+ * typing does, so a React field still updates.
+ */
+const typeCharacter = async (
+  userEvent: UserEvent,
+  target: Element,
+  character: string,
+): Promise<void> => {
+  if (target.ownerDocument.activeElement === target) {
+    await userEvent.keyboard(character)
+    return
+  }
+  if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return
+  const setValue = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(target), 'value')?.set
+  setValue?.call(target, `${target.value}${character}`)
+  target.dispatchEvent(
+    new InputEvent('input', { bubbles: true, data: character, inputType: 'insertText' }),
+  )
+}
+
 const paced = (userEvent: UserEvent, overlay: Overlay, signal: AbortSignal): Demo => {
   const moveTo = async (target: Element): Promise<void> => {
-    target.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     const box = target.getBoundingClientRect()
     const x = box.left + box.width / 2
     const y = box.top + box.height / 2
@@ -322,12 +437,76 @@ const paced = (userEvent: UserEvent, overlay: Overlay, signal: AbortSignal): Dem
       await userEvent.click(target)
       for (const character of text) {
         await sleep(TYPE_DELAY, signal)
-        await userEvent.keyboard(character)
+        await typeCharacter(userEvent, target, character)
       }
       await sleep(STEP_PAUSE, signal)
     },
     wait: (milliseconds = STEP_PAUSE) => sleep(milliseconds, signal),
   }
+}
+
+/** How {@link runDemo} plays a script. */
+export interface DemoMode {
+  /** Pace, draw the cursor and loop (the `demo` global). */
+  readonly animate: boolean
+  /** Show the end state at full speed instead (`prefers-reduced-motion`). */
+  readonly reducedMotion: boolean
+}
+
+/**
+ * Plays a demo script in the given mode. {@link demoPlay} reads the mode from
+ * the story and the browser; the runner's own stories pass it directly.
+ *
+ * @param script - The steps, acting only through the {@link Demo} helpers.
+ * @param context - The story context.
+ * @param mode - Whether to animate, and whether motion is reduced.
+ * @returns Once the steps ran, or once a pause, a hidden frame or a story
+ *   change stopped them.
+ */
+export async function runDemo<TContext extends StoryContext>(
+  script: (demo: Demo, context: TContext) => Promise<void>,
+  context: TContext,
+  mode: DemoMode,
+): Promise<void> {
+  if (!mode.animate || mode.reducedMotion) {
+    hideOverlay()
+    await script(fullSpeed(context.userEvent), context)
+    return
+  }
+  const overlay = showOverlay()
+  const channel = addons.getChannel()
+  const restart = (): void => {
+    setTimeout(() => channel.emit(FORCE_REMOUNT, { storyId: context.id }), 0)
+  }
+  state.restart = restart
+  if (state.paused) return
+  if (!state.visible) {
+    state.waitingForView = true
+    return
+  }
+  const run = new AbortController()
+  state.current?.abort()
+  state.current = run
+  context.abortSignal.addEventListener('abort', () => run.abort(), { once: true })
+  state.loops += 1
+  overlay.root.dataset.demoLoop = String(state.loops)
+  const started = performance.now()
+  try {
+    await sleep(START_PAUSE, run.signal)
+    await script(paced(context.userEvent, overlay, run.signal), context)
+    await sleep(END_HOLD, run.signal)
+  } catch (error) {
+    if (run.signal.aborted) return
+    throw error
+  }
+  const declared = declaredDuration(context.parameters)
+  const measured = performance.now() - started
+  if (declared && Math.abs(measured - declared) / declared > DURATION_TOLERANCE) {
+    console.warn(
+      `${context.id}: one demo loop took ${Math.round(measured)} ms; parameters.demo.durationMs says ${declared}.`,
+    )
+  }
+  restart()
 }
 
 /**
@@ -344,40 +523,9 @@ const paced = (userEvent: UserEvent, overlay: Overlay, signal: AbortSignal): Dem
 export function demoPlay<TContext extends StoryContext>(
   script: (demo: Demo, context: TContext) => Promise<void>,
 ): (context: TContext) => Promise<void> {
-  return async (context) => {
-    if (!isDemoMode(context.globals) || prefersReducedMotion()) {
-      hideOverlay()
-      await script(fullSpeed(context.userEvent), context)
-      return
-    }
-    const overlay = showOverlay()
-    const channel = addons.getChannel()
-    state.restart = () => {
-      setTimeout(() => channel.emit(FORCE_REMOUNT, { storyId: context.id }), 0)
-    }
-    if (state.paused) return
-    const run = new AbortController()
-    state.current?.abort()
-    state.current = run
-    context.abortSignal.addEventListener('abort', () => run.abort(), { once: true })
-    state.loops += 1
-    overlay.root.dataset.demoLoop = String(state.loops)
-    const started = performance.now()
-    try {
-      await sleep(START_PAUSE, run.signal)
-      await script(paced(context.userEvent, overlay, run.signal), context)
-      await sleep(END_HOLD, run.signal)
-    } catch (error) {
-      if (run.signal.aborted) return
-      throw error
-    }
-    const declared = declaredDuration(context.parameters)
-    const measured = performance.now() - started
-    if (declared && Math.abs(measured - declared) / declared > DURATION_TOLERANCE) {
-      console.warn(
-        `${context.id}: one demo loop took ${Math.round(measured)} ms; parameters.demo.durationMs says ${declared}.`,
-      )
-    }
-    state.restart()
-  }
+  return (context) =>
+    runDemo(script, context, {
+      animate: isDemoMode(context.globals),
+      reducedMotion: prefersReducedMotion(),
+    })
 }

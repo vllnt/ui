@@ -13,7 +13,7 @@
   },
   {
     "component": "sheet",
-    "durationMs": 6000,
+    "durationMs": 8000,
     "id": "overlay-sheet--demo",
     "title": "Sheet demo"
   }
