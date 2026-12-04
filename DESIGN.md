@@ -518,9 +518,12 @@ The dark default foreground is the tightest figure (white backdrop, top of the p
 | Token | Value | Role |
 |-------|-------|------|
 | `--size-target-min` | 44px | Smallest hit target for a touch pointer |
-| `--size-control-xs` | 32px; 44px under `@media (pointer: coarse)` | Extra-small control height |
+| `--size-control-xs` | 32px; 44px in the touch and spatial input modes | Extra-small control height |
+| `--target-min` | 24px, 44px or 60px by input mode | The least hit area of a control |
 
-`themes/default.css` and `styles.css` declare both. Under `@media (pointer: coarse)` they set `--size-control-xs: var(--size-target-min)` and change nothing else. A component reaches 44px by sizing from these variables; `Button` `lg` is already 44. Each component adopts them in its own change.
+`themes/default.css` and `styles.css` declare them. The input mode comes from `data-input="pointer" | "touch" | "spatial"` on the root; with no attribute, `@media (pointer: coarse)` means touch and anything else pointer, and the attribute wins. The mode sets `--target-min` to `--size-target-pointer`, `-touch` or `-spatial`; touch and spatial also set `--size-control-xs: var(--size-target-min)`. Nothing else changes.
+
+A control grows its hit area, not its visible box: `HIT_AREA` (or `HIT_AREA_RADIO_CHILD` when a `[role=radio]` child takes the press) adds a transparent, centred `::after` of at least `--target-min`, so gaps, columns and static content keep their size in every mode. `Button`, `Toggle`, `Checkbox`, `RadioGroupItem`, `Switch`, the `Slider` thumb and the `Rating` stars carry it, and `target-size.visual.tsx` measures them in all three modes. A component may instead grow its visible box from these variables, as `h-control-xs` does, in its own change with a visual diff.
 
 The Tailwind preset maps them to three utilities, so a class reads the same token a component does:
 
@@ -528,9 +531,9 @@ The Tailwind preset maps them to three utilities, so a class reads the same toke
 |---------|-----|-----|
 | `min-h-target` | `min-height: var(--size-target-min)` | Give a control a 44px minimum height |
 | `min-w-target` | `min-width: var(--size-target-min)` | Give a control a 44px minimum width |
-| `h-control-xs` | `height: var(--size-control-xs)` | A 32px control that is 44px under a coarse pointer |
+| `h-control-xs` | `height: var(--size-control-xs)` | A 32px control that is 44px in the touch and spatial modes |
 
-The switch is by pointer, never by screen width: a phone gets 44px because its primary pointer is coarse, and a narrow desktop window keeps 32px. Do not key a target size on a breakpoint. `Link` `size="lg"` reads `h-control-xs`; `Button` `icon-lg` is a fixed 44px square.
+The switch is by input, never by screen width: a phone gets 44px because its primary pointer is coarse, and a narrow desktop window keeps 32px. Do not key a target size on a breakpoint. `Link` `size="lg"` reads `h-control-xs`; `Button` `icon-lg` is a fixed 44px square.
 
 The Penpot libraries keep one `size.target.min` and `size.control-xs` per density (compact 24, regular 32, touch 44). Code has one value per name: `size.target.min` is the touch value (44) and `size.control-xs` the regular one (32).
 

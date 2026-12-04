@@ -212,6 +212,14 @@ export default [
     },
   },
   {
+    // The deprecated HIT_AREA_24 aliases stay exported for every 0.x release
+    // (vllnt/ui#849), so the barrel and the alias test have to name them.
+    files: ['src/index.ts', 'src/lib/hit-area.test.tsx'],
+    rules: {
+      '@typescript-eslint/no-deprecated': 'off',
+    },
+  },
+  {
     // The deprecated JarvisDock aliases stay exported until 0.6.0
     // (vllnt/ui#682), so the barrel and the alias test have to name them.
     files: ['src/components/index.ts', '**/command-dock/command-dock.test.tsx'],

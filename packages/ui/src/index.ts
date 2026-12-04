@@ -144,7 +144,12 @@ export {
   type PopupOverlay,
   useDialogPopup,
 } from "./lib/ui-sdk-dialog";
-export { HIT_AREA_24, HIT_AREA_24_RADIO_CHILD } from "./lib/hit-area";
+export {
+  HIT_AREA,
+  HIT_AREA_24,
+  HIT_AREA_24_RADIO_CHILD,
+  HIT_AREA_RADIO_CHILD,
+} from "./lib/hit-area";
 export { asChildRoot } from "./lib/as-child-root";
 export {
   type ElementValue,

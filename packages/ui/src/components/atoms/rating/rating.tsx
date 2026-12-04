@@ -4,7 +4,7 @@ import { Rating as RatingPrimitive, RatingItem } from "@ui-sdk/react/rating";
 import { Star } from "lucide-react";
 import type { ComponentPropsWithoutRef, KeyboardEvent, Ref } from "react";
 
-import { HIT_AREA_24_RADIO_CHILD } from "../../../lib/hit-area";
+import { HIT_AREA_RADIO_CHILD } from "../../../lib/hit-area";
 import { named } from "../../../lib/named";
 import { moveRovingFocus } from "../../../lib/roving-focus";
 import { useControllableState } from "../../../lib/use-controllable-state";
@@ -45,7 +45,7 @@ function handleEndKeys(event: KeyboardEvent<HTMLDivElement>): void {
 function getItemClassName(readOnly: boolean) {
   return ({ fill }: { fill: number }) =>
     cn(
-      HIT_AREA_24_RADIO_CHILD,
+      HIT_AREA_RADIO_CHILD,
       "inline-flex rounded-sm text-muted-foreground transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring [&>[role=radio]]:outline-none",
       !readOnly && "hover:text-amber-600 dark:hover:text-amber-500",
       fill === 1 && "text-amber-600 dark:text-amber-500",
