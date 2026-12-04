@@ -26,6 +26,7 @@ import { basename, dirname, join, relative, sep } from 'path'
 import { fileURLToPath } from 'url'
 
 import { refreshApiTable, wrapApiTable } from './lib/api-region.ts'
+import { GENERATED_MARK } from './lib/definition-generator.ts'
 import {
   type ComponentDirectory,
   describeAccepted,
@@ -925,7 +926,7 @@ function generateMdx(component: ComponentMeta): string {
 function isManualDoc(filePath: string): boolean {
   if (!existsSync(filePath)) return false
   const firstLine = readFileSync(filePath, 'utf-8').split('\n')[0] ?? ''
-  return firstLine.includes('{/* manual */}')
+  return firstLine.includes('{/* manual */}') || firstLine.includes(GENERATED_MARK)
 }
 
 /** `--api-only`: refreshes the props tables of the docs that exist and nothing else in them. */
@@ -943,7 +944,7 @@ function refreshApiDocs(componentDirs: ComponentDirectory[], registryItems: Regi
     if (!component || !docPath || !existsSync(docPath)) {
       skip('no component file or doc')
     } else if (isManualDoc(docPath)) {
-      skip('manual doc')
+      skip('manual or generated doc')
     } else {
       const block = apiTableBlock(component)
       const result = block
@@ -1008,7 +1009,7 @@ async function main(): Promise<void> {
 
     if (existsSync(docPath)) {
       if (isManualDoc(docPath)) {
-        console.log(`  SKIP ${component.name}: manual doc (preserved)`)
+        console.log(`  SKIP ${component.name}: manual or generated doc (preserved)`)
         skipped++
         continue
       }
