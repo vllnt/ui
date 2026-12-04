@@ -29,6 +29,9 @@ vi.mock("@vllnt/ui", () =>
 vi.mock("@/i18n/routing", () => ({
   routing: { defaultLocale: "en", locales: ["en", "fr"] },
 }));
+vi.mock("@/components/copy-prompts", () =>
+  Object.fromEntries([["CopyPrompts", mocks.empty]]),
+);
 vi.mock("@/components/platform-selector", () =>
   Object.fromEntries([["PlatformSelector", mocks.empty]]),
 );

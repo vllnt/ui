@@ -24,6 +24,12 @@ Release automation can regenerate this file from Conventional Commits with
 - **`LauncherDock`** (#875) - a centred floating launcher bar at the bottom of
   the screen ("Search… ⌘K") that calls `onOpen`, so the app opens its own
   palette. See `packages/ui/CHANGELOG.md`.
+- **Copy-prompt box on component and docs pages** (#725) - the registry site
+  shows two prompts to paste into a coding agent: **Explain** summarises the
+  page from its markdown twin (the page URL with `Accept: text/markdown`), and
+  **In my repo** finds where the component or page applies in the current
+  project and sketches the smallest change, read-only. Prompts come from one
+  template per page type and are translated in every site locale.
 - **A theme cookie shares the theme across apps** (#770) - `themeCookie` on
   `SiteShell`, `SiteFrame` and `SiteThemeProvider` keeps the visitor's theme in
   a cookie that the app names, so apps on one site open in the same theme with

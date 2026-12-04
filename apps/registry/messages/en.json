@@ -712,6 +712,29 @@
       "loading": "Loading preview…",
       "preview": "Preview",
       "themeLabel": "Preview theme"
+    },
+    "copyPrompts": {
+      "copied": "Copied",
+      "copy": "Copy prompt",
+      "description": "Copy a prompt into your coding agent. It points the agent at this page, so the answer comes from the same content you are reading.",
+      "explain": {
+        "prompt": "{source} Summarise it in a few lines. Use only that page, and say when something is not covered there.",
+        "summary": "Summarise this page in a few lines.",
+        "title": "Explain"
+      },
+      "repo": {
+        "componentPrompt": "{source} Then read the {title} registry item at {registryUrl}. Find where {title} would replace hand-written UI in the current project, list the files, and sketch the smallest change. Do not edit any files.",
+        "componentSummary": "Find where this component would replace hand-written UI in your project. Read-only, no edits.",
+        "docsPrompt": "{source} Then find where this page applies to the current project, list the files involved, and sketch the smallest change. Do not edit any files.",
+        "docsSummary": "Find where this page applies to your project. Read-only, no edits.",
+        "title": "In my repo"
+      },
+      "showPrompt": "Show prompt",
+      "source": {
+        "markdown": "Fetch {url} with the request header `Accept: text/markdown` to read this page as markdown.",
+        "page": "Read the page at {url}."
+      },
+      "title": "Ask your agent about this page"
     }
   },
   "sidebar": {

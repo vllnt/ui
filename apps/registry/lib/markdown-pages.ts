@@ -11,6 +11,7 @@ import {
 } from "@/lib/markdown-negotiation";
 import { findComponent, registry } from "@/lib/registry";
 import { canonical } from "@/lib/seo";
+import { registryItemUrl } from "@/lib/share";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://ui.vllnt.com";
 
@@ -32,7 +33,7 @@ async function componentMarkdown(
 ): Promise<string> {
   const component = findComponent(slug);
   const localized = await getComponentContent(slug, locale);
-  const registryUrl = `${SITE_URL}/r/${slug}.json`;
+  const registryUrl = registryItemUrl(slug);
   const details = [
     `- Category: ${component?.category ?? "utility"}`,
     `- Platforms: ${component?.platforms.join(", ") ?? "web"}`,
