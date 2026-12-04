@@ -14,6 +14,7 @@ import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import type { MaterialProps } from "../../../lib/material";
 import { keyByOccurrence } from "../../../lib/occurrence-keys";
 import { containTab } from "../../../lib/use-focus-containment";
@@ -208,7 +209,8 @@ function CollapsibleSection({
         )}
         hidden={!isOpen}
       >
-        <div className="overflow-hidden">{children}</div>
+        {/* 4 px of room, so the clip box shows a focused link's whole ring. */}
+        <div className="-m-1 overflow-hidden p-1">{children}</div>
       </div>
     </>
   );
@@ -220,10 +222,6 @@ type FamilyNavProps = {
   pathname: string;
   sections: SidebarSection[];
 };
-
-/** The --ring keyboard focus ring every link and button here carries. */
-const FOCUS_RING =
-  "ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
 
 const FAMILY_ROW_CLASS = cn(
   "flex w-full items-center justify-between px-3 py-1.5 rounded-md text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors",

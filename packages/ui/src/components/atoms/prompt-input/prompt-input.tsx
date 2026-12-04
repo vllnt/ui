@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { LoaderCircle, SendHorizontal } from "lucide-react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { named } from "../../../lib/named";
 import { assignRef } from "../../../lib/ui-sdk";
 import { cn } from "../../../lib/utils";
@@ -148,7 +149,11 @@ function PromptInputActions({
       <div className="flex items-center gap-1">{toolbar}</div>
       <button
         aria-label={submitLabel}
-        className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground ring-offset-background transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-40"
+        className={cn(
+          "inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground transition-opacity hover:opacity-90",
+          FOCUS_RING,
+          "disabled:opacity-40",
+        )}
         disabled={!canSubmit}
         type="submit"
       >

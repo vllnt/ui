@@ -4,6 +4,7 @@ import { memo, useCallback, useTransition } from "react";
 
 import type { TransitionStartFunction } from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { named } from "../../../lib/named";
 import { keyByOccurrence } from "../../../lib/occurrence-keys";
 import { cn } from "../../../lib/utils";
@@ -69,7 +70,7 @@ function SearchInput({
         className={cn(
           "w-full px-4 py-2 border border-input rounded-lg",
           "bg-background text-foreground placeholder:text-muted-foreground",
-          "ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+          FOCUS_RING,
         )}
         defaultValue={value}
         disabled={disabled}
@@ -109,7 +110,8 @@ function DifficultyFilter({
           return (
             <button
               className={cn(
-                "px-3 py-1 text-sm rounded-lg border ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                "px-3 py-1 text-sm rounded-lg border transition-colors",
+                FOCUS_RING,
                 isActive
                   ? "bg-primary text-primary-foreground border-transparent"
                   : "bg-background text-foreground border-border hover:bg-secondary",
@@ -156,7 +158,10 @@ function TagFilter({
         <span className="text-sm font-medium">{label}</span>
         {currentTags.length > 0 ? (
           <button
-            className="rounded-sm text-xs text-muted-foreground ring-offset-background hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className={cn(
+              "rounded-sm text-xs text-muted-foreground hover:text-foreground transition-colors",
+              FOCUS_RING,
+            )}
             onClick={onClearTags}
             type="button"
           >
@@ -236,7 +241,7 @@ function ActiveFiltersSummary({
         </Badge>
       ) : null}
       <button
-        className="rounded-sm text-xs ring-offset-background hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        className={cn("rounded-sm text-xs hover:underline", FOCUS_RING)}
         onClick={onClearAll}
         type="button"
       >

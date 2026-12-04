@@ -2,6 +2,7 @@
 
 import { Children, type ReactNode, useState } from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import type { HeadingTag } from "../../../lib/types";
 import { cn } from "../../../lib/utils";
 
@@ -92,7 +93,8 @@ function QuizOptionButton({
   return (
     <button
       className={cn(
-        "w-full text-left p-3 rounded-md border transition-colors ring-offset-background hover:bg-secondary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        "w-full text-left p-3 rounded-md border transition-colors hover:bg-secondary/50",
+        FOCUS_RING,
         OPTION_OUTCOME_CLASS[outcome],
       )}
       disabled={submitted}
@@ -129,7 +131,10 @@ function QuizHint({ hint, onShow, showHint }: QuizHintProps): React.ReactNode {
         </p>
       ) : (
         <button
-          className="rounded-sm text-sm text-primary ring-offset-background hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className={cn(
+            "rounded-sm text-sm text-primary hover:underline",
+            FOCUS_RING,
+          )}
           onClick={onShow}
           type="button"
         >
@@ -210,7 +215,10 @@ function QuizActions({
     <div className="flex gap-2">
       {submitted ? (
         <button
-          className="px-3 py-1.5 text-sm rounded-md border border-border hover:bg-secondary transition-colors ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className={cn(
+            "px-3 py-1.5 text-sm rounded-md border border-border hover:bg-secondary transition-colors",
+            FOCUS_RING,
+          )}
           onClick={onReset}
           type="button"
         >
@@ -218,7 +226,10 @@ function QuizActions({
         </button>
       ) : (
         <button
-          className="px-3 py-1.5 text-sm rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none transition-colors ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className={cn(
+            "px-3 py-1.5 text-sm rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none transition-colors",
+            FOCUS_RING,
+          )}
           disabled={!canSubmit}
           onClick={onSubmit}
           type="button"

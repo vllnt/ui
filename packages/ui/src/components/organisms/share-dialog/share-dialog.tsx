@@ -2,6 +2,7 @@
 
 import * as React from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { cn } from "../../../lib/utils";
 import {
   Dialog,
@@ -54,7 +55,7 @@ function PlatformButton({
         "text-sm font-medium text-foreground",
         "transition-colors duration-150",
         "hover:bg-accent hover:text-accent-foreground",
-        "ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        FOCUS_RING,
       )}
       onClick={handleSelectPlatform}
       type="button"
@@ -92,7 +93,7 @@ function CopyButton({
         "col-span-2 w-full rounded-md border px-4 py-3",
         "text-sm font-medium",
         "transition-colors duration-150",
-        "ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        FOCUS_RING,
         copied
           ? "border-green-500 bg-green-500/10 text-green-600 dark:text-green-400"
           : "border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground",

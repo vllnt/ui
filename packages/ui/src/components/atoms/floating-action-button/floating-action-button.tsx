@@ -4,6 +4,7 @@ import { memo } from "react";
 
 import type { ReactNode } from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 
@@ -29,7 +30,7 @@ function FloatingActionButtonImpl({
         "fixed z-40 flex size-12 items-center justify-center rounded-full",
         "bg-primary text-primary-foreground shadow-lg",
         "transition-transform hover:scale-110",
-        "ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        FOCUS_RING,
         position === "bottom-right" && "bottom-20 right-4 sm:bottom-4",
         position === "bottom-left" && "bottom-20 left-4 sm:bottom-4",
         className,
