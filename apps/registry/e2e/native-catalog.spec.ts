@@ -1,5 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
+import { followLink, stubPreviews } from "./navigation";
+
 const LOCALES = [
   {
     filter: "Filter by implementation",
@@ -100,6 +102,8 @@ for (const { filter, heading, locale, native, prefix } of LOCALES) {
     });
 
     test("a user opens a native component from the route", async ({ page }) => {
+      await stubPreviews(page);
+      await page.request.get(`${prefix}/components/button?platform=native`);
       await page.goto(`${prefix}/components/native`);
       const button = page
         .locator(
@@ -107,14 +111,11 @@ for (const { filter, heading, locale, native, prefix } of LOCALES) {
         )
         .first();
 
-      // A click before hydration can land on a link the router ignores.
-      await expect(async () => {
-        await button.click();
-        await expect(page).toHaveURL(
-          `${prefix}/components/button?platform=native`,
-          { timeout: 5000 },
-        );
-      }).toPass({ timeout: 20_000 });
+      await followLink(
+        page,
+        button,
+        `${prefix}/components/button?platform=native`,
+      );
       await expect(page.getByRole("heading", { level: 1 })).toContainText(
         "Button",
       );

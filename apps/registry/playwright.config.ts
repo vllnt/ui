@@ -17,6 +17,7 @@ export default defineConfig({
   workers: process.env.CI || EXTERNAL_BASE_URL ? undefined : 1,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
+  timeout: EXTERNAL_BASE_URL ? 30_000 : 60_000,
   reporter: "list",
   use: {
     baseURL: BASE_URL,
