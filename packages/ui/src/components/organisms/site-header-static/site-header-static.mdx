@@ -7,7 +7,7 @@ import * as Stories from './site-header-static.stories'
 
 The header of a site that runs no JavaScript. It is a server component with no state, effect, router hook or event handler. The title (with a `network`) and the menu are buttons that open native popovers, and CSS shows each link at its width, so the page needs no script and no hydration.
 
-Measured with `next build` and webpack (Next.js 16; Turbopack, its default bundler, was not measured), a page that renders only this header loads the same JavaScript files as an empty page, whether it imports from `@vllnt/ui/site-header-static` or from `@vllnt/ui`. Import from the subpath anyway: from the root, the first client component elsewhere on the page (a `SiteShellStatic`, a `SiteFooter`) brings every client module of the library, about 500 KB gzip ([#882](https://github.com/vllnt/ui/issues/882)).
+Measured with `next build` and webpack (Next.js 16; Turbopack, its default bundler, was not measured), a page that renders only this header loads the same JavaScript files as an empty page, whether it imports from `@vllnt/ui/site-header-static` or from `@vllnt/ui`. Import from the subpath anyway: from the root, the first client component elsewhere on the page (a `SiteShellStatic`, a `SiteFooter`) brings every client module of the library, about 500 KB gzip (issue #882).
 
 It takes the same props as `SiteHeader` (`brand` is required here too), except `close` in `labels`, `onClick` on the language link, and the `actions` slot, none of which a server component can use. It adds `status`, a node that sits beside the brand.
 
