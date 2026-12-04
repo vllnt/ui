@@ -190,6 +190,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **`optimizePackageImports` prunes a root import under webpack** (#882) - in
+  a Next 16 webpack build with `experimental.optimizePackageImports:
+  ["@vllnt/ui"]`, a page that renders one client component imported from
+  `@vllnt/ui` loaded 680.6 KB gzipped of client JS against 182.4 KB for the
+  same component from its subpath (`Switch`: 680.6 KB against 189.2 KB). It
+  now loads the same as the subpath import (182.4 KB and 189.2 KB). The root
+  `dist/index.js` re-exported the components through a second barrel
+  (`export * from "./components/index.js"`), and Next's barrel optimizer
+  resolves a name behind a nested `export *` to that barrel, not to its
+  module. The root now re-exports each component from its own module, in the
+  barrel's order; the exported names and the bundle of every export are
+  unchanged. Turbopack, the Next 16 default, already
+  loaded the same for both imports. Plain webpack with no
+  `optimizePackageImports` still loads every client module the root reaches
+  (Next makes them all client entries of the page), so import by subpath
+  there, as the README says. A new `pnpm -F @vllnt/ui check:client-js`, which
+  `size` now runs after the bundle size budgets, builds a small Next app with
+  webpack and with Turbopack and fails when a root import of one client
+  component loads more than 5 KB gzipped over its subpath import (main's root
+  fails it with a 485.9 KB gap). `next` 16.4.6 is now a devDependency, since
+  the check needs Next 16.
 - **The Pages Router builds with the root entry and no `transpilePackages`** -
   `next build` of a Pages Router app that imports `@vllnt/ui` no longer fails
   with `ERR_MODULE_NOT_FOUND` for `next/link` or `ERR_UNKNOWN_FILE_EXTENSION`
