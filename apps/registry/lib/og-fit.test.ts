@@ -102,6 +102,13 @@ describe("fitText", () => {
     );
   });
 
+  it("skips a step whose measure would split a word", () => {
+    const fit = fitText("Chronological Timeline", STEPS, { width: 528 });
+    expect(columns(528, 72)).toBe(12);
+    expect(fit).toMatchObject({ size: 48, truncated: false });
+    expect(fit.lines).toEqual(["Chronological", "Timeline"]);
+  });
+
   it("clamps with an ellipsis when no step fits", () => {
     const fit = fitText("word ".repeat(80).trim(), STEPS, { width: 1056 });
     expect(fit.truncated).toBe(true);
