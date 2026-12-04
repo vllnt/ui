@@ -1,7 +1,11 @@
 import { THEME_PRESETS } from "@vllnt/ui";
 import { describe, expect, it } from "vitest";
 
-import { loadEditorPresets, parsePresetPalettes } from "@/lib/editor-presets";
+import {
+  loadEditorPresets,
+  parsePresetPalettes,
+  PRESET_STATUS_OVERRIDES,
+} from "@/lib/editor-presets";
 import {
   DEFAULT_RADIUS,
   DEFAULT_THEME,
@@ -61,10 +65,29 @@ describe("loadEditorPresets", () => {
     ).toEqual(THEME_PRESETS);
     expect(presets[0]?.theme).toBe(DEFAULT_THEME);
     const tokens = THEME_TOKENS.map((token) => token.name).sort();
-    const tokenSets = presets.flatMap(({ theme }) => [
-      Object.keys(theme.light).sort(),
-      Object.keys(theme.dark).sort(),
+    const editable = presets.flatMap(({ theme }) => [
+      Object.keys(theme.light)
+        .filter((key) => !PRESET_STATUS_OVERRIDES.includes(key))
+        .sort(),
+      Object.keys(theme.dark)
+        .filter((key) => !PRESET_STATUS_OVERRIDES.includes(key))
+        .sort(),
     ]);
-    expect(tokenSets).toEqual(tokenSets.map(() => tokens));
+    expect(editable).toEqual(editable.map(() => tokens));
+  });
+
+  it("lets a preset override status tokens beyond the editable palette", async () => {
+    const presets = await loadEditorPresets();
+    const overrides = presets.flatMap(({ name, theme }) =>
+      Object.keys({ ...theme.light, ...theme.dark })
+        .filter((key) => PRESET_STATUS_OVERRIDES.includes(key))
+        .map((key) => `${name}:${key}`),
+    );
+    expect(overrides).toContain("dusk:success");
+    expect(
+      THEME_TOKENS.filter((token) =>
+        PRESET_STATUS_OVERRIDES.includes(token.name),
+      ),
+    ).toEqual([]);
   });
 });
