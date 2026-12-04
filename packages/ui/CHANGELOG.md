@@ -42,6 +42,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **`FOCUS_RING` export** (#894) - the class string for the keyboard focus
+  ring (`--ring`, 2 px plus offset, keyboard focus only) that the library's own
+  components use, exported from `@vllnt/ui` so custom controls and copied
+  registry source draw the same ring.
+
 - **Full-screen site switcher, with search and slots** (#873) - `SiteNetwork`
   takes `fullScreenBelow` (`640 | 768 | 1024`) with `labels.close`,
   `search` (`{ label, empty }`), `header` and `footer`. Below the width the
@@ -255,6 +260,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   major, listed under Breaking.
 
 ### Fixed
+
+- **Keyboard focus shows a ring in nine more components** (#894) -
+  `FloatingActionButton`, `PromptInput`, `Quiz`, `ToastAction` and
+  `ToastClose`, `FilterBar`, `NumberInput`, `Sidebar`, `TutorialFilters` and
+  `ShareDialog` now draw the `--ring` focus ring (2 px plus offset) on
+  keyboard focus, on every button, link and field. Some drew nothing, others a
+  ring on any focus, including a mouse click. `PromptInput` and `NumberInput`
+  ring the field box while their text field has keyboard focus. The `Sidebar`
+  overlay's ring is inset, so it stays on screen.
 
 - **Hover content closes on Escape** (issue #850) - WCAG 1.4.13 asks that
   content shown on hover or focus can be dismissed without moving the

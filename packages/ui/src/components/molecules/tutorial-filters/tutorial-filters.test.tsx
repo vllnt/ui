@@ -6,6 +6,17 @@ import {
   type TutorialFiltersLabels,
 } from "./tutorial-filters";
 
+const FOCUS_RING = [
+  "focus-visible:outline-none",
+  "focus-visible:ring-2",
+  "focus-visible:ring-ring",
+  "focus-visible:ring-offset-2",
+];
+
+function lacksRing(element: HTMLElement): boolean {
+  return !FOCUS_RING.every((name) => element.classList.contains(name));
+}
+
 const labels: TutorialFiltersLabels = {
   activeFilters: "Active filters:",
   clear: "Clear",
@@ -106,5 +117,24 @@ describe("TutorialFilters", () => {
     render(<TutorialFilters {...baseProps} isPending />);
     expect(screen.getByLabelText("Search tutorials")).toBeDisabled();
     expect(screen.getByText("Beginner").closest("button")).toBeDisabled();
+  });
+
+  it("shows the --ring focus ring on the search field and every button", () => {
+    render(
+      <TutorialFilters
+        {...baseProps}
+        currentDifficulty="beginner"
+        currentTags={["React"]}
+        searchQuery="forms"
+      />,
+    );
+    expect(screen.getByLabelText("Search tutorials")).toHaveClass(
+      ...FOCUS_RING,
+    );
+    const buttons = screen.getAllByRole("button");
+    expect(buttons.map((button) => button.textContent)).toEqual(
+      expect.arrayContaining(["All", "Beginner", "Clear", "Clear all"]),
+    );
+    expect(buttons.filter(lacksRing)).toEqual([]);
   });
 });
