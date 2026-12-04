@@ -12,6 +12,8 @@ import { PlatformComparison } from "@/components/platform-comparison";
 import { PreviewPlaygroundTabs } from "@/components/playground";
 import { QuickAdd } from "@/components/quick-add";
 import { ShareEmbedBar } from "@/components/share-embed-bar";
+import { shareImageFilename } from "@/components/share-embed-bar/share-image";
+import type { ShareImage } from "@/components/share-embed-bar/share-image-dialog";
 import { Link, type Locale } from "@/i18n/routing";
 import type { ComponentMeta } from "@/lib/component-meta";
 import type { ComponentFaq, ComponentSeo } from "@/lib/component-seo";
@@ -30,9 +32,33 @@ import {
 import type { RegistryComponent } from "@/lib/registry";
 import { localizePathname } from "@/lib/seo";
 import { familyPath } from "@/lib/sidebar-sections";
-import { getRegistryGeneratedAt } from "@/lib/stats";
+import { getLibraryVersion, getRegistryGeneratedAt } from "@/lib/stats";
 
 import type { ComponentArticle, FamilyGroup } from "./component-page-data";
+
+/**
+ * The component's share card for the "Image" button: a same-origin path for
+ * the preview, copy and download, and the absolute URL for "Copy image link".
+ *
+ * @param article - the component article, which holds the absolute card URL
+ * @param slug - the component slug
+ * @param t - the `pages.component` translator
+ * @returns the card
+ */
+function shareImage(
+  article: ComponentArticle,
+  slug: string,
+  t: (key: "ogImageAlt", values: { title: string; version: string }) => string,
+): ShareImage {
+  const url = new URL(article.ogImage);
+  const version = getLibraryVersion();
+  return {
+    alt: t("ogImageAlt", { title: article.title, version }),
+    filename: shareImageFilename(slug, version),
+    src: `${url.pathname}${url.search}`,
+    url: article.ogImage,
+  };
+}
 
 const STORYBOOK_URL =
   process.env.NEXT_PUBLIC_STORYBOOK_URL ?? "http://localhost:6006";
@@ -172,6 +198,7 @@ export async function ComponentHeader({
       <div className="flex flex-wrap items-center gap-3">
         <QuickAdd componentName={component.name} platform={platform} />
         <ShareEmbedBar
+          image={shareImage(article, component.name, t)}
           pageUrl={article.url}
           slug={component.name}
           title={article.title}

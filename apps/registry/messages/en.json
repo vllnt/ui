@@ -692,7 +692,16 @@
       "linkCopied": "Link copied!",
       "share": "Share",
       "shareDescription": "Share the {title} component",
-      "shareTitle": "Share {title}"
+      "shareTitle": "Share {title}",
+      "image": "Image",
+      "imageTitle": "Share image of {title}",
+      "imageDescription": "The card that social apps show for this page. Copy it, download it, or copy its link.",
+      "copyImage": "Copy image",
+      "imageCopied": "Image copied!",
+      "downloadImage": "Download PNG",
+      "copyImageLink": "Copy image link",
+      "copyImageUnsupported": "Could not copy the image, so it was downloaded instead.",
+      "copyImageLinkFailed": "Could not copy the image link."
     },
     "storybookEmbed": {
       "dark": "Dark",
