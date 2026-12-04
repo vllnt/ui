@@ -36,6 +36,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   and renders a spacer so it never covers the end of the page. Hidden by
   scrolling it is `inert`, hidden while editing it is `visibility: hidden`. `LauncherDockProps` and `LauncherDockPlacement` are exported, and
   `@vllnt/ui/launcher-dock` is its subpath. No new dependency.
+- **Health on switcher rows** (#872) - a `NetworkSwitcherItem` takes
+  `health`, the same `ShellHealth` (`{ label, tone }`) as a footer link, and
+  shows a dot in the tone and the label after the status chip. `status` stays
+  the launch stage and `health` is the live state, so a row can show both. The
+  row's `aria-describedby` reads the description, the status, then the health;
+  the link's name stays its label. A row without `health` renders as before.
 - **Component definitions, piloted on Badge** (#738) - a component can be
   described once in `<id>.definition.ts`: plain data typed against its
   `@vllnt/ui-core` contract (story args, regression cases, docs sections).

@@ -1,7 +1,7 @@
 import { expect } from "storybook/test";
 
 import type { NetworkSwitcherItem } from "./network-list";
-import { SiteHeader } from "./site-header";
+import { SiteHeader, type SiteHeaderProps } from "./site-header";
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
@@ -194,6 +194,71 @@ export const RichRows: Story = {
     );
     await expect(
       canvas.getByRole("link", { description: "Build and ship your app Beta" }),
+    ).toBeVisible();
+  },
+};
+
+const HEALTH_NETWORK = {
+  groups: [
+    {
+      id: "current",
+      items: [
+        {
+          current: true,
+          description: "Guides and API reference",
+          health: { label: "Operational", tone: "success" },
+          href: "https://docs.example.com",
+          label: "Acme Docs",
+        },
+      ],
+    },
+    {
+      heading: "Products",
+      id: "products",
+      items: [
+        {
+          current: false,
+          description: "Build and ship your app",
+          health: { label: "Degraded", tone: "warning" },
+          href: "https://app.example.com",
+          label: "Acme App",
+          status: "Beta",
+        },
+        {
+          current: false,
+          health: { label: "Outage", tone: "danger" },
+          href: "https://cloud.example.com",
+          label: "Acme Cloud",
+        },
+        {
+          current: false,
+          description: "Notes from the team",
+          health: { label: "Maintenance", tone: "info" },
+          href: "https://blog.example.com",
+          label: "Acme Blog",
+        },
+      ],
+    },
+  ],
+  label: "Acme network",
+} satisfies SiteHeaderProps["network"];
+
+/**
+ * Rows with `health`: a dot in the tone and the label after the status chip.
+ * `status` stays the launch stage; `health` is the live state. The story opens
+ * the switcher so its rows are on screen.
+ */
+export const RowHealth: Story = {
+  args: { network: HEALTH_NETWORK },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      canvas.getByRole("button", { name: /Acme network/ }),
+    );
+    await expect(
+      canvas.getByRole("link", {
+        description: "Build and ship your app Beta Degraded",
+        name: "Acme App",
+      }),
     ).toBeVisible();
   },
 };

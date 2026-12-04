@@ -53,7 +53,7 @@ Pair it with `SiteShellStatic`. Use `SiteHeader` wherever the page can hydrate.
 | `labels` | `{ external?: string; home: string; menu: string; open: string; primary: string }` | Yes | The labels of `SiteHeader` without `close`: the same button opens and closes the menu, named by `open`. |
 | `locale` | `Omit<SiteLocaleLink, "onClick">` | No | The link to the same page in the other language: `ariaLabel`, `data`, `href`, `hrefLang`, `label` and `name`. No `onClick`: a server component cannot take a function. |
 | `material` | `"glass" \| "solid"` | No | Kept so a header written against an older version keeps compiling. Both values render the flat header. |
-| `network` | `SiteNetwork` | No | The sites to switch between, with the same rows as `SiteHeader` (`description`, `status`, `mark`, `hrefLang`, `data`). The title becomes a button that opens a native popover. |
+| `network` | `SiteNetwork` | No | The sites to switch between, with the same rows as `SiteHeader` (`description`, `status`, `health`, `mark`, `hrefLang`, `data`). The title becomes a button that opens a native popover. |
 | `renderNetworkLabel` | `(item: NetworkSwitcherItem) => ReactNode` | No | Draws each switcher row's visible content in place of its `label`. It runs on the server while the page renders, so a server file can pass it. |
 | `status` | `ReactNode` | No | Sits beside the brand, outside the home link (a stage chip, say), so the name of the link does not hide its text. |
 
