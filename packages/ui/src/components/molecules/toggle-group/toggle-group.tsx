@@ -30,6 +30,7 @@ type ToggleGroupProps = UnstyledToggleGroupProps &
  * Toggles that share one value. A `single` group presses one at a time: it
  * reads as a radio group and its value is a string. The other `type` presses
  * any number: it reads as a toolbar and its value is a list.
+ * `variant="unstyled"` drops the group's and the items' classes.
  */
 const ToggleGroup = /* @__PURE__ */ named(
   "ToggleGroup",
@@ -38,7 +39,12 @@ const ToggleGroup = /* @__PURE__ */ named(
     return (
       <ToggleGroupContext.Provider value={contextValue}>
         <UnstyledToggleGroup
-          className={cn("flex items-center justify-center gap-1", className)}
+          className={cn(
+            variant === "unstyled"
+              ? undefined
+              : "flex items-center justify-center gap-1",
+            className,
+          )}
           {...props}
         >
           {children}

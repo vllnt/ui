@@ -286,6 +286,7 @@
       "nativeMetaDescription": "{description} React Native source for {title} is included in VLLNT UI 0.4.0 for iOS and Android. It is source-only; npm publication is pending.",
       "nativeMetaTitle": "{title} for React and React Native",
       "notAvailable": "Not available",
+      "ogImageAlt": "{title} component, VLLNT UI v{version}",
       "platform": "Platform",
       "platformComparison": "Platform comparison",
       "platformNative": "Native",
@@ -665,6 +666,14 @@
     },
     "code": "Code",
     "onThisPage": "On This Page",
+    "ogCard": {
+      "eyebrow": {
+        "component": "COMPONENT",
+        "docs": "DOCS",
+        "home": "DESIGN SYSTEM",
+        "page": "VLLNT UI"
+      }
+    },
     "preview": "Preview",
     "quickAdd": {
       "addToV0": "Add to v0.dev",
@@ -683,7 +692,16 @@
       "linkCopied": "Link copied!",
       "share": "Share",
       "shareDescription": "Share the {title} component",
-      "shareTitle": "Share {title}"
+      "shareTitle": "Share {title}",
+      "image": "Image",
+      "imageTitle": "Share image of {title}",
+      "imageDescription": "The card that social apps show for this page. Copy it, download it, or copy its link.",
+      "copyImage": "Copy image",
+      "imageCopied": "Image copied!",
+      "downloadImage": "Download PNG",
+      "copyImageLink": "Copy image link",
+      "copyImageUnsupported": "Could not copy the image, so it was downloaded instead.",
+      "copyImageLinkFailed": "Could not copy the image link."
     },
     "storybookEmbed": {
       "dark": "Dark",

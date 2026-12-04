@@ -29,6 +29,7 @@ export type ThemeCookieSeedProps = {
  * allows the provider's script allows this one. It writes no cookie.
  *
  * This component runs on the server, so the page needs no script of its own.
+ * A name that cannot stand in a cookie throws when it renders.
  */
 export function ThemeCookieSeed({
   cookie,

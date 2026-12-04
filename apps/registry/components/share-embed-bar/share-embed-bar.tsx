@@ -18,7 +18,11 @@ import { useTranslations } from "next-intl";
 
 import { buildEmbedSnippet, withRef } from "@/lib/share";
 
+import { type ShareImage, ShareImageButton } from "./share-image-dialog";
+
 type ShareEmbedBarProps = {
+  /** The page's share card; adds the "Image" button when set. */
+  image?: ShareImage;
   pageUrl: string;
   slug: string;
   title: string;
@@ -153,6 +157,7 @@ function EmbedDialog({
 }
 
 export function ShareEmbedBar({
+  image,
   pageUrl,
   slug,
   title,
@@ -175,6 +180,9 @@ export function ShareEmbedBar({
         <Share2 className="size-3" />
         {t("share")}
       </Button>
+      {image ? (
+        <ShareImageButton image={image} slug={slug} title={title} />
+      ) : undefined}
       <Button
         className="gap-2"
         onClick={() => {
