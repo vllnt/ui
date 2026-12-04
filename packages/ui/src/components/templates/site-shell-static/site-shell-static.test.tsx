@@ -315,6 +315,23 @@ describe("SiteShellStatic inside a SiteThemeProvider with themeCookie", () => {
     expect(texts[0]).toContain('"community-theme"');
     expect(texts[2]).toContain('"theme",["light","dark","system"]');
   });
+
+  it("breaks the stored theme with the default storageKey when the shell has the prop too, as the docs warn", () => {
+    const withDefaultKey = (
+      <SiteThemeProvider
+        defaultTheme="light"
+        enableSystem={false}
+        themeCookie={{ name: "site-theme" }}
+      >
+        {shellWithCookie}
+      </SiteThemeProvider>
+    );
+    document.cookie = "site-theme=system; Path=/";
+    expect(firstPaintClass(withDefaultKey)).toBe("light");
+    expect(localStorage.getItem("theme")).toBe("system");
+    document.documentElement.className = "";
+    expect(firstPaintClass(withDefaultKey)).toBe("system");
+  });
 });
 
 /** The `html` class and the stored theme after `paint` runs from `state`. */
