@@ -30,7 +30,8 @@ export type UseHoverDismissResult<TElement extends Element> = {
  * moving the pointer or focus (WCAG 1.4.13, dismissible). Spread
  * `triggerProps` on the trigger; while `dismissed` is true, leave out the
  * content's hover and focus classes. The Escape listener runs while the
- * pointer rests on the trigger or focus sits on it.
+ * pointer rests on the trigger or focus sits on it (tracked apart, so the
+ * pointer leaving a focused trigger keeps Escape working).
  *
  * @param handlers - The trigger's own pointer and focus handlers, if any.
  * @param enabled - Whether the trigger shows any content. Defaults to true.
@@ -49,36 +50,34 @@ export function useHoverDismiss<TElement extends Element>(
   enabled = true,
 ): UseHoverDismissResult<TElement> {
   const { onBlur, onFocus, onPointerEnter, onPointerLeave } = handlers;
-  const [active, setActive] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const dismiss = useCallback(() => {
     setDismissed(true);
   }, []);
-  useEscapeKey(dismiss, { enabled: enabled && active && !dismissed });
-  const show = (): void => {
-    setActive(true);
-    setDismissed(false);
-  };
-  const hide = (): void => {
-    setActive(false);
-  };
+  useEscapeKey(dismiss, {
+    enabled: enabled && (hovered || focused) && !dismissed,
+  });
   return {
     dismissed,
     triggerProps: {
       onBlur: (event) => {
-        hide();
+        setFocused(false);
         onBlur?.(event);
       },
       onFocus: (event) => {
-        show();
+        setFocused(true);
+        setDismissed(false);
         onFocus?.(event);
       },
       onPointerEnter: (event) => {
-        show();
+        setHovered(true);
+        setDismissed(false);
         onPointerEnter?.(event);
       },
       onPointerLeave: (event) => {
-        hide();
+        setHovered(false);
         onPointerLeave?.(event);
       },
     },

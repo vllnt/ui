@@ -51,6 +51,26 @@ describe("useHoverDismiss", () => {
     expect(trigger).toHaveAttribute("data-dismissed", "false");
   });
 
+  it("still dismisses on Escape after the pointer leaves a focused trigger", () => {
+    render(<Trigger />);
+    const trigger = screen.getByRole("button");
+    fireEvent.focus(trigger);
+    fireEvent.pointerEnter(trigger);
+    fireEvent.pointerLeave(trigger);
+    escape();
+    expect(trigger).toHaveAttribute("data-dismissed", "true");
+  });
+
+  it("still dismisses on Escape after a hovered trigger loses focus", () => {
+    render(<Trigger />);
+    const trigger = screen.getByRole("button");
+    fireEvent.pointerEnter(trigger);
+    fireEvent.focus(trigger);
+    fireEvent.blur(trigger);
+    escape();
+    expect(trigger).toHaveAttribute("data-dismissed", "true");
+  });
+
   it("ignores Escape while the trigger is neither hovered nor focused", () => {
     render(<Trigger />);
     const trigger = screen.getByRole("button");
