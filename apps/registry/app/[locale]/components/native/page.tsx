@@ -57,6 +57,7 @@ export default async function NativeComponentsPage({ params }: Props) {
     heading: t("nativeTitle"),
     intro: t("nativeIntro", { count: catalogCount("native") }),
     locale,
+    pathname: NATIVE_CATALOG_PATHNAME,
     platform: "native",
     searchable: true,
   });

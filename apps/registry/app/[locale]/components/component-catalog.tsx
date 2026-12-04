@@ -140,6 +140,8 @@ type ComponentCatalogProps = {
   readonly heading: string;
   readonly intro: ReactNode;
   readonly locale: Locale;
+  /** The page's own unlocalized URL. */
+  readonly pathname: typeof CATALOG_PATHNAME | typeof NATIVE_CATALOG_PATHNAME;
   readonly platform: PlatformContext;
   readonly searchable: boolean;
 };
@@ -149,6 +151,10 @@ type ComponentCatalogProps = {
  * platform or not, with the platform selector and the request-a-component box.
  * `/components`, its `?platform=` variants and `/components/native` all
  * render it. The page awaits it, so the page stays one server render.
+ * The selector's "Native" option links `/components/native`, never its
+ * `?platform=native` twin. On `/components/native` the browser URL holds no
+ * `?platform=`, so the shell (header, sidebar) renders without one, as it does
+ * once the browser reads that URL.
  *
  * @param props - page heading and intro, platform filter and JSON-LD fields
  * @returns The page content inside the site page frame
@@ -159,6 +165,7 @@ export async function renderComponentCatalog({
   heading,
   intro,
   locale,
+  pathname,
   platform,
   searchable,
 }: ComponentCatalogProps): Promise<ReactElement> {
@@ -184,7 +191,7 @@ export async function renderComponentCatalog({
           ),
         }),
       ]}
-      platform={platform}
+      platform={pathname === CATALOG_PATHNAME ? platform : undefined}
       searchable={searchable}
       sections={sections}
     >
@@ -194,6 +201,7 @@ export async function renderComponentCatalog({
           <p className="text-muted-foreground text-lg">{intro}</p>
           <PlatformSelector
             className="mt-6 flex min-h-11 w-fit max-w-full items-center gap-1 overflow-x-auto rounded-md border border-border p-1"
+            hrefs={{ native: NATIVE_CATALOG_PATHNAME }}
             includeAll
             pathname={CATALOG_PATHNAME}
             platform={platform}

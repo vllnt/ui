@@ -30,7 +30,9 @@ Release automation can regenerate this file from Conventional Commits with
   intro, social card and markdown twin. The page is in the sitemap for both
   locales and is its own canonical, with en and fr hreflang. The
   `/components?platform=native` filter shows the same list and now names
-  `/components/native` as its canonical; llms.txt links the new URL.
+  `/components/native` as its canonical; llms.txt links the new URL. The old
+  `/native` and `/fr/native` bookmarks 308 straight to the new URL (#904), and
+  the catalog's "Native" filter, the footer and the home page link it.
 - **Copy-prompt box on component and docs pages** (#725) - the registry site
   shows two prompts to paste into a coding agent: **Explain** summarises the
   page from its markdown twin (the page URL with `Accept: text/markdown`), and

@@ -72,6 +72,7 @@ export default async function ComponentsPage({ params }: Props) {
     heading: t("title"),
     intro,
     locale,
+    pathname: CATALOG_PATHNAME,
     platform: selectedPlatform,
     searchable: platform === undefined,
   });
