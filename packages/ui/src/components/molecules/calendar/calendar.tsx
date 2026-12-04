@@ -8,6 +8,7 @@ import {
   createCalendarController,
 } from "@ui-sdk/react/calendar";
 
+import { HIT_AREA_DENSE } from "../../../lib/hit-area";
 import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 
@@ -90,7 +91,12 @@ const Calendar = /* @__PURE__ */ named(
 
     return (
       <CalendarRoot
-        className={cn(calendarLayout.root, classNames.root, className)}
+        className={cn(
+          HIT_AREA_DENSE,
+          calendarLayout.root,
+          classNames.root,
+          className,
+        )}
         controller={controller}
         fixedWeeks={fixedWeeks}
         locale={localeTag(locale)}

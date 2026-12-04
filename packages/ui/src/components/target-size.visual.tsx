@@ -1,0 +1,286 @@
+import {
+  expect,
+  type Locator,
+  type Page,
+  test,
+} from "@playwright/experimental-ct-react";
+
+import { TargetSizePreview } from "./target-size.visual.fixture";
+
+/**
+ * Spatial S4 (docs/foundations/SPATIAL.md §4.3, issue #849): with
+ * `data-input` on the root, every interactive atom accepts a press across at
+ * least 24 px (pointer), 44 px (touch) or 60 px (spatial), while static
+ * content and gaps keep their size. The hit area is measured the way a press
+ * finds it, with `elementFromPoint`: the reach along both axes through the
+ * centre, and every point on the edge of the centred square, must land on the
+ * control or inside it. A grown area must never take a press from a
+ * neighbour: every whole pixel of each control's visible box, one pixel in,
+ * must land on that control, inside it, or fall through to an ancestor (a
+ * rounded corner), never on another element, in every mode. Controls packed
+ * closer than a touch target (lists, groups, a month of days) keep the
+ * pointer size.
+ */
+
+const MODES = { pointer: 24, spatial: 60, touch: 44 } as const;
+
+type Mode = keyof typeof MODES;
+
+type Box = { height: number; width: number; x: number; y: number };
+
+type Target = {
+  /**
+   * A control that sits next to others (a list item, a star) keeps the
+   * pointer size in every mode, so it must reach 24 px, never more.
+   */
+  dense?: true;
+  /** The element a press lands on. */
+  find: (page: Page) => Locator;
+  name: string;
+};
+
+const TARGETS: readonly Target[] = [
+  {
+    dense: true,
+    find: (page) => page.getByRole("checkbox", { name: "Checkbox" }),
+    name: "Checkbox",
+  },
+  {
+    dense: true,
+    find: (page) => page.getByRole("radio", { exact: true, name: "Radio" }),
+    name: "RadioGroupItem",
+  },
+  { find: (page) => page.getByRole("switch"), name: "Switch" },
+  {
+    find: (page) => page.getByRole("slider").locator("xpath=.."),
+    name: "Slider thumb",
+  },
+  ...[1, 2, 3, 4, 5].map((stars) => ({
+    find: (page: Page) =>
+      page.getByRole("radio", {
+        exact: true,
+        name: `${stars} star${stars === 1 ? "" : "s"}`,
+      }),
+    dense: true as const,
+    name: `Rating star ${stars}`,
+  })),
+  {
+    find: (page) => page.getByRole("button", { exact: true, name: "Small" }),
+    name: "Button sm",
+  },
+  {
+    find: (page) => page.getByRole("button", { exact: true, name: "Icon" }),
+    name: "Button icon",
+  },
+  {
+    find: (page) => page.getByRole("button", { exact: true, name: "Large" }),
+    name: "Button lg",
+  },
+  {
+    find: (page) => page.getByRole("button", { exact: true, name: "Toggle" }),
+    name: "Toggle sm",
+  },
+];
+
+async function setMode(page: Page, mode: Mode): Promise<void> {
+  await page.evaluate((value) => {
+    document.documentElement.dataset.input = value;
+  }, mode);
+}
+
+/**
+ * How far a press lands on `locator` across each axis through its centre, and
+ * whether every point of the centred `minimum` x `minimum` square does.
+ */
+async function hitArea(
+  locator: Locator,
+  minimum: number,
+): Promise<{ height: number; square: boolean; width: number }> {
+  return locator.evaluate((element, side) => {
+    const rect = element.getBoundingClientRect();
+    const centre = {
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+    };
+    const lands = (x: number, y: number) => {
+      const hit = document.elementFromPoint(x, y);
+      return hit !== null && (hit === element || element.contains(hit));
+    };
+    /** How far a press still lands on the element, going one way from the centre. */
+    const reach = (dx: number, dy: number) => {
+      let distance = 0;
+      while (
+        distance < 200 &&
+        lands(centre.x + dx * (distance + 1), centre.y + dy * (distance + 1))
+      ) {
+        distance += 1;
+      }
+      return distance;
+    };
+    // One pixel inside the square's edge: where two neighbours' areas meet,
+    // the browser may give the shared edge to either.
+    const half = side / 2 - 1;
+    const steps = Array.from({ length: side - 1 }, (_, index) => index - half);
+    const square = steps.every((offset) =>
+      [
+        [centre.x + offset, centre.y - half],
+        [centre.x + offset, centre.y + half],
+        [centre.x - half, centre.y + offset],
+        [centre.x + half, centre.y + offset],
+      ].every(([x, y]) => lands(x, y)),
+    );
+    return {
+      height: reach(0, -1) + reach(0, 1) + 1,
+      square,
+      width: reach(-1, 0) + reach(1, 0) + 1,
+    };
+  }, minimum);
+}
+
+async function box(locator: Locator): Promise<Box> {
+  const found = await locator.boundingBox();
+  expect(found).not.toBeNull();
+  return found ?? { height: 0, width: 0, x: 0, y: 0 };
+}
+
+/** What must not move: static content, a gap, and each control's visible box. */
+async function layout(page: Page): Promise<Record<string, Box | number>> {
+  const one = await box(page.getByRole("button", { exact: true, name: "One" }));
+  const two = await box(page.getByRole("button", { exact: true, name: "Two" }));
+  const visible: Record<string, Box> = {};
+  for (const target of TARGETS) {
+    visible[target.name] = await box(target.find(page));
+  }
+  return {
+    gap: two.x - (one.x + one.width),
+    static: await box(page.getByTestId("static")),
+    ...visible,
+  };
+}
+
+/** The controls whose visible box the check walks. */
+const CONTROLS =
+  "a[href], button, [role=checkbox], [role=gridcell], [role=radio], [role=switch]";
+
+/**
+ * Each control, inside the preview, whose visible box loses points to an
+ * element that is neither the control, inside it, nor around it, as
+ * "name: lost of total".
+ */
+async function stolenPoints(page: Page): Promise<string[]> {
+  return page.getByTestId("preview").evaluate((root, selector) => {
+    const losses: string[] = [];
+    for (const control of root.querySelectorAll<HTMLElement>(selector)) {
+      const rect = control.getBoundingClientRect();
+      if (rect.width < 4 || rect.height < 4) continue;
+      let lost = 0;
+      let total = 0;
+      // Whole pixels inside the box, one in from each edge.
+      const bottom = Math.floor(rect.bottom) - 1;
+      const right = Math.floor(rect.right) - 1;
+      for (let y = Math.ceil(rect.top) + 1; y < bottom; y += 1) {
+        for (let x = Math.ceil(rect.left) + 1; x < right; x += 1) {
+          total += 1;
+          const hit = document.elementFromPoint(x + 0.5, y + 0.5);
+          if (hit && !control.contains(hit) && !hit.contains(control)) {
+            lost += 1;
+          }
+        }
+      }
+      if (lost > 0) {
+        const name =
+          control.getAttribute("aria-label") ??
+          `${control.getAttribute("role") ?? control.tagName.toLowerCase()} "${control.textContent?.trim().slice(0, 12) ?? ""}"`;
+        losses.push(`${name}: ${lost} of ${total}`);
+      }
+    }
+    return losses;
+  }, CONTROLS);
+}
+
+test.use({ viewport: { height: 1400, width: 1280 } });
+
+for (const [mode, minimum] of Object.entries(MODES) as [Mode, number][]) {
+  test(`every interactive atom has a hit area of at least ${minimum} px (24 px when dense) with data-input="${mode}"`, async ({
+    mount,
+    page,
+  }) => {
+    await mount(<TargetSizePreview />);
+    await setMode(page, mode);
+    const short: string[] = [];
+    for (const target of TARGETS) {
+      const least = target.dense ? MODES.pointer : minimum;
+      const area = await hitArea(target.find(page), least);
+      if (!area.square || area.width < least || area.height < least) {
+        short.push(`${target.name}: ${area.width} x ${area.height}`);
+      }
+    }
+    expect(short, "hit areas under the mode's size").toEqual([]);
+  });
+}
+
+test.describe("under a coarse pointer", () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  for (const [value, least] of [
+    [undefined, MODES.touch],
+    ["foo", MODES.touch],
+    ["pointer", MODES.pointer],
+  ] as const) {
+    test(`a button's hit area is ${least} px with ${value === undefined ? "no data-input" : `data-input="${value}"`}`, async ({
+      mount,
+      page,
+    }) => {
+      await mount(<TargetSizePreview />);
+      await page.evaluate((input) => {
+        if (input !== undefined) {
+          document.documentElement.dataset.input = input;
+        }
+      }, value);
+      const area = await hitArea(
+        page.getByRole("button", { exact: true, name: "Small" }),
+        MODES.touch,
+      );
+      // Button sm is 36 px tall: it reaches 44 only when the area grows.
+      expect(area.height).toBe(least === MODES.touch ? MODES.touch : 36);
+    });
+  }
+});
+
+for (const mode of Object.keys(MODES) as Mode[]) {
+  test(`no control loses its visible box to a neighbour with data-input="${mode}"`, async ({
+    mount,
+    page,
+  }) => {
+    // The walk asks for every pixel of a month of days, slow on a busy machine.
+    test.setTimeout(120_000);
+    await mount(<TargetSizePreview />);
+    await setMode(page, mode);
+    expect(await stolenPoints(page), "points taken by another element").toEqual(
+      [],
+    );
+  });
+}
+
+test("a control without a hit area of its own fails the measure", async ({
+  mount,
+  page,
+}) => {
+  await mount(<TargetSizePreview />);
+  await setMode(page, "pointer");
+  const area = await hitArea(page.getByTestId("planted"), MODES.pointer);
+  expect(area).toEqual({ height: 16, square: false, width: 16 });
+});
+
+test("static content, gaps and visible boxes are the same in every mode", async ({
+  mount,
+  page,
+}) => {
+  await mount(<TargetSizePreview />);
+  await setMode(page, "pointer");
+  const pointer = await layout(page);
+  for (const mode of ["touch", "spatial"] as const) {
+    await setMode(page, mode);
+    expect(await layout(page), mode).toEqual(pointer);
+  }
+});

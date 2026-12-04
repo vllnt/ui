@@ -247,10 +247,23 @@
     --color-glass-input: var(--input);
     --color-glass-muted-foreground: var(--muted-foreground);
   }
+  /* Input mode: data-input="pointer" | "touch" | "spatial" on the root; with none or another value, a coarse pointer means touch. */
+  :root {
+    --target-min: var(--size-target-pointer);
+  }
   @media (pointer: coarse) {
-    :root {
+    :root:not([data-input="pointer"]):not([data-input="spatial"]) {
+      --target-min: var(--size-target-touch);
       --size-control-xs: var(--size-target-min);
     }
+  }
+  :root[data-input="touch"] {
+    --target-min: var(--size-target-touch);
+    --size-control-xs: var(--size-target-min);
+  }
+  :root[data-input="spatial"] {
+    --target-min: var(--size-target-spatial);
+    --size-control-xs: var(--size-target-min);
   }
   /* Glass material, opt in: data-glass="on" on the root or on one surface. The values above are solid. */
   [data-glass="on"] {
