@@ -170,7 +170,7 @@ test.describe("NetworkSwitcher footer opening a CommandDialog at 390 px", () => 
 // header, so an ancestor with a backdrop filter (or a transform or a filter)
 // becomes its containing block and the sheet shrinks to that ancestor's box.
 // site-header.mdx documents it.
-test.describe("NetworkSwitcher sheet under a backdrop-blur ancestor at 390 px", () => {
+test.describe("NetworkSwitcher sheet under a backdrop-filter ancestor at 390 px", () => {
   test.use({ viewport: { height: 844, width: 390 } });
 
   test("shrinks to the ancestor's box instead of the viewport", async ({
@@ -178,7 +178,9 @@ test.describe("NetworkSwitcher sheet under a backdrop-blur ancestor at 390 px", 
     page,
   }) => {
     await mount(
-      <NetworkSwitcherPreview headerWrapperClassName="backdrop-blur" />,
+      <NetworkSwitcherPreview
+        headerWrapperStyle={{ backdropFilter: "blur(8px)" }}
+      />,
     );
     await page.getByRole("button", { name: /Acme network/ }).click();
     const dialog = page.getByRole("dialog", { name: "Acme network" });
