@@ -100,9 +100,12 @@ for (const viewport of VIEWPORTS) {
           await expect(repo.getByRole("status")).toHaveText("Copied");
           const repoText = await readClipboard(page);
           expect(repoText).toContain(target.twin);
-          expect(repoText).toContain("Do not edit any files.");
+          expect(repoText).toMatch(/^Read-only task: do not edit/u);
 
-          await repo.getByText("Show prompt").click();
+          const summary = repo.locator("summary");
+          const summaryBox = await summary.boundingBox();
+          expect(summaryBox?.height).toBeGreaterThanOrEqual(44);
+          await summary.click();
           await expect(repo.locator("details p")).toHaveText(repoText);
 
           const boxWidth = await box.evaluate(
@@ -161,27 +164,100 @@ test.describe("copy prompts in French", () => {
       await expect(repo.getByRole("status")).toHaveText("Copie");
       const text = await readClipboard(page);
       expect(text).toContain(path);
-      expect(text).toContain("Ne modifie aucun fichier.");
+      expect(text).toMatch(/^Tache en lecture seule/u);
       expect(errors).toEqual([]);
     });
   }
 });
 
-test("a refused copy shows no copied state", async ({ page }) => {
-  await page.addInitScript(() => {
-    if (!("clipboard" in navigator)) return;
-    Object.defineProperty(navigator.clipboard, "writeText", {
-      value: () =>
-        Promise.reject(new DOMException("Denied", "NotAllowedError")),
+test.describe("copy prompts on native variants", () => {
+  test.use({ permissions: ["clipboard-read", "clipboard-write"] });
+
+  const NATIVE_PAGES = [
+    { native: true, path: "/en/components/button?platform=native" },
+    { native: false, path: "/en/docs/installation?platform=native" },
+  ] as const;
+
+  for (const target of NATIVE_PAGES) {
+    test(`${target.path} links the native page, not the web twin`, async ({
+      page,
+    }) => {
+      const errors = collectErrors(page);
+      await page.goto(target.path);
+      const box = page.getByTestId("copy-prompts");
+
+      for (const id of ["explain", "repo"] as const) {
+        const row = promptRow(box, id);
+        await row.getByRole("button", { name: "Copy prompt" }).click();
+        await expect(row.getByRole("status")).toHaveText("Copied");
+        const text = await readClipboard(page);
+        expect(text).toContain(`${target.path.replace("/en", "")}.`);
+        expect(text).not.toContain("text/markdown");
+        expect(text).not.toContain("/r/");
+        if (id === "repo" && target.native) {
+          expect(text).toContain("@vllnt/ui-native");
+        }
+      }
+      expect(errors).toEqual([]);
     });
-    Object.defineProperty(document, "execCommand", { value: () => false });
+  }
+});
+
+type CopyProbe = { __copyTried?: boolean };
+
+/**
+ * Stubs both copy paths (the Clipboard API and the textarea fallback). With
+ * `refuse`, both fail; without it, both succeed. Either way the stub flags
+ * the attempt, so the test asserts after the copy settles, not before.
+ */
+function stubCopy(refuse: boolean): void {
+  const flag = (): void => {
+    (window as unknown as CopyProbe).__copyTried = true;
+  };
+  if ("clipboard" in navigator) {
+    Object.defineProperty(navigator.clipboard, "writeText", {
+      value: () => {
+        flag();
+        return refuse
+          ? Promise.reject(new DOMException("Denied", "NotAllowedError"))
+          : Promise.resolve();
+      },
+    });
+  }
+  Object.defineProperty(document, "execCommand", {
+    value: () => {
+      flag();
+      return !refuse;
+    },
   });
+}
+
+/** Clicks Explain's copy button and waits until the copy attempt has settled. */
+async function copyExplain(page: Page): Promise<Locator> {
   await page.goto("/en/docs/cli");
   const explain = promptRow(page.getByTestId("copy-prompts"), "explain");
-  const button = explain.getByRole("button", { name: "Copy prompt" });
+  await explain.getByRole("button", { name: "Copy prompt" }).click();
+  await page.waitForFunction(
+    () => (window as unknown as CopyProbe).__copyTried === true,
+  );
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => {
+          resolve();
+        });
+      }),
+  );
+  return explain;
+}
 
-  await button.click();
-  await expect(button).toBeVisible();
-  await expect(explain.getByRole("status")).toHaveText("");
-  await expect(explain.getByRole("button", { name: "Copied" })).toHaveCount(0);
+test("a refused copy shows no copied state", async ({ page }) => {
+  await page.addInitScript(stubCopy, true);
+  const explain = await copyExplain(page);
+
+  expect(await explain.getByRole("status").textContent()).toBe("");
+  expect(await explain.getByRole("button", { name: "Copied" }).count()).toBe(0);
+  await expect(
+    explain.getByRole("button", { name: "Copy prompt" }),
+  ).toBeVisible();
 });

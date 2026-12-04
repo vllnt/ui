@@ -1,19 +1,27 @@
 import type { Locale } from "@/i18n/routing";
 import { markdownTarget } from "@/lib/markdown-negotiation";
+import { withPlatformQuery } from "@/lib/platform";
+import type { ComponentPlatform } from "@/lib/registry";
 import { canonical } from "@/lib/seo";
 import { registryItemUrl } from "@/lib/share";
 
 /**
  * A page that shows the copy-prompt box. A component page names its registry
  * item; a docs page gives its public pathname (`/docs/cli`, `/changelog`).
+ * `platform: "native"` marks the `?platform=native` variant of the page.
  */
 export type CopyPromptPage =
   | {
       readonly kind: "component";
       readonly name: string;
+      readonly platform?: ComponentPlatform;
       readonly title: string;
     }
-  | { readonly kind: "docs"; readonly pathname: string };
+  | {
+      readonly kind: "docs";
+      readonly pathname: string;
+      readonly platform?: ComponentPlatform;
+    };
 
 export type CopyPromptId = "explain" | "repo";
 
@@ -40,19 +48,30 @@ type Template = {
   readonly repoValues: Record<string, string>;
 };
 
-/** The template of each page type. */
+/**
+ * The template of each page type. The native variant of a component page has
+ * no shadcn registry item (React Native components ship as source), so its
+ * prompt names `@vllnt/ui-native` and links no `/r/` item.
+ */
 function templateFor(page: CopyPromptPage): Template {
   switch (page.kind) {
     case "component":
-      return {
-        pathname: `/components/${page.name}`,
-        repoPrompt: "repo.componentPrompt",
-        repoSummary: "repo.componentSummary",
-        repoValues: {
-          registryUrl: registryItemUrl(page.name),
-          title: page.title,
-        },
-      };
+      return page.platform === "native"
+        ? {
+            pathname: `/components/${page.name}`,
+            repoPrompt: "repo.nativeComponentPrompt",
+            repoSummary: "repo.componentSummary",
+            repoValues: { title: page.title },
+          }
+        : {
+            pathname: `/components/${page.name}`,
+            repoPrompt: "repo.componentPrompt",
+            repoSummary: "repo.componentSummary",
+            repoValues: {
+              registryUrl: registryItemUrl(page.name),
+              title: page.title,
+            },
+          };
     case "docs":
       return {
         pathname: page.pathname,
@@ -61,6 +80,27 @@ function templateFor(page: CopyPromptPage): Template {
         repoValues: {},
       };
   }
+}
+
+/**
+ * The page the prompts link, and whether it has a markdown twin. The twin is
+ * the web page, so the native variant links the page itself.
+ */
+function pageLink(
+  page: CopyPromptPage,
+  pathname: string,
+  locale: Locale,
+): { readonly twin: boolean; readonly url: string } {
+  const native = page.platform === "native";
+
+  return {
+    twin: !native && markdownTarget(pathname) !== undefined,
+    url: withPlatformQuery(
+      canonical(pathname, locale),
+      {},
+      native ? "native" : undefined,
+    ),
+  };
 }
 
 /**
@@ -81,10 +121,10 @@ export function buildCopyPrompts(
   t: CopyPromptTranslate,
 ): readonly CopyPrompt[] {
   const template = templateFor(page);
-  const url = canonical(template.pathname, locale);
-  const source = markdownTarget(template.pathname)
-    ? t("source.markdown", { url })
-    : t("source.page", { url });
+  const link = pageLink(page, template.pathname, locale);
+  const source = t(link.twin ? "source.markdown" : "source.page", {
+    url: link.url,
+  });
 
   return [
     {
@@ -96,7 +136,11 @@ export function buildCopyPrompts(
     {
       id: "repo",
       summary: t(template.repoSummary),
-      text: t(template.repoPrompt, { source, ...template.repoValues }),
+      text: t(template.repoPrompt, {
+        readOnly: t("repo.readOnly"),
+        source,
+        ...template.repoValues,
+      }),
       title: t("repo.title"),
     },
   ];

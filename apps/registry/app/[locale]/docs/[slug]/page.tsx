@@ -179,7 +179,7 @@ export default async function DocsSlugPage(props: Props) {
           <MDXContent content={pageContent} />
           <CopyPrompts
             locale={locale}
-            page={{ kind: "docs", pathname: docsPath }}
+            page={{ kind: "docs", pathname: docsPath, platform }}
           />
         </div>
       </div>

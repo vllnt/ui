@@ -51,11 +51,11 @@ export async function CopyPrompts({ locale, page }: CopyPromptsProps) {
                 <p className="mt-1 text-sm text-muted-foreground">
                   {prompt.summary}
                 </p>
-                <details className="mt-2">
-                  <summary className="min-h-6 cursor-pointer text-sm text-muted-foreground hover:text-foreground">
+                <details>
+                  <summary className="min-h-11 cursor-pointer py-3 text-sm text-muted-foreground hover:text-foreground">
                     {t("showPrompt")}
                   </summary>
-                  <p className="mt-2 rounded-md border border-border bg-muted/30 p-3 font-mono text-xs [overflow-wrap:anywhere]">
+                  <p className="rounded-md border border-border bg-muted/30 p-3 font-mono text-xs [overflow-wrap:anywhere]">
                     {prompt.text}
                   </p>
                 </details>

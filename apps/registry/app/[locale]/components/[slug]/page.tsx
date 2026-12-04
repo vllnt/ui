@@ -242,6 +242,7 @@ export default async function ComponentPage(props: Props) {
                 page={{
                   kind: "component",
                   name: component.name,
+                  platform,
                   title: article.title,
                 }}
               />
