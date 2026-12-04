@@ -11,6 +11,7 @@ import {
 } from "@/lib/markdown-negotiation";
 import { findComponent, registry } from "@/lib/registry";
 import { canonical } from "@/lib/seo";
+import { setupPrompt, setupPromptMarkdown } from "@/lib/setup-prompt";
 import { registryItemUrl } from "@/lib/share";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://ui.vllnt.com";
@@ -103,6 +104,24 @@ async function pageMarkdown(slug: string, locale: Locale): Promise<string> {
   );
 }
 
+/** The Installation page shows the setup prompt above its content, so its twin carries it too. */
+async function installationMarkdown(locale: Locale): Promise<string> {
+  const { content, frontmatter } = await getPageContent(
+    "docs/installation",
+    locale,
+  );
+
+  return titled(
+    frontmatter.title,
+    frontmatter.description,
+    [
+      `## ${setupPrompt(locale).title}`,
+      setupPromptMarkdown(locale),
+      stripLeadingMarkdownHeading(content),
+    ].join("\n\n"),
+  );
+}
+
 function targetMarkdown(
   target: MarkdownTarget,
   locale: Locale,
@@ -118,7 +137,9 @@ function targetMarkdown(
       return getDesignGuideMarkdown();
 
     case "docs":
-      return pageMarkdown(`docs/${target.slug}`, locale);
+      return target.slug === "installation"
+        ? installationMarkdown(locale)
+        : pageMarkdown(`docs/${target.slug}`, locale);
 
     case "docs-index":
       return docsIndexMarkdown(locale);

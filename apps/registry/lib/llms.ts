@@ -13,6 +13,7 @@ import {
   getPublishedArticles,
 } from "@/lib/articles";
 import { registry, type RegistryComponent } from "@/lib/registry";
+import { setupPromptMarkdown } from "@/lib/setup-prompt";
 
 import { DOCS_PAGES, getDocsPath } from "./docs-pages";
 import type { LlmsFullPage } from "./llms-full";
@@ -54,6 +55,9 @@ const INSTALL_DETAILS = [
     `\`pnpm dlx shadcn@latest add ${SITE_URL}/r/<name>.json\`.`,
   "Native is experimental and currently available from repository source only. The planned `pnpm add @vllnt/ui-native@canary` command becomes valid after the first synchronized canary is published. Check `/r/native/registry.json` first.",
 ].join(" ");
+
+/** Free text, not a section: an llms.txt `##` section holds links and nothing else. */
+const SETUP_DETAILS = `Setup prompt for a consumer app. ${setupPromptMarkdown()}`;
 
 const DOCS_SECTION: LlmsSection = {
   links: [
@@ -290,7 +294,7 @@ export async function buildLlmsTxt(
   const published = articles ?? (await getPublishedArticles());
 
   return generateLlmsText({
-    details: INSTALL_DETAILS,
+    details: `${INSTALL_DETAILS}\n\n${SETUP_DETAILS}`,
     sections: [
       DOCS_SECTION,
       ...buildArticlesSection(published),

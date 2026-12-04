@@ -737,6 +737,12 @@
         "page": "Read the page at {url}."
       },
       "title": "Ask your agent about this page"
+    },
+    "setupPrompt": {
+      "description": "Paste this prompt into the coding agent of your app. It installs @vllnt/ui with your package manager, adds a note to the app's AGENTS.md so every later session reads the docs shipped in the package first, and installs the agent skill.",
+      "note": "## @vllnt/ui\n\n- Before you use a @vllnt/ui component, read `{docsIndex}` (0.4.0 has no docs/llms.txt: read `{legacyIndex}`), then the component's page, `{componentPage}`. They document the installed version.\n- Import each component from its subpath, for example `{subpathImport}`. If you import from the root `@vllnt/ui` in a Next.js app built with webpack, add `{nextConfig}` to next.config.",
+      "prompt": "Set up @vllnt/ui in this repository. Do the three steps in order, then tell me what you did.\n\n1. Install. Find the package manager from the lockfile (pnpm-lock.yaml: pnpm, package-lock.json: npm, yarn.lock: yarn, bun.lock or bun.lockb: bun; no lockfile: the packageManager field of package.json, else npm) and add @vllnt/ui with it, for example `pnpm add @vllnt/ui`. If a supply-chain policy blocks the install (a minimum release age, an allow-list, a blocked or unapproved package), stop and ask me what to do. Never change, loosen or bypass that policy.\n\n2. Agent note. Write the note below in AGENTS.md at the root of the app you installed into, and create the file if it does not exist. If AGENTS.md or CLAUDE.md only points to the other file (an alias or a symlink), write in the file that holds the instructions and leave the alias as it is. If a `## @vllnt/ui` section already exists, replace it. Copy the note word for word:\n\n{note}\n\n3. Skill. If you load project skills from a folder (Claude Code: .claude/skills/), copy the folder `{skillFolder}` there as vllnt-ui/. If you cannot load skills, skip this step and say so.",
+      "title": "Set up VLLNT UI with your coding agent"
     }
   },
   "sidebar": {

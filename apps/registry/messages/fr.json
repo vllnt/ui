@@ -737,6 +737,12 @@
         "page": "Lis la page {url}."
       },
       "title": "Demandez a votre agent a propos de cette page"
+    },
+    "setupPrompt": {
+      "description": "Collez ce prompt dans l'agent de code de votre app. Il installe @vllnt/ui avec votre gestionnaire de paquets, ajoute une note au AGENTS.md de l'app pour que chaque session suivante lise d'abord la doc livree dans le paquet, et installe le skill de l'agent.",
+      "note": "## @vllnt/ui\n\n- Avant d'utiliser un composant @vllnt/ui, lis `{docsIndex}` (la 0.4.0 n'a pas de docs/llms.txt : lis `{legacyIndex}`), puis la page du composant, `{componentPage}`. Elles documentent la version installee.\n- Importe chaque composant depuis son sous-chemin, par exemple `{subpathImport}`. Si tu importes depuis la racine `@vllnt/ui` dans une app Next.js compilee avec webpack, ajoute `{nextConfig}` a next.config.",
+      "prompt": "Installe @vllnt/ui dans ce depot. Fais les trois etapes dans l'ordre, puis dis-moi ce que tu as fait.\n\n1. Installation. Trouve le gestionnaire de paquets a partir du lockfile (pnpm-lock.yaml : pnpm, package-lock.json : npm, yarn.lock : yarn, bun.lock ou bun.lockb : bun ; sans lockfile : le champ packageManager de package.json, sinon npm) et ajoute @vllnt/ui avec lui, par exemple `pnpm add @vllnt/ui`. Si une politique de chaine d'approvisionnement bloque l'installation (age minimal de version, liste d'autorisation, paquet bloque ou non approuve), arrete-toi et demande-moi quoi faire. Ne modifie, n'assouplis et ne contourne jamais cette politique.\n\n2. Note pour les agents. Ecris la note ci-dessous dans AGENTS.md a la racine de l'app ou tu as installe le paquet, et cree le fichier s'il n'existe pas. Si AGENTS.md ou CLAUDE.md ne fait que renvoyer vers l'autre fichier (un alias ou un lien symbolique), ecris dans le fichier qui contient les instructions et laisse l'alias tel quel. Si une section `## @vllnt/ui` existe deja, remplace-la. Recopie la note mot pour mot :\n\n{note}\n\n3. Skill. Si tu charges des skills de projet depuis un dossier (Claude Code : .claude/skills/), copies-y le dossier `{skillFolder}` sous le nom vllnt-ui/. Si tu ne peux pas charger de skills, saute cette etape et dis-le.",
+      "title": "Installer VLLNT UI avec votre agent de code"
     }
   },
   "sidebar": {
