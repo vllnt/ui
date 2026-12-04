@@ -293,3 +293,94 @@ describe("SiteFooter link options", () => {
     );
   });
 });
+
+describe("SiteFooter link health", () => {
+  const columns: SiteFooterColumn[] = [
+    {
+      heading: "Sites",
+      id: "our-sites",
+      links: [
+        {
+          health: { label: "Degraded", tone: "warning" },
+          href: "/status",
+          label: "Status",
+        },
+        {
+          external: true,
+          health: { label: "Operational", tone: "success" },
+          href: "https://docs.example.com",
+          label: "Docs",
+        },
+        { href: "/pricing", label: "Pricing" },
+      ],
+    },
+  ];
+
+  it("keeps the label as the link's name and reads the health as its description", () => {
+    renderFooter({ columns });
+    const internal = screen.getByRole("link", { name: "Status" });
+    expect(internal).toHaveAccessibleDescription("Degraded");
+    const external = screen.getByRole("link", {
+      name: /^Docs\s*\(other site\)$/,
+    });
+    expect(external).toHaveAccessibleDescription("Operational");
+  });
+
+  it("shows the health label with a hidden dot in the tone", () => {
+    renderFooter({ columns });
+    const link = screen.getByRole("link", { name: "Status" });
+    const hint = requireElement(link, '[data-slot="shell-health"]');
+    expect(hint).toHaveTextContent(/^Degraded$/);
+    expect(hint).toHaveAttribute("aria-hidden", "true");
+    const dot = requireElement(hint, "span");
+    expect(dot).toHaveAttribute("aria-hidden", "true");
+    expect(dot).toHaveClass("bg-current", "text-warning");
+  });
+
+  it("builds a valid, unique id from the column and the place of the link", () => {
+    renderFooter({ columns });
+    const ids = [
+      ...document.querySelectorAll('[data-slot="shell-health"]'),
+    ].map((node) => node.id);
+    expect(ids).toEqual(["footer-our-sites-0-h", "footer-our-sites-1-h"]);
+    expect(screen.getByRole("link", { name: "Status" })).toHaveAttribute(
+      "aria-describedby",
+      "footer-our-sites-0-h",
+    );
+  });
+
+  it("adds nothing to a link without health or with an empty or blank label", () => {
+    renderFooter({
+      columns: [
+        {
+          heading: "Sites",
+          id: "sites",
+          links: [
+            { href: "/pricing", label: "Pricing" },
+            {
+              health: { label: "", tone: "danger" },
+              href: "/status",
+              label: "Status",
+            },
+            {
+              health: { label: "   ", tone: "warning" },
+              href: "/uptime",
+              label: "Uptime",
+            },
+          ],
+        },
+      ],
+    });
+    const links = ["Pricing", "Status", "Uptime"].map((name) =>
+      screen.getByRole("link", { name }),
+    );
+    expect(links.map((link) => link.textContent)).toEqual([
+      "Pricing",
+      "Status",
+      "Uptime",
+    ]);
+    expect(
+      links.filter((link) => link.hasAttribute("aria-describedby")),
+    ).toEqual([]);
+  });
+});
