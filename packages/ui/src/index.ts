@@ -143,6 +143,7 @@ export {
   type PopupFocusHandlers,
   type PopupOverlay,
   useDialogPopup,
+  waitForOwnExit,
 } from "./lib/ui-sdk-dialog";
 export {
   HIT_AREA,
