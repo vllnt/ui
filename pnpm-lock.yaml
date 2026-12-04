@@ -312,6 +312,9 @@ importers:
       '@vllnt/typescript':
         specifier: ^3.0.0
         version: 3.0.0(typescript@6.0.3)
+      '@vllnt/ui-core':
+        specifier: workspace:*
+        version: link:../ui-core
       autoprefixer:
         specifier: ^10.6.2
         version: 10.6.2(postcss@8.5.33)
@@ -375,6 +378,9 @@ importers:
       '@vllnt/typescript':
         specifier: ^3.0.0
         version: 3.0.0(typescript@6.0.3)
+      ajv:
+        specifier: ^8.20.0
+        version: 8.20.0
       eslint:
         specifier: ^9.39.5
         version: 9.39.5(jiti@1.21.7)(supports-color@8.1.1)

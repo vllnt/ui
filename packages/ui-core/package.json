@@ -79,6 +79,7 @@
   "devDependencies": {
     "@vllnt/eslint-config": "^2.1.0",
     "@vllnt/typescript": "^3.0.0",
+    "ajv": "^8.20.0",
     "eslint": "^9.39.5",
     "tsup": "^9.0.0",
     "typescript": "~6.0.3",
