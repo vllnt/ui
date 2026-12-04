@@ -7,6 +7,8 @@ import * as Stories from './site-header-static.stories'
 
 The header of a site that runs no JavaScript. It is a server component with no state, effect, router hook or event handler. The title (with a `network`) and the menu are buttons that open native popovers, and CSS shows each link at its width, so the page needs no script and no hydration.
 
+Measured with `next build` (Next.js 16, webpack), a page that renders only this header loads the same JavaScript files as an empty page, whether it imports from `@vllnt/ui/site-header-static` or from `@vllnt/ui`. Import from the subpath anyway: from the root, the first client component elsewhere on the page (a `SiteShellStatic`, a `SiteFooter`) brings every client module of the library, about 500 KB gzip.
+
 It takes the same props as `SiteHeader` (`brand` is required here too), except `close` in `labels`, `onClick` on the language link, and the `actions` slot, none of which a server component can use. It adds `status`, a node that sits beside the brand.
 
 <Primary />
@@ -18,7 +20,7 @@ It takes the same props as `SiteHeader` (`brand` is required here too), except `
 ## Import
 
 ```tsx
-import { SiteHeaderStatic } from '@vllnt/ui'
+import { SiteHeaderStatic } from '@vllnt/ui/site-header-static'
 ```
 
 ## Usage
@@ -41,22 +43,21 @@ Pair it with `SiteShellStatic`. Use `SiteHeader` wherever the page can hydrate.
 
 <Controls />
 
-{/* api-table:start */}
-
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
-| `currentHref` | `string` | No | - |
-| `labels` | `Omit<{ close: string; external?: string; home: string; menu: string; open: string; primary: string }, "close">` | Yes | - |
-| `locale` | `Omit<SiteLocaleLink, "onClick">` | No | - |
-| `status` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `brand` | `ReactNode` | Yes | The title of the bar: a wordmark or any lockup. There is no default brand. |
+| `cta` | `{ data?: ShellLinkData; external?: boolean; href: string; label: string }` | No | The button at the right, as on `SiteHeader`. Without it the bar and the menu have none. |
+| `currentHref` | `string` | No | The path of the page, in the same form as the hrefs. Without it no link is current, since a server component cannot read the browser path. |
+| `homeHref` | `string` | Yes | The root, or the locale root, of the app. Without a `network` the title links to it; with one, the current site's row does. |
+| `items` | `readonly SiteNavItem[]` | Yes | The links, in order, with the fields of Items on the `SiteHeader` page (`bar`, `data`, `external`, `hrefLang`, `mark`). |
+| `labels` | `{ external?: string; home: string; menu: string; open: string; primary: string }` | Yes | The labels of `SiteHeader` without `close`: the same button opens and closes the menu, named by `open`. |
+| `locale` | `Omit<SiteLocaleLink, "onClick">` | No | The link to the same page in the other language: `ariaLabel`, `data`, `href`, `hrefLang`, `label` and `name`. No `onClick`: a server component cannot take a function. |
+| `material` | `"glass" \| "solid"` | No | Kept so a header written against an older version keeps compiling. Both values render the flat header. |
+| `network` | `SiteNetwork` | No | The sites to switch between, with the same rows as `SiteHeader` (`description`, `status`, `mark`, `hrefLang`, `data`). The title becomes a button that opens a native popover. |
+| `renderNetworkLabel` | `(item: NetworkSwitcherItem) => ReactNode` | No | Draws each switcher row's visible content in place of its `label`. It runs on the server while the page renders, so a server file can pass it. |
+| `status` | `ReactNode` | No | Sits beside the brand, outside the home link (a stage chip, say), so the name of the link does not hide its text. |
 
-Also accepts the `brand`, `cta`, `homeHref`, `items`, `material`, `network` and `renderNetworkLabel` props of `SiteHeaderProps`, with the same switcher rows (`description`, `status`, `mark`, `hrefLang`). A server file can pass `renderNetworkLabel`: it runs while the page renders.
-
-{/* api-table:end */}
-
-`currentHref` is the path of the page in the same form as the hrefs. Without it no link is current, since a server component cannot read the browser path.
-
-`locale` takes the fields listed under Locale on the SiteHeader page (`ariaLabel`, `href`, `hrefLang`, `label` and `name`), without `onClick`.
+There is no `actions` slot: it holds controls, which need script.
 
 ## States
 

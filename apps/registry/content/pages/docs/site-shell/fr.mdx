@@ -1,0 +1,316 @@
+---
+title: Coque de site
+description: Construisez l'en-tête, le pied de page, le thème et le lien d'évitement d'un site avec SiteShell, SiteShellStatic et le cookie de thème de VLLNT UI.
+type: docs
+og:
+  title: Coque de site
+  description: En-tête, pied de page, thème partagé et événements de liens pour tout un site avec VLLNT UI
+  type: docs
+---
+
+# Coque de site
+
+La coque de site est le cadre autour de chaque page d'un site : un lien d'évitement, un en-tête, la page dans `main`, un pied de page et, si vous le voulez, un contrôle du thème. Vous passez l'en-tête, le pied de page et leurs textes ; la coque décide de l'ordre et de la place de chaque partie. La bibliothèque ne contient aucune marque, aucun lien ni aucun texte : chaque nom, URL et libellé vient de votre application.
+
+| Partie | Rôle |
+| ------ | ---- |
+| `SiteShell` | Toute la coque pour une application qui s'hydrate : fournisseur de thème, lien d'évitement, en-tête, `main#main`, pied de page, contrôle du thème. |
+| `SiteShellStatic` | Le même ordre pour une page dont la coque n'a pas besoin d'hydratation. Pas de réglages, pas de contrôle du thème. |
+| `SiteHeader` | L'en-tête : marque, liens, menu, lien de langue, bouton, sélecteur de sites. Un composant client. |
+| `SiteHeaderStatic` | Le même en-tête en composant serveur. Le menu et le sélecteur sont des popovers natifs. |
+| `SiteFooter` | Un bloc de marque avec un slogan, une à cinq colonnes de liens et une ligne du bas facultative. |
+| `SiteFrame`, `SiteThemeProvider` | Le fournisseur de thème et le lien d'évitement seuls, pour votre propre composition. |
+| `ShellLinkEvents` | Signale les clics sur les liens de la coque, pour votre mesure d'audience. |
+| `@vllnt/ui/theme-cookie` | Le script et l'écriture du cookie de thème pour une page sans React. |
+
+## Mise en place minimale
+
+Installez le paquet, puis rendez la coque dans `body` de votre layout racine. L'application garde `html`, `body`, ses polices et ses propres fournisseurs.
+
+```bash
+pnpm add @vllnt/ui
+```
+
+```tsx
+// app/layout.tsx
+import { SiteFooter } from "@vllnt/ui/site-footer";
+import { SiteHeader } from "@vllnt/ui/site-header";
+import { SiteShell } from "@vllnt/ui/site-shell";
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="fr" suppressHydrationWarning>
+      <body>
+        <SiteShell
+          header={
+            <SiteHeader
+              brand="Acme"
+              homeHref="/"
+              items={[
+                { bar: "tablet", href: "/guides", label: "Guides" },
+                { bar: "desktop", href: "/tarifs", label: "Tarifs" },
+                { href: "/a-propos", label: "À propos" },
+              ]}
+              labels={{
+                close: "Fermer le menu",
+                home: "Acme, accueil",
+                menu: "Menu",
+                open: "Ouvrir le menu",
+                primary: "Principale",
+              }}
+            />
+          }
+          footer={
+            <SiteFooter
+              brand="Acme"
+              columns={[
+                { heading: "Produit", id: "produit", links: [{ href: "/tarifs", label: "Tarifs" }] },
+              ]}
+              navLabel="Pied de page"
+              otherSite="autre site"
+              tagline="Des outils pour bâtir."
+            />
+          }
+          settings={{
+            theme: { label: "Thème", options: { dark: "Sombre", light: "Clair", system: "Système" } },
+          }}
+          skipLabel="Aller au contenu"
+        >
+          {children}
+        </SiteShell>
+      </body>
+    </html>
+  );
+}
+```
+
+- `suppressHydrationWarning` sur `html` est nécessaire, car le fournisseur de thème y pose la classe `dark` ou `light` avant que React s'hydrate.
+- `brand` est obligatoire sur l'en-tête et sur le pied de page. Il n'y a pas de marque par défaut.
+- Sans `settings.theme`, le site n'a pas de contrôle du thème et suit le système.
+- Importez chaque partie depuis son sous-chemin (`@vllnt/ui/site-shell`, pas `@vllnt/ui`). Depuis la racine, une page Next.js envoie le code client de toute la bibliothèque : voir les mesures sous la recette statique.
+
+## Recettes
+
+### Une page avec un en-tête statique
+
+`SiteShellStatic` et `SiteHeaderStatic` rendent la même coque avec des composants serveur. Le menu et le sélecteur de sites sont des boutons qui ouvrent des popovers natifs : l'en-tête n'a ni état, ni effet, ni gestionnaire d'événement.
+
+```tsx
+import { SiteFooter } from "@vllnt/ui/site-footer";
+import { SiteHeaderStatic } from "@vllnt/ui/site-header-static";
+import { SiteShellStatic } from "@vllnt/ui/site-shell-static";
+
+<SiteShellStatic
+  header={
+    <SiteHeaderStatic
+      brand="Acme"
+      currentHref="/guides"
+      homeHref="/"
+      items={[{ bar: "tablet", href: "/guides", label: "Guides" }]}
+      labels={{ home: "Acme, accueil", menu: "Menu", open: "Ouvrir le menu", primary: "Principale" }}
+    />
+  }
+  footer={<SiteFooter {...footer} />}
+  skipLabel="Aller au contenu"
+>
+  {children}
+</SiteShellStatic>
+```
+
+- Passez `currentHref` : un composant serveur ne peut pas lire le chemin du navigateur, donc sans lui aucun lien n'est marqué comme courant.
+- `SiteHeaderStatic` n'a pas d'emplacement `actions`, pas de `labels.close` et pas de `onClick` sur le lien de langue. Il ajoute `status`, un nœud à côté de la marque.
+
+Ce qui arrive au navigateur, mesuré avec `next build` (Next.js 16, webpack) sur une page qui importe depuis `@vllnt/ui` :
+
+| Ce que la page rend | JavaScript en plus d'une page Next.js vide (gzip) |
+| ------------------- | ------------------------------------------------- |
+| `SiteHeaderStatic` seul | Aucun : la page charge les mêmes fichiers qu'une page vide. |
+| `SiteFooter` | Environ 10 Ko : `next/link`, qu'utilisent ses liens internes. |
+| `SiteShellStatic`, avec ou sans pied de page ni `themeCookie` | Environ 12 Ko : le fournisseur `next-themes` et `next/link`. |
+| L'un des cas ci-dessus, importé depuis la racine `@vllnt/ui` | Environ 500 Ko de plus, dès que la page rend un composant client. |
+
+L'en-tête lui-même n'envoie donc aucun JavaScript, et la coque n'envoie que son fournisseur de thème, si vous importez chaque partie depuis son sous-chemin :
+
+```tsx
+import { SiteFooter } from "@vllnt/ui/site-footer";
+import { SiteHeaderStatic } from "@vllnt/ui/site-header-static";
+import { SiteShellStatic } from "@vllnt/ui/site-shell-static";
+```
+
+Depuis la racine `@vllnt/ui`, Next.js traite chaque module client que la racine réexporte comme une partie de la page : le premier composant client de la page (le fournisseur de thème de la coque, le `next/link` du pied de page) les amène tous. `experimental.optimizePackageImports` n'y a rien changé lors de ce test. Chaque page de l'App Router charge aussi le runtime de Next.js (environ 170 Ko gzip ici), quoi que fasse la coque ; le script de thème et l'amorce du cookie sont de petits scripts en ligne dans le HTML.
+
+### Sélecteur de sites
+
+Passez `network` à l'en-tête et le titre devient un bouton qui ouvre la liste de vos sites. Vous construisez les groupes à partir de votre propre liste ; la bibliothèque n'en contient aucune.
+
+```tsx
+<SiteHeader
+  brand="Acme Docs"
+  homeHref="/"
+  network={{
+    label: "Réseau Acme",
+    groups: [
+      { id: "courant", items: [{ current: true, href: "https://docs.example.com", label: "Acme Docs" }] },
+      {
+        id: "produits",
+        heading: "Produits",
+        items: [
+          { current: false, href: "https://app.example.com", label: "Acme App", description: "Construire et livrer", status: "Bêta" },
+          { current: false, href: "https://blog.example.com", label: "Acme Blog", mark: "EN", hrefLang: "en" },
+        ],
+      },
+    ],
+  }}
+  /* items, labels */
+/>
+```
+
+- Une ligne marquée `current` garde sa place et pointe vers `homeHref`, pas vers son propre `href`.
+- Chaque `id` de groupe doit être unique et sans espace : il sert à construire les id des titres et des descriptions.
+- `description`, `status` et `mark` sont des textes affichés dans la langue de la page. `description` et `status` sont lus comme la description du lien ; `mark` fait partie de son nom (`Acme Blog EN`).
+- `renderNetworkLabel` dessine chaque ligne avec votre propre logo. Le logo est décoratif : gardez son texte visible identique à `label`. `SiteHeader` est un composant client : passez la fonction depuis un fichier `"use client"`. Sur `SiteHeaderStatic`, elle s'exécute sur le serveur pendant le rendu de la page.
+
+### Liens du pied de page
+
+```tsx
+<SiteFooter
+  brand="Acme"
+  tagline="Des outils pour bâtir."
+  navLabel="Pied de page"
+  otherSite="autre site"
+  columns={[
+    { heading: "Produit", id: "produit", links: [{ href: "/tarifs", label: "Tarifs" }] },
+    {
+      heading: "Sites",
+      id: "sites",
+      links: [{ external: true, href: "https://docs.example.com", label: "Docs" }],
+    },
+  ]}
+  bottom={<p>© Acme</p>}
+/>
+```
+
+- Une à cinq colonnes. Jusqu'à quatre se partagent quatre pistes, donc une colonne a la même largeur sur chaque site.
+- Un lien marqué `external` est une ancre simple avec un ↗ et le texte `otherSite` pour les lecteurs d'écran. Les autres liens passent par `next/link`.
+- `bottom` ajoute une ligne sous les colonnes, par exemple les mentions légales.
+
+### Thème partagé avec un cookie
+
+Par défaut, chaque application garde le thème du visiteur dans son propre `localStorage`. `themeCookie` le garde dans un cookie que vous nommez, pour que les applications d'un même site (`example.com`, `docs.example.com`) s'ouvrent dans le même thème, sans flash.
+
+```tsx
+// Une application avec un contrôle du thème : lit le cookie avant le premier rendu, l'écrit à chaque changement.
+<SiteShell themeCookie={{ domain: ".example.com", name: "site-theme" }} {...shell} />
+
+// Une page statique : lit seulement, donc ne prend que le nom.
+<SiteShellStatic themeCookie={{ name: "site-theme" }} {...shell} />
+```
+
+- Le cookie est écrit quand le visiteur change de thème, jamais lors d'une simple visite. Une valeur qui n'est pas un thème connu est ignorée.
+- `name` utilise des lettres, des chiffres, `_` et `-`. Un `name`, un `domain` ou un `maxAge` invalide lève une `TypeError` au rendu de la page.
+- Omettez `domain` sur `localhost` : un navigateur rejette un domaine qui n'est pas un parent de la page.
+
+Pour une page sans React (HTML simple, site statique, autre framework), importez depuis `@vllnt/ui/theme-cookie`, qui n'embarque pas React. `themeCookieScript` renvoie le même script d'amorçage que celui des coques ; avec `attribute`, il peint aussi `<html>`. `themeCookieString` renvoie le texte à affecter à `document.cookie` quand votre propre contrôle change le thème.
+
+```js
+// build.mjs, exécuté au build
+import { writeFileSync } from "node:fs";
+import { themeCookieScript } from "@vllnt/ui/theme-cookie";
+
+writeFileSync(
+  "public/theme.js",
+  themeCookieScript({
+    attribute: "class",
+    enableSystem: true,
+    name: "site-theme",
+    storageKey: "theme",
+    themes: ["light", "dark"],
+  }),
+);
+```
+
+```html
+<head>
+  <script src="/theme.js"></script>
+</head>
+```
+
+```js
+import { themeCookieString } from "@vllnt/ui/theme-cookie";
+
+document.cookie = themeCookieString(
+  { domain: ".example.com", name: "site-theme" },
+  "dark",
+  location.protocol === "https:",
+);
+```
+
+Passez les mêmes `name`, `storageKey`, `themes` et `enableSystem` que vos applications React (les coques utilisent `"theme"`, `["light", "dark"]` et `true`).
+
+### Ne posez pas `themeCookie` deux fois
+
+> **Attention.** Posez `themeCookie` sur un seul fournisseur : le plus externe. Si votre application entoure la coque de son propre `SiteThemeProvider` qui a `themeCookie`, retirez la prop de la coque.
+
+La coque n'a pas de props `storageKey`, `themes` ni `enableSystem` : un second `themeCookie` sur la coque ajoute donc un second script d'amorçage avec les réglages par défaut. `next-themes` garde le fournisseur externe et ignore l'interne, mais le second script s'exécute quand même. Avec un fournisseur externe qui a `enableSystem={false}` et la `storageKey` par défaut, cela casse le thème enregistré :
+
+```tsx
+// Faux : themeCookie sur les deux
+<SiteThemeProvider enableSystem={false} defaultTheme="light" themeCookie={{ name: "site-theme" }}>
+  <SiteShell themeCookie={{ name: "site-theme" }} {...shell} />
+</SiteThemeProvider>
+```
+
+1. Une autre application du site, qui accepte le thème système, écrit `site-theme=system`.
+2. Le script externe ignore `system`, comme il se doit. Celui de la coque l'accepte et enregistre `system` dans `localStorage`.
+3. Le fournisseur externe lit alors `system`, un thème qu'il ne connaît pas. `<html>` reçoit la classe `system`, ni `light` ni `dark`, et le contrôle du thème sélectionne Système.
+4. La valeur enregistrée reste : chaque visite suivante peint le même thème cassé, jusqu'à ce que le visiteur en choisisse un autre. Chaque changement de thème écrit aussi le cookie deux fois.
+
+À faire à la place : gardez `themeCookie`, `enableSystem`, `storageKey` et `themes` ensemble sur le fournisseur externe, et n'en donnez aucun à la coque.
+
+```tsx
+// Juste : un seul themeCookie, sur le fournisseur le plus externe
+<SiteThemeProvider enableSystem={false} defaultTheme="light" themeCookie={{ name: "site-theme" }}>
+  <SiteShell {...shell} />
+</SiteThemeProvider>
+```
+
+Si vous n'avez pas de fournisseur à vous, posez `themeCookie` sur la coque et n'ajoutez aucun autre fournisseur.
+
+### Événements de liens et mesure d'audience
+
+Chaque lien que dessinent l'en-tête et le pied de page porte `data-shell-slot` : `bar`, `menu`, `cta`, `switcher` ou `footer`. Montez `ShellLinkEvents` une fois, dans un fichier `"use client"`, pour recevoir chaque clic avec son ancre et son emplacement :
+
+```tsx
+"use client";
+
+import { ShellLinkEvents } from "@vllnt/ui/site-frame";
+
+export function AcmeLinkTracking() {
+  return (
+    <ShellLinkEvents
+      onLinkClick={({ event, link, slot }) => {
+        report("shell_link", { slot, href: link.href, newTab: event.metaKey || event.ctrlKey });
+      }}
+    />
+  );
+}
+```
+
+- Il ajoute un seul écouteur `click` sur le document et ne rend rien. Les clics du milieu et les clics droits ne sont pas signalés, et un `stopPropagation()` entre le lien et le document masque le clic.
+- `data` sur un lien de navigation, le `cta`, le lien `locale`, une ligne du sélecteur ou un lien du pied de page ajoute vos propres attributs `data-*`, par exemple `{ "data-to": "pricing" }`. Toute clé qui ne commence pas par `data-` est ignorée, et `data-shell-slot` ne peut pas être remplacé.
+- Une page sans React peut sélectionner `a[data-shell-slot]` dans son propre script.
+
+### Langues : `hrefLang` et `mark`
+
+- `locale` sur l'en-tête est le lien vers la même page dans l'autre langue : `{ ariaLabel, href, hrefLang, label, name }`. `label` s'affiche dans la barre (`EN`), `name` dans le menu (`English`).
+- `hrefLang` sur un lien de navigation, un lien du pied de page ou une ligne du sélecteur pose `hreflang` sur l'ancre : navigateurs et moteurs de recherche connaissent ainsi la langue de la page cible.
+- `mark` ajoute un court texte atténué dans le lien, par exemple `EN` pour une page dans une autre langue. Il fait partie du nom du lien (`À propos EN`) : un test de bout en bout qui compare le nom exact doit l'inclure.
+
+```tsx
+items={[{ href: "https://example.com/en/about", hrefLang: "en", label: "À propos", mark: "EN" }]}
+locale={{ ariaLabel: "EN, lire cette page en anglais", href: "/en/guides", hrefLang: "en", label: "EN", name: "English" }}
+```
+
+## Props
+
+Chaque prop, champ et valeur par défaut figure sur la page de documentation de chaque partie dans [Storybook](https://storybook.vllnt.com), sous Layout : `SiteShell`, `SiteShellStatic`, `SiteFrame` (avec `SiteThemeProvider`, les champs du cookie, la page sans React et `ShellLinkEvents`), `SiteHeader` (libellés, langue, lignes du sélecteur, données et emplacements), `SiteHeaderStatic`, `SiteFooter` et `SiteMain`. Le même texte se trouve dans la TSDoc des types de props exportés, comme `SiteShellProps`, `SiteHeaderProps` et `ThemeCookieOptions`. `SiteShell`, `SiteShellStatic`, `SiteFrame` et `SiteMain` ont aussi des [pages dans le registre](/fr/components/site-shell) avec leur source.
