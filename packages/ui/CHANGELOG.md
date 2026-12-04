@@ -42,6 +42,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **`FOCUS_RING` export** (#894) - the class string for the keyboard focus
+  ring (`--ring`, 2 px plus offset, keyboard focus only) that the library's own
+  components use, exported from `@vllnt/ui` so custom controls and copied
+  registry source draw the same ring.
+
 - **`docs/llms.txt` and a page for every exported component** (issue #722) -
   the package ships `docs/llms.txt`: the conventions (install and peers, styles
   and the Tailwind preset, root and subpath imports, the `optimizePackageImports`

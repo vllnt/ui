@@ -143,6 +143,7 @@ export {
   type PopupOverlay,
   useDialogPopup,
 } from "./lib/ui-sdk-dialog";
+export { FOCUS_RING } from "./lib/focus-ring";
 export { HIT_AREA_24, HIT_AREA_24_RADIO_CHILD } from "./lib/hit-area";
 export { asChildRoot } from "./lib/as-child-root";
 export {
