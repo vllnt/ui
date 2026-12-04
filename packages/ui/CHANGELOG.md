@@ -11,9 +11,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Badge classes live in a style recipe** (#739) - `badge.recipe.ts` holds
   every class Badge draws (base, variants, compound rules, defaults) as plain
   data that imports nothing, so a renderer that is not React can read the same
-  classes. `Badge` and `badgeVariants` resolve it with the same `cva`, and
-  render the same class names for every `variant`, `tone`, `size`, `border`
-  and `dot` combination (a test checks all 2,700). The shadcn registry copies
+  classes. `Badge` resolves it with the same `cva`, then merges the result
+  with `cn` (tailwind-merge), which is what lets a surface `tone` replace the
+  `variant` surface; another renderer has to do both. Badge renders the same
+  class names for every `variant`, `tone`, `size`, `border` and `dot`
+  combination (a test checks all 2,700). The shadcn registry copies
   the recipe into the installed `badge.tsx`, so that file still carries its
   classes. No API change.
 

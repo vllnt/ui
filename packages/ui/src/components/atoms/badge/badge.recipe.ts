@@ -13,8 +13,16 @@
  *
  * Resolve it with `cva(recipe.base, recipe)` from `lib/variants` (no React, no
  * dependencies) or with `class-variance-authority`, which gives the same
- * output. `badge.tsx` does that; `badge.recipe.test.tsx` checks that every
- * prop combination renders the classes Badge rendered before the recipe.
+ * output, then merge the result with the package's `cn` (`lib/utils`,
+ * tailwind-merge). The merge is part of the recipe's meaning: it lets a later
+ * class replace an earlier one, so a surface `tone` replaces the `variant`
+ * surface. With `variant: "secondary"` and `tone: "danger-tint"`, `cva` returns
+ * both `bg-secondary` and `bg-destructive/10`, and `cn` keeps only the tint.
+ *
+ * Badge adds one rule outside the recipe: a status tone (`neutral`, `primary`,
+ * `info`, `success`, `warning`, `danger`) with no `variant` uses the
+ * `secondary` surface. `badge.recipe.test.tsx` checks that every prop
+ * combination renders the classes Badge rendered before the recipe.
  */
 
 const filledDestructive =

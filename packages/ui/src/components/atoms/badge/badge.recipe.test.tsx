@@ -1,6 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
@@ -13,7 +10,8 @@ import { Badge } from "./badge";
 /**
  * Badge's `cva` call on `main` (f2ad94ee), before its classes moved to
  * `badge.recipe.ts`: the fixture of the identity test below. Delete this file
- * when Badge's classes change on purpose.
+ * (the identity test and its fixture) when Badge's classes change on purpose;
+ * `style-recipes.test.ts` keeps checking that the recipe imports nothing.
  */
 const badgeVariantsOnMain = cva(
   "inline-flex items-center rounded-full border font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
@@ -140,7 +138,7 @@ function rootClass(markup: string): string | undefined {
   return /^<span class="([^"]*)"/.exec(markup)?.[1];
 }
 
-describe("Badge style recipe", () => {
+describe("Badge style recipe identity", () => {
   it("renders the classes Badge rendered on main for every prop combination", () => {
     const differences = combinations.flatMap((combination) => {
       const rendered = rootClass(
@@ -154,13 +152,4 @@ describe("Badge style recipe", () => {
     expect(differences).toEqual([]);
   });
 
-  it("imports nothing, so a renderer that is not React can read it", () => {
-    const source = readFileSync(
-      join(import.meta.dirname, "badge.recipe.ts"),
-      "utf8",
-    );
-
-    expect(source).not.toMatch(/^\s*(?:import|export\s[^=]*\bfrom)\b/m);
-    expect(source).not.toMatch(/\brequire\(|\bimport\(/);
-  });
 });

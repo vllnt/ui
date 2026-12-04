@@ -58,6 +58,7 @@ import {
   findComponentDirectory,
 } from "../lib/component-directory";
 import { assertNoDynamicRelativeImports } from "../lib/dynamic-relative-imports";
+import { inlineRecipe } from "../lib/inline-recipe";
 import { readNativeOnlyNames } from "../lib/native-only";
 import { collectPublicExports } from "../lib/public-exports";
 import type {
@@ -233,36 +234,13 @@ const inlineNamed = (code: string): string => {
   return `${code.replace(NAMED_IMPORT_PATTERN, "").trimEnd()}\n\n${namedDefinition}\n`;
 };
 
-const RECIPE_IMPORT_PATTERN =
-  /^import\s*\{[^}]*\}\s*from\s*["']\.\/([a-z][a-z0-9-]*\.recipe)["'];?[ \t]*\r?\n/m;
-
-/**
- * Replaces the import of a same-folder style recipe (`./<name>.recipe`) with the
- * recipe's own declarations, without its doc comment and `export` keywords. The
- * recipe imports nothing (its test checks that), so its text stands alone. It
- * takes the place of the import, so it must be the last import of the file.
- */
-const inlineRecipe = (code: string, directory: string): string => {
-  const match = RECIPE_IMPORT_PATTERN.exec(code);
-  if (!match) return code;
-  const after = code.slice(match.index + match[0].length);
-  if (/^import\s/m.test(after)) {
-    throw new Error(
-      `The import of ./${match[1]} must be the last import of the component`,
-    );
-  }
-  const recipe = readFileSync(join(directory, `${match[1]}.ts`), "utf8")
-    .replace(/^\/\*\*[\s\S]*?\*\/\s*/, "")
-    .replace(/^export const/gm, "const")
-    .trimEnd();
-  return `${code.slice(0, match.index).trimEnd()}\n\n${recipe}\n${after}`;
-};
-
 const rewriteImports = (source: string, directory: string): string => {
   // Collect import lines that target lib utilities or sibling components
   // and replace each with a single deduped `import ... from "@vllnt/ui"` block.
   // `lib/variants` goes first: the public barrel does not export `cva`.
-  let code = inlineRecipe(inlineNamed(source), directory).replace(
+  let code = inlineRecipe(inlineNamed(source), (fileName) =>
+    readFileSync(join(directory, fileName), "utf8"),
+  ).replace(
     /from\s+["'](?:\.\.\/)+lib\/variants["']/g,
     `from "${VARIANTS_PACKAGE}"`,
   );
