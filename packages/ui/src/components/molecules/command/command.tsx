@@ -260,23 +260,117 @@ const Command = /* @__PURE__ */ named(
   },
 );
 
-export type CommandDialogProps = React.ComponentProps<typeof Dialog> & {
+/**
+ * Classes that make a `fullscreen-below` dialog fill the viewport under a
+ * width, keyed by that width. A media query cannot read a prop, and Tailwind
+ * builds a class name when it finds it written out in full, so each supported width
+ * (Tailwind's `sm`, `md` and `lg`) spells out its own set. Below the width
+ * the card loses its centring, radius, border and slide, its close button and
+ * search clear the safe areas, and the list scrolls inside the screen.
+ */
+const FULL_SCREEN_BELOW = {
+  640: {
+    command:
+      "max-sm:rounded-none max-sm:p-[env(safe-area-inset-top)_env(safe-area-inset-right)_env(safe-area-inset-bottom)_env(safe-area-inset-left)] max-sm:[&_[cmdk-input-wrapper]]:pr-10 max-sm:[&_[cmdk-list]]:max-h-none",
+    content:
+      "max-sm:inset-0 max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:grid-rows-[minmax(0,1fr)] max-sm:rounded-none max-sm:border-0 max-sm:data-[state=open]:slide-in-from-left-0 max-sm:data-[state=open]:slide-in-from-top-0 max-sm:data-[closed]:slide-out-to-left-0 max-sm:data-[closed]:slide-out-to-top-0 max-sm:[&>button]:right-[calc(env(safe-area-inset-right)+0.75rem)] max-sm:[&>button]:top-[calc(env(safe-area-inset-top)+0.75rem)]",
+  },
+  768: {
+    command:
+      "max-md:rounded-none max-md:p-[env(safe-area-inset-top)_env(safe-area-inset-right)_env(safe-area-inset-bottom)_env(safe-area-inset-left)] max-md:[&_[cmdk-input-wrapper]]:pr-10 max-md:[&_[cmdk-list]]:max-h-none",
+    content:
+      "max-md:inset-0 max-md:max-w-none max-md:translate-x-0 max-md:translate-y-0 max-md:grid-rows-[minmax(0,1fr)] max-md:rounded-none sm:max-md:rounded-none max-md:border-0 max-md:data-[state=open]:slide-in-from-left-0 max-md:data-[state=open]:slide-in-from-top-0 max-md:data-[closed]:slide-out-to-left-0 max-md:data-[closed]:slide-out-to-top-0 max-md:[&>button]:right-[calc(env(safe-area-inset-right)+0.75rem)] max-md:[&>button]:top-[calc(env(safe-area-inset-top)+0.75rem)]",
+  },
+  1024: {
+    command:
+      "max-lg:rounded-none max-lg:p-[env(safe-area-inset-top)_env(safe-area-inset-right)_env(safe-area-inset-bottom)_env(safe-area-inset-left)] max-lg:[&_[cmdk-input-wrapper]]:pr-10 max-lg:[&_[cmdk-list]]:max-h-none",
+    content:
+      "max-lg:inset-0 max-lg:max-w-none max-lg:translate-x-0 max-lg:translate-y-0 max-lg:grid-rows-[minmax(0,1fr)] max-lg:rounded-none sm:max-lg:rounded-none max-lg:border-0 max-lg:data-[state=open]:slide-in-from-left-0 max-lg:data-[state=open]:slide-in-from-top-0 max-lg:data-[closed]:slide-out-to-left-0 max-lg:data-[closed]:slide-out-to-top-0 max-lg:[&>button]:right-[calc(env(safe-area-inset-right)+0.75rem)] max-lg:[&>button]:top-[calc(env(safe-area-inset-top)+0.75rem)]",
+  },
+} as const;
+
+/**
+ * Pins the card's top edge at 20% of the viewport, so the search stays put
+ * while the list grows and shrinks, and keeps a short drop in place of the
+ * centred card's slide.
+ */
+const UPPER_THIRD =
+  "top-[20%] translate-y-0 [&[data-closed]]:slide-out-to-top-2 [&[data-state=open]]:slide-in-from-top-2";
+
+type DialogProps = React.ComponentProps<typeof Dialog>;
+
+export type CommandDialogProps = Omit<DialogProps, "presentation"> & {
+  /** Draws the close button in the corner. Defaults to `true`. */
+  closeButton?: boolean;
+  /**
+   * With `presentation="fullscreen-below"`, the viewport width in px below
+   * which the dialog fills the screen: 640, 768 or 1024 (Tailwind's `sm`,
+   * `md` and `lg`). Defaults to `768`.
+   */
+  fullScreenBelow?: keyof typeof FULL_SCREEN_BELOW;
+  /**
+   * `"centered"` (default) is a card at every width. `"fullscreen-below"`
+   * fills the viewport below `fullScreenBelow`, with safe-area padding and the
+   * list scrolling inside, and is the card above it. CSS media queries pick
+   * the look, so the server and the client render the same markup. The
+   * `Dialog` values (`"dialog"`, `"sheet"`, `"auto"`) still go to the dialog
+   * root, as before.
+   */
+  presentation?: "centered" | "fullscreen-below" | DialogProps["presentation"];
   /** Accessible name of the dialog, announced but not shown. Defaults to `"Command Menu"`. */
   title?: string;
+  /**
+   * Where the card sits: `"center"` (default) centres it, `"upper-third"`
+   * pins its top edge at 20% of the viewport so the search does not move as
+   * results filter.
+   */
+  top?: "center" | "upper-third";
 };
 
 const CommandDialog = /* @__PURE__ */ named(
   "CommandDialog",
-  ({ children, title = "Command Menu", ...props }: CommandDialogProps) => (
-    <Dialog {...props}>
-      <DialogContent className="overflow-hidden p-0 shadow-lg">
-        <DialogTitle className="sr-only">{title}</DialogTitle>
-        <Command className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5">
-          {children}
-        </Command>
-      </DialogContent>
-    </Dialog>
-  ),
+  ({
+    children,
+    closeButton,
+    fullScreenBelow = 768,
+    presentation = "centered",
+    title = "Command Menu",
+    top = "center",
+    ...props
+  }: CommandDialogProps) => {
+    const fullScreen =
+      presentation === "fullscreen-below"
+        ? FULL_SCREEN_BELOW[fullScreenBelow]
+        : undefined;
+    const ownPresentation =
+      presentation === "centered" || presentation === "fullscreen-below";
+
+    return (
+      <Dialog
+        {...props}
+        presentation={ownPresentation ? undefined : presentation}
+      >
+        <DialogContent
+          className={cn(
+            "overflow-hidden p-0 shadow-lg",
+            top === "upper-third" && UPPER_THIRD,
+            fullScreen?.content,
+          )}
+          closeButton={closeButton}
+        >
+          <DialogTitle className="sr-only">{title}</DialogTitle>
+          <Command
+            className={cn(
+              "[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5",
+              fullScreen?.command,
+            )}
+          >
+            {children}
+          </Command>
+        </DialogContent>
+      </Dialog>
+    );
+  },
 );
 
 type CommandInputProps = AsChildProps &

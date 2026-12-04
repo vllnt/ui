@@ -55,6 +55,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   ignored, a new handler does not add a second listener, and unmount removes
   the listener. It needs a hydrated app. The `ShellLinkEventsProps` and
   `ShellLinkClick` types are exported from the root.
+- **`CommandDialog` presentation options** (#874) - `presentation`
+  (`"centered"` by default, or `"fullscreen-below"`) fills the viewport below
+  `fullScreenBelow` (640, 768 by default, or 1024 px) with safe-area padding
+  and the list scrolling inside, and stays the centred card above it. `top`
+  (`"center"` by default, or `"upper-third"`) pins the card's top edge at 20%
+  of the viewport so the search does not move as results filter, and
+  `closeButton={false}` drops the corner close button. CSS media queries pick
+  the look, so server and client markup match. Every presentation keeps the
+  title, focus in the search, the focus trap, the scroll lock, Escape and focus
+  return. A call with none of them renders the same markup as before.
 
 ### Fixed
 

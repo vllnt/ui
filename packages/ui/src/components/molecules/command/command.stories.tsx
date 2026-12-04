@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import {
   Command,
+  CommandDialog,
   CommandEmpty,
   CommandGroup,
   CommandInput,
@@ -49,3 +50,53 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+const PALETTE_ITEMS = [
+  "Calendar",
+  "Search emoji",
+  "Calculator",
+  "Profile",
+  "Billing",
+  "Settings",
+  "Keyboard shortcuts",
+  "Team",
+  "Invite people",
+  "Documentation",
+  "Changelog",
+  "Support",
+];
+
+const palette = (
+  <>
+    <CommandInput placeholder="Type a command or search..." />
+    <CommandList>
+      <CommandEmpty>No results found.</CommandEmpty>
+      <CommandGroup heading="Go to">
+        {PALETTE_ITEMS.map((item) => (
+          <CommandItem key={item}>{item}</CommandItem>
+        ))}
+      </CommandGroup>
+    </CommandList>
+  </>
+);
+
+/**
+ * A card above 768 px; below it the dialog fills the screen with safe-area
+ * padding and the list scrolls inside. View it at a phone width.
+ */
+export const FullScreenBelow: Story = {
+  render: () => (
+    <CommandDialog defaultOpen presentation="fullscreen-below">
+      {palette}
+    </CommandDialog>
+  ),
+};
+
+/** The card's top edge sits at 20% of the viewport, so the search stays put while results filter. */
+export const UpperThird: Story = {
+  render: () => (
+    <CommandDialog defaultOpen top="upper-third">
+      {palette}
+    </CommandDialog>
+  ),
+};

@@ -39,7 +39,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function PaletteHarness() {
+function PaletteHarness(
+  props: Pick<
+    React.ComponentProps<typeof CommandDialog>,
+    "fullScreenBelow" | "presentation" | "top"
+  >,
+) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -52,7 +57,7 @@ function PaletteHarness() {
       >
         Open palette
       </button>
-      <CommandDialog onOpenChange={setOpen} open={open}>
+      <CommandDialog onOpenChange={setOpen} open={open} {...props}>
         <CommandInput placeholder="Type a command" />
         <CommandList>
           <CommandItem>Profile</CommandItem>
@@ -171,6 +176,163 @@ describe("CommandDialog", () => {
     expect(onSelect).toHaveBeenCalledWith("profile");
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+});
+
+const screenClasses = (element: HTMLElement) =>
+  [...element.classList].filter((name) => /^(sm:)?max-(sm|md|lg):/.test(name));
+
+const dialogBackdrop = () =>
+  document.querySelector('[data-slot="dialog-backdrop"]');
+
+const pageScrollLocked = () =>
+  document.documentElement.style.overflow === "hidden" ||
+  document.body.style.overflow === "hidden";
+
+describe("CommandDialog presentation", () => {
+  const openDialog = (
+    props: Omit<React.ComponentProps<typeof CommandDialog>, "children"> = {},
+  ) => {
+    render(
+      <CommandDialog defaultOpen {...props}>
+        <CommandInput placeholder="Type a command" />
+        <CommandList>
+          <CommandItem>Profile</CommandItem>
+        </CommandList>
+      </CommandDialog>,
+    );
+    const dialog = screen.getByRole("dialog", { name: "Command Menu" });
+    const root = dialog.querySelector<HTMLElement>("[cmdk-root]");
+    if (!root) {
+      throw new Error("CommandDialog rendered no cmdk-root");
+    }
+
+    return { dialog, root };
+  };
+
+  it("stays a centred card at every width by default", () => {
+    const { dialog, root } = openDialog();
+
+    expect(dialog).toHaveClass("top-[50%]", "translate-y-[-50%]", "max-w-lg");
+    expect(screenClasses(dialog)).toEqual([]);
+    expect(screenClasses(root)).toEqual([]);
+  });
+
+  it("fills the viewport below 768 px with presentation fullscreen-below", () => {
+    const { dialog, root } = openDialog({ presentation: "fullscreen-below" });
+
+    expect(dialog).toHaveClass(
+      "max-md:inset-0",
+      "max-md:max-w-none",
+      "max-md:translate-x-0",
+      "max-md:translate-y-0",
+      "max-md:rounded-none",
+      "sm:max-md:rounded-none",
+      "max-md:grid-rows-[minmax(0,1fr)]",
+    );
+    expect(dialog).toHaveClass("top-[50%]", "max-w-lg");
+    expect(root).toHaveClass(
+      "max-md:[&_[cmdk-list]]:max-h-none",
+      "max-md:p-[env(safe-area-inset-top)_env(safe-area-inset-right)_env(safe-area-inset-bottom)_env(safe-area-inset-left)]",
+    );
+  });
+
+  it.each([
+    [640, "max-sm"],
+    [768, "max-md"],
+    [1024, "max-lg"],
+  ] as const)(
+    "switches to full screen below fullScreenBelow=%i (%s)",
+    (fullScreenBelow, prefix) => {
+      const { dialog, root } = openDialog({
+        fullScreenBelow,
+        presentation: "fullscreen-below",
+      });
+      const prefixes = new Set(
+        [...screenClasses(dialog), ...screenClasses(root)].map(
+          (name) => name.replace(/^sm:/, "").split(":")[0],
+        ),
+      );
+
+      expect(dialog).toHaveClass(`${prefix}:inset-0`);
+      expect(prefixes).toEqual(new Set([prefix]));
+    },
+  );
+
+  it("ignores fullScreenBelow while the presentation is centered", () => {
+    const { dialog } = openDialog({ fullScreenBelow: 1024 });
+
+    expect(screenClasses(dialog)).toEqual([]);
+  });
+
+  it("still forwards the Dialog presentations (dialog, sheet, auto) to the dialog root", () => {
+    const { unmount } = render(
+      <CommandDialog defaultOpen presentation="centered">
+        <CommandInput placeholder="Type a command" />
+      </CommandDialog>,
+    );
+    expect(dialogBackdrop()).toHaveAttribute("popover");
+    unmount();
+
+    render(
+      <CommandDialog defaultOpen presentation="sheet">
+        <CommandInput placeholder="Type a command" />
+      </CommandDialog>,
+    );
+    expect(dialogBackdrop()).not.toHaveAttribute("popover");
+  });
+
+  it("pins the card's top edge at 20% with top upper-third", () => {
+    const { dialog } = openDialog({ top: "upper-third" });
+
+    expect(dialog).toHaveClass("top-[20%]", "translate-y-0");
+    expect(dialog).not.toHaveClass("top-[50%]", "translate-y-[-50%]");
+  });
+
+  it("draws the close button unless closeButton is false", () => {
+    openDialog();
+    expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
+  });
+
+  it("drops the close button with closeButton={false}", () => {
+    openDialog({ closeButton: false });
+    expect(
+      screen.queryByRole("button", { name: "Close" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps the full-screen dialog modal: focus in the search, scroll lock, Escape, focus return", async () => {
+    vi.spyOn(Element.prototype, "getClientRects").mockReturnValue(
+      Object.assign([new DOMRect(0, 0, 1, 1)], { item: () => null }),
+    );
+    render(
+      <PaletteHarness presentation="fullscreen-below" top="upper-third" />,
+    );
+    const opener = screen.getByRole("button", { name: "Open palette" });
+
+    opener.focus();
+    fireEvent.click(opener);
+    const dialog = screen.getByRole("dialog", { name: "Command Menu" });
+    const input = screen.getByPlaceholderText("Type a command");
+    await waitFor(() => {
+      expect(input).toHaveFocus();
+    });
+    expect(dialog).toHaveAttribute("aria-modal", "true");
+    await waitFor(() => {
+      expect(pageScrollLocked()).toBe(true);
+    });
+
+    fireEvent.keyDown(input, { key: "Escape" });
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(opener).toHaveFocus();
+    });
+    await waitFor(() => {
+      expect(pageScrollLocked()).toBe(false);
+    });
   });
 });
 
