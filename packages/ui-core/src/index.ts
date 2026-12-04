@@ -1,4 +1,23 @@
 export {
+  type ComponentContract,
+  type ComponentContracts,
+  type ContractAccessibility,
+  type ContractDrift,
+  type ContractLabel,
+  type ContractPart,
+  type ContractPlatform,
+  type ContractPlatformValue,
+  type ContractProperty,
+  type ContractPropertyType,
+  contractPropertyTypes,
+  type ContractPropertyValue,
+  type ContractProps,
+  type ContractPropsFor,
+  type ContractState,
+  type ContractValue,
+  validateComponentContracts,
+} from "./contract";
+export {
   type BadgeVariant,
   type ButtonSize,
   type ButtonVariant,

@@ -1,76 +1,136 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "VLLNT UI portable component contracts",
+  "title": "VLLNT UI component contracts",
+  "description": "One renderer-neutral contract per component: purpose, props (type, default, required), states, accessibility, parts and supported platforms. Variants and sizes are enum props. validateComponentContracts in @vllnt/ui-core enforces the same rules plus two this schema cannot express: an enum default must be one of its values, and a platform prop that restates a shared prop keeps its type, every shared value and its default.",
   "type": "object",
   "required": ["version", "components"],
   "properties": {
     "$schema": { "type": "string" },
-    "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "version": {
+      "description": "The contract format version.",
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
     "components": {
+      "description": "Contracts by kebab-case component id.",
       "type": "object",
-      "required": ["badge", "button", "card", "heading", "text"],
+      "propertyNames": { "pattern": "^[a-z][a-z0-9-]*$" },
+      "additionalProperties": { "$ref": "#/$defs/component" }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "text": { "type": "string", "pattern": "\\S" },
+    "component": {
+      "type": "object",
+      "required": ["name", "description", "platforms", "props"],
       "properties": {
-        "badge": { "$ref": "#/$defs/variants" },
-        "button": {
+        "name": { "description": "The exported component name.", "$ref": "#/$defs/text" },
+        "description": { "description": "What the component is for and when to choose it.", "$ref": "#/$defs/text" },
+        "platforms": {
+          "description": "The supported renderers, each with its own props.",
           "type": "object",
-          "required": ["sizes", "variants"],
-          "properties": {
-            "sizes": { "$ref": "#/$defs/stringList" },
-            "variants": { "$ref": "#/$defs/stringList" }
-          },
-          "additionalProperties": false
+          "minProperties": 1,
+          "propertyNames": { "enum": ["web", "native"] },
+          "additionalProperties": { "$ref": "#/$defs/platform" }
         },
-        "card": {
-          "type": "object",
-          "required": ["parts"],
-          "properties": {
-            "parts": { "$ref": "#/$defs/stringList" }
-          },
-          "additionalProperties": false
+        "props": {
+          "description": "Props every listed platform takes with the same name, type and values.",
+          "$ref": "#/$defs/props"
         },
-        "heading": {
-          "type": "object",
-          "required": ["levels"],
-          "properties": {
-            "levels": {
-              "type": "array",
-              "items": { "type": "integer", "minimum": 1, "maximum": 6 },
-              "minItems": 6,
-              "maxItems": 6,
-              "uniqueItems": true
-            }
-          },
-          "additionalProperties": false
+        "states": {
+          "description": "States the component draws differently, such as disabled or pressed.",
+          "$ref": "#/$defs/described"
         },
-        "text": {
+        "accessibility": { "$ref": "#/$defs/accessibility" },
+        "parts": {
+          "description": "Named pieces of a compound component.",
+          "$ref": "#/$defs/described"
+        }
+      },
+      "additionalProperties": false
+    },
+    "platform": {
+      "type": "object",
+      "properties": {
+        "inherits": {
+          "description": "Host props the renderer forwards unchanged, in words.",
+          "$ref": "#/$defs/text"
+        },
+        "props": {
+          "description": "Props this renderer adds, or shared props it widens (same type and default, every shared value plus more).",
+          "$ref": "#/$defs/props"
+        }
+      },
+      "additionalProperties": false
+    },
+    "props": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/prop" }
+    },
+    "prop": {
+      "type": "object",
+      "required": ["type", "description"],
+      "properties": {
+        "type": {
+          "description": "boolean, number, string: the plain value. enum: one of values. text: a string or number. node: renderable content. style: a renderer style object.",
+          "enum": ["boolean", "enum", "node", "number", "string", "style", "text"]
+        },
+        "description": { "$ref": "#/$defs/text" },
+        "required": { "type": "boolean" },
+        "default": { "type": ["boolean", "number", "string"] },
+        "values": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "anyOf": [{ "type": "number" }, { "$ref": "#/$defs/text" }] }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "enum" } } },
+          "then": { "required": ["values"] },
+          "else": { "not": { "required": ["values"] } }
+        },
+        {
+          "if": { "properties": { "required": { "const": true } }, "required": ["required"] },
+          "then": { "not": { "required": ["default"] } }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "described": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["description"],
+        "properties": { "description": { "$ref": "#/$defs/text" } },
+        "additionalProperties": false
+      }
+    },
+    "accessibility": {
+      "type": "object",
+      "required": ["role"],
+      "properties": {
+        "role": {
+          "description": "The WAI-ARIA role the component exposes.",
+          "$ref": "#/$defs/text"
+        },
+        "labels": {
+          "description": "Text alternatives the component needs, by name.",
           "type": "object",
-          "required": ["sizes", "tones", "weights"],
-          "properties": {
-            "sizes": { "$ref": "#/$defs/stringList" },
-            "tones": { "$ref": "#/$defs/stringList" },
-            "weights": { "$ref": "#/$defs/stringList" }
-          },
-          "additionalProperties": false
+          "additionalProperties": {
+            "type": "object",
+            "required": ["required", "description"],
+            "properties": {
+              "required": { "type": "boolean" },
+              "description": { "$ref": "#/$defs/text" }
+            },
+            "additionalProperties": false
+          }
         }
       },
       "additionalProperties": false
     }
-  },
-  "$defs": {
-    "stringList": {
-      "type": "array",
-      "items": { "type": "string", "minLength": 1 },
-      "minItems": 1,
-      "uniqueItems": true
-    },
-    "variants": {
-      "type": "object",
-      "required": ["variants"],
-      "properties": {
-        "variants": { "$ref": "#/$defs/stringList" }
-      },
-      "additionalProperties": false
-    }
-  },
-  "additionalProperties": false
+  }
 }
