@@ -148,7 +148,7 @@ function PromptInputActions({
       <div className="flex items-center gap-1">{toolbar}</div>
       <button
         aria-label={submitLabel}
-        className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-40"
+        className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground ring-offset-background transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-40"
         disabled={!canSubmit}
         type="submit"
       >
@@ -213,7 +213,7 @@ export const PromptInput = /* @__PURE__ */ named(
     return (
       <form
         className={cn(
-          "flex flex-col gap-2 rounded-2xl border border-input bg-background p-2 shadow-sm transition-colors focus-within:ring-1 focus-within:ring-ring",
+          "flex flex-col gap-2 rounded-2xl border border-input bg-background p-2 shadow-sm ring-offset-background transition-colors has-[textarea:focus-visible]:ring-2 has-[textarea:focus-visible]:ring-ring has-[textarea:focus-visible]:ring-offset-2",
           className,
         )}
         onSubmit={handleFormSubmit}

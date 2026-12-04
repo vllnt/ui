@@ -29,7 +29,7 @@ function FloatingActionButtonImpl({
         "fixed z-40 flex size-12 items-center justify-center rounded-full",
         "bg-primary text-primary-foreground shadow-lg",
         "transition-transform hover:scale-110",
-        "focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2",
+        "ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         position === "bottom-right" && "bottom-20 right-4 sm:bottom-4",
         position === "bottom-left" && "bottom-20 left-4 sm:bottom-4",
         className,

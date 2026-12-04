@@ -69,7 +69,7 @@ function SearchInput({
         className={cn(
           "w-full px-4 py-2 border border-input rounded-lg",
           "bg-background text-foreground placeholder:text-muted-foreground",
-          "focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+          "ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         )}
         defaultValue={value}
         disabled={disabled}
@@ -109,7 +109,7 @@ function DifficultyFilter({
           return (
             <button
               className={cn(
-                "px-3 py-1 text-sm rounded-lg border transition-colors",
+                "px-3 py-1 text-sm rounded-lg border ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                 isActive
                   ? "bg-primary text-primary-foreground border-transparent"
                   : "bg-background text-foreground border-border hover:bg-secondary",
@@ -156,7 +156,7 @@ function TagFilter({
         <span className="text-sm font-medium">{label}</span>
         {currentTags.length > 0 ? (
           <button
-            className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+            className="rounded-sm text-xs text-muted-foreground ring-offset-background hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             onClick={onClearTags}
             type="button"
           >
@@ -236,7 +236,7 @@ function ActiveFiltersSummary({
         </Badge>
       ) : null}
       <button
-        className="text-xs hover:underline"
+        className="rounded-sm text-xs ring-offset-background hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         onClick={onClearAll}
         type="button"
       >

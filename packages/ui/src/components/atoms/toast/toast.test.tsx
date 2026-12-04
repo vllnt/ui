@@ -18,6 +18,13 @@ import {
 import { toast } from "./toast-api";
 import { Toaster } from "./toaster";
 
+const FOCUS_RING = [
+  "focus-visible:outline-none",
+  "focus-visible:ring-2",
+  "focus-visible:ring-ring",
+  "focus-visible:ring-offset-2",
+];
+
 describe("Toast", () => {
   it("renders children", () => {
     render(
@@ -750,5 +757,22 @@ describe("Toaster accessibility", () => {
       expect(screen.queryByText("Escapable")).not.toBeInTheDocument();
     });
     expect(screen.getByText("Sticky")).toBeInTheDocument();
+  });
+});
+
+describe("Toast focus ring", () => {
+  it("shows the --ring focus ring on ToastAction and ToastClose", () => {
+    render(
+      <>
+        <ToastAction altText="retry">Retry</ToastAction>
+        <ToastClose />
+      </>,
+    );
+    expect(screen.getByRole("button", { name: "Retry" })).toHaveClass(
+      ...FOCUS_RING,
+    );
+    expect(screen.getByRole("button", { name: /^Close/ })).toHaveClass(
+      ...FOCUS_RING,
+    );
   });
 });

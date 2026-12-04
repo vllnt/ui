@@ -92,7 +92,7 @@ function QuizOptionButton({
   return (
     <button
       className={cn(
-        "w-full text-left p-3 rounded-md border transition-colors hover:bg-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary",
+        "w-full text-left p-3 rounded-md border transition-colors ring-offset-background hover:bg-secondary/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         OPTION_OUTCOME_CLASS[outcome],
       )}
       disabled={submitted}
@@ -129,7 +129,7 @@ function QuizHint({ hint, onShow, showHint }: QuizHintProps): React.ReactNode {
         </p>
       ) : (
         <button
-          className="text-sm text-primary hover:underline"
+          className="rounded-sm text-sm text-primary ring-offset-background hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           onClick={onShow}
           type="button"
         >
@@ -210,7 +210,7 @@ function QuizActions({
     <div className="flex gap-2">
       {submitted ? (
         <button
-          className="px-3 py-1.5 text-sm rounded-md border border-border hover:bg-secondary transition-colors"
+          className="px-3 py-1.5 text-sm rounded-md border border-border hover:bg-secondary transition-colors ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           onClick={onReset}
           type="button"
         >
@@ -218,7 +218,7 @@ function QuizActions({
         </button>
       ) : (
         <button
-          className="px-3 py-1.5 text-sm rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none transition-colors"
+          className="px-3 py-1.5 text-sm rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none transition-colors ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           disabled={!canSubmit}
           onClick={onSubmit}
           type="button"

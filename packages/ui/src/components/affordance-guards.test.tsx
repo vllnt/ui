@@ -318,12 +318,9 @@ const FOCUS_PENDING: readonly string[] = [
   "atoms/card-flip/card-flip.tsx",
   "atoms/checklist/checklist.tsx",
   "atoms/era-comparison/era-comparison.tsx",
-  "atoms/floating-action-button/floating-action-button.tsx",
   "atoms/magnetic-button/magnetic-button.tsx",
   "atoms/object-handle/object-handle.tsx",
-  "atoms/prompt-input/prompt-input.tsx",
   "atoms/property-section/property-section.tsx",
-  "atoms/quiz/quiz.tsx",
   "atoms/share-section/share-section.tsx",
   "atoms/skip-link/skip-link.tsx",
   "atoms/social-fab/social-fab.tsx",
@@ -331,7 +328,6 @@ const FOCUS_PENDING: readonly string[] = [
   "atoms/step-navigation/step-navigation.tsx",
   "atoms/table-of-contents/table-of-contents.tsx",
   "atoms/table-of-contents-panel/table-of-contents-panel.tsx",
-  "atoms/toast/toast.tsx",
   "atoms/tutorial-intro-content/tutorial-intro-content.tsx",
   "atoms/video-embed/video-embed.tsx",
   "atoms/view-switcher/view-switcher.tsx",
@@ -343,16 +339,12 @@ const FOCUS_PENDING: readonly string[] = [
   "molecules/content-intro/content-intro.tsx",
   "molecules/cookie-consent/cookie-consent.tsx",
   "molecules/exercise/exercise.tsx",
-  "molecules/filter-bar/filter-bar.tsx",
   "molecules/knowledge-check/knowledge-check.tsx",
-  "molecules/number-input/number-input.tsx",
   "molecules/pricing-table/pricing-table.tsx",
   "molecules/progress-card/progress-card.tsx",
   "molecules/scope-selector/scope-selector.tsx",
-  "molecules/sidebar/sidebar.tsx",
   "molecules/site-footer/site-footer.tsx",
   "molecules/tutorial-card/tutorial-card.tsx",
-  "molecules/tutorial-filters/tutorial-filters.tsx",
   "organisms/combobox/combobox.tsx",
   "organisms/flow-diagram/flow-controls.tsx",
   "organisms/flow-diagram/flow-error-boundary.tsx",
@@ -360,7 +352,6 @@ const FOCUS_PENDING: readonly string[] = [
   "organisms/mdx-content/mdx-content.tsx",
   "organisms/multi-select/multi-select.tsx",
   "organisms/search-dialog/search-dialog.tsx",
-  "organisms/share-dialog/share-dialog.tsx",
   "organisms/site-header/nav-parts.tsx",
   "organisms/site-header/network-list.tsx",
   "organisms/site-header/network-switcher.tsx",
@@ -374,7 +365,7 @@ const FOCUS_PENDING: readonly string[] = [
  * The most files FOCUS_PENDING may hold: 55 when the guard landed. Each A3
  * follow-up that fixes files lowers it to the new length.
  */
-const FOCUS_PENDING_CEILING = 55;
+const FOCUS_PENDING_CEILING = 46;
 
 function missingFocusStyle(): string[] {
   return FILES.filter(
