@@ -65,21 +65,33 @@ describe("catalog platform query", () => {
   });
 
   it.each(["en", "fr"] as const)(
-    "points the platform variant at the clean catalog path (%s)",
+    "points the native variant at the native catalog route (%s)",
     async (locale) => {
       const props = nativeProps(locale);
       const html = renderToStaticMarkup(await ComponentsPage(props));
       const metadata = await generateMetadata(props);
+      const nativeRoute = canonical("/components/native", locale);
+
+      expect(metadata.alternates?.canonical).toBe(nativeRoute);
+      expect(metadata.alternates?.languages).toBeUndefined();
+      expect(html).toContain(nativeRoute);
+      expect(html).not.toContain("/components?platform=native");
+    },
+  );
+
+  it.each(["en", "fr"] as const)(
+    "points the web variant at the clean catalog path (%s)",
+    async (locale) => {
+      const metadata = await generateMetadata({
+        params: Promise.resolve({ locale, platform: "web" }),
+      });
       const clean = canonical("/components", locale);
 
       expect(metadata.alternates?.canonical).toBe(clean);
       expect(metadata.openGraph?.url).toBe(clean);
-      const languages = metadata.alternates?.languages;
-      expect(languages?.en).toBe(canonical("/components", "en"));
-      expect(languages?.fr).toBe(canonical("/components", "fr"));
-      expect(languages?.["x-default"]).toBe(canonical("/components", "en"));
-      expect(html).toContain(clean);
-      expect(html).not.toContain("/components?platform=native");
+      expect(metadata.alternates?.languages?.fr).toBe(
+        canonical("/components", "fr"),
+      );
     },
   );
 

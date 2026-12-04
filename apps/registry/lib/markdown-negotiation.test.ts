@@ -49,6 +49,9 @@ describe("markdownTarget", () => {
     expect(markdownTarget("/components")).toEqual({
       kind: "components-index",
     });
+    expect(markdownTarget("/components/native")).toEqual({
+      kind: "components-native",
+    });
     expect(markdownTarget("/docs/cli")).toEqual({ kind: "docs", slug: "cli" });
     expect(markdownTarget("/components/button")).toEqual({
       kind: "component",

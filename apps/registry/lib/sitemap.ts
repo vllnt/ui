@@ -118,11 +118,19 @@ function staticRouteList(changelog: LastModified): readonly PageRouteInput[] {
   ];
 }
 
+/** The native catalog, the one platform view with a clean URL of its own. */
+const NATIVE_CATALOG_ROUTE: PageRouteInput = {
+  changeFrequency: "weekly",
+  path: "/components/native",
+  priority: 0.9,
+};
+
 /**
  * The catalog and installation pages also exist as `?platform=native`
  * variants, which are not listed: a sitemap lists clean URLs, and the
  * `/p/<platform>/...` copies are private routes that the middleware redirects
- * back to the query form, so no clean URL stands in for them.
+ * back to the query form. The native catalog has its own clean URL,
+ * `/components/native`, and the sitemap lists that one.
  */
 function staticRoutes({
   buildDate,
@@ -130,8 +138,8 @@ function staticRoutes({
 }: SitemapInput): MetadataRoute.Sitemap {
   const changelog = changelogDate ?? buildDate;
 
-  return staticRouteList(changelog).flatMap((route) =>
-    localizedEntries(route, route.lastModified ?? buildDate),
+  return [...staticRouteList(changelog), NATIVE_CATALOG_ROUTE].flatMap(
+    (route) => localizedEntries(route, route.lastModified ?? buildDate),
   );
 }
 

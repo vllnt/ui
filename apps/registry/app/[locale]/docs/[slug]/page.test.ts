@@ -38,6 +38,15 @@ vi.mock("@/components/platform-selector", () =>
 vi.mock("@/components/platform-sidebar", () =>
   Object.fromEntries([["PlatformSidebar", mocks.empty]]),
 );
+vi.mock("@/components/setup-prompt", () =>
+  Object.fromEntries([
+    [
+      "SetupPromptBox",
+      ({ locale }: { locale: string }) =>
+        createElement("section", { "data-setup-prompt": locale }),
+    ],
+  ]),
+);
 vi.mock("@/lib/content", () => ({
   getPageContent: (slug: string) =>
     Promise.resolve({
@@ -92,5 +101,32 @@ describe("docs installation platform query", () => {
       canonical("/docs/installation", "en"),
     );
     expect(metadata.title).toBe("Title of docs/installation");
+  });
+});
+
+describe("docs setup prompt", () => {
+  it.each(["en", "fr"] as const)(
+    "shows the setup prompt on the web installation page (%s)",
+    async (locale) => {
+      const html = renderToStaticMarkup(
+        await DocsSlugPage(installation(locale)),
+      );
+
+      expect(html).toContain(`data-setup-prompt="${locale}"`);
+    },
+  );
+
+  it("leaves it off the native installation page and other docs pages", async () => {
+    const native = renderToStaticMarkup(
+      await DocsSlugPage(installation("en", "native")),
+    );
+    const cli = renderToStaticMarkup(
+      await DocsSlugPage({
+        params: Promise.resolve({ locale: "en", slug: "cli" }),
+      }),
+    );
+
+    expect(native).not.toContain("data-setup-prompt");
+    expect(cli).not.toContain("data-setup-prompt");
   });
 });
