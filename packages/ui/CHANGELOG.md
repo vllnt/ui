@@ -86,6 +86,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `has-[>[data-slot=tooltip-arrow]]:overflow-visible`, which applies only when
   an arrow is inside.
 
+- **`Slider` part classes and `thumbProps`** (#752) - `controlClassName`,
+  `trackClassName`, `rangeClassName` and `thumbClassName` are merged into each
+  part's default classes, and `thumbProps` (an object, or a function of the
+  thumb's index) passes extra props, such as `data-*` or `aria-describedby`, to
+  every thumb; each replaces the same attribute the slider sets on that thumb.
+  Without them, the slider renders as before.
+
 ### Fixed
 
 - **The Pages Router builds with the root entry and no `transpilePackages`** -
