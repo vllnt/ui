@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import {
   Tooltip,
@@ -12,14 +12,15 @@ import {
  * Planted mistakes that prove the accessibility gate in `test-runner.js`
  * still catches them. Each story lists the findings it must produce in
  * `parameters.a11y.expect`; the runner fails the story if any is missing, so
- * a gate that stops seeing WCAG 2.5.8 or 1.4.13 fails the job.
+ * a gate that stops seeing WCAG 2.5.8 or 1.4.13 fails the job, and also if it
+ * finds one the list leaves out, so each story stays one mistake.
  *
- * `!dev` keeps them out of the sidebar and search of the published Storybook,
- * `!autodocs` and `!manifest` out of the docs and the MCP manifest, and
- * `visual-skip` out of the visual diff: they show broken UI on purpose.
+ * `!dev` keeps them out of the sidebar and search of the published
+ * Storybook, `!autodocs` out of the docs, and `visual-skip` out of the visual
+ * diff: they show broken UI on purpose.
  */
 const meta = {
-  tags: ['!dev', '!autodocs', '!manifest', 'visual-skip'],
+  tags: ['!dev', '!autodocs', 'visual-skip'],
   title: 'A11y Gate/Planted',
 } satisfies Meta
 
@@ -96,6 +97,56 @@ export const HintNotDismissible: Story = {
           </span>
         ) : null}
       </span>
+    )
+  },
+}
+
+/**
+ * The "Enter on a disclosure" path must not pass a hover-only tooltip: this
+ * button opens a panel on Enter, but its tooltip (dismissible with Escape)
+ * only ever shows on hover.
+ */
+export const TooltipOnDisclosure: Story = {
+  parameters: {
+    a11y: { expect: ['hover-only'], reason: 'planted 1.4.13 failure' },
+  },
+  render: function TooltipOnDisclosure() {
+    const [hint, setHint] = useState(false)
+    const [panel, setPanel] = useState(false)
+    useEffect(() => {
+      if (!hint) return
+      const close = (event: KeyboardEvent): void => {
+        if (event.key === 'Escape') setHint(false)
+      }
+      window.addEventListener('keydown', close)
+      return () => {
+        window.removeEventListener('keydown', close)
+      }
+    }, [hint])
+    return (
+      <div style={{ position: 'relative' }}>
+        <button
+          aria-controls="planted-archive-panel"
+          aria-describedby="planted-archive-hint"
+          aria-expanded={panel}
+          onClick={() => setPanel((open) => !open)}
+          onPointerEnter={() => setHint(true)}
+          onPointerLeave={() => setHint(false)}
+          type="button"
+        >
+          Archive
+        </button>
+        <span
+          id="planted-archive-hint"
+          role="tooltip"
+          style={{ display: hint ? 'block' : 'none', left: 0, position: 'absolute', top: '2em' }}
+        >
+          Archived items are kept for 30 days
+        </span>
+        <div hidden={!panel} id="planted-archive-panel" style={{ marginTop: '4em' }}>
+          12 items archived
+        </div>
+      </div>
     )
   },
 }

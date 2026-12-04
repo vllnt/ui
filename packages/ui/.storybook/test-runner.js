@@ -15,12 +15,16 @@ import { getStoryContext } from "@storybook/test-runner";
  *
  * Axe runs `target-size` (WCAG 2.5.8) through the `wcag22aa` tag. Axe has no
  * rule for WCAG 1.4.13 (content on hover or focus), so the runner checks it:
- * content a hover trigger shows must close on Escape and must also show when
- * keyboard focus reaches the trigger, or on Enter for a disclosure trigger
- * (`aria-expanded`, `aria-haspopup`), so nothing is hover-only
- * (docs/foundations/SPATIAL.md §4.2). A hover trigger is an element with a React pointer
- * or mouse enter/over/move handler, a HoverCard trigger, or an element a
- * `role="tooltip"` names or describes.
+ * content a hover trigger shows must close on Escape and the same content
+ * (matched by its text) must also show when keyboard focus reaches the
+ * trigger, or on Enter for a disclosure trigger (`aria-expanded`,
+ * `aria-haspopup`), so nothing is hover-only (docs/foundations/SPATIAL.md
+ * §4.2). A hover trigger is an element with a React pointer or mouse
+ * enter/over/move handler, a Tooltip or HoverCard trigger, or an element a
+ * `role="tooltip"` names or describes. Content revealed by a CSS `:hover`
+ * rule alone, on an element with none of those, is not found. The runner
+ * visits the first 6 triggers per story (`MAX_HOVER_TRIGGERS`) and waits up
+ * to 1.2 s for content to open (`REVEAL_TIMEOUT`).
  *
  * A story that needs an accessibility exception declares it where it lives,
  * with a reason the runner requires:
@@ -40,8 +44,8 @@ import { getStoryContext } from "@storybook/test-runner";
  *
  * A planted story (`.storybook/a11y-gate.stories.tsx`) lists the findings it
  * must produce, `a11y.expect: ["target-size"]`, with an `a11y.reason`. It
- * passes only when the runner reports each of them, so the gate proves on
- * every run that it still catches them.
+ * passes only when the runner reports exactly those finding ids, so the gate
+ * proves on every run that it still catches them.
  */
 
 const pageConsoleErrors = new Map();
@@ -305,7 +309,10 @@ function installHoverProbe() {
     baseline() {
       baseline = new Set(shown());
     },
-    /** Outermost elements with content that became visible since the baseline. */
+    /**
+     * Outermost elements with content that became visible since the
+     * baseline, as `{ html, text }` (text trimmed, spaces collapsed).
+     */
     revealed() {
       const fresh = shown().filter((element) => !baseline.has(element));
       const set = new Set(fresh);
@@ -315,7 +322,10 @@ function installHoverProbe() {
           (element) =>
             (element.textContent ?? "").trim() !== "" || element.matches("img, svg, [role]"),
         )
-        .map((element) => element.outerHTML.replace(/\s+/g, " ").slice(0, 100));
+        .map((element) => ({
+          html: element.outerHTML.replace(/\s+/g, " ").slice(0, 100),
+          text: (element.textContent ?? "").replace(/\s+/g, " ").trim(),
+        }));
     },
     /**
      * Focuses the trigger, or the focusable element around it, or the
@@ -343,13 +353,25 @@ function installHoverProbe() {
   };
 }
 
-/** Waits until hover or focus content shows, and returns it (none: []). */
-async function waitForReveal(page) {
+/**
+ * Waits until hover or focus content shows, and returns it (none: []). With
+ * `wanted` (the texts hover revealed), only content showing one of those
+ * texts counts, so a disclosure that opens something else does not pass for
+ * its hover-only tooltip. Text, not the element, so a portal that mounts the
+ * content again still matches.
+ */
+async function waitForReveal(page, wanted = []) {
   return page
-    .waitForFunction(() => {
-      const revealed = window.__a11yHover.revealed();
+    .waitForFunction((texts) => {
+      const revealed = window.__a11yHover
+        .revealed()
+        .filter(
+          (item) =>
+            texts.length === 0 ||
+            texts.some((text) => item.text === text || item.text.includes(text)),
+        );
       return revealed.length > 0 ? revealed : false;
-    }, null, { timeout: REVEAL_TIMEOUT })
+    }, wanted, { timeout: REVEAL_TIMEOUT })
     .then((handle) => handle.jsonValue(), () => []);
 }
 
@@ -395,6 +417,8 @@ async function hoverContentFindings(page) {
       if (!hovered) continue;
       const content = await waitForReveal(page);
       if (content.length === 0) continue;
+      const shown = content[0].html;
+      const texts = content.map((item) => item.text).filter(Boolean);
       const where = await page.evaluate((at) => window.__a11yHover.describe(at), index);
       await page.keyboard.press("Escape");
       const dismissed = await page
@@ -405,20 +429,20 @@ async function hoverContentFindings(page) {
       if (!dismissed) {
         findings.push({
           id: "hover-dismiss",
-          line: `  [hover content] hover-dismiss: Escape does not close ${content[0]}, shown on hover of ${where}`,
+          line: `  [hover content] hover-dismiss: Escape does not close ${shown}, shown on hover of ${where}`,
         });
       }
       await resetHover(page);
       const focus = await page.evaluate((at) => window.__a11yHover.focus(at), index);
-      let byKeyboard = focus === "none" ? [] : await waitForReveal(page);
+      let byKeyboard = focus === "none" ? [] : await waitForReveal(page, texts);
       if (byKeyboard.length === 0 && focus === "disclosure") {
         await page.keyboard.press("Enter");
-        byKeyboard = await waitForReveal(page);
+        byKeyboard = await waitForReveal(page, texts);
       }
       if (byKeyboard.length === 0) {
         findings.push({
           id: "hover-only",
-          line: `  [hover content] hover-only: ${content[0]} shows on hover of ${where} but not by keyboard${focus === "none" ? " (nothing there takes focus)" : ""}`,
+          line: `  [hover content] hover-only: ${shown} shows on hover of ${where} but not by keyboard${focus === "none" ? " (nothing there takes focus)" : ""}`,
         });
       }
     }
@@ -528,6 +552,12 @@ async function checkA11y(page, context) {
     if (missed.length > 0) {
       throw new Error(
         `Planted story ${context.id} no longer fails the gate on ${missed.join(", ")}: the check for it is broken.\n${report}`,
+      );
+    }
+    const extra = [...found].filter((id) => !expected.includes(id));
+    if (extra.length > 0) {
+      throw new Error(
+        `Planted story ${context.id} also fails on ${extra.join(", ")}, which its a11y.expect does not list: keep each planted story to its own mistake.\n${report}`,
       );
     }
     console.log(`Planted story ${context.id} fails the gate as expected:\n${report}`);
