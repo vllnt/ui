@@ -13,12 +13,8 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
-import {
-  PACKAGES,
-  planComponentDocs,
-  readMetadata,
-} from "../../../scripts/agent-docs.mjs";
-import { collectSubpaths } from "./subpaths.ts";
+import { PACKAGES, planComponentDocs } from "../../../scripts/agent-docs.mjs";
+import { collectSubpaths, LIBRARY_SUBPATHS } from "./subpaths.ts";
 
 const packageDirectory = resolve(import.meta.dirname, "..");
 const temporaryDirectory = await mkdtemp(join(tmpdir(), "vllnt-ui-pack-"));
@@ -79,25 +75,30 @@ function packedSubpaths(packedDirectory) {
 }
 
 /**
- * The prepack (scripts/agent-docs.mjs) ships an llms.txt index, a page for
- * every exported component and an exact copy of the agent skill, for agents
- * that read node_modules/@vllnt/ui.
+ * The prepack (scripts/agent-docs.mjs) ships an llms.txt index, docs/llms.txt,
+ * a page for every exported component and an exact copy of the agent skill,
+ * for agents that read node_modules/@vllnt/ui. Each component subpath in the
+ * packed dist must have its page, `docs/components/<subpath>.md`.
  */
 function assertAgentDocs(packedDirectory) {
   const config = PACKAGES.ui;
-  const pages = planComponentDocs(packageDirectory, config, readMetadata(config));
-  const missing = pages.filter(
-    ({ path }) => !existsSync(join(packedDirectory, path)),
-  );
+  const pages = planComponentDocs(packageDirectory, config);
+  const library = new Set(Object.values(LIBRARY_SUBPATHS));
+  const missing = [
+    ...pages.map(({ path }) => path),
+    ...packedSubpaths(packedDirectory)
+      .filter((name) => !library.has(name))
+      .map((name) => `docs/components/${name}.md`),
+  ].filter((path, index, all) => all.indexOf(path) === index && !existsSync(join(packedDirectory, path)));
   if (pages.length === 0 || missing.length > 0) {
     throw new Error(
-      `Packed docs/components is missing ${missing.length || "all"} of ${pages.length} component pages: ${missing
+      `Packed docs/components is missing ${missing.length || "all"} component pages: ${missing
         .slice(0, 10)
-        .map(({ path }) => path)
         .join(", ")}.`,
     );
   }
   assertFile(join(packedDirectory, "llms.txt"), "llms.txt agent docs index");
+  assertFile(join(packedDirectory, config.index), `${config.index} agent docs index`);
   for (const [from, to] of config.copies) {
     const packed = join(packedDirectory, to);
     assertFile(packed, to);
