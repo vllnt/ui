@@ -5,8 +5,11 @@ import path from "node:path";
 import { ImageResponse } from "next/og";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { getCategoryLabel } from "@/lib/component-categories";
 import { cardText } from "@/lib/og-fit";
 import { CARD_GLYPH_RANGES } from "@/lib/og-glyphs";
+import { getOgSketchKind, OG_SKETCH_KINDS } from "@/lib/og-sketch-kind";
+import { findComponent } from "@/lib/registry";
 
 import { loadCardFonts } from "./fonts";
 import {
@@ -91,6 +94,51 @@ const CASES = {
   },
 } satisfies Record<string, MonolithCardProps>;
 
+/** One real component per sketch kind, drawn with its registry text. */
+const SKETCH_SLUGS = [
+  "status-indicator",
+  "segmented-control",
+  "subscription-card",
+  "candlestick-chart",
+  "conversation-thread",
+  "alert-dialog",
+  "date-range-picker",
+  "choropleth-map",
+  "navigation-menu",
+  "relationship-inspector",
+  "typewriter",
+  "chronological-timeline",
+] as const;
+
+/** Components no rule matches: their cards keep the text and the V. */
+const FALLBACK_SLUGS = ["accordion", "keyboard-shortcuts-help"] as const;
+
+function componentCase(slug: string): MonolithCardProps {
+  const component = findComponent(slug);
+  if (!component) throw new Error(`${slug} is not in the registry`);
+  return {
+    description: component.description,
+    eyebrow: "COMPONENT",
+    facts: component.category
+      ? ["v0.4.0", getCategoryLabel(component.category), "Web"]
+      : ["v0.4.0", "Web"],
+    host: "ui.vllnt.com",
+    kind: "item",
+    sketch: getOgSketchKind({
+      category: component.category,
+      name: component.name,
+    }),
+    title: component.title,
+  };
+}
+
+const COMPONENT_CASES = Object.fromEntries(
+  [...SKETCH_SLUGS, ...FALLBACK_SLUGS].map((slug) => [
+    slug,
+    componentCase(slug),
+  ]),
+);
+
 const PNG_SIGNATURE = "89504e470d0a1a0a";
 const MAX_BYTES = 1024 * 1024;
 const MAX_MS = 2000;
@@ -149,7 +197,16 @@ describe("MonolithCard", () => {
     vi.unstubAllGlobals();
   });
 
-  it.each(Object.entries(CASES))(
+  it("covers every sketch kind once, and keeps the V for the fallbacks", () => {
+    expect(
+      SKETCH_SLUGS.map((slug) => COMPONENT_CASES[slug]?.sketch).toSorted(),
+    ).toEqual([...OG_SKETCH_KINDS].toSorted());
+    expect(FALLBACK_SLUGS.map((slug) => COMPONENT_CASES[slug]?.sketch)).toEqual(
+      [undefined, undefined],
+    );
+  });
+
+  it.each(Object.entries({ ...CASES, ...COMPONENT_CASES }))(
     "renders the %s card as a 1200×630 PNG under 1 MB in under 2 s",
     async (name, props) => {
       const started = performance.now();
