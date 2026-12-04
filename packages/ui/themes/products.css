@@ -44,6 +44,7 @@ html[data-theme="maia"] {
   --status-failed: 0.577 0.215 27.33;
   --status-done: 0.527 0.137 150.07;
   --status-ring: 0.556 0 0;
+  --color-border-strong: 0.9219 0 0;
   --radius: 0.375rem;
 }
 
@@ -84,6 +85,7 @@ html[data-theme="maia"].dark {
   --status-failed: 0.637 0.208 25.33;
   --status-done: 0.723 0.219 149.58;
   --status-ring: 0.715 0 0;
+  --color-border-strong: 0.3485 0 0;
 }
 
 html[data-theme="paas"] {
@@ -123,6 +125,7 @@ html[data-theme="paas"] {
   --status-failed: 0.577 0.215 27.33;
   --status-done: 0.527 0.137 150.07;
   --status-ring: 0.556 0 0;
+  --color-border-strong: 0.9219 0 0;
   --radius: 0.375rem;
   --font-sans: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --font-display: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -168,4 +171,5 @@ html[data-theme="paas"].dark {
   --status-failed: 0.637 0.208 25.33;
   --status-done: 0.723 0.219 149.58;
   --status-ring: 0.715 0 0;
+  --color-border-strong: 0.3485 0 0;
 }

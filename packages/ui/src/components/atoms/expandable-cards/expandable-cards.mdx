@@ -1,0 +1,73 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './expandable-cards.stories'
+
+<Meta of={Stories} />
+
+# Expandable Cards
+
+Cards that expand on click to reveal additional content.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/expandable-cards.json
+```
+
+## Import
+
+```tsx
+import { ExpandableCards } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<ExpandableCards
+  cards={[
+    { content: "Detailed body revealed on expand.", description: "Click to expand", id: "one", title: "First" },
+    { content: "Another panel of content.", id: "two", title: "Second" },
+  ]}
+/>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `cards` | [`ExpandableCardItem`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/expandable-cards/expandable-cards.tsx)`[]` | Yes | Array of `ExpandableCardItem` objects |
+| `defaultExpandedId` | `null \| string` | No | `null` or `string` |
+| `expandedId` | `null \| string` | No | `null` or `string` |
+| `onExpandedIdChange` | `(id: null \| string) => void` | No | Callback: `(id: null \| string) => void` |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
+## Type Definitions
+
+### ExpandableCardItem
+
+```tsx
+type ExpandableCardItem = {
+  content: React.ReactNode
+  description?: string
+  id: string
+  title: string
+}
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `content` | `React.ReactNode` | Yes | React content (JSX, string, number, etc.) |
+| `description` | `string` | No | - |
+| `id` | `string` | Yes | - |
+| `title` | `string` | Yes | - |
+

@@ -20,6 +20,37 @@ Release automation can regenerate this file from Conventional Commits with
 
 ### Added
 
+- Total component count: **327** (up from 326).
+- **`LauncherDock`** (#875) - a centred floating launcher bar at the bottom of
+  the screen ("Search… ⌘K") that calls `onOpen`, so the app opens its own
+  palette. See `packages/ui/CHANGELOG.md`.
+- **`/components/native`, an indexable native catalog** (#853) - the registry
+  site lists the components that have a React Native version at
+  `/components/native` and `/fr/components/native`, with its own heading,
+  intro, social card and markdown twin. The page is in the sitemap for both
+  locales and is its own canonical, with en and fr hreflang. The
+  `/components?platform=native` filter shows the same list and now names
+  `/components/native` as its canonical; llms.txt links the new URL. The old
+  `/native` and `/fr/native` bookmarks 308 straight to the new URL (#904), and
+  the catalog's "Native" filter, the footer and the home page link it.
+- **Copy-prompt box on component and docs pages** (#725) - the registry site
+  shows two prompts to paste into a coding agent: **Explain** summarises the
+  page from its markdown twin (the page URL with `Accept: text/markdown`), and
+  **In my repo** finds where the component or page applies in the current
+  project and sketches the smallest change, read-only (no file edits, no
+  installs). The `?platform=native` variants link the native page and name
+  `@vllnt/ui-native` instead of the web twin and the shadcn item. Prompts come
+  from one template per page type and are translated in every site locale.
+- **Setup prompt on the Installation page** (#724) - one prompt to paste into
+  the coding agent of a consumer app. The agent installs `@vllnt/ui` with the
+  package manager of the lockfile (asking which app in a monorepo, and stopping
+  to ask if a supply-chain policy blocks it, never loosening the policy),
+  appends a `## @vllnt/ui` note to the app's `AGENTS.md` (asking before it
+  changes an existing one) that points every later session at
+  `node_modules/@vllnt/ui/docs/llms.txt`, the component pages and subpath
+  imports, and copies the packaged `vllnt-ui` skill when it loads skills. The
+  text is stored once and translated in every site locale; the page and its
+  markdown twin show it, and `/llms.txt` links the twin.
 - **A theme cookie shares the theme across apps** (#770) - `themeCookie` on
   `SiteShell`, `SiteFrame` and `SiteThemeProvider` keeps the visitor's theme in
   a cookie that the app names, so apps on one site open in the same theme with

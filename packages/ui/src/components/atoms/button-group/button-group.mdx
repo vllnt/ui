@@ -1,0 +1,54 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './button-group.stories'
+
+<Meta of={Stories} />
+
+# Button Group
+
+Visually connected group of buttons that share borders.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/button-group.json
+```
+
+## Import
+
+```tsx
+import { ButtonGroup } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<ButtonGroup orientation="horizontal">
+  <Button variant="outline">Left</Button>
+  <Button variant="outline">Center</Button>
+  <Button variant="outline">Right</Button>
+</ButtonGroup>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+## Variants
+
+### orientation
+
+| Value | Default |
+| ----- | ------- |
+| `horizontal` | Yes |
+| `vertical` | - |
+
+## Examples
+
+### Vertical
+
+<Canvas of={Stories.Vertical} sourceState="shown" />
+

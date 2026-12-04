@@ -1,0 +1,103 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './text.stories'
+
+<Meta of={Stories} />
+
+# Text
+
+Body-text primitive with token-driven sans family and a size/tone/weight scale; polymorphic via `as`.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/text.json
+```
+
+## Import
+
+```tsx
+import { Text } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<Text>The quick brown fox jumps over the lazy dog.</Text>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `as` | `"dd" \| "div" \| "dt" \| "label" \| "li" \| "p" \| "span"` | No | `dd`, `div`, `dt`, `label`, `li`, `p`, `span` |
+
+Also accepts all native `HTMLElement` attributes.
+
+{/* api-table:end */}
+
+## Variants
+
+### family
+
+| Value | Default |
+| ----- | ------- |
+| `mono` | - |
+| `sans` | Yes |
+
+### measure
+
+| Value | Default |
+| ----- | ------- |
+| `narrow` | - |
+| `prose` | - |
+
+<Canvas of={Stories.Measure} sourceState="shown" />
+
+### size
+
+| Value | Default |
+| ----- | ------- |
+| `base` | Yes |
+| `caption` | - |
+| `lead` | - |
+| `small` | - |
+
+<Canvas of={Stories.Sizes} sourceState="shown" />
+
+### tone
+
+| Value | Default |
+| ----- | ------- |
+| `default` | Yes |
+| `muted` | - |
+
+### weight
+
+| Value | Default |
+| ----- | ------- |
+| `medium` | - |
+| `normal` | Yes |
+| `semibold` | - |
+
+## Examples
+
+### Mono Family
+
+<Canvas of={Stories.MonoFamily} sourceState="shown" />
+
+### Definition List
+
+<Canvas of={Stories.DefinitionList} sourceState="shown" />
+
+### List Items
+
+<Canvas of={Stories.ListItems} sourceState="shown" />
+

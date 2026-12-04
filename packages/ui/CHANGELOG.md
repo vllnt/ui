@@ -8,6 +8,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **Badge classes live in a style recipe** (#739) - `badge.recipe.ts` holds
+  every class Badge draws (base, variants, compound rules, defaults) as plain
+  data that imports nothing, so a renderer that is not React can read the same
+  classes. `Badge` resolves it with the same `cva`, then merges the result
+  with `cn` (tailwind-merge), which is what lets a surface `tone` replace the
+  `variant` surface; another renderer has to do both. Badge renders the same
+  class names for every `variant`, `tone`, `size`, `border` and `dot`
+  combination (a test checked all 2,700 when the recipe landed). The shadcn registry copies
+  the recipe into the installed `badge.tsx`, so that file still carries its
+  classes. No API change.
+
 - **Badge stories and docs page are generated** (#738) - `badge.stories.tsx`,
   `badge.mdx` and the new `badge.generated.test.tsx` are written from
   `badge.definition.ts` and carry a "Generated from" header. Story names and
@@ -20,6 +31,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   first row; the default theme is the vllnt theme (`maia` renders the same);
   the shell brand guard also fails on a `vllnt-` prefix and finds new shell
   parts by name. No behaviour change.
+
+- **Badge no longer changes fill on hover** (#848) - a badge is a static
+  surface, so `Badge` and `badgeVariants` drop their `hover:` fills in every
+  `variant` and `tone`. Migration: when you put `badgeVariants` on a link or
+  button, add `hover:bg-primary/80` (default, `tone="solid"`),
+  `hover:bg-secondary/80` (secondary, soft) or `hover:bg-destructive/80`
+  (destructive, `tone="danger-solid"`) to its `className`; for
+  `tone="danger-tint"`, add `hover:bg-destructive/15`.
 
 ### Added
 
@@ -36,6 +55,67 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   by `data-fullscreen-below`, like `CommandDialog`, so server and client
   markup match. A network without these keys renders as before;
   `SiteHeaderStatic` ignores them.
+
+- **DropdownMenu virtual focus** (#750) - `DropdownMenuContent` takes
+  `focusModel="virtual"`, the `aria-activedescendant` model of the WAI-ARIA
+  menu pattern. DOM focus stays on the `role="menu"` element; ArrowUp,
+  ArrowDown, Home, End, typing and hover move the highlight, which carries
+  `data-highlighted` and is named by the menu's `aria-activedescendant` (the
+  item's stable `id`) and scrolls into view. Enter and Space run it, Escape
+  and Tab close the menu and return focus to the trigger, and disabled items
+  are skipped. No item takes focus, `asChild` links and buttons included:
+  an item's `focus()` focuses the menu, and a press keeps focus on it. When
+  the highlighted item is removed, `aria-activedescendant` is removed too.
+  Checkbox and radio items work, and a submenu keeps focus while the keyboard
+  or the pointer moves in it. A menu with no items leaves focus on the
+  trigger, as in the roving model. The default stays `focusModel="roving"`,
+  unchanged. In the virtual model, a keyboard press gives a checkbox or radio
+  item's `onSelect` the highlighted item as `event.target`, not the first
+  item.
+
+- **`docs/llms.txt` and a page for every exported component** (issue #722) -
+  the package ships `docs/llms.txt`: the conventions (install and peers, styles
+  and the Tailwind preset, root and subpath imports, the `optimizePackageImports`
+  note for Next.js with webpack, theming tokens, `cn` and `cx`) and a relative
+  link to every component page. Each page, `docs/components/<name>.md`, is named
+  after the component's subpath `@vllnt/ui/<name>` and gives both imports
+  (subpath and root), props, variants, the story names (states) and an example.
+  The pages no longer carry the site install command or links to the latest
+  source. The 74 components that had no Storybook docs page now have one, with
+  an example taken from their stories, and packing fails when an exported
+  component has no page. The root `llms.txt` now links `docs/llms.txt` instead
+  of listing the components. The JavaScript bundles do not change.
+
+- **Spatial tokens: depth roles, target sizes, press and raise** (issue #846) -
+  each depth step has a role (`z-0` base, `z-1` raised, `z-2` overlay, `z-3`
+  floating, `z-4` modal) and two new fields, written as CSS variables in both
+  modes: `--depth-z-N-border` (`--border` for `z-0` to `z-2`, the new
+  `--color-border-strong` for `z-3` and `z-4`: `--border` in light, `#3a3a3a`
+  in dark) and `--depth-z-N-surface` (`--background`, `--card`, then
+  `--popover`). The target sizes `--size-target-pointer` (24 px),
+  `--size-target-touch` (44 px) and `--size-target-spatial` (60 px) join
+  `--size-target-min`, which stays 2.75rem and equals `size.target.touch`.
+  `motion.press` (100 ms) and `motion.raise` (200 ms), both ease-out, are in
+  `tokens.json` (no CSS variable). Every theme in `themes/presets.css` and
+  `themes/products.css` sets `--color-border-strong` next to its `--border`
+  (equal in light, 0.08 lighter in dark), so the top steps never draw a darker
+  hairline than the theme's border. No existing CSS variable changes value, and
+  no component reads the new ones yet: flat and pure-black dark stay the
+  default.
+
+- **`LauncherDock`** (#875) - a centred floating launcher bar at the bottom
+  of the screen ("Search… ⌘K") whose button calls `onOpen`; the app opens its
+  own palette, such as `CommandDialog` with `fullScreenBelow`. It takes
+  `label`, `onOpen`, `shortcut="mod+k"` (⌘K or Ctrl K, rendered after mount),
+  `hideOnScroll` (window scroll, clamped against the iOS bounce) and
+  `hideWhileEditing` (a `:has()` rule in `styles.css`; text fields inside a
+  dialog, such as the palette, do not hide it), both `true` by default,
+  `placement="all" | "below-desktop"` (a media query hides it at 1024 px and
+  wider), `leading` and `trailing` slots and `material` (solid by default,
+  `"glass"` opt-in). It clears the bottom safe area (needs `viewport-fit=cover`)
+  and renders a spacer so it never covers the end of the page. Hidden by
+  scrolling it is `inert`, hidden while editing it is `visibility: hidden`. `LauncherDockProps` and `LauncherDockPlacement` are exported, and
+  `@vllnt/ui/launcher-dock` is its subpath. No new dependency.
 - **Health on switcher rows** (#872) - a `NetworkSwitcherItem` takes
   `health`, the same `ShellHealth` (`{ label, tone }`) as a footer link, and
   shows a dot in the tone and the label after the status chip. `status` stays
@@ -146,8 +226,43 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   every thumb; each replaces the same attribute the slider sets on that thumb.
   Without them, the slider renders as before.
 
+### Deprecated
+
+- **`elevation.*` design tokens** (issue #846) - the consumer-facing change is
+  in `@vllnt/ui-core` (`designTokens.elevation`, `tokens.json`); `@vllnt/ui`
+  itself has no `elevation` CSS variable or class. `elevation.none`, `sm`, `md`
+  and `lg` keep their string values; the new `deprecated` map in `tokens.json`
+  carries a "Deprecated:" note for each. To migrate, read `shadow.raised`
+  (`--shadow-raised`) in place of `elevation.sm`, and `shadow.overlay`
+  (`--shadow-overlay`) in place of `elevation.md` and `elevation.lg`, as the
+  Tailwind preset already does. `shadow.*` is empty in the flat default; an app
+  that wants the old look copies the old `elevation` value into its own theme.
+  The tokens stay for every 0.x release and leave no earlier than the next
+  major, listed under Breaking.
+
 ### Fixed
 
+- **`optimizePackageImports` prunes a root import under webpack** (#882) - in
+  a Next 16 webpack build with `experimental.optimizePackageImports:
+  ["@vllnt/ui"]`, a page that renders one client component imported from
+  `@vllnt/ui` loaded 680.6 KB gzipped of client JS against 182.4 KB for the
+  same component from its subpath (`Switch`: 680.6 KB against 189.2 KB). It
+  now loads the same as the subpath import (182.4 KB and 189.2 KB). The root
+  `dist/index.js` re-exported the components through a second barrel
+  (`export * from "./components/index.js"`), and Next's barrel optimizer
+  resolves a name behind a nested `export *` to that barrel, not to its
+  module. The root now re-exports each component from its own module, in the
+  barrel's order; the exported names and the bundle of every export are
+  unchanged. Turbopack, the Next 16 default, already
+  loaded the same for both imports. Plain webpack with no
+  `optimizePackageImports` still loads every client module the root reaches
+  (Next makes them all client entries of the page), so import by subpath
+  there, as the README says. A new `pnpm -F @vllnt/ui check:client-js`, which
+  `size` now runs after the bundle size budgets, builds a small Next app with
+  webpack and with Turbopack and fails when a root import of one client
+  component loads more than 5 KB gzipped over its subpath import (main's root
+  fails it with a 485.9 KB gap). `next` 16.4.6 is now a devDependency, since
+  the check needs Next 16.
 - **The Pages Router builds with the root entry and no `transpilePackages`** -
   `next build` of a Pages Router app that imports `@vllnt/ui` no longer fails
   with `ERR_MODULE_NOT_FOUND` for `next/link` or `ERR_UNKNOWN_FILE_EXTENSION`
@@ -171,6 +286,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   ignored. They now move 0.2 from the zoom the canvas has and stop at its
   limits. The `zoom` that `useFlowDiagram()` returns follows the canvas too
   (#839).
+- **Globe3D holds still under reduced motion** - with `prefers-reduced-motion:
+  reduce`, `Globe3D` no longer auto-rotates, even with `autoRotate` on (the
+  default). Dragging still rotates it (#848).
+- **AnimatedTestimonials autoplay holds under reduced motion** - with
+  `autoplay` on and `prefers-reduced-motion: reduce`, it stays on the current
+  entry; Previous and Next still work (#848).
+- **UnicodeSpinner slows under reduced motion** - each frame lasts 1.5 times
+  as long under `prefers-reduced-motion: reduce`, as `Spinner` turns slower.
+  It keeps moving because the motion is the loading feedback (#848).
+- **Static surfaces no longer respond to hover** - `CreditBadge`, `PlanBadge`,
+  the `SubscriptionCard` badge, `BentoCard`, `Watchlist` rows and
+  `MarketTreemap` tiles drop their hover fill, shadow or lift: none of them is
+  an action (#848).
 
 ## [0.4.0] - 2026-12-03
 

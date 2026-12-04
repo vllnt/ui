@@ -211,7 +211,7 @@ async function RendererChoices() {
             </p>
             <Link
               className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-md border border-border px-5 text-sm font-medium hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              href="/components?platform=native"
+              href="/components/native"
             >
               {t("browseNative")}
               <ArrowRight className="size-4" />

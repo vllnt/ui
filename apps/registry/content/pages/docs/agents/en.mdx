@@ -17,12 +17,17 @@ VLLNT UI exposes agent-readable surfaces so coding agents can discover component
 The installed package carries the docs for its own version, so an agent reads the API the app actually has, not the latest site. Stable releases from 0.4.0 on include them, and so does every canary build.
 
 ```text
-node_modules/@vllnt/ui/llms.txt                  index with relative links
-node_modules/@vllnt/ui/docs/components/<name>.md one page per component: import, props, variants
-node_modules/@vllnt/ui/skills/vllnt-ui/SKILL.md  the vllnt-ui agent skill
+node_modules/@vllnt/ui/docs/llms.txt              conventions and a link to every component page
+node_modules/@vllnt/ui/docs/components/<name>.md  one page per component: import, props, variants, states, an example
+node_modules/@vllnt/ui/llms.txt                   package index: the docs folder, README, migration guide, changelog
+node_modules/@vllnt/ui/skills/vllnt-ui/SKILL.md   the vllnt-ui agent skill
 ```
 
-`@vllnt/ui-core` and `@vllnt/ui-native` ship an `llms.txt` in the same place. Point the app's `AGENTS.md` at `node_modules/@vllnt/ui/llms.txt` so the agent opens it first.
+- `docs/llms.txt` starts with the conventions every component follows: install and peers, styles and the Tailwind preset, root and subpath imports, the `optimizePackageImports` note for Next.js with webpack, theming tokens, and `cn`.
+- A page is named after the component's subpath: `docs/components/button.md` documents `@vllnt/ui/button`. All links are relative, so the folder reads offline.
+- `docs/llms.txt` is new after 0.4.0: canary builds have it, and stable releases from 0.5.0. 0.4.0 already ships `llms.txt` and the component pages.
+
+Point the app's `AGENTS.md` at `node_modules/@vllnt/ui/docs/llms.txt` so the agent opens it first: the setup prompt on [Installation](/docs/installation) writes that note, installs the package and copies the skill. `@vllnt/ui-core` and `@vllnt/ui-native` ship an `llms.txt` at their package root.
 
 ## llms.txt
 

@@ -334,6 +334,8 @@ The default is flat: a surface is `border` + `bg-card` (or `bg-popover`) with no
 
 No coloured shadows. No multi-layered glow effects.
 
+The `elevation.*` tokens in `tokens.json` hold the values in this table and are deprecated: read `shadow.raised` in place of `elevation.sm`, and `shadow.overlay` in place of `elevation.md` and `elevation.lg`. They stay, with the same values, for every 0.x release. Depth is the five `depth.z-*` steps (base, raised, overlay, floating, modal), each with a `border`, `surface`, `shadow`, `offset` and `tint`; see `docs/foundations/SPATIAL.md`.
+
 **Library shadows.** Three shadow tokens are emitted as CSS variables and as Penpot `shadow` tokens, with a separate set per mode. All three are `none` in both modes. A Penpot shadow token cannot be empty, so Penpot gets one transparent layer with no offset and no blur. The Tailwind classes above are unchanged.
 
 | Token | Variable | Light | Dark |

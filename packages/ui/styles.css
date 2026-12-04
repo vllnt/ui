@@ -71,13 +71,9 @@
     /* Typography — theme-overridable font tokens (issue #465). Override any of
        these on a theme scope to restyle the Text/Heading/Display/Prose primitives
        without editing the library. Defaults reproduce the house style (mono, heading 500). */
-    --font-sans:
-      "JetBrains Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo,
-      Consolas, "Liberation Mono", monospace;
+    --font-sans: "JetBrains Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
     --font-display: var(--font-sans);
-    --font-mono:
-      "JetBrains Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo,
-      Consolas, "Liberation Mono", monospace;
+    --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
     --font-weight-heading: 500;
     --font-weight-display: 600;
     --font-weight-label: 500;
@@ -115,23 +111,37 @@
     --size-measure-prose: 45rem;
     --size-page-max: 90rem;
     --size-target-min: 2.75rem;
+    --size-target-pointer: 1.5rem;
+    --size-target-touch: 2.75rem;
+    --size-target-spatial: 3.75rem;
     --opacity-grain: 1;
     --opacity-contact: 1;
     --shadow-raised: 0 0 #0000;
     --shadow-overlay: 0 0 #0000;
     --shadow-floating: 0 0 #0000;
+    --depth-z-0-border: oklch(var(--border));
+    --depth-z-0-surface: oklch(var(--background));
     --depth-z-0-offset: 0px;
     --depth-z-0-shadow: none;
+    --depth-z-1-border: oklch(var(--border));
+    --depth-z-1-surface: oklch(var(--card));
     --depth-z-1-offset: 2px;
     --depth-z-1-shadow: var(--shadow-raised);
+    --depth-z-2-border: oklch(var(--border));
+    --depth-z-2-surface: oklch(var(--popover));
     --depth-z-2-offset: 8px;
     --depth-z-2-shadow: var(--shadow-overlay);
+    --depth-z-3-border: oklch(var(--color-border-strong));
+    --depth-z-3-surface: oklch(var(--popover));
     --depth-z-3-offset: 16px;
     --depth-z-3-shadow: var(--shadow-floating);
+    --depth-z-4-border: oklch(var(--color-border-strong));
+    --depth-z-4-surface: oklch(var(--popover));
     --depth-z-4-offset: 32px;
     --depth-z-4-shadow: var(--shadow-floating);
+    --color-border-strong: 0.9219 0 0;
     --color-glass-border: #00000024;
-    --material-highlight-top: #ffffffcc;
+    --material-highlight-top: #FFFFFFCC;
     --material-glass-opacity-sm: 1;
     --material-glass-opacity-md: 1;
     --material-glass-opacity-lg: 1;
@@ -201,11 +211,22 @@
     --shadow-raised: 0 0 #0000;
     --shadow-overlay: 0 0 #0000;
     --shadow-floating: 0 0 #0000;
-    --color-glass-border: #ffffff2e;
-    --material-highlight-top: #ffffff2e;
+    --color-border-strong: 0.3485 0 0;
+    --color-glass-border: #FFFFFF2E;
+    --material-highlight-top: #FFFFFF2E;
+    --depth-z-0-border: oklch(var(--border));
+    --depth-z-0-surface: oklch(var(--background));
+    --depth-z-1-border: oklch(var(--border));
+    --depth-z-1-surface: oklch(var(--card));
     --depth-z-1-shadow: var(--shadow-raised);
+    --depth-z-2-border: oklch(var(--border));
+    --depth-z-2-surface: oklch(var(--popover));
     --depth-z-2-shadow: var(--shadow-overlay);
+    --depth-z-3-border: oklch(var(--color-border-strong));
+    --depth-z-3-surface: oklch(var(--popover));
     --depth-z-3-shadow: var(--shadow-floating);
+    --depth-z-4-border: oklch(var(--color-border-strong));
+    --depth-z-4-surface: oklch(var(--popover));
     --depth-z-4-shadow: var(--shadow-floating);
     --material-glass-tint: var(--card);
     --material-glass-highlight: oklch(var(--border));
@@ -252,15 +273,14 @@
     --depth-z-4-tint: var(--material-glass-opacity-xl);
     --color-glass-input: 0.464 0 0;
     --color-glass-muted-foreground: 0.3715 0 0;
-    --material-glass-tint-top: #ffffffa3;
-    --material-glass-tint-bottom: #ffffff80;
-    --material-glass-tint-dense-top: #ffffffe6;
-    --material-glass-tint-dense-bottom: #ffffffd6;
+    --material-glass-tint-top: #FFFFFFA3;
+    --material-glass-tint-bottom: #FFFFFF80;
+    --material-glass-tint-dense-top: #FFFFFFE6;
+    --material-glass-tint-dense-bottom: #FFFFFFD6;
     --material-glass-hairline-edge: #00000014;
     --material-glass-sheen-opacity: 1;
-    --shadow-glass: 0px 1px 2px 0px #0000000d, 0px 4px 14px 0px #0000000f;
-    --shadow-glass-floating:
-      0px 1px 2px 0px #00000014, 0px 10px 28px 0px #0000001f;
+    --shadow-glass: 0px 1px 2px 0px #0000000D, 0px 4px 14px 0px #0000000F;
+    --shadow-glass-floating: 0px 1px 2px 0px #00000014, 0px 10px 28px 0px #0000001F;
     --vllnt-glass-backdrop: initial;
   }
   .dark[data-glass="on"],
@@ -277,21 +297,18 @@
     --depth-z-4-tint: var(--material-glass-opacity-xl);
     --color-glass-input: 0.7155 0 0;
     --color-glass-muted-foreground: 0.8699 0 0;
-    --material-glass-tint-top: #1c1c1cb2;
-    --material-glass-tint-bottom: #1414149c;
-    --material-glass-tint-dense-top: #121212e0;
-    --material-glass-tint-dense-bottom: #121212d1;
-    --material-glass-hairline-edge: #ffffff1a;
+    --material-glass-tint-top: #1C1C1CB2;
+    --material-glass-tint-bottom: #1414149C;
+    --material-glass-tint-dense-top: #121212E0;
+    --material-glass-tint-dense-bottom: #121212D1;
+    --material-glass-hairline-edge: #FFFFFF1A;
     --material-glass-sheen-opacity: 0.17;
-    --shadow-glass: 0px 1px 2px 0px #00000066, 0px 4px 14px 0px #0000004d;
-    --shadow-glass-floating:
-      0px 1px 2px 0px #00000080, 0px 10px 28px 0px #00000080;
+    --shadow-glass: 0px 1px 2px 0px #00000066, 0px 4px 14px 0px #0000004D;
+    --shadow-glass-floating: 0px 1px 2px 0px #00000080, 0px 10px 28px 0px #00000080;
     --vllnt-glass-backdrop: initial;
   }
   /* Solid again: the vllnt/material/solid values replace the glass tokens. */
-  @media (prefers-reduced-transparency: reduce),
-    (prefers-contrast: more),
-    (forced-colors: active) {
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
     [data-glass="on"],
     .dark[data-glass="on"],
     .dark [data-glass="on"],
@@ -326,9 +343,7 @@
       --vllnt-glass-backdrop: none;
     }
   }
-  @supports not (
-    (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
-  ) {
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     [data-glass="on"],
     .dark[data-glass="on"],
     .dark [data-glass="on"],
@@ -442,7 +457,10 @@
       --vllnt-glass-backdrop,
       blur(var(--vllnt-glass-blur))
     );
-    backdrop-filter: var(--vllnt-glass-backdrop, blur(var(--vllnt-glass-blur)));
+    backdrop-filter: var(
+      --vllnt-glass-backdrop,
+      blur(var(--vllnt-glass-blur))
+    );
   }
 
   .vllnt-glass,
@@ -465,10 +483,8 @@
         var(--vllnt-glass-tint-bottom)
       );
     box-shadow:
-      inset 0 1px 0
-        rgb(255 255 255 / calc(0.9 * var(--material-glass-sheen-opacity))),
-      inset 0 -1px 0
-        rgb(0 0 0 / calc(0.04 * var(--material-glass-sheen-opacity))),
+      inset 0 1px 0 rgb(255 255 255 / calc(0.9 * var(--material-glass-sheen-opacity))),
+      inset 0 -1px 0 rgb(0 0 0 / calc(0.04 * var(--material-glass-sheen-opacity))),
       var(--vllnt-glass-shadow);
   }
 
@@ -896,21 +912,21 @@
  */
 @media (prefers-reduced-motion: reduce) {
   :is(
-    [class*="animate-in"],
-    [class*="animate-out"],
-    [class*="animate-accordion"]
-  ):not([data-motion="essential"]) {
+      [class*="animate-in"],
+      [class*="animate-out"],
+      [class*="animate-accordion"]
+    ):not([data-motion="essential"]) {
     animation-delay: 0s !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
 
   :is(
-    [class~="transition"],
-    [class*="transition-all"],
-    [class*="transition-transform"],
-    [class*="transition-["]
-  ):not([data-motion="essential"]) {
+      [class~="transition"],
+      [class*="transition-all"],
+      [class*="transition-transform"],
+      [class*="transition-["]
+    ):not([data-motion="essential"]) {
     transition-delay: 0s !important;
     transition-duration: 0.01ms !important;
   }
@@ -945,10 +961,7 @@
   [data-fullscreen-below="640"] > [cmdk-root] {
     border-radius: 0;
     padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
-      max(
-        0px,
-        calc(env(safe-area-inset-bottom, 0px) - var(--keyboard-inset, 0px))
-      )
+      max(0px, calc(env(safe-area-inset-bottom, 0px) - var(--keyboard-inset, 0px)))
       env(safe-area-inset-left, 0px);
   }
 
@@ -986,10 +999,7 @@
   [data-fullscreen-below="768"] > [cmdk-root] {
     border-radius: 0;
     padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
-      max(
-        0px,
-        calc(env(safe-area-inset-bottom, 0px) - var(--keyboard-inset, 0px))
-      )
+      max(0px, calc(env(safe-area-inset-bottom, 0px) - var(--keyboard-inset, 0px)))
       env(safe-area-inset-left, 0px);
   }
 
@@ -1027,10 +1037,7 @@
   [data-fullscreen-below="1024"] > [cmdk-root] {
     border-radius: 0;
     padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
-      max(
-        0px,
-        calc(env(safe-area-inset-bottom, 0px) - var(--keyboard-inset, 0px))
-      )
+      max(0px, calc(env(safe-area-inset-bottom, 0px) - var(--keyboard-inset, 0px)))
       env(safe-area-inset-left, 0px);
   }
 
@@ -1048,6 +1055,34 @@
     min-width: 44px;
     min-height: 44px;
   }
+}
+
+/*
+ * LauncherDock `placement="below-desktop"`: the dock and its spacer hide at
+ * 1024 px and wider. A media query keeps the server and client markup the
+ * same. The selector outranks the `flex` utility it replaces.
+ */
+@media (min-width: 1024px) {
+  [data-slot^="launcher-dock"][data-placement="below-desktop"] {
+    display: none;
+  }
+}
+
+/*
+ * LauncherDock `hideWhileEditing`: while a text field outside the dock and
+ * outside any dialog has focus (the on-screen keyboard is up), the dock is
+ * hidden, so it takes no focus and is not announced. Without :has() support
+ * the selector is invalid and the dock stays shown.
+ */
+html:has(
+    :is(
+        input:not([type="button"], [type="checkbox"], [type="color"], [type="file"], [type="hidden"], [type="image"], [type="radio"], [type="range"], [type="reset"], [type="submit"], [readonly]),
+        textarea:not([readonly]),
+        [contenteditable]:not([contenteditable="false"])
+      ):focus:not([role="dialog"] *, [role="alertdialog"] *, [data-slot="launcher-dock"] *)
+  )
+  [data-slot="launcher-dock"][data-hide-while-editing] {
+  visibility: hidden;
 }
 
 /*
@@ -1198,3 +1233,4 @@
     border-color: #2a2a2a;
   }
 }
+

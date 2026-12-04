@@ -62,7 +62,7 @@ function MarketTreemapTile({
   return (
     <article
       className={cn(
-        "flex min-h-[120px] flex-col justify-between rounded-2xl border p-4 transition-transform duration-200 hover:-translate-y-0.5",
+        "flex min-h-[120px] flex-col justify-between rounded-2xl border p-4",
         tone.tileClassName,
         getSpan(item.value, maxValue),
       )}

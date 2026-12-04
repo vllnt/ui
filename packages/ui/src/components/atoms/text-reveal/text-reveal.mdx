@@ -1,0 +1,45 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './text-reveal.stories'
+
+<Meta of={Stories} />
+
+# Text Reveal
+
+Dims and brightens words as the text scrolls through the viewport.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/text-reveal.json
+```
+
+## Import
+
+```tsx
+import { TextReveal } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<TextReveal>Scroll to read this line word by word as it brightens.</TextReveal>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `children` | `string` | Yes | - |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+

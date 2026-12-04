@@ -86,7 +86,6 @@ const MIGRATED_FILLS: readonly (readonly [string, readonly string[]])[] = [
     "atoms/viewport-bookmarks/viewport-bookmarks.tsx",
     ["bg-secondary/60", "hover:bg-secondary/30"],
   ],
-  ["atoms/watchlist/watchlist.tsx", ["hover:bg-secondary/40"]],
   ["atoms/workspace-switcher/workspace-switcher.tsx", ["bg-secondary/50"]],
   ["molecules/content-intro/content-intro.tsx", ["hover:bg-secondary/50"]],
   [

@@ -12,16 +12,13 @@ for (const locale of ["en", "fr"]) {
       "content",
       /0\.4\.0.*canary/,
     );
-    // The native variant keeps its own title, but its canonical is the clean
-    // catalog, so search engines index one page.
+    // The native variant keeps its own title, and its canonical is the native
+    // catalog route, which carries the hreflang alternates.
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
-      new RegExp(`${prefix}/components$`),
+      new RegExp(`${prefix}/components/native$`),
     );
-    await expect(page.locator('link[hreflang="fr"]')).toHaveAttribute(
-      "href",
-      /\/fr\/components$/,
-    );
+    await expect(page.locator('link[hreflang="fr"]')).toHaveCount(0);
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
       "content",
       /React Native.*iOS.*Android/,

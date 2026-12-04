@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { buildComponentMdxKit } from "@/components/component-mdx";
+import { CopyPrompts } from "@/components/copy-prompts";
 import { PlatformSidebar } from "@/components/platform-sidebar";
 import { type Locale, routing } from "@/i18n/routing";
 import { getAiSeo } from "@/lib/ai-seo";
@@ -236,6 +237,15 @@ export default async function ComponentPage(props: Props) {
                 slugs={relatedComponents}
               />
               <ComponentFaqSection faqs={faqs} />
+              <CopyPrompts
+                locale={locale}
+                page={{
+                  kind: "component",
+                  name: component.name,
+                  platform,
+                  title: article.title,
+                }}
+              />
               <ShareSection
                 shareOn={t("shareOn")}
                 shareTitle={t("shareTitle")}

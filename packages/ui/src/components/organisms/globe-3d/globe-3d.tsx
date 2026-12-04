@@ -19,6 +19,7 @@ import {
 
 import { clamp } from "../../../lib/clamp";
 import { named } from "../../../lib/named";
+import { usePrefersReducedMotion } from "../../../lib/use-prefers-reduced-motion";
 import { cn } from "../../../lib/utils";
 
 const VIEWBOX = 400;
@@ -376,7 +377,10 @@ function Sphere({
  * @public
  */
 export type Globe3DProps = {
-  /** When `true`, the globe rotates on its own. Defaults to `true`. */
+  /**
+   * When `true`, the globe rotates on its own. Defaults to `true`. Under
+   * `prefers-reduced-motion` it holds still; dragging still rotates it.
+   */
   autoRotate?: boolean;
   /** Initial view position. */
   initialPosition?: GlobeCoord;
@@ -393,8 +397,9 @@ function useAutoRotation(arguments_: {
   setRotationLng: (next: (current: number) => number) => void;
 }): void {
   const { autoRotate, isDragging, rotationSpeed, setRotationLng } = arguments_;
+  const reducedMotion = usePrefersReducedMotion();
   useEffect(() => {
-    if (!autoRotate || isDragging) return;
+    if (!autoRotate || reducedMotion || isDragging) return;
     if (typeof window === "undefined") return;
     let frame = 0;
     let last: null | number = null;
@@ -410,7 +415,7 @@ function useAutoRotation(arguments_: {
     return () => {
       window.cancelAnimationFrame(frame);
     };
-  }, [autoRotate, isDragging, rotationSpeed, setRotationLng]);
+  }, [autoRotate, isDragging, reducedMotion, rotationSpeed, setRotationLng]);
 }
 
 type DragState = null | {
@@ -558,8 +563,8 @@ function DataSummary({ children, titleId }: DataSummaryProps): ReactNode {
  * Standalone SVG pseudo-3D globe. Renders a unit sphere with
  * orthographic projection, a graticule (lat/lng lines), and any
  * {@link GlobeMarker} / {@link GlobeArc} children. Auto-rotates around
- * the Y axis; drag to rotate manually (auto-rotation pauses while
- * dragging). No external 3D library — pure SVG + React state.
+ * the Y axis, except under `prefers-reduced-motion`; drag to rotate
+ * manually (auto-rotation pauses while dragging). No external 3D library — pure SVG + React state.
  *
  * @example
  * ```tsx

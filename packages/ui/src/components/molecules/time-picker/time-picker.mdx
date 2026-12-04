@@ -1,0 +1,76 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './time-picker.stories'
+
+<Meta of={Stories} />
+
+# Time Picker
+
+Popover time selector built from hour and minute columns.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/time-picker.json
+```
+
+## Import
+
+```tsx
+import { TimePicker } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<TimePicker placeholder="Select time" />
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `defaultValue` | `string` | No | - |
+| `minuteStep` | `number` | No | - |
+| `onValueChange` | `(value: string) => void` | No | Callback: `(value: string) => void` |
+| `placeholder` | `string` | No | - |
+| `popoverLabel` | `string` | No | - |
+| `value` | `string` | No | - |
+
+{/* api-table:end */}
+
+## Type Definitions
+
+### TimeColumnProps
+
+```tsx
+type TimeColumnProps = {
+  label: string
+  onSelect: (value: string) => void
+  options: string[]
+  ref?: React.Ref<HTMLDivElement>
+  selected: string
+}
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `label` | `string` | Yes | - |
+| `onSelect` | `(value: string) => void` | Yes | Callback: `(value: string) => void` |
+| `options` | `string[]` | Yes | Array of `string` |
+| `ref` | `React.Ref<HTMLDivElement>` | No | - |
+| `selected` | `string` | Yes | - |
+
+## Examples
+
+### With Value
+
+<Canvas of={Stories.WithValue} sourceState="shown" />
+

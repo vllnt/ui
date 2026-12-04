@@ -2248,6 +2248,10 @@
       {
         "id": "overlay-dropdownmenu--default",
         "name": "Default"
+      },
+      {
+        "id": "overlay-dropdownmenu--virtual-focus",
+        "name": "Virtual Focus"
       }
     ],
     "title": "Dropdown Menu"
@@ -3307,6 +3311,34 @@
       }
     ],
     "title": "Lang Provider"
+  },
+  "launcher-dock": {
+    "category": "navigation",
+    "defaultStoryId": "navigation-launcherdock--default",
+    "description": "Centred floating launcher bar at the bottom of the screen that opens the app's command palette.",
+    "name": "launcher-dock",
+    "platforms": [
+      "web"
+    ],
+    "stories": [
+      {
+        "id": "navigation-launcherdock--default",
+        "name": "Default"
+      },
+      {
+        "id": "navigation-launcherdock--with-trailing",
+        "name": "With Trailing"
+      },
+      {
+        "id": "navigation-launcherdock--glass",
+        "name": "Glass"
+      },
+      {
+        "id": "navigation-launcherdock--below-desktop",
+        "name": "Below Desktop"
+      }
+    ],
+    "title": "Launcher Dock"
   },
   "learning-objectives": {
     "category": "learning",

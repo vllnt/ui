@@ -1,0 +1,55 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './animated-tooltip.stories'
+
+<Meta of={Stories} />
+
+# Animated Tooltip
+
+Tooltip that animates in on hover or focus with a scale-and-fade.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/animated-tooltip.json
+```
+
+## Import
+
+```tsx
+import { AnimatedTooltip } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<AnimatedTooltip content="Tooltip content">
+  <button type="button">Hover me</button>
+</AnimatedTooltip>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `children` | `React.ReactNode` | Yes | React content (JSX, string, number, etc.) |
+| `content` | `React.ReactNode` | Yes | React content (JSX, string, number, etc.) |
+| `side` | `"bottom" \| "top"` | No | `bottom`, `top` |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
+## Examples
+
+### Bottom
+
+<Canvas of={Stories.Bottom} sourceState="shown" />
+

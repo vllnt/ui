@@ -11,6 +11,7 @@ import componentSlugs from "./component-slugs.json";
 export type MarkdownTarget =
   | { readonly kind: "component"; readonly slug: string }
   | { readonly kind: "components-index" }
+  | { readonly kind: "components-native" }
   | { readonly kind: "design" }
   | { readonly kind: "docs"; readonly slug: string }
   | { readonly kind: "docs-index" }
@@ -72,6 +73,7 @@ export function markdownTarget(pathname: string): MarkdownTarget | undefined {
   if (pathname === "/vision") return { kind: "vision" };
   if (pathname === "/docs") return { kind: "docs-index" };
   if (pathname === "/components") return { kind: "components-index" };
+  if (pathname === "/components/native") return { kind: "components-native" };
   const [, section, slug, ...rest] = pathname.split("/");
   if (slug === undefined || rest.length > 0) return undefined;
   if (section === "docs" && MARKDOWN_DOCS.has(slug)) {
@@ -97,6 +99,7 @@ export function markdownPathnames(): string[] {
     "/vision",
     "/docs",
     "/components",
+    "/components/native",
     ...[...MARKDOWN_DOCS].map((slug) => `/docs/${slug}`),
     ...[...MARKDOWN_COMPONENTS].map((slug) => `/components/${slug}`),
   ];

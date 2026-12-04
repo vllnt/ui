@@ -18,6 +18,14 @@
  * directory only: `button` is server-safe, while `spinner` and `chart` mix a
  * server-safe module with a client one and bring both.
  * Each `.d.ts` file re-exports the same names from the root declarations.
+ *
+ * The same step also flattens the root `dist/index.js`: tsup emits it as
+ * `export * from "./components/index.js"`, a barrel inside a barrel. Next's
+ * `optimizePackageImports` (webpack) maps a name found behind a nested
+ * `export *` to the nested barrel file, not to the module that defines it, so
+ * one root import still reached every component and every `"use client"`
+ * module became a client entry of the page (issue #882). The flat root
+ * re-exports each component name straight from its own module.
  */
 
 import { existsSync } from "node:fs";
@@ -43,7 +51,7 @@ type Entry = ExportName & { isTypeOnly: boolean; specifier: string };
 const COMPONENT_SPECIFIER = /^\.\/[a-z]+\/[a-z0-9-]+(?:\/[a-z0-9-]+)?$/;
 
 /** Root-index modules outside the barrel that get a subpath of their own. */
-const LIBRARY_SUBPATHS: Record<string, string> = {
+export const LIBRARY_SUBPATHS: Record<string, string> = {
   "./lib/cx": "utils",
   "./lib/shell-theme-cookie": "theme-cookie",
   "./lib/utils": "utils",
@@ -197,20 +205,94 @@ export function renderSubpath(
   };
 }
 
+/** The star export tsup emits for the components barrel in `dist/index.js`. */
+const COMPONENTS_STAR_EXPORT = 'export * from "./components/index.js";';
+const FLAT_ROOT_MARKER =
+  "// Component exports flattened by scripts/subpaths.ts (issue #882).";
+
+/**
+ * The runtime exports of the components barrel, one entry per module, in the
+ * order the barrel first names each module. That is the order tsup emitted the
+ * old nested barrel in, so bundles that take every export keep their layout.
+ */
+function componentModules(
+  componentsIndex: string,
+): { names: ExportName[]; specifier: string }[] {
+  const modules = new Map<string, ExportName[]>();
+  for (const statement of exportStatements(
+    componentsIndex,
+    "components/index.ts",
+  )) {
+    const specifier = `./components/${statement.specifier.replace(/^\.\//, "")}`;
+    for (const { exported, isTypeOnly, local } of statement.elements) {
+      if (isTypeOnly) continue;
+      const names = modules.get(specifier) ?? [];
+      modules.set(specifier, names);
+      if (!names.some((known) => known.exported === exported)) {
+        names.push({ exported, local });
+      }
+    }
+  }
+  return [...modules].map(([specifier, names]) => ({ names, specifier }));
+}
+
+/**
+ * Replaces the components star export of the built root module with one
+ * `export { … } from` per component module, in barrel order, so the root
+ * names the module that defines each export.
+ *
+ * @param rootModule - The built `dist/index.js`.
+ * @param componentsIndex - The source of `src/components/index.ts`.
+ * @param resolveModule - Maps a `./components/…` specifier to its built path.
+ * @returns The flat root module.
+ */
+export function renderFlatRoot(
+  rootModule: string,
+  componentsIndex: string,
+  resolveModule: (specifier: string) => string,
+): string {
+  const starExports = rootModule.split(COMPONENTS_STAR_EXPORT).length - 1;
+  if (starExports !== 1) {
+    throw new Error(
+      `dist/index.js has ${starExports} \`${COMPONENTS_STAR_EXPORT}\` lines, expected 1. Run the full build.`,
+    );
+  }
+  const lines = componentModules(componentsIndex).map(
+    ({ names, specifier }) =>
+      `export { ${names
+        .map(({ exported, local }) =>
+          local === exported ? local : `${local} as ${exported}`,
+        )
+        .join(", ")} } from "${resolveModule(specifier)}";`,
+  );
+  return rootModule.replace(
+    COMPONENTS_STAR_EXPORT,
+    [FLAT_ROOT_MARKER, ...lines].join("\n"),
+  );
+}
+
+/** A `./components/…` or `./lib/…` specifier's built file, relative to `dist`. */
 function builtModule(distribution: string, specifier: string): string {
   const path = specifier.slice(2);
   const target = resolve(distribution, path);
-  if (existsSync(`${target}.js`)) return `../${path}.js`;
-  if (existsSync(join(target, "index.js"))) return `../${path}/index.js`;
+  if (existsSync(`${target}.js`)) return `${path}.js`;
+  if (existsSync(join(target, "index.js"))) return `${path}/index.js`;
   throw new Error(`No built module for ${specifier} in ${distribution}.`);
 }
 
-/** Writes `dist/subpaths/<name>.js` and `.d.ts` for every subpath. */
+/**
+ * Writes `dist/subpaths/<name>.js` and `.d.ts` for every subpath, and
+ * flattens `dist/index.js` (see `renderFlatRoot`).
+ */
 export async function writeSubpaths(packageDirectory: string): Promise<number> {
   const source = join(packageDirectory, "src");
   const distribution = join(packageDirectory, "dist");
+  const componentsIndex = await readFile(
+    join(source, "components/index.ts"),
+    "utf8",
+  );
   const subpaths = collectSubpaths(
-    await readFile(join(source, "components/index.ts"), "utf8"),
+    componentsIndex,
     await readFile(join(source, "index.ts"), "utf8"),
   );
   const output = join(distribution, "subpaths");
@@ -218,13 +300,27 @@ export async function writeSubpaths(packageDirectory: string): Promise<number> {
 
   await Promise.all(
     subpaths.map(async (subpath) => {
-      const files = renderSubpath(subpath, (specifier) =>
-        builtModule(distribution, specifier),
+      const files = renderSubpath(
+        subpath,
+        (specifier) => `../${builtModule(distribution, specifier)}`,
       );
       await writeFile(join(output, `${subpath.name}.js`), files.module);
       await writeFile(join(output, `${subpath.name}.d.ts`), files.declarations);
     }),
   );
+
+  const rootFile = join(distribution, "index.js");
+  const rootModule = await readFile(rootFile, "utf8");
+  if (!rootModule.includes(FLAT_ROOT_MARKER)) {
+    await writeFile(
+      rootFile,
+      renderFlatRoot(
+        rootModule,
+        componentsIndex,
+        (specifier) => `./${builtModule(distribution, specifier)}`,
+      ),
+    );
+  }
 
   return subpaths.length;
 }

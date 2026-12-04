@@ -1,0 +1,75 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './animated-grid-pattern.stories'
+
+<Meta of={Stories} />
+
+# Animated Grid Pattern
+
+Decorative grid background with squares that fade in and out at random.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/animated-grid-pattern.json
+```
+
+## Import
+
+```tsx
+import { AnimatedGridPattern } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<div className="relative h-64 overflow-hidden">
+  <AnimatedGridPattern />
+</div>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `height` | `number` | No | - |
+| `squares` | `number` | No | - |
+| `width` | `number` | No | - |
+
+Also accepts all native `<svg>` element props.
+
+{/* api-table:end */}
+
+## Type Definitions
+
+### Square
+
+```tsx
+type Square = {
+  delay: number
+  duration: number
+  x: number
+  y: number
+}
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `delay` | `number` | Yes | - |
+| `duration` | `number` | Yes | - |
+| `x` | `number` | Yes | - |
+| `y` | `number` | Yes | - |
+
+## Examples
+
+### Dense
+
+<Canvas of={Stories.Dense} sourceState="shown" />
+

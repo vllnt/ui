@@ -1,0 +1,85 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './meteors.stories'
+
+<Meta of={Stories} />
+
+# Meteors
+
+Decorative meteor shower of streaks falling across the background.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/meteors.json
+```
+
+## Import
+
+```tsx
+import { Meteors } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<div className="relative h-64 overflow-hidden">
+  <Meteors count={16} />
+</div>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `count` | `number` | No | - |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
+## Type Definitions
+
+### Meteor
+
+```tsx
+type Meteor = {
+  delay: number
+  duration: number
+  left: number
+  top: number
+}
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `delay` | `number` | Yes | - |
+| `duration` | `number` | Yes | - |
+| `left` | `number` | Yes | - |
+| `top` | `number` | Yes | - |
+
+### MeteorStyle
+
+```tsx
+type MeteorStyle = {
+  --vllnt-meteor-angle?: string
+}
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `--vllnt-meteor-angle` | `string` | No | - |
+
+## Examples
+
+### Sparse
+
+<Canvas of={Stories.Sparse} sourceState="shown" />
+

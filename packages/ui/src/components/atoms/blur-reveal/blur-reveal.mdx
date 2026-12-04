@@ -1,0 +1,51 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './blur-reveal.stories'
+
+<Meta of={Stories} />
+
+# Blur Reveal
+
+Reveals content with a blur-to-sharp transition when it scrolls into view.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/blur-reveal.json
+```
+
+## Import
+
+```tsx
+import { BlurReveal } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<BlurReveal>I sharpen into view</BlurReveal>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `delay` | `number` | No | - |
+
+Also accepts all native `<div>` element props.
+
+{/* api-table:end */}
+
+## Examples
+
+### Delayed
+
+<Canvas of={Stories.Delayed} sourceState="shown" />
+

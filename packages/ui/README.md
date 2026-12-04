@@ -8,7 +8,7 @@ See [CHANGELOG.md](./CHANGELOG.md) for release history and [MIGRATION.md](./MIGR
 
 An agent can read this library as text and JSON, without scraping pages. The site is <https://ui.vllnt.com>.
 
-The installed package carries the docs for its own version. Start at `node_modules/@vllnt/ui/llms.txt`: it links one Markdown page per component in `docs/components/` (import, props and variants) and the agent skill in `skills/vllnt-ui/SKILL.md`. The site below always describes the latest release.
+The installed package carries the docs for its own version. Start at `node_modules/@vllnt/ui/docs/llms.txt`: the shared conventions (install, imports and subpaths, theming, `cn`), then one Markdown page per component in `docs/components/<name>.md`, named after its subpath `@vllnt/ui/<name>` (import, props, variants, states, an example). The agent skill is in `skills/vllnt-ui/SKILL.md`. The site below always describes the latest release.
 
 | URL | Returns |
 | --- | --- |
@@ -188,7 +188,7 @@ export function Example() {
 
 Import everything from `@vllnt/ui`; you pay only for what you use. The package ships one ESM file per module and marks only its CSS files as having side effects, so any bundler that honours `sideEffects` (webpack, Turbopack, Rollup, Vite, esbuild) drops the components you do not import. Heavy dependencies, such as the `CodeBlock` syntax highlighter and the `FlowDiagram` image export, load through `import()` only when used.
 
-**Next.js App Router: import by subpath.** A server component that imports from the root `@vllnt/ui` makes Next treat every `"use client"` module the root re-exports as a client reference, so the route ships client JS for components it never renders. Import from the component's subpath instead:
+**Next.js App Router: import by subpath, or let Next prune the root.** With webpack (`next build --webpack`), a server component that imports from the root `@vllnt/ui` makes Next treat every `"use client"` module the root re-exports as a client reference, so the route ships client JS for components it never renders: about 500 KB gzipped more than the subpath import of the same component. Turbopack, the Next 16 default, prunes the root import itself. Under webpack, either add `experimental: { optimizePackageImports: ["@vllnt/ui"] }` to `next.config`, which brings a root import down to the size of the subpath import, or import from the component's subpath, which works with any bundler and config:
 
 ```tsx
 import { Button } from "@vllnt/ui/button"; // server-safe: no client JS
@@ -309,6 +309,44 @@ import { Button } from "@vllnt/ui";
 // Button sizes: "default" | "sm" | "lg" | "icon" | "icon-lg"
 <Button variant="outline" size="sm">Small Outline</Button>
 ```
+
+### Style recipes
+
+A component can keep its classes in a style recipe, `<name>.recipe.ts` next to
+the component: plain data that imports nothing, so any web renderer (React
+today; Web Components, Vue, Svelte or Solid later) reads the same classes.
+Badge is the first (`badge.recipe.ts`). A recipe has the shape of a `cva`
+config plus its base classes:
+
+```ts
+export const badgeRecipe = {
+  base: "inline-flex items-center rounded-full border",
+  variants: {
+    size: { default: "px-2.5 py-0.5 text-xs", sm: "px-2 py-0" },
+    tone: { solid: "" },
+  },
+  compoundVariants: [{ tone: "solid", class: "bg-primary" } as const],
+  defaultVariants: { size: "default" } as const,
+};
+
+const badgeVariants = cva(badgeRecipe.base, badgeRecipe);
+const className = cn(badgeVariants({ size, tone }), props.className);
+```
+
+Resolve a recipe with `cva`, then merge the result with the package's `cn`
+(`lib/utils`, tailwind-merge). The merge is part of the recipe: it lets a later
+class replace an earlier one. In Badge, `variant="secondary"` with
+`tone="danger-tint"` gives `cva` output holding both `bg-secondary` and
+`bg-destructive/10`, and `cn` drops the secondary classes. A renderer that
+joins the classes without merging them draws the wrong surface.
+
+- Put `as const` on each compound rule and on `defaultVariants`, so their
+  values stay literal types.
+- Import the recipe last in the component. The shadcn registry copies the
+  recipe's text into the installed file in place of that import.
+- That copy puts the recipe's top-level names (`badgeRecipe`, and helpers such
+  as `filledPrimary`) in the component's scope, so they must not clash with
+  names the component declares or imports.
 
 ### Composition Pattern
 

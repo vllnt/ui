@@ -1,0 +1,83 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './list-box.stories'
+
+<Meta of={Stories} />
+
+# List Box
+
+Accessible single- or multi-select list of options.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/list-box.json
+```
+
+## Import
+
+```tsx
+import { ListBox, ListBoxItem } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<ListBox defaultValue={["pst"]} label="Timezone">
+  <ListBoxItem value="utc">UTC</ListBoxItem>
+  <ListBoxItem value="est">Eastern</ListBoxItem>
+  <ListBoxItem value="pst">Pacific</ListBoxItem>
+</ListBox>
+```
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `children` | `React.ReactNode` | Yes | React content (JSX, string, number, etc.) |
+| `defaultValue` | `string[]` | No | Array of `string` |
+| `disabled` | `boolean` | No | `true` or `false` |
+| `label` | `string` | No | - |
+| `onValueChange` | `(value: string[]) => void` | No | Callback: `(value: string[]) => void` |
+| `selectionMode` | `"multiple" \| "single"` | No | `multiple`, `single` |
+| `value` | `string[]` | No | Array of `string` |
+
+Also accepts the other native `<div>` element props.
+
+{/* api-table:end */}
+
+## Type Definitions
+
+### ListBoxItemProps
+
+```tsx
+type ListBoxItemProps = {
+  children: React.ReactNode
+  className?: string
+  disabled?: boolean
+  value: string
+}
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `children` | `React.ReactNode` | Yes | React content (JSX, string, number, etc.) |
+| `className` | `string` | No | - |
+| `disabled` | `boolean` | No | `true` or `false` |
+| `value` | `string` | Yes | - |
+
+## Examples
+
+### Single Select
+
+<Canvas of={Stories.SingleSelect} sourceState="shown" />
+
+### Multi Select
+
+<Canvas of={Stories.MultiSelect} sourceState="shown" />
+
