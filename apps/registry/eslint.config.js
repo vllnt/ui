@@ -143,8 +143,13 @@ export default [
   },
   {
     /* The badge preview renders the /api/badge SVG with the same plain <img>
-       the copied snippets embed; next/image would change that markup. */
-    files: ['components/badge-snippets/badge-snippets.tsx'],
+       the copied snippets embed; next/image would change that markup. The
+       share image dialog shows the /api/og PNG as is: it is already sized,
+       and the optimizer would re-encode the card people copy. */
+    files: [
+      'components/badge-snippets/badge-snippets.tsx',
+      'components/share-embed-bar/share-image-dialog.tsx',
+    ],
     rules: {
       '@next/next/no-img-element': 'off',
     },
