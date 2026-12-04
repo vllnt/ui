@@ -15,10 +15,12 @@ import { flushSync } from "react-dom";
 
 import { moveRovingFocus } from "../../../lib/roving-focus";
 import type { ShellMaterial } from "../../../lib/shell-material";
+import { useBodyScrollLock } from "../../../lib/use-body-scroll-lock";
 import { useEscapeKey } from "../../../lib/use-escape-key";
+import { useFocusContainment } from "../../../lib/use-focus-containment";
 import { Link as UiLink } from "../../atoms/link/link";
 
-import { useOutsidePress } from "./menu-hooks";
+import { useMinWidth, useOutsidePress } from "./menu-hooks";
 import {
   NETWORK_PANEL_ID,
   NETWORK_TRIGGER,
@@ -28,6 +30,7 @@ import {
   type RenderNetworkLabel,
   type SiteNetwork,
 } from "./network-list";
+import { hasPanelOptions, NetworkPanel } from "./network-panel";
 
 type NetworkSwitcherProps = {
   /** The app's lockup: the title the trigger shows. */
@@ -45,7 +48,8 @@ type NetworkSwitcherProps = {
   renderLabel?: RenderNetworkLabel;
 };
 
-const LINKS = "a[href]";
+/** The rows of the list, and no link a `header` or `footer` slot holds. */
+const ROWS = 'a[data-shell-slot="switcher"]';
 
 /**
  * The link home of a page that runs no script: it covers the title, so a press
@@ -58,21 +62,24 @@ const OPEN_FILL =
   "aria-expanded:bg-accent aria-expanded:text-accent-foreground";
 
 /**
- * The state of the disclosure, per page. Esc closes it and hands focus back to
- * the button; a press outside closes it too.
+ * The state of the disclosure, per page and per form. Esc closes it and hands
+ * focus back to the button; a press outside closes it too. A new page closes
+ * it, and so does a width that turns the panel into the full-screen sheet or
+ * back (`sheet`), so focus never stays in a form that went away.
  */
-function useDisclosure(path: string) {
+function useDisclosure(path: string, sheet: boolean) {
   const buttonReference = useRef<HTMLButtonElement>(null);
-  const panelReference = useRef<HTMLElement>(null);
-  const [state, setState] = useState({ open: false, path });
+  const panelReference = useRef<HTMLDivElement>(null);
+  const [state, setState] = useState({ open: false, path, sheet });
 
-  // A new page closes the panel: reset while rendering, not in an effect.
-  if (state.open && state.path !== path) setState({ open: false, path });
-  const open = state.open && state.path === path;
+  // Reset while rendering, not in an effect.
+  const current = state.path === path && state.sheet === sheet;
+  if (state.open && !current) setState({ open: false, path, sheet });
+  const open = state.open && current;
 
   const close = useCallback(() => {
-    setState({ open: false, path });
-  }, [path]);
+    setState({ open: false, path, sheet });
+  }, [path, sheet]);
   // Esc, and the link home: the panel shuts and takes the focused link with
   // it, so focus goes back to the button instead of the top of the page.
   const closeToButton = useCallback(() => {
@@ -88,15 +95,20 @@ function useDisclosure(path: string) {
   });
 
   // The panel stays `hidden` until React commits, and a hidden link takes no
-  // focus: flush the update before the first link gets it.
+  // focus: flush the update before the first link gets it. The full-screen
+  // sheet gives focus to its Close button instead.
   const openAtFirstLink = (): void => {
+    if (sheet) {
+      setState({ open: true, path, sheet });
+      return;
+    }
     flushSync(() => {
-      setState({ open: true, path });
+      setState({ open: true, path, sheet });
     });
-    panelReference.current?.querySelector<HTMLElement>(LINKS)?.focus();
+    panelReference.current?.querySelector<HTMLElement>(ROWS)?.focus();
   };
   const handleToggle = (): void => {
-    setState({ open: !open, path });
+    setState({ open: !open, path, sheet });
   };
   // Focus leaving the title and the panel closes it.
   const handleBlur = (event: FocusEvent<HTMLElement>): void => {
@@ -167,6 +179,96 @@ function NoScriptHome({
 }
 
 /**
+ * The switcher's state on top of the disclosure: the form it takes at this
+ * width, the modal behaviour of the full-screen sheet (scroll lock, focus
+ * containment), the search query, and the keys of the button, the search field
+ * and the rows.
+ */
+function useNetworkSwitcher(
+  path: string,
+  fullScreenBelow: SiteNetwork["fullScreenBelow"],
+) {
+  // The server and the first render say narrow; nothing opens before then.
+  const wide = useMinWidth(fullScreenBelow ?? 0);
+  const sheet = fullScreenBelow !== undefined && !wide;
+  const disclosure = useDisclosure(path, sheet);
+  const { buttonReference, open, openAtFirstLink, panelReference } = disclosure;
+  const modal = open && sheet;
+  useBodyScrollLock(modal);
+  useFocusContainment(panelReference, modal);
+
+  const searchReference = useRef<HTMLInputElement>(null);
+  const [query, setQuery] = useState("");
+  // Closing clears the search: reset while rendering, not in an effect.
+  if (!open && query !== "") setQuery("");
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
+    const { altKey, ctrlKey, key, metaKey, target } = event;
+    const arrowDown = key === "ArrowDown" && !altKey && !ctrlKey && !metaKey;
+    if (target === buttonReference.current) {
+      if (!arrowDown) return;
+      event.preventDefault();
+      openAtFirstLink();
+    } else if (target === searchReference.current) {
+      const first = panelReference.current?.querySelector<HTMLElement>(ROWS);
+      if (!arrowDown || !first) return;
+      event.preventDefault();
+      first.focus();
+    } else {
+      moveRovingFocus(event, ROWS, { orientation: "vertical" });
+    }
+  };
+  return {
+    ...disclosure,
+    handleKeyDown,
+    modal,
+    query,
+    searchReference,
+    setQuery,
+  };
+}
+
+/** The 0.4.0 panel: a `nav` of the groups, for a network with no option. */
+function NetworkNav({
+  homeHref,
+  material,
+  network: { groups, label },
+  onNavigate,
+  open,
+  panelReference,
+  renderLabel,
+}: {
+  homeHref: string;
+  material: ShellMaterial;
+  network: SiteNetwork;
+  onNavigate: () => void;
+  open: boolean;
+  panelReference: RefObject<HTMLDivElement | null>;
+  renderLabel?: RenderNetworkLabel;
+}): React.ReactElement {
+  return (
+    // No display utility on the panel: it would override `hidden`.
+    <nav
+      aria-label={label}
+      className={networkPanelClass(material)}
+      hidden={!open}
+      id={NETWORK_PANEL_ID}
+      ref={panelReference}
+    >
+      <div className="flex flex-col gap-1">
+        <NetworkGroups
+          groups={groups}
+          homeHref={homeHref}
+          HomeLink={Link}
+          onNavigate={onNavigate}
+          renderLabel={renderLabel}
+        />
+      </div>
+    </nav>
+  );
+}
+
+/**
  * The title of the bar, and the switcher behind it: one button that shows the
  * app's lockup and a chevron, and opens the list of sites. It takes the place
  * of the brand link, so a site that passes a `network` has no second button.
@@ -189,6 +291,13 @@ function NoScriptHome({
  * panel (Tab, or a screen reader's swipe) close it too. Tab otherwise walks the
  * links in page order. The wrapper takes no role of its own: it gathers the
  * key and focus events of the button and the links under it.
+ *
+ * With `network.fullScreenBelow`, below that width the open switcher is a
+ * full-screen modal sheet (see `NetworkPanel`): focus goes to its Close
+ * button, stays inside, and the page under it does not scroll. With
+ * `network.search`, Arrow Down in the field moves to the first row that
+ * matches. Tab order: Close (in the full-screen sheet), the `header` slot, the
+ * search field, the rows, the `footer` slot.
  */
 export function NetworkSwitcher({
   brand,
@@ -203,24 +312,22 @@ export function NetworkSwitcher({
     buttonReference,
     closeToButton,
     handleBlur,
+    handleKeyDown,
     handleToggle,
+    modal,
     open,
-    openAtFirstLink,
     panelReference,
-  } = useDisclosure(path);
-
-  const handleKeyDown = (event: KeyboardEvent<HTMLElement>): void => {
-    if (event.target !== buttonReference.current) {
-      moveRovingFocus(event, LINKS, { orientation: "vertical" });
-    } else if (
-      event.key === "ArrowDown" &&
-      !event.altKey &&
-      !event.ctrlKey &&
-      !event.metaKey
-    ) {
-      event.preventDefault();
-      openAtFirstLink();
-    }
+    query,
+    searchReference,
+    setQuery,
+  } = useNetworkSwitcher(path, network.fullScreenBelow);
+  const panel = {
+    homeHref,
+    material,
+    network,
+    open,
+    panelReference,
+    renderLabel,
   };
 
   return (
@@ -238,24 +345,18 @@ export function NetworkSwitcher({
         reference={buttonReference}
       />
       <NoScriptHome href={homeHref} label={homeLabel} />
-      {/* No display utility on the panel: it would override `hidden`. */}
-      <nav
-        aria-label={network.label}
-        className={networkPanelClass(material)}
-        hidden={!open}
-        id={NETWORK_PANEL_ID}
-        ref={panelReference}
-      >
-        <div className="flex flex-col gap-1">
-          <NetworkGroups
-            groups={network.groups}
-            homeHref={homeHref}
-            HomeLink={Link}
-            onNavigate={closeToButton}
-            renderLabel={renderLabel}
-          />
-        </div>
-      </nav>
+      {hasPanelOptions(network) ? (
+        <NetworkPanel
+          {...panel}
+          modal={modal}
+          onClose={closeToButton}
+          onQueryChange={setQuery}
+          query={query}
+          searchReference={searchReference}
+        />
+      ) : (
+        <NetworkNav {...panel} onNavigate={closeToButton} />
+      )}
     </div>
   );
 }

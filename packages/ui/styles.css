@@ -71,9 +71,13 @@
     /* Typography — theme-overridable font tokens (issue #465). Override any of
        these on a theme scope to restyle the Text/Heading/Display/Prose primitives
        without editing the library. Defaults reproduce the house style (mono, heading 500). */
-    --font-sans: "JetBrains Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --font-sans:
+      "JetBrains Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo,
+      Consolas, "Liberation Mono", monospace;
     --font-display: var(--font-sans);
-    --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --font-mono:
+      "JetBrains Mono", ui-monospace, "SF Mono", SFMono-Regular, Menlo,
+      Consolas, "Liberation Mono", monospace;
     --font-weight-heading: 500;
     --font-weight-display: 600;
     --font-weight-label: 500;
@@ -127,7 +131,7 @@
     --depth-z-4-offset: 32px;
     --depth-z-4-shadow: var(--shadow-floating);
     --color-glass-border: #00000024;
-    --material-highlight-top: #FFFFFFCC;
+    --material-highlight-top: #ffffffcc;
     --material-glass-opacity-sm: 1;
     --material-glass-opacity-md: 1;
     --material-glass-opacity-lg: 1;
@@ -197,8 +201,8 @@
     --shadow-raised: 0 0 #0000;
     --shadow-overlay: 0 0 #0000;
     --shadow-floating: 0 0 #0000;
-    --color-glass-border: #FFFFFF2E;
-    --material-highlight-top: #FFFFFF2E;
+    --color-glass-border: #ffffff2e;
+    --material-highlight-top: #ffffff2e;
     --depth-z-1-shadow: var(--shadow-raised);
     --depth-z-2-shadow: var(--shadow-overlay);
     --depth-z-3-shadow: var(--shadow-floating);
@@ -248,14 +252,15 @@
     --depth-z-4-tint: var(--material-glass-opacity-xl);
     --color-glass-input: 0.464 0 0;
     --color-glass-muted-foreground: 0.3715 0 0;
-    --material-glass-tint-top: #FFFFFFA3;
-    --material-glass-tint-bottom: #FFFFFF80;
-    --material-glass-tint-dense-top: #FFFFFFE6;
-    --material-glass-tint-dense-bottom: #FFFFFFD6;
+    --material-glass-tint-top: #ffffffa3;
+    --material-glass-tint-bottom: #ffffff80;
+    --material-glass-tint-dense-top: #ffffffe6;
+    --material-glass-tint-dense-bottom: #ffffffd6;
     --material-glass-hairline-edge: #00000014;
     --material-glass-sheen-opacity: 1;
-    --shadow-glass: 0px 1px 2px 0px #0000000D, 0px 4px 14px 0px #0000000F;
-    --shadow-glass-floating: 0px 1px 2px 0px #00000014, 0px 10px 28px 0px #0000001F;
+    --shadow-glass: 0px 1px 2px 0px #0000000d, 0px 4px 14px 0px #0000000f;
+    --shadow-glass-floating:
+      0px 1px 2px 0px #00000014, 0px 10px 28px 0px #0000001f;
     --vllnt-glass-backdrop: initial;
   }
   .dark[data-glass="on"],
@@ -272,18 +277,21 @@
     --depth-z-4-tint: var(--material-glass-opacity-xl);
     --color-glass-input: 0.7155 0 0;
     --color-glass-muted-foreground: 0.8699 0 0;
-    --material-glass-tint-top: #1C1C1CB2;
-    --material-glass-tint-bottom: #1414149C;
-    --material-glass-tint-dense-top: #121212E0;
-    --material-glass-tint-dense-bottom: #121212D1;
-    --material-glass-hairline-edge: #FFFFFF1A;
+    --material-glass-tint-top: #1c1c1cb2;
+    --material-glass-tint-bottom: #1414149c;
+    --material-glass-tint-dense-top: #121212e0;
+    --material-glass-tint-dense-bottom: #121212d1;
+    --material-glass-hairline-edge: #ffffff1a;
     --material-glass-sheen-opacity: 0.17;
-    --shadow-glass: 0px 1px 2px 0px #00000066, 0px 4px 14px 0px #0000004D;
-    --shadow-glass-floating: 0px 1px 2px 0px #00000080, 0px 10px 28px 0px #00000080;
+    --shadow-glass: 0px 1px 2px 0px #00000066, 0px 4px 14px 0px #0000004d;
+    --shadow-glass-floating:
+      0px 1px 2px 0px #00000080, 0px 10px 28px 0px #00000080;
     --vllnt-glass-backdrop: initial;
   }
   /* Solid again: the vllnt/material/solid values replace the glass tokens. */
-  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  @media (prefers-reduced-transparency: reduce),
+    (prefers-contrast: more),
+    (forced-colors: active) {
     [data-glass="on"],
     .dark[data-glass="on"],
     .dark [data-glass="on"],
@@ -318,7 +326,9 @@
       --vllnt-glass-backdrop: none;
     }
   }
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @supports not (
+    (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+  ) {
     [data-glass="on"],
     .dark[data-glass="on"],
     .dark [data-glass="on"],
@@ -432,10 +442,7 @@
       --vllnt-glass-backdrop,
       blur(var(--vllnt-glass-blur))
     );
-    backdrop-filter: var(
-      --vllnt-glass-backdrop,
-      blur(var(--vllnt-glass-blur))
-    );
+    backdrop-filter: var(--vllnt-glass-backdrop, blur(var(--vllnt-glass-blur)));
   }
 
   .vllnt-glass,
@@ -458,8 +465,10 @@
         var(--vllnt-glass-tint-bottom)
       );
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / calc(0.9 * var(--material-glass-sheen-opacity))),
-      inset 0 -1px 0 rgb(0 0 0 / calc(0.04 * var(--material-glass-sheen-opacity))),
+      inset 0 1px 0
+        rgb(255 255 255 / calc(0.9 * var(--material-glass-sheen-opacity))),
+      inset 0 -1px 0
+        rgb(0 0 0 / calc(0.04 * var(--material-glass-sheen-opacity))),
       var(--vllnt-glass-shadow);
   }
 
@@ -887,21 +896,21 @@
  */
 @media (prefers-reduced-motion: reduce) {
   :is(
-      [class*="animate-in"],
-      [class*="animate-out"],
-      [class*="animate-accordion"]
-    ):not([data-motion="essential"]) {
+    [class*="animate-in"],
+    [class*="animate-out"],
+    [class*="animate-accordion"]
+  ):not([data-motion="essential"]) {
     animation-delay: 0s !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
   }
 
   :is(
-      [class~="transition"],
-      [class*="transition-all"],
-      [class*="transition-transform"],
-      [class*="transition-["]
-    ):not([data-motion="essential"]) {
+    [class~="transition"],
+    [class*="transition-all"],
+    [class*="transition-transform"],
+    [class*="transition-["]
+  ):not([data-motion="essential"]) {
     transition-delay: 0s !important;
     transition-duration: 0.01ms !important;
   }
@@ -936,7 +945,10 @@
   [data-fullscreen-below="640"] > [cmdk-root] {
     border-radius: 0;
     padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
-      max(0px, calc(env(safe-area-inset-bottom, 0px) - var(--keyboard-inset, 0px)))
+      max(
+        0px,
+        calc(env(safe-area-inset-bottom, 0px) - var(--keyboard-inset, 0px))
+      )
       env(safe-area-inset-left, 0px);
   }
 
@@ -974,7 +986,10 @@
   [data-fullscreen-below="768"] > [cmdk-root] {
     border-radius: 0;
     padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
-      max(0px, calc(env(safe-area-inset-bottom, 0px) - var(--keyboard-inset, 0px)))
+      max(
+        0px,
+        calc(env(safe-area-inset-bottom, 0px) - var(--keyboard-inset, 0px))
+      )
       env(safe-area-inset-left, 0px);
   }
 
@@ -1012,7 +1027,10 @@
   [data-fullscreen-below="1024"] > [cmdk-root] {
     border-radius: 0;
     padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
-      max(0px, calc(env(safe-area-inset-bottom, 0px) - var(--keyboard-inset, 0px)))
+      max(
+        0px,
+        calc(env(safe-area-inset-bottom, 0px) - var(--keyboard-inset, 0px))
+      )
       env(safe-area-inset-left, 0px);
   }
 
@@ -1028,6 +1046,118 @@
     top: calc(env(safe-area-inset-top, 0px) + 2px);
     right: calc(env(safe-area-inset-right, 0px) + 2px);
     min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/*
+ * SiteHeader's switcher with `network.fullScreenBelow`: the Close bar of the
+ * full-screen sheet takes no space above the width. Below it, the open
+ * switcher fills the viewport as a sheet that scrolls on its own, clear of the
+ * safe areas (0 unless the page sets `viewport-fit=cover`), with its Close bar
+ * pinned at the top, and every row, the search field and the Close button at
+ * least 44 px high. `[data-slot][hidden]` above still hides the shut switcher.
+ * One block per supported width: a media query cannot read the attribute.
+ */
+[data-slot="network-switcher"] [data-network-sheet-bar] {
+  display: none;
+}
+
+@media not all and (min-width: 640px) {
+  [data-slot="network-switcher"][data-fullscreen-below="640"] {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    margin: 0;
+    width: auto;
+    max-width: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-width: 0;
+    border-radius: 0;
+    padding: 0 max(1rem, env(safe-area-inset-right, 0px))
+      max(1.5rem, env(safe-area-inset-bottom, 0px))
+      max(1rem, env(safe-area-inset-left, 0px));
+  }
+
+  [data-slot="network-switcher"][data-fullscreen-below="640"]
+    [data-network-sheet-bar] {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    min-height: 3.5rem;
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  [data-slot="network-switcher"][data-fullscreen-below="640"]
+    :is([data-shell-slot="switcher"], input) {
+    min-height: 44px;
+  }
+}
+
+@media not all and (min-width: 768px) {
+  [data-slot="network-switcher"][data-fullscreen-below="768"] {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    margin: 0;
+    width: auto;
+    max-width: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-width: 0;
+    border-radius: 0;
+    padding: 0 max(1rem, env(safe-area-inset-right, 0px))
+      max(1.5rem, env(safe-area-inset-bottom, 0px))
+      max(1rem, env(safe-area-inset-left, 0px));
+  }
+
+  [data-slot="network-switcher"][data-fullscreen-below="768"]
+    [data-network-sheet-bar] {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    min-height: 3.5rem;
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  [data-slot="network-switcher"][data-fullscreen-below="768"]
+    :is([data-shell-slot="switcher"], input) {
+    min-height: 44px;
+  }
+}
+
+@media not all and (min-width: 1024px) {
+  [data-slot="network-switcher"][data-fullscreen-below="1024"] {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    margin: 0;
+    width: auto;
+    max-width: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-width: 0;
+    border-radius: 0;
+    padding: 0 max(1rem, env(safe-area-inset-right, 0px))
+      max(1.5rem, env(safe-area-inset-bottom, 0px))
+      max(1rem, env(safe-area-inset-left, 0px));
+  }
+
+  [data-slot="network-switcher"][data-fullscreen-below="1024"]
+    [data-network-sheet-bar] {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    min-height: 3.5rem;
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  [data-slot="network-switcher"][data-fullscreen-below="1024"]
+    :is([data-shell-slot="switcher"], input) {
     min-height: 44px;
   }
 }
@@ -1068,4 +1198,3 @@
     border-color: #2a2a2a;
   }
 }
-
