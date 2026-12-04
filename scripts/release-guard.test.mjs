@@ -1059,7 +1059,7 @@ test("site content assets: separate write-only jobs after each publish, never a 
     [releaseJob, "release", "stable", "startsWith(github.ref, 'refs/tags/v')"],
   ]) {
     assert.match(text, new RegExp(`needs: ${needs}\\n`));
-    assert.match(text, new RegExp(`needs: ${needs}\\n {4}if: ${condition.replace(/[()|.]/g, "\\$&")}\\n`));
+    assert.ok(text.includes(`needs: ${needs}\n    if: ${condition}\n`), `${needs}-site-content must run only on ${condition}`);
     assert.match(text, /permissions:\n {6}contents: write\n {4}steps:/);
     assert.doesNotMatch(text, /id-token|environment:|npm publish|dist-tag|registry-url|git push|git tag/);
     assert.match(text, /pnpm site:content "\$RUNNER_TEMP\/site-content" --archive "\$RUNNER_TEMP\/site-content-dist"/);
