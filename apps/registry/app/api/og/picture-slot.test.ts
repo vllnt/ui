@@ -132,6 +132,10 @@ describe("getOgSketchKind", () => {
     ["qr-code", "utility"],
     ["keyboard-shortcuts-help", "overlay"],
     ["animated-beam", "data-display"],
+    ["zzz", "constructor"],
+    ["zzz", "__proto__"],
+    ["zzz", "toString"],
+    ["zzz", "hasOwnProperty"],
   ])("keeps the text card for %s (%s)", (name, category) => {
     expect(getOgSketchKind({ category, name })).toBeUndefined();
   });

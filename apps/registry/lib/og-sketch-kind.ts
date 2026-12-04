@@ -85,5 +85,8 @@ export function getOgSketchKind(component: {
 }): OgSketchKind | undefined {
   const rule = SLUG_RULES.find(([pattern]) => pattern.test(component.name));
   if (rule) return rule[1];
-  return component.category ? CATEGORY_KINDS[component.category] : undefined;
+  const { category } = component;
+  return category && Object.hasOwn(CATEGORY_KINDS, category)
+    ? CATEGORY_KINDS[category]
+    : undefined;
 }

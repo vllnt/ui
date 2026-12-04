@@ -21,7 +21,7 @@ export const OG_IMAGE_HEIGHT = 630;
  * to any of them gives every card a new URL. `lib/og-revision.test.ts`
  * recomputes the hash and fails, with the new value, when this one is stale.
  */
-export const OG_CARD_REVISION = "55a50d9912";
+export const OG_CARD_REVISION = "ca05292e48";
 
 /** Cache policy for a card URL that names the current revision and version. */
 export const OG_CACHE_IMMUTABLE = "public, max-age=31536000, immutable";

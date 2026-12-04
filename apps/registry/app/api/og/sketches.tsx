@@ -725,7 +725,7 @@ const SKETCHES: Record<OgSketchKind, () => ReactElement> = {
  * The sketch for a component kind, sized to the card's picture box.
  *
  * @param props - the kind to draw
- * @returns the 478×328 sketch
+ * @returns the 478×328 sketch, empty for a kind it does not know
  * @example
  * <Sketch kind="table" />
  */
@@ -734,6 +734,7 @@ export function Sketch({
 }: {
   readonly kind: OgSketchKind;
 }): ReactElement {
+  if (!Object.hasOwn(SKETCHES, kind)) return <Frame>{undefined}</Frame>;
   const Drawing = SKETCHES[kind];
   return <Drawing />;
 }
