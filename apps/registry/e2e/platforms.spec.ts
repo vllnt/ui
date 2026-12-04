@@ -94,7 +94,7 @@ test.describe("platform-aware component discovery", () => {
     ).toHaveAttribute("aria-current", "page");
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
-      /\/components$/,
+      /\/components\/native$/,
     );
     await expect(page.locator('meta[name="description"]')).toHaveAttribute(
       "content",
@@ -105,7 +105,7 @@ test.describe("platform-aware component discovery", () => {
     ).flatMap(flattenStructuredData);
     expect(
       structuredData.find((entry) => entry["@type"] === "CollectionPage")?.url,
-    ).toMatch(/\/components$/);
+    ).toMatch(/\/components\/native$/);
     expect(
       (
         structuredData.find((entry) => entry["@type"] === "BreadcrumbList") as
