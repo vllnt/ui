@@ -150,11 +150,29 @@ describe("StatusIndicator", () => {
       );
       const pill = screen.getByText("State");
       expect(pill).toHaveClass(...CLASSES[variant](token));
-      expect(pill.querySelector(`.bg-${token}`)).not.toBeNull();
+      expect(
+        pill.querySelector(
+          variant === "solid" ? ".bg-current" : `.bg-${token}`,
+        ),
+      ).not.toBeNull();
       const classes = [...container.querySelectorAll("span")].map(
         (node) => node.className,
       );
       expect(classes.filter((name) => PALETTE.test(name))).toEqual([]);
+    },
+  );
+
+  it.each(["danger", "info", "neutral", "success", "warning"] as const)(
+    "draws the %s dot on a solid pill in the pill's text colour",
+    (tone) => {
+      const { container } = render(
+        <StatusIndicator tone={tone} variant="solid">
+          State
+        </StatusIndicator>,
+      );
+      const dot = container.querySelector('span[aria-hidden="true"]');
+      expect(dot).toHaveClass("bg-current");
+      expect(dot?.className).not.toMatch(/\bbg-(?!current)/);
     },
   );
 });

@@ -217,7 +217,11 @@ const StatusIndicator = /* @__PURE__ */ named(
         ) : showDot ? (
           <span
             aria-hidden="true"
-            className={cn(dotVariants({ size, tone }), pulseClass)}
+            className={cn(
+              dotVariants({ size, tone }),
+              variant === "solid" && "bg-current",
+              pulseClass,
+            )}
           />
         ) : null}
         {content}
