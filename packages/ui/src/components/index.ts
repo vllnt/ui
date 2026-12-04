@@ -1594,6 +1594,11 @@ export {
   type JarvisDockTone,
 } from "./atoms/command-dock/command-dock";
 export {
+  LauncherDock,
+  type LauncherDockPlacement,
+  type LauncherDockProps,
+} from "./atoms/launcher-dock/launcher-dock";
+export {
   LiveCursor,
   type LiveCursorLabels,
   type LiveCursorProps,

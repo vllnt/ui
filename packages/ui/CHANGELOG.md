@@ -20,6 +20,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   Claude, Nord and Aura presets set a slightly darker `--success` (hue kept),
   and light Cyberpunk and Dracula a slightly darker `--destructive`. Visual
   change only, no API change.
+- **Badge classes live in a style recipe** (#739) - `badge.recipe.ts` holds
+  every class Badge draws (base, variants, compound rules, defaults) as plain
+  data that imports nothing, so a renderer that is not React can read the same
+  classes. `Badge` resolves it with the same `cva`, then merges the result
+  with `cn` (tailwind-merge), which is what lets a surface `tone` replace the
+  `variant` surface; another renderer has to do both. Badge renders the same
+  class names for every `variant`, `tone`, `size`, `border` and `dot`
+  combination (a test checks all 2,700). The shadcn registry copies
+  the recipe into the installed `badge.tsx`, so that file still carries its
+  classes. No API change.
+
 - **Badge stories and docs page are generated** (#738) - `badge.stories.tsx`,
   `badge.mdx` and the new `badge.generated.test.tsx` are written from
   `badge.definition.ts` and carry a "Generated from" header. Story names and
@@ -35,6 +46,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- **`LauncherDock`** (#875) - a centred floating launcher bar at the bottom
+  of the screen ("Search… ⌘K") whose button calls `onOpen`; the app opens its
+  own palette, such as `CommandDialog` with `fullScreenBelow`. It takes
+  `label`, `onOpen`, `shortcut="mod+k"` (⌘K or Ctrl K, rendered after mount),
+  `hideOnScroll` (window scroll, clamped against the iOS bounce) and
+  `hideWhileEditing` (a `:has()` rule in `styles.css`; text fields inside a
+  dialog, such as the palette, do not hide it), both `true` by default,
+  `placement="all" | "below-desktop"` (a media query hides it at 1024 px and
+  wider), `leading` and `trailing` slots and `material` (solid by default,
+  `"glass"` opt-in). It clears the bottom safe area (needs `viewport-fit=cover`)
+  and renders a spacer so it never covers the end of the page. Hidden by
+  scrolling it is `inert`, hidden while editing it is `visibility: hidden`. `LauncherDockProps` and `LauncherDockPlacement` are exported, and
+  `@vllnt/ui/launcher-dock` is its subpath. No new dependency.
+- **Health on switcher rows** (#872) - a `NetworkSwitcherItem` takes
+  `health`, the same `ShellHealth` (`{ label, tone }`) as a footer link, and
+  shows a dot in the tone and the label after the status chip. `status` stays
+  the launch stage and `health` is the live state, so a row can show both. The
+  row's `aria-describedby` reads the description, the status, then the health;
+  the link's name stays its label. A row without `health` renders as before.
 - **Component definitions, piloted on Badge** (#738) - a component can be
   described once in `<id>.definition.ts`: plain data typed against its
   `@vllnt/ui-core` contract (story args, regression cases, docs sections).

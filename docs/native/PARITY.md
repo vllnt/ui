@@ -16,9 +16,9 @@ The Affordance column below shows what each existing component styles today; the
 | --- | --- | --- |
 | native-0.1.0, built | 172 | A native module exists in `registry.json`. |
 | native-0.1.0, planned (missing) | 0 | Foundation component that 0.1.0 must add; not built yet. |
-| web-only | 89 | Stays web-only, with a concrete reason and the native equivalent when there is one. |
+| web-only | 90 | Stays web-only, with a concrete reason and the native equivalent when there is one. |
 | later | 70 | Native releases after 0.1.0: 0.2.0 (20), 0.3.0 (36), 0.4.0 (12), 0.5.0 (2). |
-| **Web components** | **331** | One entry each. |
+| **Web components** | **332** | One entry each. |
 | Native-only primitives | 3 | `icon`, `stack`, `spacer`: no web component behind them (0 planned, 3 built). |
 
 Foundation set: 41 rows, 40 exist on native, 0 missing, 1 mapped to a native equivalent. Open decisions: 0.
@@ -233,9 +233,9 @@ native-0.1.0 6 · web-only 2 · later 2
 | `share-dialog` | organisms | native-0.1.0 | — | atoms/share-dialog |  |
 | `share-dialog-people` | organisms | later | 0.3.0 | — | People-sharing panel with link, role menus and invite form. Needs: native share-dialog (exists). |
 
-### Navigation (25)
+### Navigation (26)
 
-native-0.1.0 16 · web-only 8 · later 1
+native-0.1.0 16 · web-only 9 · later 1
 
 | Component | Web | Status | Target | Native / equivalent | Reason and needs |
 | --- | --- | --- | --- | --- | --- |
@@ -247,6 +247,7 @@ native-0.1.0 16 · web-only 8 · later 1
 | `document-sibling-nav` | atoms | native-0.1.0 | — | atoms/document-sibling-nav |  |
 | `floating-navbar` | atoms | web-only | — | `top-bar`, `bottom-bar` | Marketing nav bar that hides on window scroll direction. |
 | `floating-toolbar` | atoms | native-0.1.0 | — | atoms/floating-toolbar |  |
+| `launcher-dock` | atoms | web-only | — | — | Fixed launcher bar for a web page's command palette, with page scroll, safe-area and media-query placement; a native app uses its tab bar or a search field instead. |
 | `link` | atoms | native-0.1.0 | — | atoms/link |  |
 | `menubar` | atoms | native-0.1.0 | — | molecules/menubar |  |
 | `navbar-saas` | organisms | web-only | — | `top-bar` | Marketing navbar built on next/link and next/navigation. |

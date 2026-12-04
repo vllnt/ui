@@ -29,6 +29,9 @@
  *     relative `import()` throws (a lazy chunk must import a package specifier)
  *   - `import { A } from "./<helper>"`            → `from "@vllnt/ui"` when every
  *     binding is a public export
+ *   - `import { recipe } from "./<name>.recipe"`  → replaced by the recipe
+ *     module's text: a style recipe is plain data with no imports, and the
+ *     installed file carries its classes so the consumer can edit them
  *
  * Component folders are found by name through `lib/component-directory.ts`
  * (`packages/ui/src/components/<level>/<name>/`).
@@ -55,6 +58,7 @@ import {
   findComponentDirectory,
 } from "../lib/component-directory";
 import { assertNoDynamicRelativeImports } from "../lib/dynamic-relative-imports";
+import { inlineRecipe } from "../lib/inline-recipe";
 import { readNativeOnlyNames } from "../lib/native-only";
 import { collectPublicExports } from "../lib/public-exports";
 import type {
@@ -230,11 +234,13 @@ const inlineNamed = (code: string): string => {
   return `${code.replace(NAMED_IMPORT_PATTERN, "").trimEnd()}\n\n${namedDefinition}\n`;
 };
 
-const rewriteImports = (source: string): string => {
+const rewriteImports = (source: string, directory: string): string => {
   // Collect import lines that target lib utilities or sibling components
   // and replace each with a single deduped `import ... from "@vllnt/ui"` block.
   // `lib/variants` goes first: the public barrel does not export `cva`.
-  let code = inlineNamed(source).replace(
+  let code = inlineRecipe(inlineNamed(source), (fileName) =>
+    readFileSync(join(directory, fileName), "utf8"),
+  ).replace(
     /from\s+["'](?:\.\.\/)+lib\/variants["']/g,
     `from "${VARIANTS_PACKAGE}"`,
   );
@@ -316,7 +322,7 @@ for (const item of registry.items) {
     relative(repoRoot, source.path),
     ALLOWED_DYNAMIC_RELATIVE_IMPORTS.get(item.name),
   );
-  const code = rewriteImports(sourceCode);
+  const code = rewriteImports(sourceCode, dirname(source.path));
 
   // Write rewritten source to shim path
   const shimDir = join(shimsRoot, item.name);

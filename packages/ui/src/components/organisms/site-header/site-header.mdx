@@ -96,12 +96,13 @@ import { SiteHeader } from '@vllnt/ui'
 
 ### Network
 
-`network` is `{ label, groups }`. Each group is `{ id, heading?, items }`; its `id` is unique and has no spaces, since it builds the ids of the headings and row descriptions (a page renders one switcher). Each item is `{ label, href, current, data?, description?, status?, mark?, hrefLang? }`. You build the groups from your own list of sites: the library holds none. The groups render in the order you give, and any row can be `current`: it keeps its place and links to `homeHref`, never to its own `href`. To list the visitor's own site first, build the groups that way. No row carries a `rel`.
+`network` is `{ label, groups }`. Each group is `{ id, heading?, items }`; its `id` is unique and has no spaces, since it builds the ids of the headings and row descriptions (a page renders one switcher). Each item is `{ label, href, current, data?, description?, status?, health?, mark?, hrefLang? }`. You build the groups from your own list of sites: the library holds none. The groups render in the order you give, and any row can be `current`: it keeps its place and links to `homeHref`, never to its own `href`. To list the visitor's own site first, build the groups that way. No row carries a `rel`.
 
 A row can say more, in display strings you write in the page's language (the library has no locale or status words):
 
 - `description`: a line under the label. Long text wraps (a long word breaks); the library sets no length limit. Assistive tech reads it as the link's description (`aria-describedby`).
 - `status`: a chip after the label, e.g. `Beta`. Read as part of the description.
+- `health`: the live state of the site, `{ label, tone }` (`ShellHealth`, the same shape as a footer link's `health`), e.g. `{ label: "Degraded", tone: "warning" }`. It draws a dot in the tone and the label after the status chip. It is separate from `status`: `status` is the launch stage, `health` is the live state, and a row can have both. Assistive tech reads the description, the status, then the health as the link's description. The label carries the meaning, not the colour (WCAG 1.4.1); an empty label draws nothing.
 - `mark`: short muted text after the label, e.g. `EN`. It is part of the link's name (`Acme Blog EN`), so an end-to-end check that matches the exact name includes it.
 - `hrefLang`: sets `hreflang` on the link.
 
@@ -122,6 +123,8 @@ The whole row stays the link, inside the same panel. `renderNetworkLabel` draws 
   /* … */
 />
 ```
+
+<Canvas of={Stories.RowHealth} sourceState="shown" />
 
 ### Items
 
