@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+
+import { followLink, stubPreviews } from "./navigation";
 
 type StructuredData = {
   readonly "@graph"?: StructuredData[];
@@ -15,20 +17,6 @@ function flattenStructuredData(content: string): StructuredData[] {
   return nodes.flatMap((node) =>
     node["@graph"] ? flattenStructuredData(JSON.stringify(node["@graph"])) : node,
   );
-}
-
-// A click that lands before the page hydrates is dropped; retry until it navigates.
-// Each attempt waits out a slow dev-server render so the next click does not
-// restart a navigation that is still in flight.
-async function clickUntilUrl(
-  page: Page,
-  target: Locator,
-  url: string,
-): Promise<void> {
-  await expect(async () => {
-    await target.click();
-    await expect(page).toHaveURL(url, { timeout: 5000 });
-  }).toPass({ timeout: 20_000 });
 }
 
 const nativeComponents = (
@@ -151,7 +139,7 @@ test.describe("platform-aware component discovery", () => {
     }
     await expect(firstPreviewFrame.contentFrame().locator("body")).not.toBeEmpty();
 
-    await clickUntilUrl(
+    await followLink(
       page,
       main.getByRole("link", { name: "Web", exact: true }),
       "/components?platform=web",
@@ -163,6 +151,14 @@ test.describe("platform-aware component discovery", () => {
   test("carries only the native platform through page links and navigation", async ({
     page,
   }) => {
+    await stubPreviews(page);
+    for (const path of [
+      "/components/button?platform=native",
+      "/components?platform=native",
+      "/fr/components?platform=native",
+    ]) {
+      await page.request.get(path);
+    }
     await page.goto("/components?platform=native&ref=e2e");
 
     const firstComponentLink = page
@@ -184,11 +180,7 @@ test.describe("platform-aware component discovery", () => {
       "href",
       "/components/button?platform=native",
     );
-    await clickUntilUrl(
-      page,
-      sidebarButton,
-      "/components/button?platform=native",
-    );
+    await followLink(page, sidebarButton, "/components/button?platform=native");
 
     const headerComponents = page
       .getByRole("link", { name: "Components", exact: true })
@@ -197,11 +189,7 @@ test.describe("platform-aware component discovery", () => {
       "href",
       "/components?platform=native",
     );
-    await clickUntilUrl(
-      page,
-      headerComponents,
-      "/components?platform=native",
-    );
+    await followLink(page, headerComponents, "/components?platform=native");
 
     // The bar's language link is named "FR, read this page in French".
     const frenchLink = page.getByRole("link", { name: /^FR, / });
@@ -209,11 +197,7 @@ test.describe("platform-aware component discovery", () => {
       "href",
       "/fr/components?platform=native",
     );
-    await clickUntilUrl(
-      page,
-      frenchLink,
-      "/fr/components?platform=native",
-    );
+    await followLink(page, frenchLink, "/fr/components?platform=native");
   });
 
   test("switches renderer setup on one installation route", async ({ page }) => {
@@ -231,7 +215,7 @@ test.describe("platform-aware component discovery", () => {
         .first(),
     ).toBeVisible();
 
-    await clickUntilUrl(
+    await followLink(
       page,
       page
         .getByRole("navigation", { name: "Filter by implementation" })

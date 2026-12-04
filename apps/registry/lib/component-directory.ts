@@ -65,3 +65,31 @@ export function listComponentDirectories(
     }));
   }).sort(byName);
 }
+
+/** Registry items whose source file lives in another component's folder. */
+const SHARED_FOLDERS: Readonly<Record<string, string>> = {
+  "area-chart": "chart",
+  "bar-chart": "chart",
+  "line-chart": "chart",
+};
+
+/**
+ * Finds the main source file of a registry item: `<folder>/<name>.tsx`, where
+ * the folder is the item's own, or the shared one for the chart items.
+ *
+ * @param componentsRoot - Absolute path of `packages/ui/src/components`.
+ * @param name - Registry item name, e.g. `"button"` or `"bar-chart"`.
+ * @returns The file path, or `undefined` when no such file exists.
+ * @example findComponentSourceFile(root, "bar-chart") // → `${root}/organisms/chart/bar-chart.tsx`
+ */
+export function findComponentSourceFile(
+  componentsRoot: string,
+  name: string,
+): string | undefined {
+  const directory = findComponentDirectory(
+    componentsRoot,
+    SHARED_FOLDERS[name] ?? name,
+  );
+  const file = directory ? path.join(directory, `${name}.tsx`) : undefined;
+  return file && existsSync(file) ? file : undefined;
+}
