@@ -1584,6 +1584,14 @@
       {
         "id": "overlay-command--default",
         "name": "Default"
+      },
+      {
+        "id": "overlay-command--full-screen-below",
+        "name": "Full Screen Below"
+      },
+      {
+        "id": "overlay-command--upper-third",
+        "name": "Upper Third"
       }
     ],
     "title": "Command"

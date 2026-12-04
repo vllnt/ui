@@ -2,8 +2,8 @@
 
 `tokens.json` is the machine-readable companion to the root `DESIGN.md` guide.
 It is the authored source for the public web CSS variables and the generated
-React Native theme in `@vllnt/ui-core`. `component-contracts.json` defines the
-portable option names shared by the web and native pilot components.
+React Native theme in `@vllnt/ui-core`. `component-contracts.json` holds the
+component contracts (format: the `@vllnt/ui-core` README).
 
 After editing either source, regenerate committed artifacts from the repository
 root:

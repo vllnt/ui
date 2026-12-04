@@ -434,6 +434,11 @@ function validateGlassTokens() {
   }
 }
 
+/**
+ * Validates the token source. Component contracts are validated by
+ * `validateComponentContracts` in `@vllnt/ui-core` (its tests) and by the
+ * `satisfies ComponentContracts` in the generated file.
+ */
 function validateSource() {
   assert(designTokens.name === "VLLNT UI", 'tokens.json name must be "VLLNT UI".');
   assert(
@@ -474,15 +479,6 @@ function validateSource() {
   );
   validateGlassTokens();
   validateThemes();
-
-  for (const [component, contract] of Object.entries(
-    componentContracts.components ?? {},
-  )) {
-    for (const value of Object.values(contract)) {
-      assert(Array.isArray(value) && value.length > 0, `${component} contract lists cannot be empty.`);
-      assert(new Set(value).size === value.length, `${component} contract lists must be unique.`);
-    }
-  }
 }
 
 function cssFontFamily(value) {
@@ -1439,9 +1435,11 @@ function renderGeneratedTypeScript() {
   return [
     "/* This file is generated from packages/design. Do not edit directly. */",
     "",
+    'import type { ComponentContracts } from "../contract";',
+    "",
     `export const designTokens = ${serialize(designTokens)} as const;`,
     "",
-    `export const componentContracts = ${serialize(componentContracts)} as const;`,
+    `export const componentContracts = ${serialize(componentContracts)} as const satisfies ComponentContracts;`,
     "",
     `export const nativeTokens = ${serialize(nativeTokens())} as const;`,
     "",
@@ -1455,21 +1453,20 @@ function renderGeneratedTypeScript() {
     `export const tamaguiThemes = ${serialize(tamaguiThemes())} as const;`,
     "",
     "export type BadgeVariant =",
-    "  (typeof componentContracts.components.badge.variants)[number];",
+    "  (typeof componentContracts.components.badge.props.variant.values)[number];",
     "export type ButtonSize =",
-    "  (typeof componentContracts.components.button.sizes)[number];",
+    "  (typeof componentContracts.components.button.props.size.values)[number];",
     "export type ButtonVariant =",
-    "  (typeof componentContracts.components.button.variants)[number];",
-    "export type CardPart =",
-    "  (typeof componentContracts.components.card.parts)[number];",
+    "  (typeof componentContracts.components.button.props.variant.values)[number];",
+    "export type CardPart = keyof typeof componentContracts.components.card.parts;",
     "export type HeadingLevel =",
-    "  (typeof componentContracts.components.heading.levels)[number];",
+    "  (typeof componentContracts.components.heading.props.level.values)[number];",
     "export type TextSize =",
-    "  (typeof componentContracts.components.text.sizes)[number];",
+    "  (typeof componentContracts.components.text.props.size.values)[number];",
     "export type TextTone =",
-    "  (typeof componentContracts.components.text.tones)[number];",
+    "  (typeof componentContracts.components.text.props.tone.values)[number];",
     "export type TextWeight =",
-    "  (typeof componentContracts.components.text.weights)[number];",
+    "  (typeof componentContracts.components.text.props.weight.values)[number];",
     "export type SemanticColorName = keyof typeof nativeTokens.color.light;",
     "export type ProductThemeName = keyof typeof productThemes;",
     "export type TamaguiThemeName = keyof typeof tamaguiThemes;",

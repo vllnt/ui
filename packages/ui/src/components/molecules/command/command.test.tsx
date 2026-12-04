@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -39,7 +40,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function PaletteHarness() {
+function PaletteHarness(
+  props: Pick<
+    React.ComponentProps<typeof CommandDialog>,
+    "fullScreenBelow" | "top"
+  >,
+) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -52,7 +58,7 @@ function PaletteHarness() {
       >
         Open palette
       </button>
-      <CommandDialog onOpenChange={setOpen} open={open}>
+      <CommandDialog onOpenChange={setOpen} open={open} {...props}>
         <CommandInput placeholder="Type a command" />
         <CommandList>
           <CommandItem>Profile</CommandItem>
@@ -171,6 +177,129 @@ describe("CommandDialog", () => {
     expect(onSelect).toHaveBeenCalledWith("profile");
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+});
+
+const dialogBackdrop = () =>
+  document.querySelector('[data-slot="dialog-backdrop"]');
+
+const pageScrollLocked = () =>
+  document.documentElement.style.overflow === "hidden" ||
+  document.body.style.overflow === "hidden";
+
+const openPalette = (
+  props: Omit<React.ComponentProps<typeof CommandDialog>, "children"> = {},
+) => {
+  render(
+    <CommandDialog defaultOpen {...props}>
+      <CommandInput placeholder="Type a command" />
+      <CommandList>
+        <CommandItem>Profile</CommandItem>
+      </CommandList>
+    </CommandDialog>,
+  );
+
+  return screen.getByRole("dialog", { name: "Command Menu" });
+};
+
+describe("CommandDialog placement", () => {
+  it("stays a centred card at every width by default", () => {
+    const dialog = openPalette();
+
+    expect(dialog).toHaveClass("top-[50%]", "translate-y-[-50%]", "max-w-lg");
+    expect(dialog).not.toHaveAttribute("data-fullscreen-below");
+  });
+
+  it.each([640, 768, 1024] as const)(
+    "marks the dialog for the full-screen styles below fullScreenBelow=%i",
+    (fullScreenBelow) => {
+      const dialog = openPalette({ fullScreenBelow });
+
+      expect(dialog).toHaveAttribute(
+        "data-fullscreen-below",
+        String(fullScreenBelow),
+      );
+      expect(dialog).toHaveClass("top-[50%]", "max-w-lg");
+    },
+  );
+
+  it("keeps fullScreenBelow with presentation dialog", () => {
+    const dialog = openPalette({
+      fullScreenBelow: 768,
+      presentation: "dialog",
+    });
+
+    expect(dialog).toHaveAttribute("data-fullscreen-below", "768");
+  });
+
+  it("pins the card's top edge at 20% with top upper-third", () => {
+    const dialog = openPalette({ top: "upper-third" });
+
+    expect(dialog).toHaveClass("top-[20%]", "translate-y-0");
+    expect(dialog).not.toHaveClass("top-[50%]", "translate-y-[-50%]");
+  });
+
+  it("passes presentation to the dialog root untouched", () => {
+    openPalette({ presentation: "dialog" });
+    expect(dialogBackdrop()).toHaveAttribute("popover");
+    cleanup();
+
+    render(
+      <CommandDialog defaultOpen presentation="sheet">
+        <CommandInput placeholder="Type a command" />
+      </CommandDialog>,
+    );
+    expect(dialogBackdrop()).not.toHaveAttribute("popover");
+  });
+
+  it("draws the close button unless closeButton is false", () => {
+    openPalette();
+    expect(screen.getByRole("button", { name: "Close" })).toBeInTheDocument();
+  });
+
+  it("drops the close button with closeButton={false}", () => {
+    openPalette({ closeButton: false });
+    expect(
+      screen.queryByRole("button", { name: "Close" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("names the close button from labels.close", () => {
+    openPalette({ labels: { close: "Fermer" } });
+    expect(screen.getByRole("button", { name: "Fermer" })).toBeInTheDocument();
+  });
+
+  it("keeps the full-screen dialog modal: focus in the search, scroll lock, Escape, focus return", async () => {
+    vi.spyOn(Element.prototype, "getClientRects").mockReturnValue(
+      Object.assign([new DOMRect(0, 0, 1, 1)], { item: () => null }),
+    );
+    render(<PaletteHarness fullScreenBelow={768} top="upper-third" />);
+    const opener = screen.getByRole("button", { name: "Open palette" });
+
+    opener.focus();
+    fireEvent.click(opener);
+    const dialog = screen.getByRole("dialog", { name: "Command Menu" });
+    const input = screen.getByPlaceholderText("Type a command");
+    await waitFor(() => {
+      expect(input).toHaveFocus();
+    });
+    expect(dialog).toHaveAttribute("aria-modal", "true");
+    expect(dialog).toHaveAttribute("data-fullscreen-below", "768");
+    await waitFor(() => {
+      expect(pageScrollLocked()).toBe(true);
+    });
+
+    fireEvent.keyDown(input, { key: "Escape" });
+
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(opener).toHaveFocus();
+    });
+    await waitFor(() => {
+      expect(pageScrollLocked()).toBe(false);
+    });
   });
 });
 

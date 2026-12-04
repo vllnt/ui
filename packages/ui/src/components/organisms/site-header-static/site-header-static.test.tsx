@@ -734,3 +734,31 @@ describe("SiteHeaderStatic switcher row health", () => {
     );
   });
 });
+
+describe("SiteHeaderStatic docs", () => {
+  const PROPS = {
+    brand: true,
+    cta: true,
+    currentHref: true,
+    homeHref: true,
+    items: true,
+    labels: true,
+    locale: true,
+    material: true,
+    network: true,
+    renderNetworkLabel: true,
+    status: true,
+  } satisfies Record<keyof SiteHeaderStaticProps, true>;
+
+  it("lists every prop in the props table of the docs page, and no other", () => {
+    const mdx = readFileSync(join(__dirname, "site-header-static.mdx"), "utf8");
+    const api = mdx.slice(
+      mdx.indexOf("## API Reference"),
+      mdx.indexOf("\n## ", mdx.indexOf("## API Reference") + 1),
+    );
+    const documented = [...api.matchAll(/^\| `(\w+)` \|/gm)].map(
+      ([, name]) => name,
+    );
+    expect(documented).toEqual(Object.keys(PROPS));
+  });
+});

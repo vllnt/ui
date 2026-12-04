@@ -25,6 +25,12 @@ export const DOCS_PAGES: readonly DocsPage[] = [
   },
   {
     description:
+      "Build a site's header, footer, shared theme cookie and link events with SiteShell and SiteShellStatic.",
+    slug: "site-shell",
+    title: "Site shell",
+  },
+  {
+    description:
       "Understand the /r/registry.json schema and how to build a compatible registry surface.",
     slug: "registry",
     title: "Registry",

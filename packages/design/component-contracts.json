@@ -1,38 +1,172 @@
 {
   "$schema": "./component-contracts.schema.json",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "components": {
     "badge": {
-      "variants": ["default", "destructive", "outline", "secondary", "soft"]
+      "name": "Badge",
+      "description": "A short, non-interactive label that tags or counts something, such as a status or a category.",
+      "platforms": { "web": {}, "native": {} },
+      "props": {
+        "variant": {
+          "type": "enum",
+          "values": ["default", "destructive", "outline", "secondary", "soft"],
+          "description": "Visual emphasis. Use \"destructive\" for errors or irreversible states."
+        }
+      }
     },
     "button": {
-      "sizes": ["default", "icon", "lg", "sm"],
-      "variants": [
-        "default",
-        "destructive",
-        "ghost",
-        "link",
-        "outline",
-        "secondary"
-      ]
+      "name": "Button",
+      "description": "Triggers an action when pressed. Use it for actions, not for navigation between pages (on web, render a link through asChild instead).",
+      "platforms": {
+        "web": {
+          "inherits": "button element attributes (type, onClick, aria-*, and the rest), forwarded to the <button>",
+          "props": {
+            "asChild": {
+              "type": "boolean",
+              "default": false,
+              "description": "Render the single child element (for example a router link) with the Button styles instead of a <button>."
+            },
+            "children": {
+              "type": "node",
+              "description": "The label: text, an icon, or both."
+            },
+            "size": {
+              "type": "enum",
+              "values": ["default", "icon", "icon-lg", "lg", "sm"],
+              "default": "default",
+              "description": "Height and padding. \"icon\" and \"icon-lg\" are square icon-only buttons; \"icon-lg\" is the 44 px touch target."
+            },
+            "variant": {
+              "type": "enum",
+              "values": [
+                "default",
+                "destructive",
+                "ghost",
+                "link",
+                "outline",
+                "secondary",
+                "unstyled"
+              ],
+              "default": "default",
+              "description": "Visual emphasis. \"unstyled\" adds no classes: the button draws only its className, and size has no effect."
+            }
+          }
+        },
+        "native": {
+          "inherits": "Pressable props except children (onPress, accessibilityLabel, style, and the rest)",
+          "props": {
+            "children": {
+              "type": "text",
+              "required": true,
+              "description": "The label text, drawn in the variant's text style."
+            },
+            "textStyle": {
+              "type": "style",
+              "description": "Style for the label text, applied after the variant's text style."
+            }
+          }
+        }
+      },
+      "props": {
+        "disabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Blocks presses and draws the disabled state."
+        },
+        "size": {
+          "type": "enum",
+          "values": ["default", "icon", "lg", "sm"],
+          "default": "default",
+          "description": "Height and padding. \"icon\" is a square icon-only button."
+        },
+        "variant": {
+          "type": "enum",
+          "values": [
+            "default",
+            "destructive",
+            "ghost",
+            "link",
+            "outline",
+            "secondary"
+          ],
+          "default": "default",
+          "description": "Visual emphasis. Use \"default\" for the main action, \"destructive\" only for irreversible actions, and \"link\" only inside text."
+        }
+      },
+      "states": {
+        "disabled": {
+          "description": "Not pressable; drawn in the disabled style."
+        },
+        "focus": {
+          "description": "Keyboard focus; draws the focus ring."
+        },
+        "hover": {
+          "description": "Pointer over the button; the background or text shifts."
+        },
+        "pressed": {
+          "description": "Being pressed. Native draws it; web keeps the hover style."
+        }
+      },
+      "accessibility": {
+        "role": "button",
+        "labels": {
+          "name": {
+            "required": true,
+            "description": "The accessible name. Visible label text provides it; an icon-only button needs aria-label on web or accessibilityLabel on native."
+          }
+        }
+      }
     },
     "card": {
-      "parts": [
-        "Card",
-        "CardHeader",
-        "CardTitle",
-        "CardDescription",
-        "CardContent",
-        "CardFooter"
-      ]
+      "name": "Card",
+      "description": "A surface that groups related content and actions.",
+      "platforms": { "web": {}, "native": {} },
+      "props": {},
+      "parts": {
+        "Card": { "description": "The surface that holds the other parts." },
+        "CardHeader": { "description": "The top area, holding the title and description." },
+        "CardTitle": { "description": "The card's heading." },
+        "CardDescription": { "description": "Supporting text under the title." },
+        "CardContent": { "description": "The main body." },
+        "CardFooter": { "description": "The bottom area, usually for actions." }
+      }
     },
     "heading": {
-      "levels": [1, 2, 3, 4, 5, 6]
+      "name": "Heading",
+      "description": "A section title, ranked h1 to h6.",
+      "platforms": { "web": {}, "native": {} },
+      "props": {
+        "level": {
+          "type": "enum",
+          "values": [1, 2, 3, 4, 5, 6],
+          "description": "The heading rank, 1 (page title) to 6."
+        }
+      },
+      "accessibility": {
+        "role": "heading"
+      }
     },
     "text": {
-      "sizes": ["base", "caption", "lead", "small"],
-      "tones": ["default", "muted"],
-      "weights": ["medium", "normal", "semibold"]
+      "name": "Text",
+      "description": "Body text whose scale, tone and weight come from the theme tokens.",
+      "platforms": { "web": {}, "native": {} },
+      "props": {
+        "size": {
+          "type": "enum",
+          "values": ["base", "caption", "lead", "small"],
+          "description": "The type scale step."
+        },
+        "tone": {
+          "type": "enum",
+          "values": ["default", "muted"],
+          "description": "The text color role. \"muted\" is for secondary text."
+        },
+        "weight": {
+          "type": "enum",
+          "values": ["medium", "normal", "semibold"],
+          "description": "The font weight."
+        }
+      }
     }
   }
 }
