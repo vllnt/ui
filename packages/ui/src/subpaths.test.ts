@@ -3,7 +3,11 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { collectSubpaths, renderSubpath } from "../scripts/subpaths";
+import {
+  collectSubpaths,
+  renderFlatRoot,
+  renderSubpath,
+} from "../scripts/subpaths";
 
 const componentsIndex = readFileSync(
   join(__dirname, "components/index.ts"),
@@ -142,6 +146,43 @@ describe("subpath exports", () => {
     expect(files.declarations).toContain(
       'export { Alias, Same, type DemoProps } from "../index.js";',
     );
+  });
+
+  it("flattens the root module to one re-export per component module", () => {
+    const flat = renderFlatRoot(
+      'export * from "./components/index.js";\nimport { cn } from "./lib/utils.js";\nexport { cn };\n',
+      subpaths,
+      (specifier) => `./${specifier.slice(2)}.js`,
+    );
+
+    expect(flat).not.toContain("export *");
+    expect(flat).toContain(
+      'export { Button, buttonVariants } from "./components/atoms/button/button.js";',
+    );
+    expect(flat).toContain("export { cn };");
+    const reExported = [...flat.matchAll(/^export \{ ([^}]*) \} from/gm)]
+      .flatMap((match) => match[1]?.split(", ") ?? [])
+      .map((name) => name.split(" as ").at(-1));
+    const componentNames = subpaths
+      .filter(({ name }) => name !== "theme-cookie" && name !== "utils")
+      .flatMap(({ modules }) => modules)
+      .flatMap(({ names }) => names.map(({ exported }) => exported));
+
+    expect(reExported.sort()).toEqual(componentNames.sort());
+    expect(new Set(reExported).size).toBe(reExported.length);
+  });
+
+  it("refuses a root module without exactly one components star export", () => {
+    expect(() => renderFlatRoot("export {};", subpaths, String)).toThrow(
+      "has 0",
+    );
+    expect(() =>
+      renderFlatRoot(
+        'export * from "./components/index.js";\n'.repeat(2),
+        subpaths,
+        String,
+      ),
+    ).toThrow("has 2");
   });
 
   it("refuses barrel exports it cannot mirror", () => {

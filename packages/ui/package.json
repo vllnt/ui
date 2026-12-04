@@ -103,7 +103,7 @@
     "build": "tsup && tsup --config tsup.preset-cjs.config.ts && tsx scripts/write-subpaths.ts",
     "prepack": "node ../../scripts/agent-docs.mjs write ui",
     "postpack": "node ../../scripts/agent-docs.mjs clean ui",
-    "clean": "rm -rf dist node_modules coverage .snapshots .visual-diff playwright-report test-results storybook-static storybook-base",
+    "clean": "rm -rf dist .client-js node_modules coverage .snapshots .visual-diff playwright-report test-results storybook-static storybook-base",
     "lint": "eslint --cache --cache-location node_modules/.cache/eslint/ .",
     "lint:fix": "eslint --cache --cache-location node_modules/.cache/eslint/ . --fix",
     "pack:check": "tsx scripts/check-packed-package.mjs",
@@ -127,7 +127,7 @@
     "definitions:check": "tsx scripts/generate-definitions.ts --check",
     "check:dist-imports": "node scripts/check-dist-imports.mjs",
     "check:use-client": "tsx scripts/check-use-client.ts",
-    "size": "node scripts/check-size.mjs"
+    "size": "node scripts/check-size.mjs && node scripts/check-client-js.mjs"
   },
   "peerDependencies": {
     "next": ">=15.0.0",

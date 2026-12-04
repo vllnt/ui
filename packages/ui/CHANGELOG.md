@@ -148,6 +148,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **`optimizePackageImports` prunes a root import under webpack** (#882) - in
+  a Next 16 webpack build with `experimental.optimizePackageImports:
+  ["@vllnt/ui"]`, a page that renders one client component imported from
+  `@vllnt/ui` loaded 680.6 KB gzipped of client JS against 182.4 KB for the
+  same component from its subpath (`Switch`: 680.6 KB against 189.2 KB). It
+  now loads the same as the subpath import (182.4 KB and 189.2 KB). The root
+  `dist/index.js` re-exported the components through a second barrel
+  (`export * from "./components/index.js"`), and Next's barrel optimizer
+  resolves a name behind a nested `export *` to that barrel, not to its
+  module. The root now re-exports each component from its own module; the
+  exported names are unchanged. Turbopack, the Next 16 default, already
+  loaded the same for both imports. Plain webpack with no
+  `optimizePackageImports` still loads every client module the root reaches
+  (Next makes them all client entries of the page), so import by subpath
+  there, as the README says. `pnpm -F @vllnt/ui size` now also builds a small
+  Next app with webpack and with Turbopack and fails when a root import of
+  one client component loads more than 1.1 times its subpath import.
 - **The Pages Router builds with the root entry and no `transpilePackages`** -
   `next build` of a Pages Router app that imports `@vllnt/ui` no longer fails
   with `ERR_MODULE_NOT_FOUND` for `next/link` or `ERR_UNKNOWN_FILE_EXTENSION`

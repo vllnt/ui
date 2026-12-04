@@ -188,7 +188,7 @@ export function Example() {
 
 Import everything from `@vllnt/ui`; you pay only for what you use. The package ships one ESM file per module and marks only its CSS files as having side effects, so any bundler that honours `sideEffects` (webpack, Turbopack, Rollup, Vite, esbuild) drops the components you do not import. Heavy dependencies, such as the `CodeBlock` syntax highlighter and the `FlowDiagram` image export, load through `import()` only when used.
 
-**Next.js App Router: import by subpath.** A server component that imports from the root `@vllnt/ui` makes Next treat every `"use client"` module the root re-exports as a client reference, so the route ships client JS for components it never renders. Import from the component's subpath instead:
+**Next.js App Router: import by subpath, or let Next prune the root.** With webpack (`next build --webpack`), a server component that imports from the root `@vllnt/ui` makes Next treat every `"use client"` module the root re-exports as a client reference, so the route ships client JS for components it never renders: about 480 KB gzipped more than the subpath import of the same component. Turbopack, the Next 16 default, prunes the root import itself. Under webpack, either add `experimental: { optimizePackageImports: ["@vllnt/ui"] }` to `next.config`, which brings a root import down to the size of the subpath import, or import from the component's subpath, which works with any bundler and config:
 
 ```tsx
 import { Button } from "@vllnt/ui/button"; // server-safe: no client JS
