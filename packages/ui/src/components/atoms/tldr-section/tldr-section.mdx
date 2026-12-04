@@ -56,12 +56,18 @@ import { TLDRSection } from '@vllnt/ui'
 ```tsx
 type TLDRSectionProps = {
   children: React.ReactNode
+  defaultOpen?: boolean
   label: string
+  onOpenChange?: (open: boolean) => void
+  open?: boolean
 }
 ```
 
 | Field | Type | Required | Description |
 | ----- | ---- | -------- | ----------- |
 | `children` | `React.ReactNode` | Yes | React content (JSX, string, number, etc.) |
+| `defaultOpen` | `boolean` | No | `true` or `false` |
 | `label` | `string` | Yes | - |
+| `onOpenChange` | `(open: boolean) => void` | No | Callback: `(open: boolean) => void` |
+| `open` | `boolean` | No | `true` or `false` |
 

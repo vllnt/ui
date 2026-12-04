@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from "react";
 
 import { useTheme } from "next-themes";
 
+import { useEscapeKey } from "../../../lib/use-escape-key";
 import { useMounted } from "../../../lib/use-mounted";
 import { Button } from "../../atoms/button/button";
 import {
@@ -90,6 +91,14 @@ export function ThemeToggle({ dict }: ThemeToggleProps) {
       setOpen(false);
     }, 250);
   }, [clearCloseTimer]);
+
+  /* WCAG 1.4.13: Escape closes a hover-opened menu while the pointer stays on it. */
+  const closeOnEscape = useCallback(() => {
+    isHoveringOverMenuAreaReference.current = false;
+    clearCloseTimer();
+    setOpen(false);
+  }, [clearCloseTimer]);
+  useEscapeKey(closeOnEscape, { enabled: open });
 
   const handleOpenChange = useCallback((nextOpen: boolean) => {
     if (!nextOpen && isHoveringOverMenuAreaReference.current) {

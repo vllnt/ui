@@ -58,6 +58,30 @@ describe("Map2D", () => {
     expect(onSelect).toHaveBeenCalledTimes(1);
   });
 
+  it("hides a marker popup on Escape until the pointer comes back (WCAG 1.4.13)", () => {
+    const onPointerEnter = vi.fn();
+    render(
+      <Map2D center={[0, 0]}>
+        <MapMarker
+          onPointerEnter={onPointerEnter}
+          popup="Paris"
+          position={[2.35, 48.85]}
+        />
+      </Map2D>,
+    );
+    const marker = screen.getByRole("button", { name: "Paris" });
+    const popup = screen.getByRole("tooltip", { hidden: true });
+    fireEvent.pointerEnter(marker);
+    expect(onPointerEnter).toHaveBeenCalledTimes(1);
+    expect(popup).toHaveClass("group-hover:block");
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(popup).not.toHaveClass("group-hover:block");
+    expect(popup).not.toHaveClass("group-focus-visible:block");
+    fireEvent.pointerLeave(marker);
+    fireEvent.pointerEnter(marker);
+    expect(popup).toHaveClass("group-hover:block");
+  });
+
   it("renders a standalone popup and polygon points for each GeoJSON polygon", () => {
     const { container } = render(
       <Map2D center={[0, 0]}>

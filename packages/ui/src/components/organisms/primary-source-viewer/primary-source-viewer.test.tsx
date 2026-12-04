@@ -68,6 +68,31 @@ describe("PrimarySourceViewer", () => {
     expect(stage()?.dataset.rotation).toBe("0");
   });
 
+  it("hides an annotation tooltip on Escape until the pointer comes back (WCAG 1.4.13)", () => {
+    render(
+      <PrimarySourceViewer source={SOURCE} title="Doc">
+        <PrimarySourceAnnotations>
+          <PrimarySourceAnnotation
+            id="seal"
+            note="Royal seal of King John"
+            region={{ height: 8, width: 20, x: 12, y: 6 }}
+          />
+        </PrimarySourceAnnotations>
+      </PrimarySourceViewer>,
+    );
+    const annotation = screen.getByRole("button", {
+      name: "Royal seal of King John",
+    });
+    const tooltip = screen.getByRole("tooltip", { hidden: true });
+    fireEvent.pointerEnter(annotation);
+    expect(tooltip).toHaveClass("group-hover:block");
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(tooltip).not.toHaveClass("group-hover:block");
+    fireEvent.pointerLeave(annotation);
+    fireEvent.focus(annotation);
+    expect(tooltip).toHaveClass("group-focus-visible:block");
+  });
+
   it("renders annotations, transcription, metadata and discussion questions", () => {
     const { container } = render(
       <PrimarySourceViewer source={SOURCE} title="Doc">
