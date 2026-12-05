@@ -136,6 +136,10 @@ const state: {
 }
 
 const nativeFocus = HTMLElement.prototype.focus
+const nativeSelect = {
+  input: HTMLInputElement.prototype.select,
+  textarea: HTMLTextAreaElement.prototype.select,
+}
 /** True while a `focus()` call in the frame (a step, or a component) runs. */
 let scriptedFocus = false
 
@@ -155,8 +159,48 @@ function demoFocus(this: HTMLElement, options?: FocusOptions): void {
   }
 }
 
+/**
+ * `select()` while a demo plays. Chromium focuses a field it selects, without
+ * calling `focus()`, so without focus (or in a stopped step) it does nothing:
+ * a selection only shows in a focused field anyway.
+ */
+function demoSelect(this: HTMLInputElement | HTMLTextAreaElement): void {
+  if (!document.hasFocus() || state.step?.aborted) return
+  scriptedFocus = true
+  try {
+    if (this instanceof HTMLInputElement) nativeSelect.input.call(this)
+    else nativeSelect.textarea.call(this)
+  } finally {
+    scriptedFocus = false
+  }
+}
+
+/** The `focus` property the page had before {@link guardFocus} replaced it. */
+let pageFocus: PropertyDescriptor | undefined
+
+/**
+ * Turns the focus and select guards on or off. On, it replaces the whole
+ * `focus` property, not just its value: Storybook's preview defines it as an
+ * accessor that hands back the unpatched `focus` when an element reads it
+ * twice in one tick (user-event's press, then a component's own focus call),
+ * which would get past an assigned guard. Off, it puts back what was there.
+ */
 const guardFocus = (on: boolean): void => {
-  HTMLElement.prototype.focus = on ? demoFocus : nativeFocus
+  if (on && !pageFocus) {
+    pageFocus = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'focus')
+    Object.defineProperty(HTMLElement.prototype, 'focus', {
+      configurable: true,
+      value: demoFocus,
+      writable: true,
+    })
+    HTMLInputElement.prototype.select = demoSelect
+    HTMLTextAreaElement.prototype.select = demoSelect
+  } else if (!on && pageFocus) {
+    Object.defineProperty(HTMLElement.prototype, 'focus', pageFocus)
+    pageFocus = undefined
+    HTMLInputElement.prototype.select = nativeSelect.input
+    HTMLTextAreaElement.prototype.select = nativeSelect.textarea
+  }
 }
 
 const isDemoMode = (globals: StoryContext['globals']): boolean =>
@@ -361,13 +405,34 @@ const fullSpeed = (userEvent: UserEvent): Demo => ({
   wait: () => Promise.resolve(),
 })
 
+const PUNCTUATION_CODES: Readonly<Record<string, string>> = {
+  ' ': 'Space',
+  ',': 'Comma',
+  '-': 'Minus',
+  '.': 'Period',
+  '/': 'Slash',
+}
+
+/** The physical key that types `character` on a US layout (`KeyboardEvent.code`). */
+const keyCode = (character: string): string => {
+  if (/^[a-z]$/i.test(character)) return `Key${character.toUpperCase()}`
+  if (/^\d$/.test(character)) return `Digit${character}`
+  return PUNCTUATION_CODES[character] ?? ''
+}
+
 /**
- * Types one character into `target`. Without focus (the frame does not have
- * it, see {@link demoFocus}) it fires what typing fires: `keydown`, then,
- * unless that was cancelled, the new value and `input`, then `keyup`. A React
- * field still updates, and a key handler still runs (a comma that adds a tag).
+ * Types one character into `target`. With focus it is a user-event key press.
+ * Without focus (the frame does not have it, see {@link demoFocus}) it fires
+ * what typing fires: `keydown`, then, unless that was cancelled, the new value
+ * and `input`, then `keyup`. A React field still updates, and a key handler
+ * still runs (a comma that adds a tag).
+ *
+ * @param userEvent - The story's user-event instance.
+ * @param target - The field to type into.
+ * @param character - One character.
+ * @returns Once the character is typed.
  */
-const typeCharacter = async (
+export const typeCharacter = async (
   userEvent: UserEvent,
   target: Element,
   character: string,
@@ -376,7 +441,13 @@ const typeCharacter = async (
     await userEvent.keyboard(character)
     return
   }
-  const key = { bubbles: true, cancelable: true, key: character }
+  const key = {
+    bubbles: true,
+    cancelable: true,
+    code: keyCode(character),
+    composed: true,
+    key: character,
+  }
   const inserts = target.dispatchEvent(new KeyboardEvent('keydown', key))
   if (inserts && (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) {
     const setValue = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(target), 'value')?.set
