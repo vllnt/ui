@@ -23,6 +23,7 @@
  *
  * Usage: pnpm -F @vllnt/ui size   (run `pnpm -F @vllnt/ui build` first)
  *        node scripts/check-size.mjs --record <file>   (writes main's record)
+ *        node scripts/check-size.mjs --base <file>     (compares with a record)
  */
 
 import { execFileSync } from "node:child_process";
@@ -64,7 +65,9 @@ const budget = JSON.parse(
   readFileSync(join(import.meta.dirname, "size-budget.json"), "utf8"),
 );
 const { freeGrowthBytes } = budget;
-const { values: flags } = parseArgs({ options: { record: { type: "string" } } });
+const { values: flags } = parseArgs({
+  options: { base: { type: "string" }, record: { type: "string" } },
+});
 const inCi = process.env.GITHUB_ACTIONS === "true";
 
 const keepDynamicImportsExternal = {
@@ -233,6 +236,12 @@ async function measure(directory, { everyModule = false } = {}) {
 
 /** Main's record for the base commit, measured if CI cannot download it. */
 async function findBase() {
+  if (flags.base) {
+    return {
+      note: `Compared with the size record in ${flags.base}.`,
+      record: JSON.parse(readFileSync(flags.base, "utf8")),
+    };
+  }
   const sha = baseCommit();
   if (!sha) {
     return { note: "No base commit to compare with (a push run on main)." };
@@ -292,7 +301,9 @@ const ceilingLines = [
 ];
 
 if (flags.record) {
-  const sha = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+  const sha = execFileSync("git", ["rev-parse", "HEAD"], {
+    encoding: "utf8",
+  }).trim();
   writeFileSync(
     flags.record,
     `${JSON.stringify({ allowances: allowanceFiles.map(({ name }) => name), checks: head.checks, sha }, null, 2)}\n`,
@@ -329,7 +340,8 @@ if (base.record) {
     : `No change to every export, up front (free growth up to ${formatBytes(freeGrowthBytes)} per check).`;
   console.log(`\n${textTable(table)}\n\n${headline}`);
   summary.push(markdownTable(table), "", headline);
-  if (net < 0) summary.push(`Saved ${formatBytes(-net)} across the checks. Thank you.`);
+  if (net < 0)
+    summary.push(`Saved ${formatBytes(-net)} across the checks. Thank you.`);
   for (const file of allowances.files) {
     const line = `Allowance size-allowances/${file.name}: ${file.reason ?? "(no reason)"}`;
     console.log(line);

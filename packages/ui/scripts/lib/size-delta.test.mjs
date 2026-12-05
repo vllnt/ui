@@ -54,7 +54,10 @@ test("growth past the free amount fails and names the allowance file", () => {
     head: record(1000, 55_120),
   });
   const over = rows.filter((row) => row.status === "over");
-  assert.deepEqual(over.map((row) => row.name), [STAR]);
+  assert.deepEqual(
+    over.map((row) => row.name),
+    [STAR],
+  );
   const message = overMessage({
     allowanceFile: allowanceFileName("t3/add-chart"),
     freeGrowthBytes: 512,
@@ -150,6 +153,9 @@ test("a check main does not have yet is new and not gated", () => {
 });
 
 test("allowance file names come from the branch", () => {
-  assert.equal(allowanceFileName("t3/per-pr-size-delta"), "t3-per-pr-size-delta.json");
+  assert.equal(
+    allowanceFileName("t3/per-pr-size-delta"),
+    "t3-per-pr-size-delta.json",
+  );
   assert.equal(allowanceFileName(""), "my-branch.json");
 });

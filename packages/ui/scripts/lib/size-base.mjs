@@ -70,7 +70,10 @@ export function downloadRecord(sha, workDirectory) {
     "--jq",
     ".artifacts[] | select(.expired | not) | .workflow_run.id",
   ]);
-  if (!runId) throw new Error(`no ${name} artifact (main's size record run has not uploaded it)`);
+  if (!runId)
+    throw new Error(
+      `no ${name} artifact (main's size record run has not uploaded it)`,
+    );
   const directory = join(workDirectory, "record");
   run("gh", [
     "run",
@@ -80,7 +83,9 @@ export function downloadRecord(sha, workDirectory) {
     name,
     "--dir",
     directory,
-    ...(process.env.GITHUB_REPOSITORY ? ["--repo", process.env.GITHUB_REPOSITORY] : []),
+    ...(process.env.GITHUB_REPOSITORY
+      ? ["--repo", process.env.GITHUB_REPOSITORY]
+      : []),
   ]);
   return JSON.parse(readFileSync(join(directory, "size-report.json"), "utf8"));
 }
@@ -98,17 +103,23 @@ export async function measureBaseBuild(sha, measure) {
     run("git", ["fetch", "--no-tags", "--depth=1", "origin", sha], quiet);
     run("git", ["worktree", "add", "--detach", directory, sha], quiet);
     run("pnpm", ["install", "--frozen-lockfile"], { ...quiet, cwd: directory });
-    run("pnpm", ["turbo", "build", "--concurrency=2", "--filter=@vllnt/ui..."], {
-      ...quiet,
-      cwd: directory,
-    });
+    run(
+      "pnpm",
+      ["turbo", "build", "--concurrency=2", "--filter=@vllnt/ui..."],
+      {
+        ...quiet,
+        cwd: directory,
+      },
+    );
     const packageDirectory = join(directory, "packages/ui");
     if (!existsSync(join(packageDirectory, "dist/index.js"))) {
       throw new Error(`the build of ${sha} wrote no packages/ui/dist/index.js`);
     }
     return await measure(packageDirectory);
   } finally {
-    spawnSync("git", ["worktree", "remove", "--force", directory], { cwd: repositoryRoot });
+    spawnSync("git", ["worktree", "remove", "--force", directory], {
+      cwd: repositoryRoot,
+    });
     rmSync(directory, { force: true, recursive: true });
   }
 }

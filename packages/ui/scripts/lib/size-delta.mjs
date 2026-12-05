@@ -46,7 +46,9 @@ export function parseAllowance(fileName, json, checkNames) {
         `${where}: "${name}" is not a check name. Use one of: ${checkNames.join(", ")}.`,
       );
     } else if (!Number.isInteger(value) || value <= 0) {
-      errors.push(`${where}: "${name}" must be a positive whole number of bytes.`);
+      errors.push(
+        `${where}: "${name}" must be a positive whole number of bytes.`,
+      );
     } else {
       bytes[name] = value;
     }
@@ -86,7 +88,15 @@ export function compareSizes({ allowances = {}, base, freeGrowthBytes, head }) {
   return Object.entries(head.checks).map(([name, now]) => {
     const before = base.checks[name];
     if (!before) {
-      return { allowed: null, before: null, delta: null, gzipDelta: null, name, now, status: "new" };
+      return {
+        allowed: null,
+        before: null,
+        delta: null,
+        gzipDelta: null,
+        name,
+        now,
+        status: "new",
+      };
     }
     const delta = now.bytes - before.bytes;
     const allowed = Math.max(freeGrowthBytes, allowances[name] ?? 0);
@@ -115,13 +125,23 @@ const statusText = {
 /** Table cells for the delta rows, shared by the log and the job summary. */
 export function deltaTable(rows) {
   return [
-    ["check", "main", "this change", "change", "gzip change", "allowed", "status"],
+    [
+      "check",
+      "main",
+      "this change",
+      "change",
+      "gzip change",
+      "allowed",
+      "status",
+    ],
     ...rows.map((row) => [
       row.name,
       row.before ? formatBytes(row.before.bytes) : "-",
       formatBytes(row.now.bytes),
       row.delta === null ? "-" : formatBytes(row.delta, { signed: true }),
-      row.gzipDelta === null ? "-" : formatBytes(row.gzipDelta, { signed: true }),
+      row.gzipDelta === null
+        ? "-"
+        : formatBytes(row.gzipDelta, { signed: true }),
       row.allowed === null ? "-" : formatBytes(row.allowed, { signed: true }),
       statusText[row.status],
     ]),
@@ -137,7 +157,9 @@ export function textTable(table) {
     .map((cells) =>
       cells
         .map((cell, column) =>
-          column === 0 ? cell.padEnd(widths[column]) : cell.padStart(widths[column]),
+          column === 0
+            ? cell.padEnd(widths[column])
+            : cell.padStart(widths[column]),
         )
         .join("  "),
     )
@@ -146,7 +168,8 @@ export function textTable(table) {
 
 /** Renders table cells as a GitHub-flavoured Markdown table. */
 export function markdownTable(table) {
-  const escape = (cell) => cell.replaceAll("|", String.raw`\|`).replaceAll("*", String.raw`\*`);
+  const escape = (cell) =>
+    cell.replaceAll("|", String.raw`\|`).replaceAll("*", String.raw`\*`);
   const [header, ...body] = table;
   return [
     `| ${header.join(" | ")} |`,
