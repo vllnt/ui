@@ -27,7 +27,7 @@ const NativeSelect = /* @__PURE__ */ named(
       <select
         {...props}
         className={cn(
-          "h-10 w-full [grid-area:1/1] appearance-none rounded-md border border-input bg-background py-2 pl-3 pr-8 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
+          "h-10 min-h-[var(--target-min,1.5rem)] w-full [grid-area:1/1] appearance-none rounded-md border border-input bg-background py-2 pl-3 pr-8 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
           className,
         )}
         ref={ref}

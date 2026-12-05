@@ -47,7 +47,7 @@ const tabsListVariants = cva(
 );
 
 const tabsTriggerVariants = cva(
-  "px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+  "min-h-[var(--target-min,1.5rem)] min-w-[var(--target-min,1.5rem)] px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
   {
     variants: {
       variant: {
