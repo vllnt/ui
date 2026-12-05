@@ -48,6 +48,26 @@ describe("DataTable", () => {
     expect(screen.queryByText("Acme")).toBeNull();
   });
 
+  it("names the search input", () => {
+    render(<DataTable columns={columns} data={data} />);
+    expect(
+      screen.getByRole("textbox", { name: "Search table" }),
+    ).toBeInTheDocument();
+  });
+
+  it("lets the search input name be overridden", () => {
+    render(
+      <DataTable
+        columns={columns}
+        data={data}
+        searchAriaLabel="Rechercher des clients"
+      />,
+    );
+    expect(
+      screen.getByRole("textbox", { name: "Rechercher des clients" }),
+    ).toBeInTheDocument();
+  });
+
   it("supports row selection", () => {
     render(<DataTable columns={columns} data={data} enableSelection={true} />);
     fireEvent.click(screen.getByLabelText("Select row 1"));
