@@ -37,7 +37,7 @@ import { addons } from 'storybook/preview-api'
  * takes focus from the host page (it does nothing until the frame has focus)
  * and never scrolls, and steps never scroll, so typing and scrolling in the
  * host page are left alone. A `demo.type` into a field it could not focus
- * sets the value as typing would.
+ * fires `keydown`, `input` and `keyup` as typing would.
  *
  * Each demo story declares its approximate loop length for the docs site,
  * `parameters: { demo: { durationMs } }`; demo mode warns in the console when
@@ -363,8 +363,9 @@ const fullSpeed = (userEvent: UserEvent): Demo => ({
 
 /**
  * Types one character into `target`. Without focus (the frame does not have
- * it, see {@link demoFocus}) it sets the value and fires `input` the way
- * typing does, so a React field still updates.
+ * it, see {@link demoFocus}) it fires what typing fires: `keydown`, then,
+ * unless that was cancelled, the new value and `input`, then `keyup`. A React
+ * field still updates, and a key handler still runs (a comma that adds a tag).
  */
 const typeCharacter = async (
   userEvent: UserEvent,
@@ -375,12 +376,16 @@ const typeCharacter = async (
     await userEvent.keyboard(character)
     return
   }
-  if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) return
-  const setValue = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(target), 'value')?.set
-  setValue?.call(target, `${target.value}${character}`)
-  target.dispatchEvent(
-    new InputEvent('input', { bubbles: true, data: character, inputType: 'insertText' }),
-  )
+  const key = { bubbles: true, cancelable: true, key: character }
+  const inserts = target.dispatchEvent(new KeyboardEvent('keydown', key))
+  if (inserts && (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement)) {
+    const setValue = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(target), 'value')?.set
+    setValue?.call(target, `${target.value}${character}`)
+    target.dispatchEvent(
+      new InputEvent('input', { bubbles: true, data: character, inputType: 'insertText' }),
+    )
+  }
+  target.dispatchEvent(new KeyboardEvent('keyup', key))
 }
 
 const paced = (userEvent: UserEvent, overlay: Overlay, signal: AbortSignal): Demo => {
