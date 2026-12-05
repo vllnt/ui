@@ -21,6 +21,25 @@ export default definePreview({
     }),
   ],
 
+  /**
+   * Demo mode for stories tagged `demo` (see demo.ts): off by default, so their
+   * play functions run as interaction tests. On with `globals=demo:true`.
+   */
+  globalTypes: {
+    demo: {
+      description: 'Animate demo stories for people',
+      toolbar: {
+        dynamicTitle: true,
+        icon: 'play',
+        items: [
+          { title: 'Demo off', value: 'false' },
+          { title: 'Demo on', value: 'true' },
+        ],
+      },
+    },
+  },
+  initialGlobals: { demo: 'false' },
+
   parameters: {
     controls: {
       matchers: {

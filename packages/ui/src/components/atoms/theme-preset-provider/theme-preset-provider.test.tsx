@@ -1,5 +1,9 @@
+import { act } from "react";
+
 import { render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   THEME_CUSTOM_STYLE_ID,
@@ -20,8 +24,9 @@ describe("ThemePresetProvider", () => {
     expect(screen.getByText("child")).toBeInTheDocument();
   });
 
-  it("renders a script containing data-theme and localStorage (FOUC restore)", () => {
-    const { container } = render(
+  it("server-renders a script containing data-theme and localStorage (FOUC restore)", () => {
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(
       <ThemePresetProvider>content</ThemePresetProvider>,
     );
     const script = container.querySelector("script");
@@ -29,6 +34,37 @@ describe("ThemePresetProvider", () => {
     expect(script?.innerHTML).toContain("data-theme");
     expect(script?.innerHTML).toContain("localStorage");
     expect(script?.innerHTML).not.toMatch(/<\/|[\u2028\u2029]/);
+  });
+
+  it("hydrates the server script without errors, then drops it", async () => {
+    const container = document.createElement("div");
+    document.body.append(container);
+    container.innerHTML = renderToString(
+      <ThemePresetProvider>content</ThemePresetProvider>,
+    );
+    const error = vi.spyOn(console, "error").mockImplementation(() => null);
+    const root = await act(async () =>
+      hydrateRoot(
+        container,
+        <ThemePresetProvider>content</ThemePresetProvider>,
+      ),
+    );
+
+    expect(error).not.toHaveBeenCalled();
+    expect(container.querySelector("script")).toBeNull();
+    expect(container).toHaveTextContent("content");
+    error.mockRestore();
+    act(() => {
+      root.unmount();
+    });
+    container.remove();
+  });
+
+  it("renders no script on a client-only render, where React would never run it", () => {
+    const { container } = render(
+      <ThemePresetProvider>content</ThemePresetProvider>,
+    );
+    expect(container.querySelector("script")).toBeNull();
   });
 
   it("seeds data-theme from defaultPreset when no stored value exists", async () => {

@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **`ThemePresetProvider` keeps its script to server markup** (#929) - the
+  inline restore script is server-rendered as before and kept through
+  hydration, then dropped. A client-only render renders none: React never
+  runs a script it creates on the client, and warned about it. No API change.
+
 - **Interactive atoms grow their hit area with the input mode** (issue #849) -
   `Button` and `Toggle` (and `buttonVariants`, `toggleVariants` except
   `variant: "unstyled"`) now carry `HIT_AREA`, so they are `position:
@@ -288,6 +293,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   major, listed under Breaking.
 
 ### Fixed
+
+- **The DataTable search field has a name** (#927) - the search input only
+  had a placeholder, so screen readers announced an unnamed textbox. It is
+  now named `"Search table"` through `aria-label`, and the new
+  `searchAriaLabel` prop overrides it (for example to translate it), the
+  same way `ariaLabel` names each column filter. Existing props are
+  unchanged.
+
+- **Stable list keys** (#929) - `ChainOfThought`, `Quiz`, `SparklineGrid` and
+  `KeyboardShortcutsHelp` key each row by its text and how often that text
+  came before, so rows with the same title or label no longer trigger React's
+  "Each child in a list should have a unique key" warning.
+
+- **`CommandDialog` names its search field and list** (#929) - from `title`
+  (default "Command Menu"). The field had only a placeholder. An `aria-label`
+  you pass to `CommandInput` still wins.
 
 - **A modal leaves once its own exit ends** (#826) - closing a `Dialog`,
   `AlertDialog`, `Sheet`, `Drawer`, `CommandDialog`, `KeyboardShortcutsHelp`,

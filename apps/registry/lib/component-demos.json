@@ -1,0 +1,20 @@
+[
+  {
+    "component": "data-table",
+    "durationMs": 7000,
+    "id": "data-datatable--demo",
+    "title": "Data Table demo"
+  },
+  {
+    "component": "dropdown-menu",
+    "durationMs": 7000,
+    "id": "overlay-dropdownmenu--demo",
+    "title": "Dropdown Menu demo"
+  },
+  {
+    "component": "sheet",
+    "durationMs": 8000,
+    "id": "overlay-sheet--demo",
+    "title": "Sheet demo"
+  }
+]
