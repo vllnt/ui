@@ -11,6 +11,11 @@
  * fails with exit code 1 if any such file lacks the directive in its prologue
  * (before any imports).
  *
+ * It also runs the reverse check (issue #989): a file that carries the
+ * directive but shows no client need fails too. A needless directive makes a
+ * component a client module, so a Next.js server component that renders it
+ * ships its code plus `cn` (about 6 KB gzip) as client JS for nothing.
+ *
  * Usage: pnpm -F @vllnt/ui check:use-client
  */
 
@@ -351,15 +356,97 @@ export function hasUseClientDirective(source: string): boolean {
   return false
 }
 
+/**
+ * Signals that a file may need the client even though it calls no hook and
+ * wires no new handler. The reverse check only counts them as reasons to keep
+ * the directive; the forward check never requires the directive for them.
+ */
+const CLIENT_SIGNAL_PATTERNS = [
+  /\bon[A-Z][A-Za-z0-9]*\s*=\s*\{/,
+  /\b(?:lazy|createContext|use)\s*\(/,
+  /\bextends\s+(?:React\s*\.\s*)?(?:Pure)?Component\b/,
+  /=\s*\{\s*(?:async\s+)?(?:\([^()]*\)|[A-Za-z_$][A-Za-z0-9_$]*)\s*=>/,
+]
+
+/**
+ * Runtime imports (`import … from "x"`, `export … from "x"`, `import "x"`) at
+ * the start of a line, so examples inside JSDoc blocks do not count.
+ */
+const IMPORT_PATTERN =
+  /^(?:import|export)\s+(type\s+)?(?:[\w$*{}\s,]+?\s+from\s+)?['"]([^'"]+)['"]/gm
+
+/**
+ * Packages a component may import and still render on the server: `react`
+ * itself, and `lucide-react`, whose icon modules carry their own directive.
+ */
+const SERVER_SAFE_PACKAGES = new Set(['react', 'lucide-react'])
+
+/**
+ * Files that keep the directive for a reason the reverse check cannot see.
+ * Key: path relative to the package root. Value: the reason.
+ */
+export const KEEP_USE_CLIENT: Readonly<Record<string, string>> = {
+  'src/components/atoms/selection-presence/selection-presence.tsx':
+    'server-safe candidate; drop the directive in its own change with a react-server render proof (#989)',
+  'src/components/atoms/toast/toast.tsx':
+    'server-safe candidate; drop the directive in its own change with a react-server render proof (#989)',
+  'src/components/molecules/annotation/annotation.tsx':
+    'server-safe candidate; drop the directive in its own change with a Next client-JS proof (#989)',
+}
+
+/**
+ * Returns true when the file shows any sign that it needs the client: a hook
+ * call, a client-only API, an event-handler prop (forwarded ones too),
+ * `lazy`, `createContext`, `use()`, a class component, a function passed as
+ * a JSX prop, or a runtime import from a package other than `react` and
+ * `lucide-react` (a third-party module this check cannot vet).
+ *
+ * @param source - The file's source text.
+ * @returns false when the file could render as a server component.
+ */
+export function fileNeedsClient(source: string): boolean {
+  if (fileUsesHooks(source) || fileUsesClientOnlyApis(source)) return true
+  const stripped = stripNonCode(source)
+  if (CLIENT_SIGNAL_PATTERNS.some((pattern) => pattern.test(stripped))) {
+    return true
+  }
+  for (const [, typeOnly, specifier] of source.matchAll(IMPORT_PATTERN)) {
+    if (typeOnly || specifier === undefined || specifier.startsWith('.')) {
+      continue
+    }
+    if (!SERVER_SAFE_PACKAGES.has(specifier)) return true
+  }
+  return false
+}
+
 function main(): void {
   const files = collectTsxFiles(COMPONENTS_DIR)
   const missing: string[] = []
+  const needless: string[] = []
 
   for (const file of files) {
     const source = readFileSync(file, 'utf8')
-    if (!fileUsesHooks(source) && !fileUsesClientOnlyApis(source)) continue
-    if (hasUseClientDirective(source)) continue
-    missing.push(relative(PACKAGE_ROOT, file))
+    const path = relative(PACKAGE_ROOT, file)
+    const hasDirective = hasUseClientDirective(source)
+    if (fileUsesHooks(source) || fileUsesClientOnlyApis(source)) {
+      if (!hasDirective) missing.push(path)
+      continue
+    }
+    if (hasDirective && !fileNeedsClient(source) && !(path in KEEP_USE_CLIENT)) {
+      needless.push(path)
+    }
+  }
+
+  if (needless.length > 0) {
+    console.error(
+      `Needless "use client" directive in ${needless.length} component(s) that call no hook, wire no event handler, read no browser global and import only react, lucide-react and local modules:\n`,
+    )
+    for (const path of needless) {
+      console.error(`  - ${path}`)
+    }
+    console.error(
+      '\nRemove the `"use client";` line so the component renders as a server component (issue #989). If it needs the client in a way this check cannot see, add its path to KEEP_USE_CLIENT in scripts/check-use-client.ts with the reason.',
+    )
   }
 
   if (missing.length > 0) {
@@ -372,11 +459,33 @@ function main(): void {
     console.error(
       '\nAdd `"use client";` as the first line of each file. See issue #137.',
     )
+  }
+
+  const kept = new Set(
+    files.flatMap((file) => {
+      const source = readFileSync(file, 'utf8')
+      return hasUseClientDirective(source) && !fileNeedsClient(source)
+        ? [relative(PACKAGE_ROOT, file)]
+        : []
+    }),
+  )
+  const stale = Object.keys(KEEP_USE_CLIENT).filter((path) => !kept.has(path))
+  if (stale.length > 0) {
+    console.error(
+      `\nStale KEEP_USE_CLIENT entr${stale.length === 1 ? 'y' : 'ies'} (the file is gone, has no directive, or now shows a client need):\n`,
+    )
+    for (const path of stale) {
+      console.error(`  - ${path}`)
+    }
+    console.error('\nRemove each path from KEEP_USE_CLIENT in scripts/check-use-client.ts.')
+  }
+
+  if (missing.length > 0 || needless.length > 0 || stale.length > 0) {
     process.exit(1)
   }
 
   console.log(
-    `OK: all ${files.length} component file(s) with React hooks declare "use client".`,
+    `OK: ${files.length} component file(s); every one with hooks, handlers or browser globals declares "use client", and none declares it without a client need.`,
   )
 }
 
