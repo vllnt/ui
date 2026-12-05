@@ -1,0 +1,161 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import {
+  allowanceFileName,
+  collectAllowances,
+  compareSizes,
+  deltaTable,
+  markdownTable,
+  overMessage,
+} from "./size-delta.mjs";
+
+const STAR = "* (every export, up front)";
+const checkNames = ["Button", STAR];
+const record = (button, star) => ({
+  checks: {
+    Button: { bytes: button, gzipBytes: Math.round(button / 3) },
+    [STAR]: { bytes: star, gzipBytes: Math.round(star / 3) },
+  },
+});
+
+test("growth up to the free amount passes with no file edit", () => {
+  const rows = compareSizes({
+    base: record(1000, 50_000),
+    freeGrowthBytes: 512,
+    head: record(1000, 50_200),
+  });
+  assert.deepEqual(
+    rows.map((row) => [row.name, row.delta, row.status]),
+    [
+      ["Button", 0, "ok"],
+      [STAR, 200, "ok"],
+    ],
+  );
+});
+
+test("two PRs of +200 B each pass one after the other", () => {
+  const main = record(1000, 50_000);
+  const afterFirst = record(1000, 50_200);
+  const second = record(1000, 50_400);
+  for (const [base, head] of [
+    [main, afterFirst],
+    [afterFirst, second],
+  ]) {
+    const rows = compareSizes({ base, freeGrowthBytes: 512, head });
+    assert.ok(rows.every((row) => row.status !== "over"));
+  }
+});
+
+test("growth past the free amount fails and names the allowance file", () => {
+  const rows = compareSizes({
+    base: record(1000, 50_000),
+    freeGrowthBytes: 512,
+    head: record(1000, 55_120),
+  });
+  const over = rows.filter((row) => row.status === "over");
+  assert.deepEqual(
+    over.map((row) => row.name),
+    [STAR],
+  );
+  const message = overMessage({
+    allowanceFile: allowanceFileName("t3/add-chart"),
+    freeGrowthBytes: 512,
+    over,
+  });
+  assert.match(message, /packages\/ui\/size-allowances\/t3-add-chart\.json/);
+  assert.match(message, /"\* \(every export, up front\)": 5200/);
+});
+
+test("an allowance this change adds lets the growth pass", () => {
+  const allowances = collectAllowances({
+    baseFiles: [],
+    checkNames,
+    files: [
+      {
+        json: { bytes: { [STAR]: 5200 }, reason: "Adds the Chart export." },
+        name: "t3-add-chart.json",
+      },
+    ],
+  });
+  assert.deepEqual(allowances.errors, []);
+  const rows = compareSizes({
+    allowances: allowances.bytes,
+    base: record(1000, 50_000),
+    freeGrowthBytes: 512,
+    head: record(1000, 55_120),
+  });
+  assert.ok(rows.every((row) => row.status !== "over"));
+  assert.equal(rows[1].allowed, 5200);
+});
+
+test("allowances already on main do not count again", () => {
+  const old = {
+    json: { bytes: { [STAR]: 9000 }, reason: "An earlier PR." },
+    name: "t3-old.json",
+  };
+  const allowances = collectAllowances({
+    baseFiles: ["t3-old.json"],
+    checkNames,
+    files: [old],
+  });
+  assert.deepEqual(allowances.bytes, {});
+  const rows = compareSizes({
+    allowances: allowances.bytes,
+    base: record(1000, 50_000),
+    freeGrowthBytes: 512,
+    head: record(1000, 55_120),
+  });
+  assert.equal(rows[1].status, "over");
+});
+
+test("a bad allowance file fails with a fix", () => {
+  const { errors } = collectAllowances({
+    baseFiles: [],
+    checkNames,
+    files: [
+      { json: { bytes: { Buton: 100, [STAR]: -1 } }, name: "x.json" },
+      { json: null, name: "broken.json" },
+    ],
+  });
+  assert.equal(errors.length, 5);
+  assert.match(errors.join("\n"), /"reason" must say why/);
+  assert.match(errors.join("\n"), /"Buton" is not a check name/);
+  assert.match(errors.join("\n"), /positive whole number/);
+  assert.match(errors.join("\n"), /broken\.json: "bytes" must map/);
+});
+
+test("a shrink passes and shows the saving", () => {
+  const rows = compareSizes({
+    base: record(1000, 50_000),
+    freeGrowthBytes: 512,
+    head: record(900, 49_000),
+  });
+  assert.deepEqual(
+    rows.map((row) => [row.delta, row.status]),
+    [
+      [-100, "saved"],
+      [-1000, "saved"],
+    ],
+  );
+  const table = deltaTable(rows);
+  assert.equal(table[2][3], "-1,000 B");
+  assert.match(markdownTable(table), /\| \\\* \(every export, up front\) \|/);
+});
+
+test("a check main does not have yet is new and not gated", () => {
+  const rows = compareSizes({
+    base: { checks: {} },
+    freeGrowthBytes: 512,
+    head: record(1000, 50_000),
+  });
+  assert.ok(rows.every((row) => row.status === "new"));
+});
+
+test("allowance file names come from the branch", () => {
+  assert.equal(
+    allowanceFileName("t3/per-pr-size-delta"),
+    "t3-per-pr-size-delta.json",
+  );
+  assert.equal(allowanceFileName(""), "my-branch.json");
+});

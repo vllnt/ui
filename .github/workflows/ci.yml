@@ -10,6 +10,8 @@ on:
 
 permissions:
   contents: read
+  # The size check reads main's size record artifact (packages/ui/scripts/lib/size-base.mjs).
+  actions: read
 
 # A pull request has one group per PR number, so a newer push cancels the older run and two
 # fork PRs with the same branch name never cancel each other. A push to main has one group per
@@ -63,6 +65,9 @@ jobs:
 
       - name: Check the type resolver
         run: node --test scripts/type-resolver.test.mjs
+
+      - name: Check the bundle size delta rules
+        run: node --test packages/ui/scripts/lib/size-delta.test.mjs
 
   # WEB lane (docs/agents/LANES.md): @vllnt/ui, the registry and Storybook, plus the shared
   # packages they build on. The Web Quality Gates run as four parallel jobs, each with its own
@@ -170,8 +175,23 @@ jobs:
       - name: Build the package
         run: pnpm turbo build --concurrency=2 --filter='@vllnt/ui...'
 
-      - name: Check bundle size budgets
+      # A PR: gates each check's growth against main's record for its exact base commit and
+      # prints the delta table to the log and the job summary. A main push: writes that record.
+      - name: Check bundle size against main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIZE_RECORD: ${{ github.event_name == 'push' && format('{0}/size-report.json', runner.temp) || '' }}
         run: pnpm -F @vllnt/ui size
+
+      # A PR's size check downloads `size-report-<its base sha>` (packages/ui/scripts/lib/size-base.mjs).
+      - name: Upload main's size record
+        if: ${{ !cancelled() && github.event_name == 'push' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: size-report-${{ github.sha }}
+          path: ${{ runner.temp }}/size-report.json
+          if-no-files-found: warn
+          retention-days: 90
 
       - name: Check deep imports in dist resolve under Node ESM
         run: pnpm -F @vllnt/ui check:dist-imports
