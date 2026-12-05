@@ -332,6 +332,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **`CommandList` `label` names the list** (#956) - with a `CommandInput`
+  present, the list's `aria-labelledby` pointed at the search field and
+  outranked `label`, so `<CommandList label="Results">` was announced with
+  the field's name. `label` now names the list whenever you pass it. Without
+  it, the list still takes the field's name. ModelSelector now names its list
+  through `label` instead of a hidden element; its list is still "Models"
+  and its field "Search models".
+
 - **MultiSelect options say whether they are picked** (#951) - an option's
   `aria-selected` followed the highlight, so a screen reader announced a
   picked option as not selected once the highlight moved on. `CommandItem`

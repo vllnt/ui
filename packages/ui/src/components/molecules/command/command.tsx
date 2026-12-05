@@ -563,7 +563,12 @@ const CommandInput = /* @__PURE__ */ named(
 type CommandListProps = AsChildProps &
   Omit<React.ComponentProps<typeof CommandListPart>, "className" | "render"> & {
     className?: string;
-    /** Accessible name of the list. Defaults to `"Suggestions"`. */
+    /**
+     * Accessible name of the list. ui-sdk points the list's `aria-labelledby`
+     * at the search field; with `label`, the list empties that reference (no
+     * id), so `label` names the list. Without it, the list takes the search field's
+     * name, or the `Command` label, or `"Suggestions"`.
+     */
     label?: string;
   };
 
@@ -671,6 +676,7 @@ const CommandList = /* @__PURE__ */ named(
       <InListContext value>
         <CommandListPart
           aria-label={label ?? search?.label ?? "Suggestions"}
+          aria-labelledby={label === undefined ? undefined : ""}
           className={cn(
             "max-h-[300px] overflow-y-auto overflow-x-hidden",
             className,
