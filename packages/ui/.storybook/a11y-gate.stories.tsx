@@ -104,6 +104,86 @@ export const FocusOutlineTransparent: Story = {
 }
 
 /**
+ * Control, must pass: a button whose only focus style is a solid black
+ * outline. Black computes to `rgb(0, 0, 0)`, which ends in `, 0)` like a
+ * transparent `rgba(…, 0)`, so the transparent-outline rule must not read it
+ * as transparent.
+ */
+export const FocusOutlineSolidBlack: Story = {
+  render: () => (
+    <>
+      <style>
+        {
+          '.control-outline-black:focus-visible { outline: 2px solid #000; outline-offset: 2px; }'
+        }
+      </style>
+      <button className="control-outline-black" style={{ minHeight: 24 }} type="button">
+        Save
+      </button>
+    </>
+  ),
+}
+
+/**
+ * The focused element's first child also counts for the focus check (a
+ * calendar cell rings its day button), so its change must be visible. A
+ * button whose only focus style fills a first child that renders with
+ * `opacity: 0`.
+ */
+export const FocusOnTransparentChild: Story = {
+  parameters: {
+    a11y: { expect: ['focus-visible'], reason: 'planted 2.4.7 failure' },
+  },
+  render: () => (
+    <>
+      <style>
+        {
+          '.planted-faded-child:focus-visible { outline: none; } .planted-faded-child:focus-visible > span { background-color: #000; }'
+        }
+      </style>
+      <button className="planted-faded-child" style={{ minHeight: 24 }} type="button">
+        <span style={{ display: 'inline-block', height: 8, opacity: 0, width: 8 }} />
+        Save
+      </button>
+    </>
+  ),
+}
+
+/**
+ * The same with a visually hidden (`sr-only`) first child: 1 px, clipped, so
+ * its change cannot be seen.
+ */
+export const FocusOnScreenReaderChild: Story = {
+  parameters: {
+    a11y: { expect: ['focus-visible'], reason: 'planted 2.4.7 failure' },
+  },
+  render: () => (
+    <>
+      <style>
+        {
+          '.planted-sr-child:focus-visible { outline: none; } .planted-sr-child:focus-visible > span { background-color: #000; }'
+        }
+      </style>
+      <button className="planted-sr-child" style={{ minHeight: 24 }} type="button">
+        <span
+          style={{
+            clip: 'rect(0, 0, 0, 0)',
+            height: 1,
+            overflow: 'hidden',
+            position: 'absolute',
+            whiteSpace: 'nowrap',
+            width: 1,
+          }}
+        >
+          Saves the draft
+        </span>
+        Save
+      </button>
+    </>
+  ),
+}
+
+/**
  * A console error the browser writes itself, not the story's code: an image
  * that fails to load (404). The gate must fail a story on it, as it does on
  * `console.error`.
