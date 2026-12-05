@@ -122,7 +122,7 @@ Stale claims block ship.
 
 ## 7. CHANGELOG (user-facing changes)
 
-If the change is user-facing, add an entry under `[Unreleased]` in `packages/ui/CHANGELOG.md`. Group as `Added` / `Changed` / `Fixed` / `Deprecated` / `Removed`.
+If the change is user-facing, add a fragment: `packages/ui/changelog.d/<slug>.md` with `type:` front matter (`Added` / `Changed` / `Fixed` / `Removed` / `Deprecated` / `Security` / `Breaking`) and the entry as a list item ([format](../../packages/ui/changelog.d/README.md)). Add a root `changelog.d/<slug>.md` too when the site or the GitHub Release notes should list it. Never edit `## [Unreleased]` in a `CHANGELOG.md`: `pnpm changelog:check` fails. `pnpm changelog:preview` shows the rendered section.
 
 ## 8. Mark ready
 

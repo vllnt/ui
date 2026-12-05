@@ -12,6 +12,7 @@ import { gzipSync } from "node:zlib";
 
 import { z } from "zod";
 
+import { readRenderedChangelog } from "./changelog-fragments";
 import {
   findComponentSourceFile,
   listComponentDirectories,
@@ -68,12 +69,16 @@ const VERBATIM_FILES: readonly (readonly [string, string])[] = [
   ["apps/registry/lib/component-slugs.json", "metadata/component-slugs.json"],
   ["apps/registry/lib/component-demos.json", "metadata/demos.json"],
   ["DESIGN.md", "DESIGN.md"],
-  ["CHANGELOG.md", "CHANGELOG.md"],
-  ["packages/ui/CHANGELOG.md", "ui/CHANGELOG.md"],
   ["packages/ui/themes/presets.css", "ui/themes/presets.css"],
   ["packages/design/tokens.json", "design/tokens.json"],
   ["packages/ui-native/registry.json", "native/registry.json"],
   ["packages/ui-native/parity.json", "native/parity.json"],
+];
+
+/** Changelogs, with their `changelog.d/` fragments rendered into `[Unreleased]`: [folder, path in the content]. */
+const CHANGELOG_FILES: readonly (readonly [string, string])[] = [
+  [".", "CHANGELOG.md"],
+  ["packages/ui", "ui/CHANGELOG.md"],
 ];
 
 const COMPONENT_DATA_FILES = ["examples.json", "meta.json", "props.json"];
@@ -227,6 +232,9 @@ export function emitSiteContent(options: {
   emitComponents(repoRoot, emit);
   VERBATIM_FILES.forEach(([from, target]) => {
     emit(target, readFileSync(path.join(repoRoot, from)));
+  });
+  CHANGELOG_FILES.forEach(([directory, target]) => {
+    emit(target, readRenderedChangelog(repoRoot, directory));
   });
   const manifest = buildManifest(outDirectory, repoRoot, commit);
   emit(MANIFEST_FILE, `${JSON.stringify(manifest, undefined, 2)}\n`);

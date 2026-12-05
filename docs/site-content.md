@@ -35,7 +35,7 @@ All paths are relative to the archive root. There is no top-level folder.
 | `source/native/<name>.tsx` | Native source, one per native registry component | `packages/ui-native/src/components` |
 | `native/registry.json`, `native/parity.json` | Native registry and parity contract, as committed | `packages/ui-native` |
 | `DESIGN.md` | Design guide (`/DESIGN.md`) | repo root |
-| `CHANGELOG.md`, `ui/CHANGELOG.md` | Repository and `@vllnt/ui` changelogs | repo root, `packages/ui` |
+| `CHANGELOG.md`, `ui/CHANGELOG.md` | Repository and `@vllnt/ui` changelogs, with the pending `changelog.d/` fragments rendered into `[Unreleased]` | repo root, `packages/ui` |
 | `ui/themes/presets.css` | Theme presets | `packages/ui/themes` |
 | `design/tokens.json` | Design tokens, as committed | `packages/design` |
 
