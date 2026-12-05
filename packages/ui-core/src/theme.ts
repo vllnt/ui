@@ -1,7 +1,13 @@
 import {
-  nativeTokens,
+  nativeColorTokens,
+  nativeGlassTokens,
+  nativeMotionTokens,
+  nativeRadiusTokens,
+  nativeSpacingTokens,
+  type nativeTokens,
+  nativeTypographyTokens,
   type SemanticColorName,
-} from "./generated/design-tokens";
+} from "./generated/native-tokens";
 
 /** Color modes available to renderer adapters. */
 export type ThemeColorScheme = keyof typeof nativeTokens.color;
@@ -99,21 +105,21 @@ export type NativeThemeOverride = {
 
 /** Generated light theme. Values are sRGB colors and density-independent points. */
 export const lightTheme: NativeTheme = {
-  colors: nativeTokens.color.light,
+  colors: nativeColorTokens.light,
   colorScheme: "light",
-  glass: nativeTokens.glass.light,
-  motion: nativeTokens.motion,
-  radius: nativeTokens.radius,
-  spacing: nativeTokens.spacing,
-  typography: nativeTokens.typography,
+  glass: nativeGlassTokens.light,
+  motion: nativeMotionTokens,
+  radius: nativeRadiusTokens,
+  spacing: nativeSpacingTokens,
+  typography: nativeTypographyTokens,
 };
 
 /** Generated dark theme. Values are sRGB colors and density-independent points. */
 export const darkTheme: NativeTheme = {
   ...lightTheme,
-  colors: nativeTokens.color.dark,
+  colors: nativeColorTokens.dark,
   colorScheme: "dark",
-  glass: nativeTokens.glass.dark,
+  glass: nativeGlassTokens.dark,
 };
 
 /** Merges `override` onto `base`, ignoring `undefined` values so a token is never erased. */

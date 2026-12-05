@@ -4,7 +4,8 @@ export default defineConfig({
   bundle: true,
   clean: true,
   dts: true,
-  entry: ["src/index.ts"],
+  /** `theme` is its own entry for the `./theme` subpath; code shared with the root goes to a chunk. */
+  entry: ["src/index.ts", "src/theme.ts"],
   format: ["esm"],
   outDir: "dist",
   target: "es2020",

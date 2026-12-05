@@ -25,6 +25,10 @@ const paths = {
     repositoryRoot,
     "packages/ui-core/src/generated/design-tokens.ts",
   ),
+  coreNativeTokens: join(
+    repositoryRoot,
+    "packages/ui-core/src/generated/native-tokens.ts",
+  ),
   coreTokens: join(repositoryRoot, "packages/ui-core/tokens.json"),
   coreTokensSchema: join(repositoryRoot, "packages/ui-core/tokens.schema.json"),
   penpotTokens: join(designDirectory, "generated/penpot-tokens.json"),
@@ -1560,7 +1564,7 @@ function renderGeneratedTypeScript() {
     "",
     `export const componentContracts = ${serialize(componentContracts)} as const satisfies ComponentContracts;`,
     "",
-    `export const nativeTokens = ${serialize(nativeTokens())} as const;`,
+    'export { nativeTokens, type SemanticColorName } from "./native-tokens";',
     "",
     "/** Product themes resolved to native units: sRGB hex, points, primary font faces. */",
     `export const productThemes = ${serialize(productThemeTokens())} as const;`,
@@ -1586,9 +1590,37 @@ function renderGeneratedTypeScript() {
     "  (typeof componentContracts.components.text.props.tone.values)[number];",
     "export type TextWeight =",
     "  (typeof componentContracts.components.text.props.weight.values)[number];",
-    "export type SemanticColorName = keyof typeof nativeTokens.color.light;",
     "export type ProductThemeName = keyof typeof productThemes;",
     "export type TamaguiThemeName = keyof typeof tamaguiThemes;",
+    "",
+  ].join("\n");
+}
+
+/** `nativeColorTokens` for the `color` group: one constant per native token group. */
+function nativeGroupName(group) {
+  return `native${group[0].toUpperCase()}${group.slice(1)}Tokens`;
+}
+
+/**
+ * The native tokens in their own module, so `@vllnt/ui-core/theme` loads
+ * them without the web tokens, contracts and Tamagui tables. One constant
+ * per group lets a bundler drop the groups a renderer does not read.
+ */
+function renderNativeTokens() {
+  const groups = Object.entries(nativeTokens());
+  return [
+    "/* This file is generated from packages/design. Do not edit directly. */",
+    "",
+    ...groups.flatMap(([group, value]) => [
+      `export const ${nativeGroupName(group)} = ${JSON.stringify(value, null, 2)} as const;`,
+      "",
+    ]),
+    "/** Tokens resolved to React Native units: sRGB colors, points, native shadows. */",
+    "export const nativeTokens = {",
+    ...groups.map(([group]) => `  ${group}: ${nativeGroupName(group)},`),
+    "} as const;",
+    "",
+    "export type SemanticColorName = keyof typeof nativeTokens.color.light;",
     "",
   ].join("\n");
 }
@@ -1601,6 +1633,7 @@ const outputs = new Map([
   [paths.uiProductThemes, renderProductThemes()],
   [paths.uiStyles, replaceStylesThemeBlock(currentStyles)],
   [paths.coreGenerated, renderGeneratedTypeScript()],
+  [paths.coreNativeTokens, renderNativeTokens()],
   [paths.penpotTokens, penpotTokens()],
   [paths.coreTokens, await readFile(paths.tokens, "utf8")],
   [paths.coreTokensSchema, await readFile(paths.tokensSchema, "utf8")],

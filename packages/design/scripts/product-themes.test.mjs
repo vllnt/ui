@@ -31,6 +31,7 @@ const generatedOutputs = [
   "packages/ui-core/component-contracts.json",
   "packages/ui-core/component-contracts.schema.json",
   "packages/ui-core/src/generated/design-tokens.ts",
+  "packages/ui-core/src/generated/native-tokens.ts",
   "packages/ui-core/tokens.json",
   "packages/ui-core/tokens.schema.json",
   "packages/ui/styles.css",
