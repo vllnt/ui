@@ -1,12 +1,8 @@
 /*
- * Stylesheets of dependencies that components need. A `.css` import cannot load
- * under Node ESM, which the Pages Router uses for this package on the server, so
- * the build drops these imports from the components in dist and they ship here
- * (tsup.config.ts reads this list; check:dist-imports fails on any other `.css`
- * import left in dist). The component sources keep their imports, so a registry
- * install, which copies the source, still loads them.
+ * No dependency stylesheets here: every app that imports this file loads it up
+ * front. FlowDiagram's @xyflow/react styles ship in `@vllnt/ui/flow-diagram.css`.
+ * `pnpm -F @vllnt/ui size` budgets this file with everything it imports.
  */
-@import "@xyflow/react/dist/style.css";
 
 @tailwind base;
 @tailwind components;

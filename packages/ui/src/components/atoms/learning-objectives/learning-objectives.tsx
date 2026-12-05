@@ -1,5 +1,3 @@
-"use client";
-
 import { Children, type ReactNode } from "react";
 
 import { CheckCircle2, Clock, GraduationCap, Target } from "lucide-react";

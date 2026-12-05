@@ -47,6 +47,7 @@
       "import": "./src/tailwind-preset.ts"
     },
     "./styles.css": "./styles.css",
+    "./flow-diagram.css": "./flow-diagram.css",
     "./themes/default.css": "./themes/default.css",
     "./themes/presets.css": "./themes/presets.css",
     "./themes/products.css": "./themes/products.css",
@@ -74,6 +75,7 @@
         }
       },
       "./styles.css": "./styles.css",
+      "./flow-diagram.css": "./flow-diagram.css",
       "./themes/default.css": "./themes/default.css",
       "./themes/presets.css": "./themes/presets.css",
       "./themes/products.css": "./themes/products.css",
@@ -87,6 +89,7 @@
   "files": [
     "dist",
     "styles.css",
+    "flow-diagram.css",
     "themes",
     "CHANGELOG.md",
     "MIGRATION.md",
@@ -128,7 +131,7 @@
     "check:dist-imports": "node scripts/check-dist-imports.mjs",
     "check:use-client": "tsx scripts/check-use-client.ts",
     "check:client-js": "node scripts/check-client-js.mjs",
-    "size": "node scripts/check-size.mjs && node scripts/check-client-js.mjs"
+    "size": "node scripts/check-css-size.mjs && node scripts/check-size.mjs && node scripts/check-client-js.mjs"
   },
   "peerDependencies": {
     "next": ">=15.0.0",

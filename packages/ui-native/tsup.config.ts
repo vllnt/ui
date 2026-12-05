@@ -68,6 +68,10 @@ export default defineConfig({
   format: ["esm"],
   onSuccess: "node scripts/restore-optional-requires.mjs",
   outDir: "dist",
+  // Every source import is already external (see the plugin above), so a
+  // shared chunk would only hold esbuild's `__require` shim, and splitting
+  // would make every module import it. Metro keeps each of those imports.
+  splitting: false,
   target: "es2020",
   tsconfig: "tsconfig.build.json",
 });

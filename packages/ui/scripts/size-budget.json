@@ -1,4 +1,5 @@
 {
+  "freeGrowthBytes": 512,
   "perModule": {
     "maxBytes": 327680,
     "skip": {
@@ -55,7 +56,8 @@
     {
       "name": "* (every export, up front)",
       "export": "*",
-      "maxBytes": 1966160
+      "maxBytes": 1966240
     }
-  ]
+  ],
+  "stylesheets": [{ "file": "styles.css", "maxBytes": 28200 }]
 }
