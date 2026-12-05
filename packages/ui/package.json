@@ -170,7 +170,7 @@
     "@storybook/addon-themes": "^10.6.7",
     "@storybook/addon-vitest": "^10.6.7",
     "@storybook/react-vite": "^10.6.7",
-    "@swc/core": "^1.16.22",
+    "@swc/core": "1.16.22",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^22.20.5",

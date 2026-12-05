@@ -2,9 +2,12 @@
 type: Changed
 ---
 - **The published JavaScript is minified, names kept** (#1002) - `dist` files
-  drop whitespace and simplify syntax, but keep every identifier, every
+  lose their whitespace and nothing else: every function and class name, every
   `"use client"` directive as the first statement and every `/* @__PURE__ */`
-  annotation, so bundlers still drop unused code. The install shrinks by about
-  500 KB unpacked and 60 KB packed. Your bundle does not change, because your
-  bundler minifies anyway. `CHANGELOG.md`, `MIGRATION.md` and `docs/` still
-  ship as readable text.
+  annotation stays, so bundlers still drop unused code. The install shrinks by
+  about 500 KB unpacked and 60 KB packed. Your JavaScript bundle does not
+  change. If Tailwind 3 scans `dist` for classes (the preset does), it builds
+  the same rules plus about 50 unused ones (under 1 KB gzip). `ChronologicalTimeline`
+  writes its right-side classes as `group-[[data-side=right]]`, the same CSS,
+  which Tailwind 3 now always finds. `CHANGELOG.md`, `MIGRATION.md` and `docs/`
+  still ship as readable text.
