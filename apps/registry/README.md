@@ -26,15 +26,14 @@ apps/ui-registry/
 │   ├── components/         # Component showcase pages
 │   ├── docs/               # Documentation pages
 │   ├── r/                  # Registry API routes
-│   │   ├── [name]/         # Individual component registry JSON
-│   │   └── registry.json/  # Main registry index
+│   │   └── [name]/         # Individual component registry JSON
 │   └── page.tsx            # Homepage
 ├── registry/
 │   └── default/           # Generated shadcn shims (gitignored, except the
 │       └── [component]/   #   hand-maintained area/bar/line-chart shims)
 │           └── [component].tsx
 ├── registry.json          # Main registry manifest
-├── public/r/              # Generated static registry files
+├── public/r/              # Generated static registry files, incl. the main index registry.json
 └── src/                   # Legacy component exports
 ```
 
@@ -68,7 +67,7 @@ This runs `registry:build` (generates the `registry/default/` shims from `packag
 
 ### Endpoints
 
-- `GET /r/registry.json` - Main registry index (all components)
+- `GET /r/registry.json` - Main registry index (all components). A static file that `registry:build` writes to `public/r/`; run it once before `pnpm dev` to serve the index locally.
 - `GET /r/[component-name].json` - Individual component registry entry
 
 ### Usage with shadcn CLI

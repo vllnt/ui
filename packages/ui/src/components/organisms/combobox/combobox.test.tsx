@@ -203,6 +203,26 @@ describe("Combobox pick", () => {
     expect(onOpenChange.mock.calls).toEqual([[false]]);
   });
 
+  it("names the search field, with a default and a custom label", () => {
+    const { unmount } = render(<Combobox defaultOpen options={options} />);
+    expect(document.querySelector("[cmdk-input]")).toHaveAccessibleName(
+      "Search options",
+    );
+    unmount();
+
+    render(
+      <Combobox
+        defaultOpen
+        options={options}
+        searchAriaLabel="Rechercher un framework"
+        searchPlaceholder="Rechercher..."
+      />,
+    );
+    expect(document.querySelector("[cmdk-input]")).toHaveAccessibleName(
+      "Rechercher un framework",
+    );
+  });
+
   it("still passes the trigger to the caller's ref", () => {
     const reference = React.createRef<HTMLButtonElement>();
     render(<Combobox options={options} ref={reference} />);
