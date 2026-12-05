@@ -4,7 +4,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "env": ["SOURCE_COMMIT"],
+      "env": ["ARTICLES_DIR", "SOURCE_COMMIT"],
       "outputs": [
         ".next/**",
         "!.next/cache/**",
@@ -55,9 +55,6 @@
     "build-storybook": {
       "dependsOn": ["^build"],
       "outputs": ["storybook-static/**"]
-    },
-    "test-storybook": {
-      "cache": false
     },
     "sync-storybook": {
       "cache": false

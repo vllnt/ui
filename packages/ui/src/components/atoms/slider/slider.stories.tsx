@@ -1,4 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { Slider } from "./slider";
 
@@ -27,4 +30,21 @@ export const PartClasses: Story = {
     thumbProps: { "aria-label": "Music volume" },
     trackClassName: "h-2.5 rounded-sm bg-muted",
   },
+};
+
+/** Drags the volume from 40 up to 75, then down to 30. */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 6500 } },
+  play: demoPlay(async (demo, { canvas, canvasElement }) => {
+    const track = canvasElement.querySelector('[data-slot="slider-track"]');
+    if (!track) throw new Error("No slider track");
+    const slider = canvas.getByRole("slider", { name: "Volume" });
+    await demo.drag({ element: track, x: 0.4 }, { element: track, x: 0.75 });
+    await expect(slider).toHaveAttribute("aria-valuenow", "75");
+    await demo.drag({ element: track, x: 0.75 }, { element: track, x: 0.3 });
+    await expect(slider).toHaveAttribute("aria-valuenow", "30");
+  }),
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
 };
