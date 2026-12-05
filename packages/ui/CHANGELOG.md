@@ -294,6 +294,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **`ThemeSwitcher` shows keyboard focus on the active swatch** (#918) - the
+  active swatch already wore the focus ring, so tabbing onto it changed
+  nothing (WCAG 2.4.7). Focus is now a 2 px `ring`-coloured outline 4 px
+  outside the swatch, on every swatch, and it stays visible in forced-colors
+  mode, where box-shadow rings are dropped. No API change.
+
 - **The DataTable search field has a name** (#927) - the search input only
   had a placeholder, so screen readers announced an unnamed textbox. It is
   now named `"Search table"` through `aria-label`, and the new
