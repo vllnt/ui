@@ -2,7 +2,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor, within } from "storybook/test";
 
-import { demoPlay } from "../../../../.storybook/demo";
+import { demoPlay, entered } from "../../../../.storybook/demo";
 
 import {
   Sheet,
@@ -60,14 +60,16 @@ export const Demo: Story = {
     const page = within(canvasElement.ownerDocument.body);
     const trigger = canvas.getByRole("button", { name: "Open Sheet" });
     await demo.click(trigger);
-    const sheet = await page.findByRole("dialog", { name: "Sheet Title" });
+    const sheet = await entered(
+      await page.findByRole("dialog", { name: "Sheet Title" }),
+    );
     await expect(sheet).toBeVisible();
     await demo.wait(1200);
     await demo.click(within(sheet).getByRole("button", { name: "Close" }));
     await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
     await demo.click(trigger);
     await expect(
-      await page.findByRole("dialog", { name: "Sheet Title" }),
+      await entered(await page.findByRole("dialog", { name: "Sheet Title" })),
     ).toBeVisible();
   }),
   render: Default.render,

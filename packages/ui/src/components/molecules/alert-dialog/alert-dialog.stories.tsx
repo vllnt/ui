@@ -2,7 +2,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
 
-import { demoPlay } from "../../../../.storybook/demo";
+import { demoPlay, entered } from "../../../../.storybook/demo";
 
 import {
   AlertDialog,
@@ -59,9 +59,9 @@ export const Demo: Story = {
   play: demoPlay(async (demo, { canvas, canvasElement }) => {
     const page = within(canvasElement.ownerDocument.body);
     await demo.click(canvas.getByRole("button", { name: "Delete project" }));
-    const dialog = await page.findByRole("alertdialog", {
-      name: "Delete this project?",
-    });
+    const dialog = await entered(
+      await page.findByRole("alertdialog", { name: "Delete this project?" }),
+    );
     await demo.hover(within(dialog).getByRole("button", { name: "Cancel" }));
     await demo.hover(within(dialog).getByRole("button", { name: "Delete" }));
     await expect(dialog).toBeVisible();
