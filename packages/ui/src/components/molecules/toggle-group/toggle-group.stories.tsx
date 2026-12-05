@@ -1,4 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { ToggleGroup, ToggleGroupItem } from "./toggle-group";
 
@@ -39,4 +42,20 @@ export const Unstyled: Story = {
       ))}
     </ToggleGroup>
   ),
+};
+
+/** Picks B, then I, then U: one at a time. */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 5500 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    for (const name of ["B", "I", "U"]) {
+      await demo.click(canvas.getByRole("radio", { name }));
+    }
+    await expect(canvas.getByRole("radio", { name: "U" })).toBeChecked();
+    await expect(canvas.getByRole("radio", { name: "B" })).not.toBeChecked();
+  }),
+  render: Default.render,
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
 };

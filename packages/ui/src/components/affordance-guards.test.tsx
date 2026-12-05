@@ -358,7 +358,6 @@ const FOCUS_PENDING: readonly string[] = [
   "organisms/flow-diagram/flow-error-boundary.tsx",
   "organisms/historic-timeline/historic-timeline.tsx",
   "organisms/mdx-content/mdx-content.tsx",
-  "organisms/multi-select/multi-select.tsx",
   "organisms/search-dialog/search-dialog.tsx",
   "organisms/share-dialog/share-dialog.tsx",
   "organisms/site-header/nav-parts.tsx",
@@ -374,7 +373,7 @@ const FOCUS_PENDING: readonly string[] = [
  * The most files FOCUS_PENDING may hold: 55 when the guard landed. Each A3
  * follow-up that fixes files lowers it to the new length.
  */
-const FOCUS_PENDING_CEILING = 55;
+const FOCUS_PENDING_CEILING = 54;
 
 function missingFocusStyle(): string[] {
   return FILES.filter(

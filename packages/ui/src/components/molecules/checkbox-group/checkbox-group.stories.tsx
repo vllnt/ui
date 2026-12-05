@@ -1,4 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { CheckboxGroup, CheckboxGroupItem } from "./checkbox-group";
 
@@ -37,4 +40,20 @@ export const Disabled: Story = {
       <CheckboxGroupItem value="b">Locked B</CheckboxGroupItem>
     </CheckboxGroup>
   ),
+};
+
+/** Adds SMS and push notifications, then turns email off. */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 6000 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    await demo.click(canvas.getByRole("checkbox", { name: "SMS" }));
+    await demo.click(canvas.getByRole("checkbox", { name: "Push notifications" }));
+    await demo.click(canvas.getByRole("checkbox", { name: "Email" }));
+    await expect(canvas.getByRole("checkbox", { name: "Push notifications" })).toBeChecked();
+    await expect(canvas.getByRole("checkbox", { name: "Email" })).not.toBeChecked();
+  }),
+  render: Default.render,
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
 };

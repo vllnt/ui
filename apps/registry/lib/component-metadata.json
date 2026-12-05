@@ -168,6 +168,10 @@
       {
         "id": "ai-chatinput--submitting",
         "name": "Submitting"
+      },
+      {
+        "id": "ai-chatinput--demo",
+        "name": "Demo"
       }
     ],
     "title": "AI Chat Input"
@@ -436,6 +440,10 @@
       {
         "id": "effects-animatedtabs--second-active",
         "name": "Second Active"
+      },
+      {
+        "id": "effects-animatedtabs--demo",
+        "name": "Demo"
       }
     ],
     "title": "Animated Tabs"
@@ -457,6 +465,10 @@
       {
         "id": "effects-animatedtestimonials--autoplay",
         "name": "Autoplay"
+      },
+      {
+        "id": "effects-animatedtestimonials--demo",
+        "name": "Demo"
       }
     ],
     "title": "Animated Testimonials"
@@ -610,6 +622,10 @@
       {
         "id": "ai-approvalrequest--custom-labels",
         "name": "Custom Labels"
+      },
+      {
+        "id": "ai-approvalrequest--demo",
+        "name": "Demo"
       }
     ],
     "title": "Approval Request"
@@ -1119,6 +1135,10 @@
       {
         "id": "form-calendar--reverse-months",
         "name": "Reverse Months"
+      },
+      {
+        "id": "form-calendar--demo",
+        "name": "Demo"
       }
     ],
     "title": "Calendar"
@@ -1229,6 +1249,10 @@
       {
         "id": "effects-cardflip--click-to-flip",
         "name": "Click To Flip"
+      },
+      {
+        "id": "effects-cardflip--demo",
+        "name": "Demo"
       }
     ],
     "title": "Card Flip"
@@ -1246,6 +1270,10 @@
       {
         "id": "content-carousel--default",
         "name": "Default"
+      },
+      {
+        "id": "content-carousel--demo",
+        "name": "Demo"
       }
     ],
     "title": "Carousel"
@@ -1321,6 +1349,10 @@
       {
         "id": "core-checkbox--default",
         "name": "Default"
+      },
+      {
+        "id": "core-checkbox--demo",
+        "name": "Demo"
       }
     ],
     "title": "Checkbox"
@@ -1346,6 +1378,10 @@
       {
         "id": "form-checkboxgroup--disabled",
         "name": "Disabled"
+      },
+      {
+        "id": "form-checkboxgroup--demo",
+        "name": "Demo"
       }
     ],
     "title": "Checkbox Group"
@@ -1367,6 +1403,10 @@
       {
         "id": "learning-checklist--heading-override",
         "name": "Heading Override"
+      },
+      {
+        "id": "learning-checklist--demo",
+        "name": "Demo"
       }
     ],
     "title": "Checklist"
@@ -1395,6 +1435,10 @@
       {
         "id": "maps-choroplethmap--custom-tooltip",
         "name": "Custom Tooltip"
+      },
+      {
+        "id": "maps-choroplethmap--demo",
+        "name": "Demo"
       }
     ],
     "title": "Choropleth Map"
@@ -1533,6 +1577,10 @@
       {
         "id": "content-collapsible--default",
         "name": "Default"
+      },
+      {
+        "id": "content-collapsible--demo",
+        "name": "Demo"
       }
     ],
     "title": "Collapsible"
@@ -1554,6 +1602,10 @@
       {
         "id": "form-colorpicker--custom-default",
         "name": "Custom Default"
+      },
+      {
+        "id": "form-colorpicker--demo",
+        "name": "Demo"
       }
     ],
     "title": "Color Picker"
@@ -1787,6 +1839,10 @@
       {
         "id": "overlay-contextmenu--default",
         "name": "Default"
+      },
+      {
+        "id": "overlay-contextmenu--demo",
+        "name": "Demo"
       }
     ],
     "title": "Context Menu"
@@ -2119,6 +2175,10 @@
       {
         "id": "form-daterangepicker--preselected",
         "name": "Preselected"
+      },
+      {
+        "id": "form-daterangepicker--demo",
+        "name": "Demo"
       }
     ],
     "title": "Date Range Picker"
@@ -2513,6 +2573,10 @@
       {
         "id": "learning-flashcard--default",
         "name": "Default"
+      },
+      {
+        "id": "learning-flashcard--demo",
+        "name": "Demo"
       }
     ],
     "title": "Flashcard"
@@ -2632,6 +2696,10 @@
       {
         "id": "core-form--server-error",
         "name": "Server Error"
+      },
+      {
+        "id": "core-form--demo",
+        "name": "Demo"
       }
     ],
     "title": "Form"
@@ -3098,6 +3166,10 @@
       {
         "id": "core-input--default",
         "name": "Default"
+      },
+      {
+        "id": "core-input--demo",
+        "name": "Demo"
       }
     ],
     "title": "Input"
@@ -3319,6 +3391,10 @@
       {
         "id": "educational-knowledgecheck--multiple-choice-only",
         "name": "Multiple Choice Only"
+      },
+      {
+        "id": "educational-knowledgecheck--demo",
+        "name": "Demo"
       }
     ],
     "title": "Knowledge Check"
@@ -3626,6 +3702,10 @@
       {
         "id": "maps-map2d--no-controls",
         "name": "No Controls"
+      },
+      {
+        "id": "maps-map2d--demo",
+        "name": "Demo"
       }
     ],
     "title": "Map 2D"
@@ -3918,8 +3998,16 @@
         "name": "Searchable"
       },
       {
+        "id": "form-multiselect--open",
+        "name": "Open"
+      },
+      {
         "id": "form-multiselect--controlled",
         "name": "Controlled"
+      },
+      {
+        "id": "form-multiselect--demo",
+        "name": "Demo"
       }
     ],
     "title": "Multi Select"
@@ -4038,6 +4126,10 @@
       {
         "id": "forms-newslettersignup--corporate-only",
         "name": "Corporate Only"
+      },
+      {
+        "id": "forms-newslettersignup--demo",
+        "name": "Demo"
       }
     ],
     "title": "Newsletter Signup"
@@ -4234,6 +4326,10 @@
       {
         "id": "navigation-pagination--default",
         "name": "Default"
+      },
+      {
+        "id": "navigation-pagination--demo",
+        "name": "Demo"
       }
     ],
     "title": "Pagination"
@@ -4320,6 +4416,10 @@
       {
         "id": "form-passwordinput--default",
         "name": "Default"
+      },
+      {
+        "id": "form-passwordinput--demo",
+        "name": "Demo"
       }
     ],
     "title": "Password Input"
@@ -4549,6 +4649,10 @@
       {
         "id": "billing-pricingtable--two-column",
         "name": "Two Column"
+      },
+      {
+        "id": "billing-pricingtable--demo",
+        "name": "Demo"
       }
     ],
     "title": "Pricing Table"
@@ -4914,6 +5018,10 @@
       {
         "id": "learning-quiz--heading-override",
         "name": "Heading Override"
+      },
+      {
+        "id": "learning-quiz--demo",
+        "name": "Demo"
       }
     ],
     "title": "Quiz"
@@ -5001,6 +5109,10 @@
       {
         "id": "learning-rating--read-only",
         "name": "Read Only"
+      },
+      {
+        "id": "learning-rating--demo",
+        "name": "Demo"
       }
     ],
     "title": "Rating"
@@ -5071,6 +5183,10 @@
       {
         "id": "utility-resizable--default",
         "name": "Default"
+      },
+      {
+        "id": "utility-resizable--demo",
+        "name": "Demo"
       }
     ],
     "title": "Resizable"
@@ -5459,6 +5575,10 @@
       {
         "id": "form-segmentedcontrol--fit-hairline-on-glass",
         "name": "Fit Hairline On Glass"
+      },
+      {
+        "id": "form-segmentedcontrol--demo",
+        "name": "Demo"
       }
     ],
     "title": "Segmented Control"
@@ -5597,6 +5717,10 @@
       {
         "id": "account-billing-settingslist--empty",
         "name": "Empty"
+      },
+      {
+        "id": "account-billing-settingslist--demo",
+        "name": "Demo"
       }
     ],
     "title": "Settings List"
@@ -5835,6 +5959,10 @@
       {
         "id": "navigation-sidebar--with-pathname",
         "name": "With Pathname"
+      },
+      {
+        "id": "navigation-sidebar--demo",
+        "name": "Demo"
       }
     ],
     "title": "Sidebar"
@@ -5979,6 +6107,10 @@
       {
         "id": "core-slider--part-classes",
         "name": "Part Classes"
+      },
+      {
+        "id": "core-slider--demo",
+        "name": "Demo"
       }
     ],
     "title": "Slider"
@@ -6000,6 +6132,10 @@
       {
         "id": "content-slideshow--heading-override",
         "name": "Heading Override"
+      },
+      {
+        "id": "content-slideshow--demo",
+        "name": "Demo"
       }
     ],
     "title": "Slideshow"
@@ -6366,6 +6502,10 @@
       {
         "id": "utility-switch--default",
         "name": "Default"
+      },
+      {
+        "id": "utility-switch--demo",
+        "name": "Demo"
       }
     ],
     "title": "Switch"
@@ -6476,6 +6616,10 @@
       {
         "id": "form-taggroup--custom-remove-label",
         "name": "Custom Remove Label"
+      },
+      {
+        "id": "form-taggroup--demo",
+        "name": "Demo"
       }
     ],
     "title": "Tag Group"
@@ -6883,6 +7027,10 @@
       {
         "id": "form-timepicker--with-value",
         "name": "With Value"
+      },
+      {
+        "id": "form-timepicker--demo",
+        "name": "Demo"
       }
     ],
     "title": "Time Picker"
@@ -7023,6 +7171,10 @@
       {
         "id": "core-toggle--variant-unstyled",
         "name": "Variant Unstyled"
+      },
+      {
+        "id": "core-toggle--demo",
+        "name": "Demo"
       }
     ],
     "title": "Toggle"
@@ -7044,6 +7196,10 @@
       {
         "id": "core-togglegroup--unstyled",
         "name": "Unstyled"
+      },
+      {
+        "id": "core-togglegroup--demo",
+        "name": "Demo"
       }
     ],
     "title": "Toggle Group"
@@ -7132,6 +7288,10 @@
       {
         "id": "learning-tour--default",
         "name": "Default"
+      },
+      {
+        "id": "learning-tour--demo",
+        "name": "Demo"
       }
     ],
     "title": "Tour"
@@ -7527,6 +7687,10 @@
       {
         "id": "navigation-workspaceswitcher--default",
         "name": "Default"
+      },
+      {
+        "id": "navigation-workspaceswitcher--demo",
+        "name": "Demo"
       }
     ],
     "title": "Workspace Switcher"

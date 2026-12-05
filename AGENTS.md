@@ -90,6 +90,7 @@ External shared configs (separate npm packages): `@vllnt/eslint-config`, `@vllnt
 | `pnpm test:once` | Vitest single-run workspace-wide |
 | `pnpm -F @vllnt/ui test:visual` | Playwright CT tests (`*.visual.tsx`). CI runs them with `--ignore-snapshots`, so only their focus, scroll, CSS and layout assertions count there; Visual Diff is the pixel gate |
 | `pnpm -F @vllnt/ui visual:diff --base <storybook-static> --head <storybook-static>` | Screenshot every story of two Storybook builds (light and dark) and list each shot whose pixels changed; exit 1 on any change. CI runs it against the base branch on every PR that changes a path listed in `packages/ui/scripts/visual-diff/visual-paths.sh` (source, `packages/design` tokens, Storybook/Tailwind/PostCSS/CT config, dependencies, `.node-version`; the base branch's copy of that list decides); the **Visual Diff** check reports on every PR ([PR playbook](./docs/agents/PR_PLAYBOOK.md#visual-diff-ci)) |
+| `pnpm -F @vllnt/ui test:storybook:vitest` | Story gate: every story as a test in Playwright Chromium through `@storybook/addon-vitest`. Fails a story on a console error (the browser's own too), a React warning, an axe WCAG 2.2 A/AA violation in light and dark, an endless animation under reduced motion, an invisible focus stop or hover-only content ([`vitest-gate.ts`](./packages/ui/.storybook/vitest-gate.ts)). Add `--shard=1/3` to split it, as CI does |
 | `pnpm -F @vllnt/ui test:coverage` | Vitest with coverage |
 | `pnpm -F @vllnt/ui size` | Fail when a representative export's bundle exceeds its budget in `packages/ui/scripts/size-budget.json` (run after build; CI gate) |
 | `pnpm -F @vllnt/ui check:dist-imports` | Fail when a deep dependency import in `packages/ui/dist` (e.g. `react-syntax-highlighter/dist/esm/prism.js`) does not resolve under Node ESM, a `next/*` import has no `.js` (`next` has no `exports` map), or a `.css` import is left in dist (a dependency's stylesheet goes in `styles.css` with `@import`; the build drops it from dist) (run after build; CI gate) |
@@ -102,6 +103,9 @@ External shared configs (separate npm packages): `@vllnt/eslint-config`, `@vllnt
 | `pnpm tokens:check` | Verify generated token artifacts |
 | `pnpm -F @vllnt/ui definitions:generate` | Write the files each component definition (`<id>.definition.ts`, pilot: Badge) generates: its stories, `<id>.generated.test.tsx` and docs page. `test:once` fails when a generated file differs from its definition |
 | `pnpm ci:native` | Verify core/native packages and Expo bundles |
+| `pnpm changelog:preview` | Print the `[Unreleased]` sections rendered from the `changelog.d/` fragments ([format](./packages/ui/changelog.d/README.md)) |
+| `pnpm changelog:check` | Fail on a hand-edited `[Unreleased]` or an invalid fragment |
+| `pnpm changelog:assemble <x.y.z>` | Release PR only: fold the fragments into `## [x.y.z] - <date>` and delete them ([releasing](./docs/RELEASING.md)) |
 
 ---
 
@@ -213,7 +217,8 @@ The most-violated rules in PR review history:
 1. **Workspace gates green at HEAD** ([R6](./docs/agents/RULES.md#r6--workspace-gates-green-at-head)). Touched-file passes alone are not ship-OK. Run `pnpm -F @vllnt/ui lint && pnpm check:atomic && pnpm -F @vllnt/ui exec tsc --noEmit --project tsconfig.build.json && pnpm build && pnpm test:once` — all must be green.
 2. **PR body matches HEAD** ([R3](./docs/agents/RULES.md#r3--pr-body-matches-head)). After every push, rewrite the body to match the current head. Stale claims block ship.
 3. **Linked issue required** ([R5](./docs/agents/RULES.md#r5--linked-issue-required)). Every PR must reference a GitHub issue. Accepted keywords: `close` / `closes` / `closed`, `fix` / `fixes` / `fixed`, `resolve` / `resolves` / `resolved`, or repo phrases `Part of` / `Related to` — all case-insensitive, optional colon — followed by `#123` or `owner/repo#123`.
-4. **Check the flake ledger before rerunning a red job.** Look the failing test up in [`docs/testing/flakes.md`](./docs/testing/flakes.md) and update it as it says. Fix flakes at the cause, never with retries or longer timeouts.
+4. **Changelog notes are fragments.** Never edit `## [Unreleased]` in `CHANGELOG.md` or `packages/ui/CHANGELOG.md`. Add `packages/ui/changelog.d/<slug>.md` (and `changelog.d/<slug>.md` at the root when the site or release notes should say it) with `type: Breaking | Changed | Added | Removed | Deprecated | Fixed | Security` front matter ([format](./packages/ui/changelog.d/README.md)). `pnpm changelog:check` and the registry tests fail otherwise.
+5. **Check the flake ledger before rerunning a red job.** Look the failing test up in [`docs/testing/flakes.md`](./docs/testing/flakes.md) and update it as it says. Fix flakes at the cause, never with retries or longer timeouts.
 
 ## Out of scope for agents
 

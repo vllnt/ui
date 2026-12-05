@@ -1,13 +1,15 @@
 import type { Meta, StoryContext, StoryObj } from '@storybook/react-vite'
-import { expect, within } from 'storybook/test'
+import { useState } from 'react'
+import { STORY_CHANGED } from 'storybook/internal/core-events'
+import { addons } from 'storybook/preview-api'
+import { expect, waitFor, within } from 'storybook/test'
 
 import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '../src/components/molecules/alert-dialog/alert-dialog'
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
+} from '../src/components/atoms/context-menu/context-menu'
 import {
   Sheet,
   SheetContent,
@@ -16,8 +18,16 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '../src/components/atoms/sheet/sheet'
+import { Slider } from '../src/components/atoms/slider/slider'
 import { TagsInput } from '../src/components/atoms/tags-input/tags-input'
-import { type Demo, entered, runDemo, typeCharacter } from './demo'
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '../src/components/molecules/alert-dialog/alert-dialog'
+import { type Demo, entered, runDemo, stayOnPage, typeCharacter } from './demo'
 
 /**
  * Checks of the demo runner (`demo.ts`), run by the Storybook Tests like any
@@ -68,6 +78,15 @@ const cursorPosition = (): string => {
   return cursor ? getComputedStyle(cursor).transform : 'none'
 }
 
+/**
+ * Starts a check unpaused, as a new story does. The test-runner announces each
+ * story (STORY_CHANGED); addon-vitest does not, so a check that an earlier one
+ * left paused would never start its run.
+ */
+const startUnpaused = (context: StoryContext): void => {
+  addons.getChannel().emit(STORY_CHANGED, context.id)
+}
+
 const settle = (milliseconds: number): Promise<void> =>
   new Promise((resolve) => {
     setTimeout(resolve, milliseconds)
@@ -76,6 +95,7 @@ const settle = (milliseconds: number): Promise<void> =>
 /** Pause stops the loop where it is: the sheet stays open and the cursor stays put. */
 export const PauseFreezesTheSheet: Story = {
   play: async (context) => {
+    startUnpaused(context)
     const page = within(context.canvasElement.ownerDocument.body)
     const run = runDemo(openSheet, context, { animate: true, reducedMotion: false })
     const sheet = await page.findByRole('dialog', { name: 'Sheet Title' }, { timeout: 10_000 })
@@ -112,6 +132,7 @@ function PausesOnPress() {
  */
 export const PausedStepTakesNoFocus: Story = {
   play: async (context) => {
+    startUnpaused(context)
     const page = within(context.canvasElement.ownerDocument.body)
     const target = context.canvas.getByRole('button', { name: 'Step target' })
     await expect(document.hasFocus()).toBe(true)
@@ -173,6 +194,137 @@ export const TypesWithoutFocus: Story = {
       </label>
     </div>
   ),
+}
+
+/** A slider, two page links kept in the frame, and a context menu. */
+function HelperTargets() {
+  const [page, setPage] = useState(1)
+  return (
+    <div className="grid w-80 gap-6">
+      <Slider aria-label="Volume" defaultValue={[20]} max={100} step={1} />
+      <nav
+        aria-label="Pages"
+        className="flex items-center gap-3 text-sm"
+        onClickCapture={stayOnPage((url) => setPage(Number(url.searchParams.get('page'))))}
+      >
+        <a href="/blog?page=1">1</a>
+        <a href="/blog?page=2">2</a>
+        <span>Page {page}</span>
+      </nav>
+      <ContextMenu>
+        <ContextMenuTrigger className="flex h-20 items-center justify-center rounded border border-dashed text-sm">
+          Right-click here
+        </ContextMenuTrigger>
+        <ContextMenuContent>
+          <ContextMenuItem>Reload</ContextMenuItem>
+        </ContextMenuContent>
+      </ContextMenu>
+    </div>
+  )
+}
+
+/**
+ * Drags the slider from its value to 80% of the track, follows a page link
+ * in place, then right-clicks the trigger. Ends with the menu open.
+ */
+const helperSteps = async (demo: Demo, { canvas, canvasElement }: StoryContext): Promise<void> => {
+  const slider = canvas.getByRole('slider', { name: 'Volume' })
+  const track = canvasElement.querySelector('[data-slot="slider-track"]')
+  if (!track) throw new Error('No slider track')
+  await demo.drag({ element: track, x: Number(slider.getAttribute('aria-valuenow')) / 100 }, { element: track, x: 0.8 })
+  await expect(slider).toHaveAttribute('aria-valuenow', '80')
+  const href = window.location.href
+  await demo.click(canvas.getByRole('link', { name: '2' }))
+  await expect(canvas.getByText('Page 2')).toBeVisible()
+  await expect(window.location.href).toBe(href)
+  await demo.rightClick(canvas.getByText('Right-click here'))
+  const page = within(canvasElement.ownerDocument.body)
+  const reload = await page.findByRole('menuitem', { name: 'Reload' })
+  // The menu fades in: wait for the settled open state.
+  await waitFor(() => expect(reload).toBeVisible())
+}
+
+/** Drag, a link kept in place and a right click, at full speed (the tests). */
+export const HelpersAtFullSpeed: Story = {
+  play: (context) => runDemo(helperSteps, context, { animate: false, reducedMotion: false }),
+  render: () => <HelperTargets />,
+}
+
+/**
+ * The same steps paced, with the cursor: they reach the same end state, and
+ * the cursor follows the drag to its end. The script pauses the demo at the
+ * end, so the check does not loop.
+ */
+export const HelpersPaced: Story = {
+  play: async (context) => {
+    startUnpaused(context)
+    const { canvasElement } = context
+    let dragEnd = ''
+    await runDemo(
+      async (demo, story) => {
+        const track = canvasElement.querySelector('[data-slot="slider-track"]')
+        if (!track) throw new Error('No slider track')
+        const box = track.getBoundingClientRect()
+        dragEnd = `${Math.round(box.left + box.width * 0.8)},${Math.round(box.top + box.height / 2)}`
+        await demo.drag({ element: track, x: 0.2 }, { element: track, x: 0.8 })
+        const cursor = new DOMMatrixReadOnly(cursorPosition())
+        await expect(`${Math.round(cursor.m41)},${Math.round(cursor.m42)}`).toBe(dragEnd)
+        await helperSteps(demo, story)
+        document.querySelector<HTMLButtonElement>('[data-demo-control]')?.click()
+        await demo.wait()
+      },
+      context,
+      { animate: true, reducedMotion: false },
+    )
+    const page = within(canvasElement.ownerDocument.body)
+    await expect(page.getByRole('button', { name: 'Play demo' })).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: 'Reload' })).toBeVisible()
+  },
+  render: () => <HelperTargets />,
+}
+
+/** A target far from where the cursor starts, so its move is a long one. */
+function FarTarget() {
+  return (
+    <button className="fixed left-2 top-2" type="button">
+      Far target
+    </button>
+  )
+}
+
+/**
+ * A pause (or the frame leaving the screen, which stops the run the same way)
+ * freezes the cursor at once, where it is, and not on the next rendering: an
+ * off-screen frame on another origin may not render for seconds (#943).
+ */
+export const StopFreezesTheCursorAtOnce: Story = {
+  play: async (context) => {
+    startUnpaused(context)
+    const page = within(context.canvasElement.ownerDocument.body)
+    const target = context.canvas.getByRole('button', { name: 'Far target' })
+    const run = runDemo(
+      async (demo) => {
+        await demo.click(target)
+      },
+      context,
+      { animate: true, reducedMotion: false },
+    )
+    const cursor = document.querySelector<HTMLElement>('[data-demo-cursor]')
+    if (!cursor) throw new Error('No demo cursor')
+    await waitFor(
+      () => {
+        const [move] = cursor.getAnimations()
+        expect(Number(move?.currentTime ?? 0)).toBeGreaterThan(120)
+      },
+      { interval: 10, timeout: 5000 },
+    )
+    page.getByRole('button', { name: 'Pause demo' }).click()
+    const stoppedAt = cursorPosition()
+    await run
+    await settle(500)
+    await expect(cursorPosition()).toBe(stoppedAt)
+  },
+  render: () => <FarTarget />,
 }
 
 /**

@@ -1,10 +1,52 @@
+import type { Page } from 'playwright'
 import type { BrowserCommand } from 'vitest/node'
 
 /**
  * Vitest browser commands for the story gate (`vitest-gate.ts`): the steps
- * that need the real Playwright page (pointer and keyboard), run on the Node
- * side against the frame the story renders in.
+ * that need the real Playwright page (pointer, keyboard and console), run on
+ * the Node side against the frame the story renders in.
  */
+
+interface ConsoleLog {
+  errors: string[]
+  warnings: string[]
+}
+
+/** Console output of each test page since the last `gateConsoleStart`. */
+const consoleLogs = new WeakMap<Page, ConsoleLog>()
+
+/**
+ * Starts collecting the page's console errors and warnings for one story.
+ * Playwright reports what the browser writes itself (a resource that fails to
+ * load), not only `console.error` and `console.warn` calls.
+ */
+const gateConsoleStart: BrowserCommand<[]> = (context) => {
+  const { page } = context
+  const log = consoleLogs.get(page)
+  if (log) {
+    log.errors = []
+    log.warnings = []
+    return
+  }
+  const fresh: ConsoleLog = { errors: [], warnings: [] }
+  consoleLogs.set(page, fresh)
+  page.on('console', (message) => {
+    if (message.type() === 'error') fresh.errors.push(message.text())
+    if (message.type() === 'warning') fresh.warnings.push(message.text())
+  })
+}
+
+/**
+ * Returns the console output collected since `gateConsoleStart`. A round trip
+ * to the story's frame first, so messages it logged before the call have
+ * reached Node.
+ */
+const gateConsoleTake: BrowserCommand<[]> = async (context) => {
+  const frame = await context.frame()
+  await frame.evaluate(() => 0)
+  const log = consoleLogs.get(context.page) ?? { errors: [], warnings: [] }
+  return { errors: [...log.errors], warnings: [...log.warnings] }
+}
 
 /** Hovers the element `selector` matches; resolves false when it cannot. */
 const gateHover: BrowserCommand<[selector: string]> = async (context, selector) => {
@@ -39,10 +81,18 @@ const gatePointerAway: BrowserCommand<[]> = async (context) => {
   await context.page.mouse.move(-1000, -1000)
 }
 
-export const gateCommands = { gateHover, gatePointerAway, gatePress }
+export const gateCommands = {
+  gateConsoleStart,
+  gateConsoleTake,
+  gateHover,
+  gatePointerAway,
+  gatePress,
+}
 
 declare module 'vitest/browser' {
   interface BrowserCommands {
+    gateConsoleStart: () => Promise<void>
+    gateConsoleTake: () => Promise<ConsoleLog>
     gateHover: (selector: string) => Promise<boolean>
     gatePointerAway: () => Promise<void>
     gatePress: (key: string) => Promise<void>

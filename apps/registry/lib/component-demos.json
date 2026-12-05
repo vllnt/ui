@@ -6,10 +6,88 @@
     "title": "Accordion demo"
   },
   {
+    "component": "ai-chat-input",
+    "durationMs": 8500,
+    "id": "ai-chatinput--demo",
+    "title": "AI Chat Input demo"
+  },
+  {
     "component": "alert-dialog",
     "durationMs": 6000,
     "id": "overlay-alertdialog--demo",
     "title": "Alert Dialog demo"
+  },
+  {
+    "component": "animated-tabs",
+    "durationMs": 7000,
+    "id": "effects-animatedtabs--demo",
+    "title": "Animated Tabs demo"
+  },
+  {
+    "component": "animated-testimonials",
+    "durationMs": 9000,
+    "id": "effects-animatedtestimonials--demo",
+    "title": "Animated Testimonials demo"
+  },
+  {
+    "component": "approval-request",
+    "durationMs": 6500,
+    "id": "ai-approvalrequest--demo",
+    "title": "Approval Request demo"
+  },
+  {
+    "component": "calendar",
+    "durationMs": 7000,
+    "id": "form-calendar--demo",
+    "title": "Calendar demo"
+  },
+  {
+    "component": "card-flip",
+    "durationMs": 7500,
+    "id": "effects-cardflip--demo",
+    "title": "Card Flip demo"
+  },
+  {
+    "component": "carousel",
+    "durationMs": 6000,
+    "id": "content-carousel--demo",
+    "title": "Carousel demo"
+  },
+  {
+    "component": "checkbox",
+    "durationMs": 5500,
+    "id": "core-checkbox--demo",
+    "title": "Checkbox demo"
+  },
+  {
+    "component": "checkbox-group",
+    "durationMs": 6000,
+    "id": "form-checkboxgroup--demo",
+    "title": "Checkbox Group demo"
+  },
+  {
+    "component": "checklist",
+    "durationMs": 7000,
+    "id": "learning-checklist--demo",
+    "title": "Checklist demo"
+  },
+  {
+    "component": "choropleth-map",
+    "durationMs": 7000,
+    "id": "maps-choroplethmap--demo",
+    "title": "Choropleth Map demo"
+  },
+  {
+    "component": "collapsible",
+    "durationMs": 5500,
+    "id": "content-collapsible--demo",
+    "title": "Collapsible demo"
+  },
+  {
+    "component": "color-picker",
+    "durationMs": 7000,
+    "id": "form-colorpicker--demo",
+    "title": "Color Picker demo"
   },
   {
     "component": "combobox",
@@ -24,6 +102,12 @@
     "title": "Command demo"
   },
   {
+    "component": "context-menu",
+    "durationMs": 5500,
+    "id": "overlay-contextmenu--demo",
+    "title": "Context Menu demo"
+  },
+  {
     "component": "data-table",
     "durationMs": 7000,
     "id": "data-datatable--demo",
@@ -34,6 +118,12 @@
     "durationMs": 6000,
     "id": "form-datepicker--demo",
     "title": "Date Picker demo"
+  },
+  {
+    "component": "date-range-picker",
+    "durationMs": 6500,
+    "id": "form-daterangepicker--demo",
+    "title": "Date Range Picker demo"
   },
   {
     "component": "dialog",
@@ -54,10 +144,28 @@
     "title": "Dropdown Menu demo"
   },
   {
+    "component": "flashcard",
+    "durationMs": 7000,
+    "id": "learning-flashcard--demo",
+    "title": "Flashcard demo"
+  },
+  {
+    "component": "form",
+    "durationMs": 9500,
+    "id": "core-form--demo",
+    "title": "Form demo"
+  },
+  {
     "component": "hover-card",
     "durationMs": 5000,
     "id": "overlay-hovercard--demo",
     "title": "Hover Card demo"
+  },
+  {
+    "component": "input",
+    "durationMs": 5000,
+    "id": "core-input--demo",
+    "title": "Input demo"
   },
   {
     "component": "input-otp",
@@ -66,10 +174,28 @@
     "title": "Input OTP demo"
   },
   {
+    "component": "knowledge-check",
+    "durationMs": 14000,
+    "id": "educational-knowledgecheck--demo",
+    "title": "Knowledge Check demo"
+  },
+  {
+    "component": "map-2d",
+    "durationMs": 8000,
+    "id": "maps-map2d--demo",
+    "title": "Map 2D demo"
+  },
+  {
     "component": "menubar",
     "durationMs": 7000,
     "id": "navigation-menubar--demo",
     "title": "Menubar demo"
+  },
+  {
+    "component": "multi-select",
+    "durationMs": 7000,
+    "id": "form-multiselect--demo",
+    "title": "Multi Select demo"
   },
   {
     "component": "navigation-menu",
@@ -78,10 +204,28 @@
     "title": "Navigation Menu demo"
   },
   {
+    "component": "newsletter-signup",
+    "durationMs": 7000,
+    "id": "forms-newslettersignup--demo",
+    "title": "Newsletter Signup demo"
+  },
+  {
     "component": "number-input",
     "durationMs": 7000,
     "id": "form-numberinput--demo",
     "title": "Number Input demo"
+  },
+  {
+    "component": "pagination",
+    "durationMs": 4500,
+    "id": "navigation-pagination--demo",
+    "title": "Pagination demo"
+  },
+  {
+    "component": "password-input",
+    "durationMs": 6500,
+    "id": "form-passwordinput--demo",
+    "title": "Password Input demo"
   },
   {
     "component": "popover",
@@ -90,10 +234,40 @@
     "title": "Popover demo"
   },
   {
+    "component": "pricing-table",
+    "durationMs": 7000,
+    "id": "billing-pricingtable--demo",
+    "title": "Pricing Table demo"
+  },
+  {
+    "component": "quiz",
+    "durationMs": 9500,
+    "id": "learning-quiz--demo",
+    "title": "Quiz demo"
+  },
+  {
     "component": "radio-group",
     "durationMs": 5000,
     "id": "core-radiogroup--demo",
     "title": "Radio Group demo"
+  },
+  {
+    "component": "rating",
+    "durationMs": 4500,
+    "id": "learning-rating--demo",
+    "title": "Rating demo"
+  },
+  {
+    "component": "resizable",
+    "durationMs": 6500,
+    "id": "utility-resizable--demo",
+    "title": "Resizable demo"
+  },
+  {
+    "component": "segmented-control",
+    "durationMs": 4500,
+    "id": "form-segmentedcontrol--demo",
+    "title": "Segmented Control demo"
   },
   {
     "component": "select",
@@ -102,10 +276,40 @@
     "title": "Select demo"
   },
   {
+    "component": "settings-list",
+    "durationMs": 6000,
+    "id": "account-billing-settingslist--demo",
+    "title": "Settings List demo"
+  },
+  {
     "component": "sheet",
     "durationMs": 8000,
     "id": "overlay-sheet--demo",
     "title": "Sheet demo"
+  },
+  {
+    "component": "sidebar",
+    "durationMs": 6000,
+    "id": "navigation-sidebar--demo",
+    "title": "Sidebar demo"
+  },
+  {
+    "component": "slider",
+    "durationMs": 6500,
+    "id": "core-slider--demo",
+    "title": "Slider demo"
+  },
+  {
+    "component": "slideshow",
+    "durationMs": 8000,
+    "id": "content-slideshow--demo",
+    "title": "Slideshow demo"
+  },
+  {
+    "component": "switch",
+    "durationMs": 5500,
+    "id": "utility-switch--demo",
+    "title": "Switch demo"
   },
   {
     "component": "tabs",
@@ -114,10 +318,22 @@
     "title": "Tabs demo"
   },
   {
+    "component": "tag-group",
+    "durationMs": 5500,
+    "id": "form-taggroup--demo",
+    "title": "Tag Group demo"
+  },
+  {
     "component": "tags-input",
     "durationMs": 6000,
     "id": "form-tagsinput--demo",
     "title": "Tags Input demo"
+  },
+  {
+    "component": "time-picker",
+    "durationMs": 6000,
+    "id": "form-timepicker--demo",
+    "title": "Time Picker demo"
   },
   {
     "component": "toast",
@@ -126,15 +342,39 @@
     "title": "Toast demo"
   },
   {
+    "component": "toggle",
+    "durationMs": 5500,
+    "id": "core-toggle--demo",
+    "title": "Toggle demo"
+  },
+  {
+    "component": "toggle-group",
+    "durationMs": 5500,
+    "id": "core-togglegroup--demo",
+    "title": "Toggle Group demo"
+  },
+  {
     "component": "tooltip",
     "durationMs": 5000,
     "id": "overlay-tooltip--demo",
     "title": "Tooltip demo"
   },
   {
+    "component": "tour",
+    "durationMs": 8000,
+    "id": "learning-tour--demo",
+    "title": "Tour demo"
+  },
+  {
     "component": "tree-view",
     "durationMs": 6000,
     "id": "data-display-treeview--demo",
     "title": "Tree View demo"
+  },
+  {
+    "component": "workspace-switcher",
+    "durationMs": 6000,
+    "id": "navigation-workspaceswitcher--demo",
+    "title": "Workspace Switcher demo"
   }
 ]

@@ -35,7 +35,7 @@ All paths are relative to the archive root. There is no top-level folder.
 | `source/native/<name>.tsx` | Native source, one per native registry component | `packages/ui-native/src/components` |
 | `native/registry.json`, `native/parity.json` | Native registry and parity contract, as committed | `packages/ui-native` |
 | `DESIGN.md` | Design guide (`/DESIGN.md`) | repo root |
-| `CHANGELOG.md`, `ui/CHANGELOG.md` | Repository and `@vllnt/ui` changelogs | repo root, `packages/ui` |
+| `CHANGELOG.md`, `ui/CHANGELOG.md` | Repository and `@vllnt/ui` changelogs, with the pending `changelog.d/` fragments rendered into `[Unreleased]` | repo root, `packages/ui` |
 | `ui/themes/presets.css` | Theme presets | `packages/ui/themes` |
 | `design/tokens.json` | Design tokens, as committed | `packages/design` |
 
@@ -65,7 +65,7 @@ The demo handles accessibility itself:
 
 - Under `prefers-reduced-motion: reduce` it shows the end state and does not loop.
 - A "Pause demo" button, first in the tab order, stops the loop (WCAG 2.2.2). Tabbing from the page into the frame pauses too, as does any real key or pointer press in the frame. "Play demo" starts it again from the first step.
-- The loop runs only while the frame is on screen and the page is visible. Scrolled away or in a background tab, it stops; back in view, it starts over.
+- The loop runs only while the frame is on screen and the page is visible. Scrolled away or in a background tab, it stops at once, cursor included; back in view, it starts over.
 - It never takes focus from the page around it and never scrolls that page, so a visitor typing in a field or scrolling on the site is not interrupted.
 
 ## Manifest
