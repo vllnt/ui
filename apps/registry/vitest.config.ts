@@ -1,3 +1,4 @@
+import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
 
 import { defineConfig } from "vitest/config";
@@ -9,8 +10,9 @@ export default defineConfig({
     },
   },
   test: {
-    // Shared dev hosts: keep test parallelism low.
-    maxWorkers: 2,
+    // Shared dev hosts: keep test parallelism low. CI runners are not
+    // shared, so use every core there.
+    maxWorkers: process.env.CI ? availableParallelism() : 2,
     environment: "node",
     globals: true,
     include: [

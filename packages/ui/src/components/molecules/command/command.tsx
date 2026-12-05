@@ -880,6 +880,13 @@ type CommandItemProps = Omit<
   AsChildProps & NarrowPartProps<React.ComponentProps<typeof CommandItemPart>>,
   "label" | "onChange" | "onSelect" | "value"
 > & {
+  /**
+   * Whether the user picked the item, in a list with `aria-multiselectable`.
+   * Without it, `aria-selected` follows the highlight, as in cmdk. With it,
+   * the item keeps this value while the highlight moves, and the highlight
+   * shows in `data-selected` and `data-highlighted` alone.
+   */
+  "aria-selected"?: React.AriaAttributes["aria-selected"];
   /** Passed on to the item's element, as cmdk did. It has no effect on a `div`. */
   defaultValue?: React.ComponentProps<"div">["defaultValue"];
   /** Keeps the item in the list while a search hides the others. */
@@ -930,6 +937,37 @@ function useRegisterItem(
   );
 }
 
+/**
+ * Keeps the `aria-selected` the caller gave an item. ui-sdk writes the
+ * highlight there each time the highlight moves, outside React, so this
+ * puts the caller's value back after each such write.
+ */
+function useKeptSelection(
+  item: HTMLElement | null,
+  selected: React.AriaAttributes["aria-selected"],
+): void {
+  React.useLayoutEffect(() => {
+    if (!item || selected === undefined) {
+      return;
+    }
+    const value = String(selected);
+    const keep = () => {
+      if (item.getAttribute("aria-selected") !== value) {
+        item.setAttribute("aria-selected", value);
+      }
+    };
+    keep();
+    const observer = new MutationObserver(keep);
+    observer.observe(item, {
+      attributeFilter: ["aria-selected"],
+      attributes: true,
+    });
+    return () => {
+      observer.disconnect();
+    };
+  }, [item, selected]);
+}
+
 const CommandItem = /* @__PURE__ */ named(
   "CommandItem",
   ({
@@ -968,6 +1006,7 @@ const CommandItem = /* @__PURE__ */ named(
       matches,
       name,
     });
+    useKeptSelection(item, props["aria-selected"]);
 
     if (!matches && !forced) {
       return null;
@@ -976,7 +1015,7 @@ const CommandItem = /* @__PURE__ */ named(
     return (
       <CommandItemPart
         className={cn(
-          "relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none aria-selected:bg-accent aria-selected:text-accent-foreground data-[disabled=true]:opacity-50",
+          "relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground data-[disabled=true]:opacity-50",
           disabled && "pointer-events-none",
           className,
         )}
