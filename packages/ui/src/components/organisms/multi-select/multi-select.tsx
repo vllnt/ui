@@ -195,6 +195,13 @@ function OptionList({
   );
 }
 
+/**
+ * The ring of the open list when it takes focus itself, as it does without a
+ * search field: the highlight shows the option, the ring shows the list has
+ * focus. Same ring as a virtual-focus menu.
+ */
+const LIST_FOCUS_RING = "focus-visible:ring-2 focus-visible:ring-ring";
+
 function MultiSelectContent({
   contentId,
   disabled,
@@ -211,7 +218,10 @@ function MultiSelectContent({
     <PopoverContent
       align="start"
       aria-label={label}
-      className="w-[var(--radix-popover-trigger-width)] p-0"
+      className={cn(
+        "w-[var(--radix-popover-trigger-width)] p-0",
+        LIST_FOCUS_RING,
+      )}
       id={contentId}
     >
       <OptionList
