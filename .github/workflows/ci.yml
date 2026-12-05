@@ -11,11 +11,12 @@ on:
 permissions:
   contents: read
 
-# A pull request has one group per branch, so a newer push cancels the older run. A push to
-# main has one group per commit: with a single main group, each push waited for the run before
-# it, and a third push in a burst replaced (cancelled) the one still waiting.
+# A pull request has one group per PR number, so a newer push cancels the older run and two
+# fork PRs with the same branch name never cancel each other. A push to main has one group per
+# commit: with a single main group, each push waited for the run before it, and a third push in
+# a burst replaced (cancelled) the one still waiting.
 concurrency:
-  group: ci-${{ github.event_name == 'pull_request' && github.head_ref || github.sha }}
+  group: ci-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('push-{0}', github.sha) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -376,8 +377,8 @@ jobs:
           path: apps/registry/test-results
           retention-days: 7
 
-  # One always-reporting check for branch protection: it passes when every lane job either
-  # passed or was skipped as unaffected, and fails on any failure or cancellation.
+  # One always-reporting check for branch protection: it passes only when every lane job either
+  # passed or was skipped as unaffected, and fails on any other result.
   required:
     name: required
     if: always()
@@ -389,7 +390,7 @@ jobs:
           RESULTS: ${{ toJSON(needs.*.result) }}
         run: |
           echo "$RESULTS"
-          if jq -e 'any(.[]; . == "failure" or . == "cancelled")' <<< "$RESULTS" > /dev/null; then
-            echo "::error::A required CI job failed or was cancelled"
+          if ! jq -e 'all(.[]; . == "success" or . == "skipped")' <<< "$RESULTS" > /dev/null; then
+            echo "::error::A required CI job did not pass (failed, cancelled or timed out)"
             exit 1
           fi

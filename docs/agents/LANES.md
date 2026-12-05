@@ -35,7 +35,7 @@ The UI Web Manager is also the only writer of the `@vllnt/ui` version pin in oth
 | Job | Runs when the PR touches |
 | --- | --- |
 | Repo Checks | always (release guard and atomic-level checker tests, no install) |
-| Web Quality Gates, E2E | WEB paths or SHARED paths |
+| Web Quality Gates (static, unit tests, build and package, production site), E2E | WEB paths or SHARED paths |
 | Core Quality Gates | SHARED paths (tokens and `@vllnt/ui-core`) |
 | Native Package Gates | NATIVE paths or SHARED paths |
 | `required` | always; fails if any job above failed or was cancelled, and passes when every job either passed or was skipped as unaffected |
