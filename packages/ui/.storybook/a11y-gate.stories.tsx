@@ -9,14 +9,15 @@ import {
 } from '../src/components/atoms/tooltip/tooltip'
 
 /**
- * Planted mistakes that prove the accessibility gate in `test-runner.js`
- * still catches them. Each story lists the findings it must produce in
- * `parameters.a11y.expect`; the runner fails the story if any is missing, so
- * a gate that stops seeing WCAG 2.5.8 or 1.4.13 fails the job, and also if it
- * finds one the list leaves out, so each story stays one mistake.
+ * Planted mistakes that prove the story gate in `vitest-gate.ts` still
+ * catches them. Each story lists the findings it must produce in
+ * `parameters.a11y.expect`; the gate fails the story if any is missing, so
+ * a gate that stops seeing WCAG 2.4.7, 2.5.8, 1.4.13 or a browser console
+ * error fails the job, and also if it finds one the list leaves out, so each
+ * story stays one mistake.
  *
  * `SurfaceOverHints` and `AnnouncerOnHover` are controls: they plant no
- * mistake and must pass, so the runner keeps matching hover content to the
+ * mistake and must pass, so the gate keeps matching hover content to the
  * right keyboard target and keeps the ui-sdk announcer out of hover content.
  *
  * `!dev` keeps them out of the sidebar and search of the published
