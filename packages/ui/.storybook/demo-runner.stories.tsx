@@ -1,8 +1,15 @@
 import type { Meta, StoryContext, StoryObj } from '@storybook/react-vite'
+import { useState } from 'react'
 import { STORY_CHANGED } from 'storybook/internal/core-events'
 import { addons } from 'storybook/preview-api'
 import { expect, waitFor, within } from 'storybook/test'
 
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
+} from '../src/components/atoms/context-menu/context-menu'
 import {
   Sheet,
   SheetContent,
@@ -11,8 +18,9 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '../src/components/atoms/sheet/sheet'
+import { Slider } from '../src/components/atoms/slider/slider'
 import { TagsInput } from '../src/components/atoms/tags-input/tags-input'
-import { type Demo, runDemo, typeCharacter } from './demo'
+import { type Demo, runDemo, stayOnPage, typeCharacter } from './demo'
 
 /**
  * Checks of the demo runner (`demo.ts`), run by the Storybook Tests like any
@@ -179,6 +187,93 @@ export const TypesWithoutFocus: Story = {
       </label>
     </div>
   ),
+}
+
+/** A slider, two page links kept in the frame, and a context menu. */
+function HelperTargets() {
+  const [page, setPage] = useState(1)
+  return (
+    <div className="grid w-80 gap-6">
+      <Slider aria-label="Volume" defaultValue={[20]} max={100} step={1} />
+      <nav
+        aria-label="Pages"
+        className="flex items-center gap-3 text-sm"
+        onClickCapture={stayOnPage((url) => setPage(Number(url.searchParams.get('page'))))}
+      >
+        <a href="/blog?page=1">1</a>
+        <a href="/blog?page=2">2</a>
+        <span>Page {page}</span>
+      </nav>
+      <ContextMenu>
+        <ContextMenuTrigger className="flex h-20 items-center justify-center rounded border border-dashed text-sm">
+          Right-click here
+        </ContextMenuTrigger>
+        <ContextMenuContent>
+          <ContextMenuItem>Reload</ContextMenuItem>
+        </ContextMenuContent>
+      </ContextMenu>
+    </div>
+  )
+}
+
+/**
+ * Drags the slider from its value to 80% of the track, follows a page link
+ * in place, then right-clicks the trigger. Ends with the menu open.
+ */
+const helperSteps = async (demo: Demo, { canvas, canvasElement }: StoryContext): Promise<void> => {
+  const slider = canvas.getByRole('slider', { name: 'Volume' })
+  const track = canvasElement.querySelector('[data-slot="slider-track"]')
+  if (!track) throw new Error('No slider track')
+  await demo.drag({ element: track, x: Number(slider.getAttribute('aria-valuenow')) / 100 }, { element: track, x: 0.8 })
+  await expect(slider).toHaveAttribute('aria-valuenow', '80')
+  const href = window.location.href
+  await demo.click(canvas.getByRole('link', { name: '2' }))
+  await expect(canvas.getByText('Page 2')).toBeVisible()
+  await expect(window.location.href).toBe(href)
+  await demo.rightClick(canvas.getByText('Right-click here'))
+  const page = within(canvasElement.ownerDocument.body)
+  const reload = await page.findByRole('menuitem', { name: 'Reload' })
+  // The menu fades in: wait for the settled open state.
+  await waitFor(() => expect(reload).toBeVisible())
+}
+
+/** Drag, a link kept in place and a right click, at full speed (the tests). */
+export const HelpersAtFullSpeed: Story = {
+  play: (context) => runDemo(helperSteps, context, { animate: false, reducedMotion: false }),
+  render: () => <HelperTargets />,
+}
+
+/**
+ * The same steps paced, with the cursor: they reach the same end state, and
+ * the cursor follows the drag to its end. The script pauses the demo at the
+ * end, so the check does not loop.
+ */
+export const HelpersPaced: Story = {
+  play: async (context) => {
+    startUnpaused(context)
+    const { canvasElement } = context
+    let dragEnd = ''
+    await runDemo(
+      async (demo, story) => {
+        const track = canvasElement.querySelector('[data-slot="slider-track"]')
+        if (!track) throw new Error('No slider track')
+        const box = track.getBoundingClientRect()
+        dragEnd = `${Math.round(box.left + box.width * 0.8)},${Math.round(box.top + box.height / 2)}`
+        await demo.drag({ element: track, x: 0.2 }, { element: track, x: 0.8 })
+        const cursor = new DOMMatrixReadOnly(cursorPosition())
+        await expect(`${Math.round(cursor.m41)},${Math.round(cursor.m42)}`).toBe(dragEnd)
+        await helperSteps(demo, story)
+        document.querySelector<HTMLButtonElement>('[data-demo-control]')?.click()
+        await demo.wait()
+      },
+      context,
+      { animate: true, reducedMotion: false },
+    )
+    const page = within(canvasElement.ownerDocument.body)
+    await expect(page.getByRole('button', { name: 'Play demo' })).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: 'Reload' })).toBeVisible()
+  },
+  render: () => <HelperTargets />,
 }
 
 /** A target far from where the cursor starts, so its move is a long one. */
