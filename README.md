@@ -72,6 +72,7 @@ The source catalog contains 171 foundation, form, data, content, AI, learning, m
 
 ```tsx
 import "@vllnt/ui/styles.css";
+// import "@vllnt/ui/flow-diagram.css"; // only in an app that renders FlowDiagram
 import { Button, Card, Badge } from "@vllnt/ui";
 
 export default function App() {

@@ -62,6 +62,17 @@ describe("sitemap URLs", () => {
     expect(all.some((url) => url.includes("platform="))).toBe(false);
   });
 
+  it("lists the native catalog route in both locales", () => {
+    const all = urls(dated({ articles }));
+
+    expect(all).toEqual(
+      expect.arrayContaining([
+        `${SITE}/components/native`,
+        `${SITE}/fr/components/native`,
+      ]),
+    );
+  });
+
   it("keeps the clean catalog and installation pages in both locales", () => {
     const all = urls(dated({ articles }));
 
@@ -84,6 +95,41 @@ describe("sitemap URLs", () => {
     expect(
       all.filter((url) => /\/(philosophy|docs\/vision)$/.test(url)),
     ).toEqual([]);
+  });
+
+  it("lists no /r/ registry file, only pages and /DESIGN.md", () => {
+    const all = urls(dated({ articles }));
+
+    expect(all.filter((url) => url.startsWith(`${SITE}/r/`))).toEqual([]);
+    expect(all).toContain(`${SITE}/DESIGN.md`);
+  });
+
+  it("lists template and build-guide pages in English only, as their copy is English", () => {
+    const all = urls(dated({ articles }));
+
+    expect(all).toEqual(
+      expect.arrayContaining([
+        `${SITE}/templates/next-starter`,
+        `${SITE}/build/ai-artifacts`,
+      ]),
+    );
+    expect(all.filter((url) => /\/fr\/(templates|build)\//.test(url))).toEqual(
+      [],
+    );
+  });
+
+  it("keeps the French pages whose content has a French version", () => {
+    const all = urls(dated({ articles }));
+
+    expect(all).toEqual(
+      expect.arrayContaining([
+        `${SITE}/fr/components/rating`,
+        `${SITE}/fr/components/edge-label`,
+        `${SITE}/fr/docs/installation`,
+        `${SITE}/fr/templates`,
+        `${SITE}/fr/request-component`,
+      ]),
+    );
   });
 
   it("lists every URL once, absolute and over https", () => {
@@ -173,11 +219,9 @@ describe("sitemap lastmod", () => {
     expect(lastModified(`${SITE}/fr/changelog`)).toBe(CHANGELOG_DATE);
   });
 
-  it("dates components and registry files by the registry stamp", () => {
+  it("dates components by the registry stamp", () => {
     expect(lastModified(`${SITE}/components/button`)).toBe(REGISTRY_DATE);
     expect(lastModified(`${SITE}/fr/components/button`)).toBe(REGISTRY_DATE);
-    expect(lastModified(`${SITE}/r/registry.json`)).toBe(REGISTRY_DATE);
-    expect(lastModified(`${SITE}/r/button.json`)).toBe(REGISTRY_DATE);
   });
 
   it("dates pages that have no date of their own by the build", () => {
@@ -195,7 +239,6 @@ describe("sitemap lastmod", () => {
 
     expect(pick(`${SITE}/changelog`)).toEqual(BUILD_DATE);
     expect(pick(`${SITE}/components/button`)).toEqual(BUILD_DATE);
-    expect(pick(`${SITE}/r/registry.json`)).toEqual(BUILD_DATE);
   });
 
   it("gives every entry a date", () => {

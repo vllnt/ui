@@ -1,0 +1,56 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './display.stories'
+
+<Meta of={Stories} />
+
+# Display
+
+Oversized hero/display text driven by the display tokens, with an optional reduced-motion-safe reveal.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/display.json
+```
+
+## Import
+
+```tsx
+import { Display } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<Display>Ship faster</Display>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `animated` | `boolean` | No | `true` or `false` |
+| `as` | `"div" \| "h1" \| "h2" \| "p" \| "span"` | No | `div`, `h1`, `h2`, `p`, `span` |
+
+Also accepts all native `HTMLElement` attributes.
+
+{/* api-table:end */}
+
+## Examples
+
+### As Hero Heading
+
+<Canvas of={Stories.AsHeroHeading} sourceState="shown" />
+
+### Animated
+
+<Canvas of={Stories.Animated} sourceState="shown" />
+

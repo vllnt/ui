@@ -10,53 +10,6 @@ Release automation can regenerate this file from Conventional Commits with
 
 ## [Unreleased]
 
-### Changed
-
-- **Shell docs say what the code does** (#770) - the site switcher renders
-  `groups` in the order you give and any row can be `current`, not only a
-  first row; the default theme is the vllnt theme (`maia` renders the same);
-  the shell brand guard also fails on a `vllnt-` prefix and finds new shell
-  parts by name. No behaviour change.
-
-### Added
-
-- Total component count: **327** (up from 326).
-- **`LauncherDock`** (#875) - a centred floating launcher bar at the bottom of
-  the screen ("Search… ⌘K") that calls `onOpen`, so the app opens its own
-  palette. See `packages/ui/CHANGELOG.md`.
-- **A theme cookie shares the theme across apps** (#770) - `themeCookie` on
-  `SiteShell`, `SiteFrame` and `SiteThemeProvider` keeps the visitor's theme in
-  a cookie that the app names, so apps on one site open in the same theme with
-  no flash. The cookie is written when the visitor changes the theme, never on a
-  plain visit, and `SiteShellStatic` takes `themeCookie` to read it only.
-  Without the prop nothing changes.
-
-### Fixed
-
-- **The Pages Router builds with the root entry and no `transpilePackages`** -
-  `next build` of a Pages Router app that imports `@vllnt/ui` no longer fails
-  with `ERR_MODULE_NOT_FOUND` for `next/link` or `ERR_UNKNOWN_FILE_EXTENSION`
-  for a `.css` file (#820). The Pages Router loads the package through Node ESM,
-  which needs `next/link.js` (`next` has no `exports` map) and cannot load a
-  `.css` file. The built files now import `next/link.js`, `next/navigation.js`
-  and `next/image.js`, and `FlowDiagram`'s `@xyflow/react` stylesheet comes from
-  `@vllnt/ui/styles.css` instead of an import in the component. An app that does
-  not import `styles.css` must import `@xyflow/react/dist/style.css` itself (see
-  `MIGRATION.md`). A Vite or other non-Next build that aliases `next/*` to
-  stubs must also match the `.js` form, as the README recipe now does.
-  `check:dist-imports` now fails on a `next/*` import without `.js` and on any
-  `.css` import left in `dist`.
-- **FlowDiagram fills the fullscreen dialog** - the canvas was 0 px high in
-  fullscreen, so the dialog showed only its header and the close button. It now
-  fills the dialog body under the title, at any window size. The diagram in the
-  page keeps its size (#838).
-- **FlowDiagram zoom buttons step from the real zoom** - Zoom in and Zoom out
-  stepped from a private copy of the zoom, so the first press after load landed
-  on 1.2 (zooming out from a fit at 2.0) and Fit view or a wheel zoom were
-  ignored. They now move 0.2 from the zoom the canvas has and stop at its
-  limits. The `zoom` that `useFlowDiagram()` returns follows the canvas too
-  (#839).
-
 ## [0.4.0] - 2026-12-03
 
 **Known limitations** - A Next.js Pages Router app that imports the root entry

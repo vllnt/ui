@@ -48,17 +48,24 @@ const stylesheetImportPattern = /^import\s*(["'])([^"']+\.css)\1;?[ \t]*\r?\n/gm
 const shippedStylesheetPattern = /^@import\s+["']([^"']+\.css)["']/gm;
 
 /**
- * The stylesheets `styles.css` loads with `@import`. Node ESM cannot load a
- * `.css` file, which breaks the Pages Router (it loads this package through
- * Node on the server), so the build drops these imports from the components in
- * dist and the stylesheets ship in `styles.css` instead. Any other `.css` import
- * left in dist fails `check:dist-imports`.
+ * The stylesheets the package's own CSS files load with `@import`. Node ESM
+ * cannot load a `.css` file, which breaks the Pages Router (it loads this
+ * package through Node on the server), so the build drops these imports from
+ * the components in dist and the stylesheets ship in those CSS files instead
+ * (`flow-diagram.css` for FlowDiagram). Any other `.css` import left in dist
+ * fails `check:dist-imports`.
  */
 async function readShippedStylesheets(): Promise<Set<string>> {
-  const css = await readFile(resolve(import.meta.dirname, "styles.css"), "utf8");
+  const files = await Promise.all(
+    ["styles.css", "flow-diagram.css"].map((file) =>
+      readFile(resolve(import.meta.dirname, file), "utf8"),
+    ),
+  );
   return new Set(
-    [...css.matchAll(shippedStylesheetPattern)].flatMap(([, specifier]) =>
-      specifier === undefined ? [] : [specifier],
+    files.flatMap((css) =>
+      [...css.matchAll(shippedStylesheetPattern)].flatMap(([, specifier]) =>
+        specifier === undefined ? [] : [specifier],
+      ),
     ),
   );
 }

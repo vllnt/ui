@@ -4,7 +4,9 @@ name: Publish
 # Stable (@latest): only a pushed vX.Y.Z tag, so the release is always traceable to a
 # tag. The release job checks the tag matches packages/ui/package.json, is on main and
 # has a CHANGELOG.md entry. Both channels use npm trusted publishing (OIDC) with
-# provenance; this workflow holds no npm token and never creates tags itself.
+# provenance; this workflow holds no npm token and never creates v* tags itself.
+# After each publish, a separate job attaches the site content archive
+# (docs/site-content.md) to the v<version> release or the rolling `canary` prerelease.
 
 on:
   push:
@@ -15,6 +17,7 @@ on:
       - "packages/ui/**"
       - "scripts/release-guard*"
       - "CHANGELOG.md"
+      - "changelog.d/**"
       - "cliff.toml"
       - "pnpm-lock.yaml"
       - ".github/workflows/publish.yml"
@@ -67,6 +70,8 @@ jobs:
     permissions:
       id-token: write
       contents: read
+    outputs:
+      version: ${{ steps.publish.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -85,12 +90,19 @@ jobs:
       - name: Build
         run: pnpm build
 
+      # The [Unreleased] notes live in changelog.d/ fragments until a stable release
+      # assembles them; render them into the CHANGELOG.md this canary packs.
+      - name: Render changelog fragments
+        run: pnpm changelog:render
+
       - name: Publish canary
+        id: publish
         working-directory: packages/ui
         run: |
           sed -i '/_authToken/d' "$NPM_CONFIG_USERCONFIG"
           unset NODE_AUTH_TOKEN
           CANARY_VERSION=$(node ../../scripts/release-guard.mjs web-canary)
+          echo "version=$CANARY_VERSION" >> "$GITHUB_OUTPUT"
           npm version "$CANARY_VERSION" --no-git-tag-version
           TARBALL=$(pnpm pack --pack-destination /tmp | tail -1)
           # Publish the unpacked tarball directory, not the .tgz: CI publishes of the .tgz
@@ -99,6 +111,45 @@ jobs:
           tar -xzf "$TARBALL" -C "$PKG_DIR"
           test -f "$PKG_DIR/package/README.md"
           npx --yes npm@11.18.0 publish "$PKG_DIR/package" --ignore-scripts --tag canary --provenance --access public
+
+  # Runs only after the canary is on npm, in its own job: a failure here turns the
+  # run red but cannot change or roll back the npm publish. No id-token, no npm.
+  canary-site-content:
+    name: Attach Canary Site Content
+    needs: canary
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build the site content archive
+        env:
+          CANARY_VERSION: ${{ needs.canary.outputs.version }}
+        run: |
+          set -euo pipefail
+          # Same version stamp as the canary publish, so the manifest names the npm canary.
+          (cd packages/ui && npm version "$CANARY_VERSION" --no-git-tag-version)
+          pnpm site:content "$RUNNER_TEMP/site-content" --archive "$RUNNER_TEMP/site-content-dist"
+
+      - name: Attach to the canary prerelease
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          CANARY_VERSION: ${{ needs.canary.outputs.version }}
+        run: bash scripts/site-content-release.sh canary "$CANARY_VERSION" "$RUNNER_TEMP/site-content-dist"
 
   release:
     name: Publish Release
@@ -176,6 +227,11 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # The release PR runs `pnpm changelog:assemble <x.y.z>`; a fragment left over
+      # would be missing from these release notes.
+      - name: Check the changelog fragments are assembled
+        run: pnpm changelog:check --release
+
       - name: Build
         run: pnpm build
 
@@ -207,3 +263,36 @@ jobs:
         run: |
           gh release view "$TAG" >/dev/null 2>&1 \
             || gh release create "$TAG" --verify-tag --title "$TAG" --notes-file /tmp/release-notes.md
+
+  # Runs only after the release is published and its GitHub release exists, in its
+  # own job: a failure here cannot change or roll back the npm publish.
+  release-site-content:
+    name: Attach Release Site Content
+    needs: release
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build the site content archive
+        run: pnpm site:content "$RUNNER_TEMP/site-content" --archive "$RUNNER_TEMP/site-content-dist"
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: bash scripts/site-content-release.sh stable "${TAG#v}" "$RUNNER_TEMP/site-content-dist"

@@ -177,9 +177,9 @@ describe("touch targets (D16)", () => {
     it(`raises only size.control-xs to the minimum target under a coarse pointer in ${name}`, () => {
       const blocks = css.match(/@media \(pointer: coarse\) \{[^@]*?\n\s*\}\n\s*\}/g) ?? [];
       assert.equal(blocks.length, 1, "one coarse-pointer block");
-      const declarations = blocks[0].match(/--[a-z-]+: [^;]+;/g);
+      const declarations = blocks[0].match(/--size-[a-z-]+: [^;]+;/g);
       assert.deepEqual(declarations, ["--size-control-xs: var(--size-target-min);"]);
-      assert.match(blocks[0], /:root \{/);
+      assert.match(blocks[0], /:root:not\(\[data-input="pointer"\]\):not\(\[data-input="spatial"\]\) \{/);
     });
   }
 

@@ -8,7 +8,7 @@ See [CHANGELOG.md](./CHANGELOG.md) for release history and [MIGRATION.md](./MIGR
 
 An agent can read this library as text and JSON, without scraping pages. The site is <https://ui.vllnt.com>.
 
-The installed package carries the docs for its own version. Start at `node_modules/@vllnt/ui/llms.txt`: it links one Markdown page per component in `docs/components/` (import, props and variants) and the agent skill in `skills/vllnt-ui/SKILL.md`. The site below always describes the latest release.
+The installed package carries the docs for its own version. Start at `node_modules/@vllnt/ui/docs/llms.txt`: the shared conventions (install, imports and subpaths, theming, `cn`), then one Markdown page per component in `docs/components/<name>.md`, named after its subpath `@vllnt/ui/<name>` (import, props, variants, states, an example). The agent skill is in `skills/vllnt-ui/SKILL.md`. The site below always describes the latest release.
 
 | URL | Returns |
 | --- | --- |
@@ -153,6 +153,12 @@ import "@vllnt/ui/styles.css";
 
 This imports Tailwind base/components/utilities + default theme variables + safe-area utilities.
 
+An app that renders `FlowDiagram` also imports its stylesheet, once:
+
+```ts
+import "@vllnt/ui/flow-diagram.css";
+```
+
 If TypeScript reports TS2882 for this import (newer versions check side-effect imports), add `declare module "*.css";` to a `.d.ts` file in your app.
 
 ### 3. Use Components
@@ -180,6 +186,7 @@ export function Example() {
 | `@vllnt/ui/theme-cookie` | `themeCookieScript`, `themeCookieString`: the theme cookie script and writer for a page with no React (imports no React) |
 | `@vllnt/ui/tailwind-preset` | Tailwind CSS preset config |
 | `@vllnt/ui/styles.css` | Full styles (Tailwind base + theme variables + utilities) |
+| `@vllnt/ui/flow-diagram.css` | The `@xyflow/react` styles `FlowDiagram` needs. Import it next to `styles.css`, only in an app that renders `FlowDiagram` |
 | `@vllnt/ui/themes/default.css` | Theme CSS variables only (no Tailwind base) |
 | `@vllnt/ui/themes/presets.css` | Built-in color presets (applied via `data-theme`) |
 | `@vllnt/ui/themes/products.css` | Product themes `maia` and `paas` (generated; applied via `data-theme`) |
@@ -188,7 +195,7 @@ export function Example() {
 
 Import everything from `@vllnt/ui`; you pay only for what you use. The package ships one ESM file per module and marks only its CSS files as having side effects, so any bundler that honours `sideEffects` (webpack, Turbopack, Rollup, Vite, esbuild) drops the components you do not import. Heavy dependencies, such as the `CodeBlock` syntax highlighter and the `FlowDiagram` image export, load through `import()` only when used.
 
-**Next.js App Router: import by subpath.** A server component that imports from the root `@vllnt/ui` makes Next treat every `"use client"` module the root re-exports as a client reference, so the route ships client JS for components it never renders. Import from the component's subpath instead:
+**Next.js App Router: import by subpath, or let Next prune the root.** With webpack (`next build --webpack`), a server component that imports from the root `@vllnt/ui` makes Next treat every `"use client"` module the root re-exports as a client reference, so the route ships client JS for components it never renders: about 500 KB gzipped more than the subpath import of the same component. Turbopack, the Next 16 default, prunes the root import itself. Under webpack, either add `experimental: { optimizePackageImports: ["@vllnt/ui"] }` to `next.config`, which brings a root import down to the size of the subpath import, or import from the component's subpath, which works with any bundler and config:
 
 ```tsx
 import { Button } from "@vllnt/ui/button"; // server-safe: no client JS
@@ -446,7 +453,7 @@ import {
 | `BarChart` | `{ BarChart }` | Chart component |
 | `LineChart` | `{ LineChart }` | Chart component |
 | `CodeBlock` | `{ CodeBlock }` | Syntax-highlighted code via `react-syntax-highlighter` |
-| `FlowDiagram` | `{ FlowDiagram, FlowControls, FlowFullscreen, FlowErrorBoundary, useFlowDiagram }` | Flow diagram via `@xyflow/react`. Extras: custom controls, fullscreen wrapper, error boundary, and the `useFlowDiagram` hook for imperative access. |
+| `FlowDiagram` | `{ FlowDiagram, FlowControls, FlowFullscreen, FlowErrorBoundary, useFlowDiagram }` | Flow diagram via `@xyflow/react`; also import `@vllnt/ui/flow-diagram.css`. Extras: custom controls, fullscreen wrapper, error boundary, and the `useFlowDiagram` hook for imperative access. |
 | `TableOfContents` | `{ TableOfContents }` | Page table of contents |
 
 ### App Components

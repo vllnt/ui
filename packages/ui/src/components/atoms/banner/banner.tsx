@@ -16,7 +16,7 @@ import { Slot } from "../../../lib/ui-sdk";
 import { cn } from "../../../lib/utils";
 import { cva, type VariantProps } from "../../../lib/variants";
 
-const bannerVariants = cva(
+const bannerVariants = /* @__PURE__ */ cva(
   "flex w-full items-start gap-3 border-b px-4 py-3 text-sm transition-all motion-safe:animate-in motion-safe:slide-in-from-top-1",
   {
     defaultVariants: {

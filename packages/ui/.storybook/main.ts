@@ -9,7 +9,14 @@ import { rybbitManagerHead } from './rybbit'
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
 export default defineMain({
-  stories: ['../src/**/*.mdx', '../src/**/*.stories.@(ts|tsx)'],
+  stories: [
+    '../src/**/*.mdx',
+    '../src/**/*.stories.@(ts|tsx)',
+    // Planted accessibility mistakes, hidden from the sidebar (see the file).
+    './a11y-gate.stories.tsx',
+    // Checks of the demo runner (demo.ts), hidden from the sidebar.
+    './demo-runner.stories.tsx',
+  ],
 
   framework: '@storybook/react-vite',
 
@@ -28,7 +35,6 @@ export default defineMain({
     '@storybook/addon-themes',
     '@storybook/addon-designs',
     '@storybook/addon-mcp',
-    '@chromatic-com/storybook',
     '@github-ui/storybook-addon-performance-panel',
   ],
 

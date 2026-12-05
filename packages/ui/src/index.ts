@@ -108,6 +108,7 @@ export {
 } from "./lib/ui-sdk-dismiss";
 export {
   createMenuParts,
+  type FocusModelProps,
   type InheritedButtonProps,
   MenuContentContext,
   type MenuContentProps,
@@ -142,8 +143,15 @@ export {
   type PopupFocusHandlers,
   type PopupOverlay,
   useDialogPopup,
+  waitForOwnExit,
 } from "./lib/ui-sdk-dialog";
-export { HIT_AREA_24, HIT_AREA_24_RADIO_CHILD } from "./lib/hit-area";
+export {
+  HIT_AREA,
+  HIT_AREA_24,
+  HIT_AREA_24_RADIO_CHILD,
+  HIT_AREA_DENSE,
+  HIT_AREA_SELF,
+} from "./lib/hit-area";
 export { asChildRoot } from "./lib/as-child-root";
 export {
   type ElementValue,
@@ -162,6 +170,11 @@ export { useEscapeKey } from "./lib/use-escape-key";
 export { useEventCallback } from "./lib/use-event-callback";
 export { containTab, useFocusContainment } from "./lib/use-focus-containment";
 export { useHorizontalScroll } from "./lib/use-horizontal-scroll";
+export {
+  type HoverDismissHandlers,
+  useHoverDismiss,
+  type UseHoverDismissResult,
+} from "./lib/use-hover-dismiss";
 export { useLiveDate } from "./lib/use-live-date";
 export { useMagnetic } from "./lib/use-magnetic";
 export { useMounted } from "./lib/use-mounted";

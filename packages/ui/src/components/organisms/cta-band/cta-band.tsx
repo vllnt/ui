@@ -31,7 +31,7 @@ export type CtaBandProps = Omit<
   tone?: CtaBandTone;
 };
 
-const ctaBandVariants = cva(
+const ctaBandVariants = /* @__PURE__ */ cva(
   "flex w-full flex-col gap-6 border-y border-border px-6 py-10 text-foreground md:flex-row md:items-center md:justify-between md:gap-10 md:px-10 md:py-12",
   {
     defaultVariants: {

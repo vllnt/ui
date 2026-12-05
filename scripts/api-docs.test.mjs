@@ -5,6 +5,7 @@ import {
   API_TABLE_END,
   API_TABLE_START,
   refreshApiTable,
+  refreshTypeDefinitions,
   wrapApiTable,
 } from "../packages/ui/scripts/lib/api-region.ts";
 import { describeAccepted, parseMembers, readObjectType } from "../packages/ui/scripts/lib/component-source.ts";
@@ -160,4 +161,36 @@ test("refreshApiTable leaves pages it cannot place alone", () => {
     refreshApiTable(`## API Reference\n\n<Controls />\n\n${API_TABLE_START}\n`, TABLE, generated).reason,
     /one start\/end pair/,
   );
+});
+
+const FIELDS = "| Field | Type |\n| ----- | ---- |";
+const fieldRows = (line) => line.startsWith("| Field") || line.startsWith("| -----") || line.startsWith("| `");
+const TYPES = (body) => `# Card\n\n## Type Definitions\n\n${body}\n\n## Variants\n\nText.\n`;
+const TYPE = (name, field) => `### ${name}\n\n\`\`\`tsx\ntype ${name} = {\n  ${field}\n}\n\`\`\`\n\n${FIELDS}\n| \`${field.split(":")[0]}\` | \`${field.split(": ")[1]}\` |`;
+const render = (types) => (names) =>
+  names.some((name) => types[name]) ? `## Type Definitions\n\n${names.filter((name) => types[name]).map((name) => TYPE(name, types[name])).join("\n\n")}` : "";
+
+test("refreshTypeDefinitions rewrites the documented types only, keeps the text around, and is idempotent", () => {
+  // `Item` is stale (an entity, a type cut short); `Extra` is generated but the page never documented it.
+  const page = TYPES(`${TYPE("Item", "render: () =&gt; void")}\n| \`href\` | \`React.ComponentType&lt;{\` |`);
+  const fresh = render({ Extra: "id: string", Item: "render: () => void" });
+  const first = refreshTypeDefinitions(page, fresh, fieldRows);
+  assert.equal(first.changed, true);
+  assert.equal(first.mdx, TYPES(TYPE("Item", "render: () => void")));
+  assert.deepEqual(refreshTypeDefinitions(first.mdx, fresh, fieldRows), { changed: false, mdx: first.mdx });
+});
+
+test("refreshTypeDefinitions removes the section once none of its types is left, keeps the page end", () => {
+  const page = `# Card\n\n## Type Definitions\n\n${TYPE("Gone", "a: string")}\n\n`;
+  assert.equal(refreshTypeDefinitions(page, render({}), fieldRows).mdx, "# Card\n\n");
+  const atEnd = `# Card\n\n## Type Definitions\n\n${TYPE("Item", "a: string")}\n\n`;
+  assert.equal(refreshTypeDefinitions(atEnd, render({ Item: "a: number" }), fieldRows).mdx, `# Card\n\n## Type Definitions\n\n${TYPE("Item", "a: number")}\n\n`);
+});
+
+test("refreshTypeDefinitions leaves hand-written sections and pages without the section alone", () => {
+  const fresh = render({ Item: "a: string" });
+  assert.match(refreshTypeDefinitions(TYPES(`${TYPE("Item", "a: string")}\n\nUse it for lists.`), fresh, fieldRows).reason, /hand-written text.*Use it for lists/);
+  assert.match(refreshTypeDefinitions(TYPES("```ts\nconst item = {}\n```"), fresh, fieldRows).reason, /hand-written code/);
+  assert.match(refreshTypeDefinitions(TYPES(`${TYPE("Item", "a: string")}\n| \`a\` | \`string\` | My words |`), fresh, (line) => !line.includes("My words") && fieldRows(line)).reason, /hand-written text/);
+  assert.deepEqual(refreshTypeDefinitions("# Card\n", fresh, fieldRows), { changed: false, mdx: "# Card\n" });
 });

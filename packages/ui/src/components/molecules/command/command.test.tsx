@@ -160,6 +160,48 @@ describe("CommandDialog", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("names the search field and the list from the title", () => {
+    const { rerender } = render(
+      <CommandDialog defaultOpen>
+        <CommandInput placeholder="Type a command" />
+        <CommandList>
+          <CommandItem>Profile</CommandItem>
+        </CommandList>
+      </CommandDialog>,
+    );
+
+    expect(
+      screen.getByRole("combobox", { name: "Command Menu" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("listbox", { name: "Command Menu" }),
+    ).toBeInTheDocument();
+    rerender(
+      <CommandDialog defaultOpen title="Jump to page">
+        <CommandInput placeholder="Type a command" />
+        <CommandList>
+          <CommandItem>Profile</CommandItem>
+        </CommandList>
+      </CommandDialog>,
+    );
+
+    expect(
+      screen.getByRole("combobox", { name: "Jump to page" }),
+    ).toBeInTheDocument();
+    rerender(
+      <CommandDialog defaultOpen>
+        <CommandInput aria-label="Search pages" placeholder="Type a command" />
+        <CommandList>
+          <CommandItem>Profile</CommandItem>
+        </CommandList>
+      </CommandDialog>,
+    );
+
+    expect(
+      screen.getByRole("combobox", { name: "Search pages" }),
+    ).toBeInTheDocument();
+  });
+
   it("runs an item and reports the dialog closing through onOpenChange", () => {
     const onSelect = vi.fn();
     const onOpenChange = vi.fn();
@@ -430,6 +472,29 @@ describe("Command cmdk-style API", () => {
     expect(
       screen.getByRole("combobox", { name: "Models" }),
     ).toBeInTheDocument();
+  });
+
+  it("names the list by its label over the search field, and by the field without one", () => {
+    const { rerender } = render(
+      <Command>
+        <CommandInput aria-label="Search" />
+        <CommandList label="Results">
+          <CommandItem>One</CommandItem>
+        </CommandList>
+      </Command>,
+    );
+
+    expect(screen.getByRole("listbox")).toHaveAccessibleName("Results");
+    expect(screen.getByRole("combobox")).toHaveAccessibleName("Search");
+    rerender(
+      <Command>
+        <CommandInput aria-label="Search" />
+        <CommandList>
+          <CommandItem>One</CommandItem>
+        </CommandList>
+      </Command>,
+    );
+    expect(screen.getByRole("listbox")).toHaveAccessibleName("Search");
   });
 
   it("filters by the item value and keywords, and shows the empty state", async () => {
@@ -2104,5 +2169,43 @@ describe("Command props inherited from the HTML elements", () => {
     expect(onChange).toHaveBeenCalledTimes(1);
     fireEvent.select(screen.getByPlaceholderText("Search"));
     expect(onSelect).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("CommandItem selection apart from the highlight", () => {
+  it("keeps a given aria-selected while the highlight moves, and styles the highlight from data-selected", async () => {
+    render(
+      <Command>
+        <CommandInput placeholder="Search" />
+        <CommandList aria-multiselectable="true">
+          <CommandItem aria-selected>Picked</CommandItem>
+          <CommandItem aria-selected={false}>Unpicked</CommandItem>
+          <CommandItem>Plain</CommandItem>
+        </CommandList>
+      </Command>,
+    );
+
+    await waitFor(() => {
+      expect(optionAt(0)).toHaveAttribute("data-selected", "true");
+    });
+    expect(optionAt(1)).toHaveAttribute("aria-selected", "false");
+
+    press("ArrowDown");
+    await waitFor(() => {
+      expect(optionAt(1)).toHaveAttribute("data-selected", "true");
+    });
+    await waitFor(() => {
+      expect(optionAt(1)).toHaveAttribute("aria-selected", "false");
+    });
+    expect(optionAt(0)).toHaveAttribute("aria-selected", "true");
+    expect(optionAt(1)).toHaveClass("data-[selected=true]:bg-accent");
+    expect(optionAt(1).className).not.toContain("aria-selected:");
+
+    press("ArrowDown");
+    await waitFor(() => {
+      expect(optionAt(2)).toHaveAttribute("aria-selected", "true");
+    });
+    expect(optionAt(0)).toHaveAttribute("aria-selected", "true");
+    expect(optionAt(1)).toHaveAttribute("aria-selected", "false");
   });
 });

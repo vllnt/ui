@@ -6,6 +6,7 @@ import { THEME_PRESETS } from "@vllnt/ui";
 import {
   DEFAULT_RADIUS,
   DEFAULT_THEME,
+  THEME_TOKENS,
   type ThemeColors,
   type ThemeData,
 } from "./theme-tokens";
@@ -50,6 +51,14 @@ const PRESETS_CSS_PATH = path.join(
 const BLOCK_PATTERN = /html\[data-theme="([\w-]+)"](\.dark)?\s*{([^}]*)}/g;
 const DECLARATION_PATTERN = /--([\w-]+):\s*([^;]+);/g;
 
+/**
+ * The variables the editor edits. A preset may set more (such as
+ * `--color-border-strong`); those stay in presets.css and out of the palette.
+ */
+const EDITOR_TOKENS = new Set(
+  THEME_TOKENS.map((token) => token.cssVar.slice(2)),
+);
+
 type PaletteBlock = {
   readonly colors: ThemeColors;
   readonly isDark: boolean;
@@ -68,7 +77,7 @@ function parseBlock([
     .sort(([a], [b]) => a.localeCompare(b));
   return {
     colors: Object.fromEntries(
-      declarations.filter(([token]) => token !== "radius"),
+      declarations.filter(([token]) => EDITOR_TOKENS.has(token)),
     ),
     isDark: Boolean(dark),
     name,

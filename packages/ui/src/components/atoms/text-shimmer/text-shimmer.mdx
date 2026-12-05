@@ -1,0 +1,52 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './text-shimmer.stories'
+
+<Meta of={Stories} />
+
+# Text Shimmer
+
+Text with an animated gradient fill that shimmers.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/text-shimmer.json
+```
+
+## Import
+
+```tsx
+import { TextShimmer } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<TextShimmer>Shimmering headline</TextShimmer>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `children` | `React.ReactNode` | Yes | React content (JSX, string, number, etc.) |
+| `duration` | `number` | No | - |
+
+Also accepts all native `<span>` element props.
+
+{/* api-table:end */}
+
+## Examples
+
+### Slow
+
+<Canvas of={Stories.Slow} sourceState="shown" />
+

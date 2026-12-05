@@ -13,7 +13,7 @@ import { withDataAttributes } from "../../../lib/ui-sdk";
 import { cn } from "../../../lib/utils";
 import { cva, type VariantProps } from "../../../lib/variants";
 
-const progressBarTrackVariants = cva(
+const progressBarTrackVariants = /* @__PURE__ */ cva(
   "overflow-hidden rounded-full bg-secondary",
   {
     defaultVariants: {
@@ -29,7 +29,7 @@ const progressBarTrackVariants = cva(
   },
 );
 
-const progressBarFillVariants = cva("h-full", {
+const progressBarFillVariants = /* @__PURE__ */ cva("h-full", {
   defaultVariants: {
     tone: "primary",
   },
@@ -45,7 +45,7 @@ const progressBarFillVariants = cva("h-full", {
   },
 });
 
-const progressBarCompleteVariants = cva("", {
+const progressBarCompleteVariants = /* @__PURE__ */ cva("", {
   defaultVariants: {
     tone: "primary",
   },

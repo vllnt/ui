@@ -1,6 +1,8 @@
 import { act, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { stubMatchMedia } from "../../../__tests__/stub-match-media";
+
 import { UNICODE_SPINNER_ANIMATIONS, UnicodeSpinner } from "./unicode-spinner";
 
 describe("UnicodeSpinner", () => {
@@ -70,6 +72,28 @@ describe("UnicodeSpinner", () => {
       expect(after).not.toEqual(before);
     } finally {
       vi.useRealTimers();
+    }
+  });
+
+  it("keeps turning, 1.5 times slower, under prefers-reduced-motion", () => {
+    stubMatchMedia(true);
+    vi.useFakeTimers();
+    try {
+      const { container } = render(<UnicodeSpinner animation="braille" />);
+      const frame = (): null | string | undefined =>
+        container.querySelector('[aria-hidden="true"]')?.textContent;
+      const first = frame();
+      act(() => {
+        vi.advanceTimersByTime(80);
+      });
+      expect(frame()).toEqual(first);
+      act(() => {
+        vi.advanceTimersByTime(40);
+      });
+      expect(frame()).not.toEqual(first);
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
     }
   });
 });

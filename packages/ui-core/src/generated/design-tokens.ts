@@ -1,6 +1,15 @@
 /* This file is generated from packages/design. Do not edit directly. */
 
 import type { ComponentContracts } from "../contract";
+import {
+  nativeColorTokens,
+  nativeGlassTokens,
+  nativeMotionTokens,
+  nativeRadiusTokens,
+  nativeSpacingTokens,
+  nativeTypographyTokens,
+  type SemanticColorName,
+} from "./native-tokens";
 
 export const designTokens = {
   "$schema": "./tokens.schema.json",
@@ -234,6 +243,11 @@ export const designTokens = {
       "light": "#00000024",
       "dark": "#FFFFFF2E",
       "role": "Hairline of a glass surface, with alpha. Material token material.glass.hairline points at it"
+    },
+    "border-strong": {
+      "light": "0.9219 0 0",
+      "dark": "0.3485 0 0",
+      "role": "Brighter hairline of the top depth steps, depth.z-3 (floating) and depth.z-4 (modal). Light equals border; dark is #3a3a3a, one step above border, on the pure black surface"
     },
     "glass-input": {
       "light": "0.464 0 0",
@@ -493,7 +507,19 @@ export const designTokens = {
     "target": {
       "min": {
         "value": "2.75rem",
-        "role": "Minimum touch target (44). Interactive controls reach it under a coarse pointer"
+        "role": "Minimum touch target (44); equals size.target.touch. Interactive controls reach it under a coarse pointer"
+      },
+      "pointer": {
+        "value": "1.5rem",
+        "role": "Minimum pointer target (24), WCAG 2.2 SC 2.5.8. The hit area under a fine pointer"
+      },
+      "touch": {
+        "value": "2.75rem",
+        "role": "Touch target (44), Apple HIG and WCAG 2.2 SC 2.5.5. The hit area under a coarse pointer and on native"
+      },
+      "spatial": {
+        "value": "3.75rem",
+        "role": "Spatial target (60), visionOS guidance for gaze targets. Set by hand with data-input=\"spatial\""
       }
     }
   },
@@ -726,73 +752,113 @@ export const designTokens = {
   },
   "depth": {
     "z-0": {
+      "border": {
+        "value": "{color.border}",
+        "role": "Depth step 0 (base) border: the hairline of the page and static content"
+      },
+      "surface": {
+        "value": "{color.background}",
+        "role": "Depth step 0 (base) surface: the page fill"
+      },
       "offset": {
         "value": "0px",
-        "role": "Depth step 0 offset: flat, on the page"
+        "role": "Depth step 0 (base) offset: flat, on the page"
       },
       "shadow": {
         "value": "none",
-        "role": "Depth step 0 shadow: none"
+        "role": "Depth step 0 (base) shadow: none"
       },
       "tint": {
         "value": "{material.glass.opacity.default}",
-        "role": "Depth step 0 glass tint opacity"
+        "role": "Depth step 0 (base) glass tint opacity"
       }
     },
     "z-1": {
+      "border": {
+        "value": "{color.border}",
+        "role": "Depth step 1 (raised) border: the hairline of an interactive control at rest (button, input, chip, a card that acts)"
+      },
+      "surface": {
+        "value": "{color.card}",
+        "role": "Depth step 1 (raised) surface: the card fill"
+      },
       "offset": {
         "value": "2px",
-        "role": "Depth step 1 offset: raised surface"
+        "role": "Depth step 1 (raised) offset: raised surface"
       },
       "shadow": {
         "value": "{shadow.raised}",
-        "role": "Depth step 1 shadow"
+        "role": "Depth step 1 (raised) shadow"
       },
       "tint": {
         "value": "{material.glass.opacity.default}",
-        "role": "Depth step 1 glass tint opacity"
+        "role": "Depth step 1 (raised) glass tint opacity"
       }
     },
     "z-2": {
+      "border": {
+        "value": "{color.border}",
+        "role": "Depth step 2 (overlay) border: the hairline of a popover, menu, dropdown, tooltip or dialog"
+      },
+      "surface": {
+        "value": "{color.popover}",
+        "role": "Depth step 2 (overlay) surface: the popover fill"
+      },
       "offset": {
         "value": "8px",
-        "role": "Depth step 2 offset: overlay (dialog, popover, menu)"
+        "role": "Depth step 2 (overlay) offset: overlay (dialog, popover, menu)"
       },
       "shadow": {
         "value": "{shadow.overlay}",
-        "role": "Depth step 2 shadow"
+        "role": "Depth step 2 (overlay) shadow"
       },
       "tint": {
         "value": "{material.glass.opacity.default}",
-        "role": "Depth step 2 glass tint opacity"
+        "role": "Depth step 2 (overlay) glass tint opacity"
       }
     },
     "z-3": {
+      "border": {
+        "value": "{color.border-strong}",
+        "role": "Depth step 3 (floating) border: the brighter hairline of a sticky toolbar, dock or toast"
+      },
+      "surface": {
+        "value": "{color.popover}",
+        "role": "Depth step 3 (floating) surface: the popover fill"
+      },
       "offset": {
         "value": "16px",
-        "role": "Depth step 3 offset: floating surface (dock, floating bar)"
+        "role": "Depth step 3 (floating) offset: floating surface (dock, floating bar)"
       },
       "shadow": {
         "value": "{shadow.floating}",
-        "role": "Depth step 3 shadow"
+        "role": "Depth step 3 (floating) shadow"
       },
       "tint": {
         "value": "{material.glass.opacity.xl}",
-        "role": "Depth step 3 glass tint opacity"
+        "role": "Depth step 3 (floating) glass tint opacity"
       }
     },
     "z-4": {
+      "border": {
+        "value": "{color.border-strong}",
+        "role": "Depth step 4 (modal) border: the brighter hairline of the topmost surface, above a scrim"
+      },
+      "surface": {
+        "value": "{color.popover}",
+        "role": "Depth step 4 (modal) surface: the popover fill"
+      },
       "offset": {
         "value": "32px",
-        "role": "Depth step 4 offset: topmost surface"
+        "role": "Depth step 4 (modal) offset: topmost surface"
       },
       "shadow": {
         "value": "{shadow.floating}",
-        "role": "Depth step 4 shadow"
+        "role": "Depth step 4 (modal) shadow"
       },
       "tint": {
         "value": "{material.glass.opacity.xl}",
-        "role": "Depth step 4 glass tint opacity"
+        "role": "Depth step 4 (modal) glass tint opacity"
       }
     }
   },
@@ -807,7 +873,23 @@ export const designTokens = {
       "exit": "ease-in",
       "layout": "ease-in-out"
     },
+    "press": {
+      "duration": "{motion.duration.fast}",
+      "easing": "{motion.easing.enter}",
+      "role": "Pressed sink: scale 0.98 and down one depth step, ease-out. Under reduced motion the scale drops"
+    },
+    "raise": {
+      "duration": "{motion.duration.base}",
+      "easing": "{motion.easing.enter}",
+      "role": "Hover or gaze raise and overlay entry, ease-out. An exit that plays it in reverse uses a data-[closed]: class"
+    },
     "reducedMotion": "Collapse durations to 1ms or skip non-essential motion."
+  },
+  "deprecated": {
+    "elevation.none": "Deprecated: no shadow; read depth.z-0.shadow. Stays for every 0.x release",
+    "elevation.sm": "Deprecated: read shadow.raised. Stays for every 0.x release",
+    "elevation.md": "Deprecated: read shadow.overlay. Stays for every 0.x release",
+    "elevation.lg": "Deprecated: read shadow.overlay. Stays for every 0.x release"
   },
   "iconography": {
     "library": "lucide-react",
@@ -1117,336 +1199,192 @@ export const componentContracts = {
   }
 } as const satisfies ComponentContracts;
 
-export const nativeTokens = {
-  "color": {
-    "dark": {
-      "background": "#050505",
-      "foreground": "#ffffff",
-      "card": "#0a0a0a",
-      "cardForeground": "#ffffff",
-      "popover": "#0a0a0a",
-      "popoverForeground": "#ededed",
-      "primary": "#ffffff",
-      "primaryForeground": "#000000",
-      "secondary": "#262626",
-      "secondaryForeground": "#ededed",
-      "muted": "#262626",
-      "mutedForeground": "#a3a3a3",
-      "accent": "#262626",
-      "accentForeground": "#ededed",
-      "destructive": "#fa6961",
-      "destructiveForeground": "#171717",
-      "success": "#4ed589",
-      "successForeground": "#171717",
-      "warning": "#f0bb3b",
-      "warningForeground": "#171717",
-      "info": "#65b2f1",
-      "infoForeground": "#171717",
-      "diffAdded": "#102b17",
-      "diffRemoved": "#3b1816",
+export const nativeDepthTokens = {
+  "dark": {
+    "z-0": {
       "border": "#262626",
-      "input": "#696969",
-      "ring": "#d4d4d4",
-      "sidebar": "#000000",
-      "pill": "#000000",
-      "pillBorder": "#262626",
-      "composerBorder": "#2a2a2a",
-      "statusNeedsYou": "#eab305",
-      "statusUnread": "#3b82f6",
-      "statusFailed": "#ef4444",
-      "statusDone": "#00c950",
-      "statusRing": "#a3a3a3"
+      "offset": 0,
+      "shadow": {
+        "elevation": 0,
+        "shadowColor": "#000000",
+        "shadowOffset": {
+          "height": 0,
+          "width": 0
+        },
+        "shadowOpacity": 0,
+        "shadowRadius": 0
+      },
+      "surface": "#050505",
+      "tint": 0.82
     },
-    "light": {
-      "background": "#ffffff",
-      "foreground": "#000000",
-      "card": "#ffffff",
-      "cardForeground": "#000000",
-      "popover": "#ffffff",
-      "popoverForeground": "#000000",
-      "primary": "#000000",
-      "primaryForeground": "#ffffff",
-      "secondary": "#f5f5f5",
-      "secondaryForeground": "#171717",
-      "muted": "#f5f5f5",
-      "mutedForeground": "#6a6a6a",
-      "accent": "#f5f5f5",
-      "accentForeground": "#171717",
-      "destructive": "#cf1f29",
-      "destructiveForeground": "#fafafa",
-      "success": "#1e7546",
-      "successForeground": "#fafafa",
-      "warning": "#825a27",
-      "warningForeground": "#fafafa",
-      "info": "#1762b6",
-      "infoForeground": "#fafafa",
-      "diffAdded": "#d9f3dd",
-      "diffRemoved": "#ffe4e1",
+    "z-1": {
+      "border": "#262626",
+      "offset": 2,
+      "shadow": {
+        "elevation": 0,
+        "shadowColor": "#000000",
+        "shadowOffset": {
+          "height": 0,
+          "width": 0
+        },
+        "shadowOpacity": 0,
+        "shadowRadius": 0
+      },
+      "surface": "#0a0a0a",
+      "tint": 0.82
+    },
+    "z-2": {
+      "border": "#262626",
+      "offset": 8,
+      "shadow": {
+        "elevation": 0,
+        "shadowColor": "#000000",
+        "shadowOffset": {
+          "height": 0,
+          "width": 0
+        },
+        "shadowOpacity": 0,
+        "shadowRadius": 0
+      },
+      "surface": "#0a0a0a",
+      "tint": 0.82
+    },
+    "z-3": {
+      "border": "#3a3a3a",
+      "offset": 16,
+      "shadow": {
+        "elevation": 0,
+        "shadowColor": "#000000",
+        "shadowOffset": {
+          "height": 0,
+          "width": 0
+        },
+        "shadowOpacity": 0,
+        "shadowRadius": 0
+      },
+      "surface": "#0a0a0a",
+      "tint": 0.9
+    },
+    "z-4": {
+      "border": "#3a3a3a",
+      "offset": 32,
+      "shadow": {
+        "elevation": 0,
+        "shadowColor": "#000000",
+        "shadowOffset": {
+          "height": 0,
+          "width": 0
+        },
+        "shadowOpacity": 0,
+        "shadowRadius": 0
+      },
+      "surface": "#0a0a0a",
+      "tint": 0.9
+    }
+  },
+  "light": {
+    "z-0": {
       "border": "#e5e5e5",
-      "input": "#858585",
-      "ring": "#0a0a0a",
-      "sidebar": "#fafafa",
-      "pill": "#f5f5f5",
-      "pillBorder": "#e5e5e5",
-      "composerBorder": "#d4d4d4",
-      "statusNeedsYou": "#a65f00",
-      "statusUnread": "#2563eb",
-      "statusFailed": "#dc2626",
-      "statusDone": "#15803d",
-      "statusRing": "#737373"
-    }
-  },
-  "glass": {
-    "dark": {
-      "blur": {
-        "sm": 8,
-        "md": 12,
-        "lg": 24,
-        "default": 20
-      },
-      "foreground": "#ffffff",
-      "hairline": "#ffffff2e",
-      "input": "#a3a3a3",
-      "mutedForeground": "#d4d4d4",
+      "offset": 0,
       "shadow": {
-        "glass": {
-          "elevation": 6,
-          "shadowColor": "#000000",
-          "shadowOffset": {
-            "height": 4,
-            "width": 0
-          },
-          "shadowOpacity": 0.302,
-          "shadowRadius": 7
+        "elevation": 0,
+        "shadowColor": "#000000",
+        "shadowOffset": {
+          "height": 0,
+          "width": 0
         },
-        "glassFloating": {
-          "elevation": 12,
-          "shadowColor": "#000000",
-          "shadowOffset": {
-            "height": 10,
-            "width": 0
-          },
-          "shadowOpacity": 0.502,
-          "shadowRadius": 14
-        }
+        "shadowOpacity": 0,
+        "shadowRadius": 0
       },
-      "tint": {
-        "top": "#1c1c1cb2",
-        "bottom": "#1414149c",
-        "denseTop": "#121212e0",
-        "denseBottom": "#121212d1"
-      },
-      "solid": {
-        "blur": {
-          "sm": 0,
-          "md": 0,
-          "lg": 0,
-          "default": 0
-        },
-        "foreground": "#ffffff",
-        "hairline": "#262626",
-        "input": "#696969",
-        "mutedForeground": "#a3a3a3",
-        "shadow": {
-          "glass": {
-            "elevation": 0,
-            "shadowColor": "#000000",
-            "shadowOffset": {
-              "height": 0,
-              "width": 0
-            },
-            "shadowOpacity": 0,
-            "shadowRadius": 0
-          },
-          "glassFloating": {
-            "elevation": 0,
-            "shadowColor": "#000000",
-            "shadowOffset": {
-              "height": 0,
-              "width": 0
-            },
-            "shadowOpacity": 0,
-            "shadowRadius": 0
-          }
-        },
-        "tint": {
-          "top": "#0a0a0a",
-          "bottom": "#0a0a0a",
-          "denseTop": "#0a0a0a",
-          "denseBottom": "#0a0a0a"
-        }
-      }
+      "surface": "#ffffff",
+      "tint": 0.82
     },
-    "light": {
-      "blur": {
-        "sm": 8,
-        "md": 12,
-        "lg": 24,
-        "default": 20
-      },
-      "foreground": "#000000",
-      "hairline": "#00000024",
-      "input": "#595959",
-      "mutedForeground": "#404040",
+    "z-1": {
+      "border": "#e5e5e5",
+      "offset": 2,
       "shadow": {
-        "glass": {
-          "elevation": 6,
-          "shadowColor": "#000000",
-          "shadowOffset": {
-            "height": 4,
-            "width": 0
-          },
-          "shadowOpacity": 0.059,
-          "shadowRadius": 7
+        "elevation": 0,
+        "shadowColor": "#000000",
+        "shadowOffset": {
+          "height": 0,
+          "width": 0
         },
-        "glassFloating": {
-          "elevation": 12,
-          "shadowColor": "#000000",
-          "shadowOffset": {
-            "height": 10,
-            "width": 0
-          },
-          "shadowOpacity": 0.122,
-          "shadowRadius": 14
-        }
+        "shadowOpacity": 0,
+        "shadowRadius": 0
       },
-      "tint": {
-        "top": "#ffffffa3",
-        "bottom": "#ffffff80",
-        "denseTop": "#ffffffe6",
-        "denseBottom": "#ffffffd6"
-      },
-      "solid": {
-        "blur": {
-          "sm": 0,
-          "md": 0,
-          "lg": 0,
-          "default": 0
-        },
-        "foreground": "#000000",
-        "hairline": "#e5e5e5",
-        "input": "#858585",
-        "mutedForeground": "#6a6a6a",
-        "shadow": {
-          "glass": {
-            "elevation": 0,
-            "shadowColor": "#000000",
-            "shadowOffset": {
-              "height": 0,
-              "width": 0
-            },
-            "shadowOpacity": 0,
-            "shadowRadius": 0
-          },
-          "glassFloating": {
-            "elevation": 0,
-            "shadowColor": "#000000",
-            "shadowOffset": {
-              "height": 0,
-              "width": 0
-            },
-            "shadowOpacity": 0,
-            "shadowRadius": 0
-          }
-        },
-        "tint": {
-          "top": "#ffffff",
-          "bottom": "#ffffff",
-          "denseTop": "#ffffff",
-          "denseBottom": "#ffffff"
-        }
-      }
-    }
-  },
-  "motion": {
-    "duration": {
-      "fast": 100,
-      "base": 200,
-      "slow": 300
-    }
-  },
-  "radius": {
-    "none": 0,
-    "sm": 4,
-    "md": 8,
-    "lg": 12,
-    "xl": 16,
-    "full": 9999,
-    "control": 4,
-    "surface": 6
-  },
-  "spacing": {
-    "1": 4,
-    "2": 8,
-    "3": 12,
-    "4": 16,
-    "5": 20,
-    "6": 24,
-    "8": 32,
-    "10": 40,
-    "12": 48,
-    "16": 64,
-    "24": 96
-  },
-  "typography": {
-    "fontWeight": {
-      "heading": 500,
-      "display": 600,
-      "body": 400,
-      "caption": 400,
-      "label": 500
+      "surface": "#ffffff",
+      "tint": 0.82
     },
-    "scale": {
-      "display": {
-        "fontSize": 28,
-        "lineHeight": 30.8
+    "z-2": {
+      "border": "#e5e5e5",
+      "offset": 8,
+      "shadow": {
+        "elevation": 0,
+        "shadowColor": "#000000",
+        "shadowOffset": {
+          "height": 0,
+          "width": 0
+        },
+        "shadowOpacity": 0,
+        "shadowRadius": 0
       },
-      "h1": {
-        "fontSize": 20,
-        "lineHeight": 26
+      "surface": "#ffffff",
+      "tint": 0.82
+    },
+    "z-3": {
+      "border": "#e5e5e5",
+      "offset": 16,
+      "shadow": {
+        "elevation": 0,
+        "shadowColor": "#000000",
+        "shadowOffset": {
+          "height": 0,
+          "width": 0
+        },
+        "shadowOpacity": 0,
+        "shadowRadius": 0
       },
-      "h2": {
-        "fontSize": 14,
-        "lineHeight": 19.6
+      "surface": "#ffffff",
+      "tint": 0.9
+    },
+    "z-4": {
+      "border": "#e5e5e5",
+      "offset": 32,
+      "shadow": {
+        "elevation": 0,
+        "shadowColor": "#000000",
+        "shadowOffset": {
+          "height": 0,
+          "width": 0
+        },
+        "shadowOpacity": 0,
+        "shadowRadius": 0
       },
-      "h3": {
-        "fontSize": 13,
-        "lineHeight": 18.2
-      },
-      "h4": {
-        "fontSize": 13,
-        "lineHeight": 18.2
-      },
-      "h5": {
-        "fontSize": 13,
-        "lineHeight": 18.2
-      },
-      "h6": {
-        "fontSize": 13,
-        "lineHeight": 18.2
-      },
-      "bodyLarge": {
-        "fontSize": 15,
-        "lineHeight": 24
-      },
-      "body": {
-        "fontSize": 14,
-        "lineHeight": 21
-      },
-      "bodySmall": {
-        "fontSize": 13,
-        "lineHeight": 18.85
-      },
-      "caption": {
-        "fontSize": 12,
-        "lineHeight": 16.8
-      },
-      "label": {
-        "fontSize": 11,
-        "lineHeight": 15.4
-      }
+      "surface": "#ffffff",
+      "tint": 0.9
     }
   }
+} as const;
+
+export const nativeTargetTokens = {
+  "min": 44,
+  "pointer": 24,
+  "touch": 44,
+  "spatial": 60
+} as const;
+
+export type { SemanticColorName };
+
+/** Tokens resolved to React Native units: sRGB colors, points, native shadows. */
+export const nativeTokens = {
+  color: nativeColorTokens,
+  depth: nativeDepthTokens,
+  glass: nativeGlassTokens,
+  motion: nativeMotionTokens,
+  radius: nativeRadiusTokens,
+  spacing: nativeSpacingTokens,
+  target: nativeTargetTokens,
+  typography: nativeTypographyTokens,
 } as const;
 
 /** Product themes resolved to native units: sRGB hex, points, primary font faces. */
@@ -2062,6 +2000,5 @@ export type TextTone =
   (typeof componentContracts.components.text.props.tone.values)[number];
 export type TextWeight =
   (typeof componentContracts.components.text.props.weight.values)[number];
-export type SemanticColorName = keyof typeof nativeTokens.color.light;
 export type ProductThemeName = keyof typeof productThemes;
 export type TamaguiThemeName = keyof typeof tamaguiThemes;

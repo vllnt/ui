@@ -4,7 +4,7 @@ import { cva, type VariantProps } from "../../../lib/variants";
 
 import { badgeRecipe } from "./badge.recipe";
 
-const badgeVariants = cva(badgeRecipe.base, badgeRecipe);
+const badgeVariants = /* @__PURE__ */ cva(badgeRecipe.base, badgeRecipe);
 
 type BadgeStyle = VariantProps<typeof badgeVariants>;
 

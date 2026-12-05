@@ -57,7 +57,9 @@ type SearchBinding = {
   vimBindings: boolean;
 };
 
-const SearchContext = React.createContext<null | SearchBinding>(null);
+const SearchContext = /* @__PURE__ */ React.createContext<null | SearchBinding>(
+  null,
+);
 
 /**
  * An empty search matches every item, so a `filter` of your own never has to
@@ -66,7 +68,7 @@ const SearchContext = React.createContext<null | SearchBinding>(null);
 const isBlank = (search: string): boolean => search === "";
 
 /** True inside a `CommandGroup` with `forceMount`: its items stay in the list. */
-const ForceContext = React.createContext(false);
+const ForceContext = /* @__PURE__ */ React.createContext(false);
 
 type CommandController = ReturnType<typeof createCommandController>;
 
@@ -299,7 +301,10 @@ export type CommandDialogProps = Omit<DialogProps, "presentation"> & {
   closeButton?: boolean;
   /** Localizable strings of the dialog, such as the close button's name. */
   labels?: DialogLabels;
-  /** Accessible name of the dialog, announced but not shown. Defaults to `"Command Menu"`. */
+  /**
+   * Accessible name of the dialog, announced but not shown, and of its search
+   * field and list. Defaults to `"Command Menu"`.
+   */
   title?: string;
 } & (
     | (CommandDialogPlacement & {
@@ -339,11 +344,15 @@ const CommandDialog = /* @__PURE__ */ named(
             placed && top === "upper-third" && UPPER_THIRD,
           )}
           closeButton={closeButton}
+          data-command-dialog=""
           data-fullscreen-below={placed ? fullScreenBelow : undefined}
           labels={labels}
         >
           <DialogTitle className="sr-only">{title}</DialogTitle>
-          <Command className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5">
+          <Command
+            className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5"
+            label={title}
+          >
             {children}
           </Command>
         </DialogContent>
@@ -556,7 +565,12 @@ const CommandInput = /* @__PURE__ */ named(
 type CommandListProps = AsChildProps &
   Omit<React.ComponentProps<typeof CommandListPart>, "className" | "render"> & {
     className?: string;
-    /** Accessible name of the list. Defaults to `"Suggestions"`. */
+    /**
+     * Accessible name of the list. ui-sdk points the list's `aria-labelledby`
+     * at the search field; with `label`, the list empties that reference (no
+     * id), so `label` names the list. Without it, the list takes the search field's
+     * name, or the `Command` label, or `"Suggestions"`.
+     */
     label?: string;
   };
 
@@ -577,7 +591,7 @@ const itemScore = (
 };
 
 /** True inside `CommandList`: its listbox holds options and groups, nothing else. */
-const InListContext = React.createContext(false);
+const InListContext = /* @__PURE__ */ React.createContext(false);
 
 /** The items of a part used outside any `Command`: there are none. */
 const noItems = createCommandItems();
@@ -664,6 +678,7 @@ const CommandList = /* @__PURE__ */ named(
       <InListContext value>
         <CommandListPart
           aria-label={label ?? search?.label ?? "Suggestions"}
+          aria-labelledby={label === undefined ? undefined : ""}
           className={cn(
             "max-h-[300px] overflow-y-auto overflow-x-hidden",
             className,
@@ -873,6 +888,13 @@ type CommandItemProps = Omit<
   AsChildProps & NarrowPartProps<React.ComponentProps<typeof CommandItemPart>>,
   "label" | "onChange" | "onSelect" | "value"
 > & {
+  /**
+   * Whether the user picked the item, in a list with `aria-multiselectable`.
+   * Without it, `aria-selected` follows the highlight, as in cmdk. With it,
+   * the item keeps this value while the highlight moves, and the highlight
+   * shows in `data-selected` and `data-highlighted` alone.
+   */
+  "aria-selected"?: React.AriaAttributes["aria-selected"];
   /** Passed on to the item's element, as cmdk did. It has no effect on a `div`. */
   defaultValue?: React.ComponentProps<"div">["defaultValue"];
   /** Keeps the item in the list while a search hides the others. */
@@ -923,6 +945,37 @@ function useRegisterItem(
   );
 }
 
+/**
+ * Keeps the `aria-selected` the caller gave an item. ui-sdk writes the
+ * highlight there each time the highlight moves, outside React, so this
+ * puts the caller's value back after each such write.
+ */
+function useKeptSelection(
+  item: HTMLElement | null,
+  selected: React.AriaAttributes["aria-selected"],
+): void {
+  React.useLayoutEffect(() => {
+    if (!item || selected === undefined) {
+      return;
+    }
+    const value = String(selected);
+    const keep = () => {
+      if (item.getAttribute("aria-selected") !== value) {
+        item.setAttribute("aria-selected", value);
+      }
+    };
+    keep();
+    const observer = new MutationObserver(keep);
+    observer.observe(item, {
+      attributeFilter: ["aria-selected"],
+      attributes: true,
+    });
+    return () => {
+      observer.disconnect();
+    };
+  }, [item, selected]);
+}
+
 const CommandItem = /* @__PURE__ */ named(
   "CommandItem",
   ({
@@ -961,6 +1014,7 @@ const CommandItem = /* @__PURE__ */ named(
       matches,
       name,
     });
+    useKeptSelection(item, props["aria-selected"]);
 
     if (!matches && !forced) {
       return null;
@@ -969,7 +1023,7 @@ const CommandItem = /* @__PURE__ */ named(
     return (
       <CommandItemPart
         className={cn(
-          "relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none aria-selected:bg-accent aria-selected:text-accent-foreground data-[disabled=true]:opacity-50",
+          "relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground data-[disabled=true]:opacity-50",
           disabled && "pointer-events-none",
           className,
         )}

@@ -62,7 +62,7 @@ export function SaveButton() {
 }
 ```
 
-Des la 0.4.0, les agents de codage peuvent lire la documentation de la version installee dans `node_modules/@vllnt/ui/llms.txt`, y compris le skill d'agent dans `node_modules/@vllnt/ui/skills/vllnt-ui/SKILL.md`. Voir [Agents](/fr/docs/agents).
+Les agents de codage peuvent lire la documentation de la version installee dans `node_modules/@vllnt/ui/docs/` : commencez par `docs/llms.txt` (a partir de la 0.5.0 et dans les builds canary ; en 0.4.0, commencez par `node_modules/@vllnt/ui/llms.txt`). Le skill d'agent est dans `node_modules/@vllnt/ui/skills/vllnt-ui/SKILL.md`. Voir [Agents](/fr/docs/agents).
 
 `pnpm add @vllnt/ui` installe la version stable. Pour essayer une modification avant sa publication, installez le build canary avec `pnpm add @vllnt/ui@canary`. La plupart des applications n'en ont pas besoin.
 
@@ -80,7 +80,7 @@ Remplacez `button` par n'importe quel slug de composant depuis l'[index des comp
 
 Les installations par paquet et les installations par registre necessitent une configuration legerement differente :
 
-- Les installations par paquet importent `@vllnt/ui/styles.css` une seule fois, utilisent `@vllnt/ui/tailwind-preset` et analysent les fichiers source de votre application ainsi que `node_modules/@vllnt/ui/dist` dans `content`.
+- Les installations par paquet importent `@vllnt/ui/styles.css` une seule fois (plus `@vllnt/ui/flow-diagram.css` si l'application affiche `FlowDiagram`), utilisent `@vllnt/ui/tailwind-preset` et analysent les fichiers source de votre application ainsi que `node_modules/@vllnt/ui/dist` dans `content`.
 - Les installations par registre copient le code source du composant dans votre application. Gardez Tailwind configure pour les styles de votre application et assurez-vous que l'analyse de contenu de Tailwind inclut les chemins de destination ou la CLI shadcn ecrit ces composants copies.
 
 ```ts

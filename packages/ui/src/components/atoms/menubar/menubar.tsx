@@ -54,7 +54,7 @@ type BarState = {
   value?: string;
 };
 
-const BarContext = React.createContext<BarState>({});
+const BarContext = /* @__PURE__ */ React.createContext<BarState>({});
 
 type MenubarProps = AsChildProps &
   NarrowPartProps<React.ComponentProps<typeof MenubarRoot>> & {

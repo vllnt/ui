@@ -16,7 +16,7 @@ const COC_URL = "https://github.com/vllnt/ui/blob/main/CODE_OF_CONDUCT.md";
 /** The pages of this site that the library column links, in order. */
 const LIBRARY_LINKS = [
   { key: "components", path: "/components" },
-  { key: "native", path: "/components", query: "?platform=native" },
+  { key: "native", path: "/components/native" },
   { key: "docs", path: "/docs" },
   { key: "vision", path: "/vision" },
   { key: "design", path: "/design" },
@@ -117,7 +117,7 @@ export async function Footer({ locale }: { readonly locale: Locale }) {
     heading: t("library"),
     id: "library",
     links: LIBRARY_LINKS.map((link) => ({
-      href: `${localizePathname(link.path, locale)}${"query" in link ? link.query : ""}`,
+      href: localizePathname(link.path, locale),
       label: t(link.key),
     })),
   };

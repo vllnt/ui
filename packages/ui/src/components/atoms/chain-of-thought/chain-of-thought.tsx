@@ -1,12 +1,11 @@
-import { Children } from "react";
-
 import { Check, LoaderCircle, X } from "lucide-react";
 
 import { named } from "../../../lib/named";
+import { keyByOccurrence } from "../../../lib/occurrence-keys";
 import { cn } from "../../../lib/utils";
 import { cva, type VariantProps } from "../../../lib/variants";
 
-const markerVariants = cva(
+const markerVariants = /* @__PURE__ */ cva(
   "flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-medium",
   {
     defaultVariants: {
@@ -128,14 +127,15 @@ export const ChainOfThought = /* @__PURE__ */ named(
     steps,
   }: ChainOfThoughtProps & { ref?: React.Ref<HTMLOListElement> }) => (
     <ol className={cn("flex flex-col", className)} ref={ref}>
-      {Children.toArray(
-        steps.map((step, index) => (
+      {keyByOccurrence(steps, (step) => step.title).map(
+        ({ item: step, key }, index) => (
           <ChainOfThoughtItem
             index={index}
             isLast={index === steps.length - 1}
+            key={key}
             step={step}
           />
-        )),
+        ),
       )}
     </ol>
   ),

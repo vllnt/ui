@@ -313,8 +313,10 @@
       "ctaDescription": "Demandez un nouveau composant et nous ouvrirons une issue GitHub pre-remplie avec les bons labels et le bon template.",
       "ctaTitle": "Vous ne trouvez pas ce dont vous avez besoin ?",
       "description": "Explorez les {count} composants disponibles dans la bibliotheque.",
+      "nativeIntro": "Explorez les {count} composants qui ont une version React Native pour iOS et Android. Chaque page montre la source native, ses capacites et la comparaison avec le composant web.",
       "nativeMetaDescription": "Explorez les composants React Native de VLLNT UI 0.4.0 pour iOS et Android. Comparez source et capacites. Source uniquement, publication canary en attente.",
       "nativeMetaTitle": "Composants React Native pour iOS et Android",
+      "nativeTitle": "Composants React Native",
       "noPlatformResults": "Aucun composant ne prend encore en charge cette plateforme.",
       "platformAll": "Tous",
       "platformFilterLabel": "Filtrer par plateforme",
@@ -712,6 +714,37 @@
       "loading": "Chargement de l'apercu…",
       "preview": "Apercu",
       "themeLabel": "Theme de l'apercu"
+    },
+    "copyPrompts": {
+      "copied": "Copie",
+      "copy": "Copier le prompt",
+      "description": "Copiez un prompt dans votre agent de code. Il pointe l'agent vers cette page, donc la reponse vient du contenu que vous lisez.",
+      "explain": {
+        "prompt": "{source} Resume-la en quelques lignes. Utilise uniquement cette page, et signale ce qu'elle ne couvre pas.",
+        "summary": "Resumer cette page en quelques lignes.",
+        "title": "Expliquer"
+      },
+      "repo": {
+        "componentPrompt": "{readOnly} {source} Lis ensuite l'element du registre {title} sur {registryUrl}. Trouve ou {title} remplacerait de l'UI ecrite a la main dans le projet courant, liste les fichiers et esquisse le plus petit changement. Si rien ne convient, dis-le.",
+        "componentSummary": "Trouver ou ce composant remplacerait de l'UI ecrite a la main dans votre projet. Lecture seule, aucune modification.",
+        "docsPrompt": "{readOnly} {source} Trouve ensuite ou cette page s'applique au projet courant, liste les fichiers concernes et esquisse le plus petit changement. Si rien ne convient, dis-le.",
+        "docsSummary": "Trouver ou cette page s'applique a votre projet. Lecture seule, aucune modification.",
+        "nativeComponentPrompt": "{readOnly} {source} La page montre la source React Native de {title} issue de @vllnt/ui-native. Trouve ou {title} remplacerait de l'UI React Native ecrite a la main dans le projet courant, liste les fichiers et esquisse le plus petit changement. Si rien ne convient, dis-le.",
+        "readOnly": "Tache en lecture seule : ne modifie, ne cree ni ne supprime aucun fichier et ne lance aucune installation ni commande `shadcn add`.",
+        "title": "Dans mon depot"
+      },
+      "showPrompt": "Voir le prompt",
+      "source": {
+        "markdown": "Recupere {url} avec l'en-tete de requete `Accept: text/markdown` pour lire cette page en markdown. Si tu ne peux pas definir l'en-tete, recupere la page telle quelle.",
+        "page": "Lis la page {url}."
+      },
+      "title": "Demandez a votre agent a propos de cette page"
+    },
+    "setupPrompt": {
+      "description": "Collez ce prompt dans l'agent de code de votre app. Il installe @vllnt/ui avec votre gestionnaire de paquets, ajoute une note au AGENTS.md de l'app pour que chaque session suivante lise d'abord la doc livrée dans le paquet, et installe le skill de l'agent.",
+      "note": "## @vllnt/ui\n\n- Avant d'utiliser un composant @vllnt/ui, lis `{docsIndex}`, ou `{legacyIndex}` s'il n'existe pas, puis la page du composant, `{componentPage}`. Ces fichiers documentent la version installée.\n- Importe chaque composant depuis son sous-chemin, par exemple `{subpathImport}`, et non depuis la racine `@vllnt/ui`.\n- Après une mise à jour de @vllnt/ui, recopie le dossier du skill `{skillFolder}` dans le dossier des skills du projet, si ce dépôt en a un.",
+      "prompt": "Installe @vllnt/ui dans ce dépôt. Fais les trois étapes dans l'ordre, puis dis-moi ce que tu as fait.\n\n1. Installation. Trouve le gestionnaire de paquets à partir du lockfile (pnpm-lock.yaml : pnpm, package-lock.json : npm, yarn.lock : yarn, bun.lock ou bun.lockb : bun ; sans lockfile : le champ packageManager de package.json, sinon npm) et ajoute @vllnt/ui avec lui, par exemple `pnpm add @vllnt/ui`. Si ce dépôt contient plusieurs apps, demande-moi laquelle, puis ajoute le paquet dans celle-ci (par exemple `{filterExample}`). Si une politique de chaîne d'approvisionnement bloque l'installation (âge minimal de version, liste d'autorisation, paquet bloqué ou non approuvé), arrête-toi et demande-moi quoi faire. Ne modifie, n'assouplis et ne contourne jamais cette politique.\n\n2. Note pour les agents. Utilise AGENTS.md à la racine de l'app où tu as installé le paquet, et crée-le s'il n'existe pas. Si AGENTS.md ou CLAUDE.md ne fait que renvoyer vers l'autre fichier (un alias ou un lien symbolique), utilise le fichier qui contient les instructions et laisse l'alias tel quel. Ajoute la note à la fin de ce fichier et garde tout le reste. Si une section `## @vllnt/ui` existe déjà et qu'elle est identique, laisse-la. Si elle diffère, montre-moi la différence et demande-moi avant de la remplacer. La note, mot pour mot :\n\n{note}\n\n3. Skill. Si tu charges des skills de projet depuis un dossier (Claude Code : .claude/skills/), copies-y le dossier `{skillFolder}` sous le nom vllnt-ui/. Si tu ne peux pas charger de skills, saute cette étape et dis-le.",
+      "title": "Installer VLLNT UI avec votre agent de code"
     }
   },
   "sidebar": {

@@ -62,7 +62,7 @@ export function SaveButton() {
 }
 ```
 
-From 0.4.0, coding agents can read the docs for the installed version in `node_modules/@vllnt/ui/llms.txt`, including the agent skill at `node_modules/@vllnt/ui/skills/vllnt-ui/SKILL.md`. See [Agents](/docs/agents).
+Coding agents can read the docs for the installed version in `node_modules/@vllnt/ui/docs/`: start at `docs/llms.txt` (from 0.5.0 and in canary builds; in 0.4.0, start at `node_modules/@vllnt/ui/llms.txt`). The agent skill is at `node_modules/@vllnt/ui/skills/vllnt-ui/SKILL.md`. See [Agents](/docs/agents).
 
 `pnpm add @vllnt/ui` installs the stable release. To try a change before it is released, install the canary build with `pnpm add @vllnt/ui@canary`. Most apps do not need it.
 
@@ -80,7 +80,7 @@ Replace `button` with any component slug from the [component index](/components)
 
 Package installs and registry installs need slightly different setup:
 
-- Package installs import `@vllnt/ui/styles.css` once, use `@vllnt/ui/tailwind-preset`, and scan your app source files plus `node_modules/@vllnt/ui/dist` in `content`.
+- Package installs import `@vllnt/ui/styles.css` once (plus `@vllnt/ui/flow-diagram.css` if the app renders `FlowDiagram`), use `@vllnt/ui/tailwind-preset`, and scan your app source files plus `node_modules/@vllnt/ui/dist` in `content`.
 - Registry installs copy component source into your app. Keep Tailwind configured for your app styles, and make sure Tailwind content scanning includes the destination paths where the shadcn CLI writes those copied components.
 
 ```ts

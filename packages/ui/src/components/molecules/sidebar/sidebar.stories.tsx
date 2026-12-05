@@ -1,5 +1,8 @@
 // manual
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, waitFor } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { SidebarProvider } from "../../atoms/sidebar-provider/sidebar-provider";
 
@@ -68,4 +71,32 @@ export const WithPathname: Story = {
     pathname: "/installation",
     sections: sampleSections,
   },
+};
+
+/**
+ * Opens the Advanced section and folds Components away. It ends with
+ * Advanced open and Components closed.
+ */
+export const Demo: Story = {
+  args: { sections: sampleSections },
+  parameters: { demo: { durationMs: 6000 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const advanced = canvas.getByRole("button", { name: "Advanced" });
+    const theming = canvas.getByRole("link", { name: "Theming" });
+    await expect(advanced).toHaveAttribute("aria-expanded", "false");
+    await expect(theming).not.toBeVisible();
+    await demo.click(advanced);
+    await expect(advanced).toHaveAttribute("aria-expanded", "true");
+    await waitFor(() => expect(theming).toBeVisible());
+    await demo.hover(canvas.getByRole("link", { name: "Customization" }));
+    const components = canvas.getByRole("button", { name: "Components" });
+    await demo.click(components);
+    await expect(components).toHaveAttribute("aria-expanded", "false");
+    await waitFor(() =>
+      expect(canvas.getByRole("link", { name: "Dialog" })).not.toBeVisible(),
+    );
+  }),
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
 };

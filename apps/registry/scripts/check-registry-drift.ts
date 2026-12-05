@@ -20,6 +20,7 @@ const TRACKED_PATHS = [
   "apps/registry/registry.json",
   "apps/registry/lib/component-metadata.json",
   "apps/registry/lib/component-slugs.json",
+  "apps/registry/lib/component-demos.json",
 ];
 
 const repoRoot = execSync("git rev-parse --show-toplevel", {

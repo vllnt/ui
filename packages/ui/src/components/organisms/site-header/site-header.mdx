@@ -126,6 +126,96 @@ The whole row stays the link, inside the same panel. `renderNetworkLabel` draws 
 
 <Canvas of={Stories.RowHealth} sourceState="shown" />
 
+### Full screen, search and slots
+
+Four optional keys on `network` change how the open switcher looks (issue #873). Without them the switcher renders exactly as before. `SiteHeaderStatic` runs no script and ignores them: it keeps its panel.
+
+| Key | Type | Required | Description |
+| --- | ---- | -------- | ----------- |
+| `fullScreenBelow` | `640 \| 768 \| 1024` | No | Below this viewport width the open switcher is a full-screen modal sheet. At or above it, and when unset, it is the panel under the title. |
+| `labels` | `{ close: string }` | With `fullScreenBelow` | `close` names the Close button, which shows in the full-screen sheet only. The types require it with `fullScreenBelow`. |
+| `search` | `{ label: string; empty: (query: string) => string }` | No | A search field above the groups. It filters the rows by label, ignoring case, accents and outer spaces (`cafe` finds `Café`), and hides a group with no match. `label` names the field and is its placeholder. `empty` returns the message for a query that matches nothing; it gets the trimmed query, and a polite live region reads it. |
+| `header` | `ReactNode` | No | Content above the search field and the groups. |
+| `footer` | `ReactNode` | No | Content under the groups, e.g. a button that opens a command palette. |
+
+The search field, `header` and `footer` render in the panel and in the full-screen sheet. Closing the switcher clears the query.
+
+The sheet is one opt-in, `fullScreenBelow`, with no separate `presentation` prop, like `CommandDialog`'s `fullScreenBelow`. The same element is the panel and the sheet: media queries in `@vllnt/ui/styles.css`, keyed by its `data-fullscreen-below` attribute, turn it into the sheet, so the server and the client render the same markup. A media query cannot read a prop, so the key takes one of three widths rather than any number. The sheet clears the safe areas when the page sets `viewport-fit=cover`.
+
+Below the width, the open sheet:
+
+- is a `dialog` with `aria-modal="true"`, named by `network.label`, which it shows as its title next to the Close button;
+- moves focus to Close when it opens (from a click or Arrow Down), keeps Tab inside, and locks the page scroll while it is the sheet and open;
+- closes on Close, Esc, a new path and following the link home, and hands focus back to the title (Esc in a filled search field clears it first; the next Esc closes);
+- makes every row, the search field and the Close button at least 44 px high, and scrolls on its own with the Close bar pinned at the top.
+
+A width change that crosses `fullScreenBelow` while the switcher is open (a rotated phone, a resized window) closes it. If focus was in the switcher, it moves to the title instead of falling to the top of the page. The sheet adds no motion, so a reduced-motion setting has nothing to turn off.
+
+**Layer.** The open sheet leaves the header's layer. In a browser with the top layer it goes there, in place in the DOM, so it paints over every page layer whatever its `z-index`, and a `transform`, `filter`, `backdrop-filter` (e.g. `backdrop-blur`), `perspective` or `contain: paint` on an ancestor of the header no longer shrinks it to that ancestor's box (a Playwright test checks a backdrop-filter wrapper). In a browser without the top layer it renders in a portal at the end of `body`, at `z-index: 50`; `CommandDialog` always renders there, in every browser. In that fallback the sheet no longer inherits a `.dark` class, CSS custom properties or a `data-theme` set on an ancestor of the header, so set those on `html`. Focus containment, focus return and the scroll lock work the same in both.
+
+**Keyboard order.** Tab walks Close (sheet only), the `header` slot, the search field, the rows, then the `footer` slot. In the search field, Arrow Down moves to the first row that matches. On the rows, Arrow Up and Down, Home and End move between rows and wrap; links and buttons in `header` and `footer` are not rows, so the arrows skip them.
+
+This example wires `footer` to open a `CommandDialog`. Focus moving into the palette closes the switcher; the palette sets its own full screen with the same widths.
+
+```tsx
+"use client";
+
+import { useState } from "react";
+import {
+  CommandDialog,
+  CommandEmpty,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  SiteHeader,
+} from "@vllnt/ui";
+
+export function Header() {
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  return (
+    <>
+      <SiteHeader
+        brand="Acme Docs"
+        homeHref="/"
+        items={[]}
+        labels={{ close: "Close menu", home: "Acme Docs home", menu: "Menu", open: "Open menu", primary: "Primary" }}
+        network={{
+          fullScreenBelow: 768,
+          labels: { close: "Close sites" },
+          label: "Acme network",
+          groups: [
+            { id: "current", items: [{ current: true, href: "https://docs.example.com", label: "Docs" }] },
+            { heading: "Products", id: "products", items: [{ current: false, href: "https://app.example.com", label: "App" }] },
+          ],
+          search: { label: "Search sites", empty: (query) => `No site matches “${query}”` },
+          header: <p className="px-2 text-xs text-muted-foreground">Every Acme site, one account.</p>,
+          footer: (
+            <button type="button" onClick={() => setPaletteOpen(true)}>
+              Search everything
+            </button>
+          ),
+        }}
+      />
+      <CommandDialog fullScreenBelow={768} onOpenChange={setPaletteOpen} open={paletteOpen}>
+        <CommandInput placeholder="Search…" />
+        <CommandList>
+          <CommandEmpty>No results.</CommandEmpty>
+          <CommandItem>Getting started</CommandItem>
+        </CommandList>
+      </CommandDialog>
+    </>
+  );
+}
+```
+
+`search.empty` is a function and `header` and `footer` hold elements, so pass `network` from a `"use client"` file, as here.
+
+<Canvas of={Stories.WithSearch} sourceState="shown" />
+
+<Canvas of={Stories.WithHeaderFooter} sourceState="shown" />
+
+The `FullScreenBelow` story opens the switcher on its own canvas; view it at a phone width to see the sheet.
+
 ### Items
 
 | Field | Notes |
@@ -175,6 +265,7 @@ With no links, no button and no network, the bar has the title alone and no menu
 - The bar is a `<header>` (banner) with a labelled primary navigation. It holds the menu button, so the landmark stays at every width.
 - The switcher follows the disclosure navigation pattern: the title button has `aria-expanded` and `aria-controls`, the panel is a `nav` of links, and there is no `aria-haspopup`. Its accessible name is the title followed by the network label.
 - Enter and Space toggle. Arrow Down on the button opens the panel at its first link. Arrow Up and Down, Home and End move between links. Esc closes and returns focus to the button. A press outside or focus leaving closes it.
+- With `network.fullScreenBelow`, below that width the open switcher is a modal `dialog` instead: focus moves to Close and stays inside, the page does not scroll, and Esc or Close hands focus back to the title. See Full screen, search and slots above.
 - The links of the switcher are in the page at every width, in a `hidden` panel while it is shut, so a crawler and a client with no script read them. The server markup also holds a link home in a `noscript` over the title.
 - The open menu traps focus, closes on Esc and on a route change, and hands focus back to its button. The menu never repeats the sites of the switcher.
 - Links keep the 32 px control height with a fine pointer and the 44 px target with a coarse one.

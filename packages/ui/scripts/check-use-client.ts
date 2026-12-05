@@ -11,6 +11,11 @@
  * fails with exit code 1 if any such file lacks the directive in its prologue
  * (before any imports).
  *
+ * It also runs the reverse check (issue #989): a file that carries the
+ * directive but shows no client need fails too. A needless directive makes a
+ * component a client module, so a Next.js server component that renders it
+ * ships its code plus `cn` (about 6 KB gzip) as client JS for nothing.
+ *
  * Usage: pnpm -F @vllnt/ui check:use-client
  */
 
@@ -351,15 +356,177 @@ export function hasUseClientDirective(source: string): boolean {
   return false
 }
 
+/**
+ * Signals that a file may need the client even though it calls no hook and
+ * wires no new handler. The reverse check only counts them as reasons to keep
+ * the directive; the forward check never requires the directive for them.
+ */
+const CLIENT_SIGNAL_PATTERNS = [
+  /\bon[A-Z][A-Za-z0-9]*\s*=\s*\{/,
+  /\b(?:lazy|createContext|use)\s*\(/,
+  /\bextends\s+(?:React\s*\.\s*)?(?:Pure)?Component\b/,
+]
+
+const FUNCTION_DECLARATION_PATTERN = /\bfunction\s*\*?\s*([A-Za-z_$][\w$]*)/g
+const BINDING_PATTERN = /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=]*)?=\s*/g
+
+/**
+ * A `{` that opens a JSX prop value (`prop={`) or a JSX child (`>{` after a
+ * tag, not `=>`; `}{` after another child).
+ */
+const JSX_CONTAINER_OPEN = String.raw`(?:=|(?<!=)>|\})\s*\{\s*`
+
+/** An arrow function's start: optional `async`, then `x =>` or `(`. */
+const ARROW_START_PATTERN = /^(?:async\s+)?(?:[A-Za-z_$][\w$]*\s*=>|(?:<[^<>]*>\s*)?\()/
+
+/**
+ * Returns true when the text after a `{` starts an arrow function: `x =>`,
+ * or a balanced `( … )` with an optional return type, then `=>`.
+ */
+function startsWithArrow(rest: string): boolean {
+  const start = ARROW_START_PATTERN.exec(rest)
+  if (start === null) return false
+  if (!start[0].endsWith('(')) return true
+  let depth = 1
+  let cursor = start[0].length
+  while (cursor < rest.length && depth > 0) {
+    if (rest[cursor] === '(') depth++
+    else if (rest[cursor] === ')') depth--
+    cursor++
+  }
+  return depth === 0 && /^\s*(?::[^;{}=]*)?=>/.test(rest.slice(cursor))
+}
+
+/**
+ * Names the file binds to a function: `function name`, and `const name =`
+ * followed by `function` or an arrow function.
+ */
+function functionNames(stripped: string): Set<string> {
+  const names = new Set(
+    [...stripped.matchAll(FUNCTION_DECLARATION_PATTERN)].map(([, name]) => name),
+  )
+  for (const match of stripped.matchAll(BINDING_PATTERN)) {
+    const rest = stripped.slice(match.index + match[0].length)
+    if (/^(?:async\s+)?function\b/.test(rest) || startsWithArrow(rest)) {
+      names.add(match[1])
+    }
+  }
+  return names
+}
+
+/**
+ * Returns true when the file passes a function as a JSX prop or child:
+ * `render={renderItem}` (a function bound in this file), `render={(x) => …}`,
+ * `render={function (x) { … }}`, or `<Thing>{(x) => x}</Thing>`. A function
+ * cannot cross from a server component to a client component, so such a file
+ * may need the directive. Functions reached through a variable, an object or
+ * an import are not seen; that is why the needless-directive message asks for
+ * a `react-server` render proof.
+ *
+ * @param stripped - Source after `stripNonCode`.
+ * @returns true when a JSX prop or child is a function.
+ */
+function filePassesFunctionsInJsx(stripped: string): boolean {
+  const functionLiteral = new RegExp(
+    `${JSX_CONTAINER_OPEN}(?:async\\s+)?function\\b`,
+  )
+  if (functionLiteral.test(stripped)) return true
+  for (const match of stripped.matchAll(/\{\s*/g)) {
+    if (startsWithArrow(stripped.slice(match.index + match[0].length))) {
+      return true
+    }
+  }
+  const names = functionNames(stripped)
+  for (const match of stripped.matchAll(
+    new RegExp(`${JSX_CONTAINER_OPEN}([A-Za-z_$][\\w$]*)\\s*\\}`, 'g'),
+  )) {
+    if (names.has(match[1])) return true
+  }
+  return false
+}
+
+/**
+ * Runtime imports (`import … from "x"`, `export … from "x"`, `import "x"`) at
+ * the start of a line, so examples inside JSDoc blocks do not count.
+ */
+const IMPORT_PATTERN =
+  /^(?:import|export)\s+(type\s+)?(?:[\w$*{}\s,]+?\s+from\s+)?['"]([^'"]+)['"]/gm
+
+/**
+ * Packages a component may import and still render on the server: `react`
+ * itself, and `lucide-react`, whose icon modules carry their own directive.
+ */
+const SERVER_SAFE_PACKAGES = new Set(['react', 'lucide-react'])
+
+/**
+ * Files that keep the directive for a reason the reverse check cannot see.
+ * Key: path relative to the package root. Value: the reason.
+ */
+export const KEEP_USE_CLIENT: Readonly<Record<string, string>> = {
+  'src/components/atoms/selection-presence/selection-presence.tsx':
+    'server-safe candidate; drop the directive in its own change with a react-server render proof (#989)',
+  'src/components/atoms/toast/toast.tsx':
+    'server-safe candidate; drop the directive in its own change with a react-server render proof (#989)',
+  'src/components/molecules/annotation/annotation.tsx':
+    'server-safe candidate; drop the directive in its own change with a Next client-JS proof (#989)',
+}
+
+/**
+ * Returns true when the file shows any sign that it needs the client: a hook
+ * call, a client-only API, an event-handler prop (forwarded ones too),
+ * `lazy`, `createContext`, `use()`, a class component, a function passed as
+ * a JSX prop or child, or a runtime import from a package other than `react` and
+ * `lucide-react` (a third-party module this check cannot vet).
+ *
+ * @param source - The file's source text.
+ * @returns false when the file could render as a server component.
+ */
+export function fileNeedsClient(source: string): boolean {
+  if (fileUsesHooks(source) || fileUsesClientOnlyApis(source)) return true
+  const stripped = stripNonCode(source)
+  if (
+    CLIENT_SIGNAL_PATTERNS.some((pattern) => pattern.test(stripped)) ||
+    filePassesFunctionsInJsx(stripped)
+  ) {
+    return true
+  }
+  for (const [, typeOnly, specifier] of source.matchAll(IMPORT_PATTERN)) {
+    if (typeOnly || specifier === undefined || specifier.startsWith('.')) {
+      continue
+    }
+    if (!SERVER_SAFE_PACKAGES.has(specifier)) return true
+  }
+  return false
+}
+
 function main(): void {
   const files = collectTsxFiles(COMPONENTS_DIR)
   const missing: string[] = []
+  const needless: string[] = []
 
   for (const file of files) {
     const source = readFileSync(file, 'utf8')
-    if (!fileUsesHooks(source) && !fileUsesClientOnlyApis(source)) continue
-    if (hasUseClientDirective(source)) continue
-    missing.push(relative(PACKAGE_ROOT, file))
+    const path = relative(PACKAGE_ROOT, file)
+    const hasDirective = hasUseClientDirective(source)
+    if (fileUsesHooks(source) || fileUsesClientOnlyApis(source)) {
+      if (!hasDirective) missing.push(path)
+      continue
+    }
+    if (hasDirective && !fileNeedsClient(source) && !(path in KEEP_USE_CLIENT)) {
+      needless.push(path)
+    }
+  }
+
+  if (needless.length > 0) {
+    console.error(
+      `Possibly needless "use client" directive in ${needless.length} component(s) that call no hook, wire no event handler, read no browser global, pass no function as a JSX prop or child that this check can see, and import only react, lucide-react and local modules:\n`,
+    )
+    for (const path of needless) {
+      console.error(`  - ${path}`)
+    }
+    console.error(
+      '\nThis check reads text, not types: it cannot see a function that reaches a client component through a variable, an object or an import, and React cannot pass a function from a server component to a client component. Do not just delete the `"use client";` line (issue #989). First get a react-server render proof: remove the line, rebuild the package (`pnpm -F @vllnt/ui build`, or the check reads the old dist), add a temporary page to scripts/client-js-fixture that renders the component from a server page with realistic props, run `pnpm -F @vllnt/ui check:client-js` (the Next build fails if a function reaches a client component), then delete the page. Rendering it under `node --conditions=react-server` (the #994 proof) catches hooks and context only. If it needs the client, add its path to KEEP_USE_CLIENT in scripts/check-use-client.ts with the reason.',
+    )
   }
 
   if (missing.length > 0) {
@@ -372,11 +539,33 @@ function main(): void {
     console.error(
       '\nAdd `"use client";` as the first line of each file. See issue #137.',
     )
+  }
+
+  const kept = new Set(
+    files.flatMap((file) => {
+      const source = readFileSync(file, 'utf8')
+      return hasUseClientDirective(source) && !fileNeedsClient(source)
+        ? [relative(PACKAGE_ROOT, file)]
+        : []
+    }),
+  )
+  const stale = Object.keys(KEEP_USE_CLIENT).filter((path) => !kept.has(path))
+  if (stale.length > 0) {
+    console.error(
+      `\nStale KEEP_USE_CLIENT entr${stale.length === 1 ? 'y' : 'ies'} (the file is gone, has no directive, or now shows a client need):\n`,
+    )
+    for (const path of stale) {
+      console.error(`  - ${path}`)
+    }
+    console.error('\nRemove each path from KEEP_USE_CLIENT in scripts/check-use-client.ts.')
+  }
+
+  if (missing.length > 0 || needless.length > 0 || stale.length > 0) {
     process.exit(1)
   }
 
   console.log(
-    `OK: all ${files.length} component file(s) with React hooks declare "use client".`,
+    `OK: ${files.length} component file(s); every one with hooks, handlers or browser globals declares "use client", and none declares it without a client need.`,
   )
 }
 

@@ -76,6 +76,20 @@ describe("SocialFAB", () => {
     expect(onClose).toHaveBeenCalledWith("hover_leave");
   });
 
+  it("closes a hover-opened panel on Escape while the pointer stays (WCAG 1.4.13)", () => {
+    const onClose = vi.fn();
+    const { container } = renderSocialFab({ onClose });
+    const wrapper = container.querySelector(".fixed");
+    if (!wrapper) throw new Error("Expected fixed FAB wrapper");
+    fireEvent.mouseEnter(wrapper);
+    expect(
+      screen.getByRole("button", { name: "Close social actions" }),
+    ).toHaveAttribute("aria-expanded", "true");
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(getMainButton("Share")).toHaveAttribute("aria-expanded", "false");
+    expect(onClose).toHaveBeenCalledWith("escape");
+  });
+
   it("uses a mobile backdrop to close expanded actions", () => {
     setViewportWidth(390);
     const onClose = vi.fn();

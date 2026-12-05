@@ -1,0 +1,96 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './gauge-chart.stories'
+
+<Meta of={Stories} />
+
+# Gauge Chart
+
+Semicircular gauge for a single value within a range.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/gauge-chart.json
+```
+
+## Import
+
+```tsx
+import { GaugeChart } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<GaugeChart className="text-primary" label="CPU load" min={0} max={100} value={72} />
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `color` | `string` | No | - |
+| `label` | `string` | No | - |
+| `max` | `number` | No | - |
+| `min` | `number` | No | - |
+| `showValue` | `boolean` | No | `true` or `false` |
+| `size` | `number` | No | - |
+| `thickness` | `number` | No | - |
+| `value` | `number` | Yes | - |
+
+Also accepts all native `HTMLDivElement` attributes.
+
+{/* api-table:end */}
+
+## Type Definitions
+
+### Point
+
+```tsx
+type Point = {
+  x: number
+  y: number
+}
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `x` | `number` | Yes | - |
+| `y` | `number` | Yes | - |
+
+### ArcGeom
+
+```tsx
+type ArcGeom = {
+  center: Point
+  end: number
+  radius: number
+  start: number
+}
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `center` | [`Point`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/gauge-chart/gauge-chart.tsx) | Yes | `Point` object |
+| `end` | `number` | Yes | - |
+| `radius` | `number` | Yes | - |
+| `start` | `number` | Yes | - |
+
+## Examples
+
+### Empty
+
+<Canvas of={Stories.Empty} sourceState="shown" />
+
+### Full
+
+<Canvas of={Stories.Full} sourceState="shown" />
+

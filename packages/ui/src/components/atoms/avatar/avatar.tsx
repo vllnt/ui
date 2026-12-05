@@ -16,7 +16,7 @@ import { asChildProps } from "../../../lib/ui-sdk";
 import { cn } from "../../../lib/utils";
 import { cva, type VariantProps } from "../../../lib/variants";
 
-const avatarSizeVariants = cva("relative flex shrink-0", {
+const avatarSizeVariants = /* @__PURE__ */ cva("relative flex shrink-0", {
   defaultVariants: {
     size: "md",
   },
@@ -31,7 +31,7 @@ const avatarSizeVariants = cva("relative flex shrink-0", {
   },
 });
 
-const avatarShapeVariants = cva("", {
+const avatarShapeVariants = /* @__PURE__ */ cva("", {
   defaultVariants: {
     shape: "circle",
   },
@@ -43,7 +43,7 @@ const avatarShapeVariants = cva("", {
   },
 });
 
-const avatarPresenceVariants = cva(
+const avatarPresenceVariants = /* @__PURE__ */ cva(
   "absolute bottom-0 right-0 flex items-center justify-center rounded-full ring-2 ring-background",
   {
     defaultVariants: {
@@ -133,7 +133,7 @@ type AvatarContextValue = {
   shape: AvatarShape;
 };
 
-const AvatarContext = createContext<AvatarContextValue>({
+const AvatarContext = /* @__PURE__ */ createContext<AvatarContextValue>({
   setStatusHandler: () => {
     // No avatar around: nothing listens.
   },

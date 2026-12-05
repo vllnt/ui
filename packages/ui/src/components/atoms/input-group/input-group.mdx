@@ -1,0 +1,63 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './input-group.stories'
+
+<Meta of={Stories} />
+
+# Input Group
+
+Groups an input with leading or trailing addons.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/input-group.json
+```
+
+## Import
+
+```tsx
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+import { Search } from 'lucide-react'
+
+<InputGroup>
+  <InputGroupAddon>
+    <Search />
+  </InputGroupAddon>
+  <InputGroupInput placeholder="Search..." />
+</InputGroup>
+```
+
+## API Reference
+
+<Controls />
+
+## Variants
+
+### align
+
+| Value | Default |
+| ----- | ------- |
+| `leading` | Yes |
+| `trailing` | - |
+
+## Examples
+
+### Leading Icon
+
+<Canvas of={Stories.LeadingIcon} sourceState="shown" />
+
+### Trailing Text
+
+<Canvas of={Stories.TrailingText} sourceState="shown" />
+
+### Prefix Text
+
+<Canvas of={Stories.PrefixText} sourceState="shown" />
+

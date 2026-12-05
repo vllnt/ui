@@ -12,6 +12,7 @@ import {
   withDataAttributes,
 } from "../../../lib/ui-sdk";
 import type {
+  FocusModelProps,
   InheritedButtonProps,
   MenuContentProps,
 } from "../../../lib/ui-sdk-menu";
@@ -83,7 +84,11 @@ const DropdownMenuTrigger = /* @__PURE__ */ named(
 
 const DropdownMenuContent = /* @__PURE__ */ named(
   "DropdownMenuContent",
-  ({ align = "center", sideOffset = 4, ...props }: MenuContentProps) => (
+  ({
+    align = "center",
+    sideOffset = 4,
+    ...props
+  }: FocusModelProps & MenuContentProps) => (
     <Popup align={align} sideOffset={sideOffset} {...props} />
   ),
 );

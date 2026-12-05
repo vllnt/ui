@@ -17,6 +17,27 @@ All notable changes to `@vllnt/ui-core` are documented in this file.
 
 ### Added
 
+- `@vllnt/ui-core/theme` subpath (issue #993). It exports `createNativeTheme`,
+  `lightTheme`, `darkTheme` and their types, and loads only the native
+  token groups the theme reads (color, glass, motion, radius, spacing,
+  typography), which now live in their own generated module. The `depth` and
+  `target` groups and the `nativeTokens` object stay in the root entry, so
+  Metro, which does not tree-shake, ships 8.6 KB of ui-core for the theme
+  instead of 12.3 KB. The root entry is unchanged and keeps every export with
+  the same values.
+
+- Spatial tokens (issue #846). `designTokens` has a `border` and a `surface`
+  on each depth step `z-0` to `z-4` (roles base, raised, overlay, floating,
+  modal), the colour `color.border-strong`, the target sizes
+  `size.target.pointer`, `touch` and `spatial` (24, 44, 60), and
+  `motion.press` and `motion.raise`, and a `deprecated` map of token path to
+  deprecation note. `size.target.min` keeps its value (2.75rem, 44) and equals
+  `size.target.touch`. Existing keys keep their shape. `nativeTokens` gains
+  `depth.light` / `depth.dark` (border and surface colours, offset in points,
+  the shadow as React Native shadow props with an Android `elevation`, glass
+  tint), `target` in points (`min`, `pointer`, `touch`, `spatial`) and
+  `motion.press` / `motion.raise` (`duration` in ms and `easing`).
+
 - The Badge contract lists every Badge prop: `border`, `dot`, `size` and
   `tone` join `variant`, with the values both renderers already take, and
   web lists the span attributes it forwards. `BadgeVariant` is unchanged.
@@ -48,6 +69,14 @@ All notable changes to `@vllnt/ui-core` are documented in this file.
   Android `elevation`. `glass.solid` is the same surface with glass off
   (opaque Card color, no blur). `NativeTheme` carries it as `theme.glass`, and
   `NativeGlassTokens` and `NativeShadow` are exported.
+
+### Deprecated
+
+- `designTokens.elevation` (issue #846): the steps keep their string values;
+  `designTokens.deprecated["elevation.<step>"]` says each is deprecated. Read
+  `shadow.raised` in place of `elevation.sm`, and `shadow.overlay` in place of
+  `elevation.md` and `elevation.lg`. It stays for every 0.x release and leaves
+  no earlier than the next major.
 
 ## [0.1.0] - 2026-11-20
 

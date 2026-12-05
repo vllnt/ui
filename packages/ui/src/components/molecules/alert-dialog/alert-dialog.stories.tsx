@@ -1,5 +1,8 @@
 // manual
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, within } from "storybook/test";
+
+import { demoPlay, entered } from "../../../../.storybook/demo";
 
 import {
   AlertDialog,
@@ -47,3 +50,23 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+/**
+ * Asks to delete the project and points at both answers. It ends open.
+ */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 6000 } },
+  play: demoPlay(async (demo, { canvas, canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    await demo.click(canvas.getByRole("button", { name: "Delete project" }));
+    const dialog = await entered(
+      await page.findByRole("alertdialog", { name: "Delete this project?" }),
+    );
+    await demo.hover(within(dialog).getByRole("button", { name: "Cancel" }));
+    await demo.hover(within(dialog).getByRole("button", { name: "Delete" }));
+    await expect(dialog).toBeVisible();
+  }),
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
+};

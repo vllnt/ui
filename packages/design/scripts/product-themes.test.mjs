@@ -31,6 +31,7 @@ const generatedOutputs = [
   "packages/ui-core/component-contracts.json",
   "packages/ui-core/component-contracts.schema.json",
   "packages/ui-core/src/generated/design-tokens.ts",
+  "packages/ui-core/src/generated/native-tokens.ts",
   "packages/ui-core/tokens.json",
   "packages/ui-core/tokens.schema.json",
   "packages/ui/styles.css",
@@ -145,9 +146,12 @@ describe("penpot-tokens.json", () => {
         const { "badge-label": badgeLabel, ...allColors } =
           penpot[`vllnt/${name}/${mode}`].color;
         assert.ok(badgeLabel);
-        // `glass-*` are the glass material roles, covered by glass-tokens.test.mjs.
+        // `glass-*` are the glass material roles, covered by glass-tokens.test.mjs;
+        // `border-strong` is a depth hairline, covered by spatial-tokens.test.mjs.
         const colors = Object.fromEntries(
-          Object.entries(allColors).filter(([key]) => !key.startsWith("glass-")),
+          Object.entries(allColors).filter(
+            ([key]) => !key.startsWith("glass-") && key !== "border-strong",
+          ),
         );
         assert.deepEqual(Object.keys(colors).sort(), roles);
         for (const token of Object.values(colors)) {

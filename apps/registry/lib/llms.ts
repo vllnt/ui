@@ -55,6 +55,12 @@ const INSTALL_DETAILS = [
   "Native is experimental and currently available from repository source only. The planned `pnpm add @vllnt/ui-native@canary` command becomes valid after the first synchronized canary is published. Check `/r/native/registry.json` first.",
 ].join(" ");
 
+/**
+ * One sentence, not the prompt: the prompt holds a markdown heading, and an
+ * llms.txt parser reads every `## ` line as a section, code block or not.
+ */
+const SETUP_DETAILS = `Setting up @vllnt/ui in an app with a coding agent: the Installation page carries a setup prompt that installs the package, adds a note to the app's AGENTS.md and copies the agent skill. Fetch ${SITE_URL}/docs/installation with the header \`Accept: text/markdown\` to read it as markdown.`;
+
 const DOCS_SECTION: LlmsSection = {
   links: [
     {
@@ -93,7 +99,7 @@ const DOCS_SECTION: LlmsSection = {
       notes:
         "React Native support in 0.4.0; source-only until canary publication",
       title: "React Native component catalog",
-      url: `${SITE_URL}/components?platform=native`,
+      url: `${SITE_URL}/components/native`,
     },
     {
       notes: "starter kits for full VLLNT UI apps",
@@ -290,7 +296,7 @@ export async function buildLlmsTxt(
   const published = articles ?? (await getPublishedArticles());
 
   return generateLlmsText({
-    details: INSTALL_DETAILS,
+    details: `${INSTALL_DETAILS}\n\n${SETUP_DETAILS}`,
     sections: [
       DOCS_SECTION,
       ...buildArticlesSection(published),

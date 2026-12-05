@@ -1,5 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   InteractiveTimeline,
@@ -71,6 +73,28 @@ describe("InteractiveTimeline", () => {
       "data-selected",
       "true",
     );
+  });
+
+  it("hides an event tooltip on Escape until the pointer comes back (WCAG 1.4.13)", () => {
+    const { container } = render(
+      <InteractiveTimeline
+        endDate={TIMELINE_END}
+        events={EVENTS}
+        startDate={TIMELINE_START}
+        tracks={TRACKS}
+      />,
+    );
+    const marker = container.querySelector("[data-event-id='v1']");
+    const tooltip = container.querySelector("#v1-tooltip");
+    expect(marker).not.toBeNull();
+    if (!marker) return;
+    fireEvent.pointerEnter(marker);
+    expect(tooltip).toHaveClass("group-hover:block");
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(tooltip).not.toHaveClass("group-hover:block");
+    fireEvent.pointerLeave(marker);
+    fireEvent.pointerEnter(marker);
+    expect(tooltip).toHaveClass("group-hover:block");
   });
 
   it("falls back to a single default track when none provided", () => {
@@ -165,6 +189,86 @@ describe("InteractiveTimeline", () => {
     ).toBeInTheDocument();
   });
 
+  it("reads the clock once so React never warns about an uncached snapshot (#988)", () => {
+    const base = Date.now();
+    let tick = 0;
+    const nowSpy = vi.spyOn(Date, "now").mockImplementation(() => {
+      tick += 1;
+      return base + tick;
+    });
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {
+      return;
+    });
+    try {
+      const { container } = render(
+        <InteractiveTimeline
+          endDate={new Date(base + 86_400_000)}
+          events={[]}
+          startDate={new Date(base - 86_400_000)}
+          tracks={TRACKS}
+        />,
+      );
+      expect(
+        container.querySelector("[data-testid='today-marker']"),
+      ).toBeInTheDocument();
+      const snapshotWarnings = errorSpy.mock.calls.filter((callArguments) =>
+        callArguments.some((argument) =>
+          String(argument).includes("getSnapshot"),
+        ),
+      );
+      expect(snapshotWarnings).toEqual([]);
+    } finally {
+      nowSpy.mockRestore();
+      errorSpy.mockRestore();
+    }
+  });
+
+  it("hydrates without a mismatch and shows the today marker after mount", async () => {
+    const base = Date.now();
+    const timeline = (
+      <InteractiveTimeline
+        endDate={new Date(base + 86_400_000)}
+        events={[]}
+        startDate={new Date(base - 86_400_000)}
+        tracks={TRACKS}
+      />
+    );
+    const html = renderToString(timeline);
+    expect(html).not.toContain("today-marker");
+    const host = document.createElement("div");
+    host.innerHTML = html;
+    document.body.append(host);
+    const recoverableErrors: unknown[] = [];
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {
+      return;
+    });
+    try {
+      const root = await act(() =>
+        hydrateRoot(host, timeline, {
+          onRecoverableError: (error) => {
+            recoverableErrors.push(error);
+          },
+        }),
+      );
+      expect(recoverableErrors).toEqual([]);
+      const hydrationErrors = errorSpy.mock.calls.filter((callArguments) =>
+        callArguments.some((argument) =>
+          /hydrat|did not match|getSnapshot/i.test(String(argument)),
+        ),
+      );
+      expect(hydrationErrors).toEqual([]);
+      expect(
+        host.querySelector("[data-testid='today-marker']"),
+      ).toBeInTheDocument();
+      act(() => {
+        root.unmount();
+      });
+    } finally {
+      errorSpy.mockRestore();
+      host.remove();
+    }
+  });
+
   it("hides the today marker when outside the window", () => {
     const { container } = render(
       <InteractiveTimeline
@@ -175,5 +279,60 @@ describe("InteractiveTimeline", () => {
       />,
     );
     expect(container.querySelector("[data-testid='today-marker']")).toBeNull();
+  });
+});
+
+const DAY_MS = 86_400_000;
+
+function renderAround(at: Date): ReturnType<typeof render> {
+  return render(
+    <InteractiveTimeline
+      endDate={new Date(at.getTime() + DAY_MS)}
+      events={[]}
+      startDate={new Date(at.getTime() - DAY_MS)}
+      tracks={TRACKS}
+    />,
+  );
+}
+
+function readMarker(container: HTMLElement): HTMLElement | null {
+  return container.querySelector<HTMLElement>("[data-testid='today-marker']");
+}
+
+describe("InteractiveTimeline today marker clock", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("reads the system time on a first mount", () => {
+    const at = new Date("2024-06-01T12:00:00Z");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(at);
+    const { container, unmount } = renderAround(at);
+    expect(readMarker(container)).not.toBeNull();
+    unmount();
+  });
+
+  it("reads the clock again on a fresh mount after the system time moves", () => {
+    const at = new Date("2025-03-01T12:00:00Z");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(at);
+    const { container, unmount } = renderAround(at);
+    expect(readMarker(container)).not.toBeNull();
+    unmount();
+  });
+
+  it("moves the marker when a minute passes", () => {
+    const at = new Date("2025-03-01T12:00:00Z");
+    vi.useFakeTimers();
+    vi.setSystemTime(at);
+    const { container, unmount } = renderAround(at);
+    const before = readMarker(container)?.style.left;
+    expect(before).toBe("50%");
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+    expect(readMarker(container)?.style.left).not.toBe(before);
+    unmount();
   });
 });

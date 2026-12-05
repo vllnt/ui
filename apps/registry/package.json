@@ -19,6 +19,8 @@
     "registry:build": "tsx scripts/inline-component-source.ts && shadcn build && tsx scripts/stamp-registry-metadata.ts && tsx scripts/generate-component-metadata.ts",
     "registry:sync-shims": "tsx scripts/inline-component-source.ts",
     "registry:check": "tsx scripts/check-registry-drift.ts",
+    "site:content": "tsx scripts/site-content.ts",
+    "changelog": "tsx scripts/changelog.ts",
     "registry:integrity": "tsx scripts/check-registry-integrity.ts",
     "registry:verify-previews": "tsx scripts/verify-preview-stories.ts",
     "search:index": "pagefind --site .next/server/app --output-path public/_pagefind --root-selector main",

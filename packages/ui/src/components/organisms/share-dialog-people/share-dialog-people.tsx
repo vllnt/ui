@@ -109,7 +109,7 @@ const DEFAULT_LABELS: ShareDialogPeopleLabels = {
   send: "Send",
 };
 
-const panelVariants = cva(
+const panelVariants = /* @__PURE__ */ cva(
   "flex w-full flex-col rounded-lg border bg-card text-card-foreground",
   {
     defaultVariants: { layout: "desktop" },
@@ -122,7 +122,7 @@ const panelVariants = cva(
   },
 );
 
-const stackVariants = cva("flex flex-col", {
+const stackVariants = /* @__PURE__ */ cva("flex flex-col", {
   defaultVariants: { layout: "desktop" },
   variants: {
     layout: {
@@ -132,7 +132,7 @@ const stackVariants = cva("flex flex-col", {
   },
 });
 
-const actionsVariants = cva("flex gap-2", {
+const actionsVariants = /* @__PURE__ */ cva("flex gap-2", {
   defaultVariants: { layout: "desktop" },
   variants: {
     layout: {
@@ -142,7 +142,7 @@ const actionsVariants = cva("flex gap-2", {
   },
 });
 
-const avatarVariants = cva("", {
+const avatarVariants = /* @__PURE__ */ cva("", {
   defaultVariants: { layout: "desktop" },
   variants: {
     layout: {
@@ -152,7 +152,7 @@ const avatarVariants = cva("", {
   },
 });
 
-const roleTriggerVariants = cva("shrink-0", {
+const roleTriggerVariants = /* @__PURE__ */ cva("shrink-0", {
   defaultVariants: { layout: "desktop" },
   variants: {
     layout: {

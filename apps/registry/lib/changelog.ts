@@ -1,12 +1,25 @@
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 import { z } from "zod";
 
+import {
+  changelogTarget,
+  readFragments,
+  renderChangelog,
+} from "./changelog-fragments";
+
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://ui.vllnt.com";
 const GITHUB_REPO_URL = "https://github.com/vllnt/ui";
 const GITHUB_RELEASES_API = "https://api.github.com/repos/vllnt/ui/releases";
 const GITHUB_HEADERS = new Headers([["Accept", "application/vnd.github+json"]]);
+/**
+ * The changelogs link `./MIGRATION.md`, which sits next to them on GitHub and
+ * in the npm tarball. On the site that resolves to `/MIGRATION.md`, which does
+ * not exist, so the site links the guide on GitHub (#932).
+ */
+const MIGRATION_GUIDE_URL = `${GITHUB_REPO_URL}/blob/main/packages/ui/MIGRATION.md`;
 
 export type ChangelogTypeFilter = "all" | "breaking" | "feat" | "fix";
 
@@ -134,23 +147,36 @@ function extractMigrationUrl(notes: string): string | undefined {
   return /\[migration(?: guide)?]\(([^)]+)\)/i.exec(notes)?.[1];
 }
 
-function changelogCandidates(): readonly string[] {
-  return [
-    path.join(process.cwd(), "CHANGELOG.md"),
-    path.join(process.cwd(), "..", "..", "CHANGELOG.md"),
-    path.join(process.cwd(), "packages", "ui", "CHANGELOG.md"),
-    path.join(process.cwd(), "..", "..", "packages", "ui", "CHANGELOG.md"),
-  ];
+/**
+ * Where the changelog may sit: [repository root, changelog folder]. The root
+ * file comes first; the Docker image does not copy it, so the site falls
+ * back to the package changelog there.
+ */
+function changelogCandidates(): readonly (readonly [string, string])[] {
+  const roots = [process.cwd(), path.join(process.cwd(), "..", "..")];
+  return [".", "packages/ui"].flatMap((directory) =>
+    roots.map((root) => [root, directory] as const),
+  );
 }
 
+/** The changelog with its `changelog.d/` fragments rendered into `[Unreleased]`. */
 async function readChangelog(): Promise<string> {
-  const contents = await Promise.all(
-    changelogCandidates().map((candidate) =>
-      readFile(candidate, "utf8").catch(() => ""),
-    ),
+  const found = changelogCandidates().find(([root, directory]) =>
+    existsSync(path.join(root, directory, "CHANGELOG.md")),
+  );
+  if (!found) return "";
+  const [root, directory] = found;
+  const folder = path.join(root, directory);
+  const changelog = renderChangelog(
+    await readFile(path.join(folder, "CHANGELOG.md"), "utf8"),
+    readFragments(folder),
+    changelogTarget(directory),
   );
 
-  return contents.find(Boolean) ?? "";
+  return changelog.replaceAll(
+    /]\(\.\/MIGRATION\.md(#[^\s)]*)?\)/g,
+    `](${MIGRATION_GUIDE_URL}$1)`,
+  );
 }
 
 function parseHeading(line: string): Heading | undefined {

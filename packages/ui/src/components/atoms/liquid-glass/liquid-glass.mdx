@@ -1,0 +1,35 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './liquid-glass.stories'
+
+<Meta of={Stories} />
+
+# Liquid Glass
+
+Glass surface with an animated liquid gradient sheen.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/liquid-glass.json
+```
+
+## Import
+
+```tsx
+import { LiquidGlass } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<LiquidGlass>Liquid glass surface</LiquidGlass>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+

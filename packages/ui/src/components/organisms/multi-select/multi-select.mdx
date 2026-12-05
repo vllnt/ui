@@ -38,7 +38,7 @@ import { MultiSelect } from '@vllnt/ui'
 
 ## Searchable options
 
-Enable `searchable` to add a command input for filtering larger option sets.
+Enable `searchable` to add a command input for filtering larger option sets. When you translate `searchPlaceholder`, set `searchAriaLabel` as well: the placeholder is only a hint, and the search field's accessible name comes from `searchAriaLabel` (default "Search options").
 
 <Canvas of={Stories.Searchable} sourceState="shown" />
 
@@ -66,6 +66,7 @@ Pass `value` and `onValueChange` when the selected values should be driven by pa
 | `placeholder` | `string` | No | - |
 | `popoverLabel` | `string` | No | - |
 | `searchable` | `boolean` | No | `true` or `false` |
+| `searchAriaLabel` | `string` | No | - |
 | `searchPlaceholder` | `string` | No | - |
 | `value` | `string[]` | No | Array of `string` |
 
@@ -82,6 +83,7 @@ Also accepts the other native `HTMLButtonElement` attributes.
 | `onSelect` | `(value: string) => void` | Yes | Callback: `(value: string) => void` |
 | `options` | [`MultiSelectOption`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/multi-select/multi-select.tsx)`[]` | Yes | Array of `MultiSelectOption` objects |
 | `searchable` | `boolean` | Yes | `true` or `false` |
+| `searchAriaLabel` | `string` | Yes | - |
 | `searchPlaceholder` | `string` | Yes | - |
 | `selectedValues` | `string[]` | Yes | Array of `string` |
 

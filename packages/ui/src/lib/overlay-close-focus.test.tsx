@@ -152,8 +152,8 @@ const settle = () =>
     });
   });
 
-/** Renders the modal beside an unrelated field, and opens it from its trigger. */
-async function openModal(handlers: Handlers, modal: Modal) {
+/** Renders the modal beside an unrelated field, and clicks its trigger. */
+function showModal(handlers: Handlers, modal: Modal): HTMLElement {
   render(
     <>
       <input aria-label="Elsewhere" />
@@ -163,6 +163,13 @@ async function openModal(handlers: Handlers, modal: Modal) {
   const trigger = screen.getByRole("button", { name: "Open" });
   trigger.focus();
   fireEvent.click(trigger);
+
+  return trigger;
+}
+
+/** Renders the modal beside an unrelated field, and opens it from its trigger. */
+async function openModal(handlers: Handlers, modal: Modal) {
+  const trigger = showModal(handlers, modal);
   await waitFor(() => {
     expect(panel()).not.toBeNull();
   });
@@ -392,38 +399,62 @@ describe("a panel copied before returnFocus existed", () => {
   });
 });
 
-/** An animation that ends after `endTime` milliseconds, as the browser's does. */
-function finishingAnimation(endTime: number) {
+/** An animation of `target` that ends after `endTime` milliseconds, as the browser's does. */
+function finishingAnimation(target: Element, endTime: number) {
   return {
-    effect: { getComputedTiming: () => ({ endTime, localTime: 0 }) },
+    effect: { getComputedTiming: () => ({ endTime, localTime: 0 }), target },
     finished: new Promise((resolve) => {
       setTimeout(resolve, endTime);
     }),
   };
 }
 
-const pause = (milliseconds: number) =>
-  act(async () => {
-    await new Promise((resolve) => {
-      setTimeout(resolve, milliseconds);
-    });
+const EXIT = 200;
+
+/** One frame of the test's clock, in milliseconds. */
+const FRAME = 16;
+
+/**
+ * Moves the test's clock on by `milliseconds`, a frame at a time, and runs
+ * what comes due. React renders between frames, as it does in a browser.
+ */
+async function pause(milliseconds: number): Promise<void> {
+  const step = Math.min(milliseconds, FRAME);
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(step);
   });
+  if (milliseconds > step) {
+    await pause(milliseconds - step);
+  }
+}
+
+/**
+ * Has every element run a 200 ms exit on the test's clock, not the wall clock:
+ * a busy machine cannot end the exit before the test has looked at it.
+ */
+function runExitOnTestClock(): void {
+  vi.useFakeTimers();
+  vi.spyOn(Element.prototype, "getAnimations").mockImplementation(function (
+    this: Element,
+  ) {
+    return [finishingAnimation(this, EXIT)] as unknown as Animation[];
+  });
+}
 
 describe("a modal that is closing, while a 200 ms exit runs", () => {
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
   describe.each(MODALS)("%s", (_name, modal) => {
     it("is gone from the page behind it at once, and returns focus after the exit", async () => {
-      vi.spyOn(Element.prototype, "getAnimations").mockImplementation(
-        () => [finishingAnimation(200)] as unknown as Animation[],
-      );
+      runExitOnTestClock();
       const onCloseAutoFocus = vi.fn();
-      const { trigger } = await openModal({ onCloseAutoFocus }, modal);
-      await waitFor(() => {
-        expect(screen.queryByRole("textbox", { name: "Elsewhere" })).toBeNull();
-      });
+      const trigger = showModal({ onCloseAutoFocus }, modal);
+      await pause(0);
+      expect(panel()).not.toBeNull();
+      expect(screen.queryByRole("textbox", { name: "Elsewhere" })).toBeNull();
 
       closeModal();
       await pause(10);
@@ -441,9 +472,8 @@ describe("a modal that is closing, while a 200 ms exit runs", () => {
       expect(onCloseAutoFocus).not.toHaveBeenCalled();
       expect(trigger).not.toHaveFocus();
 
-      await waitFor(() => {
-        expect(trigger).toHaveFocus();
-      });
+      await pause(EXIT + 150);
+      expect(trigger).toHaveFocus();
       expect(onCloseAutoFocus).toHaveBeenCalledTimes(1);
     });
   });
@@ -510,19 +540,20 @@ function RenderingParent({
 
 describe("a panel copied before returnFocus existed, with an inline ref", () => {
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
   it("runs onCloseAutoFocus once when its parent renders twice during the exit", async () => {
-    vi.spyOn(Element.prototype, "getAnimations").mockImplementation(
-      () => [finishingAnimation(200)] as unknown as Animation[],
-    );
+    runExitOnTestClock();
     const onCloseAutoFocus = vi.fn();
-    await openModal({ onCloseAutoFocus }, (handlers) => (
+    showModal({ onCloseAutoFocus }, (handlers) => (
       <RenderingParent
         onCloseAutoFocus={handlers.onCloseAutoFocus ?? vi.fn()}
       />
     ));
+    await pause(0);
+    expect(panel()).not.toBeNull();
 
     closeModal();
     await pause(20);
@@ -531,10 +562,8 @@ describe("a panel copied before returnFocus existed, with an inline ref", () => 
     fireEvent.click(again);
     await pause(20);
     fireEvent.click(again);
-    await waitFor(() => {
-      expect(panel()).toBeNull();
-    });
-    await settle();
+    await pause(EXIT + 150);
+    expect(panel()).toBeNull();
 
     expect(again).toHaveAttribute("data-renders", "2");
     expect(onCloseAutoFocus).toHaveBeenCalledTimes(1);

@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { followLink } from "./navigation";
+
 const PRODUCTION_ONLY =
   "Layout shift and hydration of prerendered HTML are only meaningful on a production build; run with PLAYWRIGHT_BASE_URL against `next start`.";
 
@@ -195,20 +197,19 @@ test.describe("the query still reaches shell links", () => {
     page,
   }) => {
     test.skip(!process.env.PLAYWRIGHT_BASE_URL, PRODUCTION_ONLY);
-    await page.goto("/components");
+    // The catalog's Native option links its own route, /components/native, so
+    // the switch runs on a page whose selector keeps the `?platform=` query.
+    await page.goto("/families");
     const components = page.locator("header a", { hasText: "Components" });
     await expect(components.first()).toHaveAttribute("href", "/components");
 
-    // A click that lands before the page hydrates is dropped; retry until it navigates.
-    await expect(async () => {
-      await page
+    await followLink(
+      page,
+      page
         .getByRole("navigation", { name: "Filter by implementation" })
-        .getByRole("link", { name: "Native" })
-        .click();
-      await expect(page).toHaveURL("/components?platform=native", {
-        timeout: 5000,
-      });
-    }).toPass({ timeout: 20_000 });
+        .getByRole("link", { name: "Native" }),
+      "/families?platform=native",
+    );
     await expect(components.first()).toHaveAttribute(
       "href",
       "/components?platform=native",

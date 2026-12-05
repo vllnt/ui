@@ -3,12 +3,14 @@ import { react } from '@vllnt/eslint-config'
 import a12Allowlist from './eslint-rules/a12-allowlist.js'
 import a12StatusTextColour from './eslint-rules/a12-status-text-colour.js'
 import namedDisplayName from './eslint-rules/named-display-name.js'
+import pureModuleCall from './eslint-rules/pure-module-call.js'
 
 // One plugin object: flat config rejects two different objects under one name.
 const vllnt = {
   rules: {
     'a12-no-status-text-colour': a12StatusTextColour,
     'named-display-name': namedDisplayName,
+    'pure-module-call': pureModuleCall,
   },
 }
 
@@ -16,7 +18,7 @@ export default [
   {
     // Build-tool configs outside the typed component surface are not linted
     // (postcss.config.mjs, tailwind.config.ts, tsup/playwright configs).
-    ignores: ['node_modules/**', 'dist/**', 'storybook-static/**', 'storybook-base/**', '.visual-diff/**', '.storybook/**', 'eslint.config.js', 'eslint-rules/**', 'scripts/**', 'playwright-ct.config.ts', 'playwright-ct.next-themes.config.ts', 'playwright/**', 'postcss.config.mjs', 'tailwind.config.ts', 'tsup.config.ts', 'tsup.preset-cjs.config.ts', 'src/**/*.visual.tsx', 'src/**/*.stories.tsx', 'src/**/*.stories.ts'],
+    ignores: ['node_modules/**', 'dist/**', 'storybook-static/**', 'storybook-base/**', '.visual-diff/**', '.client-js/**', '.storybook/**', 'eslint.config.js', 'eslint-rules/**', 'scripts/**', 'playwright-ct.config.ts', 'playwright-ct.next-themes.config.ts', 'playwright/**', 'postcss.config.mjs', 'tailwind.config.ts', 'tsup.config.ts', 'tsup.preset-cjs.config.ts', 'src/**/*.visual.tsx', 'src/**/*.stories.tsx', 'src/**/*.stories.ts'],
   },
   ...react,
   {
@@ -115,7 +117,13 @@ export default [
     files: ['src/**/*.{ts,tsx}'],
     ignores: ['**/*.test.{ts,tsx}', 'src/**/__tests__/**', 'src/lib/ui-sdk.tsx', 'src/test-setup.ts'],
     plugins: { vllnt },
-    rules: { 'vllnt/named-display-name': 'error' },
+    rules: {
+      'vllnt/named-display-name': 'error',
+      // Module-level cva/createContext/memo/lazy calls are annotated pure, so a
+      // narrow import drops the ones it does not use. See
+      // eslint-rules/pure-module-call.js.
+      'vllnt/pure-module-call': 'error',
+    },
   },
   // Files that predate A12 (list only shrinks); flat config rejects an empty `files`.
   ...(a12Allowlist.length > 0

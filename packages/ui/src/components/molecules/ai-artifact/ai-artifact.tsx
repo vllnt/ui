@@ -112,7 +112,7 @@ const DEFAULT_CONTEXT: AIArtifactContextValue = {
 };
 
 const AIArtifactContext =
-  createContext<AIArtifactContextValue>(DEFAULT_CONTEXT);
+  /* @__PURE__ */ createContext<AIArtifactContextValue>(DEFAULT_CONTEXT);
 
 /**
  * Hook for reading the artifact's state from inside a custom child.

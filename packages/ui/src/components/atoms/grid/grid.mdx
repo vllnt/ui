@@ -1,0 +1,60 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './grid.stories'
+
+<Meta of={Stories} />
+
+# Grid
+
+Responsive CSS grid layout primitive with breakpoint column and gap props.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/grid.json
+```
+
+## Import
+
+```tsx
+import { Grid } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<Grid cols={2} gap={4}>
+  <div>1</div>
+  <div>2</div>
+  <div>3</div>
+  <div>4</div>
+</Grid>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `cols` | `1 \| 2 \| 3 \| 4 \| 5 \| 6 \| 7 \| 8 \| 9 \| 10 \| 11 \| 12` | No | `1` or `2` or `3` or `4` or `5` or `6` or `7` or `8` or `9` or `10` or `11` or `12` |
+| `gap` | `0 \| 1 \| 2 \| 3 \| 4 \| 5 \| 6 \| 8 \| 10 \| 12 \| 16` | No | `0` or `1` or `2` or `3` or `4` or `5` or `6` or `8` or `10` or `12` or `16` |
+| `lgCols` | `1 \| 2 \| 3 \| 4 \| 5 \| 6 \| 7 \| 8 \| 9 \| 10 \| 11 \| 12` | No | `1` or `2` or `3` or `4` or `5` or `6` or `7` or `8` or `9` or `10` or `11` or `12` |
+| `mdCols` | `1 \| 2 \| 3 \| 4 \| 5 \| 6 \| 7 \| 8 \| 9 \| 10 \| 11 \| 12` | No | `1` or `2` or `3` or `4` or `5` or `6` or `7` or `8` or `9` or `10` or `11` or `12` |
+| `smCols` | `1 \| 2 \| 3 \| 4 \| 5 \| 6 \| 7 \| 8 \| 9 \| 10 \| 11 \| 12` | No | `1` or `2` or `3` or `4` or `5` or `6` or `7` or `8` or `9` or `10` or `11` or `12` |
+
+Also accepts all native `HTMLDivElement` attributes.
+
+{/* api-table:end */}
+
+## Examples
+
+### Responsive
+
+<Canvas of={Stories.Responsive} sourceState="shown" />
+

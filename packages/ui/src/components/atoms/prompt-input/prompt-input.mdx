@@ -1,0 +1,67 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './prompt-input.stories'
+
+<Meta of={Stories} />
+
+# Prompt Input
+
+Auto-growing prompt textarea with a submit affordance and optional toolbar slot.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/prompt-input.json
+```
+
+## Import
+
+```tsx
+import { PromptInput } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<PromptInput placeholder="Ask anything…" />
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `defaultValue` | `string` | No | - |
+| `disabled` | `boolean` | No | `true` or `false` |
+| `isLoading` | `boolean` | No | `true` or `false` |
+| `maxRows` | `number` | No | - |
+| `minRows` | `number` | No | - |
+| `onSubmit` | `(value: string) => void` | No | Callback: `(value: string) => void` |
+| `onValueChange` | `(value: string) => void` | No | Callback: `(value: string) => void` |
+| `placeholder` | `string` | No | - |
+| `submitLabel` | `string` | No | - |
+| `toolbar` | `React.ReactNode` | No | React content (JSX, string, number, etc.) |
+| `value` | `string` | No | - |
+
+{/* api-table:end */}
+
+## Examples
+
+### Loading
+
+<Canvas of={Stories.Loading} sourceState="shown" />
+
+### With Toolbar
+
+<Canvas of={Stories.WithToolbar} sourceState="shown" />
+
+### Disabled
+
+<Canvas of={Stories.Disabled} sourceState="shown" />
+

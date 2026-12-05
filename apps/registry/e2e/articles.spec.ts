@@ -1,14 +1,16 @@
 import { expect, type Page, test } from "@playwright/test";
 
+import { servesFixtureArticles } from "./fixture-articles";
+import { followLink } from "./navigation";
+
 /**
- * The articles collection is read from `test/fixtures/articles` (see
- * `playwright.config.ts`), which holds two published articles and a draft. A
- * deployed instance has its own collection, so these tests only run against
- * the local server.
+ * The articles collection is read from `test/fixtures/articles`, which holds
+ * two published articles and a draft. A deployed instance has its own
+ * collection, so these tests only run against a server that reads the fixtures.
  */
 test.skip(
-  Boolean(process.env.PLAYWRIGHT_BASE_URL),
-  "reads the fixture collection of the local server",
+  !servesFixtureArticles(),
+  "reads the fixture collection of a local server",
 );
 
 const NEWEST = "fixture-article";
@@ -98,15 +100,11 @@ for (const locale of ["en", "fr"] as const) {
     }) => {
       const errors = consoleErrors(page);
       await page.goto(`${prefix}/articles`);
-      // A click that lands before the page hydrates is dropped; retry until it navigates.
-      const articleUrl = new RegExp(`${prefix}/articles/${NEWEST}$`);
-      await expect(async () => {
-        await page
-          .locator(`main a[href$="/articles/${NEWEST}"]`)
-          .first()
-          .click();
-        await expect(page).toHaveURL(articleUrl, { timeout: 5000 });
-      }).toPass({ timeout: 20_000 });
+      await followLink(
+        page,
+        page.locator(`main a[href$="/articles/${NEWEST}"]`).first(),
+        new RegExp(`${prefix}/articles/${NEWEST}$`),
+      );
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(
         /glass surfaces|surfaces en verre/i,
       );

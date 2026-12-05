@@ -1,5 +1,11 @@
 // manual
+import { useEffect } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, within } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
+
+import { Button } from "../button/button";
 
 import {
   Toast,
@@ -8,6 +14,8 @@ import {
   ToastDescription,
   ToastTitle,
 } from "./toast";
+import { toast } from "./toast-api";
+import { Toaster } from "./toaster";
 
 const meta = {
   args: {
@@ -68,4 +76,49 @@ export const WithAction: Story = {
       <ToastAction altText="Update now">Update</ToastAction>
     </Toast>
   ),
+};
+
+/** A Save button whose toast stays until the story unmounts. */
+function SaveWithToast() {
+  useEffect(
+    () => () => {
+      toast.dismiss();
+    },
+    [],
+  );
+  return (
+    <>
+      <Button
+        onClick={() => {
+          toast.success("Changes saved", {
+            description: "Your profile is up to date.",
+            duration: Number.POSITIVE_INFINITY,
+            id: "saved",
+          });
+        }}
+      >
+        Save changes
+      </Button>
+      <Toaster />
+    </>
+  );
+}
+
+/**
+ * Saves, and a toast confirms it (`toast()` with a `<Toaster />`). The toast
+ * stays until the story unmounts, so the demo ends with it shown.
+ */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 5000 } },
+  play: demoPlay(async (demo, { canvas, canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    await demo.click(canvas.getByRole("button", { name: "Save changes" }));
+    const title = await page.findByText("Changes saved");
+    await demo.hover(title);
+    await expect(title).toBeVisible();
+  }),
+  render: () => <SaveWithToast />,
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
 };

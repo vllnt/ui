@@ -51,16 +51,21 @@ const items = [
 | `buttonTextMobile` | `string` | No | - |
 | `docsEmptyText` | `string` | No | - |
 | `docsGroupHeading` | `string` | No | - |
-| `docsSearch` | `(query: string) =&gt; Promise&lt;SearchItem[]&gt;` | No | Optional async docs search provider |
+| `docsSearch` | `(query: string) => Promise<SearchItem[]>` | No | Optional async docs search provider |
 | `emptyText` | `string` | No | - |
 | `enableKeyboardShortcut` | `boolean` | No | `true` or `false` |
 | `groupHeading` | `string` | No | - |
 | `items` | `SearchItem[]` | Yes | Array of `SearchItem` objects |
 | `minDocsSearchLength` | `number` | No | Minimum query length before docs search runs |
-| `onDocsSelect` | `(item: SearchItem) =&gt; void` | No | Optional docs result callback |
-| `onSelect` | `(item: SearchItem) =&gt; void` | Yes | Callback: `(item: SearchItem) => void` |
+| `onDocsSelect` | `(item: SearchItem) => void` | No | Optional docs result callback |
+| `onSelect` | `(item: SearchItem) => void` | Yes | Callback: `(item: SearchItem) => void` |
+| `searchAriaLabel` | `string` | No | - |
 | `searchPlaceholder` | `string` | No | - |
-| `scopeLabels` | `Partial&lt;Record&lt;"components" \| "docs" \| "everything", string&gt;&gt;` | No | Optional tab labels |
+| `scopeLabels` | `Partial<Record<"components" \| "docs" \| "everything", string>>` | No | Optional tab labels |
+
+## Notes
+
+- When you translate `searchPlaceholder`, set `searchAriaLabel` as well. The placeholder is only a hint; the search field's accessible name comes from `searchAriaLabel` and defaults to "Search". The dialog keeps its own name.
 
 ## Type Definitions
 

@@ -17,6 +17,7 @@ import {
 
 import { clamp } from "../../../lib/clamp";
 import { named } from "../../../lib/named";
+import { useHoverDismiss } from "../../../lib/use-hover-dismiss";
 import { useMounted } from "../../../lib/use-mounted";
 import { cn } from "../../../lib/utils";
 
@@ -197,7 +198,7 @@ type TimelineCtx = {
   zoomOut: () => void;
 };
 
-const TimelineContext = createContext<null | TimelineCtx>(null);
+const TimelineContext = /* @__PURE__ */ createContext<null | TimelineCtx>(null);
 
 function useTimelineContext(): TimelineCtx {
   const ctx = use(TimelineContext);
@@ -316,25 +317,58 @@ type TodayMarkerProps = {
   startTime: number;
 };
 
+/** How often a mounted today marker re-reads the clock. */
+const NOW_TICK_MS = 60_000;
+
+/**
+ * The clock for `useSyncExternalStore`. React calls `getSnapshot` more than
+ * once per render and needs the same value, so `getNow` caches one reading.
+ * A timer refreshes it while any marker listens, and the last unsubscribe
+ * clears it, so the next mount reads the clock again.
+ */
+let clientNow: number | undefined;
+let nowTimer: ReturnType<typeof setInterval> | undefined;
+const nowListeners = new Set<() => void>();
+
 function getNow(): number {
-  return Date.now();
+  clientNow ??= Date.now();
+  return clientNow;
 }
 
-function noopUnsubscribe(): void {
-  return;
+function getServerNow(): null {
+  return null;
 }
 
-function emptySubscribe(): () => void {
-  return noopUnsubscribe;
+function tickNow(): void {
+  clientNow = Date.now();
+  nowListeners.forEach((listener) => {
+    listener();
+  });
 }
 
-function useNow(): number {
-  return useSyncExternalStore(emptySubscribe, getNow, getNow);
+function subscribeNow(listener: () => void): () => void {
+  nowListeners.add(listener);
+  nowTimer ??= setInterval(tickNow, NOW_TICK_MS);
+  return () => {
+    nowListeners.delete(listener);
+    if (nowListeners.size > 0) return;
+    clearInterval(nowTimer);
+    nowTimer = undefined;
+    clientNow = undefined;
+  };
+}
+
+/**
+ * The current time on the client, or `null` during SSR and hydration so the
+ * server HTML never carries a clock value the client would disagree with.
+ */
+function useNow(): null | number {
+  return useSyncExternalStore(subscribeNow, getNow, getServerNow);
 }
 
 function TodayMarker({ endTime, startTime }: TodayMarkerProps): ReactNode {
   const now = useNow();
-  if (now < startTime || now > endTime) return null;
+  if (now === null || now < startTime || now > endTime) return null;
   const offset = (now - startTime) / (endTime - startTime);
   return (
     <div
@@ -390,16 +424,25 @@ function eventGeometry(
 }
 
 type EventTooltipProps = {
+  /** Escape hid it: it waits for the pointer or focus to come back. */
+  dismissed: boolean;
   event: InteractiveTimelineEvent;
   tooltipId: string;
 };
 
-function EventTooltip({ event, tooltipId }: EventTooltipProps): ReactNode {
+function EventTooltip({
+  dismissed,
+  event,
+  tooltipId,
+}: EventTooltipProps): ReactNode {
   const formatDate = useDateFormatter();
 
   return (
     <span
-      className="pointer-events-none absolute left-1/2 top-5 hidden -translate-x-1/2 whitespace-nowrap rounded border bg-popover px-2 py-1 text-[11px] font-medium text-popover-foreground shadow-md group-hover:block group-focus-visible:block"
+      className={cn(
+        "pointer-events-none absolute left-1/2 top-5 hidden -translate-x-1/2 whitespace-nowrap rounded border bg-popover px-2 py-1 text-[11px] font-medium text-popover-foreground shadow-md",
+        !dismissed && "group-hover:block group-focus-visible:block",
+      )}
       id={tooltipId}
       role="tooltip"
     >
@@ -426,6 +469,7 @@ function EventNode({
   startTime,
   tracks,
 }: EventNodeProps): ReactNode {
+  const { dismissed, triggerProps } = useHoverDismiss<HTMLButtonElement>();
   const color = resolveEventColor(event, tracks, categories);
   const palette = COLOR_PALETTE[color];
   const { isDuration, left, visible, width } = eventGeometry(
@@ -462,6 +506,7 @@ function EventNode({
         width: isDuration ? `${(width * 100).toString()}%` : undefined,
       }}
       type="button"
+      {...triggerProps}
     >
       {isDuration ? (
         <span
@@ -480,7 +525,7 @@ function EventNode({
           )}
         />
       )}
-      <EventTooltip event={event} tooltipId={tooltipId} />
+      <EventTooltip dismissed={dismissed} event={event} tooltipId={tooltipId} />
     </button>
   );
 }

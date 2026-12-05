@@ -54,6 +54,7 @@ import { DataTable } from '@vllnt/ui'
 | `filterableColumns` | [`DataTableFilter`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/data-table/data-table.tsx)`[]` | No | Array of `DataTableFilter` objects |
 | `getRowId` | `(originalRow: TData, index: number, parent?: Row<TData>) => string` | No | Callback: `(originalRow: TData, index: number, parent?: Row<TData>) => string` |
 | `pageSize` | `number` | No | - |
+| `searchAriaLabel` | `string` | No | - |
 | `searchPlaceholder` | `string` | No | - |
 
 Also accepts all native `HTMLDivElement` attributes.
@@ -64,3 +65,4 @@ Also accepts all native `HTMLDivElement` attributes.
 
 - Pair with \`FilterBar\` for filter chips and \`Pagination\` for the page controls if the table doesn't slot them inline.
 - The table is column-driven — pass column definitions with \`accessor\`, \`header\`, \`cell\`, and optional \`sortable\` flags.
+- When you translate `searchPlaceholder`, set `searchAriaLabel` as well. The placeholder is only a hint; the search field's accessible name comes from `searchAriaLabel` and defaults to "Search table".

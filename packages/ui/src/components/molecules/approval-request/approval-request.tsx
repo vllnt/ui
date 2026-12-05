@@ -101,7 +101,7 @@ const DEFAULT_STATUS_LABELS: Record<ApprovalRequestStatus, string> = {
   pending: "Pending",
 };
 
-const surfaceVariants = cva(
+const surfaceVariants = /* @__PURE__ */ cva(
   "flex w-full min-w-0 flex-col gap-3 border text-sm",
   {
     defaultVariants: {
@@ -118,7 +118,7 @@ const surfaceVariants = cva(
   },
 );
 
-const riskVariants = cva("", {
+const riskVariants = /* @__PURE__ */ cva("", {
   defaultVariants: {
     risk: "low",
   },
@@ -131,7 +131,7 @@ const riskVariants = cva("", {
   },
 });
 
-const statusVariants = cva("", {
+const statusVariants = /* @__PURE__ */ cva("", {
   defaultVariants: {
     status: "pending",
   },

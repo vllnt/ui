@@ -1,0 +1,31 @@
+{
+  "esbuild": [
+    {
+      "name": "ThemeProvider + Button",
+      "exports": ["ThemeProvider", "Button"],
+      "maxBytes": 11550,
+      "maxGzipBytes": 3850
+    },
+    {
+      "name": "5 common + ThemeProvider",
+      "exports": ["ThemeProvider", "Button", "Text", "Card", "Badge", "Input"],
+      "maxBytes": 17950,
+      "maxGzipBytes": 5590
+    },
+    {
+      "name": "export *",
+      "exports": "*",
+      "maxBytes": 375600,
+      "maxGzipBytes": 102600
+    }
+  ],
+  "importWalk": {
+    "uiCoreMaxBytes": 9050,
+    "entries": [
+      { "entry": ".", "maxBytes": 851000 },
+      { "entry": "./theme", "maxBytes": 13600 },
+      { "entry": "./button", "maxBytes": 28300 },
+      { "entry": "./*", "maxBytes": 55700 }
+    ]
+  }
+}

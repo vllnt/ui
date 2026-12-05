@@ -19,6 +19,11 @@
  * Output is best-effort — if a component has no .stories.tsx the metadata
  * entry has empty defaultStoryId (preview hidden, same as today).
  *
+ * It also writes component-demos.json: every story tagged `demo` in a
+ * component's story file (packages/ui/.storybook/demo.ts), with its
+ * `parameters.demo.durationMs`. The site content archive ships it as
+ * metadata/demos.json.
+ *
  * Run via: pnpm sync-storybook (replaces the previous storybook-static reader)
  */
 
@@ -50,6 +55,13 @@ type StoryEntry = {
   name: string;
 };
 
+type DemoEntry = {
+  component: string;
+  durationMs: number;
+  id: string;
+  title: string;
+};
+
 type ComponentMetadata = {
   category: string;
   defaultStoryId: string;
@@ -71,6 +83,14 @@ const outputPath = join(
   "component-metadata.json",
 );
 
+const componentDemosPath = join(
+  repoRoot,
+  "apps",
+  "registry",
+  "lib",
+  "component-demos.json",
+);
+
 const componentSlugsPath = join(
   repoRoot,
   "apps",
@@ -82,6 +102,9 @@ const componentSlugsPath = join(
 const NAMED_EXPORT_PATTERN = /^export\s+const\s+([A-Z][\w$]*)\s*[:=]/gm;
 const TITLE_KEY_PATTERN = /^["']?title["']?\s*:\s*["'`]([^"'`]*)["'`]/;
 const META_OBJECT_PATTERN = /\b(?:const|let|var)\s+meta\b[^=]*=\s*\{/;
+const STORY_OBJECT_PATTERN = /^export\s+const\s+([A-Z][\w$]*)\b[^=\n]*=\s*\{/gm;
+const DEMO_TAG_PATTERN = /\btags\s*:\s*\[[^\]]*["']demo["']/;
+const DEMO_DURATION_PATTERN = /\bdemo\s*:\s*\{[^}]*\bdurationMs\s*:\s*([\d_]+)/;
 
 /**
  * Mirror of Storybook's `sanitize` (from @storybook/csf): lowercase, collapse
@@ -146,6 +169,27 @@ function extractMetaTitle(source: string): string | undefined {
     : source.indexOf("{", source.indexOf("export default"));
   if (openBraceIndex < 0) return undefined;
 
+  let title: string | undefined;
+  walkObjectLiteral(source, openBraceIndex, (index) => {
+    const keyValue = TITLE_KEY_PATTERN.exec(source.slice(index));
+    title = keyValue?.[1];
+    return title !== undefined;
+  });
+  return title;
+}
+
+/**
+ * Walks the object literal that opens at `openBraceIndex`, skipping strings
+ * and comments so nested braces and quotes never confuse the depth count.
+ * Calls `atTopLevel` at each word start at depth 1 until it returns true.
+ *
+ * @returns The index just past the closing brace.
+ */
+function walkObjectLiteral(
+  source: string,
+  openBraceIndex: number,
+  atTopLevel: (index: number) => boolean = () => false,
+): number {
   let depth = 0;
   let index = openBraceIndex;
   while (index < source.length) {
@@ -173,17 +217,46 @@ function extractMetaTitle(source: string): string | undefined {
     if (char === "}") {
       depth -= 1;
       index += 1;
-      if (depth === 0) break;
+      if (depth === 0) return index;
       continue;
     }
-    if (depth === 1 && isWordBoundaryBefore(source, index)) {
-      const keyValue = TITLE_KEY_PATTERN.exec(source.slice(index));
-      if (keyValue?.[1] !== undefined) return keyValue[1];
+    if (
+      depth === 1 &&
+      isWordBoundaryBefore(source, index) &&
+      atTopLevel(index)
+    ) {
+      return index;
     }
     index += 1;
   }
 
-  return undefined;
+  return source.length;
+}
+
+/**
+ * The stories tagged `demo` in a story file, by export name, with the loop
+ * length each declares in `parameters.demo.durationMs`.
+ */
+function findDemoStories(
+  filePath: string,
+): { durationMs: number; exportName: string }[] {
+  const source = readFileSync(filePath, "utf8");
+  return [...source.matchAll(STORY_OBJECT_PATTERN)].flatMap((match) => {
+    const exportName = match[1]!;
+    const openBraceIndex = match.index + match[0].length - 1;
+    const story = source.slice(
+      openBraceIndex,
+      walkObjectLiteral(source, openBraceIndex),
+    );
+    if (!DEMO_TAG_PATTERN.test(story)) return [];
+    const duration = DEMO_DURATION_PATTERN.exec(story)?.[1];
+    if (!duration) {
+      throw new Error(
+        `${filePath}: demo story ${exportName} needs parameters.demo.durationMs.`,
+      );
+    }
+    return [{ durationMs: Number(duration.replaceAll("_", "")), exportName }];
+  });
 }
 
 function findStoryFile(componentName: string): string | undefined {
@@ -262,6 +335,7 @@ const registry: Registry = {
   items: shippedRegistry.items.filter((item) => item.stability !== "deprecated"),
 };
 const metadata: Record<string, ComponentMetadata> = {};
+const demos: DemoEntry[] = [];
 
 let withStories = 0;
 let withoutStories = 0;
@@ -279,6 +353,14 @@ for (const item of registry.items) {
     const parsed = parseStoriesFromFile(storyFile);
     if (parsed) {
       entries = buildEntries(item.name, parsed);
+      for (const { durationMs, exportName } of findDemoStories(storyFile)) {
+        demos.push({
+          component: item.name,
+          durationMs,
+          id: `${sanitize(parsed.title)}--${exportNameToStorySlug(exportName)}`,
+          title: `${item.title ?? item.name} demo`,
+        });
+      }
     }
   }
 
@@ -298,6 +380,11 @@ for (const item of registry.items) {
 
 writeFileSync(outputPath, `${JSON.stringify(metadata, undefined, 2)}\n`);
 
+demos.sort((a, b) =>
+  `${a.component} ${a.id}`.localeCompare(`${b.component} ${b.id}`, "en"),
+);
+writeFileSync(componentDemosPath, `${JSON.stringify(demos, undefined, 2)}\n`);
+
 /**
  * The component slugs the platform-variant middleware may rewrite to a variant
  * page. The middleware cannot bundle the whole registry, so it reads this list.
@@ -310,6 +397,6 @@ writeFileSync(
 );
 
 console.info(
-  `Generated metadata for ${Object.keys(metadata).length} components (${withStories} with stories, ${withoutStories} without).`,
+  `Generated metadata for ${Object.keys(metadata).length} components (${withStories} with stories, ${withoutStories} without, ${demos.length} demos).`,
 );
 console.info(`Output: ${outputPath}`);

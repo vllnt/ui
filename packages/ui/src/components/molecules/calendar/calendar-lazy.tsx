@@ -10,7 +10,7 @@ import { localeTag } from "./calendar-dates";
 import { firstWeekday } from "./calendar-display";
 import { CalendarFallback } from "./calendar-fallback";
 
-const LoadedCalendar = React.lazy(() =>
+const LoadedCalendar = /* @__PURE__ */ React.lazy(() =>
   import("./calendar").then((module_) => ({ default: module_.Calendar })),
 );
 

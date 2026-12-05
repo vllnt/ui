@@ -8,6 +8,9 @@ import { getSidebarSections } from "@/lib/sidebar-sections";
 
 import { ReportBugForm } from "./report-bug-form";
 
+/** Unknown locales are a 404, not an on-demand render (#932). */
+export const dynamicParams = false;
+
 type LocaleParameters = {
   readonly params: Promise<{ locale: Locale }>;
 };

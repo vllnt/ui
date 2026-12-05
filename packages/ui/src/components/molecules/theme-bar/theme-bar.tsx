@@ -29,12 +29,14 @@ function isThemeOption(value: string): value is ThemeOption {
 }
 
 /**
- * Hug width, a hairline border on the page colour, and items that keep the
- * 44 px target with a coarse pointer.
+ * Hug width, a hairline border on the page colour, and items as tall as the
+ * `lg` segment: 36 px with a mouse, `--target-min` (44 px on touch, 60 px in
+ * spatial) otherwise. The items draw a 1 px border, so their corner box
+ * reaches over it.
  */
 const CONTROL_CLASS = "border-border bg-background p-[3px]";
 const ITEM_CLASS =
-  "min-h-9 border border-transparent bg-transparent px-[11px] data-[state=on]:border-border data-[state=on]:shadow-none [@media(pointer:coarse)]:min-h-target";
+  "border border-transparent bg-transparent px-[11px] after:-inset-px data-[state=on]:border-border data-[state=on]:shadow-none";
 
 /**
  * The theme control of a site: a caption and a segmented control with light,
@@ -80,6 +82,7 @@ const ThemeBar = /* @__PURE__ */ named(
             <SegmentedControlItem
               className={ITEM_CLASS}
               key={option}
+              size="lg"
               value={option}
             >
               {options[option]}

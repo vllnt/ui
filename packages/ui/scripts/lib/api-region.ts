@@ -69,3 +69,48 @@ export function refreshApiTable(
   const next = `${before}\n\n${wrapped}\n${after === "" ? "" : `\n${after}`}`;
   return { changed: next !== mdx, mdx: next };
 }
+
+const TYPE_DEFINITIONS = /^## Type Definitions[ \t]*$/m;
+
+/**
+ * Rewrites the page's `## Type Definitions` section with `render(names)`: the generated
+ * section (heading included) for the types the page already documents, so a refresh never
+ * adds a type, or `""` when none of them is left, which removes the section.
+ *
+ * The section is generator output: `###` headings, a `tsx` code block per type
+ * (`type Name = {` …) and field tables. It is replaced only when every line is one of those
+ * (`isGeneratedLine`, asked for every table line). Any other line is hand-written text, so
+ * the page is left alone and the reason is returned. A page without the section is left as is.
+ * The blank lines that ended the section stay, so a refresh changes only the section itself.
+ */
+export function refreshTypeDefinitions(
+  mdx: string,
+  render: (names: string[]) => string,
+  isGeneratedLine: (line: string) => boolean,
+): ApiRefresh {
+  const heading = TYPE_DEFINITIONS.exec(mdx);
+  if (!heading) return { changed: false, mdx };
+  const bodyStart = heading.index + heading[0].length;
+  const nextHeading = /^## /m.exec(mdx.slice(bodyStart));
+  const sectionEnd = nextHeading ? bodyStart + nextHeading.index : mdx.length;
+
+  const lines = mdx.slice(bodyStart, sectionEnd).split("\n");
+  let inCode = false;
+  for (const [index, line] of lines.entries()) {
+    if (line.startsWith("```")) {
+      inCode = !inCode;
+      if (inCode && !(line === "```tsx" && /^type \w+ = \{$/.test(lines[index + 1] ?? ""))) {
+        return { reason: `hand-written code in the Type Definitions section: ${line.trim().slice(0, 50)}` };
+      }
+    } else if (!inCode && line.trim() !== "" && !line.startsWith("### ") && !(line.startsWith("|") && isGeneratedLine(line))) {
+      return { reason: `hand-written text in the Type Definitions section: ${line.trim().slice(0, 50)}` };
+    }
+  }
+
+  const block = render(lines.filter((line) => line.startsWith("### ")).map((line) => line.slice(4).trim()));
+  const after = mdx.slice(sectionEnd);
+  const before = mdx.slice(0, heading.index);
+  const gap = /\n*$/.exec(mdx.slice(bodyStart, sectionEnd))?.[0] || (after === "" ? "\n" : "\n\n");
+  const next = block ? `${before}${block}${gap}${after}` : `${before.trimEnd()}${gap}${after}`;
+  return { changed: next !== mdx, mdx: next };
+}

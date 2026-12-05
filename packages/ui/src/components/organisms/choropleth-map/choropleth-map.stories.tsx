@@ -1,4 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import {
   type ChoroplethRegion,
@@ -138,4 +141,26 @@ export const CustomTooltip: Story = {
       <ChoroplethLegend title="GDP" />
     </ChoroplethMap>
   ),
+};
+
+/**
+ * Points at Spain, France and Italy, then selects Germany. It ends with
+ * Germany selected and its value in the tooltip.
+ */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 7000 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    for (const country of ["Spain", "France", "Italy"]) {
+      await demo.hover(canvas.getByRole("button", { name: new RegExp(`^${country}`) }));
+      await expect(canvas.getByRole("status")).toHaveTextContent(country);
+    }
+    const germany = canvas.getByRole("button", { name: /^Germany/ });
+    await demo.click(germany);
+    await expect(germany).toHaveAttribute("aria-pressed", "true");
+    await expect(canvas.getByRole("status")).toHaveTextContent("Germany");
+  }),
+  render: Default.render,
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
 };

@@ -12,7 +12,7 @@ import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 import { cva, type VariantProps } from "../../../lib/variants";
 
-const kbdVariants = cva(
+const kbdVariants = /* @__PURE__ */ cva(
   "inline-flex select-none items-center justify-center font-mono font-medium [&>svg]:h-3 [&>svg]:w-3",
   {
     defaultVariants: {

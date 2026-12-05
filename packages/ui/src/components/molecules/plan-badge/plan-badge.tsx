@@ -67,7 +67,7 @@ export const PlanBadge = /* @__PURE__ */ named(
     return (
       <Badge
         className={cn(
-          "py-1 text-[11px] font-medium tracking-[0.02em] shadow-none hover:bg-secondary",
+          "py-1 text-[11px] font-medium tracking-[0.02em] shadow-none",
           className,
         )}
         dot

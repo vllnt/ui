@@ -5,7 +5,7 @@ import { memo } from "react";
 import { Dialog, DialogClose, DialogContent } from "@ui-sdk/react/dialog";
 import { X } from "lucide-react";
 
-import { openAliases } from "../../../lib/ui-sdk-dialog";
+import { openAliases, waitForOwnExit } from "../../../lib/ui-sdk-dialog";
 import { cn } from "../../../lib/utils";
 
 import type { FlowFullscreenProps } from "./types";
@@ -16,7 +16,7 @@ import type { FlowFullscreenProps } from "./types";
  * element that opened it. It paints no material and no veil: the panel is the
  * page background.
  */
-export const FlowFullscreen = memo(function FlowFullscreen({
+export const FlowFullscreen = /* @__PURE__ */ memo(function FlowFullscreen({
   children,
   isOpen,
   onClose,
@@ -33,6 +33,7 @@ export const FlowFullscreen = memo(function FlowFullscreen({
           "fixed inset-0 z-[9999] m-0 flex size-full max-h-none max-w-none flex-col border-0 bg-background p-0 text-foreground",
           "animate-in fade-in duration-200",
         )}
+        ref={waitForOwnExit}
       >
         {/* Header with close button */}
         <div className="flex h-12 items-center justify-end border-b border-border px-4">

@@ -45,6 +45,30 @@ describe("Quiz", () => {
     );
   });
 
+  it("keys options with the same label without a React key warning", () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => null);
+
+    render(
+      <Quiz
+        options={[{ correct: true, label: "Yes" }, { label: "Yes" }]}
+        question="Pick one"
+      />,
+    );
+
+    const messages = consoleError.mock.calls.map((call) => call.join(" "));
+    consoleError.mockRestore();
+
+    expect(
+      messages.filter(
+        (message) =>
+          message.includes('unique "key"') || message.includes("same key"),
+      ),
+    ).toEqual([]);
+    expect(screen.getAllByRole("button", { name: /Yes/ })).toHaveLength(2);
+  });
+
   it("renders the question and disables submission until an option is selected", () => {
     renderQuiz();
 

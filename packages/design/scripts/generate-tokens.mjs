@@ -25,6 +25,10 @@ const paths = {
     repositoryRoot,
     "packages/ui-core/src/generated/design-tokens.ts",
   ),
+  coreNativeTokens: join(
+    repositoryRoot,
+    "packages/ui-core/src/generated/native-tokens.ts",
+  ),
   coreTokens: join(repositoryRoot, "packages/ui-core/tokens.json"),
   coreTokensSchema: join(repositoryRoot, "packages/ui-core/tokens.schema.json"),
   penpotTokens: join(designDirectory, "generated/penpot-tokens.json"),
@@ -145,6 +149,7 @@ const pathVariable = (path) => `--${path.join("-")}`;
 const referencePath = (reference) => /^\{([a-z][a-z0-9.-]*)\}$/.exec(reference)?.[1].split(".");
 
 const sizeLeaves = tokenLeaves(designTokens.size, ["size"]);
+
 const opacityLeaves = tokenLeaves(designTokens.opacity, ["opacity"]);
 
 // Glass material (#684). Names and values follow the Penpot libraries (glass
@@ -156,14 +161,19 @@ const glassLeaves = [
   ...tokenLeaves(designTokens.depth, ["depth"]),
 ];
 
+/** The motion tokens that pair a duration with an easing. */
+const motionTokenNames = ["press", "raise"];
+
 /** The shadow tokens a glass surface draws. */
 const glassShadowNames = ["glass", "glass-floating"];
 
 const isReference = (value) => value.startsWith("{");
 const isHexAlpha = (value) => /^#[0-9A-F]{8}$/.test(value);
+const isOklchChannels = (value) => /^[0-9.]+ [0-9.]+ [0-9.]+$/.test(value);
 
 /** Tokens with a light and a dark value; the libraries keep them in the mode sets. */
 const glassModeTokens = [
+  [["color", "border-strong"], designTokens.color["border-strong"]],
   [["color", "glass-border"], designTokens.color["glass-border"]],
   [["color", "glass-input"], designTokens.color["glass-input"]],
   [["color", "glass-muted-foreground"], designTokens.color["glass-muted-foreground"]],
@@ -181,13 +191,21 @@ const semanticRoleNames = new Set(
   Object.values(designTokens.color.semantic).map((color) => color.cssVariable.slice(2)),
 );
 
-/** A `{...}` token reference as a CSS value: a semantic role is an `oklch()` colour, anything else its variable. */
+/** A mode colour written as OKLCH channels (`color.border-strong`), not `#RRGGBBAA`. */
+const isChannelModeColor = (path) =>
+  path[0] === "color" && path.length === 2 && isOklchChannels(designTokens.color[path[1]]?.light ?? "");
+
+/**
+ * A `{...}` token reference as a CSS value: a semantic role or a mode colour
+ * written as channels is an `oklch()` colour, anything else its variable.
+ */
 function cssReference(reference, channels) {
   const path = referencePath(reference);
   assert(path !== undefined, `${reference} is not a token reference.`);
   if (path[0] === "color" && path.length === 2 && semanticRoleNames.has(path[1])) {
     return channels ? `var(--${path[1]})` : `oklch(var(--${path[1]}))`;
   }
+  if (isChannelModeColor(path) && !channels) return `oklch(var(${pathVariable(path)}))`;
   return `var(${pathVariable(path)})`;
 }
 
@@ -373,6 +391,43 @@ function validateTokenGroups(colorRoles) {
   }
 }
 
+/** The depth steps (`z-0` up) carry a border and surface colour; press and raise name a duration and an easing. */
+function validateDepthAndMotion() {
+  for (const [step, fields] of Object.entries(designTokens.depth)) {
+    for (const field of ["border", "surface"]) {
+      const path = referencePath(fields[field]?.value ?? "");
+      assert(
+        path?.length === 2 && path[0] === "color",
+        `depth.${step}.${field} must reference a colour as {color.<role>}.`,
+      );
+    }
+  }
+  for (const name of motionTokenNames) {
+    for (const [field, group] of [
+      ["duration", "duration"],
+      ["easing", "easing"],
+    ]) {
+      const path = referencePath(designTokens.motion[name][field]);
+      assert(
+        path?.length === 3 && path[0] === "motion" && path[1] === group && path[2] in designTokens.motion[group],
+        `motion.${name}.${field} must reference a motion.${group} token.`,
+      );
+    }
+  }
+}
+
+/**
+ * `deprecated` maps a token path (`elevation.sm`) to its deprecation note, so a
+ * token keeps its shape while deprecated. Each path must name a token.
+ */
+function validateDeprecations() {
+  for (const [name, note] of Object.entries(designTokens.deprecated ?? {})) {
+    const node = name.split(".").reduce((group, key) => group?.[key], designTokens);
+    assert(node !== undefined && name.split(".")[0] !== "deprecated", `deprecated.${name} does not name a token.`);
+    assert(note.startsWith("Deprecated: "), `deprecated.${name} must start with "Deprecated: ".`);
+  }
+}
+
 /** Glass tokens: references resolve, the budget ceiling holds, and solid overrides every glass token. */
 function validateGlassTokens() {
   const known = new Set([
@@ -478,6 +533,8 @@ function validateSource() {
     new Set(colorEntries.map(([, color]) => color.cssVariable.slice(2))),
   );
   validateGlassTokens();
+  validateDepthAndMotion();
+  validateDeprecations();
   validateThemes();
 }
 
@@ -719,21 +776,37 @@ const surfaceShadowNames = Object.keys(designTokens.shadow).filter(
   (name) => !glassShadowNames.includes(name),
 );
 
-/** Under a coarse pointer, each size token with a `coarse` reference takes that token's value. */
-function coarsePointerLines(indentation) {
-  const rules = sizeLeaves
-    .filter(([, leaf]) => leaf.coarse !== undefined)
-    .map(
-      ([path, leaf]) =>
-        `${indentation}    ${pathVariable(path)}: var(${pathVariable(referencePath(leaf.coarse))});`,
-    );
-  if (rules.length === 0) return [];
+/**
+ * The input mode (SPATIAL.md §4.3): `data-input="pointer" | "touch" | "spatial"`
+ * on the root sets `--target-min`, the least hit area of a control, to
+ * `size.target.<mode>`. With no attribute, or a value that is none of the
+ * three, a coarse pointer means touch. Touch
+ * and spatial also give each size token with a `coarse` reference that token's
+ * value, as the coarse-pointer rule did before the modes.
+ */
+function inputModeLines(indentation) {
+  const coarse = (inner) =>
+    sizeLeaves
+      .filter(([, leaf]) => leaf.coarse !== undefined)
+      .map(
+        ([path, leaf]) =>
+          `${inner}${pathVariable(path)}: var(${pathVariable(referencePath(leaf.coarse))});`,
+      );
+  const target = (inner, mode) => `${inner}--target-min: var(--size-target-${mode});`;
+  const mode = (selector, name, inner = `${indentation}  `) => [
+    `${inner.slice(2)}${selector} {`,
+    target(inner, name),
+    ...(name === "pointer" ? [] : coarse(inner)),
+    `${inner.slice(2)}}`,
+  ];
   return [
+    `${indentation}/* Input mode: data-input="pointer" | "touch" | "spatial" on the root; with none or another value, a coarse pointer means touch. */`,
+    ...mode(":root", "pointer"),
     `${indentation}@media (pointer: coarse) {`,
-    `${indentation}  :root {`,
-    ...rules,
-    `${indentation}  }`,
+    ...mode(':root:not([data-input="pointer"]):not([data-input="spatial"])', "touch", `${indentation}    `),
     `${indentation}}`,
+    ...mode(':root[data-input="touch"]', "touch"),
+    ...mode(':root[data-input="spatial"]', "spatial"),
   ];
 }
 
@@ -752,7 +825,7 @@ function renderDefaultTheme() {
     ...shadowLines("dark", "  ", surfaceShadowNames),
     ...baseMaterialLines("dark", "  "),
     "}",
-    ...coarsePointerLines(""),
+    ...inputModeLines(""),
     ...materialBlocks(""),
     "",
   ].join("\n");
@@ -784,7 +857,7 @@ function renderStylesThemeBlock() {
     ...shadowLines("dark", "    ", surfaceShadowNames),
     ...baseMaterialLines("dark", "    "),
     "  }",
-    ...coarsePointerLines("  "),
+    ...inputModeLines("  "),
     ...materialBlocks("  "),
     "}",
     "",
@@ -986,6 +1059,49 @@ function nativeShadow(name, layers) {
   };
 }
 
+/** The value a `{a.b.c}` reference names, following references until a literal. */
+function referencedValue(reference) {
+  let value = reference;
+  while (isReference(value)) {
+    const path = referencePath(value);
+    const node = path?.reduce((group, key) => group?.[key], designTokens);
+    assert(node !== undefined, `${value} is not a token.`);
+    value = typeof node === "string" ? node : node.value;
+  }
+  return value;
+}
+
+/**
+ * The depth steps of one mode in native units: `border` and `surface` as
+ * colours from the native palette, `offset` in points, `shadow` as React
+ * Native shadow props (the step's `shadow.*` token, with its Android
+ * `elevation`), and `tint` as the glass opacity, used only when glass is on.
+ */
+function nativeDepth(mode, palette) {
+  return mapValues(designTokens.depth, (step, name) => ({
+    border: nativeGlassColor(step.border.value, mode, palette),
+    offset: lengthToPoints(step.offset.value),
+    shadow: nativeShadow(
+      `depth.${name}.shadow`,
+      step.shadow.value === "none" ? [] : referencedShadowLayers(step.shadow.value, mode),
+    ),
+    surface: nativeGlassColor(step.surface.value, mode, palette),
+    tint: Number(referencedValue(step.tint.value)),
+  }));
+}
+
+/** Press and raise in native units: the duration in milliseconds and the CSS easing name. */
+const nativeMotionTokens = () =>
+  Object.fromEntries(
+    motionTokenNames.map((name) => [
+      name,
+      {
+        duration: milliseconds(referencedValue(designTokens.motion[name].duration)),
+        easing: referencedValue(designTokens.motion[name].easing),
+      },
+    ]),
+  );
+
 /** Where the glass values of one mode come from: the glass tokens. */
 const glassSource = (mode) => ({
   blur: (name) => designTokens.blur.glass[name].value,
@@ -1067,10 +1183,15 @@ function nativeTokens() {
 
   return {
     color: colors,
+    depth: Object.fromEntries(modes.map((mode) => [mode, nativeDepth(mode, colors[mode])])),
     glass: Object.fromEntries(modes.map((mode) => [mode, nativeGlass(mode, colors[mode])])),
-    motion: { duration: mapValues(designTokens.motion.duration, milliseconds) },
+    motion: {
+      duration: mapValues(designTokens.motion.duration, milliseconds),
+      ...nativeMotionTokens(),
+    },
     radius: mapValues(designTokens.radius, lengthToPoints),
     spacing: mapValues(designTokens.spacing.scale, remToPoints),
+    target: mapValues(designTokens.size.target, (leaf) => lengthToPoints(leaf.value)),
     typography: {
       fontWeight: mapValues(
         designTokens.typography.fontWeight,
@@ -1241,6 +1362,7 @@ function renderProductThemes() {
     return [
       `${selector} {`,
       ...paletteLines(resolved.colors.light, "  "),
+      `  --color-border-strong: ${designTokens.color["border-strong"].light};`,
       `  --radius: ${resolved.radius.surface};`,
       ...themeTypographyLines(theme, "  "),
       ...themeOpacityLines(theme, "  "),
@@ -1248,6 +1370,7 @@ function renderProductThemes() {
       "",
       `${selector}.dark {`,
       ...paletteLines(resolved.colors.dark, "  "),
+      `  --color-border-strong: ${designTokens.color["border-strong"].dark};`,
       "}",
       "",
     ];
@@ -1436,12 +1559,13 @@ function renderGeneratedTypeScript() {
     "/* This file is generated from packages/design. Do not edit directly. */",
     "",
     'import type { ComponentContracts } from "../contract";',
+    ...renderNativeTokensImport(),
     "",
     `export const designTokens = ${serialize(designTokens)} as const;`,
     "",
     `export const componentContracts = ${serialize(componentContracts)} as const satisfies ComponentContracts;`,
     "",
-    `export const nativeTokens = ${serialize(nativeTokens())} as const;`,
+    ...renderNativeTokensObject(),
     "",
     "/** Product themes resolved to native units: sRGB hex, points, primary font faces. */",
     `export const productThemes = ${serialize(productThemeTokens())} as const;`,
@@ -1467,11 +1591,84 @@ function renderGeneratedTypeScript() {
     "  (typeof componentContracts.components.text.props.tone.values)[number];",
     "export type TextWeight =",
     "  (typeof componentContracts.components.text.props.weight.values)[number];",
-    "export type SemanticColorName = keyof typeof nativeTokens.color.light;",
     "export type ProductThemeName = keyof typeof productThemes;",
     "export type TamaguiThemeName = keyof typeof tamaguiThemes;",
     "",
   ].join("\n");
+}
+
+/** `nativeColorTokens` for the `color` group: one constant per native token group. */
+function nativeGroupName(group) {
+  return `native${group[0].toUpperCase()}${group.slice(1)}Tokens`;
+}
+
+/**
+ * The native groups `createNativeTheme` reads. They live in
+ * `native-tokens.ts`, the module behind `@vllnt/ui-core/theme`; the other
+ * groups (`depth`, `target`) and the `nativeTokens` object that names them
+ * all live in the root-only `design-tokens.ts`. Metro does not tree-shake, so
+ * whatever `native-tokens.ts` holds ships in every app that loads the theme.
+ * `src/theme.ts` imports these groups by name, so moving one out fails its
+ * typecheck.
+ */
+const themeNativeGroups = new Set([
+  "color",
+  "glass",
+  "motion",
+  "radius",
+  "spacing",
+  "typography",
+]);
+
+/** The native token groups, split by module (see `themeNativeGroups`). */
+function nativeGroups() {
+  const groups = Object.entries(nativeTokens());
+  return {
+    all: groups.map(([group]) => group),
+    root: groups.filter(([group]) => !themeNativeGroups.has(group)),
+    theme: groups.filter(([group]) => themeNativeGroups.has(group)),
+  };
+}
+
+const renderGroupConstants = (groups) =>
+  groups.flatMap(([group, value]) => [
+    `export const ${nativeGroupName(group)} = ${JSON.stringify(value, null, 2)} as const;`,
+    "",
+  ]);
+
+/** `native-tokens.ts`: the theme groups, without web tokens or contracts. */
+function renderNativeTokens() {
+  return [
+    "/* This file is generated from packages/design. Do not edit directly. */",
+    "",
+    ...renderGroupConstants(nativeGroups().theme),
+    "export type SemanticColorName = keyof typeof nativeColorTokens.light;",
+    "",
+  ].join("\n");
+}
+
+/** The `design-tokens.ts` import of the theme groups. */
+function renderNativeTokensImport() {
+  return [
+    "import {",
+    ...nativeGroups().theme.map(([group]) => `  ${nativeGroupName(group)},`),
+    "  type SemanticColorName,",
+    '} from "./native-tokens";',
+  ];
+}
+
+/** The `design-tokens.ts` part: the root-only groups and `nativeTokens`. */
+function renderNativeTokensObject() {
+  const { all, root } = nativeGroups();
+  return [
+    ...renderGroupConstants(root),
+    "export type { SemanticColorName };",
+    "",
+    "/** Tokens resolved to React Native units: sRGB colors, points, native shadows. */",
+    "export const nativeTokens = {",
+    ...all.map((group) => `  ${group}: ${nativeGroupName(group)},`),
+    "} as const;",
+  ];
 }
 
 validateSource();
@@ -1482,6 +1679,7 @@ const outputs = new Map([
   [paths.uiProductThemes, renderProductThemes()],
   [paths.uiStyles, replaceStylesThemeBlock(currentStyles)],
   [paths.coreGenerated, renderGeneratedTypeScript()],
+  [paths.coreNativeTokens, renderNativeTokens()],
   [paths.penpotTokens, penpotTokens()],
   [paths.coreTokens, await readFile(paths.tokens, "utf8")],
   [paths.coreTokensSchema, await readFile(paths.tokensSchema, "utf8")],

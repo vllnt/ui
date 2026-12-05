@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { DOCUMENT_CACHE_CONTROL } from "../lib/response-policy";
+import { followLink } from "./navigation";
 
 const PRODUCTION_ONLY =
   "Cache-Control of prerendered pages is only meaningful on a production build; run with PLAYWRIGHT_BASE_URL against `next start`.";
@@ -100,10 +101,11 @@ test.describe("language choice", () => {
     page,
   }) => {
     await page.goto("/components/button");
-    await expect(async () => {
-      await page.getByRole("link", { name: /^FR, / }).click();
-      await expect(page).toHaveURL("/fr/components/button", { timeout: 5000 });
-    }).toPass({ timeout: 20_000 });
+    await followLink(
+      page,
+      page.getByRole("link", { name: /^FR, / }),
+      "/fr/components/button",
+    );
 
     await expect
       .poll(

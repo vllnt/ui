@@ -5,7 +5,7 @@ import { cn } from "../../../lib/utils";
 import { cva } from "../../../lib/variants";
 import { Badge } from "../../atoms/badge/badge";
 
-const statusVariants = cva(
+const statusVariants = /* @__PURE__ */ cva(
   "rounded-full px-2 py-0 text-[10px] uppercase tracking-wide",
   {
     defaultVariants: {

@@ -13,12 +13,8 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
-import {
-  PACKAGES,
-  planComponentDocs,
-  readMetadata,
-} from "../../../scripts/agent-docs.mjs";
-import { collectSubpaths } from "./subpaths.ts";
+import { PACKAGES, planComponentDocs } from "../../../scripts/agent-docs.mjs";
+import { collectSubpaths, LIBRARY_SUBPATHS } from "./subpaths.ts";
 
 const packageDirectory = resolve(import.meta.dirname, "..");
 const temporaryDirectory = await mkdtemp(join(tmpdir(), "vllnt-ui-pack-"));
@@ -79,25 +75,30 @@ function packedSubpaths(packedDirectory) {
 }
 
 /**
- * The prepack (scripts/agent-docs.mjs) ships an llms.txt index, a page for
- * every exported component and an exact copy of the agent skill, for agents
- * that read node_modules/@vllnt/ui.
+ * The prepack (scripts/agent-docs.mjs) ships an llms.txt index, docs/llms.txt,
+ * a page for every exported component and an exact copy of the agent skill,
+ * for agents that read node_modules/@vllnt/ui. Each component subpath in the
+ * packed dist must have its page, `docs/components/<subpath>.md`.
  */
 function assertAgentDocs(packedDirectory) {
   const config = PACKAGES.ui;
-  const pages = planComponentDocs(packageDirectory, config, readMetadata(config));
-  const missing = pages.filter(
-    ({ path }) => !existsSync(join(packedDirectory, path)),
-  );
+  const pages = planComponentDocs(packageDirectory, config);
+  const library = new Set(Object.values(LIBRARY_SUBPATHS));
+  const missing = [
+    ...pages.map(({ path }) => path),
+    ...packedSubpaths(packedDirectory)
+      .filter((name) => !library.has(name))
+      .map((name) => `docs/components/${name}.md`),
+  ].filter((path, index, all) => all.indexOf(path) === index && !existsSync(join(packedDirectory, path)));
   if (pages.length === 0 || missing.length > 0) {
     throw new Error(
-      `Packed docs/components is missing ${missing.length || "all"} of ${pages.length} component pages: ${missing
+      `Packed docs/components is missing ${missing.length || "all"} component pages: ${missing
         .slice(0, 10)
-        .map(({ path }) => path)
         .join(", ")}.`,
     );
   }
   assertFile(join(packedDirectory, "llms.txt"), "llms.txt agent docs index");
+  assertFile(join(packedDirectory, config.index), `${config.index} agent docs index`);
   for (const [from, to] of config.copies) {
     const packed = join(packedDirectory, to);
     assertFile(packed, to);
@@ -302,6 +303,14 @@ async function assertNodeResolution(manifest, packedDirectory) {
       'if (required.plugins?.length !== preset.default.plugins.length) throw new Error("require(\\"@vllnt/ui/tailwind-preset\\") returns a preset with different plugins.");',
       'const { default: manifest } = await import("@vllnt/ui/package.json", { with: { type: "json" } });',
       'if (manifest.name !== "@vllnt/ui") throw new Error(`Invalid package.json export: ${manifest.name}`);',
+      // The stylesheets resolve through `exports` to their own files. Without
+      // its entry, `./flow-diagram.css` would fall to the `./*` JS pattern.
+      'for (const stylesheet of ["styles.css", "flow-diagram.css"]) {',
+      "  let resolved;",
+      "  try { resolved = import.meta.resolve(`@vllnt/ui/${stylesheet}`); } catch (error) { throw new Error(`@vllnt/ui/${stylesheet} does not resolve through exports: ${error.message}`); }",
+      // node_modules/@vllnt/ui links to the unpacked `package/` directory.
+      "  if (!resolved.endsWith(`/package/${stylesheet}`)) throw new Error(`@vllnt/ui/${stylesheet} resolves to ${resolved}, not the packed ${stylesheet}.`);",
+      "}",
       // Every subpath resolves to its own entry and exports exactly the
       // barrel's values for it, as the same module instances as the root.
       `const subpaths = ${JSON.stringify(
@@ -402,35 +411,45 @@ async function assertTailwindConfigBuilds() {
     }
   }
 
-  // `FlowDiagram` gets the @xyflow/react stylesheet from styles.css: the build
-  // drops the component's own import of it from dist.
-  await writeFile(
-    join(temporaryDirectory, "styles-input.css"),
-    '@import "@vllnt/ui/styles.css";\n',
-  );
-  run(
-    process.execPath,
-    [
-      join(temporaryDirectory, "node_modules", "tailwindcss", "lib", "cli.js"),
-      "--config",
-      "tailwind.config.cjs",
-      "--input",
-      "styles-input.css",
-      "--output",
-      "styles-output.css",
-    ],
-    temporaryDirectory,
-  );
-  const stylesOutput = readFileSync(
-    join(temporaryDirectory, "styles-output.css"),
-    "utf8",
-  );
-  // Whole line: the components name `.react-flow__*` classes in Tailwind
-  // variants, but only the @xyflow/react stylesheet has this rule on a line.
-  if (!stylesOutput.split("\n").includes(".react-flow__pane {")) {
-    throw new Error(
-      "The Tailwind CLI output for @vllnt/ui/styles.css has no @xyflow/react rule (.react-flow__pane), so FlowDiagram would render unstyled.",
+  // `FlowDiagram` gets the @xyflow/react stylesheet from flow-diagram.css:
+  // the build drops the component's own import of it from dist. styles.css
+  // must not load it, since every app loads styles.css up front.
+  for (const [stylesheet, wantsFlowStyles] of [
+    ["styles.css", false],
+    ["flow-diagram.css", true],
+  ]) {
+    const name = stylesheet.replace(/\.css$/, "");
+    await writeFile(
+      join(temporaryDirectory, `${name}-input.css`),
+      `@import "@vllnt/ui/${stylesheet}";\n`,
     );
+    run(
+      process.execPath,
+      [
+        join(temporaryDirectory, "node_modules", "tailwindcss", "lib", "cli.js"),
+        "--config",
+        "tailwind.config.cjs",
+        "--input",
+        `${name}-input.css`,
+        "--output",
+        `${name}-output.css`,
+      ],
+      temporaryDirectory,
+    );
+    const output = readFileSync(
+      join(temporaryDirectory, `${name}-output.css`),
+      "utf8",
+    );
+    // Whole line: the components name `.react-flow__*` classes in Tailwind
+    // variants, but only the @xyflow/react stylesheet has this rule on a line.
+    const hasFlowStyles = output.split("\n").includes(".react-flow__pane {");
+    if (hasFlowStyles !== wantsFlowStyles) {
+      throw new Error(
+        wantsFlowStyles
+          ? `The Tailwind CLI output for @vllnt/ui/${stylesheet} has no @xyflow/react rule (.react-flow__pane), so FlowDiagram would render unstyled.`
+          : `The Tailwind CLI output for @vllnt/ui/${stylesheet} has the @xyflow/react rules (.react-flow__pane); they belong in @vllnt/ui/flow-diagram.css only.`,
+      );
+    }
   }
 }
 

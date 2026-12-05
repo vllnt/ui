@@ -4,7 +4,7 @@ import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 import { cva, type VariantProps } from "../../../lib/variants";
 
-const statusIndicatorVariants = cva(
+const statusIndicatorVariants = /* @__PURE__ */ cva(
   "inline-flex items-center justify-center gap-2 rounded-full border font-medium transition-colors",
   {
     compoundVariants: [
@@ -111,7 +111,7 @@ const statusIndicatorVariants = cva(
   },
 );
 
-const dotVariants = cva("rounded-full", {
+const dotVariants = /* @__PURE__ */ cva("rounded-full", {
   defaultVariants: {
     size: "md",
     tone: "neutral",
@@ -132,26 +132,29 @@ const dotVariants = cva("rounded-full", {
   },
 });
 
-const iconVariants = cva("inline-flex shrink-0 [&>svg]:size-full", {
-  defaultVariants: {
-    size: "md",
-    tone: "neutral",
-  },
-  variants: {
-    size: {
-      lg: "size-4",
-      md: "size-3.5",
-      sm: "size-3",
+const iconVariants = /* @__PURE__ */ cva(
+  "inline-flex shrink-0 [&>svg]:size-full",
+  {
+    defaultVariants: {
+      size: "md",
+      tone: "neutral",
     },
-    tone: {
-      danger: "text-destructive",
-      info: "text-info",
-      neutral: "text-muted-foreground",
-      success: "text-success",
-      warning: "text-warning",
+    variants: {
+      size: {
+        lg: "size-4",
+        md: "size-3.5",
+        sm: "size-3",
+      },
+      tone: {
+        danger: "text-destructive",
+        info: "text-info",
+        neutral: "text-muted-foreground",
+        success: "text-success",
+        warning: "text-warning",
+      },
     },
   },
-});
+);
 
 /** Props for the {@link StatusIndicator} component. */
 export type StatusIndicatorProps = React.HTMLAttributes<HTMLSpanElement> &

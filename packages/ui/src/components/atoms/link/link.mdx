@@ -1,0 +1,93 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './link.stories'
+
+<Meta of={Stories} />
+
+# Link
+
+Styled anchor with emphasis variants and an external-link affordance.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/link.json
+```
+
+## Import
+
+```tsx
+import { Link } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<Link href="/docs">Read the docs</Link>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `asChild` | `boolean` | No | `true` or `false` |
+| `external` | `boolean` | No | `true` or `false` |
+| `showExternalIcon` | `boolean` | No | `true` or `false` |
+
+Also accepts all native `HTMLAnchorElement` attributes.
+
+{/* api-table:end */}
+
+## Variants
+
+### size
+
+| Value | Default |
+| ----- | ------- |
+| `default` | Yes |
+| `lg` | - |
+| `sm` | - |
+
+<Canvas of={Stories.SizeSm} sourceState="shown" />
+
+<Canvas of={Stories.SizeLg} sourceState="shown" />
+
+### variant
+
+| Value | Default |
+| ----- | ------- |
+| `default` | Yes |
+| `foreground` | - |
+| `muted` | - |
+| `skip` | - |
+| `underline` | - |
+
+## Examples
+
+### Foreground
+
+<Canvas of={Stories.Foreground} sourceState="shown" />
+
+### Muted
+
+<Canvas of={Stories.Muted} sourceState="shown" />
+
+### Underline
+
+<Canvas of={Stories.Underline} sourceState="shown" />
+
+### Skip
+
+<Canvas of={Stories.Skip} sourceState="shown" />
+
+### External
+
+<Canvas of={Stories.External} sourceState="shown" />
+

@@ -3,6 +3,7 @@
 import * as React from "react";
 
 import { named } from "../../../lib/named";
+import { usePrefersReducedMotion } from "../../../lib/use-prefers-reduced-motion";
 import { cn } from "../../../lib/utils";
 
 export const UNICODE_SPINNER_PRESETS = {
@@ -651,6 +652,13 @@ const UNICODE_SPINNER_SIZE_CLASSES = {
   sm: "text-sm",
 } as const;
 
+/**
+ * How much slower the frames step under `prefers-reduced-motion`. The spinner
+ * is loading feedback, so it keeps going, slower, like `Spinner` (1 s turn
+ * becomes 1.5 s).
+ */
+const REDUCED_MOTION_SLOWDOWN = 1.5;
+
 export type UnicodeSpinnerAnimation = keyof typeof UNICODE_SPINNER_PRESETS;
 
 export type UnicodeSpinnerProps = Omit<
@@ -658,6 +666,10 @@ export type UnicodeSpinnerProps = Omit<
   "children"
 > & {
   animation?: UnicodeSpinnerAnimation;
+  /**
+   * Milliseconds per frame. Defaults to the preset's. Under
+   * `prefers-reduced-motion` each frame lasts 1.5 times as long.
+   */
   interval?: number;
   label?: string;
   paused?: boolean;
@@ -677,7 +689,10 @@ export const UnicodeSpinner = /* @__PURE__ */ named(
     ...props
   }: UnicodeSpinnerProps & { ref?: React.Ref<HTMLSpanElement> }) => {
     const preset = UNICODE_SPINNER_PRESETS[animation];
-    const resolvedInterval = interval ?? preset.interval;
+    const reducedMotion = usePrefersReducedMotion();
+    const resolvedInterval =
+      (interval ?? preset.interval) *
+      (reducedMotion ? REDUCED_MOTION_SLOWDOWN : 1);
     const [frameIndex, setFrameIndex] = React.useState(0);
     const [previousAnimation, setPreviousAnimation] = React.useState(
       () => animation,

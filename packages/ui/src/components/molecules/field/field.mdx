@@ -1,0 +1,89 @@
+import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import * as Stories from './field.stories'
+
+<Meta of={Stories} />
+
+# Field
+
+Layout wrapper pairing a label, control, description, and error message.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/field.json
+```
+
+## Import
+
+```tsx
+import {
+  Field,
+  FieldControl,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<Field>
+  <FieldLabel>Email</FieldLabel>
+  <FieldControl>
+    <Input placeholder="you@example.com" type="email" />
+  </FieldControl>
+  <FieldDescription>We will never share your email.</FieldDescription>
+</Field>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `children` | `React.ReactNode` | Yes | React content (JSX, string, number, etc.) |
+| `invalid` | `boolean` | No | `true` or `false` |
+
+{/* api-table:end */}
+
+## Type Definitions
+
+### FieldControlProps
+
+```tsx
+type FieldControlProps = {
+  children: React.ReactNode
+}
+```
+
+| Field | Type | Required | Description |
+| ----- | ---- | -------- | ----------- |
+| `children` | `React.ReactNode` | Yes | React content (JSX, string, number, etc.) |
+
+## Variants
+
+### orientation
+
+| Value | Default |
+| ----- | ------- |
+| `horizontal` | - |
+| `vertical` | Yes |
+
+## Examples
+
+### Invalid
+
+<Canvas of={Stories.Invalid} sourceState="shown" />
+
+### Horizontal
+
+<Canvas of={Stories.Horizontal} sourceState="shown" />
+

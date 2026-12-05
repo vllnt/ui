@@ -16,10 +16,11 @@
  *
  * Node ESM cannot load a `.css` file at all, and the Pages Router loads the
  * package through Node on the server. A component that needs a dependency's
- * stylesheet imports it in its source; styles.css lists it with `@import`, and
- * tsup.config.ts drops that import from dist. This check fails on any `.css`
- * import left in dist, and on an `@import` in styles.css that names a package
- * outside `dependencies` or a file that does not resolve.
+ * stylesheet imports it in its source; one of the package's CSS files lists it
+ * with `@import` (flow-diagram.css for FlowDiagram), and tsup.config.ts drops
+ * that import from dist. This check fails on any `.css` import left in dist,
+ * and on an `@import` in those files that names a package outside
+ * `dependencies` or a file that does not resolve.
  *
  * Every bare import in dist must also name a package an app gets with @vllnt/ui: one in
  * `dependencies` or `peerDependencies`, or a Node builtin. A devDependency (for example
@@ -88,7 +89,7 @@ function resolvesToFile(specifier) {
 /** Why a specifier in dist fails under Node ESM, or `undefined` when it is fine. */
 function problemInDist(specifier) {
   if (isStylesheet(specifier)) {
-    return "is a stylesheet, which Node ESM cannot load. Add it with @import to styles.css; the build then drops it from dist.";
+    return "is a stylesheet, which Node ESM cannot load. Add it with @import to styles.css or flow-diagram.css (a new CSS file goes in the lists in tsup.config.ts and this check); the build then drops it from dist.";
   }
   if (isNextImport(specifier)) {
     return /\.[cm]?js$/.test(specifier)
@@ -100,7 +101,7 @@ function problemInDist(specifier) {
     : "does not resolve to a file under Node ESM. Add the fully specified path (e.g. with .js) to dependencyDeepSpecifiers in tsup.config.ts.";
 }
 
-/** Why an `@import` in styles.css would break an app, or `undefined` when it is fine. */
+/** Why an `@import` in a shipped CSS file would break an app, or `undefined` when it is fine. */
 function problemInStyles(specifier) {
   if (!(packageNameOf(specifier) in dependencies)) {
     return `is not in dependencies, so an app that installs @vllnt/ui would not have ${packageNameOf(specifier)}.`;
@@ -138,11 +139,13 @@ for (const entry of readdirSync(distributionDirectory, { recursive: true })) {
   }
 }
 
-const stylesheets = [
-  ...readFileSync(join(packageDirectory, "styles.css"), "utf8").matchAll(
-    stylesheetImportPattern,
-  ),
-].map(([, specifier]) => specifier);
+const stylesheets = ["styles.css", "flow-diagram.css"].flatMap((file) =>
+  [
+    ...readFileSync(join(packageDirectory, file), "utf8").matchAll(
+      stylesheetImportPattern,
+    ),
+  ].map(([, specifier]) => ({ file, specifier })),
+);
 
 const results = [
   ...[...importers].map(([specifier, file]) => ({
@@ -158,8 +161,8 @@ const results = [
       "is not in dependencies or peerDependencies, so an app that installs @vllnt/ui would not have it. Keep dev-only modules out of the tsup entry, or add the package to dependencies.",
     specifier: packageName,
   })),
-  ...stylesheets.map((specifier) => ({
-    file: "styles.css",
+  ...stylesheets.map(({ file, specifier }) => ({
+    file,
     label: `@import ${specifier}`,
     problem: problemInStyles(specifier),
     specifier,
@@ -179,5 +182,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  `All ${importers.size} deep dependency imports resolve, every bare import is a dependency, peer or Node builtin, no .css import is left in dist, and all ${stylesheets.length} styles.css @import(s) resolve.`,
+  `All ${importers.size} deep dependency imports resolve, every bare import is a dependency, peer or Node builtin, no .css import is left in dist, and all ${stylesheets.length} @import(s) in the shipped CSS files resolve.`,
 );

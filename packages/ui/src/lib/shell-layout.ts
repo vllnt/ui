@@ -23,7 +23,7 @@ export const PAGE_COLUMN_START =
 
 /**
  * The hit area of a shell control: `--size-control-xs`, which is 32 px with a
- * fine pointer and the 44 px target size with a coarse one.
+ * pointer and the 44 px target size in the touch and spatial input modes.
  */
 export const SHELL_HIT_AREA =
   "min-h-[var(--size-control-xs)] min-w-[var(--size-control-xs)]";
