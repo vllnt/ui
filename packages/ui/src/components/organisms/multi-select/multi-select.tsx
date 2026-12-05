@@ -311,16 +311,16 @@ const MultiSelectTrigger = /* @__PURE__ */ named(
   ),
 );
 
-/** Opens the list from the keys `shouldOpenFromKey` accepts, after the caller's `onKeyDown`. */
-function useTriggerKeyDown({
-  disabled,
-  onKeyDown,
-  onOpenChange,
-}: {
-  disabled?: boolean;
-  onKeyDown?: React.KeyboardEventHandler<HTMLButtonElement>;
-  onOpenChange: (open: boolean) => void;
-}) {
+/**
+ * Opens the list from the keys `shouldOpenFromKey` accepts, after the
+ * caller's `onKeyDown`. A disabled trigger, or a handler that prevents the
+ * default, keeps it closed.
+ */
+function useTriggerKeyDown(
+  onOpenChange: (open: boolean) => void,
+  onKeyDown?: React.KeyboardEventHandler<HTMLButtonElement>,
+  disabled?: boolean,
+) {
   return React.useCallback(
     (event: React.KeyboardEvent<HTMLButtonElement>) => {
       onKeyDown?.(event);
@@ -382,11 +382,11 @@ const MultiSelect = /* @__PURE__ */ named(
       return options.filter((option) => selectedSet.has(option.value));
     }, [options, selectedValues]);
 
-    const handleTriggerKeyDown = useTriggerKeyDown({
-      disabled: props.disabled,
+    const handleTriggerKeyDown = useTriggerKeyDown(
+      handleOpenChange,
       onKeyDown,
-      onOpenChange: handleOpenChange,
-    });
+      props.disabled,
+    );
 
     return (
       <Popover onOpenChange={handleOpenChange} open={open}>
