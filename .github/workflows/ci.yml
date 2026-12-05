@@ -216,27 +216,6 @@ jobs:
       - name: Verify component previews resolve to real stories
         run: pnpm -F @vllnt/ui-registry registry:verify-previews
 
-      - name: Install Playwright browser
-        run: pnpm -F @vllnt/ui-registry exec playwright install --with-deps chromium
-
-      # The build above produced the registry. Serve it as production would, on
-      # localhost (the standalone server redirects in a loop on 127.0.0.1), and run
-      # the guards for cookie-free public pages, cache headers, layout shift and
-      # client navigation (content types, RSC caching, the locale-switch loop), and
-      # the 404 for an unknown path with a file extension (a 500 only in production),
-      # and what Search Console checks: every sitemap URL answers 200, indexable and
-      # self-canonical; /r/* registry files say noindex.
-      - name: Check cookies, caching and layout shift on the production build
-        working-directory: apps/registry
-        env:
-          PLAYWRIGHT_BASE_URL: http://localhost:3100
-          SOURCE_COMMIT: ${{ github.sha }}
-        run: |
-          pnpm exec next start --hostname localhost --port 3100 &
-          for _ in $(seq 1 60); do curl -fs http://localhost:3100/healthz > /dev/null && break; sleep 1; done
-          curl -fs http://localhost:3100/healthz > /dev/null
-          pnpm exec playwright test e2e/static-catalog.spec.ts e2e/shell-stability.spec.ts e2e/client-navigation.spec.ts e2e/thumbnail-embeds.spec.ts e2e/unknown-paths.spec.ts e2e/search-console.spec.ts
-
   changes:
     name: Detect affected areas
     runs-on: ubuntu-latest
@@ -339,11 +318,19 @@ jobs:
       - name: Verify native packages and Expo bundles
         run: pnpm ci:native
 
+  # Every Playwright spec, against a production build served with `next start`: what ships,
+  # parallel-safe, and nothing compiles on demand (the dev server's on-demand compiles made
+  # navigation specs flaky). The build reads the fixture articles, so the article specs run.
   e2e:
     name: E2E (Playwright)
     needs: changes
     if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ARTICLES_DIR: test/fixtures/articles
+      # SOURCE_COMMIT is what Coolify passes in production; the registry turns it into Next's deploymentId.
+      SOURCE_COMMIT: ${{ github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -361,11 +348,23 @@ jobs:
       - name: Install Playwright browsers
         run: pnpm -F @vllnt/ui-registry exec playwright install --with-deps chromium
 
-      - name: Generate registry artifacts
-        run: pnpm -F @vllnt/ui-registry registry:build
+      - name: Build the registry and its dependencies
+        run: pnpm turbo build --concurrency=2 --filter='@vllnt/ui-registry...'
 
-      - name: Run E2E tests
-        run: pnpm -F @vllnt/ui-registry test:e2e
+      # Serve the build as production would, on localhost (the standalone server redirects in a
+      # loop on 127.0.0.1). Among the specs: cookie-free public pages, cache headers, layout shift,
+      # client navigation (content types, RSC caching, the locale-switch loop), the 404 for an
+      # unknown path with a file extension (a 500 only in production), and what Search Console
+      # checks: every sitemap URL answers 200, indexable and self-canonical; /r/* says noindex.
+      - name: Run E2E tests on the production build
+        working-directory: apps/registry
+        env:
+          PLAYWRIGHT_BASE_URL: http://localhost:3100
+        run: |
+          pnpm exec next start --hostname localhost --port 3100 &
+          for _ in $(seq 1 60); do curl -fs http://localhost:3100/healthz > /dev/null && break; sleep 1; done
+          curl -fs http://localhost:3100/healthz > /dev/null
+          pnpm exec playwright test
 
       # `trace: on-first-retry` leaves test-results/<test>-retry1/trace.zip for a test that
       # failed once; `playwright show-trace <trace.zip>` opens it. Nothing is kept on success.

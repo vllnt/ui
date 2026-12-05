@@ -8,7 +8,7 @@ import { addons } from 'storybook/preview-api'
  * Demo stories: one play function, two speeds.
  *
  * A story tagged `demo` wraps its play function in {@link demoPlay} and acts
- * through the {@link Demo} helpers. By default (the test-runner, addon-vitest,
+ * through the {@link Demo} helpers. By default (the addon-vitest story gate,
  * a normal Storybook visit) the helpers call `userEvent` at full speed, so the
  * play function is an interaction test. With the `demo` global on
  * (`iframe.html?id=<story>&globals=demo:true`, or the toolbar toggle) the

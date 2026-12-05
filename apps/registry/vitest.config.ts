@@ -19,6 +19,7 @@ export default defineConfig({
       "lib/**/*.test.ts",
       "app/**/*.test.ts",
       "components/**/*.test.ts",
+      "e2e/**/*.test.ts",
     ],
     // next-intl's ESM build imports `next/server` without an extension, which
     // Node cannot resolve; inlining lets Vite resolve it for the middleware tests.
