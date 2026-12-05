@@ -332,6 +332,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- **MultiSelect options say whether they are picked** (#951) - an option's
+  `aria-selected` followed the highlight, so a screen reader announced a
+  picked option as not selected once the highlight moved on. `CommandItem`
+  now keeps an `aria-selected` you pass, while the highlight moves, and
+  MultiSelect passes whether each option is picked. Without that prop,
+  `aria-selected` still follows the highlight, as in cmdk. The highlight
+  colour now comes from `data-selected`, which follows the highlight as
+  before, so it looks the same.
+
+- **The open MultiSelect list shows keyboard focus** (#952) - without a
+  search field, the open list takes focus itself, and it showed no focus
+  style. It now draws the `--ring` focus ring on keyboard focus, like a
+  menu that holds focus.
+
 - **The DataTable search field has a name** (#927) - the search input only
   had a placeholder, so screen readers announced an unnamed textbox. It is
   now named `"Search table"` through `aria-label`, and the new
