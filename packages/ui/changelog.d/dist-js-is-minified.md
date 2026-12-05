@@ -1,7 +1,7 @@
 ---
 type: Changed
 ---
-- **The published JavaScript is minified, names kept** (#PR) - `dist` files
+- **The published JavaScript is minified, names kept** (#1002) - `dist` files
   drop whitespace and simplify syntax, but keep every identifier, every
   `"use client"` directive as the first statement and every `/* @__PURE__ */`
   annotation, so bundlers still drop unused code. The install shrinks by about
