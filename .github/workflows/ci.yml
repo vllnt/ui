@@ -117,6 +117,9 @@ jobs:
       - name: Lint
         run: pnpm -F @vllnt/ui lint
 
+      - name: Planted failure (proves required fails; reverted in the next commit)
+        run: exit 1
+
   web-unit:
     name: Web Quality Gates (unit tests)
     needs: changes
