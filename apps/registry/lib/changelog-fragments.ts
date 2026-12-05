@@ -166,6 +166,11 @@ export function parseFragment(fileName: string, text: string): Fragment {
       `${fileName}: write the entry as a list item starting with "- ", in the changelog's style.`,
     );
   }
+  if (/^#/m.test(body)) {
+    throw new Error(
+      `${fileName}: no line may start with "#": a heading would split the changelog section (assemble writes the ### headings). Use bold text or a nested list instead.`,
+    );
+  }
   return { body, fileName, type: parsed.data.type };
 }
 
@@ -180,6 +185,22 @@ export function listFragmentFiles(folder: string): readonly string[] {
   if (!existsSync(directory)) return [];
   return readdirSync(directory, { withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name !== FRAGMENT_README)
+    .map((entry) => entry.name)
+    .sort();
+}
+
+/**
+ * Entries of `changelog.d/` that are neither a file nor the README, such as
+ * a subfolder, which no fragment reader would see.
+ *
+ * @param folder - Absolute path of the folder that holds `CHANGELOG.md`.
+ * @returns Entry names, sorted; empty when there is no `changelog.d/`.
+ */
+export function listStrayEntries(folder: string): readonly string[] {
+  const directory = path.join(folder, FRAGMENT_DIRECTORY);
+  if (!existsSync(directory)) return [];
+  return readdirSync(directory, { withFileTypes: true })
+    .filter((entry) => !entry.isFile())
     .map((entry) => entry.name)
     .sort();
 }
@@ -378,8 +399,14 @@ export function checkChangelog(
           `${inDirectory(directory, FRAGMENT_DIRECTORY)} still holds ${String(files.length)} fragment(s). Run \`pnpm changelog:assemble <x.y.z>\` in the release PR so the release notes include them.`,
         ]
       : [];
+  const fragmentFolder = inDirectory(directory, FRAGMENT_DIRECTORY);
+  const strays = listStrayEntries(folder).map(
+    (name) =>
+      `${fragmentFolder}/${name} is not a fragment file: move each fragment to ${fragmentFolder}/<slug>.md, with no subfolders.`,
+  );
   return [
     ...unreleasedProblems(folder, directory),
+    ...strays,
     ...fragmentProblems(folder, directory, files),
     ...leftover,
   ];

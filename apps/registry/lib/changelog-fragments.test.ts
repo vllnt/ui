@@ -61,6 +61,16 @@ describe("parseFragment", () => {
     ["a.md", fragment("Fixes", "- a"), "Breaking | Changed | Added"],
     ["a.md", "---\ntype: Fixed\npr: 12\n---\n- a\n", "exactly"],
     ["a.md", fragment("Fixed", "Plain text"), 'starting with "- "'],
+    [
+      "a.md",
+      fragment("Fixed", "- A.\n\n## [9.9.9] - 2026-01-01\n\n- Fake."),
+      'no line may start with "#"',
+    ],
+    [
+      "a.md",
+      fragment("Fixed", "- A.\n### Fixed"),
+      'no line may start with "#"',
+    ],
   ])("rejects %s (%j) and names the fix", (name, text, fix) => {
     expect(() => parseFragment(name, text)).toThrow(fix);
   });
@@ -136,6 +146,29 @@ describe("checkChangelog", () => {
     expect(checkChangelog(repoRoot, ".")).toEqual([
       expect.stringContaining(
         'changelog.d/a.md: front matter must be exactly "type: <Breaking',
+      ),
+    ]);
+  });
+
+  it("fails a fragment that would render a fake release heading", () => {
+    write(
+      "packages/ui/changelog.d/a.md",
+      fragment("Fixed", "- A.\n\n## [9.9.9] - 2026-01-01"),
+    );
+
+    expect(checkChangelog(repoRoot, "packages/ui")).toEqual([
+      expect.stringContaining(
+        "packages/ui/changelog.d/a.md: no line may start",
+      ),
+    ]);
+  });
+
+  it("fails an entry in changelog.d/ that is not a file", () => {
+    write("changelog.d/sub/x.md", fragment("Fixed", "- Nested."));
+
+    expect(checkChangelog(repoRoot, ".")).toEqual([
+      expect.stringContaining(
+        "changelog.d/sub is not a fragment file: move each fragment to changelog.d/<slug>.md",
       ),
     ]);
   });
