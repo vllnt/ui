@@ -15,6 +15,9 @@
  * hover, focus and phone-width shot in each theme.
  *
  * To leave a story out, give it the `visual-skip` tag and a comment saying why.
+ *
+ * VISUAL_DIFF_TITLES names a JSON file listing shot titles: only those shots
+ * are taken. `run.mjs` uses it to capture the base of each changed shot again.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -31,6 +34,18 @@ const list = (value: string | undefined) =>
   (value ?? "").split(",").filter(Boolean);
 const only = list(process.env.VISUAL_DIFF_ONLY);
 const deep = list(process.env.VISUAL_DIFF_DEEP);
+const titles = process.env.VISUAL_DIFF_TITLES
+  ? new Set(
+      JSON.parse(readFileSync(process.env.VISUAL_DIFF_TITLES, "utf8")) as string[],
+    )
+  : undefined;
+/** Declares a shot unless VISUAL_DIFF_TITLES leaves it out. */
+const shot = (
+  title: string,
+  body: (fixtures: { page: Page }) => Promise<void>,
+) => {
+  if (!titles || titles.has(title)) test(title, body);
+};
 const [shardIndex = 1, shardCount = 1] = (
   process.env.VISUAL_DIFF_SHARD ?? "1/1"
 )
@@ -257,12 +272,12 @@ for (const entry of stories) {
   const states =
     deep.includes("all") || deep.includes(directoryOf(entry)) ? STATES : [];
   for (const theme of THEMES) {
-    test(`${entry.id} ${theme}`, async ({ page }) => {
+    shot(`${entry.id} ${theme}`, async ({ page }) => {
       await render(page, entry.id, theme);
       await expect(page).toHaveScreenshot(`${entry.id}--${theme}.png`);
     });
     for (const state of states) {
-      test(`${entry.id} ${theme} ${state}`, async ({ page }) => {
+      shot(`${entry.id} ${theme} ${state}`, async ({ page }) => {
         const pending = await render(page, entry.id, theme);
         await enter(page, state, pending);
         await expect(page).toHaveScreenshot(

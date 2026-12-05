@@ -1,5 +1,8 @@
 import * as React from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 import { z } from "zod";
 
 import { Button } from "../../atoms/button/button";
@@ -111,3 +114,26 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 export const ServerError: Story = { args: { serverError: true } };
+
+/**
+ * Submits an email with no domain ending and sees the error, finishes it,
+ * adds a name and submits again. (`ada@example` passes the browser's own
+ * email check, so the form's schema is what rejects it.)
+ */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 9500 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const email = canvas.getByRole("textbox", { name: "Email" });
+    await demo.type(email, "ada@example");
+    await demo.click(canvas.getByRole("button", { name: "Submit" }));
+    await expect(await canvas.findByText("Enter a valid email address.")).toBeVisible();
+    await demo.type(email, ".com");
+    await demo.type(canvas.getByRole("textbox", { name: "Name" }), "Ada");
+    await demo.click(canvas.getByRole("button", { name: "Submit" }));
+    await expect(await canvas.findByText("Submitted for Ada.")).toBeVisible();
+    await expect(canvas.queryByText("Enter a valid email address.")).toBeNull();
+  }),
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
+};

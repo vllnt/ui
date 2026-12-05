@@ -36,10 +36,34 @@
     "title": "Approval Request demo"
   },
   {
+    "component": "calendar",
+    "durationMs": 7000,
+    "id": "form-calendar--demo",
+    "title": "Calendar demo"
+  },
+  {
     "component": "card-flip",
     "durationMs": 7500,
     "id": "effects-cardflip--demo",
     "title": "Card Flip demo"
+  },
+  {
+    "component": "carousel",
+    "durationMs": 6000,
+    "id": "content-carousel--demo",
+    "title": "Carousel demo"
+  },
+  {
+    "component": "checkbox",
+    "durationMs": 5500,
+    "id": "core-checkbox--demo",
+    "title": "Checkbox demo"
+  },
+  {
+    "component": "checkbox-group",
+    "durationMs": 6000,
+    "id": "form-checkboxgroup--demo",
+    "title": "Checkbox Group demo"
   },
   {
     "component": "checklist",
@@ -52,6 +76,12 @@
     "durationMs": 7000,
     "id": "maps-choroplethmap--demo",
     "title": "Choropleth Map demo"
+  },
+  {
+    "component": "collapsible",
+    "durationMs": 5500,
+    "id": "content-collapsible--demo",
+    "title": "Collapsible demo"
   },
   {
     "component": "color-picker",
@@ -70,6 +100,12 @@
     "durationMs": 5000,
     "id": "overlay-command--demo",
     "title": "Command demo"
+  },
+  {
+    "component": "context-menu",
+    "durationMs": 5500,
+    "id": "overlay-contextmenu--demo",
+    "title": "Context Menu demo"
   },
   {
     "component": "data-table",
@@ -114,10 +150,22 @@
     "title": "Flashcard demo"
   },
   {
+    "component": "form",
+    "durationMs": 9500,
+    "id": "core-form--demo",
+    "title": "Form demo"
+  },
+  {
     "component": "hover-card",
     "durationMs": 5000,
     "id": "overlay-hovercard--demo",
     "title": "Hover Card demo"
+  },
+  {
+    "component": "input",
+    "durationMs": 5000,
+    "id": "core-input--demo",
+    "title": "Input demo"
   },
   {
     "component": "input-otp",
@@ -144,6 +192,12 @@
     "title": "Menubar demo"
   },
   {
+    "component": "multi-select",
+    "durationMs": 7000,
+    "id": "form-multiselect--demo",
+    "title": "Multi Select demo"
+  },
+  {
     "component": "navigation-menu",
     "durationMs": 6000,
     "id": "navigation-navigationmenu--demo",
@@ -160,6 +214,18 @@
     "durationMs": 7000,
     "id": "form-numberinput--demo",
     "title": "Number Input demo"
+  },
+  {
+    "component": "pagination",
+    "durationMs": 4500,
+    "id": "navigation-pagination--demo",
+    "title": "Pagination demo"
+  },
+  {
+    "component": "password-input",
+    "durationMs": 6500,
+    "id": "form-passwordinput--demo",
+    "title": "Password Input demo"
   },
   {
     "component": "popover",
@@ -186,6 +252,24 @@
     "title": "Radio Group demo"
   },
   {
+    "component": "rating",
+    "durationMs": 4500,
+    "id": "learning-rating--demo",
+    "title": "Rating demo"
+  },
+  {
+    "component": "resizable",
+    "durationMs": 6500,
+    "id": "utility-resizable--demo",
+    "title": "Resizable demo"
+  },
+  {
+    "component": "segmented-control",
+    "durationMs": 4500,
+    "id": "form-segmentedcontrol--demo",
+    "title": "Segmented Control demo"
+  },
+  {
     "component": "select",
     "durationMs": 6000,
     "id": "form-select--demo",
@@ -210,10 +294,22 @@
     "title": "Sidebar demo"
   },
   {
+    "component": "slider",
+    "durationMs": 6500,
+    "id": "core-slider--demo",
+    "title": "Slider demo"
+  },
+  {
     "component": "slideshow",
     "durationMs": 8000,
     "id": "content-slideshow--demo",
     "title": "Slideshow demo"
+  },
+  {
+    "component": "switch",
+    "durationMs": 5500,
+    "id": "utility-switch--demo",
+    "title": "Switch demo"
   },
   {
     "component": "tabs",
@@ -222,16 +318,40 @@
     "title": "Tabs demo"
   },
   {
+    "component": "tag-group",
+    "durationMs": 5500,
+    "id": "form-taggroup--demo",
+    "title": "Tag Group demo"
+  },
+  {
     "component": "tags-input",
     "durationMs": 6000,
     "id": "form-tagsinput--demo",
     "title": "Tags Input demo"
   },
   {
+    "component": "time-picker",
+    "durationMs": 6000,
+    "id": "form-timepicker--demo",
+    "title": "Time Picker demo"
+  },
+  {
     "component": "toast",
     "durationMs": 5000,
     "id": "overlay-toast--demo",
     "title": "Toast demo"
+  },
+  {
+    "component": "toggle",
+    "durationMs": 5500,
+    "id": "core-toggle--demo",
+    "title": "Toggle demo"
+  },
+  {
+    "component": "toggle-group",
+    "durationMs": 5500,
+    "id": "core-togglegroup--demo",
+    "title": "Toggle Group demo"
   },
   {
     "component": "tooltip",

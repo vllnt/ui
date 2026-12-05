@@ -1,6 +1,9 @@
 import * as React from "react";
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, within } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { MultiSelect } from "./multi-select";
 
@@ -48,4 +51,24 @@ export const Controlled: Story = {
     searchable: true,
   },
   render: (args) => <ControlledMultiSelectDemo {...args} />,
+};
+
+/** Opens the list, picks React, then Svelte, and closes it: both show in the trigger. */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 7000 } },
+  play: demoPlay(async (demo, { canvas, canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    await demo.click(canvas.getByRole("combobox", { name: "Frameworks" }));
+    const list = await page.findByRole("listbox", {}, { timeout: 5000 });
+    await demo.click(within(list).getByRole("option", { name: "React" }));
+    await demo.click(within(list).getByRole("option", { name: "Svelte" }));
+    const trigger = canvas.getByRole("combobox", { name: "Frameworks" });
+    await demo.click(trigger);
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await expect(trigger).toHaveTextContent("React");
+    await expect(trigger).toHaveTextContent("Svelte");
+  }),
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
 };

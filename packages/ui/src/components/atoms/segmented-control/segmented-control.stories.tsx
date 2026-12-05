@@ -1,6 +1,9 @@
 import * as React from "react";
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { SegmentedControl, SegmentedControlItem } from "./segmented-control";
 
@@ -91,4 +94,18 @@ export const FitHairlineOnGlass: Story = {
       </SegmentedControl>
     </div>
   ),
+};
+
+/** Board, then List, then Timeline. */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 4500 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    await demo.click(canvas.getByRole("radio", { name: "List" }));
+    await demo.click(canvas.getByRole("radio", { name: "Timeline" }));
+    await expect(canvas.getByRole("radio", { name: "Timeline" })).toBeChecked();
+  }),
+  render: Default.render,
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
 };
