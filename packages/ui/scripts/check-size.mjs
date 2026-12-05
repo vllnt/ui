@@ -332,15 +332,12 @@ if (base.record) {
     head,
   });
   const table = deltaTable(rows);
-  const net = rows.reduce((sum, row) => sum + (row.delta ?? 0), 0);
   const star = rows.find((row) => row.name.startsWith("* "));
   const headline = star?.delta
     ? `Every export, up front: ${formatBytes(star.delta, { signed: true })} (${star.delta < 0 ? "a saving" : "growth"}; free growth up to ${formatBytes(freeGrowthBytes)} per check).`
     : `No change to every export, up front (free growth up to ${formatBytes(freeGrowthBytes)} per check).`;
   console.log(`\n${textTable(table)}\n\n${headline}`);
   summary.push(markdownTable(table), "", headline);
-  if (net < 0)
-    summary.push(`Saved ${formatBytes(-net)} across the checks. Thank you.`);
   for (const file of allowances.files) {
     const line = `Allowance size-allowances/${file.name}: ${file.reason ?? "(no reason)"}`;
     console.log(line);
