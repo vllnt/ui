@@ -104,6 +104,11 @@ test.describe("NetworkSwitcher fullScreenBelow={768} at 390 px", () => {
 
     await page.getByRole("searchbox").fill("zzz");
     await expect(page.getByRole("status")).toHaveText("No site matches “zzz”");
+    // The first Escape in the filled field clears it and keeps the sheet.
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("searchbox")).toHaveValue("");
+    await expect(page.getByRole("searchbox")).toBeFocused();
+    await expect(page.getByRole("link", { name: "Café" })).toBeVisible();
 
     await page.keyboard.press("Shift+Tab");
     await page.keyboard.press("Shift+Tab");
@@ -166,29 +171,57 @@ test.describe("NetworkSwitcher footer opening a CommandDialog at 390 px", () => 
   });
 });
 
-// A known limit, not a goal: the sheet is `position: fixed` inside the
-// header, so an ancestor with a backdrop filter (or a transform or a filter)
-// becomes its containing block and the sheet shrinks to that ancestor's box.
-// site-header.mdx documents it.
+// The open sheet leaves the header's layer as a CommandDialog does (the top
+// layer here), so an ancestor with a backdrop filter (or a transform or a
+// filter) no longer becomes its containing block.
 test.describe("NetworkSwitcher sheet under a backdrop-filter ancestor at 390 px", () => {
   test.use({ viewport: { height: 844, width: 390 } });
 
-  test("shrinks to the ancestor's box instead of the viewport", async ({
+  test("still covers the viewport and keeps focus inside", async ({
     mount,
     page,
   }) => {
+    const problems = collectProblems(page);
     await mount(
       <NetworkSwitcherPreview
         headerWrapperStyle={{ backdropFilter: "blur(8px)" }}
       />,
     );
-    await page.getByRole("button", { name: /Acme network/ }).click();
+    const trigger = page.getByRole("button", { name: /Acme network/ });
+    await trigger.click();
     const dialog = page.getByRole("dialog", { name: "Acme network" });
-    await expect(dialog).toBeAttached();
+    await expect(dialog).toBeVisible();
     const wrapper = await page.getByTestId("header-wrapper").boundingBox();
-    const sheet = await dialog.boundingBox();
     expect(wrapper?.height).toBeLessThan(100);
-    expect(sheet).toEqual(wrapper);
+    expect(await dialog.boundingBox()).toEqual({
+      height: 844,
+      width: 390,
+      x: 0,
+      y: 0,
+    });
+    // Nothing of the page paints over the sheet, below the header's box too.
+    expect(
+      await dialog.evaluate((element) =>
+        element.contains(document.elementFromPoint(195, 600)),
+      ),
+    ).toBe(true);
+
+    await expect(
+      page.getByRole("button", { name: "Close sites" }),
+    ).toBeFocused();
+    expect(await bodyScrollLocked(page)).toBe(true);
+    await page.keyboard.press("Shift+Tab");
+    expect(
+      await page.evaluate(
+        () => document.activeElement?.closest("[role=dialog]") !== null,
+      ),
+    ).toBe(true);
+
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+    expect(await bodyScrollLocked(page)).toBe(false);
+    expect(problems).toEqual([]);
   });
 });
 

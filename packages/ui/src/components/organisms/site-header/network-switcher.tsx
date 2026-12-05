@@ -18,7 +18,6 @@ import { moveRovingFocus } from "../../../lib/roving-focus";
 import type { ShellMaterial } from "../../../lib/shell-material";
 import { useBodyScrollLock } from "../../../lib/use-body-scroll-lock";
 import { useEscapeKey } from "../../../lib/use-escape-key";
-import { useFocusContainment } from "../../../lib/use-focus-containment";
 import { Link as UiLink } from "../../atoms/link/link";
 
 import { useMinWidth, useOutsidePress } from "./menu-hooks";
@@ -61,6 +60,11 @@ const NO_SCRIPT_HOME = "absolute inset-y-0 -left-2 right-0 rounded-md";
 /** The open fill reads the state the button already announces. */
 const OPEN_FILL =
   "aria-expanded:bg-accent aria-expanded:text-accent-foreground";
+
+/** Arrow Up and Down, Home and End move between the rows, and wrap. */
+function moveBetweenRows(event: KeyboardEvent<HTMLElement>): void {
+  moveRovingFocus(event, ROWS, { orientation: "vertical" });
+}
 
 /**
  * The state of the disclosure, per page and per form. Esc closes it and hands
@@ -147,10 +151,15 @@ function useDisclosure(path: string, sheet: boolean) {
   const handleToggle = (): void => {
     setState({ open: !open, path, sheet });
   };
-  // Focus leaving the title and the panel closes it.
+  // Focus leaving the title and the panel closes it. The open sheet may sit
+  // in a portal, outside the wrapper's DOM, so the panel counts on its own.
   const handleBlur = (event: FocusEvent<HTMLElement>): void => {
     const next = event.relatedTarget;
-    if (next instanceof Node && !event.currentTarget.contains(next)) close();
+    const inside =
+      next instanceof Node &&
+      (event.currentTarget.contains(next) ||
+        panelReference.current?.contains(next) === true);
+    if (next instanceof Node && !inside) close();
   };
   return {
     buttonReference,
@@ -217,9 +226,10 @@ function NoScriptHome({
 
 /**
  * The switcher's state on top of the disclosure: the form it takes at this
- * width, the modal behaviour of the full-screen sheet (scroll lock, focus
- * containment), the search query, and the keys of the button, the search field
- * and the rows.
+ * width, the scroll lock of the full-screen sheet, the search query, and the
+ * keys of the button, the search field and the rows. `NetworkPanel` owns the
+ * rest of the sheet's modal behaviour (focus containment, its layer), so the
+ * 0.4.0 panel adds no listener.
  */
 function useNetworkSwitcher(
   path: string,
@@ -232,7 +242,6 @@ function useNetworkSwitcher(
   const { buttonReference, open, openAtFirstLink, panelReference } = disclosure;
   const modal = open && sheet;
   useBodyScrollLock(modal);
-  useFocusContainment(panelReference, modal);
 
   const searchReference = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
@@ -247,12 +256,22 @@ function useNetworkSwitcher(
       event.preventDefault();
       openAtFirstLink();
     } else if (target === searchReference.current) {
+      // Esc in a filled field clears it; the next Esc closes the switcher.
+      if (key === "Escape" && query !== "") {
+        event.preventDefault();
+        event.stopPropagation();
+        setQuery("");
+        return;
+      }
       const first = panelReference.current?.querySelector<HTMLElement>(ROWS);
       if (!arrowDown || !first) return;
       event.preventDefault();
       first.focus();
     } else {
-      moveRovingFocus(event, ROWS, { orientation: "vertical" });
+      // The 0.4.0 panel's rows. `NetworkPanel` moves between its own rows
+      // (the open sheet may sit in a portal), and the helper skips the key it
+      // already took.
+      moveBetweenRows(event);
     }
   };
   return {
@@ -333,7 +352,7 @@ function NetworkNav({
  * full-screen modal sheet (see `NetworkPanel`): focus goes to its Close
  * button, stays inside, and the page under it does not scroll. With
  * `network.search`, Arrow Down in the field moves to the first row that
- * matches. Tab order: Close (in the full-screen sheet), the `header` slot, the
+ * matches, and Esc in a filled field clears it (the next Esc closes). Tab order: Close (in the full-screen sheet), the `header` slot, the
  * search field, the rows, the `footer` slot.
  */
 export function NetworkSwitcher({
@@ -388,6 +407,7 @@ export function NetworkSwitcher({
           modal={modal}
           onClose={closeToButton}
           onQueryChange={setQuery}
+          onRowKeyDown={moveBetweenRows}
           query={query}
           searchReference={searchReference}
         />
