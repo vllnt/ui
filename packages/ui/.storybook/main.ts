@@ -14,6 +14,8 @@ export default defineMain({
     '../src/**/*.stories.@(ts|tsx)',
     // Planted accessibility mistakes, hidden from the sidebar (see the file).
     './a11y-gate.stories.tsx',
+    // Checks of the demo runner (demo.ts), hidden from the sidebar.
+    './demo-runner.stories.tsx',
   ],
 
   framework: '@storybook/react-vite',

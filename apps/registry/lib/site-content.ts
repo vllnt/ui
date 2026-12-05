@@ -66,6 +66,7 @@ const VERBATIM_FILES: readonly (readonly [string, string])[] = [
     "metadata/component-metadata.json",
   ],
   ["apps/registry/lib/component-slugs.json", "metadata/component-slugs.json"],
+  ["apps/registry/lib/component-demos.json", "metadata/demos.json"],
   ["DESIGN.md", "DESIGN.md"],
   ["CHANGELOG.md", "CHANGELOG.md"],
   ["packages/ui/CHANGELOG.md", "ui/CHANGELOG.md"],
