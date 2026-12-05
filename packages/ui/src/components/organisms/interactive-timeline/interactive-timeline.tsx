@@ -317,12 +317,18 @@ type TodayMarkerProps = {
   startTime: number;
 };
 
+/** How often a mounted today marker re-reads the clock. */
+const NOW_TICK_MS = 60_000;
+
 /**
- * The clock, read once on the client. `useSyncExternalStore` calls
- * `getSnapshot` more than once per render and needs the same value each time,
- * so `getNow` caches the first reading; the store never notifies.
+ * The clock for `useSyncExternalStore`. React calls `getSnapshot` more than
+ * once per render and needs the same value, so `getNow` caches one reading.
+ * A timer refreshes it while any marker listens, and the last unsubscribe
+ * clears it, so the next mount reads the clock again.
  */
 let clientNow: number | undefined;
+let nowTimer: ReturnType<typeof setInterval> | undefined;
+const nowListeners = new Set<() => void>();
 
 function getNow(): number {
   clientNow ??= Date.now();
@@ -333,12 +339,23 @@ function getServerNow(): null {
   return null;
 }
 
-function noopUnsubscribe(): void {
-  return;
+function tickNow(): void {
+  clientNow = Date.now();
+  nowListeners.forEach((listener) => {
+    listener();
+  });
 }
 
-function emptySubscribe(): () => void {
-  return noopUnsubscribe;
+function subscribeNow(listener: () => void): () => void {
+  nowListeners.add(listener);
+  nowTimer ??= setInterval(tickNow, NOW_TICK_MS);
+  return () => {
+    nowListeners.delete(listener);
+    if (nowListeners.size > 0) return;
+    clearInterval(nowTimer);
+    nowTimer = undefined;
+    clientNow = undefined;
+  };
 }
 
 /**
@@ -346,7 +363,7 @@ function emptySubscribe(): () => void {
  * server HTML never carries a clock value the client would disagree with.
  */
 function useNow(): null | number {
-  return useSyncExternalStore(emptySubscribe, getNow, getServerNow);
+  return useSyncExternalStore(subscribeNow, getNow, getServerNow);
 }
 
 function TodayMarker({ endTime, startTime }: TodayMarkerProps): ReactNode {

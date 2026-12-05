@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   InteractiveTimeline,
@@ -279,5 +279,60 @@ describe("InteractiveTimeline", () => {
       />,
     );
     expect(container.querySelector("[data-testid='today-marker']")).toBeNull();
+  });
+});
+
+const DAY_MS = 86_400_000;
+
+function renderAround(at: Date): ReturnType<typeof render> {
+  return render(
+    <InteractiveTimeline
+      endDate={new Date(at.getTime() + DAY_MS)}
+      events={[]}
+      startDate={new Date(at.getTime() - DAY_MS)}
+      tracks={TRACKS}
+    />,
+  );
+}
+
+function readMarker(container: HTMLElement): HTMLElement | null {
+  return container.querySelector<HTMLElement>("[data-testid='today-marker']");
+}
+
+describe("InteractiveTimeline today marker clock", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("reads the system time on a first mount", () => {
+    const at = new Date("2024-06-01T12:00:00Z");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(at);
+    const { container, unmount } = renderAround(at);
+    expect(readMarker(container)).not.toBeNull();
+    unmount();
+  });
+
+  it("reads the clock again on a fresh mount after the system time moves", () => {
+    const at = new Date("2025-03-01T12:00:00Z");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(at);
+    const { container, unmount } = renderAround(at);
+    expect(readMarker(container)).not.toBeNull();
+    unmount();
+  });
+
+  it("moves the marker when a minute passes", () => {
+    const at = new Date("2025-03-01T12:00:00Z");
+    vi.useFakeTimers();
+    vi.setSystemTime(at);
+    const { container, unmount } = renderAround(at);
+    const before = readMarker(container)?.style.left;
+    expect(before).toBe("50%");
+    act(() => {
+      vi.advanceTimersByTime(60_000);
+    });
+    expect(readMarker(container)?.style.left).not.toBe(before);
+    unmount();
   });
 });
