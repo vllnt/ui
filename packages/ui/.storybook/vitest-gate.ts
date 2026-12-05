@@ -36,7 +36,9 @@ import type {} from './vitest-gate-commands'
  * or an element a `role="tooltip"` names or describes. Content revealed by a
  * CSS `:hover` rule alone, on an element with none of those, is not found.
  * The gate visits the first 6 triggers per story (`MAX_HOVER_TRIGGERS`) and
- * waits up to 1.2 s for content to open (`REVEAL_TIMEOUT`). Pointer and
+ * waits up to 1.2 s for content to open (`REVEAL_TIMEOUT`). Before any
+ * check it waits up to 5 s for the story's images (`IMAGE_TIMEOUT`), so an
+ * image landing mid-check does not read as hover content. Pointer and
  * keyboard go through the real Playwright page (`vitest-gate-commands.ts`).
  *
  * A story that needs an accessibility exception declares it where it lives,
@@ -113,6 +115,8 @@ const MAX_TAB_STOPS = 12
 const MAX_HOVER_TRIGGERS = 6
 /** How long hover content may take to open: a Tooltip waits 700 ms. */
 const REVEAL_TIMEOUT = 1200
+/** How long the gate waits for the story's images to load or fail. */
+const IMAGE_TIMEOUT = 5000
 
 const REACT_WARNING = [
   'Warning:',
@@ -187,6 +191,28 @@ async function settle(): Promise<void> {
     .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
     .map((animation) => animation.finished.catch(() => undefined))
   await Promise.race([Promise.all(finite), delay(1000)])
+  await nextFrame()
+}
+
+/**
+ * Waits (at most `IMAGE_TIMEOUT`) until every image in the story has loaded
+ * or failed, lazy ones too (made eager). An image that lands mid-check
+ * resizes its box, and the hover check would read that box as content the
+ * hover showed, failing the story at random (#979).
+ */
+async function imagesSettled(root: Element): Promise<void> {
+  const pending: Promise<void>[] = []
+  for (const image of root.querySelectorAll('img')) {
+    image.loading = 'eager'
+    if (image.complete) continue
+    pending.push(
+      new Promise((resolve) => {
+        image.addEventListener('load', () => resolve(), { once: true })
+        image.addEventListener('error', () => resolve(), { once: true })
+      }),
+    )
+  }
+  await Promise.race([Promise.all(pending), delay(IMAGE_TIMEOUT)])
   await nextFrame()
 }
 
@@ -574,6 +600,7 @@ async function a11yFindings(
   const root = context.canvasElement
   const initialTheme = document.documentElement.classList.contains('dark') ? 'dark' : 'light'
   const findings: Finding[] = []
+  await imagesSettled(root)
   try {
     findings.push(...(await runAxe([...PAGE_LEVEL_RULES, ...disabledRules])).flat())
   } finally {
