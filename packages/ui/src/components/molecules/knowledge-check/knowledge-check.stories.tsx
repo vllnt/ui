@@ -1,4 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import {
   KnowledgeCheck,
@@ -77,4 +80,30 @@ export const MultipleChoiceOnly: Story = {
       },
     ],
   },
+};
+
+/**
+ * Answers all three questions, checking each, and opens the score. It ends
+ * on a full score.
+ */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 14000 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    await demo.click(canvas.getByRole("radio", { name: "A UI library" }));
+    await demo.click(canvas.getByRole("button", { name: "Check" }));
+    await expect(canvas.getByText("Correct")).toBeVisible();
+    await demo.click(canvas.getByRole("button", { name: "Next" }));
+    await demo.click(canvas.getByRole("button", { name: "False" }));
+    await demo.click(canvas.getByRole("button", { name: "Check" }));
+    await expect(canvas.getByText("Correct")).toBeVisible();
+    await demo.click(canvas.getByRole("button", { name: "Next" }));
+    await demo.type(canvas.getByRole("textbox"), "useState");
+    await demo.click(canvas.getByRole("button", { name: "Check" }));
+    await expect(canvas.getByText("Correct")).toBeVisible();
+    await demo.click(canvas.getByRole("button", { name: "You scored" }));
+    await expect(canvas.getByText("3 of 3")).toBeVisible();
+  }),
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
 };
