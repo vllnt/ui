@@ -1,5 +1,8 @@
 // manual
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, within } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import {
   Command,
@@ -99,4 +102,20 @@ export const UpperThird: Story = {
       {palette}
     </CommandDialog>
   ),
+};
+
+/**
+ * Searches "set": the list narrows to Settings.
+ */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 5000 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    await demo.type(canvas.getByRole("combobox"), "set");
+    const settings = await canvas.findByRole("option", { name: /Settings/ });
+    await demo.hover(settings);
+    await expect(canvas.queryByRole("option", { name: "Calendar" })).toBeNull();
+  }),
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
 };

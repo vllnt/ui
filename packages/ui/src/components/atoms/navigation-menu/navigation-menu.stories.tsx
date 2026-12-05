@@ -1,5 +1,8 @@
 // manual
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, within } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import {
   NavigationMenu,
@@ -63,3 +66,22 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+/**
+ * Opens Guides and passes over its links. It ends open.
+ */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 6000 } },
+  play: demoPlay(async (demo, { canvas, canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    const guides = canvas.getByRole("button", { name: "Guides" });
+    await demo.hover(guides);
+    const installation = await page.findByRole("link", { name: /Installation/ });
+    await demo.hover(installation);
+    await demo.hover(page.getByRole("link", { name: /Accessibility/ }));
+    await expect(guides).toHaveAttribute("aria-expanded", "true");
+  }),
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
+};

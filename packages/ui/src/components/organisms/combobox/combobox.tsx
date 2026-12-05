@@ -5,6 +5,7 @@ import * as React from "react";
 import { Check, ChevronsUpDown } from "lucide-react";
 
 import { named } from "../../../lib/named";
+import { useLazyElementRef } from "../../../lib/ui-sdk";
 import { useControllableState } from "../../../lib/use-controllable-state";
 import { cn } from "../../../lib/utils";
 import { Button } from "../../atoms/button/button";
@@ -222,7 +223,14 @@ function useComboboxState({
     (option) => option.value === resolvedValue,
   );
 
-  const handleSelect = (nextValue: string) => {
+  /**
+   * Focus goes back to the trigger inside the pick, before the close: the
+   * popover then closes with focus already outside it, so ui-sdk does not
+   * return focus while React renders the closed state. It goes back even when
+   * a controlled `open` stays true.
+   */
+  const handleSelect = (nextValue: string, trigger: HTMLElement | null) => {
+    trigger?.focus({ preventScroll: true });
     setResolvedValue(nextValue === resolvedValue ? "" : nextValue);
     setOpen(false);
   };
@@ -252,6 +260,7 @@ const Combobox = /* @__PURE__ */ named(
     const naming = useTriggerNaming({ ariaLabel, ariaLabelledBy, id });
     const { handleSelect, open, resolvedValue, selectedOption, setOpen } =
       useComboboxState({ ...stateProps, options });
+    const [trigger, triggerReference] = useLazyElementRef(reference);
 
     return (
       <Popover onOpenChange={setOpen} open={open}>
@@ -265,7 +274,7 @@ const Combobox = /* @__PURE__ */ named(
             className={cn("w-full justify-between", triggerClassName)}
             disabled={disabled}
             id={naming.triggerId}
-            ref={reference}
+            ref={triggerReference}
             role="combobox"
             variant="outline"
           >
@@ -284,7 +293,9 @@ const Combobox = /* @__PURE__ */ named(
           contentId={naming.contentId}
           emptyText={emptyText}
           label={popoverLabel ?? ariaLabel ?? placeholder}
-          onSelect={handleSelect}
+          onSelect={(nextValue) => {
+            handleSelect(nextValue, trigger.current);
+          }}
           options={options}
           resolvedValue={resolvedValue}
           searchPlaceholder={searchPlaceholder}

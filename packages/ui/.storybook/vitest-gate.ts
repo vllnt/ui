@@ -305,9 +305,16 @@ function isVisible(element: Element): boolean {
   return box.width > 0 && box.height > 0
 }
 
+/**
+ * Visible elements, less the ui-sdk live-region announcer: a visually hidden
+ * status that a pending announcement can mount at any time, never content.
+ */
 function shownElements(): Element[] {
   return [...document.body.querySelectorAll('*')].filter(
-    (element) => !['SCRIPT', 'STYLE'].includes(element.tagName) && isVisible(element),
+    (element) =>
+      !['SCRIPT', 'STYLE'].includes(element.tagName) &&
+      !element.closest('[data-ui-sdk-announcer]') &&
+      isVisible(element),
   )
 }
 

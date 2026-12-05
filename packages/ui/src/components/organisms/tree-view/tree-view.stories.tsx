@@ -1,4 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { type TreeNode, TreeView } from "./tree-view";
 
@@ -67,4 +70,25 @@ export const SingleLevel: Story = {
       { id: "gamma", label: "Gamma" },
     ],
   },
+};
+
+/**
+ * Opens components/, selects Card.tsx, then opens utils/.
+ */
+export const Demo: Story = {
+  args: { defaultExpanded: ["src"] },
+  parameters: { demo: { durationMs: 6000 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    await demo.click(canvas.getByRole("treeitem", { name: /components\// }));
+    const card = await canvas.findByRole("treeitem", { name: /Card\.tsx/ });
+    await demo.click(card);
+    await demo.click(canvas.getByRole("treeitem", { name: /utils\// }));
+    await expect(card).toHaveAttribute("aria-selected", "true");
+    await expect(
+      await canvas.findByRole("treeitem", { name: /format\.ts/ }),
+    ).toBeVisible();
+  }),
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
 };

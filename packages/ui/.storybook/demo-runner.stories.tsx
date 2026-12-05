@@ -9,7 +9,8 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '../src/components/atoms/sheet/sheet'
-import { type Demo, runDemo } from './demo'
+import { TagsInput } from '../src/components/atoms/tags-input/tags-input'
+import { type Demo, runDemo, typeCharacter } from './demo'
 
 /**
  * Checks of the demo runner (`demo.ts`), run by the Storybook Tests like any
@@ -133,4 +134,36 @@ export const ReducedMotionShowsTheEndState: Story = {
     await expect(sheet).toBeVisible()
   },
   render: () => <SheetExample />,
+}
+
+/**
+ * `typeCharacter` without focus (a demo embedded on another origin) fires the
+ * key events typing fires, so a comma adds a tag; with focus it types once.
+ */
+export const TypesWithoutFocus: Story = {
+  play: async ({ canvas, userEvent }) => {
+    const tags = canvas.getByRole('textbox', { name: 'Frameworks' })
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+    for (const character of 'Svelte,') {
+      await typeCharacter(userEvent, tags, character)
+    }
+    await expect(tags).not.toHaveFocus()
+    await expect(canvas.getByText('Svelte')).toBeVisible()
+    await expect(tags).toHaveValue('')
+    const notes = canvas.getByRole('textbox', { name: 'Notes' })
+    notes.focus()
+    for (const character of 'ab') {
+      await typeCharacter(userEvent, notes, character)
+    }
+    await expect(notes).toHaveValue('ab')
+  },
+  render: () => (
+    <div className="grid w-80 gap-4">
+      <TagsInput aria-label="Frameworks" placeholder="Add a framework" />
+      <label className="grid gap-1 text-sm">
+        Notes
+        <input className="rounded border px-2 py-1" type="text" />
+      </label>
+    </div>
+  ),
 }
