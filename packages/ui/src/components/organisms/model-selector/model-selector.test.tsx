@@ -149,9 +149,27 @@ describe("ModelSelector selection guard", () => {
 describe("ModelSelector list label", () => {
   it("names the searchable model list from listLabel", () => {
     renderModelSelector({ listLabel: "Modeles" });
-    expect(
-      screen.getByRole("combobox", { name: "Modeles" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("listbox")).toHaveAccessibleName("Modeles");
+  });
+});
+
+describe("ModelSelector search field name", () => {
+  it("names the search field apart from the list, with a default and a custom label", () => {
+    const { unmount } = render(
+      <ModelSelector models={models} onOpenChange={vi.fn()} open />,
+    );
+    expect(screen.getByRole("combobox")).toHaveAccessibleName("Search models");
+    expect(screen.getByRole("listbox")).toHaveAccessibleName("Models");
+    unmount();
+
+    renderModelSelector({
+      listLabel: "Modeles",
+      searchAriaLabel: "Rechercher des modeles",
+    });
+    expect(screen.getByRole("combobox")).toHaveAccessibleName(
+      "Rechercher des modeles",
+    );
+    expect(screen.getByRole("listbox")).toHaveAccessibleName("Modeles");
   });
 });
 
