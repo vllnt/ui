@@ -308,7 +308,96 @@ describe("NetworkSwitcher header and footer", () => {
   });
 });
 
+describe("NetworkSwitcher Escape in the search field", () => {
+  it("clears a filled query first, then closes on the second Escape", () => {
+    renderHeader();
+    const trigger = openSwitcher();
+    const field = screen.getByRole("searchbox", { name: "Search sites" });
+    fireEvent.change(field, { target: { value: "cafe" } });
+    field.focus();
+
+    fireEvent.keyDown(field, { key: "Escape" });
+    expect(field).toHaveValue("");
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "App" })).toBeInTheDocument();
+
+    fireEvent.keyDown(field, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(trigger).toHaveFocus();
+  });
+});
+
+describe("NetworkSwitcher sheet layer", () => {
+  it("renders the open sheet outside the header, and back in it on close", () => {
+    // jsdom has no top layer, so the sheet takes the body portal, as a
+    // CommandDialog does there.
+    const { container } = renderHeader();
+    const header = container.querySelector("header");
+    openSwitcher();
+    const dialog = screen.getByRole("dialog");
+    expect(header?.contains(dialog)).toBe(false);
+    expect(dialog.parentElement).toBe(document.body);
+
+    // Focus moves within the portalled sheet without closing it.
+    screen.getByRole("link", { name: "App" }).focus();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole("link", { name: "App" }), {
+      key: "ArrowDown",
+    });
+    expect(screen.getByRole("link", { name: "Café" })).toHaveFocus();
+
+    fireEvent.click(screen.getByRole("button", { name: "Close sites" }));
+    expect(header?.contains(document.querySelector("#site-network"))).toBe(
+      true,
+    );
+    expect(title()).toHaveFocus();
+  });
+
+  it("shows the open sheet in the top layer where the browser has one", () => {
+    const shown: Element[] = [];
+    const prototype = HTMLElement.prototype;
+    Object.assign(prototype, {
+      hidePopover: vi.fn(),
+      showPopover(this: HTMLElement) {
+        shown.push(this);
+      },
+    });
+    try {
+      const { container } = renderHeader();
+      openSwitcher();
+      const dialog = screen.getByRole("dialog");
+      expect(container.querySelector("header")?.contains(dialog)).toBe(true);
+      expect(dialog).toHaveAttribute("popover", "manual");
+      expect(shown).toEqual([dialog]);
+      fireEvent.click(screen.getByRole("button", { name: "Close sites" }));
+      expect(
+        document.querySelector("#site-network")?.hasAttribute("popover"),
+      ).toBe(false);
+    } finally {
+      Reflect.deleteProperty(prototype, "showPopover");
+      Reflect.deleteProperty(prototype, "hidePopover");
+    }
+  });
+});
+
+/** The number of `focusout` listeners a header with this network adds to the document. */
+function focusOutListeners(network?: SiteNetwork): number {
+  const add = vi.spyOn(document, "addEventListener");
+  const { unmount } = renderHeader({ network });
+  const count = add.mock.calls.filter(([type]) => type === "focusout").length;
+  unmount();
+  add.mockRestore();
+  return count;
+}
+
 describe("NetworkSwitcher listeners", () => {
+  it("adds no focusout listener for a network without the sheet options", () => {
+    // The header's own menu keeps one; the 0.4.0 switcher adds none.
+    expect(focusOutListeners({ groups: GROUPS, label: "Acme network" })).toBe(
+      focusOutListeners(),
+    );
+  });
+
   it("removes its listeners and frees the scroll on unmount", () => {
     const add = vi.spyOn(document, "addEventListener");
     const remove = vi.spyOn(document, "removeEventListener");

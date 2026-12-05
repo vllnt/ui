@@ -1107,6 +1107,8 @@ html:has(
  * safe areas (0 unless the page sets `viewport-fit=cover`), with its Close bar
  * pinned at the top, and every row, the search field and the Close button at
  * least 44 px high. `[data-slot][hidden]` above still hides the shut switcher.
+ * `height: auto` undoes the `fit-content` height a browser gives a popover:
+ * the open sheet sits in the top layer as one.
  * One block per supported width: a media query cannot read the attribute.
  */
 [data-slot="network-switcher"] [data-network-sheet-bar] {
@@ -1120,6 +1122,7 @@ html:has(
     z-index: 50;
     margin: 0;
     width: auto;
+    height: auto;
     max-width: none;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -1153,6 +1156,7 @@ html:has(
     z-index: 50;
     margin: 0;
     width: auto;
+    height: auto;
     max-width: none;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -1186,6 +1190,7 @@ html:has(
     z-index: 50;
     margin: 0;
     width: auto;
+    height: auto;
     max-width: none;
     overflow-y: auto;
     overscroll-behavior: contain;
