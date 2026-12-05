@@ -517,6 +517,12 @@ Endless animations such as spinners are not affected. The fix is planned for
 
 ### Changed
 
+- **`Link external` marks the new tab with ↗ and says so** - the icon is
+  lucide `ArrowUpRight` at 16 px (was `ExternalLink`, 14 px), the glyph the
+  site shell uses. A visually hidden `(opens in a new tab)` now follows the
+  text, so the link's accessible name announces the new tab even with
+  `showExternalIcon={false}`. Translate it with the new `externalLabel` prop;
+  `externalLabel=""` leaves it out.
 - **The default theme is flat and monochrome** (#768) - the look of the Maia
   theme is now the default. Light: black ink on white, `--primary` black. Dark:
   pure black page, card, popover and muted, `--secondary`, `--accent` and

@@ -1,4 +1,4 @@
-import { ExternalLink } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 
 import { HIT_AREA } from "../../../lib/hit-area";
 import { named } from "../../../lib/named";
@@ -36,9 +36,16 @@ export type LinkProps = {
   asChild?: boolean;
   /**
    * Treat the link as external: opens in a new tab, applies safe `rel`, and
-   * appends an external-link icon (unless `showExternalIcon` is `false`).
+   * appends a ↗ icon (unless `showExternalIcon` is `false`) and the
+   * visually hidden `externalLabel`.
    */
   external?: boolean;
+  /**
+   * Read after the text of an external link, so assistive tech announces the
+   * new tab. Pass a translation; an empty string leaves it out.
+   * @default "opens in a new tab"
+   */
+  externalLabel?: string;
   /** Show the external-link affordance icon for external links. */
   showExternalIcon?: boolean;
 } & React.AnchorHTMLAttributes<HTMLAnchorElement> &
@@ -67,6 +74,7 @@ const Link = /* @__PURE__ */ named(
     children,
     className,
     external = false,
+    externalLabel = "opens in a new tab",
     ref,
     rel,
     showExternalIcon = true,
@@ -91,7 +99,14 @@ const Link = /* @__PURE__ */ named(
           <>
             {children}
             {external && showExternalIcon ? (
-              <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
+              <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
+            ) : null}
+            {external && externalLabel ? (
+              <>
+                {/* A text-node space, so the name reads "Docs (opens in a new
+                 * tab)"; a flex row drops it from the layout. */}{" "}
+                <span className="sr-only">({externalLabel})</span>
+              </>
             ) : null}
           </>
         )}
