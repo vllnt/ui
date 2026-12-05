@@ -1,7 +1,7 @@
 ---
 type: Breaking
 ---
-- **`FlowDiagram` styles move to `@vllnt/ui/flow-diagram.css`** (#PR) -
+- **`FlowDiagram` styles move to `@vllnt/ui/flow-diagram.css`** (#995) -
   `@vllnt/ui/styles.css` no longer imports the `@xyflow/react` stylesheet, so
   an app that does not render `FlowDiagram` loads 15.9 KB less render-blocking
   CSS on every page (`styles.css` with its imports, minified: 43.9 KB to
