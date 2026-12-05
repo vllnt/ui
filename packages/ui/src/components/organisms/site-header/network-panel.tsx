@@ -117,7 +117,7 @@ function SearchField({
       </label>
       <Input
         autoComplete="off"
-        className="h-9 [@media(pointer:coarse)]:min-h-11"
+        className="h-9"
         enterKeyHint="search"
         id={SEARCH_ID}
         onChange={(event: ChangeEvent<HTMLInputElement>) => {

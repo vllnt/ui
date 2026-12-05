@@ -25,6 +25,7 @@ import { Textarea } from "./atoms/textarea/textarea";
 import { Toggle } from "./atoms/toggle/toggle";
 import { Toolbar } from "./atoms/toolbar/toolbar";
 import { Calendar } from "./molecules/calendar/calendar";
+import { ThemeBar } from "./molecules/theme-bar/theme-bar";
 import {
   ToggleGroup,
   ToggleGroupItem,
@@ -47,7 +48,7 @@ const PERIODS = ["Day", "Week", "Month"] as const;
  * Controls that grow their visible box with the input mode instead of an
  * invisible one: text fields (an `<input>` or `<select>` cannot draw
  * `::after`), the Select trigger beside them, and rows of tabs and segments
- * that sit edge to edge. They come last, so nothing measured moves when they
+ * that sit edge to edge, also inside ThemeBar. They come last, so nothing measured moves when they
  * grow.
  */
 function GrowingPreview() {
@@ -90,6 +91,12 @@ function GrowingPreview() {
           </SegmentedControlItem>
         ))}
       </SegmentedControl>
+      <div className="w-96">
+        <ThemeBar
+          label="Theme"
+          options={{ dark: "Dark", light: "Light", system: "System" }}
+        />
+      </div>
     </div>
   );
 }

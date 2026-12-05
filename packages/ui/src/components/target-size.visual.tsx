@@ -116,6 +116,11 @@ const TARGETS: readonly Target[] = [
     grows: true as const,
     name: `Segment ${period}`,
   })),
+  ...["Light", "Dark", "System"].map((theme) => ({
+    find: (page: Page) => page.getByRole("radio", { exact: true, name: theme }),
+    grows: true as const,
+    name: `ThemeBar ${theme}`,
+  })),
   {
     dense: true,
     find: (page) => page.getByRole("button", { exact: true, name: "Vue" }),
