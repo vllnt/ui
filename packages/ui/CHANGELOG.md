@@ -40,7 +40,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
     already 80 px and does not change.
   - `TabsTrigger` and `SegmentedControlItem` grow their visible box the same
     way, at least `--target-min` tall and wide: tabs and segments sit edge to
-    edge, and the tab list clips anything outside it.
+    edge, and the tab list clips anything outside it. They also carry
+    `HIT_AREA`, so a rounded tab or segment at exactly the target size still
+    takes presses in its corners, and an `underline` tab is 1 px taller
+    because the list clips the pixel it lays over the list border.
   - `Link` `size="lg"` carries `HIT_AREA`: 60 px across in spatial, where its
     `h-control-xs` box is 44 px. `SiteFooter` keeps its stacked link lists at
     the pointer size with `HIT_AREA_DENSE`.

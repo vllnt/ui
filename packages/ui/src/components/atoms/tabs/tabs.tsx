@@ -19,6 +19,7 @@ import {
 } from "@ui-sdk/react/tabs";
 import type { ReactNode, Ref } from "react";
 
+import { HIT_AREA } from "../../../lib/hit-area";
 import { named } from "../../../lib/named";
 import { reselectProps } from "../../../lib/reselect";
 import { useControllableState } from "../../../lib/use-controllable-state";
@@ -47,14 +48,14 @@ const tabsListVariants = cva(
 );
 
 const tabsTriggerVariants = cva(
-  "min-h-[var(--target-min,1.5rem)] min-w-[var(--target-min,1.5rem)] px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+  `${HIT_AREA} min-h-[var(--target-min,1.5rem)] min-w-[var(--target-min,1.5rem)] px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring`,
   {
     variants: {
       variant: {
         link: "underline-offset-4 data-[state=active]:text-foreground data-[state=active]:underline data-[state=inactive]:text-muted-foreground data-[state=inactive]:hover:text-foreground data-[state=inactive]:hover:underline",
         pill: "rounded-full data-[state=active]:bg-secondary data-[state=active]:text-foreground data-[state=inactive]:text-muted-foreground data-[state=inactive]:hover:bg-secondary/50 data-[state=inactive]:hover:text-foreground",
         underline:
-          "-mb-px border-b-2 data-[orientation=vertical]:mb-0 data-[orientation=vertical]:-mr-px data-[orientation=vertical]:border-b-0 data-[orientation=vertical]:border-r-2 data-[state=active]:border-primary data-[state=active]:text-primary data-[state=inactive]:border-transparent data-[state=inactive]:text-muted-foreground data-[state=inactive]:hover:border-muted-foreground/50 data-[state=inactive]:hover:text-foreground",
+          "-mb-px min-h-[calc(var(--target-min,1.5rem)+1px)] border-b-2 data-[orientation=vertical]:mb-0 data-[orientation=vertical]:-mr-px data-[orientation=vertical]:border-b-0 data-[orientation=vertical]:border-r-2 data-[state=active]:border-primary data-[state=active]:text-primary data-[state=inactive]:border-transparent data-[state=inactive]:text-muted-foreground data-[state=inactive]:hover:border-muted-foreground/50 data-[state=inactive]:hover:text-foreground",
       },
     },
   },

@@ -106,12 +106,13 @@ const TARGETS: readonly Target[] = [
     name: "Select trigger",
   },
   ...["All", "Open", "Closed"].map((tab) => ({
-    find: (page: Page) => page.getByRole("tab", { name: tab }),
+    find: (page: Page) => page.getByRole("tab", { exact: true, name: tab }),
     grows: true as const,
     name: `Tab ${tab}`,
   })),
   ...["Day", "Week", "Month"].map((period) => ({
-    find: (page: Page) => page.getByRole("radio", { name: period }),
+    find: (page: Page) =>
+      page.getByRole("radio", { exact: true, name: period }),
     grows: true as const,
     name: `Segment ${period}`,
   })),
@@ -133,9 +134,22 @@ const TARGETS: readonly Target[] = [
   },
 ];
 
+/**
+ * Sets the input mode and waits for the transitions it starts: a control
+ * that grows its visible box (a segment with `transition-all`) animates to
+ * its new size. Reading `offsetWidth` applies the new mode first, so those
+ * transitions have started when the wait begins.
+ */
 async function setMode(page: Page, mode: Mode): Promise<void> {
-  await page.evaluate((value) => {
+  await page.evaluate(async (value) => {
     document.documentElement.dataset.input = value;
+    void document.body.offsetWidth;
+    await Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation instanceof CSSTransition)
+        .map((animation) => animation.finished),
+    );
   }, mode);
 }
 
