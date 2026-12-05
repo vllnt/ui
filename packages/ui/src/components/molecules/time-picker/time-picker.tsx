@@ -54,7 +54,7 @@ function TimeColumn({
   return (
     <div
       aria-label={label}
-      className="flex max-h-56 flex-col gap-1 overflow-y-auto px-1"
+      className="flex max-h-56 flex-col gap-1 overflow-y-auto p-1"
       onKeyDown={(event) => {
         moveRovingFocus(event, '[role="option"]', {
           activate: true,
@@ -71,9 +71,9 @@ function TimeColumn({
         <button
           aria-selected={option === selected}
           className={cn(
-            "rounded-sm px-3 py-1.5 text-sm tabular-nums outline-none transition-colors hover:bg-accent focus-visible:bg-accent",
+            "rounded-sm px-3 py-1.5 text-sm tabular-nums outline-none transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
             option === selected &&
-              "bg-primary text-primary-foreground hover:bg-primary",
+              "bg-primary text-primary-foreground hover:bg-primary focus-visible:bg-primary",
           )}
           key={option}
           onClick={() => {
