@@ -145,6 +145,29 @@ describe("MultiSelect open state", () => {
     expect(screen.getByRole("listbox")).toBeInTheDocument();
   });
 
+  it("names the search field, with a default and a custom label", () => {
+    const { unmount } = render(
+      <MultiSelect defaultOpen options={OPTIONS} searchable />,
+    );
+    expect(document.querySelector("[cmdk-input]")).toHaveAccessibleName(
+      "Search options",
+    );
+    unmount();
+
+    render(
+      <MultiSelect
+        defaultOpen
+        options={OPTIONS}
+        searchable
+        searchAriaLabel="Rechercher un framework"
+        searchPlaceholder="Rechercher..."
+      />,
+    );
+    expect(document.querySelector("[cmdk-input]")).toHaveAccessibleName(
+      "Rechercher un framework",
+    );
+  });
+
   it("reports open changes and follows `open` when controlled", () => {
     const onOpenChange = vi.fn();
     const { rerender } = render(

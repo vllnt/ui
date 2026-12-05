@@ -49,6 +49,8 @@ export type MultiSelectProps = Omit<
    */
   popoverLabel?: string;
   searchable?: boolean;
+  /** Accessible name of the search field. Defaults to `"Search options"`. */
+  searchAriaLabel?: string;
   searchPlaceholder?: string;
   value?: string[];
 };
@@ -64,6 +66,7 @@ type OptionListProps = {
   onSelect: (value: string) => void;
   options: MultiSelectOption[];
   searchable: boolean;
+  searchAriaLabel: string;
   searchPlaceholder: string;
   selectedValues: string[];
 };
@@ -104,6 +107,7 @@ type MultiSelectContentProps = {
   onSelect: (value: string) => void;
   options: MultiSelectOption[];
   searchable: boolean;
+  searchAriaLabel: string;
   searchPlaceholder: string;
   selectedValues: string[];
 };
@@ -138,6 +142,7 @@ function OptionList({
   onSelect,
   options,
   searchable,
+  searchAriaLabel,
   searchPlaceholder,
   selectedValues,
 }: OptionListProps) {
@@ -145,7 +150,12 @@ function OptionList({
 
   return (
     <Command>
-      {searchable ? <CommandInput placeholder={searchPlaceholder} /> : null}
+      {searchable ? (
+        <CommandInput
+          aria-label={searchAriaLabel}
+          placeholder={searchPlaceholder}
+        />
+      ) : null}
       <CommandList aria-multiselectable="true">
         <CommandEmpty>{emptyText}</CommandEmpty>
         <CommandGroup>
@@ -193,6 +203,7 @@ function MultiSelectContent({
   onSelect,
   options,
   searchable,
+  searchAriaLabel,
   searchPlaceholder,
   selectedValues,
 }: MultiSelectContentProps) {
@@ -209,6 +220,7 @@ function MultiSelectContent({
         onSelect={onSelect}
         options={options}
         searchable={searchable}
+        searchAriaLabel={searchAriaLabel}
         searchPlaceholder={searchPlaceholder}
         selectedValues={selectedValues}
       />
@@ -299,6 +311,33 @@ const MultiSelectTrigger = /* @__PURE__ */ named(
   ),
 );
 
+/** Opens the list from the keys `shouldOpenFromKey` accepts, after the caller's `onKeyDown`. */
+function useTriggerKeyDown({
+  disabled,
+  onKeyDown,
+  onOpenChange,
+}: {
+  disabled?: boolean;
+  onKeyDown?: React.KeyboardEventHandler<HTMLButtonElement>;
+  onOpenChange: (open: boolean) => void;
+}) {
+  return React.useCallback(
+    (event: React.KeyboardEvent<HTMLButtonElement>) => {
+      onKeyDown?.(event);
+
+      if (event.defaultPrevented || disabled) {
+        return;
+      }
+
+      if (shouldOpenFromKey(event.key)) {
+        event.preventDefault();
+        onOpenChange(true);
+      }
+    },
+    [disabled, onKeyDown, onOpenChange],
+  );
+}
+
 function resolvePopoverLabel(
   popoverLabel: string | undefined,
   props: Pick<MultiSelectProps, "aria-label" | "placeholder">,
@@ -322,6 +361,7 @@ const MultiSelect = /* @__PURE__ */ named(
     popoverLabel,
     ref,
     searchable = false,
+    searchAriaLabel = "Search options",
     searchPlaceholder = "Search options...",
     value,
     ...props
@@ -342,21 +382,11 @@ const MultiSelect = /* @__PURE__ */ named(
       return options.filter((option) => selectedSet.has(option.value));
     }, [options, selectedValues]);
 
-    const handleTriggerKeyDown = React.useCallback(
-      (event: React.KeyboardEvent<HTMLButtonElement>) => {
-        onKeyDown?.(event);
-
-        if (event.defaultPrevented || props.disabled) {
-          return;
-        }
-
-        if (shouldOpenFromKey(event.key)) {
-          event.preventDefault();
-          handleOpenChange(true);
-        }
-      },
-      [handleOpenChange, onKeyDown, props.disabled],
-    );
+    const handleTriggerKeyDown = useTriggerKeyDown({
+      disabled: props.disabled,
+      onKeyDown,
+      onOpenChange: handleOpenChange,
+    });
 
     return (
       <Popover onOpenChange={handleOpenChange} open={open}>
@@ -378,6 +408,7 @@ const MultiSelect = /* @__PURE__ */ named(
           onSelect={handleSelect}
           options={options}
           searchable={searchable}
+          searchAriaLabel={searchAriaLabel}
           searchPlaceholder={searchPlaceholder}
           selectedValues={selectedValues}
         />

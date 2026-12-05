@@ -392,6 +392,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `MarketTreemap` tiles drop their hover fill, shadow or lift: none of them is
   an action (#848).
 
+### Fixed
+
+- **The Combobox and MultiSelect search fields have a name** (#942) - the
+  search input only had a placeholder, so screen readers announced an
+  unnamed textbox. It is now named `"Search options"` through `aria-label`,
+  and the new `searchAriaLabel` prop overrides it (for example to translate
+  it), the same way DataTable names its search field. Existing props are
+  unchanged.
+
 ## [0.4.0] - 2026-12-03
 
 Upgrading from 0.3.0: see [MIGRATION.md](./MIGRATION.md).

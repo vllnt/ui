@@ -1913,6 +1913,13 @@
           "description": "Placeholder for the type-ahead search input inside the listbox."
         },
         {
+          "name": "searchAriaLabel",
+          "type": "string",
+          "required": false,
+          "defaultValue": "\"Search options\"",
+          "description": "Accessible name of the search input. Translate it along with `searchPlaceholder`."
+        },
+        {
           "name": "emptyText",
           "type": "string",
           "required": false,
