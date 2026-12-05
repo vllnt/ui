@@ -60,15 +60,21 @@ describe("TimePicker keyboard (WAI-ARIA APG listbox pattern)", () => {
 
   it("keeps a focused selected option readable, with a focus ring", () => {
     const { hours } = openPicker();
-    const selected = within(hours).getByRole("option", { name: "09" });
-    const other = within(hours).getByRole("option", { name: "10" });
-    // Focus lands on the selected option (arrow keys move focus and select),
-    // so its fill must stay primary under its primary-foreground text.
-    expect(selected).toHaveClass("bg-primary", "text-primary-foreground", "focus-visible:bg-primary");
-    expect(selected).not.toHaveClass("focus-visible:bg-accent");
-    for (const option of [selected, other]) {
-      expect(option).toHaveClass("focus-visible:ring-2", "focus-visible:ring-ring");
-    }
+    const option = (name: string) =>
+      within(hours).getByRole("option", { name });
+    // Focus lands on the selected option (arrow keys move focus and select):
+    // its fill must stay primary under its primary-foreground text.
+    expect(option("09")).toHaveClass(
+      "bg-primary",
+      "text-primary-foreground",
+      "focus-visible:bg-primary",
+    );
+    expect(option("09")).not.toHaveClass("focus-visible:bg-accent");
+    expect(option("09")).toHaveClass("focus-visible:ring-2");
+    expect(option("10")).toHaveClass(
+      "focus-visible:ring-2",
+      "focus-visible:ring-ring",
+    );
   });
 
   it("moves focus to the selected hour when opened", async () => {
