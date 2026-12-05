@@ -7,6 +7,9 @@ import { DatePicker } from "./date-picker";
 
 const meta = {
   component: DatePicker,
+  // The calendar is lazy: load its chunk before render, so a story never
+  // renders (or a visual diff captures) the Suspense fallback instead.
+  loaders: [() => import("../../molecules/calendar/calendar")],
   title: "Form/DatePicker",
 } satisfies Meta<typeof DatePicker>;
 

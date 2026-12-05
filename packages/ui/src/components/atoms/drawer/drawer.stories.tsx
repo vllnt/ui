@@ -1,6 +1,6 @@
 // manual
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 
 import { demoPlay } from "../../../../.storybook/demo";
 
@@ -66,7 +66,7 @@ export const Demo: Story = {
     const drawer = await page.findByRole("dialog", { name: "Move goal" });
     await demo.hover(within(drawer).getByRole("button", { name: "Cancel" }));
     await demo.hover(within(drawer).getByRole("button", { name: "Save goal" }));
-    await expect(drawer).toBeVisible();
+    await waitFor(() => expect(drawer).toBeVisible());
   }),
   // Its play function starts on load: the visual diff would capture it
   // before the play function finishes.
