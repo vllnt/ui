@@ -73,7 +73,7 @@ function publishedEntries(packageDirectory) {
       );
     }
     for (const name of readdirSync(directory).filter((path) => path.endsWith(".js"))) {
-      const expanded = key.replace("*", name.slice(0, -3));
+      const expanded = key.replaceAll("*", name.slice(0, -3));
       if (entries.has(expanded)) continue;
       entries.set(expanded, join(directory, name));
       patterns.set(expanded, key);
