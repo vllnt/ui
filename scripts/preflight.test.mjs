@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { findScanTests, planChecks } from "./preflight.mjs";
+import { findRootScriptTests, findScanTests, planChecks } from "./preflight.mjs";
 
 const fake = {
   exists: (path) => !path.includes("deleted"),
+  rootScriptTests: () => [
+    { imports: ["scripts/release-guard.mjs"], path: "scripts/release-guard.test.mjs", readsUiSrc: false },
+    { imports: [], path: "scripts/docs-wording.test.mjs", readsUiSrc: true },
+  ],
   scanTests: (dir) => (dir === "packages/ui/src" ? ["packages/ui/src/components/shell-brand-guard.test.ts"] : []),
   scripts: () => ({ "check:atomic": "atomic", "check:use-client": "use-client", "definitions:check": "defs", "i18n:check": "i18n", "test:once": "vitest run", typecheck: "tsc" }),
 };
@@ -32,6 +36,19 @@ test("a new story runs registry drift, integrity, the guards and related tests, 
   const commands = checks.flatMap((check) => check.steps.map((step) => step.run)).join("\n");
   assert.doesNotMatch(commands, /\b(?:turbo|tsup|next build|build-storybook|test-storybook|playwright|registry:build)\b|vitest run(?! related)/);
   for (const check of checks) assert.ok(check.fix.length > 0, `${check.id} has no fix command`);
+});
+
+test("root script tests run when they or their imports change, or when they read changed ui source", () => {
+  const run = (files) => planChecks(files, fake).find((check) => check.id === "repo-checks")?.steps[0].run;
+  assert.equal(run(["scripts/release-guard.mjs"]), "node --test scripts/release-guard.test.mjs");
+  assert.equal(run(["packages/ui/src/components/atoms/badge/badge.mdx"]), "node --test scripts/docs-wording.test.mjs");
+  assert.equal(run(["apps/registry/app/page.tsx"]), undefined);
+});
+
+test("the real root test list knows what release-guard imports", () => {
+  const guard = findRootScriptTests().find((test) => test.path === "scripts/release-guard.test.mjs");
+  assert.ok(guard.imports.includes("scripts/release-guard.mjs"));
+  assert.equal(guard.readsUiSrc, false);
 });
 
 test("a shipped shell mdx change runs the guard tests without linting the mdx", () => {

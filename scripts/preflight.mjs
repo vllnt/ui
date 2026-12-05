@@ -25,7 +25,7 @@
  * once with SKIP_PREFLIGHT=1.
  */
 
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { delimiter, dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -48,6 +48,8 @@ const PACKAGES = [
   "packages/ui-core",
   "packages/ui-native",
 ];
+/** Tests that read build output (apps/registry/public/r): CI runs them after the build. */
+const NEEDS_BUILD = ["apps/registry/lib/site-content.test.ts"];
 /** Test files that scan many source files: `vitest related` cannot see them. */
 const SCAN = /\b(?:readdirSync|globSync|readdir)\(/;
 
@@ -78,13 +80,38 @@ export function findScanTests(dir, root = ROOT) {
   return found.sort();
 }
 
+/** scripts/*.test.mjs with the repo paths they import and whether they read packages/ui/src. */
+export function findRootScriptTests(root = ROOT) {
+  return readdirSync(join(root, "scripts"))
+    .filter((name) => name.endsWith(".test.mjs"))
+    .sort()
+    .map((name) => {
+      const source = readFileSync(join(root, "scripts", name), "utf8");
+      const imports = [...source.matchAll(/^import[^"']*["'](\.{1,2}\/[^"']+)["']/gm)].map(([, specifier]) =>
+        relative(root, join(root, "scripts", specifier)),
+      );
+      return { imports, path: `scripts/${name}`, readsUiSrc: source.includes("packages/ui/src") };
+    });
+}
+
 /**
  * The checks for a list of changed repo-relative paths. `exists(path)` tells
- * deleted files apart; `scanTests(dir)` lists a directory's guard tests.
- * Each check is { id, title, steps: [{ cwd, run }], fix }, where `run` is a
- * shell command whose binaries resolve from the package's node_modules/.bin.
+ * deleted files apart; `scanTests(dir)` lists a directory's guard tests;
+ * `rootScriptTests()` lists the root script tests.
+ * Each check is { id, title, steps: [{ cwd, run }], fix, fixFor?, needs? }:
+ * `run` is a shell command whose binaries resolve from the package's
+ * node_modules/.bin; `fixFor(output)` may narrow the fix to the failing files;
+ * `needs` names a check that must finish first.
  */
-export function planChecks(changed, { exists = (path) => existsSync(join(ROOT, path)), scanTests = findScanTests, scripts = (dir) => readJson(join(ROOT, dir, "package.json")).scripts ?? {} } = {}) {
+export function planChecks(
+  changed,
+  {
+    exists = (path) => existsSync(join(ROOT, path)),
+    rootScriptTests = findRootScriptTests,
+    scanTests = findScanTests,
+    scripts = (dir) => readJson(join(ROOT, dir, "package.json")).scripts ?? {},
+  } = {},
+) {
   const present = changed.filter(exists);
   const has = (test) => changed.some(test);
   const under = (prefix) => (file) => file.startsWith(prefix);
@@ -115,6 +142,7 @@ export function planChecks(changed, { exists = (path) => existsSync(join(ROOT, p
         "  must be a public export: the shims import it from @vllnt/ui), or fix the registry item it names. Then:\n" +
         "  pnpm -F @vllnt/ui-registry registry:sync-shims && pnpm -F @vllnt/ui-registry registry:integrity",
       id: "registry-integrity",
+      needs: "registry-drift",
       steps: [{ cwd: "apps/registry", run: "tsx scripts/check-registry-integrity.ts" }],
       title: "registry integrity (shims import only public exports)",
     });
@@ -174,7 +202,8 @@ export function planChecks(changed, { exists = (path) => existsSync(join(ROOT, p
     checks.push({
       fix: "Fix the type errors above, then: pnpm -F @vllnt/ui exec tsc --noEmit --project tsconfig.build.json",
       id: "tsc:packages/ui",
-      steps: [{ cwd: "packages/ui", run: "tsc --noEmit --project tsconfig.build.json" }],
+      // The build info cache makes a rerun check only what changed.
+      steps: [{ cwd: "packages/ui", run: "tsc --noEmit --project tsconfig.build.json --incremental --tsBuildInfoFile node_modules/.cache/tsc/preflight.tsbuildinfo" }],
       title: "typecheck @vllnt/ui (tsconfig.build.json)",
     });
   }
@@ -214,10 +243,15 @@ export function planChecks(changed, { exists = (path) => existsSync(join(ROOT, p
     if (mine.length === 0 && guards.length === 0) continue;
     const files = [...new Set([...mine, ...guards])].map((file) => shellQuote(relative(dir, file))).join(" ");
     if (run.startsWith("vitest")) {
+      const exclude = NEEDS_BUILD.filter((file) => file.startsWith(`${dir}/`)).map((file) => ` --exclude ${shellQuote(relative(dir, file))}`).join("");
       checks.push({
         fix: `Fix the failing tests above, then: pnpm -F ${name} exec vitest related --run ${files}`,
+        fixFor: (output) => {
+          const failing = [...new Set([...output.matchAll(/^\s*FAIL\s+(\S+\.test\.[cm]?[jt]sx?)/gm)].map(([, file]) => file))];
+          return failing.length > 0 ? `Fix the failing tests above, then: pnpm -F ${name} exec vitest run ${failing.join(" ")}` : undefined;
+        },
         id: `test:${dir}`,
-        steps: [{ cwd: dir, run: `vitest related --run --passWithNoTests ${files}` }],
+        steps: [{ cwd: dir, run: `vitest related --run --passWithNoTests${exclude} ${files}` }],
         title: `tests related to the changes${guards.length > 0 ? ` + ${guards.length} guard tests` : ""} (${name})`,
       });
     } else if (run.startsWith("jest")) {
@@ -230,13 +264,22 @@ export function planChecks(changed, { exists = (path) => existsSync(join(ROOT, p
     }
   }
 
-  // Root script tests (CI "Repo Checks"): some scan packages/ui components.
-  if (has((file) => file.startsWith("scripts/") || file.startsWith("packages/ui/src/components/") || file.startsWith("packages/ui/scripts/"))) {
+  // Root script tests (CI "Repo Checks"): a test runs when it or a file it
+  // imports changed, or when it reads packages/ui/src and that changed.
+  const rootTests = rootScriptTests()
+    .filter(({ path, imports, readsUiSrc }) => has((file) => file === path || imports.includes(file)) || (uiSrc && readsUiSrc))
+    .map(({ path }) => path);
+  if (rootTests.length > 0) {
+    const list = rootTests.map(shellQuote).join(" ");
     checks.push({
-      fix: "Fix the failing test above, then: node --test scripts/<name>.test.mjs",
+      fix: `Fix the failing test above, then: node --test ${list}`,
+      fixFor: (output) => {
+        const failing = [...new Set([...output.matchAll(/^\s*test at (scripts\/[\w.-]+\.test\.mjs)/gm)].map(([, file]) => file))];
+        return failing.length > 0 ? `Fix the failing test above, then: node --test ${failing.join(" ")}` : undefined;
+      },
       id: "repo-checks",
-      steps: [{ cwd: ".", run: "node --test scripts/*.test.mjs" }],
-      title: "root script tests (Repo Checks)",
+      steps: [{ cwd: ".", run: `node --test ${list}` }],
+      title: `root script tests (Repo Checks), ${rootTests.length} file${rootTests.length === 1 ? "" : "s"}`,
     });
   }
 
@@ -268,12 +311,25 @@ function changedFiles(base) {
 function runStep({ cwd, run }) {
   const dir = join(ROOT, cwd);
   const PATH = [join(dir, "node_modules/.bin"), join(ROOT, "node_modules/.bin"), process.env.PATH].join(delimiter);
-  return spawnSync("sh", ["-c", run], {
-    cwd: dir,
-    encoding: "utf8",
-    env: { ...process.env, FORCE_COLOR: "0", PATH },
-    maxBuffer: 256 * 1024 * 1024,
+  return new Promise((resolve) => {
+    const child = spawn("sh", ["-c", run], { cwd: dir, env: { ...process.env, FORCE_COLOR: "0", NO_COLOR: "1", PATH } });
+    let output = "";
+    child.stdout.on("data", (chunk) => (output += chunk));
+    child.stderr.on("data", (chunk) => (output += chunk));
+    child.on("error", (error) => resolve({ ok: false, output: `${output}\n${error.message}` }));
+    child.on("close", (code) => resolve({ ok: code === 0, output }));
   });
+}
+
+async function runCheck(check) {
+  const t0 = Date.now();
+  let output = "";
+  for (const step of check.steps) {
+    const result = await runStep(step);
+    output += `$ (${step.cwd}) ${step.run}\n${result.output}`;
+    if (!result.ok) return { ok: false, output, seconds: (Date.now() - t0) / 1000 };
+  }
+  return { ok: true, output, seconds: (Date.now() - t0) / 1000 };
 }
 
 function tail(text, lines) {
@@ -281,11 +337,47 @@ function tail(text, lines) {
   return (all.length > lines ? [`… (${all.length - lines} earlier lines cut; rerun with --verbose)`, ...all.slice(-lines)] : all).join("\n");
 }
 
-function main(argv) {
+const indent = (text, prefix) => text.replace(/^/gm, prefix);
+
+/**
+ * Runs the checks, at most `jobs` at a time, the slow ones first. A check
+ * with `needs` starts after that check finished, whatever its result.
+ */
+async function runAll(checks, { jobs, verbose }) {
+  const SLOW = /^(?:tsc|test):/;
+  const queue = [...checks.filter((check) => SLOW.test(check.id)), ...checks.filter((check) => !SLOW.test(check.id))];
+  const results = new Map();
+  const done = new Map();
+  const report = (check, result) => {
+    console.log(`${result.ok ? "pass" : "FAIL"}  ${check.title}  (${result.seconds.toFixed(1)} s)`);
+    if (verbose || !result.ok) console.log(indent(tail(result.output, verbose ? Infinity : 60), "      "));
+    if (!result.ok) {
+      check.fix = check.fixFor?.(result.output) ?? check.fix;
+      console.log(indent(`fix: ${check.fix}`, "      "));
+    }
+  };
+  const worker = async () => {
+    while (queue.length > 0) {
+      const check = queue.shift();
+      // `needs` comes earlier in the queue, so it has started by now.
+      if (check.needs) await done.get(check.needs);
+      const promise = runCheck(check);
+      done.set(check.id, promise);
+      const result = await promise;
+      results.set(check, result);
+      report(check, result);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.max(1, jobs) }, worker));
+  return checks.filter((check) => !results.get(check)?.ok);
+}
+
+async function main(argv) {
   const baseIndex = argv.indexOf("--base");
   const base = baseIndex >= 0 ? argv[baseIndex + 1] : (process.env.PREFLIGHT_BASE ?? "origin/main");
   const dryRun = argv.includes("--dry-run");
   const verbose = argv.includes("--verbose");
+  const jobs = Number(process.env.PREFLIGHT_JOBS ?? 3);
   const started = Date.now();
 
   if (!existsSync(join(ROOT, "node_modules/.bin"))) {
@@ -308,33 +400,11 @@ function main(argv) {
     return 0;
   }
 
-  const failed = [];
-  for (const check of checks) {
-    const t0 = Date.now();
-    let output = "";
-    let ok = true;
-    for (const step of check.steps) {
-      const result = runStep(step);
-      output += `$ (${step.cwd}) ${step.run}\n${result.stdout ?? ""}${result.stderr ?? ""}`;
-      if (result.status !== 0) {
-        ok = false;
-        if (result.error) output += `\n${result.error.message}`;
-        break;
-      }
-    }
-    const seconds = ((Date.now() - t0) / 1000).toFixed(1);
-    console.log(`${ok ? "pass" : "FAIL"}  ${check.title}  (${seconds} s)`);
-    if (verbose || !ok) console.log(`${tail(output, verbose ? Infinity : 60).replace(/^/gm, "      ")}`);
-    if (!ok) {
-      console.log(`      fix: ${check.fix}`);
-      failed.push(check);
-    }
-  }
-
+  const failed = await runAll(checks, { jobs, verbose });
   const total = ((Date.now() - started) / 1000).toFixed(1);
   if (failed.length > 0) {
     console.log(`\npreflight: ${failed.length} of ${checks.length} checks failed in ${total} s:`);
-    for (const check of failed) console.log(`  - ${check.title}\n    fix: ${check.fix}`);
+    for (const check of failed) console.log(`  - ${check.title}\n${indent(`fix: ${check.fix}`, "    ")}`);
     console.log("CI runs the same checks and would fail. Skip once (emergencies only): SKIP_PREFLIGHT=1 git push");
     return 1;
   }
@@ -343,5 +413,5 @@ function main(argv) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  process.exitCode = main(process.argv.slice(2));
+  process.exitCode = await main(process.argv.slice(2));
 }
