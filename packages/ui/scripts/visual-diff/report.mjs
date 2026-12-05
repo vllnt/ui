@@ -126,6 +126,17 @@ export function compare(baseShots, headShots) {
 }
 
 /**
+ * Whether a second base capture matched the first: it passed, or it differs
+ * by TINY_PIXELS or fewer, the glyph jitter that never fails a diff either.
+ */
+const baseIsStable = (again) => {
+  if (!again || again.status === "passed") return true;
+  if (!isPixelDiff(again.message)) return false;
+  const { pixels } = pixelDetail(again.message);
+  return pixels !== undefined && pixels <= TINY_PIXELS;
+};
+
+/**
  * Moves each changed shot whose base did not match itself on a second capture
  * to `unstable`. `recheckShots` is that second base capture, compared with the
  * first. A changed shot with a stable base stays changed, untouched.
@@ -136,7 +147,7 @@ export function markUnstable(summary, recheckShots) {
   const unstable = [...summary.unstable];
   for (const row of summary.changed) {
     const again = recheck.get(row.title);
-    if (!again || again.status === "passed") {
+    if (baseIsStable(again)) {
       changed.push(row);
       continue;
     }
@@ -272,7 +283,20 @@ const HEADLINES = {
   unstable: (s) => `**${s.unstable.length} shot(s) are unstable:** two captures of the base build differ, so a change cannot be told from noise. The \`${APPROVAL_LABEL}\` label cannot approve this.`,
 };
 
-const cell = (text) => String(text).replaceAll("|", String.raw`\|`).replaceAll("\n", " ");
+/**
+ * Text from a capture (an error message, a pixel count) as an inline code
+ * span, so a link, an @mention or HTML in it renders as plain text. Backticks
+ * become quotes so the span cannot end early; pipes stay escaped, which GFM
+ * tables need even inside code.
+ */
+const cell = (text) => {
+  const flat = String(text)
+    .replaceAll(/\s+/g, " ")
+    .trim()
+    .replaceAll("`", "'")
+    .replaceAll("|", String.raw`\|`);
+  return flat ? `\`${flat}\`` : "";
+};
 
 /**
  * One table of shots, at most `limit` rows, with the story id and the shot

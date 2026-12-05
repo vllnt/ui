@@ -115,7 +115,7 @@ test("a real change with a stable base stays changed, and the label approves it"
   const comment = toMarkdown(summary, { full: false, runUrl: "https://run", sheetUrl: "https://sheet" });
   assert.ok(comment.startsWith(`${COMMENT_MARKER}\n`));
   assert.match(comment, /\*\*1 shot\(s\) differ from the base build\.\*\* If every change is intended, add the `visual-change-approved` label/);
-  assert.match(comment, /\| `button--primary` \| light \| 480 px \|/);
+  assert.match(comment, /\| `button--primary` \| light \| `480 px` \|/);
   assert.match(comment, /\[Contact sheet\]\(https:\/\/sheet\)/);
   assert.match(comment, /\[Workflow run\]\(https:\/\/run\)/);
   assert.match(toMarkdown(summary, { approved: true }), /\*\*Approved:\*\* 1 shot\(s\)/);
@@ -148,8 +148,36 @@ test("an unstable base is its own result that the label cannot approve, naming t
   assert.match(lines[0], /^::error::Unstable: card--default\. .*label cannot approve this/);
   const markdown = toMarkdown(summary, { approved: true });
   assert.match(markdown, /### Unstable \(cannot be approved\) \(1\)/);
-  assert.match(markdown, /\| `card--default` \| dark hover \| base differs from itself by 64 px \|/);
+  assert.match(markdown, /\| `card--default` \| dark hover \| `base differs from itself by 64 px` \|/);
   assert.equal(commentMode(summary), "create");
+});
+
+test("a base re-shoot within TINY_PIXELS of the first keeps a real change approvable", () => {
+  const before = compare([passed(BUTTON), passed(CARD)], [differs(BUTTON, 480), differs(CARD, 480)]);
+  // 1 px and 3 px of glyph jitter between the two base captures: still stable.
+  const summary = markUnstable(before, [differs(BUTTON, 1), differs(CARD, 3)]);
+  assert.deepEqual(summary, before);
+  assert.deepEqual(verdict(summary, { approved: true }), { approvable: true, exit: 0, kind: "approved" });
+  // 4 px is past the jitter allowance: unstable.
+  const wobbly = markUnstable(before, [differs(BUTTON, 4), passed(CARD)]);
+  assert.deepEqual(wobbly.unstable.map((row) => row.title), [BUTTON]);
+  assert.equal(verdict(wobbly, { approved: true }).exit, 4);
+  // A size change between base captures has no pixel count: unstable.
+  const resized = { ...differs(BUTTON, 0), message: "Expected an image 1024px by 720px, received 1024px by 744px." };
+  assert.equal(markUnstable(before, [resized, passed(CARD)]).unstable.length, 1);
+});
+
+test("render-error text cannot inject links, mentions or HTML into the comment", () => {
+  const summary = compare(
+    [passed(BUTTON)],
+    [{ ...broken(BUTTON), message: "Error: see [here](https://evil.example) @someone <img src=x onerror=alert(1)> `tick` | pipe" }],
+  );
+  const comment = toMarkdown(summary, { full: false });
+  const row = comment.split("\n").find((line) => line.startsWith("| `button--primary`"));
+  assert.equal(
+    row,
+    "| `button--primary` | light | `Error: see [here](https://evil.example) @someone <img src=x onerror=alert(1)> 'tick' \\| pipe` |",
+  );
 });
 
 test("a base re-shoot that fails to render also marks the shot unstable", () => {
@@ -220,7 +248,7 @@ test("the comment caps each table and escapes pipes", () => {
   const comment = toMarkdown(summary, { full: false });
   assert.equal(comment.match(/^\| `story-/gm).length, 30);
   assert.match(comment, /…and 10 more: see the job summary\./);
-  assert.match(comment, /a \\\| b/);
+  assert.match(comment, /`a \\\| b`/);
   assert.equal(toMarkdown(summary).match(/^\| `story-/gm).length, 40);
 });
 

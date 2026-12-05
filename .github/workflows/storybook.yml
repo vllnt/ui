@@ -354,10 +354,13 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      comment: ${{ steps.report.outputs.comment }}
-      comment-mode: ${{ steps.report.outputs.comment-mode }}
+      comment: ${{ steps.report.outputs.comment || steps.skip.outputs.comment }}
+      comment-mode: ${{ steps.report.outputs.comment-mode || steps.skip.outputs.comment-mode }}
     steps:
+      # With nothing visual changed, an earlier run's comment is updated (never
+      # created), so it cannot keep listing changes the PR no longer has.
       - name: Skip when nothing visual changed
+        id: skip
         env:
           CHANGES: ${{ needs.changes.result }}
           VISUAL: ${{ needs.changes.outputs.visual }}
@@ -368,6 +371,15 @@ jobs:
           fi
           if [ "$VISUAL" != "true" ]; then
             echo "::notice::No file that can change rendered pixels changed (packages/ui/scripts/visual-diff/visual-paths.sh); no screenshots taken."
+            {
+              echo "comment-mode=update"
+              echo "comment<<EOF_VISUAL_DIFF"
+              echo "<!-- visual-diff-report -->"
+              echo "## Visual diff"
+              echo
+              echo "No visual files changed: this PR no longer touches a file that can change rendered pixels, so no screenshots were taken."
+              echo "EOF_VISUAL_DIFF"
+            } >> "$GITHUB_OUTPUT"
           fi
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
