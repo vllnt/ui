@@ -369,11 +369,20 @@ function changedFiles(base) {
   return { files: [...new Set([...tracked, ...untracked])].filter(Boolean).sort(), mergeBase };
 }
 
+/**
+ * The environment for a check: without git's GIT_* variables. A hook runs with
+ * GIT_DIR set, and a test that runs git in a temp directory would then act on
+ * this repository (a `git init` there marked the shared config bare).
+ */
+export function checkEnv(env = process.env) {
+  return Object.fromEntries(Object.entries(env).filter(([key]) => !key.startsWith("GIT_")));
+}
+
 function runStep({ cwd, run }) {
   const dir = join(ROOT, cwd);
   const PATH = [join(dir, "node_modules/.bin"), join(ROOT, "node_modules/.bin"), process.env.PATH].join(delimiter);
   return new Promise((resolve) => {
-    const child = spawn("sh", ["-c", run], { cwd: dir, env: { ...process.env, FORCE_COLOR: "0", NO_COLOR: "1", PATH } });
+    const child = spawn("sh", ["-c", run], { cwd: dir, env: { ...checkEnv(), FORCE_COLOR: "0", NO_COLOR: "1", PATH } });
     let output = "";
     child.stdout.on("data", (chunk) => (output += chunk));
     child.stderr.on("data", (chunk) => (output += chunk));

@@ -5,7 +5,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { findRootScriptTests, findScanTests, installProblem, planChecks, trackedChanges } from "./preflight.mjs";
+import { checkEnv, findRootScriptTests, findScanTests, installProblem, planChecks, trackedChanges } from "./preflight.mjs";
+
+// Run from a git hook, GIT_DIR points at this repository; the temp repos below must not see it.
+for (const key of Object.keys(process.env)) if (key.startsWith("GIT_")) delete process.env[key];
 
 const fake = {
   exists: (path) => !path.includes("deleted"),
@@ -56,6 +59,10 @@ test("root script tests run when they or their imports change, or when they read
 test("a Storybook config change typechecks tsconfig.storybook.json", () => {
   assert.ok(ids(["packages/ui/.storybook/preview.ts"]).includes("tsc:packages/ui/.storybook"));
   assert.ok(!ids(["packages/ui/src/lib/cx.ts"]).includes("tsc:packages/ui/.storybook"));
+});
+
+test("checks run without git's hook variables, so a temp repo never reaches this one", () => {
+  assert.deepEqual(checkEnv({ GIT_DIR: "/repo/.git", GIT_INDEX_FILE: "i", HOME: "/h", PATH: "/bin" }), { HOME: "/h", PATH: "/bin" });
 });
 
 function tempDir(t) {
