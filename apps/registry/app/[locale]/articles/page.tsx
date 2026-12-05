@@ -12,6 +12,9 @@ import {
 import { articleHeading, articlePath, getArticles } from "@/lib/articles";
 import { getSidebarSections } from "@/lib/sidebar-sections";
 
+/** Unknown locales are a 404, not an on-demand render (#932). */
+export const dynamicParams = false;
+
 type Props = {
   readonly params: Promise<{ locale: Locale }>;
 };

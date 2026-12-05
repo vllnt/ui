@@ -6,6 +6,9 @@ import { localizePathname } from "@/lib/seo";
 
 import { NATIVE_CATALOG_PATHNAME } from "../components/component-catalog";
 
+/** Unknown locales are a 404, not an on-demand render (#932). */
+export const dynamicParams = false;
+
 type Props = {
   readonly params: Promise<{ locale: Locale }>;
   readonly searchParams: Promise<PlatformQuery>;
