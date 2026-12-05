@@ -110,10 +110,11 @@ size of the same check. Nobody edits the budget file to get a PR through.
 - **Reading it.** The log and the job summary show one row per check: main,
   this change, `change` (bytes, minified) and `gzip change`. A negative change
   is a saving and always passes; the summary shows the total saved. The first
-  line says where main's size came from: the record
-  `.github/workflows/size-record.yml` uploads for each main commit, or, when
-  that record is missing, a build of the base commit in the job (about two
-  minutes more).
+  line says where main's size came from: the record CI's run on each main
+  commit uploads (`size-report-<sha>`, looked up by the PR's exact base
+  commit), or, when that record is missing (main's run not finished yet, or
+  it skipped the web lane), a build of the base commit in the job (about a
+  minute more).
 - **Free growth.** Each check may grow by `freeGrowthBytes` (512 B) with no
   file edit.
 - **More growth.** First try to shrink it: esbuild `--metafile` shows what

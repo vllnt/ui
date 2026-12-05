@@ -13,17 +13,18 @@
  *   size of the same check. More growth fails unless this change adds an
  *   allowance file, `size-allowances/<branch>.json`, with a reason and the
  *   bytes it accepts. Shrinking always passes and is shown as a saving.
- * - Main's size comes from the record `.github/workflows/size-record.yml`
- *   uploads for every main commit (scripts/lib/size-base.mjs). In CI, when
- *   the record is missing, the base commit is built and measured instead.
+ * - Main's size comes from the record CI's run on each main commit uploads
+ *   (`size-report-<sha>`, written when SIZE_RECORD names a file; see
+ *   scripts/lib/size-base.mjs). In CI, when the record for the PR's exact base
+ *   commit is missing, that commit is built and measured instead.
  * - Every component and lib module stays under `perModule.maxBytes` (an
  *   absolute cap, unchanged).
  * - Each check's `maxBytes` is a long-term ceiling, re-set at a release. It is
  *   reported (a warning when over) but does not fail a PR.
  *
  * Usage: pnpm -F @vllnt/ui size   (run `pnpm -F @vllnt/ui build` first)
- *        node scripts/check-size.mjs --record <file>   (writes main's record)
- *        node scripts/check-size.mjs --base <file>     (compares with a record)
+ *        SIZE_RECORD=<file> pnpm -F @vllnt/ui size   (also writes this commit's record)
+ *        node scripts/check-size.mjs --base <file>   (compares with a record file)
  */
 
 import { execFileSync } from "node:child_process";
@@ -66,7 +67,7 @@ const budget = JSON.parse(
 );
 const { freeGrowthBytes } = budget;
 const { values: flags } = parseArgs({
-  options: { base: { type: "string" }, record: { type: "string" } },
+  options: { base: { type: "string" } },
 });
 const inCi = process.env.GITHUB_ACTIONS === "true";
 
@@ -280,7 +281,7 @@ if (!existsSync(join(packageDirectory, "dist/index.js"))) {
   process.exit(1);
 }
 
-const head = await measure(packageDirectory, { everyModule: !flags.record });
+const head = await measure(packageDirectory, { everyModule: true });
 const allowanceFiles = readAllowanceFiles(packageDirectory);
 
 const ceilings = budget.checks.map((check) => {
@@ -300,17 +301,15 @@ const ceilingLines = [
   ]),
 ];
 
-if (flags.record) {
+if (process.env.SIZE_RECORD) {
   const sha = execFileSync("git", ["rev-parse", "HEAD"], {
     encoding: "utf8",
   }).trim();
   writeFileSync(
-    flags.record,
+    process.env.SIZE_RECORD,
     `${JSON.stringify({ allowances: allowanceFiles.map(({ name }) => name), checks: head.checks, sha }, null, 2)}\n`,
   );
-  console.log(ceilingLines.join("\n"));
-  console.log(`\nWrote the size record for ${sha} to ${flags.record}.`);
-  process.exit(0);
+  console.log(`Wrote the size record for ${sha}.`);
 }
 
 const base = await findBase();

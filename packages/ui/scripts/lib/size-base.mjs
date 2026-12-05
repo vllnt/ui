@@ -5,8 +5,9 @@
  *    whose first parent is the main commit the PR is tested against. Locally
  *    it is `git merge-base HEAD origin/main`. A CI push run (main itself) has
  *    no base.
- * 2. Main's record of that commit: the `size-report-<sha>` artifact that
- *    `.github/workflows/size-record.yml` uploads for every push to main,
+ * 2. Main's record of exactly that commit: the `size-report-<sha>` artifact
+ *    that the CI run on each main push uploads (Web Quality Gates, build and
+ *    package; never the latest artifact, which can be another commit),
  *    fetched with the `gh` CLI (GH_TOKEN in CI, your login locally).
  * 3. In CI only, when that record is missing (main's run not finished, failed,
  *    expired, or a base that is not on main), build the base commit in a
@@ -72,7 +73,7 @@ export function downloadRecord(sha, workDirectory) {
   ]);
   if (!runId)
     throw new Error(
-      `no ${name} artifact (main's size record run has not uploaded it)`,
+      `no ${name} artifact yet (main's CI run for it has not finished, failed or skipped the web lane)`,
     );
   const directory = join(workDirectory, "record");
   run("gh", [

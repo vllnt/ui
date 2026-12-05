@@ -175,12 +175,23 @@ jobs:
       - name: Build the package
         run: pnpm turbo build --concurrency=2 --filter='@vllnt/ui...'
 
-      # Gates each check's growth against main (size-record.yml records main); prints the
-      # delta table to the log and the job summary.
+      # A PR: gates each check's growth against main's record for its exact base commit and
+      # prints the delta table to the log and the job summary. A main push: writes that record.
       - name: Check bundle size against main
         env:
           GH_TOKEN: ${{ github.token }}
+          SIZE_RECORD: ${{ github.event_name == 'push' && format('{0}/size-report.json', runner.temp) || '' }}
         run: pnpm -F @vllnt/ui size
+
+      # A PR's size check downloads `size-report-<its base sha>` (packages/ui/scripts/lib/size-base.mjs).
+      - name: Upload main's size record
+        if: ${{ !cancelled() && github.event_name == 'push' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: size-report-${{ github.sha }}
+          path: ${{ runner.temp }}/size-report.json
+          if-no-files-found: warn
+          retention-days: 90
 
       - name: Check deep imports in dist resolve under Node ESM
         run: pnpm -F @vllnt/ui check:dist-imports
