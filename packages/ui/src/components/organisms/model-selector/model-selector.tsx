@@ -1,6 +1,13 @@
 "use client";
 
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { ArrowUpDown, Filter } from "lucide-react";
 
@@ -53,6 +60,8 @@ export type ModelSelectorProps = {
   onOpenChange: (open: boolean) => void;
   onSelectModel?: (modelId: string) => void;
   open: boolean;
+  /** Accessible name of the search field. Defaults to `"Search models"`. */
+  searchAriaLabel?: string;
   /** Selected model. Leave it out to let the selector keep the selection. */
   selectedModelId?: string;
 };
@@ -398,12 +407,18 @@ function ModelSelectorBody({
   onSortChange,
   providerFilter,
   providers,
+  searchAriaLabel,
   sortBy,
-}: ModelSelectorFiltersProps & { children: ReactNode; listLabel: string }) {
+}: ModelSelectorFiltersProps & {
+  children: ReactNode;
+  listLabel: string;
+  searchAriaLabel: string;
+}) {
   return (
     <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)] items-center gap-x-2">
       <Command className="contents" label={listLabel} shouldFilter={false}>
         <CommandInput
+          aria-label={searchAriaLabel}
           onValueChange={onSearchChange}
           placeholder="Search models or providers..."
           value={modelSearchQuery}
@@ -423,26 +438,46 @@ function ModelSelectorBody({
 }
 
 type ModelListProps = {
+  label: string;
   models: ModelInfo[];
   onSelect: (id: string) => void;
   selectedModelId: string;
 };
 
-function ModelList({ models, onSelect, selectedModelId }: ModelListProps) {
+/**
+ * The command list takes its name from the search field unless it points at
+ * its own label, so a hidden element carries `label` for the list.
+ */
+function ModelList({
+  label,
+  models,
+  onSelect,
+  selectedModelId,
+}: ModelListProps) {
+  const labelId = useId();
+
   return (
-    <CommandList className="col-span-2 row-start-2 max-h-[60vh]">
-      <CommandEmpty>No models found.</CommandEmpty>
-      <CommandGroup>
-        {models.map((model) => (
-          <ModelListItem
-            key={model.id}
-            model={model}
-            onSelect={onSelect}
-            selectedModelId={selectedModelId}
-          />
-        ))}
-      </CommandGroup>
-    </CommandList>
+    <>
+      <span hidden id={labelId}>
+        {label}
+      </span>
+      <CommandList
+        aria-labelledby={labelId}
+        className="col-span-2 row-start-2 max-h-[60vh]"
+      >
+        <CommandEmpty>No models found.</CommandEmpty>
+        <CommandGroup>
+          {models.map((model) => (
+            <ModelListItem
+              key={model.id}
+              model={model}
+              onSelect={onSelect}
+              selectedModelId={selectedModelId}
+            />
+          ))}
+        </CommandGroup>
+      </CommandList>
+    </>
   );
 }
 
@@ -549,9 +584,11 @@ export function ModelSelector(props: ModelSelectorProps) {
           onSortChange={setSortBy}
           providerFilter={providerFilter}
           providers={providers}
+          searchAriaLabel={props.searchAriaLabel ?? "Search models"}
           sortBy={sortBy}
         >
           <ModelList
+            label={props.listLabel ?? "Models"}
             models={filteredAndSortedModels}
             onSelect={handleSelect}
             selectedModelId={selectedModelId}
