@@ -26,15 +26,14 @@ apps/ui-registry/
 │   ├── components/         # Component showcase pages
 │   ├── docs/               # Documentation pages
 │   ├── r/                  # Registry API routes
-│   │   ├── [name]/         # Individual component registry JSON
-│   │   └── registry.json/  # Main registry index
+│   │   └── [name]/         # Individual component registry JSON
 │   └── page.tsx            # Homepage
 ├── registry/
 │   └── default/           # Generated shadcn shims (gitignored, except the
 │       └── [component]/   #   hand-maintained area/bar/line-chart shims)
 │           └── [component].tsx
 ├── registry.json          # Main registry manifest
-├── public/r/              # Generated static registry files
+├── public/r/              # Generated static registry files, incl. the main index registry.json
 └── src/                   # Legacy component exports
 ```
 
