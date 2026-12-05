@@ -11,7 +11,9 @@
  *    does not tree-shake: it keeps every module a published entry reaches
  *    through static imports, so one component import costs the whole graph.
  *    Each entry gets a budget in raw `dist` bytes, and every entry has a cap
- *    on how many `@vllnt/ui-core` bytes it reaches.
+ *    on how many `@vllnt/ui-core` bytes it reaches. A pattern export (`./*`,
+ *    one subpath per component) is walked once per file it matches, under the
+ *    pattern's budget unless the entry has its own (`./button`).
  *
  * Both measures read the published shape: `publishConfig.exports` of both
  * packages, resolved to their `dist` files.
@@ -43,18 +45,41 @@ function readJson(path) {
   return JSON.parse(readFileSync(path, "utf8"));
 }
 
-/** `publishConfig.exports` key → absolute file Metro would load. */
+/**
+ * `publishConfig.exports` key → absolute file Metro would load. A pattern
+ * key such as `"./*"` → `"./dist/subpaths/*.js"` gives one entry per built
+ * file it matches (`"./button"`), and `patterns` maps each of those back to
+ * the pattern key.
+ */
 function publishedEntries(packageDirectory) {
   const { publishConfig } = readJson(join(packageDirectory, "package.json"));
   const entries = new Map();
+  const patterns = new Map();
   for (const [key, target] of Object.entries(publishConfig.exports)) {
     const file =
       typeof target === "string"
         ? target
         : (target["react-native"] ?? target.import ?? target.default);
-    if (file.endsWith(".js")) entries.set(key, join(packageDirectory, file));
+    if (!file.endsWith(".js")) continue;
+    if (!key.includes("*")) {
+      entries.set(key, join(packageDirectory, file));
+      continue;
+    }
+    const match = file.match(/^(.*)\/\*\.js$/);
+    const directory = match && join(packageDirectory, match[1]);
+    if (!directory || !existsSync(directory)) {
+      throw new Error(
+        `publishConfig.exports["${key}"] must target <built directory>/*.js; ${file} matches nothing. Run the build first.`,
+      );
+    }
+    for (const name of readdirSync(directory).filter((path) => path.endsWith(".js"))) {
+      const expanded = key.replace("*", name.slice(0, -3));
+      if (entries.has(expanded)) continue;
+      entries.set(expanded, join(directory, name));
+      patterns.set(expanded, key);
+    }
   }
-  return entries;
+  return Object.assign(entries, { patterns });
 }
 
 /** Resolves `@vllnt/ui-core[/sub]` and `@vllnt/ui-native[/sub]` to `dist`. */
@@ -151,22 +176,34 @@ export async function checkSize({ budget, coreDirectory, nativeDirectory }) {
 
   const walkRows = [];
   const { entries, uiCoreMaxBytes } = budget.importWalk;
-  const budgeted = new Set(entries.map(({ entry }) => entry));
-  for (const key of packages.native.keys()) {
-    if (!budgeted.has(key)) {
-      failures.push(
-        `publishConfig.exports["${key}"] has no import-walk budget: add { "entry": "${key}", "maxBytes": <measured + 3%> } to importWalk.entries in scripts/size-budget.json.`,
-      );
-    }
-  }
-  for (const { entry, maxBytes } of entries) {
-    const file = packages.native.get(entry);
-    if (!file) {
+  const budgets = new Map(entries.map(({ entry, maxBytes }) => [entry, maxBytes]));
+  const { patterns } = packages.native;
+  for (const { entry } of entries) {
+    const known = entry.includes("*")
+      ? [...patterns.values()].includes(entry)
+      : packages.native.has(entry);
+    if (!known) {
       failures.push(
         `importWalk entry "${entry}" is not in publishConfig.exports: remove it from scripts/size-budget.json.`,
       );
+    }
+  }
+  // An exact budget (`"./button"`) wins over its pattern's (`"./*"`).
+  const walks = [];
+  for (const [key, file] of packages.native) {
+    const pattern = patterns.get(key);
+    const maxBytes = budgets.get(key) ?? (pattern && budgets.get(pattern));
+    if (maxBytes === undefined) {
+      const missing = `publishConfig.exports["${pattern ?? key}"]`;
+      if (failures.some((failure) => failure.startsWith(missing))) continue;
+      failures.push(
+        `publishConfig.exports["${pattern ?? key}"] has no import-walk budget: add { "entry": "${pattern ?? key}", "maxBytes": <measured + 3%> } to importWalk.entries in scripts/size-budget.json.`,
+      );
       continue;
     }
+    walks.push({ entry: key, file, maxBytes, pattern: budgets.has(key) ? undefined : pattern });
+  }
+  for (const { entry, file, maxBytes, pattern } of walks) {
     // Metro's view: no tree shaking and no `sideEffects` pruning, so the
     // bundle holds every file a static import reaches, at its full size.
     // react-doctor-disable-next-line react-doctor/async-await-in-loop -- one build per published entry; a handful at most
@@ -189,6 +226,7 @@ export async function checkSize({ budget, coreDirectory, nativeDirectory }) {
       entry,
       files: inputs.length,
       maxBytes,
+      pattern,
     };
     walkRows.push(row);
     if (row.bytes > maxBytes) {
@@ -255,11 +293,20 @@ async function main() {
       row.maxGzipBytes,
     ]),
   ]);
+  // Entries under a pattern budget: only the five largest, to keep the log short.
+  const shown = [
+    ...walkRows.filter((row) => !row.pattern),
+    ...walkRows
+      .filter((row) => row.pattern)
+      .sort((a, b) => b.bytes - a.bytes)
+      .slice(0, 5),
+  ];
+  const patternRows = walkRows.filter((row) => row.pattern);
   console.log("\n== Metro import walk (no tree shaking), raw dist bytes");
   printTable([
     ["entry", "files", "bytes", "budget", "ui-core", "cap"],
-    ...walkRows.map((row) => [
-      row.entry,
+    ...shown.map((row) => [
+      row.pattern ? `${row.entry} (${row.pattern})` : row.entry,
       row.files,
       row.bytes,
       row.maxBytes,
@@ -267,6 +314,11 @@ async function main() {
       budget.importWalk.uiCoreMaxBytes,
     ]),
   ]);
+  if (patternRows.length > 0) {
+    console.log(
+      `${patternRows.length} entries under a pattern budget; the five largest are shown. Largest ui-core share: ${Math.max(...walkRows.map((row) => row.coreBytes))} B.`,
+    );
+  }
 
   if (failures.length > 0) {
     console.error("\n✗ Native bundle-size budgets failed (scripts/check-size.mjs):");

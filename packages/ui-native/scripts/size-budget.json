@@ -21,6 +21,11 @@
   ],
   "importWalk": {
     "uiCoreMaxBytes": 9050,
-    "entries": [{ "entry": ".", "maxBytes": 851000 }]
+    "entries": [
+      { "entry": ".", "maxBytes": 851000 },
+      { "entry": "./theme", "maxBytes": 13600 },
+      { "entry": "./button", "maxBytes": 28300 },
+      { "entry": "./*", "maxBytes": 55700 }
+    ]
   }
 }

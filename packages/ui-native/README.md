@@ -54,6 +54,31 @@ export function Example() {
 
 The renderer includes foundation, form, data, content, AI, learning, motion, utility, control, overlay, and navigation modules. The machine-readable manifest is the authoritative inventory and classifies each module as `portable-options` or `native-adapted`.
 
+## Bundle size
+
+Metro, Expo's default bundler, does not tree-shake. An app that imports even one name from `@vllnt/ui-native` bundles every component. Import each component from its own subpath instead, so the app bundles only what it uses:
+
+```tsx
+import { Button } from "@vllnt/ui-native/button";
+import { Card, CardContent } from "@vllnt/ui-native/card";
+import { ThemeProvider } from "@vllnt/ui-native/theme";
+```
+
+- Every component has a subpath named after its folder in [`registry.json`](registry.json), such as `button`, `date-range-picker` or `ai-chat-input`. It exports exactly the names the root exports for that component, with the same types.
+- `@vllnt/ui-native/theme` exports `ThemeProvider`, `useTheme`, `GlassAvailabilityProvider` and `defaultGlassAccessibilityService`.
+- Each exported primitive has a subpath of its own file name: `glass-surface`, `platform-services`, `use-controllable-state`, `use-glass-availability`, `use-reduced-motion`, and the type-only `material`, `modal-layer` and `selection`.
+- The root import still works and exports the same names. Bundlers that tree-shake (esbuild, webpack, or Expo with `EXPO_UNSTABLE_TREE_SHAKING=1`) give about the same result with either form.
+
+Measured with `expo export` for iOS (Expo 57, no Hermes bytecode), bytes added to an empty app:
+
+| Import | Minified | Gzip |
+|---|---|---|
+| `ThemeProvider` + `Button` from the root | 478,899 | 107,039 |
+| `ThemeProvider` + `Button` from subpaths | 18,983 | 4,663 |
+| `ThemeProvider` + 5 components from subpaths | 29,092 | 6,638 |
+
+In CI, `pnpm -F @vllnt/ui-native size` caps the bytes each subpath reaches through static imports, which is what Metro bundles (`scripts/size-budget.json`).
+
 ## Renderer contract
 
 Native APIs stay native:
