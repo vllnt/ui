@@ -19,12 +19,13 @@ git diff --stat origin/main...HEAD
 
 Zero diff → close the branch. Don't ship a no-op.
 
-## 2. Targeted gates (after each edit batch)
+## 2. Targeted gates (after each edit batch, and before every push)
 
 ```bash
-pnpm -F @vllnt/ui exec eslint <changed files>
-pnpm -F @vllnt/ui exec tsc --noEmit --project tsconfig.build.json
+pnpm preflight
 ```
+
+It runs CI's cheap checks for the files changed since the merge-base with `origin/main` (registry drift and integrity, eslint on changed files, typecheck, guard tests, related tests and more) and prints a `fix:` line for each failure. The pre-push hook runs it too; `SKIP_PREFLIGHT=1 git push` skips it once ([AGENTS.md](../../AGENTS.md#pre-push-preflight)).
 
 ## 3. Workspace gates (R6 — before requesting merge)
 
