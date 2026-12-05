@@ -14,6 +14,8 @@ const BASE_URL = EXTERNAL_BASE_URL ?? `http://localhost:${PORT}`;
 
 export default defineConfig({
   testDir: "./e2e",
+  // e2e/*.test.ts are vitest unit tests for the E2E helpers.
+  testMatch: "**/*.spec.ts",
   // Next dev's Turbopack cache can corrupt concurrently compiled JSON modules,
   // so the dev server gets one worker. A production server is parallel-safe.
   fullyParallel: Boolean(EXTERNAL_BASE_URL),
