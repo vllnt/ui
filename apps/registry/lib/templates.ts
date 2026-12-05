@@ -19,8 +19,9 @@ export type Template = {
 
 /**
  * The languages of the template copy below. A template page renders in every
- * locale; the sitemap and hreflang name these locales alone, so a French URL
- * with English copy never poses as a translation.
+ * locale; the sitemap and hreflang name these locales alone, and a page in any
+ * other locale declares the default-locale page canonical, so a French URL with
+ * English copy never poses as a translation.
  */
 export const TEMPLATE_LOCALES: readonly Locale[] = [defaultLocale];
 

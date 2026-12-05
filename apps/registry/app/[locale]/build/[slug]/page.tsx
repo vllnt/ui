@@ -9,7 +9,7 @@ import { Link, type Locale, routing } from "@/i18n/routing";
 import { resolveAiComponent } from "@/lib/ai-seo";
 import { breadcrumbTrailLd, faqPageLd } from "@/lib/jsonld";
 import { pageMetadata } from "@/lib/og";
-import { languageAlternates } from "@/lib/seo";
+import { contentAlternates } from "@/lib/seo";
 import { getSidebarSections } from "@/lib/sidebar-sections";
 import {
   getUseCase,
@@ -41,9 +41,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const pathname = getUseCasePath(useCase);
 
   return pageMetadata({
-    alternates: {
-      languages: languageAlternates(pathname, USE_CASE_LOCALES),
-    },
+    alternates: contentAlternates(pathname, locale, USE_CASE_LOCALES),
     locale,
     og: {
       description: useCase.description,

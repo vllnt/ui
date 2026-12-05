@@ -14,7 +14,7 @@ import {
   softwareApplicationLd,
 } from "@/lib/jsonld";
 import { pageMetadata } from "@/lib/og";
-import { canonical, languageAlternates, localizePathname } from "@/lib/seo";
+import { canonical, contentAlternates, localizePathname } from "@/lib/seo";
 import { getSidebarSections } from "@/lib/sidebar-sections";
 import {
   getTemplate,
@@ -50,9 +50,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const pathname = getTemplatePath(template);
 
   return pageMetadata({
-    alternates: {
-      languages: languageAlternates(pathname, TEMPLATE_LOCALES),
-    },
+    alternates: contentAlternates(pathname, locale, TEMPLATE_LOCALES),
     locale,
     og: {
       description: template.description,
