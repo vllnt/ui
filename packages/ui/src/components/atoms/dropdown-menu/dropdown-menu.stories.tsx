@@ -2,7 +2,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor, within } from "storybook/test";
 
-import { demoPlay } from "../../../../.storybook/demo";
+import { demoPlay, entered } from "../../../../.storybook/demo";
 
 import {
   DropdownMenu,
@@ -58,7 +58,7 @@ export const Demo: Story = {
   play: demoPlay(async (demo, { canvas, canvasElement }) => {
     const page = within(canvasElement.ownerDocument.body);
     await demo.click(canvas.getByRole("button", { name: "Open Menu" }));
-    const menu = await page.findByRole("menu");
+    const menu = await entered(await page.findByRole("menu"));
     for (const name of ["Edit", "Duplicate", "Delete"]) {
       await demo.hover(within(menu).getByRole("menuitem", { name }));
     }

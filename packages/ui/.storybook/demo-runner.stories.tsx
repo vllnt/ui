@@ -2,6 +2,13 @@ import type { Meta, StoryContext, StoryObj } from '@storybook/react-vite'
 import { expect, within } from 'storybook/test'
 
 import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '../src/components/molecules/alert-dialog/alert-dialog'
+import {
   Sheet,
   SheetContent,
   SheetDescription,
@@ -10,7 +17,7 @@ import {
   SheetTrigger,
 } from '../src/components/atoms/sheet/sheet'
 import { TagsInput } from '../src/components/atoms/tags-input/tags-input'
-import { type Demo, runDemo, typeCharacter } from './demo'
+import { type Demo, entered, runDemo, typeCharacter } from './demo'
 
 /**
  * Checks of the demo runner (`demo.ts`), run by the Storybook Tests like any
@@ -165,5 +172,34 @@ export const TypesWithoutFocus: Story = {
         <input className="rounded border px-2 py-1" type="text" />
       </label>
     </div>
+  ),
+}
+
+/**
+ * `entered` waits for an overlay's enter animation. This panel's fade-in holds
+ * it at `opacity: 0` for 600 ms (a stepped curve; `data-motion="essential"`
+ * keeps the reduced-motion rule from shortening it), the case a busy runner
+ * hits for one frame: the role query finds the panel while it still reads as
+ * hidden, and only `entered` makes the visibility check safe.
+ */
+export const EnteredWaitsForTheEnterAnimation: Story = {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const page = within(canvasElement.ownerDocument.body)
+    await userEvent.click(canvas.getByRole('button', { name: 'Delete project' }))
+    const dialog = await page.findByRole('alertdialog', { name: 'Delete this project?' })
+    await expect(getComputedStyle(dialog).opacity).toBe('0')
+    await expect(await entered(dialog)).toBeVisible()
+  },
+  render: () => (
+    <AlertDialog>
+      <AlertDialogTrigger className="rounded border px-4 py-2 text-sm">Delete project</AlertDialogTrigger>
+      <AlertDialogContent
+        data-motion="essential"
+        style={{ animationDuration: '600ms', animationTimingFunction: 'steps(1, end)' }}
+      >
+        <AlertDialogTitle>Delete this project?</AlertDialogTitle>
+        <AlertDialogCancel>Cancel</AlertDialogCancel>
+      </AlertDialogContent>
+    </AlertDialog>
   ),
 }
