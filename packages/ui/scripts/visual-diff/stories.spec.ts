@@ -2,12 +2,13 @@
  * One screenshot per Storybook story, theme and state, for the visual diff
  * (`run.mjs`). Each capture freezes what moves on its own: the clock (timers,
  * animation frames, Date), React's scheduler, Math.random, CSS and Web
- * animations, SVG animations and user activation. Playwright grants the page about 5 s of
- * transient user activation on every call into it (evaluate, waitForFunction,
- * locators), so a component that reads `navigator.userActivation`, like the
- * focus on mount of InlineInput, would depend on how fast its story mounted.
- * A capture is a page load, not a gesture, so the page reports none.
- * Two captures of the same build are pixel-identical.
+ * animations, SVG animations and user activation. Playwright grants the page
+ * about 5 s of transient user activation on every call into it (evaluate,
+ * waitForFunction, locators), so a component that reads
+ * `navigator.userActivation`, like the focus on mount of InlineInput, would
+ * depend on how fast its story mounted. A capture is a page load, not a
+ * gesture, so the page reports none. Two captures of the same build are
+ * pixel-identical.
  *
  * Every story gets a light and a dark shot. Stories whose component directory
  * is listed in VISUAL_DIFF_DEEP (comma-separated, or `all`) also get an open,
@@ -92,9 +93,12 @@ const settle = async (page: Page, milliseconds: number) => {
     await page.evaluate(() => {
       for (const animation of document.getAnimations()) {
         const end = animation.effect?.getComputedTiming().endTime;
-        if (Number.isFinite(end) && animation.playbackRate !== 0) {
+        if (!Number.isFinite(end)) continue;
+        // An animation a script paused, even through a pending
+        // updatePlaybackRate(0), throws InvalidStateError and is left as is.
+        try {
           animation.finish();
-        }
+        } catch {}
       }
     });
     await page.waitForTimeout(50);
