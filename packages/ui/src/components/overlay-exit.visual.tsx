@@ -136,7 +136,7 @@ function watchPanel(selector: string): void {
  * frame, as script animations on the parts inside the panel and on its veil,
  * not on the panel itself. Escape before the spring starts closes a drawer
  * that has not moved: there is nothing to animate back, and the panel leaves
- * in 6–18 ms. A fast CI runner pressed Escape that early (#945); a loaded
+ * in 6–27 ms. A fast CI runner pressed Escape that early (#945); a loaded
  * local host does not.
  *
  * So: wait for the mark to clear, then return only after a frame in which no
