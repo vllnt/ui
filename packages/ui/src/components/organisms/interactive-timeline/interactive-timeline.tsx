@@ -317,8 +317,20 @@ type TodayMarkerProps = {
   startTime: number;
 };
 
+/**
+ * The clock, read once on the client. `useSyncExternalStore` calls
+ * `getSnapshot` more than once per render and needs the same value each time,
+ * so `getNow` caches the first reading; the store never notifies.
+ */
+let clientNow: number | undefined;
+
 function getNow(): number {
-  return Date.now();
+  clientNow ??= Date.now();
+  return clientNow;
+}
+
+function getServerNow(): null {
+  return null;
 }
 
 function noopUnsubscribe(): void {
@@ -329,13 +341,17 @@ function emptySubscribe(): () => void {
   return noopUnsubscribe;
 }
 
-function useNow(): number {
-  return useSyncExternalStore(emptySubscribe, getNow, getNow);
+/**
+ * The current time on the client, or `null` during SSR and hydration so the
+ * server HTML never carries a clock value the client would disagree with.
+ */
+function useNow(): null | number {
+  return useSyncExternalStore(emptySubscribe, getNow, getServerNow);
 }
 
 function TodayMarker({ endTime, startTime }: TodayMarkerProps): ReactNode {
   const now = useNow();
-  if (now < startTime || now > endTime) return null;
+  if (now === null || now < startTime || now > endTime) return null;
   const offset = (now - startTime) / (endTime - startTime);
   return (
     <div

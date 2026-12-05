@@ -1,4 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -185,6 +187,86 @@ describe("InteractiveTimeline", () => {
     expect(
       container.querySelector("[data-testid='today-marker']"),
     ).toBeInTheDocument();
+  });
+
+  it("reads the clock once so React never warns about an uncached snapshot (#988)", () => {
+    const base = Date.now();
+    let tick = 0;
+    const nowSpy = vi.spyOn(Date, "now").mockImplementation(() => {
+      tick += 1;
+      return base + tick;
+    });
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {
+      return;
+    });
+    try {
+      const { container } = render(
+        <InteractiveTimeline
+          endDate={new Date(base + 86_400_000)}
+          events={[]}
+          startDate={new Date(base - 86_400_000)}
+          tracks={TRACKS}
+        />,
+      );
+      expect(
+        container.querySelector("[data-testid='today-marker']"),
+      ).toBeInTheDocument();
+      const snapshotWarnings = errorSpy.mock.calls.filter((callArguments) =>
+        callArguments.some((argument) =>
+          String(argument).includes("getSnapshot"),
+        ),
+      );
+      expect(snapshotWarnings).toEqual([]);
+    } finally {
+      nowSpy.mockRestore();
+      errorSpy.mockRestore();
+    }
+  });
+
+  it("hydrates without a mismatch and shows the today marker after mount", async () => {
+    const base = Date.now();
+    const timeline = (
+      <InteractiveTimeline
+        endDate={new Date(base + 86_400_000)}
+        events={[]}
+        startDate={new Date(base - 86_400_000)}
+        tracks={TRACKS}
+      />
+    );
+    const html = renderToString(timeline);
+    expect(html).not.toContain("today-marker");
+    const host = document.createElement("div");
+    host.innerHTML = html;
+    document.body.append(host);
+    const recoverableErrors: unknown[] = [];
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {
+      return;
+    });
+    try {
+      const root = await act(() =>
+        hydrateRoot(host, timeline, {
+          onRecoverableError: (error) => {
+            recoverableErrors.push(error);
+          },
+        }),
+      );
+      expect(recoverableErrors).toEqual([]);
+      const hydrationErrors = errorSpy.mock.calls.filter((callArguments) =>
+        callArguments.some((argument) =>
+          /hydrat|did not match|getSnapshot/i.test(String(argument)),
+        ),
+      );
+      expect(hydrationErrors).toEqual([]);
+      expect(
+        host.querySelector("[data-testid='today-marker']"),
+      ).toBeInTheDocument();
+      act(() => {
+        root.unmount();
+      });
+    } finally {
+      errorSpy.mockRestore();
+      host.remove();
+    }
   });
 
   it("hides the today marker when outside the window", () => {
