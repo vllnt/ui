@@ -299,7 +299,10 @@ export type CommandDialogProps = Omit<DialogProps, "presentation"> & {
   closeButton?: boolean;
   /** Localizable strings of the dialog, such as the close button's name. */
   labels?: DialogLabels;
-  /** Accessible name of the dialog, announced but not shown. Defaults to `"Command Menu"`. */
+  /**
+   * Accessible name of the dialog, announced but not shown, and of its search
+   * field and list. Defaults to `"Command Menu"`.
+   */
   title?: string;
 } & (
     | (CommandDialogPlacement & {
@@ -339,11 +342,15 @@ const CommandDialog = /* @__PURE__ */ named(
             placed && top === "upper-third" && UPPER_THIRD,
           )}
           closeButton={closeButton}
+          data-command-dialog=""
           data-fullscreen-below={placed ? fullScreenBelow : undefined}
           labels={labels}
         >
           <DialogTitle className="sr-only">{title}</DialogTitle>
-          <Command className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5">
+          <Command
+            className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5"
+            label={title}
+          >
             {children}
           </Command>
         </DialogContent>

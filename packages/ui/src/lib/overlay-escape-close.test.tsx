@@ -173,11 +173,16 @@ function Shell({
   );
 }
 
-/** An animation that ends after `endTime` milliseconds, as the browser's does. */
+/** An exit of the element itself that ends after `endTime` milliseconds, as the browser's does. */
 function runExitAnimations(endTime: number): void {
-  vi.spyOn(Element.prototype, "getAnimations").mockImplementation(() => {
+  vi.spyOn(Element.prototype, "getAnimations").mockImplementation(function (
+    this: Element,
+  ) {
     const animation = {
-      effect: { getComputedTiming: () => ({ endTime, localTime: 0 }) },
+      effect: {
+        getComputedTiming: () => ({ endTime, localTime: 0 }),
+        target: this,
+      },
       finished: new Promise((resolve) => {
         setTimeout(resolve, endTime);
       }),

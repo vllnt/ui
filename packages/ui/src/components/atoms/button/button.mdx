@@ -89,6 +89,12 @@ Also accepts all native `HTMLButtonElement` attributes.
 
 <Canvas of={Stories.VariantUnstyled} sourceState="shown" />
 
+## Hit area and input mode
+
+- A button accepts presses across at least `--target-min`, a transparent box around it, so its look and the layout never change. The theme sets it from `data-input` on `<html>`: `"pointer"` 24 px, `"touch"` 44 px, `"spatial"` 60 px. With no `data-input`, or a value that is none of these, a coarse pointer (a phone) means touch and anything else pointer.
+- Inside `ButtonGroup`, `Toolbar`, `ToggleGroup` and `Calendar` the box stays 24 px in every mode, so a button never takes a press meant for its neighbour. Put `HIT_AREA_DENSE` on your own row of buttons closer than 44 px apart (for example icon buttons with `gap-1`).
+- A parent with `overflow: hidden` clips the larger box.
+
 ## UnstyledButton: without tailwind-merge
 
 `UnstyledButton` (also from `@vllnt/ui/button`) is a `button` with no classes of its own. It joins `className` with `cx`, so its module never imports `tailwind-merge` and adds none to a client bundle. `Button` merges classes with `cn`, which brings `tailwind-merge` (about 7 kB gzip). `type` defaults to `"button"`. It has no `asChild`; use `Button variant="unstyled"` for that. Give `className` its own `focus-visible:` and `disabled:` styles.

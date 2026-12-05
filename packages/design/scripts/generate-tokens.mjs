@@ -772,21 +772,37 @@ const surfaceShadowNames = Object.keys(designTokens.shadow).filter(
   (name) => !glassShadowNames.includes(name),
 );
 
-/** Under a coarse pointer, each size token with a `coarse` reference takes that token's value. */
-function coarsePointerLines(indentation) {
-  const rules = sizeLeaves
-    .filter(([, leaf]) => leaf.coarse !== undefined)
-    .map(
-      ([path, leaf]) =>
-        `${indentation}    ${pathVariable(path)}: var(${pathVariable(referencePath(leaf.coarse))});`,
-    );
-  if (rules.length === 0) return [];
+/**
+ * The input mode (SPATIAL.md §4.3): `data-input="pointer" | "touch" | "spatial"`
+ * on the root sets `--target-min`, the least hit area of a control, to
+ * `size.target.<mode>`. With no attribute, or a value that is none of the
+ * three, a coarse pointer means touch. Touch
+ * and spatial also give each size token with a `coarse` reference that token's
+ * value, as the coarse-pointer rule did before the modes.
+ */
+function inputModeLines(indentation) {
+  const coarse = (inner) =>
+    sizeLeaves
+      .filter(([, leaf]) => leaf.coarse !== undefined)
+      .map(
+        ([path, leaf]) =>
+          `${inner}${pathVariable(path)}: var(${pathVariable(referencePath(leaf.coarse))});`,
+      );
+  const target = (inner, mode) => `${inner}--target-min: var(--size-target-${mode});`;
+  const mode = (selector, name, inner = `${indentation}  `) => [
+    `${inner.slice(2)}${selector} {`,
+    target(inner, name),
+    ...(name === "pointer" ? [] : coarse(inner)),
+    `${inner.slice(2)}}`,
+  ];
   return [
+    `${indentation}/* Input mode: data-input="pointer" | "touch" | "spatial" on the root; with none or another value, a coarse pointer means touch. */`,
+    ...mode(":root", "pointer"),
     `${indentation}@media (pointer: coarse) {`,
-    `${indentation}  :root {`,
-    ...rules,
-    `${indentation}  }`,
+    ...mode(':root:not([data-input="pointer"]):not([data-input="spatial"])', "touch", `${indentation}    `),
     `${indentation}}`,
+    ...mode(':root[data-input="touch"]', "touch"),
+    ...mode(':root[data-input="spatial"]', "spatial"),
   ];
 }
 
@@ -805,7 +821,7 @@ function renderDefaultTheme() {
     ...shadowLines("dark", "  ", surfaceShadowNames),
     ...baseMaterialLines("dark", "  "),
     "}",
-    ...coarsePointerLines(""),
+    ...inputModeLines(""),
     ...materialBlocks(""),
     "",
   ].join("\n");
@@ -837,7 +853,7 @@ function renderStylesThemeBlock() {
     ...shadowLines("dark", "    ", surfaceShadowNames),
     ...baseMaterialLines("dark", "    "),
     "  }",
-    ...coarsePointerLines("  "),
+    ...inputModeLines("  "),
     ...materialBlocks("  "),
     "}",
     "",

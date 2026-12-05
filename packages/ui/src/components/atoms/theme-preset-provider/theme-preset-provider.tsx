@@ -10,6 +10,7 @@ import {
   THEME_CUSTOM_STYLE_ID,
   THEME_PRESET_STORAGE_KEY,
 } from "../../../lib/theme-presets";
+import { useMounted } from "../../../lib/use-mounted";
 import { setThemePreset } from "../../../lib/use-theme-preset";
 
 const SCRIPT_UNSAFE_CHARACTERS = /[/<>\u2028\u2029]/g;
@@ -51,11 +52,15 @@ export type ThemePresetProviderProps = {
  * Restores the persisted theme preset before paint (avoiding a flash) and
  * optionally seeds a default preset for first-time visitors. Render it once,
  * high in the tree, alongside the light/dark `ThemeProvider`.
+ *
+ * The server renders the restore script and hydration keeps it. A client
+ * render leaves it out, since React never runs a script it creates.
  */
 export function ThemePresetProvider({
   children,
   defaultPreset,
 }: ThemePresetProviderProps) {
+  const mounted = useMounted();
   useEffect(() => {
     if (!defaultPreset || defaultPreset === DEFAULT_THEME_PRESET) {
       return;
@@ -73,10 +78,12 @@ export function ThemePresetProvider({
 
   return (
     <>
-      <script
-        dangerouslySetInnerHTML={{ __html: FOUC_SCRIPT }}
-        suppressHydrationWarning
-      />
+      {mounted ? null : (
+        <script
+          dangerouslySetInnerHTML={{ __html: FOUC_SCRIPT }}
+          suppressHydrationWarning
+        />
+      )}
       {children}
     </>
   );

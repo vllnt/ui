@@ -160,6 +160,48 @@ describe("CommandDialog", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("names the search field and the list from the title", () => {
+    const { rerender } = render(
+      <CommandDialog defaultOpen>
+        <CommandInput placeholder="Type a command" />
+        <CommandList>
+          <CommandItem>Profile</CommandItem>
+        </CommandList>
+      </CommandDialog>,
+    );
+
+    expect(
+      screen.getByRole("combobox", { name: "Command Menu" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("listbox", { name: "Command Menu" }),
+    ).toBeInTheDocument();
+    rerender(
+      <CommandDialog defaultOpen title="Jump to page">
+        <CommandInput placeholder="Type a command" />
+        <CommandList>
+          <CommandItem>Profile</CommandItem>
+        </CommandList>
+      </CommandDialog>,
+    );
+
+    expect(
+      screen.getByRole("combobox", { name: "Jump to page" }),
+    ).toBeInTheDocument();
+    rerender(
+      <CommandDialog defaultOpen>
+        <CommandInput aria-label="Search pages" placeholder="Type a command" />
+        <CommandList>
+          <CommandItem>Profile</CommandItem>
+        </CommandList>
+      </CommandDialog>,
+    );
+
+    expect(
+      screen.getByRole("combobox", { name: "Search pages" }),
+    ).toBeInTheDocument();
+  });
+
   it("runs an item and reports the dialog closing through onOpenChange", () => {
     const onSelect = vi.fn();
     const onOpenChange = vi.fn();

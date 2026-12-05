@@ -8,6 +8,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- **`ThemePresetProvider` keeps its script to server markup** (#929) - the
+  inline restore script is server-rendered as before and kept through
+  hydration, then dropped. A client-only render renders none: React never
+  runs a script it creates on the client, and warned about it. No API change.
+
+- **Interactive atoms grow their hit area with the input mode** (issue #849) -
+  `Button` and `Toggle` (and `buttonVariants`, `toggleVariants` except
+  `variant: "unstyled"`) now carry `HIT_AREA`, so they are `position:
+  relative` and draw a transparent `::after`; `Switch` and the `Slider` thumb
+  move from the fixed 24 px box to `HIT_AREA`. Nothing changes with a fine
+  pointer. With `data-input="touch"` or a coarse pointer each accepts presses
+  across 44 px, and with `data-input="spatial"` across 60 px. Controls that
+  sit next to each other keep 24 px in every mode: `Calendar`, `ToggleGroup`,
+  `Toolbar` and `ButtonGroup` carry `HIT_AREA_DENSE`, and `Checkbox`,
+  `RadioGroupItem` and the `Rating` stars keep `HIT_AREA_24`. A row of your
+  own controls closer than 44 px apart (icon buttons at `gap-1`, say) needs
+  `HIT_AREA_DENSE` on the row. A button you position yourself keeps your
+  `absolute`, `fixed` or `sticky` class when it goes through `cn`; a parent
+  with `overflow: hidden` clips the larger area.
+
 - **Badge classes live in a style recipe** (#739) - `badge.recipe.ts` holds
   every class Badge draws (base, variants, compound rules, defaults) as plain
   data that imports nothing, so a renderer that is not React can read the same
@@ -41,6 +61,38 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `tone="danger-tint"`, add `hover:bg-destructive/15`.
 
 ### Added
+
+- **Input mode, `HIT_AREA` and `HIT_AREA_DENSE`** (issue #849) - the theme
+  CSS (`styles.css` and `themes/default.css`) reads
+  `data-input="pointer" | "touch" | "spatial"` on the root and sets
+  `--target-min` to 24, 44 or 60 px (`--size-target-pointer`, `-touch`,
+  `-spatial`). With no attribute, or a value that is none of the three, a
+  coarse pointer means touch, as before; a known value wins. The
+  coarse-pointer rule that raises `--size-control-xs` to 44 px is now the
+  touch case, and spatial applies it too. `HIT_AREA` is the classes of a
+  transparent, centred `::after` box of at least `--target-min` (24 px without
+  the theme), so a control's hit area grows with the mode while its visible
+  box, gaps and layout stay the same. `HIT_AREA_DENSE` holds every `HIT_AREA`
+  inside an element at 24 px in every mode, for controls packed closer than a
+  touch target, so a grown box never takes presses from a neighbour.
+
+- **Full-screen site switcher, with search and slots** (#873) - `SiteNetwork`
+  takes `fullScreenBelow` (`640 | 768 | 1024`) with `labels.close`,
+  `search` (`{ label, empty }`), `header` and `footer`. Below the width the
+  open switcher is a full-screen modal sheet: a `dialog` with `aria-modal`,
+  named by the network label, focus on Close and kept inside, the page scroll
+  locked while it is the sheet and open, Esc and Close handing focus back to
+  the title, and 44 px targets. `search` filters the rows by label ignoring
+  case and accents, hides empty groups and reads the `empty` message in a
+  polite live region; `header` and `footer` render above and under the groups.
+  All of it renders in the panel too. The sheet comes from media queries keyed
+  by `data-fullscreen-below`, like `CommandDialog`, so server and client
+  markup match. A network without these keys renders as before;
+  `SiteHeaderStatic` ignores them. The sheet is fixed inside the header, so a
+  page layer above `z-40` paints over it and a transformed, filtered or
+  `backdrop-blur` ancestor shrinks it (documented as known limits).
+  `CommandDialog`'s content now carries `data-command-dialog`, and its
+  full-screen rules key on it, so they never match the switcher.
 
 - **`useHoverDismiss` hook** (issue #850) - lets Escape hide content that a
   trigger shows on hover or focus, without moving the pointer or focus
@@ -237,6 +289,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   major, listed under Breaking.
 
 ### Fixed
+
+- **Stable list keys** (#929) - `ChainOfThought`, `Quiz`, `SparklineGrid` and
+  `KeyboardShortcutsHelp` key each row by its text and how often that text
+  came before, so rows with the same title or label no longer trigger React's
+  "Each child in a list should have a unique key" warning.
+
+- **`CommandDialog` names its search field and list** (#929) - from `title`
+  (default "Command Menu"). The field had only a placeholder. An `aria-label`
+  you pass to `CommandInput` still wins.
+
+- **A modal leaves once its own exit ends** (#826) - closing a `Dialog`,
+  `AlertDialog`, `Sheet`, `Drawer`, `CommandDialog`, `KeyboardShortcutsHelp`,
+  `TableOfContentsPanel` or the `FlowDiagram` fullscreen view waited for
+  every finite animation inside the panel, so a progress bar filling over
+  20 s kept the closing panel and its veil in the page for 20 s. ui-sdk asks
+  the closing popup for the animations of its whole subtree; the panel and
+  the veil now answer with their own animations only (and `::backdrop`), as
+  Radix did. The panel's own exit still plays; a zero, reduced-motion or
+  missing exit still ends at once, and an endless spinner inside never held
+  it. New experimental ref helper `waitForOwnExit` for a panel built on the
+  ui-sdk dialog parts directly; it is temporary and is removed once ui-sdk
+  waits for the element's own exit only (#826 option 1). No API change for
+  existing components.
 
 - **Hover content closes on Escape** (issue #850) - WCAG 1.4.13 asks that
   content shown on hover or focus can be dismissed without moving the
