@@ -1,5 +1,8 @@
 // manual
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, within } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import {
   Drawer,
@@ -51,3 +54,21 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+/**
+ * Opens the drawer and points at its actions. It ends open.
+ */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 6000 } },
+  play: demoPlay(async (demo, { canvas, canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    await demo.click(canvas.getByRole("button", { name: "Open Drawer" }));
+    const drawer = await page.findByRole("dialog", { name: "Move goal" });
+    await demo.hover(within(drawer).getByRole("button", { name: "Cancel" }));
+    await demo.hover(within(drawer).getByRole("button", { name: "Save goal" }));
+    await expect(drawer).toBeVisible();
+  }),
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
+};

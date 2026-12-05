@@ -40,6 +40,10 @@
       {
         "id": "content-accordion--default",
         "name": "Default"
+      },
+      {
+        "id": "content-accordion--demo",
+        "name": "Demo"
       }
     ],
     "title": "Accordion"
@@ -310,6 +314,10 @@
       {
         "id": "overlay-alertdialog--default",
         "name": "Default"
+      },
+      {
+        "id": "overlay-alertdialog--demo",
+        "name": "Demo"
       }
     ],
     "title": "Alert Dialog"
@@ -1567,6 +1575,10 @@
       {
         "id": "form-combobox--with-value",
         "name": "With Value"
+      },
+      {
+        "id": "form-combobox--demo",
+        "name": "Demo"
       }
     ],
     "title": "Combobox"
@@ -1592,6 +1604,10 @@
       {
         "id": "overlay-command--upper-third",
         "name": "Upper Third"
+      },
+      {
+        "id": "overlay-command--demo",
+        "name": "Demo"
       }
     ],
     "title": "Command"
@@ -2078,6 +2094,10 @@
       {
         "id": "form-datepicker--with-value",
         "name": "With Value"
+      },
+      {
+        "id": "form-datepicker--demo",
+        "name": "Demo"
       }
     ],
     "title": "Date Picker"
@@ -2120,6 +2140,10 @@
       {
         "id": "overlay-dialog--no-overlay",
         "name": "No Overlay"
+      },
+      {
+        "id": "overlay-dialog--demo",
+        "name": "Demo"
       }
     ],
     "title": "Dialog"
@@ -2235,6 +2259,10 @@
       {
         "id": "overlay-drawer--default",
         "name": "Default"
+      },
+      {
+        "id": "overlay-drawer--demo",
+        "name": "Demo"
       }
     ],
     "title": "Drawer"
@@ -3004,6 +3032,10 @@
       {
         "id": "overlay-hovercard--default",
         "name": "Default"
+      },
+      {
+        "id": "overlay-hovercard--demo",
+        "name": "Demo"
       }
     ],
     "title": "Hover Card"
@@ -3108,6 +3140,10 @@
       {
         "id": "form-inputotp--default",
         "name": "Default"
+      },
+      {
+        "id": "form-inputotp--demo",
+        "name": "Demo"
       }
     ],
     "title": "Input OTP"
@@ -3700,6 +3736,10 @@
       {
         "id": "navigation-menubar--default",
         "name": "Default"
+      },
+      {
+        "id": "navigation-menubar--demo",
+        "name": "Demo"
       }
     ],
     "title": "Menubar"
@@ -3962,6 +4002,10 @@
       {
         "id": "navigation-navigationmenu--default",
         "name": "Default"
+      },
+      {
+        "id": "navigation-navigationmenu--demo",
+        "name": "Demo"
       }
     ],
     "title": "Navigation Menu"
@@ -4011,6 +4055,10 @@
       {
         "id": "form-numberinput--default",
         "name": "Default"
+      },
+      {
+        "id": "form-numberinput--demo",
+        "name": "Demo"
       }
     ],
     "title": "Number Input"
@@ -4415,6 +4463,10 @@
       {
         "id": "overlay-popover--default",
         "name": "Default"
+      },
+      {
+        "id": "overlay-popover--demo",
+        "name": "Demo"
       }
     ],
     "title": "Popover"
@@ -4899,6 +4951,10 @@
       {
         "id": "core-radiogroup--default",
         "name": "Default"
+      },
+      {
+        "id": "core-radiogroup--demo",
+        "name": "Demo"
       }
     ],
     "title": "Radio Group"
@@ -5424,6 +5480,10 @@
       {
         "id": "form-select--invalid",
         "name": "Invalid"
+      },
+      {
+        "id": "form-select--demo",
+        "name": "Demo"
       }
     ],
     "title": "Select"
@@ -6387,6 +6447,10 @@
       {
         "id": "navigation-tabs--variant-link",
         "name": "Variant Link"
+      },
+      {
+        "id": "navigation-tabs--demo",
+        "name": "Demo"
       }
     ],
     "title": "Tabs"
@@ -6437,6 +6501,10 @@
       {
         "id": "form-tagsinput--controlled",
         "name": "Controlled"
+      },
+      {
+        "id": "form-tagsinput--demo",
+        "name": "Demo"
       }
     ],
     "title": "Tags Input"
@@ -6918,6 +6986,10 @@
       {
         "id": "overlay-toast--with-action",
         "name": "With Action"
+      },
+      {
+        "id": "overlay-toast--demo",
+        "name": "Demo"
       }
     ],
     "title": "Toast"
@@ -7022,6 +7094,10 @@
       {
         "id": "overlay-tooltip--toggleable",
         "name": "Toggleable"
+      },
+      {
+        "id": "overlay-tooltip--demo",
+        "name": "Demo"
       }
     ],
     "title": "Tooltip"
@@ -7113,6 +7189,10 @@
       {
         "id": "data-display-treeview--single-level",
         "name": "Single Level"
+      },
+      {
+        "id": "data-display-treeview--demo",
+        "name": "Demo"
       }
     ],
     "title": "Tree View"

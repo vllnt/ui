@@ -1,9 +1,51 @@
 [
   {
+    "component": "accordion",
+    "durationMs": 5000,
+    "id": "content-accordion--demo",
+    "title": "Accordion demo"
+  },
+  {
+    "component": "alert-dialog",
+    "durationMs": 6000,
+    "id": "overlay-alertdialog--demo",
+    "title": "Alert Dialog demo"
+  },
+  {
+    "component": "combobox",
+    "durationMs": 6000,
+    "id": "form-combobox--demo",
+    "title": "Combobox demo"
+  },
+  {
+    "component": "command",
+    "durationMs": 5000,
+    "id": "overlay-command--demo",
+    "title": "Command demo"
+  },
+  {
     "component": "data-table",
     "durationMs": 7000,
     "id": "data-datatable--demo",
     "title": "Data Table demo"
+  },
+  {
+    "component": "date-picker",
+    "durationMs": 6000,
+    "id": "form-datepicker--demo",
+    "title": "Date Picker demo"
+  },
+  {
+    "component": "dialog",
+    "durationMs": 6000,
+    "id": "overlay-dialog--demo",
+    "title": "Dialog demo"
+  },
+  {
+    "component": "drawer",
+    "durationMs": 6000,
+    "id": "overlay-drawer--demo",
+    "title": "Drawer demo"
   },
   {
     "component": "dropdown-menu",
@@ -12,9 +54,87 @@
     "title": "Dropdown Menu demo"
   },
   {
+    "component": "hover-card",
+    "durationMs": 5000,
+    "id": "overlay-hovercard--demo",
+    "title": "Hover Card demo"
+  },
+  {
+    "component": "input-otp",
+    "durationMs": 4500,
+    "id": "form-inputotp--demo",
+    "title": "Input OTP demo"
+  },
+  {
+    "component": "menubar",
+    "durationMs": 7000,
+    "id": "navigation-menubar--demo",
+    "title": "Menubar demo"
+  },
+  {
+    "component": "navigation-menu",
+    "durationMs": 6000,
+    "id": "navigation-navigationmenu--demo",
+    "title": "Navigation Menu demo"
+  },
+  {
+    "component": "number-input",
+    "durationMs": 7000,
+    "id": "form-numberinput--demo",
+    "title": "Number Input demo"
+  },
+  {
+    "component": "popover",
+    "durationMs": 6500,
+    "id": "overlay-popover--demo",
+    "title": "Popover demo"
+  },
+  {
+    "component": "radio-group",
+    "durationMs": 5000,
+    "id": "core-radiogroup--demo",
+    "title": "Radio Group demo"
+  },
+  {
+    "component": "select",
+    "durationMs": 6000,
+    "id": "form-select--demo",
+    "title": "Select demo"
+  },
+  {
     "component": "sheet",
     "durationMs": 8000,
     "id": "overlay-sheet--demo",
     "title": "Sheet demo"
+  },
+  {
+    "component": "tabs",
+    "durationMs": 5000,
+    "id": "navigation-tabs--demo",
+    "title": "Tabs demo"
+  },
+  {
+    "component": "tags-input",
+    "durationMs": 6000,
+    "id": "form-tagsinput--demo",
+    "title": "Tags Input demo"
+  },
+  {
+    "component": "toast",
+    "durationMs": 5000,
+    "id": "overlay-toast--demo",
+    "title": "Toast demo"
+  },
+  {
+    "component": "tooltip",
+    "durationMs": 5000,
+    "id": "overlay-tooltip--demo",
+    "title": "Tooltip demo"
+  },
+  {
+    "component": "tree-view",
+    "durationMs": 6000,
+    "id": "data-display-treeview--demo",
+    "title": "Tree View demo"
   }
 ]
