@@ -71,6 +71,8 @@ export type SearchDialogProps = {
   onDocsSelect?: (item: SearchItem) => void;
   onSelect: (item: SearchItem) => void;
   scopeLabels?: Partial<Record<SearchScope, string>>;
+  /** Accessible name of the search field. Defaults to `"Search"`. */
+  searchAriaLabel?: string;
   searchPlaceholder?: string;
 };
 
@@ -561,6 +563,7 @@ type SearchDialogViewProps = Pick<
   | "buttonTextMobile"
   | "docsGroupHeading"
   | "groupHeading"
+  | "searchAriaLabel"
   | "searchPlaceholder"
 > & {
   currentEmptyText: string;
@@ -581,6 +584,7 @@ function SearchDialogView({
   groupHeading,
   handlers,
   labels,
+  searchAriaLabel,
   searchPlaceholder,
   showDocumentation,
   sortedItems,
@@ -604,6 +608,7 @@ function SearchDialogView({
         open={handlers.open}
       >
         <CommandInput
+          aria-label={searchAriaLabel ?? "Search"}
           onValueChange={handlers.handleQueryChange}
           placeholder={searchPlaceholder ?? "Search..."}
           value={handlers.query}
@@ -664,6 +669,7 @@ export function SearchDialog({
   onDocsSelect,
   onSelect,
   scopeLabels,
+  searchAriaLabel,
   searchPlaceholder,
 }: SearchDialogProps) {
   const documentationSearch = useDocumentationSearch({
@@ -703,6 +709,7 @@ export function SearchDialog({
       groupHeading={groupHeading}
       handlers={handlers}
       labels={labels}
+      searchAriaLabel={searchAriaLabel}
       searchPlaceholder={searchPlaceholder}
       showDocumentation={showDocumentation}
       sortedItems={sortedItems}

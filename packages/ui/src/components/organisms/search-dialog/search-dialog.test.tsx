@@ -288,6 +288,26 @@ describe("SearchDialog", () => {
   });
 });
 
+describe("SearchDialog search field name", () => {
+  it("names the search field apart from the dialog, with a default and a custom label", () => {
+    const { unmount } = renderSearchDialog();
+    fireEvent.click(screen.getByRole("button", { name: /search/i }));
+    expect(screen.getByRole("combobox")).toHaveAccessibleName("Search");
+    expect(screen.getByRole("dialog")).toHaveAccessibleName("Command Menu");
+    unmount();
+
+    renderSearchDialog({
+      searchAriaLabel: "Rechercher des composants",
+      searchPlaceholder: "Rechercher...",
+    });
+    fireEvent.click(screen.getByRole("button", { name: /search/i }));
+    expect(screen.getByRole("combobox")).toHaveAccessibleName(
+      "Rechercher des composants",
+    );
+    expect(screen.getByRole("dialog")).toHaveAccessibleName("Command Menu");
+  });
+});
+
 describe("SearchDialog docs search", () => {
   const placeholder = "Search docs and components...";
 
