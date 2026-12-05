@@ -256,16 +256,33 @@ describe("Sidebar", () => {
     ]);
     const trigger = screen.getByRole("button", { name: "Guides" });
     const panel = trigger.nextElementSibling;
-    expect(panel).toHaveAttribute("hidden");
-    expect(
-      screen.queryByRole("link", { name: "Forms" }),
-    ).not.toBeInTheDocument();
+    expect(panel).toHaveAttribute("inert");
     fireEvent.click(trigger);
-    expect(panel).not.toHaveAttribute("hidden");
+    expect(panel).not.toHaveAttribute("inert");
     expect(screen.getByRole("link", { name: "Forms" })).toHaveAttribute(
       "href",
       "/docs/forms",
     );
+  });
+
+  it("exposes the section toggle's open state and the region it controls", () => {
+    renderSidebar([
+      {
+        collapsible: true,
+        defaultOpen: false,
+        items: [{ href: "/docs/forms", title: "Forms" }],
+        title: "Guides",
+      },
+    ]);
+    const trigger = screen.getByRole("button", { name: "Guides" });
+    const panel = trigger.nextElementSibling;
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(panel?.id).toBeTruthy();
+    expect(trigger).toHaveAttribute("aria-controls", panel?.id);
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
   });
 
   it("opens on desktop and closes on mobile resize", async () => {
