@@ -79,6 +79,9 @@ test.describe("sitemap", () => {
             problems.push(`${path}: status ${response.status()}`);
             continue;
           }
+          if (response.headers()["x-robots-tag"]?.includes("noindex")) {
+            problems.push(`${path}: X-Robots-Tag noindex`);
+          }
           if (!response.headers()["content-type"]?.includes("html")) continue;
           const body = await response.text();
           if (robotsOf(body)?.includes("noindex")) {
@@ -106,6 +109,10 @@ test.describe("registry files", () => {
     test(`${path} answers 200 with X-Robots-Tag noindex`, async ({
       request,
     }) => {
+      test.skip(
+        path === "/r/registry.json" && !process.env.PLAYWRIGHT_BASE_URL,
+        "next dev answers 500 for a route that a generated public file shadows; production serves the public file.",
+      );
       const response = await request.get(path);
 
       expect(response.status()).toBe(200);
@@ -164,18 +171,24 @@ test.describe("canonical of a query URL", () => {
 
 test.describe("hreflang follows the content language", () => {
   for (const path of ["/templates/next-starter", "/build/ai-artifacts"]) {
-    for (const prefix of ["", "/fr"]) {
-      test(`${prefix}${path} advertises no French version`, async ({
-        request,
-      }) => {
-        const body = await html(request, `${prefix}${path}`);
+    test(`${path} advertises no French version`, async ({ request }) => {
+      const body = await html(request, path);
 
-        expect(hreflangOf(body)).toEqual({
-          en: `${SITE}${path}`,
-          "x-default": `${SITE}${path}`,
-        });
+      expect(canonicalOf(body)).toBe(`${SITE}${path}`);
+      expect(hreflangOf(body)).toEqual({
+        en: `${SITE}${path}`,
+        "x-default": `${SITE}${path}`,
       });
-    }
+    });
+
+    test(`/fr${path}, with English copy, declares the English page canonical`, async ({
+      request,
+    }) => {
+      const body = await html(request, `/fr${path}`);
+
+      expect(canonicalOf(body)).toBe(`${SITE}${path}`);
+      expect(hreflangOf(body)).toEqual({});
+    });
   }
 
   test("/fr/components/rating, written in French, keeps both languages", async ({
