@@ -36,15 +36,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
     `<input>` or `<select>` cannot draw the invisible `::after`, and the
     Select trigger grows with them so a form row stays aligned. A `Button`
     next to a field stays 40 px: align the row with `items-center`, as
-    `SearchBar` and the `OrderSummary` promo row now do. `Textarea` is
+    `SearchBar` and the `OrderSummary` promo row now do; the inline
+    `NewsletterSignup` button grows with its field instead. `Textarea` is
     already 80 px and does not change.
+  - A smaller `h-*` class on `Input`, `NativeSelect` or `SelectTrigger` no
+    longer wins on touch or in spatial: the field is still at least
+    `--target-min` tall (an `InlineInput`, `h-7`, grows to 44 px while you
+    edit on a phone). Pass `min-h-0` to opt out.
+  - `ThemeBar` drops its own `min-h-9` and coarse-pointer `min-h-target`,
+    which overrode the segment size: its segments now follow the input mode
+    (36 px with a mouse, 44 px on touch, 60 px in spatial).
   - `TabsTrigger` and `SegmentedControlItem` grow their visible box the same
     way, at least `--target-min` tall and wide: tabs and segments sit edge to
     edge, and the tab list clips anything outside it. They are `position:
-    relative` with a transparent `::after` over their own box, so a rounded
-    tab or segment at exactly the target size still takes presses in its
-    corners, and an `underline` tab is 1 px taller because the list clips the
-    pixel it lays over the list border.
+    relative` with a transparent `::after` over their own box (the new
+    exported `HIT_AREA_SELF`), so a rounded tab or segment at exactly the
+    target size still takes presses in its corners, and an `underline` tab is
+    1 px taller because the list clips the pixel it lays over the list border.
   - `Link` `size="lg"` carries `HIT_AREA`: 60 px across in spatial, where its
     `h-control-xs` box is 44 px. `SiteFooter` keeps its stacked link lists at
     the pointer size with `HIT_AREA_DENSE`.
@@ -85,6 +93,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `tone="danger-tint"`, add `hover:bg-destructive/15`.
 
 ### Added
+
+- **`HIT_AREA_SELF`** (issue #849) - a transparent `::after` over a control's
+  own box, for controls already at least `--target-min` in both directions.
+  It covers rounded corners and, unlike `HIT_AREA`, is not transformed, so it
+  snaps to whole pixels and never takes the edge of a control beside it.
+  `TabsTrigger` and `SegmentedControlItem` carry it.
 
 - **Input mode, `HIT_AREA` and `HIT_AREA_DENSE`** (issue #849) - the theme
   CSS (`styles.css` and `themes/default.css`) reads

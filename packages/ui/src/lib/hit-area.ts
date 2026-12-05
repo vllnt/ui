@@ -42,3 +42,16 @@ export const HIT_AREA =
  */
 export const HIT_AREA_DENSE =
   "[--target-min:var(--size-target-pointer,1.5rem)]";
+
+/**
+ * A transparent `::after` over the control's own box, for controls already at
+ * least `--target-min` in both directions (they grow their visible box with
+ * the input mode): it covers rounded corners, so a press anywhere in the
+ * bounding box lands on the control. Layout places it, not a transform, so
+ * it snaps to whole pixels like the box and never takes a neighbour's edge,
+ * as {@link HIT_AREA} could between controls that sit edge to edge.
+ *
+ * @example
+ * <button className={cn(HIT_AREA_SELF, "min-h-[var(--target-min)] rounded-md")} />
+ */
+export const HIT_AREA_SELF = "relative after:absolute after:inset-0";
