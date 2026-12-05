@@ -57,6 +57,7 @@ import {
   deltaTable,
   formatBytes,
   markdownTable,
+  measureChecks,
   overMessage,
   textTable,
 } from "./lib/size-delta.mjs";
@@ -169,9 +170,13 @@ async function measureEveryModule(options, distributionDirectory) {
 /**
  * Measures the named checks (and, with `everyModule`, every module) of the
  * built package in `directory`. Returns `{ checks, modules }`, where `checks`
- * maps each check name to `{ bytes, gzipBytes }`.
+ * maps each check name to `{ bytes, gzipBytes }`. With `skipMissingExports`
+ * (a base commit), a check whose export the base lacks is left out.
  */
-async function measure(directory, { everyModule = false } = {}) {
+async function measure(
+  directory,
+  { everyModule = false, skipMissingExports = false } = {},
+) {
   const distributionDirectory = join(directory, "dist");
   const distributionEntry = join(distributionDirectory, "index.js");
   const workDirectory = mkdtempSync(join(tmpdir(), "vllnt-ui-size-"));
@@ -198,34 +203,37 @@ async function measure(directory, { everyModule = false } = {}) {
     withLazy: await esbuild.context(options),
   };
 
-  const checks = {};
+  const specifier = JSON.stringify(distributionEntry);
+  const measureOne = async (check) => {
+    writeFileSync(
+      entryFile,
+      check.export === "*"
+        ? `export * from ${specifier};`
+        : `export { ${check.export} } from ${specifier};`,
+    );
+    const result =
+      await contexts[check.withLazy ? "withLazy" : "eager"].rebuild();
+    const scripts = result.outputFiles.filter((file) =>
+      file.path.endsWith(".js"),
+    );
+    return {
+      bytes: scripts.reduce((sum, file) => sum + file.contents.length, 0),
+      gzipBytes: scripts.reduce(
+        (sum, file) => sum + gzipSync(file.contents, { level: 9 }).length,
+        0,
+      ),
+    };
+  };
+
+  let checks = {};
   let modules = [];
   try {
     if (everyModule) {
       modules = await measureEveryModule(options, distributionDirectory);
     }
-    for (const check of budget.checks) {
-      const specifier = JSON.stringify(distributionEntry);
-      writeFileSync(
-        entryFile,
-        check.export === "*"
-          ? `export * from ${specifier};`
-          : `export { ${check.export} } from ${specifier};`,
-      );
-      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- every check rewrites the one shared entry file and rebuilds the shared esbuild context, so the checks must run one at a time
-      const result =
-        await contexts[check.withLazy ? "withLazy" : "eager"].rebuild();
-      const scripts = result.outputFiles.filter((file) =>
-        file.path.endsWith(".js"),
-      );
-      checks[check.name] = {
-        bytes: scripts.reduce((sum, file) => sum + file.contents.length, 0),
-        gzipBytes: scripts.reduce(
-          (sum, file) => sum + gzipSync(file.contents, { level: 9 }).length,
-          0,
-        ),
-      };
-    }
+    checks = await measureChecks(budget.checks, measureOne, {
+      skipMissingExports,
+    });
   } finally {
     await Promise.all(
       Object.values(contexts).map((context) => context.dispose()),
@@ -262,7 +270,7 @@ async function findBase() {
     );
     const record = await measureBaseBuild(sha, async (directory) => ({
       allowances: readAllowanceFiles(directory).map(({ name }) => name),
-      checks: (await measure(directory)).checks,
+      checks: (await measure(directory, { skipMissingExports: true })).checks,
       sha,
     }));
     return {
@@ -338,6 +346,11 @@ if (base.record) {
     : `No change to every export, up front (free growth up to ${formatBytes(freeGrowthBytes)} per check).`;
   console.log(`\n${textTable(table)}\n\n${headline}`);
   summary.push(markdownTable(table), "", headline);
+  for (const row of rows.filter(({ status }) => status === "missing")) {
+    const text = `Check "${row.name}" is on main but not in this change (renamed or removed), so its size is not compared. Say why in the PR body.`;
+    console.log(inCi ? `::warning title=Size check missing::${text}` : `! ${text}`);
+    summary.push("", `**Warning:** ${text}`);
+  }
   for (const file of allowances.files) {
     const line = `Allowance size-allowances/${file.name}: ${file.reason ?? "(no reason)"}`;
     console.log(line);
@@ -347,7 +360,10 @@ if (base.record) {
   if (over.length > 0) {
     failures.push(
       overMessage({
-        allowanceFile: allowanceFileName(branchName()),
+        allowanceFile: allowanceFileName(
+          branchName(),
+          base.record.allowances ?? [],
+        ),
         freeGrowthBytes,
         over,
       }),

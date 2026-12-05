@@ -18,6 +18,8 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 
+import { pickRecordArtifact } from "./size-delta.mjs";
+
 const repositoryRoot = resolve(import.meta.dirname, "../../../..");
 
 function run(command, arguments_, options = {}) {
@@ -65,16 +67,18 @@ export function branchName() {
 export function downloadRecord(sha, workDirectory) {
   const name = `size-report-${sha}`;
   const repository = process.env.GITHUB_REPOSITORY ?? "{owner}/{repo}";
-  const runId = run("gh", [
-    "api",
-    `repos/${repository}/actions/artifacts?name=${name}&per_page=1`,
-    "--jq",
-    ".artifacts[] | select(.expired | not) | .workflow_run.id",
-  ]);
-  if (!runId)
+  const { artifacts } = JSON.parse(
+    run("gh", [
+      "api",
+      `repos/${repository}/actions/artifacts?name=${name}&per_page=100`,
+    ]),
+  );
+  const artifact = pickRecordArtifact(artifacts, sha);
+  if (!artifact)
     throw new Error(
-      `no ${name} artifact yet (main's CI run for it has not finished, failed or skipped the web lane)`,
+      `no ${name} artifact from a main run on that commit yet (main's CI run for it has not finished, failed or skipped the web lane)`,
     );
+  const runId = String(artifact.workflow_run.id);
   const directory = join(workDirectory, "record");
   run("gh", [
     "run",
@@ -100,17 +104,19 @@ export async function measureBaseBuild(sha, measure) {
   const parent = process.env.RUNNER_TEMP ?? repositoryRoot;
   const directory = mkdtempSync(join(parent, "size-base-"));
   const quiet = { stdio: ["ignore", "pipe", "pipe"] };
+  // The base commit's install and build scripts get no GitHub token.
+  const environment = { ...process.env };
+  delete environment.GH_TOKEN;
+  delete environment.GITHUB_TOKEN;
+  const isolated = { ...quiet, cwd: directory, env: environment };
   try {
     run("git", ["fetch", "--no-tags", "--depth=1", "origin", sha], quiet);
     run("git", ["worktree", "add", "--detach", directory, sha], quiet);
-    run("pnpm", ["install", "--frozen-lockfile"], { ...quiet, cwd: directory });
+    run("pnpm", ["install", "--frozen-lockfile"], isolated);
     run(
       "pnpm",
       ["turbo", "build", "--concurrency=2", "--filter=@vllnt/ui..."],
-      {
-        ...quiet,
-        cwd: directory,
-      },
+      isolated,
     );
     const packageDirectory = join(directory, "packages/ui");
     if (!existsSync(join(packageDirectory, "dist/index.js"))) {

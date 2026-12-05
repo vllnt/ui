@@ -7,7 +7,9 @@ import {
   compareSizes,
   deltaTable,
   markdownTable,
+  measureChecks,
   overMessage,
+  pickRecordArtifact,
 } from "./size-delta.mjs";
 
 const STAR = "* (every export, up front)";
@@ -158,4 +160,100 @@ test("allowance file names come from the branch", () => {
     "t3-per-pr-size-delta.json",
   );
   assert.equal(allowanceFileName(""), "my-branch.json");
+});
+
+const SHA = "a".repeat(40);
+const artifact = (workflowRun, overrides = {}) => ({
+  expired: false,
+  name: `size-report-${SHA}`,
+  workflow_run: {
+    head_repository_id: 1,
+    head_sha: SHA,
+    id: 7,
+    repository_id: 1,
+    ...workflowRun,
+  },
+  ...overrides,
+});
+
+test("main's record must come from a run of this repository on that commit", () => {
+  const mainPush = artifact({ id: 1 });
+  const prRun = artifact({ head_sha: "b".repeat(40), id: 2 });
+  const forkNamedMain = artifact({ head_repository_id: 99, id: 3 });
+  const expired = artifact({ id: 4 }, { expired: true });
+  const otherName = artifact({ id: 5 }, { name: "size-report-other" });
+
+  assert.equal(pickRecordArtifact([prRun], SHA), null);
+  assert.equal(pickRecordArtifact([forkNamedMain], SHA), null);
+  assert.equal(pickRecordArtifact([expired, otherName], SHA), null);
+  assert.equal(
+    pickRecordArtifact([prRun, forkNamedMain, expired, mainPush], SHA),
+    mainPush,
+  );
+});
+
+test("a base without a new check's export leaves the check out", async () => {
+  const checks = [{ name: "Button" }, { name: "NewThing" }];
+  const measureOne = async ({ name }) => {
+    if (name === "NewThing") {
+      throw new Error(
+        'Build failed with 1 error:\nentry.js:1:9: ERROR: No matching export in "dist/index.js" for import "NewThing"',
+      );
+    }
+    return { bytes: 10, gzipBytes: 5 };
+  };
+  const base = await measureChecks(checks, measureOne, {
+    skipMissingExports: true,
+  });
+  assert.deepEqual(Object.keys(base), ["Button"]);
+  const rows = compareSizes({
+    base: { checks: base },
+    freeGrowthBytes: 512,
+    head: {
+      checks: {
+        Button: { bytes: 10, gzipBytes: 5 },
+        NewThing: { bytes: 99, gzipBytes: 9 },
+      },
+    },
+  });
+  assert.deepEqual(
+    rows.map((row) => [row.name, row.status]),
+    [
+      ["Button", "ok"],
+      ["NewThing", "new"],
+    ],
+  );
+  await assert.rejects(measureChecks(checks, measureOne), /No matching export/);
+  const broken = async () => {
+    throw new Error("Could not resolve react");
+  };
+  await assert.rejects(
+    measureChecks(checks, broken, { skipMissingExports: true }),
+    /Could not resolve/,
+  );
+});
+
+test("a check main has but this change lacks is reported as missing", () => {
+  const rows = compareSizes({
+    base: record(1000, 50_000),
+    freeGrowthBytes: 512,
+    head: { checks: { [STAR]: { bytes: 50_000, gzipBytes: 1 } } },
+  });
+  const missing = rows.find((row) => row.name === "Button");
+  assert.equal(missing.status, "missing");
+  assert.match(deltaTable(rows)[2].join(" "), /MISSING: renamed or removed/);
+});
+
+test("an allowance name main already has gets a number", () => {
+  assert.equal(
+    allowanceFileName("t3/add-chart", ["t3-add-chart.json"]),
+    "t3-add-chart-2.json",
+  );
+  assert.equal(
+    allowanceFileName("t3/add-chart", [
+      "t3-add-chart.json",
+      "t3-add-chart-2.json",
+    ]),
+    "t3-add-chart-3.json",
+  );
 });

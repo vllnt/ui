@@ -14,10 +14,65 @@ export function formatBytes(bytes, { signed = false } = {}) {
   return `${sign}${bytes.toLocaleString("en-US")} B`;
 }
 
-/** The allowance file name for a branch: `t3/foo` -> `t3-foo.json`. */
-export function allowanceFileName(branch) {
-  const slug = branch.replaceAll(/[^\w.-]+/g, "-").replaceAll(/^-+|-+$/g, "");
-  return `${slug || "my-branch"}.json`;
+/**
+ * The allowance file name for a branch: `t3/foo` -> `t3-foo.json`. When main
+ * already has that file (an earlier PR on a branch of the same name), it
+ * suggests `t3-foo-2.json`, `t3-foo-3.json`, ...
+ */
+export function allowanceFileName(branch, taken = []) {
+  const slug =
+    branch.replaceAll(/[^\w.-]+/g, "-").replaceAll(/^-+|-+$/g, "") ||
+    "my-branch";
+  const used = new Set(taken);
+  let name = `${slug}.json`;
+  for (let index = 2; used.has(name); index += 1) {
+    name = `${slug}-${index}.json`;
+  }
+  return name;
+}
+
+/**
+ * Picks main's size record among the artifacts named `size-report-<sha>`:
+ * only one uploaded by a run of this repository (not a fork) on exactly that
+ * commit counts. A PR run runs on the PR's own head commit, so it cannot pass
+ * for main's record even if it uploads an artifact with the same name.
+ */
+export function pickRecordArtifact(artifacts, sha) {
+  return (
+    artifacts.find(
+      (artifact) =>
+        artifact.name === `size-report-${sha}` &&
+        !artifact.expired &&
+        artifact.workflow_run?.head_sha === sha &&
+        artifact.workflow_run.repository_id !== undefined &&
+        artifact.workflow_run.head_repository_id ===
+          artifact.workflow_run.repository_id,
+    ) ?? null
+  );
+}
+
+/**
+ * Measures each check with `measureOne(check)`. With `skipMissingExports`
+ * (measuring a base commit with this change's checks), a check whose export
+ * the base does not have yet is left out, so it is reported as new.
+ */
+export async function measureChecks(
+  checks,
+  measureOne,
+  { skipMissingExports = false } = {},
+) {
+  const results = {};
+  for (const check of checks) {
+    try {
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- measureOne rewrites one shared entry file, so the checks must run one at a time
+      results[check.name] = await measureOne(check);
+    } catch (error) {
+      if (!skipMissingExports || !/No matching export/.test(String(error))) {
+        throw error;
+      }
+    }
+  }
+  return results;
 }
 
 /**
@@ -82,10 +137,22 @@ export function collectAllowances({ baseFiles, checkNames, files }) {
 /**
  * Compares this change's sizes with main's. A check passes when it grew by at
  * most `freeGrowthBytes`, or by at most the allowance this change adds for it.
- * A check main does not have yet is reported as new and not gated.
+ * A check main does not have yet is reported as new and not gated; a check
+ * main has that this change lacks (renamed or removed) is reported as missing.
  */
 export function compareSizes({ allowances = {}, base, freeGrowthBytes, head }) {
-  return Object.entries(head.checks).map(([name, now]) => {
+  const missing = Object.entries(base.checks)
+    .filter(([name]) => !(name in head.checks))
+    .map(([name, before]) => ({
+      allowed: null,
+      before,
+      delta: null,
+      gzipDelta: null,
+      name,
+      now: null,
+      status: "missing",
+    }));
+  const present = Object.entries(head.checks).map(([name, now]) => {
     const before = base.checks[name];
     if (!before) {
       return {
@@ -113,9 +180,11 @@ export function compareSizes({ allowances = {}, base, freeGrowthBytes, head }) {
       status,
     };
   });
+  return [...present, ...missing];
 }
 
 const statusText = {
+  missing: "MISSING: renamed or removed, not gated",
   new: "new check",
   ok: "ok",
   over: "OVER: needs an allowance",
@@ -137,7 +206,7 @@ export function deltaTable(rows) {
     ...rows.map((row) => [
       row.name,
       row.before ? formatBytes(row.before.bytes) : "-",
-      formatBytes(row.now.bytes),
+      row.now ? formatBytes(row.now.bytes) : "-",
       row.delta === null ? "-" : formatBytes(row.delta, { signed: true }),
       row.gzipDelta === null
         ? "-"

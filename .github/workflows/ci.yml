@@ -10,8 +10,6 @@ on:
 
 permissions:
   contents: read
-  # The size check reads main's size record artifact (packages/ui/scripts/lib/size-base.mjs).
-  actions: read
 
 # A pull request has one group per PR number, so a newer push cancels the older run and two
 # fork PRs with the same branch name never cancel each other. A push to main has one group per
@@ -155,6 +153,11 @@ jobs:
     name: Web Quality Gates (build and package)
     needs: changes
     if: needs.changes.outputs.web == 'true'
+    # actions: read lets the size check download main's size record artifact
+    # (packages/ui/scripts/lib/size-base.mjs); no other job gets it.
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -192,6 +195,8 @@ jobs:
           path: ${{ runner.temp }}/size-report.json
           if-no-files-found: warn
           retention-days: 90
+          # A re-run of this job on the same commit replaces the record instead of failing.
+          overwrite: true
 
       - name: Check deep imports in dist resolve under Node ESM
         run: pnpm -F @vllnt/ui check:dist-imports
