@@ -236,11 +236,29 @@ const sleep = (milliseconds: number, signal: AbortSignal): Promise<void> =>
     signal.addEventListener('abort', stop, { once: true })
   })
 
+/**
+ * Stops the cursor's move where the cursor is now. `pause()` would only take
+ * effect on the frame's next rendering, and Chromium rarely renders a frame
+ * scrolled off-screen in another origin's page, so the cursor kept moving to
+ * its target there (#943). Cancelling and pinning the current position takes
+ * effect at once.
+ */
+const freeze = (animation: Animation): void => {
+  const target = animation.effect instanceof KeyframeEffect ? animation.effect.target : null
+  if (!(target instanceof HTMLElement)) {
+    animation.cancel()
+    return
+  }
+  const { transform } = getComputedStyle(target)
+  animation.cancel()
+  target.style.transform = transform
+}
+
 /** Waits for `animation`; on abort freezes it where it is and stops. */
 const finish = (animation: Animation, signal: AbortSignal): Promise<void> =>
   new Promise((resolve, reject) => {
     const stop = (): void => {
-      animation.pause()
+      freeze(animation)
       reject(stopped())
     }
     if (signal.aborted) {
