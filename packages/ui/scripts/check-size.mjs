@@ -348,7 +348,9 @@ if (base.record) {
   summary.push(markdownTable(table), "", headline);
   for (const row of rows.filter(({ status }) => status === "missing")) {
     const text = `Check "${row.name}" is on main but not in this change (renamed or removed), so its size is not compared. Say why in the PR body.`;
-    console.log(inCi ? `::warning title=Size check missing::${text}` : `! ${text}`);
+    console.log(
+      inCi ? `::warning title=Size check missing::${text}` : `! ${text}`,
+    );
     summary.push("", `**Warning:** ${text}`);
   }
   for (const file of allowances.files) {
