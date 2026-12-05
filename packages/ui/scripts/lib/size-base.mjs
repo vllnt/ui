@@ -1,0 +1,114 @@
+/**
+ * Finds main's size for the per-PR delta (scripts/check-size.mjs).
+ *
+ * 1. The base commit. In a pull_request run, GitHub checks out a merge commit
+ *    whose first parent is the main commit the PR is tested against. Locally
+ *    it is `git merge-base HEAD origin/main`. A CI push run (main itself) has
+ *    no base.
+ * 2. Main's record of that commit: the `size-report-<sha>` artifact that
+ *    `.github/workflows/size-record.yml` uploads for every push to main,
+ *    fetched with the `gh` CLI (GH_TOKEN in CI, your login locally).
+ * 3. In CI only, when that record is missing (main's run not finished, failed,
+ *    expired, or a base that is not on main), build the base commit in a
+ *    second worktree and measure it with this script.
+ */
+
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { join, resolve } from "node:path";
+
+const repositoryRoot = resolve(import.meta.dirname, "../../../..");
+
+function run(command, arguments_, options = {}) {
+  const result = spawnSync(command, arguments_, {
+    cwd: repositoryRoot,
+    encoding: "utf8",
+    ...options,
+  });
+  if (result.status !== 0) {
+    const output = `${result.stderr ?? ""}${result.stdout ?? ""}`.trim();
+    throw new Error(
+      `${command} ${arguments_.join(" ")} failed${output ? `: ${output.split("\n").slice(-5).join(" ")}` : ""}`,
+    );
+  }
+  return result.stdout.trim();
+}
+
+/** The main commit to compare with, or null when there is none. */
+export function baseCommit() {
+  const parents = run("git", ["cat-file", "-p", "HEAD"])
+    .split("\n")
+    .filter((line) => line.startsWith("parent "))
+    .map((line) => line.slice("parent ".length));
+  if (process.env.GITHUB_ACTIONS === "true") {
+    return parents.length === 2 ? parents[0] : null;
+  }
+  try {
+    return run("git", ["merge-base", "HEAD", "origin/main"]);
+  } catch {
+    return null;
+  }
+}
+
+/** The branch name used to suggest an allowance file name. */
+export function branchName() {
+  if (process.env.GITHUB_HEAD_REF) return process.env.GITHUB_HEAD_REF;
+  try {
+    return run("git", ["branch", "--show-current"]);
+  } catch {
+    return "";
+  }
+}
+
+/** Downloads main's size record for `sha`; returns it, or throws why not. */
+export function downloadRecord(sha, workDirectory) {
+  const name = `size-report-${sha}`;
+  const repository = process.env.GITHUB_REPOSITORY ?? "{owner}/{repo}";
+  const runId = run("gh", [
+    "api",
+    `repos/${repository}/actions/artifacts?name=${name}&per_page=1`,
+    "--jq",
+    ".artifacts[] | select(.expired | not) | .workflow_run.id",
+  ]);
+  if (!runId) throw new Error(`no ${name} artifact (main's size record run has not uploaded it)`);
+  const directory = join(workDirectory, "record");
+  run("gh", [
+    "run",
+    "download",
+    runId,
+    "--name",
+    name,
+    "--dir",
+    directory,
+    ...(process.env.GITHUB_REPOSITORY ? ["--repo", process.env.GITHUB_REPOSITORY] : []),
+  ]);
+  return JSON.parse(readFileSync(join(directory, "size-report.json"), "utf8"));
+}
+
+/**
+ * Checks out `sha` in a temporary worktree, installs and builds @vllnt/ui
+ * there, and calls `measure(packageDirectory)` on it. CI only: it is a full
+ * install and build.
+ */
+export async function measureBaseBuild(sha, measure) {
+  const parent = process.env.RUNNER_TEMP ?? repositoryRoot;
+  const directory = mkdtempSync(join(parent, "size-base-"));
+  const quiet = { stdio: ["ignore", "pipe", "pipe"] };
+  try {
+    run("git", ["fetch", "--no-tags", "--depth=1", "origin", sha], quiet);
+    run("git", ["worktree", "add", "--detach", directory, sha], quiet);
+    run("pnpm", ["install", "--frozen-lockfile"], { ...quiet, cwd: directory });
+    run("pnpm", ["turbo", "build", "--concurrency=2", "--filter=@vllnt/ui..."], {
+      ...quiet,
+      cwd: directory,
+    });
+    const packageDirectory = join(directory, "packages/ui");
+    if (!existsSync(join(packageDirectory, "dist/index.js"))) {
+      throw new Error(`the build of ${sha} wrote no packages/ui/dist/index.js`);
+    }
+    return await measure(packageDirectory);
+  } finally {
+    spawnSync("git", ["worktree", "remove", "--force", directory], { cwd: repositoryRoot });
+    rmSync(directory, { force: true, recursive: true });
+  }
+}

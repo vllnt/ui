@@ -10,6 +10,8 @@ on:
 
 permissions:
   contents: read
+  # The size check reads main's size record artifact (packages/ui/scripts/lib/size-base.mjs).
+  actions: read
 
 concurrency:
   group: ci-${{ github.head_ref || github.ref_name }}
@@ -60,6 +62,9 @@ jobs:
       - name: Check the type resolver
         run: node --test scripts/type-resolver.test.mjs
 
+      - name: Check the bundle size delta rules
+        run: node --test packages/ui/scripts/lib/size-delta.test.mjs
+
   # WEB lane (docs/agents/LANES.md): @vllnt/ui, the registry and Storybook, plus the shared
   # packages they build on.
   web:
@@ -101,7 +106,11 @@ jobs:
           SOURCE_COMMIT: ${{ github.sha }}
         run: pnpm turbo build --concurrency=2 --filter='@vllnt/ui-registry...' --filter='@vllnt/ui...'
 
-      - name: Check bundle size budgets
+      # Gates each check's growth against main (size-record.yml records main); prints the
+      # delta table to the log and the job summary.
+      - name: Check bundle size against main
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: pnpm -F @vllnt/ui size
 
       - name: Check deep imports in dist resolve under Node ESM

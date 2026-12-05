@@ -1,4 +1,5 @@
 {
+  "freeGrowthBytes": 512,
   "perModule": {
     "maxBytes": 327680,
     "skip": {
