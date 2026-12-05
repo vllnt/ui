@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { HIT_AREA_DENSE } from "../../../lib/hit-area";
 import { named } from "../../../lib/named";
 import {
   type ShellHealth,
@@ -204,7 +205,7 @@ const SiteFooter = /* @__PURE__ */ named(
                 </h2>
                 <ul
                   aria-labelledby={`footer-${column.id}`}
-                  className="m-0 flex list-none flex-col p-0 min-[1200px]:gap-2"
+                  className={`${HIT_AREA_DENSE} m-0 flex list-none flex-col p-0 min-[1200px]:gap-2`}
                 >
                   {column.links.map((link, index) => (
                     <li key={`${link.href}|${link.label}`}>

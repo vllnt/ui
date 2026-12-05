@@ -15,6 +15,16 @@ const nextConfig = {
   // The share card route reads its WOFF fonts from disk at runtime; ship them
   // in the standalone output.
   outputFileTracingIncludes: { '/api/og': ['./assets/fonts/jetbrains-mono/*.woff'] },
+  // The /r/* registry files are install payloads for the shadcn CLI, not pages:
+  // crawlable, never indexed.
+  async headers() {
+    return [
+      {
+        source: '/r/:path*',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
+      },
+    ]
+  },
   // Emit browser source maps in production so Lighthouse "valid-source-maps" passes
   productionBrowserSourceMaps: true,
   // Allow .mdx extensions for files

@@ -194,7 +194,7 @@ function PromoForm({ promo }: PromoFormProps): React.JSX.Element {
       <Label htmlFor={inputId}>
         {promo.labels?.title ?? DEFAULT_PROMO_TITLE}
       </Label>
-      <div className="flex gap-2">
+      <div className="flex items-center gap-2">
         <Input
           aria-describedby={hint ? hintId : undefined}
           aria-invalid={isError ? true : undefined}

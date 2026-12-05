@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-import { locales } from "@/i18n/locales";
+import { type Locale, locales } from "@/i18n/locales";
 import { type Article, articleLocales, articlePath } from "@/lib/articles";
 import { registry, type RegistryComponent } from "@/lib/registry";
 import { canonical, languageAlternates } from "@/lib/seo";
@@ -8,8 +8,8 @@ import { canonical, languageAlternates } from "@/lib/seo";
 import { getAiComponentSlugs } from "./ai-seo";
 import { groupedComponents } from "./component-categories";
 import { DOCS_PAGES, getDocsPath } from "./docs-pages";
-import { getTemplatePath, TEMPLATES } from "./templates";
-import { getUseCasePath, USE_CASES } from "./use-cases";
+import { getTemplatePath, TEMPLATE_LOCALES, TEMPLATES } from "./templates";
+import { getUseCasePath, USE_CASE_LOCALES, USE_CASES } from "./use-cases";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://ui.vllnt.com";
 
@@ -44,7 +44,7 @@ export type SitemapInput = {
   readonly buildDate: Date;
   /** Date of the newest changelog release, for `/changelog` and `/releases`. */
   readonly changelogDate?: string;
-  /** The registry stamp, for the component pages and the `/r/*.json` files. */
+  /** The registry stamp, for the component pages. */
   readonly registryDate?: string;
 };
 
@@ -69,15 +69,17 @@ function entry({
 }
 
 /**
- * Expand a localizable page route into one sitemap entry per configured
- * locale so non-default locales (e.g. `/fr/*`) are crawlable. The default
- * locale stays unprefixed under the `as-needed` strategy.
+ * Expand a localizable page route into one sitemap entry per locale of its
+ * copy (every configured locale by default) so non-default locales
+ * (e.g. `/fr/*`) are crawlable. The default locale stays unprefixed under the
+ * `as-needed` strategy.
  */
 function localizedEntries(
   route: PageRouteInput,
   lastModified: LastModified,
+  available: readonly Locale[] = locales,
 ): MetadataRoute.Sitemap {
-  return locales.map((locale) =>
+  return available.map((locale) =>
     entry({
       changeFrequency: route.changeFrequency,
       lastModified,
@@ -183,6 +185,7 @@ function templateRoutes({ buildDate }: SitemapInput): MetadataRoute.Sitemap {
         priority: 0.7,
       },
       buildDate,
+      TEMPLATE_LOCALES,
     ),
   );
 }
@@ -196,6 +199,7 @@ function buildGuideRoutes({ buildDate }: SitemapInput): MetadataRoute.Sitemap {
         priority: 0.8,
       },
       buildDate,
+      USE_CASE_LOCALES,
     ),
   );
 }
@@ -274,49 +278,19 @@ function articleRoutes({ articles }: SitemapInput): MetadataRoute.Sitemap {
   return [...articleIndexRoutes(articles), ...articlePageRoutes(articles)];
 }
 
-const REGISTRY_FILES = [
-  { changeFrequency: "weekly", path: "/r/registry.json", priority: 0.3 },
-  { changeFrequency: "weekly", path: "/r/native/registry.json", priority: 0.3 },
-  { changeFrequency: "monthly", path: "/r/design.json", priority: 0.3 },
-] as const;
-
-function registryFileRoutes(stamp: LastModified): MetadataRoute.Sitemap {
-  return REGISTRY_FILES.map((file) =>
-    entry({
-      changeFrequency: file.changeFrequency,
-      lastModified: stamp,
-      priority: file.priority,
-      url: `${SITE_URL}${file.path}`,
-    }),
-  );
-}
-
 /**
- * The `/r/*.json` files carry the registry stamp themselves, so that stamp is
- * their date. `/DESIGN.md` has no date of its own.
+ * `/DESIGN.md` has no date of its own. The `/r/*.json` registry files are not
+ * listed: they are install payloads, not pages, and answer with
+ * `X-Robots-Tag: noindex` (`next.config.mjs`).
  */
-function registryRoutes({
-  buildDate,
-  registryDate,
-}: SitemapInput): MetadataRoute.Sitemap {
-  const stamp = registryDate ?? buildDate;
-
+function designGuideRoute({ buildDate }: SitemapInput): MetadataRoute.Sitemap {
   return [
-    ...registryFileRoutes(stamp),
     entry({
       changeFrequency: "monthly",
       lastModified: buildDate,
       priority: 0.3,
       url: `${SITE_URL}/DESIGN.md`,
     }),
-    ...getRegistryItems().map((item) =>
-      entry({
-        changeFrequency: "weekly",
-        lastModified: stamp,
-        priority: 0.3,
-        url: `${SITE_URL}/r/${item.name}.json`,
-      }),
-    ),
   ];
 }
 
@@ -338,10 +312,11 @@ export function latestChangelogDate(
 }
 
 /**
- * Every public URL of the site. The pages that have a date of their own report
- * it (an article's `updated`, the newest release for the changelog and release
- * pages, the registry stamp for components and registry files); the others
- * report the build date, so each deploy differs from the last.
+ * Every indexable page of the site, in the locales of its copy. The
+ * pages that have a date of their own report it (an article's `updated`, the
+ * newest release for the changelog and release pages, the registry stamp for
+ * components); the others report the build date, so each deploy differs from
+ * the last.
  *
  * @param input - published articles and the dates of the build
  * @returns Sitemap entries
@@ -355,6 +330,6 @@ export function buildSitemap(input: SitemapInput): MetadataRoute.Sitemap {
     ...templateRoutes(input),
     ...buildGuideRoutes(input),
     ...componentRoutes(input),
-    ...registryRoutes(input),
+    ...designGuideRoute(input),
   ];
 }

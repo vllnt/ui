@@ -61,6 +61,30 @@ export function languageAlternates(
   };
 }
 
+/**
+ * Canonical and hreflang of a page whose copy exists in the `available`
+ * locales. A page in one of them lists those locales as alternates. A page in any
+ * other locale renders the same copy, so its canonical is the default-locale
+ * page and it lists no alternates.
+ *
+ * @param pathname - locale-relative path of the page
+ * @param locale - locale of the page
+ * @param available - locales the page's copy has
+ * @returns `alternates` fields for the page metadata
+ * @example
+ * contentAlternates("/templates/saas", "fr", ["en"]);
+ * // { canonical: "https://ui.vllnt.com/templates/saas", languages: undefined }
+ */
+export function contentAlternates(
+  pathname: string,
+  locale: Locale,
+  available: readonly Locale[],
+): { canonical?: string; languages?: Record<string, string> } {
+  return available.includes(locale)
+    ? { languages: languageAlternates(pathname, available) }
+    : { canonical: canonical(pathname, defaultLocale), languages: undefined };
+}
+
 export function ogLocale(locale: Locale): string {
   return locale === "fr" ? "fr_FR" : "en_US";
 }

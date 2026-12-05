@@ -12,8 +12,13 @@ import {
   RadioGroupItem,
 } from "../components/atoms/radio-group/radio-group";
 import { Rating } from "../components/atoms/rating/rating";
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "../components/atoms/segmented-control/segmented-control";
 import { Slider } from "../components/atoms/slider/slider";
 import { Switch } from "../components/atoms/switch/switch";
+import { Tabs, TabsList, TabsTrigger } from "../components/atoms/tabs/tabs";
 import { Toggle } from "../components/atoms/toggle/toggle";
 import { Toolbar } from "../components/atoms/toolbar/toolbar";
 import { Calendar } from "../components/molecules/calendar/calendar";
@@ -27,6 +32,7 @@ import {
   HIT_AREA_24,
   HIT_AREA_24_RADIO_CHILD,
   HIT_AREA_DENSE,
+  HIT_AREA_SELF,
 } from "./hit-area";
 
 /*
@@ -195,6 +201,53 @@ describe("HIT_AREA_DENSE", () => {
     ["Calendar", "ToggleGroup", "Toolbar", "ButtonGroup"].forEach((name) => {
       expect(screen.getByTestId(name).className.split(" "), name).toContain(
         HIT_AREA_DENSE,
+      );
+    });
+  });
+});
+
+describe("HIT_AREA_SELF", () => {
+  it("lays a box over the control's own box, with no transform", async () => {
+    const root = await compile(`<i class="${HIT_AREA_SELF}">`);
+    const declarations: string[] = [];
+    root.walkRules((rule) => {
+      if (rule.selector.includes("::after")) {
+        rule.walkDecls((decl) => {
+          declarations.push(`${decl.prop}: ${decl.value.trim()}`);
+        });
+      }
+    });
+
+    expect(declarations).toEqual(
+      expect.arrayContaining(["position: absolute", "inset: 0px"]),
+    );
+    expect(
+      declarations.filter((declaration) =>
+        /^(transform|translate|min-height|min-width)/.test(declaration),
+      ),
+    ).toEqual([]);
+  });
+
+  it("is on every tab and segment", () => {
+    render(
+      <>
+        <Tabs defaultValue="a">
+          <TabsList aria-label="Tabs">
+            <TabsTrigger value="a">Tab</TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <SegmentedControl aria-label="Segments" defaultValue="a">
+          <SegmentedControlItem value="a">Segment</SegmentedControlItem>
+        </SegmentedControl>
+      </>,
+    );
+
+    [
+      screen.getByRole("tab", { name: "Tab" }),
+      screen.getByRole("radio", { name: "Segment" }),
+    ].forEach((control) => {
+      expect(control.className.split(" ")).toEqual(
+        expect.arrayContaining(HIT_AREA_SELF.split(" ")),
       );
     });
   });
