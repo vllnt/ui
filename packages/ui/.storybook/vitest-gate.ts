@@ -242,8 +242,11 @@ function endlessAnimations(): string[] {
   }
 }
 
-/** A computed colour with zero alpha: `rgba(0, 0, 0, 0)`, `oklch(… / 0)`. */
-const TRANSPARENT = /^transparent$|,\s*0\)$|\/\s*0\)$/
+/**
+ * A computed colour with zero alpha: `rgba(0, 0, 0, 0)`, `oklch(… / 0)`. Only
+ * `rgba(` takes the comma form, so `rgb(0, 0, 0)` (black) stays visible.
+ */
+const TRANSPARENT = /^transparent$|^rgba\(.*,\s*0\)$|\/\s*0\)$/
 
 /** Whether the outline draws anything: a style, a width and a visible colour. */
 function outlineShown(style: CSSStyleDeclaration): boolean {
@@ -255,10 +258,21 @@ function outlineShown(style: CSSStyleDeclaration): boolean {
 }
 
 /**
+ * The focused element's first child, when it can be seen: rendered, not
+ * transparent, and more than 1 px each way (an `sr-only` child is 1 px).
+ */
+function seenFirstChild(element: Element): Element | null {
+  const child = element.firstElementChild
+  if (!child || !isVisible(child)) return null
+  const box = child.getBoundingClientRect()
+  return box.width > 1 && box.height > 1 ? child : null
+}
+
+/**
  * Tabs through the story and returns the stops whose look does not change
  * between focused and blurred (no outline, ring, border or fill change) on
- * the element, its parent or its first child (a calendar cell takes focus and
- * rings the day button inside it).
+ * the element, its parent or its first child when that child can be seen (a
+ * calendar cell takes focus and rings the day button inside it).
  */
 async function invisibleFocusStops(root: Element): Promise<string[]> {
   const missing: string[] = []
@@ -270,7 +284,7 @@ async function invisibleFocusStops(root: Element): Promise<string[]> {
     if (!(element instanceof HTMLElement) || !root.contains(element)) break
     const snapshot = (): string => {
       const parts: string[] = []
-      for (const node of [element, element.parentElement, element.firstElementChild]) {
+      for (const node of [element, element.parentElement, seenFirstChild(element)]) {
         if (!node) continue
         const style = getComputedStyle(node)
         parts.push(
