@@ -256,7 +256,9 @@ function outlineShown(style: CSSStyleDeclaration): boolean {
 
 /**
  * Tabs through the story and returns the stops whose look does not change
- * between focused and blurred (no outline, ring, border or fill change).
+ * between focused and blurred (no outline, ring, border or fill change) on
+ * the element, its parent or its first child (a calendar cell takes focus and
+ * rings the day button inside it).
  */
 async function invisibleFocusStops(root: Element): Promise<string[]> {
   const missing: string[] = []
@@ -268,7 +270,7 @@ async function invisibleFocusStops(root: Element): Promise<string[]> {
     if (!(element instanceof HTMLElement) || !root.contains(element)) break
     const snapshot = (): string => {
       const parts: string[] = []
-      for (const node of [element, element.parentElement]) {
+      for (const node of [element, element.parentElement, element.firstElementChild]) {
         if (!node) continue
         const style = getComputedStyle(node)
         parts.push(
