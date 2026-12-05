@@ -49,9 +49,9 @@ type CarouselContextValue = {
   watch: CarouselWatch;
 };
 
-const CarouselContext = React.createContext<CarouselContextValue | undefined>(
-  undefined,
-);
+const CarouselContext = /* @__PURE__ */ React.createContext<
+  CarouselContextValue | undefined
+>(undefined);
 
 type CarouselLifecycleProps = {
   handle: CarouselApiHandle;

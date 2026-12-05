@@ -8,7 +8,7 @@ import { cva, type VariantProps } from "../../../lib/variants";
  * Body-text scale for the {@link Text} primitive. Exposed so consumers can
  * compose the same token-driven styles onto bespoke elements.
  */
-export const textVariants = cva("text-foreground", {
+export const textVariants = /* @__PURE__ */ cva("text-foreground", {
   defaultVariants: {
     family: "sans",
     size: "base",

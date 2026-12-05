@@ -23,7 +23,7 @@ import { useFlowDiagram } from "./use-flow-diagram";
 
 // The ui-sdk dialog loads when a diagram first goes fullscreen, not with the
 // canvas; the placeholder in the page holds the diagram's place until then.
-const FlowFullscreen = lazy(() =>
+const FlowFullscreen = /* @__PURE__ */ lazy(() =>
   import("./flow-fullscreen").then((module_) => ({
     default: module_.FlowFullscreen,
   })),
@@ -91,7 +91,7 @@ function FlowFullscreenView({
   );
 }
 
-const FlowDiagramInner = memo(function FlowDiagramInner({
+const FlowDiagramInner = /* @__PURE__ */ memo(function FlowDiagramInner({
   allowCopy = false,
   allowFullscreen = true,
   className,
@@ -173,12 +173,12 @@ const FlowDiagramInner = memo(function FlowDiagramInner({
  * error boundary or loading state. {@link FlowDiagram} loads it on demand; render
  * it directly to have @xyflow/react in your main bundle instead.
  */
-export const FlowDiagramContent = memo(function FlowDiagramContent(
-  props: FlowDiagramProps,
-) {
-  return (
-    <ReactFlowProvider>
-      <FlowDiagramInner {...props} />
-    </ReactFlowProvider>
-  );
-});
+export const FlowDiagramContent = /* @__PURE__ */ memo(
+  function FlowDiagramContent(props: FlowDiagramProps) {
+    return (
+      <ReactFlowProvider>
+        <FlowDiagramInner {...props} />
+      </ReactFlowProvider>
+    );
+  },
+);

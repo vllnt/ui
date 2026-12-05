@@ -39,7 +39,8 @@ type CurriculumContextValue = {
   toggleModule: (id: string) => void;
 };
 
-const CurriculumContext = createContext<CurriculumContextValue | null>(null);
+const CurriculumContext =
+  /* @__PURE__ */ createContext<CurriculumContextValue | null>(null);
 
 function useCurriculumContext(): CurriculumContextValue {
   const ctx = use(CurriculumContext);

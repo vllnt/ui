@@ -9,7 +9,7 @@ import { cn } from "../../../lib/utils";
 import { cva, type VariantProps } from "../../../lib/variants";
 import { Button, type ButtonProps } from "../../atoms/button/button";
 
-const cookieConsentVariants = cva(
+const cookieConsentVariants = /* @__PURE__ */ cva(
   "fixed z-50 border bg-background transition-all duration-300 motion-reduce:transition-none",
   {
     compoundVariants: [

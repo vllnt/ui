@@ -4,11 +4,11 @@ import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 import { cva, type VariantProps } from "../../../lib/variants";
 
-const inputGroupVariants = cva(
+const inputGroupVariants = /* @__PURE__ */ cva(
   "flex w-full items-center overflow-hidden rounded-md border border-input bg-background text-sm ring-offset-background focus-within:outline-none focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-50",
 );
 
-const inputGroupAddonVariants = cva(
+const inputGroupAddonVariants = /* @__PURE__ */ cva(
   "flex shrink-0 items-center text-muted-foreground [&_svg]:size-4 [&_svg]:shrink-0",
   {
     defaultVariants: {

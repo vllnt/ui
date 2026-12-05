@@ -128,8 +128,74 @@ function watchPanel(selector: string): void {
   );
 }
 
+/**
+ * Resolves once the open overlay has finished entering. Runs in the browser.
+ *
+ * ui-sdk marks an opening popup `data-starting-style` and clears the mark a
+ * frame and a timeout later. A drawer then starts its spring in the next
+ * frame, as script animations on the parts inside the panel and on its veil,
+ * not on the panel itself. Escape before the spring starts closes a drawer
+ * that has not moved: there is nothing to animate back, and the panel leaves
+ * in 6–27 ms. A fast CI runner pressed Escape that early (#945); a loaded
+ * local host does not.
+ *
+ * So: wait for the mark to clear, then return only after a frame in which no
+ * entering motion runs. Entering motion is any finite animation on the panel
+ * or its veil, and any script animation inside the panel. CSS animations
+ * inside the panel are its content (the 20 s bar), not its entrance.
+ */
+async function entered(panelSelector: string): Promise<void> {
+  const panel = document.querySelector(panelSelector);
+  if (!panel) {
+    throw new Error(`nothing matches ${panelSelector} while the overlay is open`);
+  }
+  while (panel.hasAttribute("data-starting-style")) {
+    await new Promise<void>((resolve) => {
+      new MutationObserver((_records, observer) => {
+        observer.disconnect();
+        resolve();
+      }).observe(panel, {
+        attributeFilter: ["data-starting-style"],
+        attributes: true,
+      });
+    });
+  }
+  const veils = document.querySelectorAll('[data-slot$="-backdrop"]');
+  const entering = (animation: Animation): boolean => {
+    if (
+      animation.playState !== "running" ||
+      animation.effect?.getTiming().iterations === Infinity
+    ) {
+      return false;
+    }
+    const target =
+      animation.effect instanceof KeyframeEffect ? animation.effect.target : null;
+    if (!target) {
+      return false;
+    }
+    if (target === panel || [...veils].includes(target)) {
+      return true;
+    }
+    return (
+      panel.contains(target) &&
+      !(animation instanceof CSSAnimation) &&
+      !(animation instanceof CSSTransition)
+    );
+  };
+  for (;;) {
+    await new Promise(requestAnimationFrame);
+    const running = document.getAnimations().filter(entering);
+    if (running.length === 0) {
+      return;
+    }
+    await Promise.all(
+      running.map((animation) => animation.finished.catch(() => undefined)),
+    );
+  }
+}
+
 type Helpers = {
-  /** Opens the overlay the way a user does. */
+  /** Opens the overlay the way a user does, and waits until it has entered. */
   open: (opening: Opening, kind: BusyKind | ExitKind) => Promise<void>;
   /** Presses Escape and returns what the panel did until it left the page. */
   closeWithEscape: () => Promise<Exit>;
@@ -174,6 +240,7 @@ const test = base.extend<Helpers>({
         await trigger.click({ button: "right" });
       }
       await expect(page.locator(PANEL)).toBeVisible();
+      await page.evaluate(entered, PANEL);
     });
   },
 });
@@ -333,11 +400,15 @@ test.describe("an overlay closed with Escape", () => {
         Number.parseFloat(exit.closing?.duration ?? "1"),
         "animation-duration of the panel in seconds",
       ).toBeLessThan(0.001);
+      // "At once" is the duration above, a fact of the cascade. How long the
+      // removal takes after it is event-loop latency: a loaded host took
+      // 275 ms, so a bound under the 150 ms exit only flaked. The 600 ms bound
+      // of the other modals still catches an exit that runs at full length.
       expect(exit.removedAt, "the panel never left the page").not.toBeNull();
       expect(
         exit.removedAt ?? Number.POSITIVE_INFINITY,
         "milliseconds from Escape until the panel left the page",
-      ).toBeLessThan(150);
+      ).toBeLessThan(600);
     });
   });
 });
@@ -405,11 +476,17 @@ test.describe("a modal closed with Escape while its content animates", () => {
 
     const exit = await closeWithEscape();
 
+    // "At once" is the shortened exit duration, as in the test above; the 20 s
+    // bar inside is excluded by the same 600 ms bound as the other modals.
+    expect(
+      Number.parseFloat(exit.closing?.duration ?? "1"),
+      "animation-duration of the panel in seconds",
+    ).toBeLessThan(0.001);
     expect(exit.removedAt, "the panel never left the page").not.toBeNull();
     expect(
       exit.removedAt ?? Number.POSITIVE_INFINITY,
       "milliseconds from Escape until the panel left the page",
-    ).toBeLessThan(150);
+    ).toBeLessThan(600);
     await expect(page.locator("[popover]")).toHaveCount(0);
   });
 });

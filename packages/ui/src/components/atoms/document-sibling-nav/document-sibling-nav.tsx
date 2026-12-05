@@ -8,20 +8,23 @@ import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 import { cva, type VariantProps } from "../../../lib/variants";
 
-const navVariants = cva("grid w-full gap-3 text-sm sm:grid-cols-2", {
-  defaultVariants: {
-    variant: "with-title",
-  },
-  variants: {
-    variant: {
-      compact: "",
-      "with-meta": "",
-      "with-title": "",
+const navVariants = /* @__PURE__ */ cva(
+  "grid w-full gap-3 text-sm sm:grid-cols-2",
+  {
+    defaultVariants: {
+      variant: "with-title",
+    },
+    variants: {
+      variant: {
+        compact: "",
+        "with-meta": "",
+        "with-title": "",
+      },
     },
   },
-});
+);
 
-const itemVariants = cva(
+const itemVariants = /* @__PURE__ */ cva(
   "group flex flex-col gap-1 rounded-lg border border-border bg-background p-4 text-foreground transition-colors hover:border-foreground/30 hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
   {
     defaultVariants: {

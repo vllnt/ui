@@ -30,7 +30,8 @@ type TagGroupContextValue = {
   selectionMode: TagSelectionMode;
 };
 
-const TagGroupContext = React.createContext<null | TagGroupContextValue>(null);
+const TagGroupContext =
+  /* @__PURE__ */ React.createContext<null | TagGroupContextValue>(null);
 
 function useTagGroupContext(): TagGroupContextValue {
   const context = React.use(TagGroupContext);

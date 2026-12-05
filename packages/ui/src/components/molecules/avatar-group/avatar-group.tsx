@@ -6,7 +6,7 @@ import { cn } from "../../../lib/utils";
 import { cva, type VariantProps } from "../../../lib/variants";
 import { Avatar, AvatarFallback, AvatarImage } from "../../atoms/avatar/avatar";
 
-const avatarGroupVariants = cva("flex items-center", {
+const avatarGroupVariants = /* @__PURE__ */ cva("flex items-center", {
   defaultVariants: {
     size: "md",
   },
@@ -19,7 +19,7 @@ const avatarGroupVariants = cva("flex items-center", {
   },
 });
 
-const avatarItemVariants = cva(
+const avatarItemVariants = /* @__PURE__ */ cva(
   "ring-2 ring-background border border-border bg-muted text-muted-foreground",
   {
     defaultVariants: {
@@ -35,7 +35,7 @@ const avatarItemVariants = cva(
   },
 );
 
-const overflowBadgeVariants = cva(
+const overflowBadgeVariants = /* @__PURE__ */ cva(
   "inline-flex shrink-0 items-center justify-center rounded-full border border-border bg-muted font-medium text-muted-foreground ring-2 ring-background",
   {
     defaultVariants: {

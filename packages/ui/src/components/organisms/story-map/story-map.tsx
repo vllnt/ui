@@ -104,7 +104,7 @@ type Ctx = {
   unregisterMarker: (id: string) => void;
 };
 
-const StoryMapContext = createContext<Ctx | null>(null);
+const StoryMapContext = /* @__PURE__ */ createContext<Ctx | null>(null);
 
 function useStoryMapContext(): Ctx {
   const ctx = use(StoryMapContext);

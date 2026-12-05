@@ -6,7 +6,7 @@ import { cva, type VariantProps } from "../../../lib/variants";
  * Shared typographic scale for the semantic text primitives. Exposed so
  * consumers can compose the same styles onto bespoke elements.
  */
-export const typographyVariants = cva("", {
+export const typographyVariants = /* @__PURE__ */ cva("", {
   defaultVariants: {
     variant: "p",
   },

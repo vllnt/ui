@@ -18,7 +18,7 @@ const DEFAULT_CHECKOUT_LABEL = "Checkout";
 const DEFAULT_PROMO_ERROR = "This code can't be applied";
 const DEFAULT_PROMO_TITLE = "Promo code";
 
-const surfaceVariants = cva("flex w-full flex-col", {
+const surfaceVariants = /* @__PURE__ */ cva("flex w-full flex-col", {
   defaultVariants: { layout: "desktop" },
   variants: {
     layout: {

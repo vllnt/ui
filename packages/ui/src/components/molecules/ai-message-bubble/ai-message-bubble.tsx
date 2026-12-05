@@ -4,7 +4,7 @@ import { cva, type VariantProps } from "../../../lib/variants";
 import { Avatar, AvatarFallback } from "../../atoms/avatar/avatar";
 import { Badge } from "../../atoms/badge/badge";
 
-const bubbleVariants = cva(
+const bubbleVariants = /* @__PURE__ */ cva(
   "rounded-2xl border px-4 py-3 shadow-sm transition-colors",
   {
     defaultVariants: {

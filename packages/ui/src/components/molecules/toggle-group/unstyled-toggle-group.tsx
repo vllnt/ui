@@ -21,7 +21,7 @@ import { asChildProps } from "../../../lib/ui-sdk";
 
 type GroupType = "multiple" | "single";
 
-const GroupTypeContext = createContext<GroupType>("multiple");
+const GroupTypeContext = /* @__PURE__ */ createContext<GroupType>("multiple");
 
 /** Props for {@link UnstyledToggleGroup}: `type` picks a string or a list value. */
 export type UnstyledToggleGroupProps = Omit<

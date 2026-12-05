@@ -112,7 +112,7 @@ const STATE_ICONS: Record<AccessMatrixState, LucideIcon> = {
   inherited: CornerDownRight,
 };
 
-const accessMatrixStateVariants = cva(
+const accessMatrixStateVariants = /* @__PURE__ */ cva(
   "inline-flex items-center justify-center gap-1.5 text-sm font-medium",
   {
     defaultVariants: {

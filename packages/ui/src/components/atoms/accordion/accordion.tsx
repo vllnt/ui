@@ -19,7 +19,7 @@ import { cn } from "../../../lib/utils";
 import { guardAnimations } from "../../../lib/web-platform";
 
 // Holds the id prefix that ties each trigger to its panel.
-const AccordionIdContext = createContext<null | string>(null);
+const AccordionIdContext = /* @__PURE__ */ createContext<null | string>(null);
 
 /**
  * Builds the DOM id of an item's trigger or panel. The id replaces each

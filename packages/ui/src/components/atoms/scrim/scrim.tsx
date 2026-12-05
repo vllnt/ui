@@ -4,7 +4,7 @@ import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 import { cva, type VariantProps } from "../../../lib/variants";
 
-const scrimVariants = cva("absolute inset-0", {
+const scrimVariants = /* @__PURE__ */ cva("absolute inset-0", {
   defaultVariants: {
     level: "dim",
   },

@@ -100,7 +100,7 @@ type ConversationThreadContextValue = {
 };
 
 const ConversationThreadContext =
-  createContext<ConversationThreadContextValue | null>(null);
+  /* @__PURE__ */ createContext<ConversationThreadContextValue | null>(null);
 
 function useConversationThreadContext(): ConversationThreadContextValue {
   const ctx = use(ConversationThreadContext);

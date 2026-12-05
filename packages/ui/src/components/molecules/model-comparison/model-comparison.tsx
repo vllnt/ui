@@ -75,7 +75,7 @@ const DEFAULT_CONTEXT: ModelComparisonContextValue = {
   registerColumn: () => 0,
 };
 
-const ModelComparisonContext = createContext(DEFAULT_CONTEXT);
+const ModelComparisonContext = /* @__PURE__ */ createContext(DEFAULT_CONTEXT);
 
 /**
  * Props for {@link ModelComparison}.
