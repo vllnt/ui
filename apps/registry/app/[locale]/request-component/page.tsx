@@ -8,6 +8,9 @@ import { getSidebarSections } from "@/lib/sidebar-sections";
 
 import { RequestComponentForm } from "./request-component-form";
 
+/** Unknown locales are a 404, not an on-demand render (#932). */
+export const dynamicParams = false;
+
 type Props = {
   readonly params: Promise<{ locale: Locale }>;
 };

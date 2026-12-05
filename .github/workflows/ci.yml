@@ -140,7 +140,8 @@ jobs:
       # localhost (the standalone server redirects in a loop on 127.0.0.1), and run
       # the guards for cookie-free public pages, cache headers, layout shift and
       # client navigation (content types, RSC caching, the locale-switch loop), and
-      # what Search Console checks: every sitemap URL answers 200, indexable and
+      # the 404 for an unknown path with a file extension (a 500 only in production),
+      # and what Search Console checks: every sitemap URL answers 200, indexable and
       # self-canonical; /r/* registry files say noindex.
       - name: Check cookies, caching and layout shift on the production build
         working-directory: apps/registry
@@ -151,7 +152,7 @@ jobs:
           pnpm exec next start --hostname localhost --port 3100 &
           for _ in $(seq 1 60); do curl -fs http://localhost:3100/healthz > /dev/null && break; sleep 1; done
           curl -fs http://localhost:3100/healthz > /dev/null
-          pnpm exec playwright test e2e/static-catalog.spec.ts e2e/shell-stability.spec.ts e2e/client-navigation.spec.ts e2e/thumbnail-embeds.spec.ts e2e/search-console.spec.ts
+          pnpm exec playwright test e2e/static-catalog.spec.ts e2e/shell-stability.spec.ts e2e/client-navigation.spec.ts e2e/thumbnail-embeds.spec.ts e2e/unknown-paths.spec.ts e2e/search-console.spec.ts
 
   changes:
     name: Detect affected areas

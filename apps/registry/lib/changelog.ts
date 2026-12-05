@@ -7,6 +7,12 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://ui.vllnt.com";
 const GITHUB_REPO_URL = "https://github.com/vllnt/ui";
 const GITHUB_RELEASES_API = "https://api.github.com/repos/vllnt/ui/releases";
 const GITHUB_HEADERS = new Headers([["Accept", "application/vnd.github+json"]]);
+/**
+ * The changelogs link `./MIGRATION.md`, which sits next to them on GitHub and
+ * in the npm tarball. On the site that resolves to `/MIGRATION.md`, which does
+ * not exist, so the site links the guide on GitHub (#932).
+ */
+const MIGRATION_GUIDE_URL = `${GITHUB_REPO_URL}/blob/main/packages/ui/MIGRATION.md`;
 
 export type ChangelogTypeFilter = "all" | "breaking" | "feat" | "fix";
 
@@ -150,7 +156,10 @@ async function readChangelog(): Promise<string> {
     ),
   );
 
-  return contents.find(Boolean) ?? "";
+  return (contents.find(Boolean) ?? "").replaceAll(
+    /]\(\.\/MIGRATION\.md(#[^\s)]*)?\)/g,
+    `](${MIGRATION_GUIDE_URL}$1)`,
+  );
 }
 
 function parseHeading(line: string): Heading | undefined {
