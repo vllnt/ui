@@ -141,6 +141,10 @@ size of the same check. Nobody edits the budget file to get a PR through.
   same line. The reviewer sees the file and its reason in the diff.
 - **Still absolute.** Every component and lib module stays under
   `perModule.maxBytes` (320 KB up front); `perModule.skip` takes a reason.
+  `styles.css` with its `@import`s stays under its `stylesheets` cap
+  (`scripts/check-css-size.mjs`, minified), which fails the PR: every page of
+  an app loads it up front, so a stylesheet only some components need ships
+  as its own export (as `flow-diagram.css` does) instead.
 - **Ceilings.** Each check's `maxBytes` is a long-term ceiling, re-set at a
   release. The step reports headroom and warns when a check is over; it does
   not fail the PR.

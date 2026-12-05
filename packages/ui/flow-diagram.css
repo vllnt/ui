@@ -1,0 +1,11 @@
+/*
+ * The stylesheet FlowDiagram needs: the @xyflow/react styles. Import it once
+ * next to `@vllnt/ui/styles.css`, only in an app that renders FlowDiagram, so
+ * other apps do not load it. A `.css` import cannot load under Node ESM, which
+ * the Pages Router uses for this package on the server, so the build drops the
+ * component's own import of it from dist (tsup.config.ts reads the @import
+ * below; check:dist-imports fails on any other `.css` import left in dist). The
+ * component source keeps its import, so a registry install, which copies the
+ * source, still loads it.
+ */
+@import "@xyflow/react/dist/style.css";

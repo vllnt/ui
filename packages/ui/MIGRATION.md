@@ -807,25 +807,25 @@ make each alias also match the `.js` form, or the build fails to resolve
 { find: /^next\/navigation(\.js)?$/, replacement: stub("navigation.js") },
 ```
 
-## `FlowDiagram` gets its `@xyflow/react` styles from `styles.css`
+## `FlowDiagram` needs `import "@vllnt/ui/flow-diagram.css"`
 
 `FlowDiagram` needs the `@xyflow/react` stylesheet. In 0.4.0 the built component
 imported it. A `.css` import cannot load under Node ESM, which the Pages Router
 uses for this package on the server, so `next build` failed on the root entry
 unless you set `transpilePackages: ["@vllnt/ui"]` (#820). In 0.5.0 the built
-component no longer imports it, and `@vllnt/ui/styles.css` starts with
-`@import "@xyflow/react/dist/style.css";`.
+component no longer imports it, and `@vllnt/ui/styles.css` does not load it
+either, so apps without `FlowDiagram` stop paying 18.6 KB of render-blocking CSS
+on every page. The stylesheet ships as its own export.
 
-- If you import `@vllnt/ui/styles.css`, as step 2 above says, nothing changes
-  and `FlowDiagram` looks the same. You can drop `transpilePackages` for this
-  package.
-- If you do not import `styles.css` (for example you load only
-  `@vllnt/ui/themes/default.css`), import the stylesheet yourself once, or
-  `FlowDiagram` renders unstyled:
+- If you render `FlowDiagram`, add this line once, next to your
+  `@vllnt/ui/styles.css` import, or the diagram renders unstyled:
 
   ```ts
-  import "@xyflow/react/dist/style.css";
+  import "@vllnt/ui/flow-diagram.css";
   ```
 
+  In a CSS entry, `@import "@vllnt/ui/flow-diagram.css";` works the same. You
+  can drop `transpilePackages` for this package.
+- If you do not render `FlowDiagram`, nothing changes.
 - Apps that copy the component source with the shadcn registry are not
   affected: the copied `flow-diagram-content.tsx` still imports the stylesheet.
