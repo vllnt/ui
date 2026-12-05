@@ -11,6 +11,9 @@ import { pageMetadata } from "@/lib/og";
 import { canonical, localizePathname } from "@/lib/seo";
 import { getSidebarSections } from "@/lib/sidebar-sections";
 
+/** Unknown locales are a 404, not an on-demand render (#932). */
+export const dynamicParams = false;
+
 type Props = {
   readonly params: Promise<{ locale: Locale }>;
 };

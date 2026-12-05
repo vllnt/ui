@@ -10,6 +10,9 @@ import { breadcrumbTrailLd } from "@/lib/jsonld";
 import { pageMetadata } from "@/lib/og";
 import { getSidebarSections } from "@/lib/sidebar-sections";
 
+/** Unknown locales are a 404, not an on-demand render (#932). */
+export const dynamicParams = false;
+
 const codeChunk = (chunks: ReactNode) => (
   <code className="rounded bg-muted px-1.5 py-0.5 text-sm">{chunks}</code>
 );

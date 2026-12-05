@@ -157,8 +157,8 @@ async function readChangelog(): Promise<string> {
   );
 
   return (contents.find(Boolean) ?? "").replaceAll(
-    "](./MIGRATION.md)",
-    `](${MIGRATION_GUIDE_URL})`,
+    /]\(\.\/MIGRATION\.md(#[^\s)]*)?\)/g,
+    `](${MIGRATION_GUIDE_URL}$1)`,
   );
 }
 

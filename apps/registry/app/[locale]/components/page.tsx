@@ -14,6 +14,9 @@ import {
   renderComponentCatalog,
 } from "./component-catalog";
 
+/** Unknown locales are a 404, not an on-demand render (#932). */
+export const dynamicParams = false;
+
 type Props = {
   readonly params: Promise<{ locale: Locale; platform?: string }>;
 };
