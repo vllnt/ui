@@ -192,7 +192,7 @@ function SubmitButton({
 
   return (
     <Button
-      className={stacked ? "w-full" : ""}
+      className={stacked ? "w-full" : "sm:min-h-[var(--target-min,1.5rem)]"}
       disabled={status === "sending"}
       type="submit"
     >

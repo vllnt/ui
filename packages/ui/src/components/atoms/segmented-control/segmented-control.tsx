@@ -9,6 +9,7 @@ import {
 import type * as React from "react";
 
 import { asChildRoot } from "../../../lib/as-child-root";
+import { HIT_AREA_SELF } from "../../../lib/hit-area";
 import type { OmittedElementProps } from "../../../lib/html-props";
 import { named } from "../../../lib/named";
 import { asChildProps } from "../../../lib/ui-sdk";
@@ -42,16 +43,16 @@ const segmentedControlVariants = cva(
 );
 
 const segmentedControlItemVariants = cva(
-  "inline-flex flex-1 items-center justify-center rounded-md px-3 text-sm font-medium whitespace-nowrap transition-all motion-reduce:transition-none outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-sm forced-colors:data-[state=on]:bg-[color:Highlight] forced-colors:data-[state=on]:text-[color:HighlightText]",
+  `${HIT_AREA_SELF} inline-flex min-w-[var(--target-min,1.5rem)] flex-1 items-center justify-center rounded-md px-3 text-sm font-medium whitespace-nowrap transition-all motion-reduce:transition-none outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-sm forced-colors:data-[state=on]:bg-[color:Highlight] forced-colors:data-[state=on]:text-[color:HighlightText]`,
   {
     defaultVariants: {
       size: "default",
     },
     variants: {
       size: {
-        default: "min-h-8",
-        lg: "min-h-9 px-4",
-        sm: "min-h-7 px-2.5 text-xs",
+        default: "min-h-[max(2rem,var(--target-min,1.5rem))]",
+        lg: "min-h-[max(2.25rem,var(--target-min,1.5rem))] px-4",
+        sm: "min-h-[max(1.75rem,var(--target-min,1.5rem))] px-2.5 text-xs",
       },
     },
   },
