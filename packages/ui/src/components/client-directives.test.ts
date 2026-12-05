@@ -4,9 +4,11 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+  fileNeedsClient,
   fileUsesClientOnlyApis,
   fileUsesHooks,
   hasUseClientDirective,
+  KEEP_USE_CLIENT,
   stripNonCode,
 } from "../../scripts/check-use-client";
 
@@ -339,6 +341,51 @@ describe("fileUsesClientOnlyApis", () => {
   });
 });
 
+describe("fileNeedsClient", () => {
+  it.each([
+    ["a hook call", "const [x] = useState(0)"],
+    ["a same-name handler forward", "<button onClick={onClick} />"],
+    ["React.lazy", "const Heavy = React.lazy(() => import('./heavy'))"],
+    ["createContext", "const Ctx = createContext(null)"],
+    ["use()", "const value = use(Ctx)"],
+    ["a class component", "class Boundary extends React.Component {}"],
+    ["a render prop", "<Part render={(props) => <div {...props} />} />"],
+    [
+      "a third-party runtime import",
+      'import { Toggle } from "@ui-sdk/react/toggle";',
+    ],
+    [
+      "a multi-line third-party import",
+      'import {\n  Root,\n  Trigger,\n} from "@ui-sdk/react/collapsible";',
+    ],
+  ])("flags %s", (_name, source) => {
+    expect(fileNeedsClient(source)).toBe(true);
+  });
+
+  it.each([
+    [
+      "a presentational component",
+      'import type { ReactNode } from "react";\nimport { cn } from "../../../lib/utils";\nexport const A = ({ children }: { children: ReactNode }) => <div className={cn("a")}>{children}</div>;',
+    ],
+    [
+      "react and lucide-react imports",
+      'import { Children } from "react";\nimport { Check } from "lucide-react";',
+    ],
+    [
+      "a type-only third-party import",
+      'import type { Props } from "@ui-sdk/react/toggle";',
+    ],
+    [
+      "an import inside a JSDoc example",
+      '/**\n * import { Toggle } from "@ui-sdk/react/toggle";\n */',
+    ],
+    ["a handler named in a comment", "// <div onPointerDown={…}>"],
+    ["a ref forward", "<div ref={ref} {...props} />"],
+  ])("does not flag %s", (_name, source) => {
+    expect(fileNeedsClient(source)).toBe(false);
+  });
+});
+
 describe("hasUseClientDirective", () => {
   describe("true positives — directive present", () => {
     it.each([
@@ -427,5 +474,26 @@ describe("client directives", () => {
     }, []);
 
     expect(missingDirectiveFiles).toEqual([]);
+  });
+
+  it("declares no needless directive outside KEEP_USE_CLIENT", () => {
+    const needlessDirectiveFiles = listTypeScriptFiles(COMPONENTS_ROOT)
+      .filter(
+        (filePath) =>
+          !SKIPPED_SUFFIXES.some((suffix) => filePath.endsWith(suffix)),
+      )
+      .map((filePath) => ({
+        path: filePath.replace(`${COMPONENTS_ROOT}/`, "src/components/"),
+        source: readFileSync(filePath, "utf8"),
+      }))
+      .filter(
+        ({ path, source }) =>
+          hasUseClientDirective(source) &&
+          !fileNeedsClient(source) &&
+          !(path in KEEP_USE_CLIENT),
+      )
+      .map(({ path }) => path);
+
+    expect(needlessDirectiveFiles).toEqual([]);
   });
 });
