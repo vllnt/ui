@@ -1,3 +1,5 @@
+import { defaultLocale, type Locale } from "@/i18n/locales";
+
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://ui.vllnt.com";
 const GITHUB_REPO_URL = "https://github.com/vllnt/ui";
 
@@ -14,6 +16,13 @@ export type Template = {
   readonly stack: readonly string[];
   readonly title: string;
 };
+
+/**
+ * The languages of the template copy below. A template page renders in every
+ * locale; the sitemap and hreflang name these locales alone, so a French URL
+ * with English copy never poses as a translation.
+ */
+export const TEMPLATE_LOCALES: readonly Locale[] = [defaultLocale];
 
 export const TEMPLATES: readonly Template[] = [
   {
