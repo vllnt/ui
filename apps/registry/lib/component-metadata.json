@@ -168,6 +168,10 @@
       {
         "id": "ai-chatinput--submitting",
         "name": "Submitting"
+      },
+      {
+        "id": "ai-chatinput--demo",
+        "name": "Demo"
       }
     ],
     "title": "AI Chat Input"
@@ -436,6 +440,10 @@
       {
         "id": "effects-animatedtabs--second-active",
         "name": "Second Active"
+      },
+      {
+        "id": "effects-animatedtabs--demo",
+        "name": "Demo"
       }
     ],
     "title": "Animated Tabs"
@@ -457,6 +465,10 @@
       {
         "id": "effects-animatedtestimonials--autoplay",
         "name": "Autoplay"
+      },
+      {
+        "id": "effects-animatedtestimonials--demo",
+        "name": "Demo"
       }
     ],
     "title": "Animated Testimonials"
@@ -610,6 +622,10 @@
       {
         "id": "ai-approvalrequest--custom-labels",
         "name": "Custom Labels"
+      },
+      {
+        "id": "ai-approvalrequest--demo",
+        "name": "Demo"
       }
     ],
     "title": "Approval Request"
@@ -1233,6 +1249,10 @@
       {
         "id": "effects-cardflip--click-to-flip",
         "name": "Click To Flip"
+      },
+      {
+        "id": "effects-cardflip--demo",
+        "name": "Demo"
       }
     ],
     "title": "Card Flip"
@@ -1383,6 +1403,10 @@
       {
         "id": "learning-checklist--heading-override",
         "name": "Heading Override"
+      },
+      {
+        "id": "learning-checklist--demo",
+        "name": "Demo"
       }
     ],
     "title": "Checklist"
@@ -1411,6 +1435,10 @@
       {
         "id": "maps-choroplethmap--custom-tooltip",
         "name": "Custom Tooltip"
+      },
+      {
+        "id": "maps-choroplethmap--demo",
+        "name": "Demo"
       }
     ],
     "title": "Choropleth Map"
@@ -1574,6 +1602,10 @@
       {
         "id": "form-colorpicker--custom-default",
         "name": "Custom Default"
+      },
+      {
+        "id": "form-colorpicker--demo",
+        "name": "Demo"
       }
     ],
     "title": "Color Picker"
@@ -2143,6 +2175,10 @@
       {
         "id": "form-daterangepicker--preselected",
         "name": "Preselected"
+      },
+      {
+        "id": "form-daterangepicker--demo",
+        "name": "Demo"
       }
     ],
     "title": "Date Range Picker"
@@ -2537,6 +2573,10 @@
       {
         "id": "learning-flashcard--default",
         "name": "Default"
+      },
+      {
+        "id": "learning-flashcard--demo",
+        "name": "Demo"
       }
     ],
     "title": "Flashcard"
@@ -3351,6 +3391,10 @@
       {
         "id": "educational-knowledgecheck--multiple-choice-only",
         "name": "Multiple Choice Only"
+      },
+      {
+        "id": "educational-knowledgecheck--demo",
+        "name": "Demo"
       }
     ],
     "title": "Knowledge Check"
@@ -3658,6 +3702,10 @@
       {
         "id": "maps-map2d--no-controls",
         "name": "No Controls"
+      },
+      {
+        "id": "maps-map2d--demo",
+        "name": "Demo"
       }
     ],
     "title": "Map 2D"
@@ -4078,6 +4126,10 @@
       {
         "id": "forms-newslettersignup--corporate-only",
         "name": "Corporate Only"
+      },
+      {
+        "id": "forms-newslettersignup--demo",
+        "name": "Demo"
       }
     ],
     "title": "Newsletter Signup"
@@ -4597,6 +4649,10 @@
       {
         "id": "billing-pricingtable--two-column",
         "name": "Two Column"
+      },
+      {
+        "id": "billing-pricingtable--demo",
+        "name": "Demo"
       }
     ],
     "title": "Pricing Table"
@@ -4962,6 +5018,10 @@
       {
         "id": "learning-quiz--heading-override",
         "name": "Heading Override"
+      },
+      {
+        "id": "learning-quiz--demo",
+        "name": "Demo"
       }
     ],
     "title": "Quiz"
@@ -5657,6 +5717,10 @@
       {
         "id": "account-billing-settingslist--empty",
         "name": "Empty"
+      },
+      {
+        "id": "account-billing-settingslist--demo",
+        "name": "Demo"
       }
     ],
     "title": "Settings List"
@@ -5895,6 +5959,10 @@
       {
         "id": "navigation-sidebar--with-pathname",
         "name": "With Pathname"
+      },
+      {
+        "id": "navigation-sidebar--demo",
+        "name": "Demo"
       }
     ],
     "title": "Sidebar"
@@ -6064,6 +6132,10 @@
       {
         "id": "content-slideshow--heading-override",
         "name": "Heading Override"
+      },
+      {
+        "id": "content-slideshow--demo",
+        "name": "Demo"
       }
     ],
     "title": "Slideshow"
@@ -7216,6 +7288,10 @@
       {
         "id": "learning-tour--default",
         "name": "Default"
+      },
+      {
+        "id": "learning-tour--demo",
+        "name": "Demo"
       }
     ],
     "title": "Tour"
@@ -7611,6 +7687,10 @@
       {
         "id": "navigation-workspaceswitcher--default",
         "name": "Default"
+      },
+      {
+        "id": "navigation-workspaceswitcher--demo",
+        "name": "Demo"
       }
     ],
     "title": "Workspace Switcher"
