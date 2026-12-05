@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  type ReactNode,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
 import { ArrowUpDown, Filter } from "lucide-react";
 
@@ -444,40 +437,27 @@ type ModelListProps = {
   selectedModelId: string;
 };
 
-/**
- * The command list takes its name from the search field unless it points at
- * its own label, so a hidden element carries `label` for the list.
- */
+/** The model list, named by `label` apart from the search field. */
 function ModelList({
   label,
   models,
   onSelect,
   selectedModelId,
 }: ModelListProps) {
-  const labelId = useId();
-
   return (
-    <>
-      <span hidden id={labelId}>
-        {label}
-      </span>
-      <CommandList
-        aria-labelledby={labelId}
-        className="col-span-2 row-start-2 max-h-[60vh]"
-      >
-        <CommandEmpty>No models found.</CommandEmpty>
-        <CommandGroup>
-          {models.map((model) => (
-            <ModelListItem
-              key={model.id}
-              model={model}
-              onSelect={onSelect}
-              selectedModelId={selectedModelId}
-            />
-          ))}
-        </CommandGroup>
-      </CommandList>
-    </>
+    <CommandList className="col-span-2 row-start-2 max-h-[60vh]" label={label}>
+      <CommandEmpty>No models found.</CommandEmpty>
+      <CommandGroup>
+        {models.map((model) => (
+          <ModelListItem
+            key={model.id}
+            model={model}
+            onSelect={onSelect}
+            selectedModelId={selectedModelId}
+          />
+        ))}
+      </CommandGroup>
+    </CommandList>
   );
 }
 

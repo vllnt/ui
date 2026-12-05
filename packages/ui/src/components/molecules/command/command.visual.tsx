@@ -271,3 +271,40 @@ test.describe("CommandDialog fullScreenBelow={1024} at 834 px", () => {
     expect(radius).toBe("0px");
   });
 });
+
+test.describe("CommandList names in Chromium", () => {
+  test("label names the list over the search field; without it the field names the list", async ({
+    mount,
+    page,
+  }) => {
+    const client = await page.context().newCDPSession(page);
+    await client.send("Accessibility.enable");
+    const listNames = async (): Promise<string[]> => {
+      const { nodes } = await client.send("Accessibility.getFullAXTree");
+      return nodes
+        .filter((node) => !node.ignored && node.role?.value === "listbox")
+        .map((node) => String(node.name?.value ?? ""));
+    };
+
+    const labelled = await mount(
+      <Command>
+        <CommandInput aria-label="Search" />
+        <CommandList label="Results">
+          <CommandItem>One</CommandItem>
+        </CommandList>
+      </Command>,
+    );
+    await expect.poll(listNames).toEqual(["Results"]);
+    await labelled.unmount();
+
+    await mount(
+      <Command>
+        <CommandInput aria-label="Search" />
+        <CommandList>
+          <CommandItem>One</CommandItem>
+        </CommandList>
+      </Command>,
+    );
+    await expect.poll(listNames).toEqual(["Search"]);
+  });
+});

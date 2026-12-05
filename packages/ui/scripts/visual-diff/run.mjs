@@ -3,26 +3,40 @@
  * machine and lists each shot whose pixels changed. The base build (usually
  * `main`) is captured first as the reference, then the head build is
  * compared with it pixel by pixel (`stories.spec.ts`). Both captures run on
- * the same machine and browser, so no baseline images are committed.
+ * the same machine and browser, so no baseline images are committed. Each
+ * changed shot's base is then captured a second time: when the two base
+ * captures differ, the story is unstable, not changed.
  *
- * Compare two builds:
+ * Compare two builds (one shard):
  *   node scripts/visual-diff/run.mjs --base <storybook-static> --head <storybook-static>
  *     [--out .visual-diff] [--workers 2] [--shard 1/4] [--deep <dir,dir|all>]
- * Writes <out>/summary.md, <out>/summary.json and a Playwright HTML report in
- * <out>/html with the before, after and diff image of every changed shot.
+ * Writes <out>/summary.md, <out>/summary.json, <out>/sheet (the base, head and
+ * diff image of every changed or unstable shot) and a Playwright HTML report
+ * in <out>/html.
  *
- * Merge the summaries of several shards (CI):
- *   node scripts/visual-diff/run.mjs --merge <out> [<out> ...]
+ * Merge the shards' outputs into one summary and a contact sheet (CI):
+ *   node scripts/visual-diff/run.mjs --merge --out <dir> [--shards 8]
+ *     [--matrix-result success] <shard out> [<shard out> ...]
+ * Writes <dir>/summary.json and, when a shot changed, <dir>/contact-sheet.
  *
- * Exit code: 0 when no shot changed, 1 when a shot changed or disappeared,
- * 2 on a usage or capture error, 3 when a shot failed to render. A person can
- * accept exit 1 (CI's approval label); exit 3 is a broken story and cannot be
- * accepted.
+ * Report a merged summary: job summary, PR comment body, annotations (CI):
+ *   node scripts/visual-diff/run.mjs --report <dir> [--approved]
+ *     [--sheet-url <url>] [--run-url <url>]
+ * Writes <dir>/summary.md, <dir>/comment.md and, on GitHub Actions, the
+ * `comment` and `comment-mode` step outputs.
+ *
+ * Exit code (compare and report): 0 when no shot changed (or the change is
+ * approved), 1 when a shot changed or disappeared, 2 on a usage or capture
+ * error or a shard that failed, 3 when a shot failed to render, 4 when a
+ * changed shot's base is unstable, 5 when a shard was cancelled. A person can
+ * accept exit 1 (CI's approval label); no other code can be accepted.
  */
 
 import { spawnSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import {
   appendFileSync,
+  copyFileSync,
   existsSync,
   mkdirSync,
   readFileSync,
@@ -30,18 +44,39 @@ import {
 } from "node:fs";
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
+
+import {
+  annotations,
+  commentMode,
+  compare,
+  contactSheetHtml,
+  imageName,
+  markUnstable,
+  mergeSummaries,
+  plain,
+  shardStates,
+  shots,
+  toMarkdown,
+  verdict,
+} from "./report.mjs";
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
   options: {
+    approved: { type: "boolean" },
     base: { type: "string" },
     deep: { default: "", type: "string" },
     head: { type: "string" },
+    "matrix-result": { default: "success", type: "string" },
     merge: { type: "boolean" },
     out: { default: ".visual-diff", type: "string" },
+    report: { type: "string" },
+    "run-url": { type: "string" },
     shard: { default: "1/1", type: "string" },
+    shards: { type: "string" },
+    "sheet-url": { type: "string" },
     workers: { default: "2", type: "string" },
   },
 });
@@ -51,14 +86,9 @@ const fail = (message) => {
   process.exit(2);
 };
 
-/**
- * A shot with this many differing pixels or fewer is listed as tiny and does
- * not fail the diff: on CI, a glyph can land one pixel differently between
- * two captures of the same build, and no visible change is that small.
- */
-const TINY_PIXELS = 3;
-
-const plain = (text) => text.replaceAll(/\u001B\[\d+m/g, "");
+const readJson = (file) => JSON.parse(readFileSync(file, "utf8"));
+const writeJson = (file, value) =>
+  writeFileSync(file, `${JSON.stringify(value, undefined, 2)}\n`);
 
 /** Asks the OS for a free port, so parallel runs never share a server. */
 const freePort = () =>
@@ -74,28 +104,24 @@ const freePort = () =>
 /**
  * Runs one capture pass and returns its Playwright JSON report. A pass that
  * could not run (server, config or spec error) stops the diff: an empty
- * report must never read as "no change".
+ * report must never read as "no change". `titles` limits the pass to those
+ * shots.
  */
-async function capture(out, storybook, name, update) {
+async function capture(out, storybook, name, { retries, titles, update }) {
   const report = join(out, `${name}.json`);
   const cli = join(
     dirname(createRequire(import.meta.url).resolve("playwright/package.json")),
     "cli.js",
   );
   const config = join(import.meta.dirname, "playwright.config.ts");
+  let titlesFile = "";
+  if (titles) {
+    titlesFile = join(out, `${name}-titles.json`);
+    writeJson(titlesFile, titles);
+  }
   const result = spawnSync(
     process.execPath,
-    [
-      cli,
-      "test",
-      "-c",
-      config,
-      `--update-snapshots=${update}`,
-      // A changed head shot is taken up to twice more: a real change differs
-      // every time, while the rare animation that is not fully frozen
-      // usually matches on a retry. Those are counted as "Matched on retry".
-      `--retries=${name === "head" ? 2 : 0}`,
-    ],
+    [cli, "test", "-c", config, `--update-snapshots=${update}`, `--retries=${retries}`],
     {
       env: {
         ...process.env,
@@ -108,6 +134,7 @@ async function capture(out, storybook, name, update) {
         VISUAL_DIFF_SKIP_INDEX: resolve(values.head, "index.json"),
         VISUAL_DIFF_SNAPSHOTS: join(out, "snapshots"),
         VISUAL_DIFF_STORYBOOK: resolve(storybook),
+        VISUAL_DIFF_TITLES: titlesFile,
         VISUAL_DIFF_WORKERS: values.workers,
       },
       stdio: "inherit",
@@ -116,7 +143,7 @@ async function capture(out, storybook, name, update) {
   if (!existsSync(report)) {
     fail(`The ${name} capture wrote no report (exit ${result.status}).`);
   }
-  const parsed = JSON.parse(readFileSync(report, "utf8"));
+  const parsed = readJson(report);
   const errors = parsed.errors ?? [];
   if (errors.length > 0) {
     fail(`The ${name} capture failed: ${plain(errors[0].message ?? "")}`);
@@ -124,146 +151,92 @@ async function capture(out, storybook, name, update) {
   return parsed;
 }
 
-/** Flattens a Playwright JSON report into { title, status, message }. */
-function shots(report) {
-  const found = [];
-  const walk = (suite) => {
-    for (const spec of suite.specs ?? []) {
-      const results = spec.tests[0]?.results ?? [];
-      const result = results.at(-1);
-      found.push({
-        attempts: results.length,
-        message: plain(result?.error?.message ?? ""),
-        status: result?.status ?? "skipped",
-        title: spec.title,
-      });
+/**
+ * Copies each row's images from `from` into `<to>/<prefix>` and points the
+ * row at the copies, relative to `to`.
+ */
+function copyImages(rows, from, to, prefix) {
+  mkdirSync(join(to, prefix), { recursive: true });
+  return rows.map((row) => {
+    const images = {};
+    for (const [kind, path] of Object.entries(row.images ?? {})) {
+      const source = resolve(from, path);
+      if (!existsSync(source)) continue;
+      const name = join(prefix, imageName(row.title, kind));
+      copyFileSync(source, join(to, name));
+      images[kind] = name;
     }
-    for (const child of suite.suites ?? []) walk(child);
-  };
-  for (const suite of report.suites) walk(suite);
-  return found;
+    return { ...row, images };
+  });
 }
 
-/** Sorts every head shot into same, changed, new or failed, against base. */
-function compare(baseShots, headShots) {
-  const base = new Map(baseShots.map((shot) => [shot.title, shot]));
-  const summary = {
-    changed: [],
-    errors: [],
-    new: [],
-    removed: [],
-    retried: [],
-    same: 0,
-    tiny: [],
-  };
-  for (const shot of headShots) {
-    const before = base.get(shot.title);
-    const firstLine = (text) => text.split("\n")[0] ?? "";
-    if (shot.status === "passed") {
-      summary.same += 1;
-      if (shot.attempts > 1) summary.retried.push({ title: shot.title });
-    } else if (before && before.status !== "passed") {
-      summary.errors.push({
-        reason: `base: ${firstLine(before.message)}`,
-        title: shot.title,
-      });
-    } else if (shot.message.includes("snapshot doesn't exist")) {
-      summary.new.push({ title: shot.title });
-    } else if (/pixels \(ratio|Expected an image/.test(shot.message)) {
-      const pixels = /(\d+) pixels \(ratio/.exec(shot.message)?.[1];
-      const list =
-        pixels && Number(pixels) <= TINY_PIXELS ? summary.tiny : summary.changed;
-      list.push({
-        detail: pixels
-          ? `${pixels} px`
-          : (/Expected an image[^\n]*/.exec(shot.message)?.[0] ?? "size"),
-        title: shot.title,
-      });
-    } else {
-      summary.errors.push({
-        reason: firstLine(shot.message) || shot.status,
-        title: shot.title,
-      });
-    }
-  }
-  const headTitles = new Set(headShots.map((shot) => shot.title));
-  for (const title of base.keys()) {
-    if (!headTitles.has(title)) summary.removed.push({ title });
-  }
-  return summary;
-}
-
-const failingCount = (summary) =>
-  summary.changed.length + summary.removed.length + summary.errors.length;
-
-function toMarkdown(summary) {
-  const section = (heading, rows, cell) =>
-    rows.length === 0
-      ? ""
-      : `\n### ${heading} (${rows.length})\n\n| Shot | |\n| --- | --- |\n${rows
-          .map((row) => `| \`${row.title}\` | ${cell(row)} |`)
-          .join("\n")}\n`;
-  const failing = failingCount(summary);
-  const headline =
-    failing === 0
-      ? summary.tiny.length === 0
-        ? "No visual change: every shot is pixel-identical to the base build."
-        : `No visible change: ${summary.tiny.length} shot(s) differ by ${TINY_PIXELS} pixels or fewer (listed below); every other shot is pixel-identical.`
-      : `**${failing} shot(s) differ from the base build.** The \`visual-diff-*\` artifacts hold a Playwright report (html/index.html) with the before, after and diff image of each.`;
-  return [
-    `## Visual diff\n\n${headline}\n`,
-    `| Same | Changed | New | Removed | Failed to render | Matched on retry | Tiny (≤ ${TINY_PIXELS} px) |`,
-    "| --- | --- | --- | --- | --- | --- | --- |",
-    `| ${summary.same} | ${summary.changed.length} | ${summary.new.length} | ${summary.removed.length} | ${summary.errors.length} | ${summary.retried.length} | ${summary.tiny.length} |\n`,
-    section("Changed", summary.changed, (row) => row.detail),
-    section("Removed", summary.removed, () => "story gone in head"),
-    section("Failed to render", summary.errors, (row) =>
-      row.reason.replaceAll("|", String.raw`\|`),
-    ),
-    section("New", summary.new, () => "no base shot"),
-    section("Matched on retry", summary.retried, () => "same, after a retry"),
-    section(`Tiny (≤ ${TINY_PIXELS} px, not failing)`, summary.tiny, (row) => row.detail),
-  ].join("\n");
-}
-
+/** Writes the summaries, the comment and its mode, and exits with the verdict. */
 function report(summary, out) {
-  const markdown = toMarkdown(summary);
-  if (out) {
-    writeFileSync(
-      join(out, "summary.json"),
-      `${JSON.stringify(summary, undefined, 2)}\n`,
-    );
-    writeFileSync(join(out, "summary.md"), markdown);
-  }
+  const approved = Boolean(values.approved);
+  const options = {
+    approved,
+    runUrl: values["run-url"],
+    sheetUrl: values["sheet-url"],
+  };
+  const markdown = toMarkdown(summary, { ...options, full: true });
+  const comment = toMarkdown(summary, { ...options, full: false });
+  writeFileSync(join(out, "summary.md"), markdown);
+  writeFileSync(join(out, "comment.md"), comment);
   if (process.env.GITHUB_STEP_SUMMARY) {
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown);
   }
+  if (process.env.GITHUB_OUTPUT) {
+    const delimiter = `EOF_${randomUUID()}`;
+    appendFileSync(
+      process.env.GITHUB_OUTPUT,
+      `comment-mode=${commentMode(summary, { approved })}\ncomment<<${delimiter}\n${comment}\n${delimiter}\n`,
+    );
+  }
   console.log(`\n${markdown}`);
-  if (summary.errors.length > 0) process.exit(3);
-  process.exit(failingCount(summary) === 0 ? 0 : 1);
+  for (const line of annotations(summary, { approved })) console.log(line);
+  process.exit(verdict(summary, { approved }).exit);
 }
 
 if (values.merge) {
-  if (positionals.length === 0) fail("Usage: run.mjs --merge <out> [<out> ...]");
-  const merged = {
-    changed: [],
-    errors: [],
-    new: [],
-    removed: [],
-    retried: [],
-    same: 0,
-    tiny: [],
-  };
-  for (const directory of positionals) {
-    const file = join(directory, "summary.json");
-    if (!existsSync(file)) fail(`${file} not found: a shard did not finish.`);
-    const part = JSON.parse(readFileSync(file, "utf8"));
-    merged.same += part.same;
-    for (const key of ["changed", "errors", "new", "removed", "retried", "tiny"]) {
-      merged[key].push(...(part[key] ?? []));
-    }
+  if (positionals.length === 0) {
+    fail("Usage: run.mjs --merge --out <dir> [--shards 8] <shard out> [<shard out> ...]");
   }
-  report(merged);
+  const out = resolve(values.out);
+  const sheet = join(out, "contact-sheet");
+  mkdirSync(out, { recursive: true });
+  const reported = new Map();
+  const parts = [];
+  for (const directory of positionals) {
+    const status = existsSync(join(directory, "shard.json"))
+      ? readJson(join(directory, "shard.json"))
+      : { shard: Number(/(\d+)$/.exec(basename(directory))?.[1]), status: "success" };
+    const file = join(directory, "summary.json");
+    const hasSummary = existsSync(file);
+    reported.set(Number(status.shard), { hasSummary, status: status.status });
+    if (!hasSummary) continue;
+    const part = readJson(file);
+    part.changed = copyImages(part.changed ?? [], directory, sheet, "img");
+    part.unstable = copyImages(part.unstable ?? [], directory, sheet, "img");
+    parts.push(part);
+  }
+  const merged = mergeSummaries(parts);
+  merged.shards = shardStates(
+    Number(values.shards ?? positionals.length),
+    reported,
+    values["matrix-result"],
+  );
+  writeJson(join(out, "summary.json"), merged);
+  if (merged.changed.length + merged.unstable.length > 0) {
+    writeFileSync(join(sheet, "index.html"), contactSheetHtml(merged));
+  }
+  console.log(`Merged ${parts.length} shard summaries into ${out}.`);
+  process.exit(0);
+}
+
+if (values.report) {
+  const file = join(values.report, "summary.json");
+  if (!existsSync(file)) fail(`${file} not found: run --merge first.`);
+  report(readJson(file), values.report);
 }
 
 if (!values.base || !values.head) {
@@ -276,9 +249,31 @@ for (const directory of [values.base, values.head]) {
 }
 const out = resolve(values.out);
 mkdirSync(out, { recursive: true });
-const baseShots = shots(await capture(out, values.base, "base", "all"));
-const headShots = shots(await capture(out, values.head, "head", "none"));
+const baseShots = shots(
+  await capture(out, values.base, "base", { retries: 0, update: "all" }),
+);
+// A changed head shot is taken up to twice more: a real change differs every
+// time, while the rare animation that is not fully frozen usually matches on
+// a retry. Those are counted as "Matched on retry".
+const headShots = shots(
+  await capture(out, values.head, "head", { retries: 2, update: "none" }),
+);
 if (baseShots.length + headShots.length === 0 && !process.env.VISUAL_DIFF_ONLY) {
   fail("No shot was captured: check the Storybook builds and the shard.");
 }
-report(compare(baseShots, headShots), out);
+let summary = compare(baseShots, headShots);
+// Every changed shot's base is captured again and compared with its first
+// capture: a story that does not render the same way twice is unstable, and
+// its "change" is noise that no one should approve.
+if (summary.changed.length > 0) {
+  const recheck = await capture(out, values.base, "base-recheck", {
+    retries: 0,
+    titles: summary.changed.map((row) => row.title),
+    update: "none",
+  });
+  summary = markUnstable(summary, shots(recheck));
+}
+summary.changed = copyImages(summary.changed, out, out, "sheet");
+summary.unstable = copyImages(summary.unstable, out, out, "sheet");
+writeJson(join(out, "summary.json"), summary);
+report(summary, out);
