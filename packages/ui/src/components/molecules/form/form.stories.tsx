@@ -121,7 +121,7 @@ export const ServerError: Story = { args: { serverError: true } };
  * email check, so the form's schema is what rejects it.)
  */
 export const Demo: Story = {
-  parameters: { demo: { durationMs: 9000 } },
+  parameters: { demo: { durationMs: 9500 } },
   play: demoPlay(async (demo, { canvas }) => {
     const email = canvas.getByRole("textbox", { name: "Email" });
     await demo.type(email, "ada@example");

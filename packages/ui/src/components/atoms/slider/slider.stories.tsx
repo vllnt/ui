@@ -34,7 +34,7 @@ export const PartClasses: Story = {
 
 /** Drags the volume from 40 up to 75, then down to 30. */
 export const Demo: Story = {
-  parameters: { demo: { durationMs: 6000 } },
+  parameters: { demo: { durationMs: 6500 } },
   play: demoPlay(async (demo, { canvas, canvasElement }) => {
     const track = canvasElement.querySelector('[data-slot="slider-track"]');
     if (!track) throw new Error("No slider track");

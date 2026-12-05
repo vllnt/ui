@@ -55,7 +55,7 @@ export const Default: Story = {};
  * passes Back and Reload.
  */
 export const Demo: Story = {
-  parameters: { demo: { durationMs: 5000 } },
+  parameters: { demo: { durationMs: 5500 } },
   play: demoPlay(async (demo, { canvas, canvasElement }) => {
     const page = within(canvasElement.ownerDocument.body);
     await demo.rightClick(canvas.getByText(/^Right-click here/));

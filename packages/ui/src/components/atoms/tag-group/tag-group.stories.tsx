@@ -54,7 +54,7 @@ export const CustomRemoveLabel: Story = {
 
 /** Adds Engineering and Product to the topics, then drops Design. */
 export const Demo: Story = {
-  parameters: { demo: { durationMs: 4500 } },
+  parameters: { demo: { durationMs: 5500 } },
   play: demoPlay(async (demo, { canvas }) => {
     await demo.click(canvas.getByRole("button", { name: "Engineering" }));
     await demo.click(canvas.getByRole("button", { name: "Product" }));

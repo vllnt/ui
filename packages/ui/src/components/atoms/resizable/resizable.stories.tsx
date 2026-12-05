@@ -36,7 +36,7 @@ export const Default: Story = {
 
 /** Drags the handle left, so Panel Two takes most of the width, then back a little. */
 export const Demo: Story = {
-  parameters: { demo: { durationMs: 5500 } },
+  parameters: { demo: { durationMs: 6500 } },
   play: demoPlay(async (demo, { canvas, canvasElement }) => {
     const handle = canvas.getByRole("separator");
     const group = canvasElement.querySelector('[data-slot="resizable"]');

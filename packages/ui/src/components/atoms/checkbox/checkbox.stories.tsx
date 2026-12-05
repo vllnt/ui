@@ -26,7 +26,7 @@ export const Default: Story = {
 
 /** Accepts the terms, unticks them from the label, and accepts them again. */
 export const Demo: Story = {
-  parameters: { demo: { durationMs: 4500 } },
+  parameters: { demo: { durationMs: 5500 } },
   play: demoPlay(async (demo, { canvas }) => {
     const terms = canvas.getByRole("checkbox", { name: "Accept terms and conditions" });
     await demo.click(terms);

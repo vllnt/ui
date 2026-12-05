@@ -20,7 +20,7 @@ export const Default: Story = {};
 
 /** Types a password, then shows it. */
 export const Demo: Story = {
-  parameters: { demo: { durationMs: 5000 } },
+  parameters: { demo: { durationMs: 6500 } },
   play: demoPlay(async (demo, { canvas }) => {
     const field = canvas.getByPlaceholderText("Enter password");
     await demo.type(field, "correct horse");

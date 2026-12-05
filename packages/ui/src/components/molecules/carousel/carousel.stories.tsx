@@ -45,7 +45,7 @@ export const Default: Story = {
 
 /** Next twice, then back once: the second slide, Build, shows. */
 export const Demo: Story = {
-  parameters: { demo: { durationMs: 5000 } },
+  parameters: { demo: { durationMs: 6000 } },
   play: demoPlay(async (demo, { canvas }) => {
     const next = canvas.getByRole("button", { name: "Next slide" });
     const previous = canvas.getByRole("button", { name: "Previous slide" });

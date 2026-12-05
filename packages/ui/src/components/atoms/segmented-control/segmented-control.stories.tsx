@@ -98,7 +98,7 @@ export const FitHairlineOnGlass: Story = {
 
 /** Board, then List, then Timeline. */
 export const Demo: Story = {
-  parameters: { demo: { durationMs: 4000 } },
+  parameters: { demo: { durationMs: 4500 } },
   play: demoPlay(async (demo, { canvas }) => {
     await demo.click(canvas.getByRole("radio", { name: "List" }));
     await demo.click(canvas.getByRole("radio", { name: "Timeline" }));

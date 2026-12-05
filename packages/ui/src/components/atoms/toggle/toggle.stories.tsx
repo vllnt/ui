@@ -47,7 +47,7 @@ export const VariantUnstyled: Story = {
 
 /** Turns bold on, off and on again. */
 export const Demo: Story = {
-  parameters: { demo: { durationMs: 4500 } },
+  parameters: { demo: { durationMs: 5500 } },
   play: demoPlay(async (demo, { canvas }) => {
     const bold = canvas.getByRole("button", { name: "Toggle bold" });
     await demo.click(bold);

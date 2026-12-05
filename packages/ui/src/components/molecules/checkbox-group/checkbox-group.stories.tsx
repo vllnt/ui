@@ -44,7 +44,7 @@ export const Disabled: Story = {
 
 /** Adds SMS and push notifications, then turns email off. */
 export const Demo: Story = {
-  parameters: { demo: { durationMs: 4500 } },
+  parameters: { demo: { durationMs: 6000 } },
   play: demoPlay(async (demo, { canvas }) => {
     await demo.click(canvas.getByRole("checkbox", { name: "SMS" }));
     await demo.click(canvas.getByRole("checkbox", { name: "Push notifications" }));

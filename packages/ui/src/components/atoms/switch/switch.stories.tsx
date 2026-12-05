@@ -26,7 +26,7 @@ export const Default: Story = {
 
 /** Turns airplane mode on, off from its label, and on again. */
 export const Demo: Story = {
-  parameters: { demo: { durationMs: 4500 } },
+  parameters: { demo: { durationMs: 5500 } },
   play: demoPlay(async (demo, { canvas }) => {
     const airplane = canvas.getByRole("switch", { name: "Airplane mode" });
     await demo.click(airplane);

@@ -24,7 +24,7 @@ export const ReadOnly: Story = { args: { readOnly: true, value: 5 } };
 
 /** Rates two stars, then five. */
 export const Demo: Story = {
-  parameters: { demo: { durationMs: 4000 } },
+  parameters: { demo: { durationMs: 4500 } },
   play: demoPlay(async (demo, { canvas }) => {
     const stars = canvas.getAllByRole("radio");
     await demo.click(stars[1]);

@@ -50,7 +50,7 @@ export const Controlled: Story = {
 
 /** Opens the list, picks React, then Svelte, and closes it: both show in the trigger. */
 export const Demo: Story = {
-  parameters: { demo: { durationMs: 5500 } },
+  parameters: { demo: { durationMs: 7000 } },
   play: demoPlay(async (demo, { canvas, canvasElement }) => {
     const page = within(canvasElement.ownerDocument.body);
     await demo.click(canvas.getByRole("combobox", { name: "Frameworks" }));

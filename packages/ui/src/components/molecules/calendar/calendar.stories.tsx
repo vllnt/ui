@@ -62,7 +62,7 @@ function PickADay() {
 
 /** Picks November 12, then goes to December and picks the 3rd. */
 export const Demo: Story = {
-  parameters: { demo: { durationMs: 5500 } },
+  parameters: { demo: { durationMs: 7000 } },
   play: demoPlay(async (demo, { canvas }) => {
     await demo.click(canvas.getByRole("gridcell", { name: /November 12/ }));
     await demo.click(canvas.getByRole("button", { name: "Go to the Next Month" }));

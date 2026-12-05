@@ -13,31 +13,31 @@
   },
   {
     "component": "calendar",
-    "durationMs": 5500,
+    "durationMs": 7000,
     "id": "form-calendar--demo",
     "title": "Calendar demo"
   },
   {
     "component": "carousel",
-    "durationMs": 5000,
+    "durationMs": 6000,
     "id": "content-carousel--demo",
     "title": "Carousel demo"
   },
   {
     "component": "checkbox",
-    "durationMs": 4500,
+    "durationMs": 5500,
     "id": "core-checkbox--demo",
     "title": "Checkbox demo"
   },
   {
     "component": "checkbox-group",
-    "durationMs": 4500,
+    "durationMs": 6000,
     "id": "form-checkboxgroup--demo",
     "title": "Checkbox Group demo"
   },
   {
     "component": "collapsible",
-    "durationMs": 5000,
+    "durationMs": 5500,
     "id": "content-collapsible--demo",
     "title": "Collapsible demo"
   },
@@ -55,7 +55,7 @@
   },
   {
     "component": "context-menu",
-    "durationMs": 5000,
+    "durationMs": 5500,
     "id": "overlay-contextmenu--demo",
     "title": "Context Menu demo"
   },
@@ -91,7 +91,7 @@
   },
   {
     "component": "form",
-    "durationMs": 9000,
+    "durationMs": 9500,
     "id": "core-form--demo",
     "title": "Form demo"
   },
@@ -103,7 +103,7 @@
   },
   {
     "component": "input",
-    "durationMs": 4500,
+    "durationMs": 5000,
     "id": "core-input--demo",
     "title": "Input demo"
   },
@@ -121,7 +121,7 @@
   },
   {
     "component": "multi-select",
-    "durationMs": 5500,
+    "durationMs": 7000,
     "id": "form-multiselect--demo",
     "title": "Multi Select demo"
   },
@@ -145,7 +145,7 @@
   },
   {
     "component": "password-input",
-    "durationMs": 5000,
+    "durationMs": 6500,
     "id": "form-passwordinput--demo",
     "title": "Password Input demo"
   },
@@ -163,19 +163,19 @@
   },
   {
     "component": "rating",
-    "durationMs": 4000,
+    "durationMs": 4500,
     "id": "learning-rating--demo",
     "title": "Rating demo"
   },
   {
     "component": "resizable",
-    "durationMs": 5500,
+    "durationMs": 6500,
     "id": "utility-resizable--demo",
     "title": "Resizable demo"
   },
   {
     "component": "segmented-control",
-    "durationMs": 4000,
+    "durationMs": 4500,
     "id": "form-segmentedcontrol--demo",
     "title": "Segmented Control demo"
   },
@@ -193,13 +193,13 @@
   },
   {
     "component": "slider",
-    "durationMs": 6000,
+    "durationMs": 6500,
     "id": "core-slider--demo",
     "title": "Slider demo"
   },
   {
     "component": "switch",
-    "durationMs": 4500,
+    "durationMs": 5500,
     "id": "utility-switch--demo",
     "title": "Switch demo"
   },
@@ -211,7 +211,7 @@
   },
   {
     "component": "tag-group",
-    "durationMs": 4500,
+    "durationMs": 5500,
     "id": "form-taggroup--demo",
     "title": "Tag Group demo"
   },
@@ -223,7 +223,7 @@
   },
   {
     "component": "time-picker",
-    "durationMs": 5000,
+    "durationMs": 6000,
     "id": "form-timepicker--demo",
     "title": "Time Picker demo"
   },
@@ -235,13 +235,13 @@
   },
   {
     "component": "toggle",
-    "durationMs": 4500,
+    "durationMs": 5500,
     "id": "core-toggle--demo",
     "title": "Toggle demo"
   },
   {
     "component": "toggle-group",
-    "durationMs": 4500,
+    "durationMs": 5500,
     "id": "core-togglegroup--demo",
     "title": "Toggle Group demo"
   },

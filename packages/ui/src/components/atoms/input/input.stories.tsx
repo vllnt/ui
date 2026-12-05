@@ -26,7 +26,7 @@ export const Default: Story = {
 
 /** Types an email address. */
 export const Demo: Story = {
-  parameters: { demo: { durationMs: 4500 } },
+  parameters: { demo: { durationMs: 5000 } },
   play: demoPlay(async (demo, { canvas }) => {
     const email = canvas.getByRole("textbox", { name: "Email" });
     await demo.type(email, "ada@example.com");

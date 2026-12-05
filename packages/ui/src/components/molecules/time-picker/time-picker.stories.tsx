@@ -37,7 +37,7 @@ export const WithValue: Story = {
 
 /** Opens the picker and sets 09:30. */
 export const Demo: Story = {
-  parameters: { demo: { durationMs: 5000 } },
+  parameters: { demo: { durationMs: 6000 } },
   play: demoPlay(async (demo, { canvas, canvasElement }) => {
     const page = within(canvasElement.ownerDocument.body);
     await demo.click(canvas.getByRole("button", { name: /Select time/ }));

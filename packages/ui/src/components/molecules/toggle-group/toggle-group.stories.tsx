@@ -46,7 +46,7 @@ export const Unstyled: Story = {
 
 /** Picks B, then I, then U: one at a time. */
 export const Demo: Story = {
-  parameters: { demo: { durationMs: 4500 } },
+  parameters: { demo: { durationMs: 5500 } },
   play: demoPlay(async (demo, { canvas }) => {
     for (const name of ["B", "I", "U"]) {
       await demo.click(canvas.getByRole("radio", { name }));

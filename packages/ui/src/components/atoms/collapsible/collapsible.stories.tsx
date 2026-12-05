@@ -40,7 +40,7 @@ export const Default: Story = {};
 
 /** Opens the list, closes it, and opens it again. */
 export const Demo: Story = {
-  parameters: { demo: { durationMs: 5000 } },
+  parameters: { demo: { durationMs: 5500 } },
   play: demoPlay(async (demo, { canvas }) => {
     const toggle = canvas.getByRole("button", { name: "Toggle list" });
     await demo.click(toggle);
