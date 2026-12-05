@@ -272,9 +272,16 @@ function installHoverProbe() {
     const box = element.getBoundingClientRect();
     return box.width > 0 && box.height > 0;
   };
+  /**
+   * Visible elements, less the ui-sdk live-region announcer: a visually hidden
+   * status that a pending announcement can mount at any time, never content.
+   */
   const shown = () =>
     [...document.body.querySelectorAll("*")].filter(
-      (element) => !["SCRIPT", "STYLE"].includes(element.tagName) && visible(element),
+      (element) =>
+        !["SCRIPT", "STYLE"].includes(element.tagName) &&
+        !element.closest("[data-ui-sdk-announcer]") &&
+        visible(element),
     );
   const hasHoverProp = (element) => {
     const key = Object.keys(element).find((name) => name.startsWith("__reactProps$"));

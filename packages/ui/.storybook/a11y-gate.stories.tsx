@@ -15,8 +15,9 @@ import {
  * a gate that stops seeing WCAG 2.5.8 or 1.4.13 fails the job, and also if it
  * finds one the list leaves out, so each story stays one mistake.
  *
- * `SurfaceOverHints` is the one control: it plants no mistake and must pass,
- * so the runner keeps matching hover content to the right keyboard target.
+ * `SurfaceOverHints` and `AnnouncerOnHover` are controls: they plant no
+ * mistake and must pass, so the runner keeps matching hover content to the
+ * right keyboard target and keeps the ui-sdk announcer out of hover content.
  *
  * `!dev` keeps them out of the sidebar and search of the published
  * Storybook, `!autodocs` out of the docs, and `visual-skip` out of the visual
@@ -208,4 +209,55 @@ export const SurfaceOverHints: Story = {
       <HintButton hint="Opens at 11:00" label="Lille" />
     </div>
   ),
+}
+
+/**
+ * Mounts a visually hidden `[data-ui-sdk-announcer]` status in `body` the way
+ * ui-sdk does, while `announce` holds, and removes it after.
+ */
+function Announcer({ announce }: { announce: boolean }) {
+  useEffect(() => {
+    if (!announce) return
+    const region = document.createElement('div')
+    region.setAttribute('role', 'status')
+    region.dataset.uiSdkAnnouncer = ''
+    Object.assign(region.style, {
+      clip: 'rect(0 0 0 0)',
+      height: '1px',
+      overflow: 'hidden',
+      position: 'absolute',
+      whiteSpace: 'nowrap',
+      width: '1px',
+    })
+    region.textContent = 'Settings, 1 of 1'
+    document.body.append(region)
+    return () => {
+      region.remove()
+    }
+  }, [announce])
+  return null
+}
+
+/**
+ * Control, must pass: hovering the option makes ui-sdk announce it through its
+ * live-region announcer, a visually hidden status mounted in `body`. That is
+ * not hover content, so the hover check must not report it (it did, as
+ * hover-only and hover-dismiss, on the Command demo in CI).
+ */
+export const AnnouncerOnHover: Story = {
+  render: function AnnouncerOnHoverStory() {
+    const [announce, setAnnounce] = useState(false)
+    return (
+      <>
+        <button
+          onPointerEnter={() => setAnnounce(true)}
+          style={{ minHeight: 24, minWidth: 24 }}
+          type="button"
+        >
+          Settings
+        </button>
+        <Announcer announce={announce} />
+      </>
+    )
+  },
 }
