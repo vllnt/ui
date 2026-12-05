@@ -1,13 +1,18 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 
-import { findRootScriptTests, findScanTests, planChecks } from "./preflight.mjs";
+import { findRootScriptTests, findScanTests, installProblem, planChecks, trackedChanges } from "./preflight.mjs";
 
 const fake = {
   exists: (path) => !path.includes("deleted"),
   rootScriptTests: () => [
     { imports: ["scripts/release-guard.mjs"], path: "scripts/release-guard.test.mjs", readsUiSrc: false },
     { imports: [], path: "scripts/docs-wording.test.mjs", readsUiSrc: true },
+    { imports: [], path: "scripts/agent-docs.test.mjs", readsUiSrc: false },
   ],
   scanTests: (dir) => (dir === "packages/ui/src" ? ["packages/ui/src/components/shell-brand-guard.test.ts"] : []),
   scripts: () => ({ "check:atomic": "atomic", "check:use-client": "use-client", "definitions:check": "defs", "i18n:check": "i18n", "test:once": "vitest run", typecheck: "tsc" }),
@@ -24,6 +29,7 @@ test("a new story runs registry drift, integrity, the guards and related tests, 
     "registry-drift",
     "registry-integrity",
     "atomic-ui",
+    "verify-stories",
     "use-client",
     "definitions",
     "eslint:packages/ui",
@@ -43,6 +49,52 @@ test("root script tests run when they or their imports change, or when they read
   assert.equal(run(["scripts/release-guard.mjs"]), "node --test scripts/release-guard.test.mjs");
   assert.equal(run(["packages/ui/src/components/atoms/badge/badge.mdx"]), "node --test scripts/docs-wording.test.mjs");
   assert.equal(run(["apps/registry/app/page.tsx"]), undefined);
+  assert.equal(run([".github/workflows/publish.yml"]), "node --test scripts/release-guard.test.mjs scripts/agent-docs.test.mjs");
+  assert.equal(run(["packages/ui/package.json"]), "node --test scripts/release-guard.test.mjs scripts/agent-docs.test.mjs");
+});
+
+test("a Storybook config change typechecks tsconfig.storybook.json", () => {
+  assert.ok(ids(["packages/ui/.storybook/preview.ts"]).includes("tsc:packages/ui/.storybook"));
+  assert.ok(!ids(["packages/ui/src/lib/cx.ts"]).includes("tsc:packages/ui/.storybook"));
+});
+
+function tempDir(t) {
+  const dir = mkdtempSync(join(tmpdir(), "preflight-test-"));
+  t.after(() => rmSync(dir, { force: true, recursive: true }));
+  return dir;
+}
+
+test("a staged but uncommitted file counts as differing from HEAD (a push would not send it)", (t) => {
+  const repo = tempDir(t);
+  const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@users.noreply.github.com", ...args], { cwd: repo, stdio: "pipe" });
+  git("init", "-q");
+  writeFileSync(join(repo, "component-metadata.json"), "{}\n");
+  git("add", ".");
+  git("commit", "-q", "-m", "base");
+  assert.deepEqual(trackedChanges(repo), []);
+  writeFileSync(join(repo, "component-metadata.json"), '{ "kbd": {} }\n');
+  git("add", "component-metadata.json");
+  assert.deepEqual(trackedChanges(repo), ["component-metadata.json"]);
+  writeFileSync(join(repo, "untracked.txt"), "x");
+  git("commit", "-q", "-m", "regenerate");
+  assert.deepEqual(trackedChanges(repo), []);
+});
+
+test("an install that was not made from this lockfile, or a borrowed one, is refused", (t) => {
+  const root = tempDir(t);
+  writeFileSync(join(root, "pnpm-lock.yaml"), "lockfileVersion: '9.0'\nnew\n");
+  assert.match(installProblem(root), /not installed/);
+  mkdirSync(join(root, "node_modules/.bin"), { recursive: true });
+  mkdirSync(join(root, "node_modules/.pnpm"));
+  writeFileSync(join(root, "node_modules/.pnpm/lock.yaml"), "lockfileVersion: '9.0'\nold\n");
+  assert.match(installProblem(root), /not installed from this pnpm-lock\.yaml/);
+  writeFileSync(join(root, "node_modules/.pnpm/lock.yaml"), "lockfileVersion: '9.0'\nnew\n");
+  assert.equal(installProblem(root), undefined);
+
+  const borrower = tempDir(t);
+  writeFileSync(join(borrower, "pnpm-lock.yaml"), "lockfileVersion: '9.0'\nnew\n");
+  symlinkSync(join(root, "node_modules"), join(borrower, "node_modules"));
+  assert.match(installProblem(borrower), /symlink/);
 });
 
 test("the real root test list knows what release-guard imports", () => {

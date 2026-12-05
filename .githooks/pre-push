@@ -54,7 +54,7 @@ fi
 if [ "${SKIP_PREFLIGHT:-0}" = "1" ]; then
   echo "pre-push: SKIP_PREFLIGHT=1, preflight skipped." >&2
 elif [ "$pushes_head" -eq 1 ]; then
-  if ! node "$root/scripts/preflight.mjs"; then
+  if ! node "$root/scripts/preflight.mjs" --hook; then
     echo "pre-push: preflight failed; push stopped. Apply each fix above and push again." >&2
     echo "Skip once (emergencies only): SKIP_PREFLIGHT=1 git push" >&2
     exit 1

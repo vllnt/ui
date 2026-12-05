@@ -118,7 +118,8 @@ Required PR check (job `Privacy Guard`, [`.github/workflows/privacy-guard.yml`](
 
 - Skip the preflight once (emergencies only, say why in the PR): `SKIP_PREFLIGHT=1 git push`. `git push --no-verify` skips the whole hook, email check included.
 - Another base: `pnpm preflight --base <ref>` or `PREFLIGHT_BASE=<ref>`. See the plan without running it: `pnpm preflight --dry-run`. Full output: `--verbose`.
-- It needs installed dependencies (`pnpm install --frozen-lockfile`) and calls tools from `node_modules/.bin`, never through `pnpm run`.
+- A push sends HEAD, not the working tree, so in the hook it stops first when a tracked file differs from HEAD, staged or not (`fix: commit or stash first`). Run by hand, it only warns.
+- It stops early when `node_modules` is missing, is a symlink to another checkout's install, or was not installed from this `pnpm-lock.yaml` (`fix: pnpm install --frozen-lockfile`): a stale install gives type errors unrelated to the change. It calls tools from `node_modules/.bin`, never through `pnpm run`.
 
 ---
 

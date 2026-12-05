@@ -8,6 +8,8 @@
  *   pnpm preflight --base <ref>    # another base (or PREFLIGHT_BASE=<ref>)
  *   pnpm preflight --dry-run       # print the plan, run nothing
  *   pnpm preflight --verbose       # print every check's output, not only failures
+ *   node scripts/preflight.mjs --hook   # what .githooks/pre-push runs: also fails
+ *                                       # when a tracked file differs from HEAD
  *
  * The changed files are the working tree (committed, staged, unstaged and
  * untracked) against the merge-base. Only the checks those files can break run:
@@ -20,13 +22,18 @@
  * Registry drift regenerates the tracked registry files in place, as CI's
  * registry build does, so a failure leaves the fix in the working tree.
  *
+ * A push sends HEAD, not the working tree, so with --hook a tracked file that
+ * differs from HEAD (staged or not) fails before any check runs. Without it,
+ * preflight warns. It also stops early when node_modules does not match
+ * pnpm-lock.yaml (a stale or borrowed install gives unrelated errors).
+ *
  * Tools run from node_modules/.bin, never through `pnpm run`, which may start
  * an install. The pre-push hook (.githooks/pre-push) calls this script; skip it
  * once with SKIP_PREFLIGHT=1.
  */
 
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { delimiter, dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -48,6 +55,11 @@ const PACKAGES = [
   "packages/ui-core",
   "packages/ui-native",
 ];
+/** Root script tests that read these files too (package manifest, ignore list, workflows). */
+const ROOT_TEST_EXTRA_INPUTS = {
+  "scripts/agent-docs.test.mjs": /^(?:packages\/ui\/package\.json|\.gitignore|\.github\/workflows\/)/,
+  "scripts/release-guard.test.mjs": /^(?:packages\/ui\/package\.json|\.gitignore|\.github\/workflows\/)/,
+};
 /** Tests that read build output (apps/registry/public/r): CI runs them after the build. */
 const NEEDS_BUILD = ["apps/registry/lib/site-content.test.ts"];
 /** Test files that scan many source files: `vitest related` cannot see them. */
@@ -126,7 +138,7 @@ export function planChecks(
   if (registryInput) {
     checks.push({
       fix:
-        "The regenerated files are now in your working tree. Commit them:\n" +
+        "The regenerated files are now in your working tree. Commit them (a push sends HEAD, not the working tree):\n" +
         `  git add ${REGISTRY_TRACKED.join(" ")} && git commit -m "chore(registry): regenerate metadata"`,
       id: "registry-drift",
       steps: [
@@ -154,6 +166,20 @@ export function planChecks(
       id: "atomic-ui",
       steps: [{ cwd: "packages/ui", run: scripts("packages/ui")["check:atomic"] }],
       title: "atomic design levels (@vllnt/ui)",
+    });
+    checks.push({
+      fix: "Add the missing story or fix the props it names, then: pnpm -F @vllnt/ui exec tsx scripts/verify-stories.ts",
+      id: "verify-stories",
+      steps: [{ cwd: "packages/ui", run: "tsx scripts/verify-stories.ts" }],
+      title: "story coverage and props (verify-stories)",
+    });
+  }
+  if (has(under("packages/ui/.storybook/"))) {
+    checks.push({
+      fix: "Fix the type errors above, then: pnpm -F @vllnt/ui exec tsc -p tsconfig.storybook.json",
+      id: "tsc:packages/ui/.storybook",
+      steps: [{ cwd: "packages/ui", run: "tsc -p tsconfig.storybook.json" }],
+      title: "typecheck the Storybook config (tsconfig.storybook.json)",
     });
   }
   if (has(under("packages/ui-native/src/"))) {
@@ -267,7 +293,10 @@ export function planChecks(
   // Root script tests (CI "Repo Checks"): a test runs when it or a file it
   // imports changed, or when it reads packages/ui/src and that changed.
   const rootTests = rootScriptTests()
-    .filter(({ path, imports, readsUiSrc }) => has((file) => file === path || imports.includes(file)) || (uiSrc && readsUiSrc))
+    .filter(
+      ({ path, imports, readsUiSrc }) =>
+        has((file) => file === path || imports.includes(file) || ROOT_TEST_EXTRA_INPUTS[path]?.test(file)) || (uiSrc && readsUiSrc),
+    )
     .map(({ path }) => path);
   if (rootTests.length > 0) {
     const list = rootTests.map(shellQuote).join(" ");
@@ -299,6 +328,38 @@ function git(args) {
   const result = spawnSync("git", args, { cwd: ROOT, encoding: "utf8" });
   if (result.status !== 0) throw new Error(`git ${args.join(" ")} failed: ${result.stderr.trim()}`);
   return result.stdout;
+}
+
+/** Tracked files that differ from HEAD, staged or not: a push would not send them. */
+export function trackedChanges(root = ROOT) {
+  const result = spawnSync("git", ["status", "--porcelain", "--untracked-files=no"], { cwd: root, encoding: "utf8" });
+  if (result.status !== 0) throw new Error(`git status failed: ${result.stderr.trim()}`);
+  return result.stdout.split("\n").filter(Boolean).map((line) => line.slice(3));
+}
+
+/** Why the install cannot be trusted (missing, or not built from this lockfile), or undefined. */
+export function installProblem(root = ROOT) {
+  const modules = join(root, "node_modules");
+  if (!existsSync(join(modules, ".bin"))) return "dependencies are not installed";
+  if (lstatSync(modules).isSymbolicLink()) return "node_modules is a symlink to another checkout's install";
+  const installed = join(modules, ".pnpm/lock.yaml");
+  if (!existsSync(installed) || readFileSync(installed, "utf8") !== readFileSync(join(root, "pnpm-lock.yaml"), "utf8")) {
+    return "node_modules was not installed from this pnpm-lock.yaml (stale or borrowed install)";
+  }
+  return undefined;
+}
+
+/** A fix line for a base ref that git cannot use. */
+function baseProblem(base) {
+  if (!base || base.startsWith("-")) return { message: "--base needs a ref", fix: "pnpm preflight --base origin/main" };
+  if (spawnSync("git", ["rev-parse", "--verify", "--quiet", `${base}^{commit}`], { cwd: ROOT }).status !== 0) {
+    return { message: `base ${base} does not exist here`, fix: base === "origin/main" ? "git fetch origin main" : `git fetch origin, or pass an existing ref with --base` };
+  }
+  if (spawnSync("git", ["merge-base", "HEAD", base], { cwd: ROOT }).status !== 0) {
+    const shallow = git(["rev-parse", "--is-shallow-repository"]).trim() === "true";
+    return { message: `HEAD and ${base} share no commit`, fix: shallow ? "git fetch --unshallow" : `git fetch origin, then rerun` };
+  }
+  return undefined;
 }
 
 function changedFiles(base) {
@@ -377,13 +438,26 @@ async function main(argv) {
   const base = baseIndex >= 0 ? argv[baseIndex + 1] : (process.env.PREFLIGHT_BASE ?? "origin/main");
   const dryRun = argv.includes("--dry-run");
   const verbose = argv.includes("--verbose");
-  const jobs = Number(process.env.PREFLIGHT_JOBS ?? 3);
+  const hook = argv.includes("--hook");
+  const jobs = Math.max(1, Number.parseInt(process.env.PREFLIGHT_JOBS ?? "", 10) || 3);
   const started = Date.now();
-
-  if (!existsSync(join(ROOT, "node_modules/.bin"))) {
-    console.error("preflight: dependencies are not installed.\n  fix: pnpm install --frozen-lockfile\n  skip once: SKIP_PREFLIGHT=1 git push");
+  const stop = (message, fix) => {
+    console.error(`preflight: ${message}\n  fix: ${fix}\n  skip once: SKIP_PREFLIGHT=1 git push`);
     return 1;
+  };
+
+  const dirty = trackedChanges();
+  if (dirty.length > 0) {
+    const list = dirty.slice(0, 10).map((file) => `\n    ${file}`).join("") + (dirty.length > 10 ? `\n    … ${dirty.length - 10} more` : "");
+    if (hook) return stop(`${dirty.length} tracked file(s) differ from HEAD, and a push sends HEAD only:${list}`, "commit or stash first, then push again");
+    console.log(`preflight: note: ${dirty.length} tracked file(s) differ from HEAD; the checks see them, a push does not.`);
   }
+
+  const install = installProblem();
+  if (install) return stop(install, "pnpm install --frozen-lockfile");
+
+  const badBase = baseProblem(base);
+  if (badBase) return stop(badBase.message, badBase.fix);
 
   const { files, mergeBase } = changedFiles(base);
   console.log(`preflight: ${files.length} changed file${files.length === 1 ? "" : "s"} vs ${base} (merge-base ${mergeBase.slice(0, 8)})`);
