@@ -8,7 +8,7 @@ import { cva } from "../../../lib/variants";
 import { Button } from "../../atoms/button/button";
 import { Textarea } from "../../atoms/textarea/textarea";
 
-const formShellVariants = cva(
+const formShellVariants = /* @__PURE__ */ cva(
   "rounded-2xl border border-input bg-background shadow-sm",
 );
 

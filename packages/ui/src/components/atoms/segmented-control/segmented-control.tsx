@@ -16,7 +16,7 @@ import { asChildProps } from "../../../lib/ui-sdk";
 import { cn } from "../../../lib/utils";
 import { cva, type VariantProps } from "../../../lib/variants";
 
-const segmentedControlVariants = cva(
+const segmentedControlVariants = /* @__PURE__ */ cva(
   "inline-flex items-center rounded-lg p-1 text-muted-foreground",
   {
     defaultVariants: {
@@ -42,7 +42,7 @@ const segmentedControlVariants = cva(
   },
 );
 
-const segmentedControlItemVariants = cva(
+const segmentedControlItemVariants = /* @__PURE__ */ cva(
   `${HIT_AREA_SELF} inline-flex min-w-[var(--target-min,1.5rem)] flex-1 items-center justify-center rounded-md px-3 text-sm font-medium whitespace-nowrap transition-all motion-reduce:transition-none outline-none ring-offset-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-sm forced-colors:data-[state=on]:bg-[color:Highlight] forced-colors:data-[state=on]:text-[color:HighlightText]`,
   {
     defaultVariants: {

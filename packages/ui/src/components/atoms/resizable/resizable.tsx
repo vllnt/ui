@@ -341,7 +341,8 @@ const detached: ResizableContextValue = {
   version: 0,
 };
 
-const ResizableContext = React.createContext<ResizableContextValue>(detached);
+const ResizableContext =
+  /* @__PURE__ */ React.createContext<ResizableContextValue>(detached);
 
 /** The group a panel or handle is in. */
 function useResizableContext(): ResizableContextValue {

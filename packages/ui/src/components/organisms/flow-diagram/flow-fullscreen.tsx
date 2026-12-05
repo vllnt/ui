@@ -16,7 +16,7 @@ import type { FlowFullscreenProps } from "./types";
  * element that opened it. It paints no material and no veil: the panel is the
  * page background.
  */
-export const FlowFullscreen = memo(function FlowFullscreen({
+export const FlowFullscreen = /* @__PURE__ */ memo(function FlowFullscreen({
   children,
   isOpen,
   onClose,

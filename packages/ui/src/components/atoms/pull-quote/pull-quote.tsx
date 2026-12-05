@@ -2,7 +2,7 @@ import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 import { cva } from "../../../lib/variants";
 
-const pullQuoteVariants = cva(
+const pullQuoteVariants = /* @__PURE__ */ cva(
   "flex flex-col font-[family-name:var(--font-sans)] text-foreground",
   {
     defaultVariants: {
@@ -17,19 +17,22 @@ const pullQuoteVariants = cva(
   },
 );
 
-const pullQuoteRuleVariants = cva("block rounded-full bg-primary", {
-  defaultVariants: {
-    size: "md",
-  },
-  variants: {
-    size: {
-      lg: "h-1 w-16",
-      md: "h-0.5 w-12",
+const pullQuoteRuleVariants = /* @__PURE__ */ cva(
+  "block rounded-full bg-primary",
+  {
+    defaultVariants: {
+      size: "md",
+    },
+    variants: {
+      size: {
+        lg: "h-1 w-16",
+        md: "h-0.5 w-12",
+      },
     },
   },
-});
+);
 
-const pullQuoteBodyVariants = cva(
+const pullQuoteBodyVariants = /* @__PURE__ */ cva(
   "font-[family-name:var(--font-display)] tracking-tight text-balance",
   {
     defaultVariants: {
@@ -44,7 +47,7 @@ const pullQuoteBodyVariants = cva(
   },
 );
 
-const pullQuoteCiteVariants = cva("text-muted-foreground", {
+const pullQuoteCiteVariants = /* @__PURE__ */ cva("text-muted-foreground", {
   defaultVariants: {
     size: "md",
   },

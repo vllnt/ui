@@ -62,7 +62,7 @@ type EraColumnContextValue = {
   color: EraColor;
 };
 
-const EraColumnContext = createContext<EraColumnContextValue>({
+const EraColumnContext = /* @__PURE__ */ createContext<EraColumnContextValue>({
   color: "neutral",
 });
 

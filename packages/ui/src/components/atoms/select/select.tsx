@@ -142,15 +142,15 @@ type ItemContent = {
 };
 
 /** The direction of the select, which its list carries as `dir`. */
-const SelectDirectionContext = React.createContext<"ltr" | "rtl" | undefined>(
-  undefined,
-);
+const SelectDirectionContext = /* @__PURE__ */ React.createContext<
+  "ltr" | "rtl" | undefined
+>(undefined);
 
 /**
  * What each item shows, by value. The list is not mounted while closed, so
  * the trigger reads the items' own children from here, as it did in Radix.
  */
-const ItemContentContext = React.createContext<ItemContent>({
+const ItemContentContext = /* @__PURE__ */ React.createContext<ItemContent>({
   listed: new Map(),
   mounted: createMountedContent(),
 });
@@ -332,7 +332,9 @@ const SelectTrigger = /* @__PURE__ */ named(
 );
 
 /** The scrolling list inside the content, which the scroll buttons watch. */
-const ViewportContext = React.createContext<HTMLElement | null>(null);
+const ViewportContext = /* @__PURE__ */ React.createContext<HTMLElement | null>(
+  null,
+);
 
 /** How far the pointer resting on a scroll button moves the list, per tick. */
 const AUTO_SCROLL_STEP = 28;

@@ -57,7 +57,9 @@ type SearchBinding = {
   vimBindings: boolean;
 };
 
-const SearchContext = React.createContext<null | SearchBinding>(null);
+const SearchContext = /* @__PURE__ */ React.createContext<null | SearchBinding>(
+  null,
+);
 
 /**
  * An empty search matches every item, so a `filter` of your own never has to
@@ -66,7 +68,7 @@ const SearchContext = React.createContext<null | SearchBinding>(null);
 const isBlank = (search: string): boolean => search === "";
 
 /** True inside a `CommandGroup` with `forceMount`: its items stay in the list. */
-const ForceContext = React.createContext(false);
+const ForceContext = /* @__PURE__ */ React.createContext(false);
 
 type CommandController = ReturnType<typeof createCommandController>;
 
@@ -584,7 +586,7 @@ const itemScore = (
 };
 
 /** True inside `CommandList`: its listbox holds options and groups, nothing else. */
-const InListContext = React.createContext(false);
+const InListContext = /* @__PURE__ */ React.createContext(false);
 
 /** The items of a part used outside any `Command`: there are none. */
 const noItems = createCommandItems();

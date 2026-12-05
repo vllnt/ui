@@ -33,7 +33,7 @@ import { cva } from "../../../lib/variants";
  */
 export type TabsVariant = "link" | "pill" | "underline";
 
-const tabsListVariants = cva(
+const tabsListVariants = /* @__PURE__ */ cva(
   "flex overflow-x-auto data-[orientation=vertical]:flex-col data-[orientation=vertical]:overflow-x-visible",
   {
     variants: {
@@ -47,7 +47,7 @@ const tabsListVariants = cva(
   },
 );
 
-const tabsTriggerVariants = cva(
+const tabsTriggerVariants = /* @__PURE__ */ cva(
   `${HIT_AREA_SELF} min-h-[var(--target-min,1.5rem)] min-w-[var(--target-min,1.5rem)] px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring`,
   {
     variants: {
@@ -72,7 +72,9 @@ type TabsContextValue = {
   variant: TabsVariant;
 };
 
-const TabsContext = createContext<null | TabsContextValue>(null);
+const TabsContext = /* @__PURE__ */ createContext<null | TabsContextValue>(
+  null,
+);
 
 function useTabsContext(): TabsContextValue {
   const context = use(TabsContext);

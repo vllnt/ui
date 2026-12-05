@@ -28,7 +28,7 @@ export function isStatusTone(value: unknown): value is StatusTone {
  * sets the colour on the dot and leaves the label alone. Without a tone the
  * dot follows the label colour.
  */
-export const statusDotVariants = cva(
+export const statusDotVariants = /* @__PURE__ */ cva(
   "size-1.5 shrink-0 rounded-full bg-current",
   {
     variants: {

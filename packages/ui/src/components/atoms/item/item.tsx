@@ -4,23 +4,26 @@ import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 import { cva, type VariantProps } from "../../../lib/variants";
 
-const itemVariants = cva("flex items-center gap-3 rounded-md text-sm", {
-  defaultVariants: {
-    size: "default",
-    variant: "default",
-  },
-  variants: {
-    size: {
-      default: "p-3",
-      sm: "p-2",
+const itemVariants = /* @__PURE__ */ cva(
+  "flex items-center gap-3 rounded-md text-sm",
+  {
+    defaultVariants: {
+      size: "default",
+      variant: "default",
     },
-    variant: {
-      default: "",
-      muted: "bg-muted/50",
-      outline: "border border-border",
+    variants: {
+      size: {
+        default: "p-3",
+        sm: "p-2",
+      },
+      variant: {
+        default: "",
+        muted: "bg-muted/50",
+        outline: "border border-border",
+      },
     },
   },
-});
+);
 
 /** Flexible row with leading media, content, and trailing actions. */
 export type ItemProps = React.ComponentPropsWithoutRef<"div"> &

@@ -100,7 +100,9 @@ type ChoroplethCtx = {
   valueFor: (id: string) => null | number;
 };
 
-const ChoroplethContext = createContext<ChoroplethCtx | null>(null);
+const ChoroplethContext = /* @__PURE__ */ createContext<ChoroplethCtx | null>(
+  null,
+);
 
 function useChoroplethContext(): ChoroplethCtx {
   const ctx = use(ChoroplethContext);

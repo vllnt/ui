@@ -106,7 +106,7 @@ function FlowFrame({
   );
 }
 
-export const FlowCanvas = memo(function FlowCanvas({
+export const FlowCanvas = /* @__PURE__ */ memo(function FlowCanvas({
   allowCopy,
   allowFullscreen,
   className,

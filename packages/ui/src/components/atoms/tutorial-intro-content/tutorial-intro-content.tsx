@@ -4,7 +4,7 @@ import { cn } from "../../../lib/utils";
 
 // The markdown parser loads on demand, so importing this component does not
 // ship it up front.
-const ReactMarkdown = lazy(() => import("react-markdown"));
+const ReactMarkdown = /* @__PURE__ */ lazy(() => import("react-markdown"));
 
 export type TutorialIntroContentProps = {
   className?: string;

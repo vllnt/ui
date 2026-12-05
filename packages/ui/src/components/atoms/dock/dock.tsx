@@ -19,7 +19,8 @@ type DockMagnifier = {
   register: (icon: HTMLDivElement) => () => void;
 };
 
-const DockMagnifierContext = React.createContext<DockMagnifier | null>(null);
+const DockMagnifierContext =
+  /* @__PURE__ */ React.createContext<DockMagnifier | null>(null);
 
 function magnify(distance: number): number {
   const range = 100;

@@ -6,7 +6,7 @@ import { Slot } from "../../../lib/ui-sdk";
 import { cn } from "../../../lib/utils";
 import { cva, type VariantProps } from "../../../lib/variants";
 
-const linkVariants = cva(
+const linkVariants = /* @__PURE__ */ cva(
   "inline-flex items-center gap-1 rounded-sm underline-offset-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
   {
     defaultVariants: {

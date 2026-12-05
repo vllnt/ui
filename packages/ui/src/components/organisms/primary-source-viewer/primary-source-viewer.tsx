@@ -116,7 +116,7 @@ type ViewerCtx = {
   zoomOut: () => void;
 };
 
-const ViewerContext = createContext<null | ViewerCtx>(null);
+const ViewerContext = /* @__PURE__ */ createContext<null | ViewerCtx>(null);
 
 function useViewerContext(): ViewerCtx {
   const ctx = use(ViewerContext);

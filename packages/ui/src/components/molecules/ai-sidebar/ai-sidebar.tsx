@@ -74,7 +74,8 @@ const DEFAULT_CONTEXT: AISidebarContextValue = {
   width: DEFAULT_WIDTH,
 };
 
-const AISidebarContext = createContext<AISidebarContextValue>(DEFAULT_CONTEXT);
+const AISidebarContext =
+  /* @__PURE__ */ createContext<AISidebarContextValue>(DEFAULT_CONTEXT);
 
 /**
  * Hook for reading sidebar state from anywhere inside an

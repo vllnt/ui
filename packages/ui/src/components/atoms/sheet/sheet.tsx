@@ -94,7 +94,7 @@ const SheetDescription = /* @__PURE__ */ dialogDescription(
  * the enter one. `:not([data-open])` makes the exit duration the more specific
  * of the two.
  */
-const sheetVariants = cva(
+const sheetVariants = /* @__PURE__ */ cva(
   "vllnt-glass-floating vllnt-glass-dense fixed z-50 gap-4 p-6 transition ease-in-out [&[data-closed]:not([data-open])]:duration-300 data-[state=open]:duration-500 data-[state=open]:animate-in data-[closed]:animate-out",
   {
     defaultVariants: {

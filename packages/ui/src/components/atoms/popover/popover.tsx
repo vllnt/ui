@@ -45,7 +45,8 @@ type AnchorContextValue = {
   setAnchor: (target: null | PopperAnchorTarget) => void;
 };
 
-const AnchorContext = React.createContext<AnchorContextValue | null>(null);
+const AnchorContext =
+  /* @__PURE__ */ React.createContext<AnchorContextValue | null>(null);
 
 /** Holds the open state. Renders no element. */
 const Popover = /* @__PURE__ */ named(

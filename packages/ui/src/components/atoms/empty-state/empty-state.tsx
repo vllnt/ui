@@ -4,7 +4,7 @@ import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 import { cva, type VariantProps } from "../../../lib/variants";
 
-const emptyStateVariants = cva(
+const emptyStateVariants = /* @__PURE__ */ cva(
   "flex flex-col items-center justify-center gap-3 text-center text-foreground",
   {
     defaultVariants: {
@@ -20,7 +20,7 @@ const emptyStateVariants = cva(
   },
 );
 
-const titleVariants = cva("font-semibold tracking-tight", {
+const titleVariants = /* @__PURE__ */ cva("font-semibold tracking-tight", {
   defaultVariants: {
     size: "md",
   },
@@ -33,20 +33,23 @@ const titleVariants = cva("font-semibold tracking-tight", {
   },
 });
 
-const descriptionVariants = cva("max-w-prose text-muted-foreground", {
-  defaultVariants: {
-    size: "md",
-  },
-  variants: {
-    size: {
-      lg: "text-base",
-      md: "text-sm",
-      sm: "text-xs",
+const descriptionVariants = /* @__PURE__ */ cva(
+  "max-w-prose text-muted-foreground",
+  {
+    defaultVariants: {
+      size: "md",
+    },
+    variants: {
+      size: {
+        lg: "text-base",
+        md: "text-sm",
+        sm: "text-xs",
+      },
     },
   },
-});
+);
 
-const iconVariants = cva(
+const iconVariants = /* @__PURE__ */ cva(
   "mb-1 flex items-center justify-center rounded-full bg-muted text-muted-foreground [&_svg]:h-1/2 [&_svg]:w-1/2",
   {
     defaultVariants: {
