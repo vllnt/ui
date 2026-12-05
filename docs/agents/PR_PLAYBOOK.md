@@ -102,6 +102,53 @@ are frozen, so two captures of one build match.
 - A story that cannot render the same way twice gets the `visual-skip` tag and
   a comment saying why.
 
+### Bundle size (CI)
+
+The **Check bundle size against main** step (Web Quality Gates (build and
+package)) measures each
+check in `packages/ui/scripts/size-budget.json` and compares it with main's
+size of the same check. Nobody edits the budget file to get a PR through.
+
+- **Reading it.** The log and the job summary show one row per check: main,
+  this change, `change` (bytes, minified) and `gzip change`. A negative change
+  is a saving and always passes; the `* (every export, up front)` line under
+  the table is the total change. The first line says where main's size came
+  from: the record CI's run on each main commit uploads (`size-report-<sha>`,
+  accepted only from a run of this repository on exactly the PR's base
+  commit), or, when that record is missing (main's run not finished yet, or
+  it skipped the web lane), a build of the base commit in the job (about a
+  minute more). A check that is new in the PR shows as `new check`; a check
+  main has that the PR renamed or removed shows as `MISSING` with a warning,
+  and is not compared: say why in the PR body.
+- **Free growth.** Each check may grow by `freeGrowthBytes` (512 B) with no
+  file edit.
+- **More growth.** First try to shrink it: esbuild `--metafile` shows what
+  grew; load a heavy dependency with `import()`; never import the package
+  barrel from inside `src`. If the growth is intended, add the file the error
+  names, `packages/ui/size-allowances/<branch>.json` (slashes become `-`; if
+  main already has a file of that name, the error suggests `<branch>-2.json`):
+
+  ```json
+  {
+    "reason": "Adds the Chart export, a new organism.",
+    "bytes": { "* (every export, up front)": 5300 }
+  }
+  ```
+
+  `bytes` maps a check name to the growth it accepts: it raises that check's
+  limit to N bytes (never below the free 512 B). Only files your PR adds count; files already on
+  main belong to earlier PRs. One file per branch, so two PRs never touch the
+  same line. The reviewer sees the file and its reason in the diff.
+- **Still absolute.** Every component and lib module stays under
+  `perModule.maxBytes` (320 KB up front); `perModule.skip` takes a reason.
+- **Ceilings.** Each check's `maxBytes` is a long-term ceiling, re-set at a
+  release. The step reports headroom and warns when a check is over; it does
+  not fail the PR.
+- **Locally.** `pnpm -F @vllnt/ui build && pnpm -F @vllnt/ui size` compares
+  with main's record for `git merge-base HEAD origin/main` through your `gh`
+  login. Without a record it prints the sizes and ceilings and skips the
+  change; CI measures it.
+
 ## 5. Story coverage
 
 ```bash
