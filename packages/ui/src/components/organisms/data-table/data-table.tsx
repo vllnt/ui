@@ -61,6 +61,8 @@ export type DataTableProps<TData extends RowData> =
       parent?: Row<TData>,
     ) => string;
     pageSize?: number;
+    /** Accessible name of the search input. Defaults to `"Search table"`. */
+    searchAriaLabel?: string;
     searchPlaceholder?: string;
   };
 
@@ -100,6 +102,7 @@ function DataTableComponent<TData extends RowData>({
   filterableColumns = EMPTY_FILTERABLE_COLUMNS,
   getRowId,
   pageSize = 10,
+  searchAriaLabel = "Search table",
   searchPlaceholder = "Search rows...",
   ...props
 }: DataTableProps<TData>) {
@@ -181,6 +184,7 @@ function DataTableComponent<TData extends RowData>({
       {enableFiltering ? (
         <div className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
           <Input
+            aria-label={searchAriaLabel}
             className="w-full sm:max-w-sm"
             onChange={(event) => {
               setGlobalFilter(event.target.value);

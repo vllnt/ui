@@ -146,15 +146,12 @@ Below the width, the open sheet:
 
 - is a `dialog` with `aria-modal="true"`, named by `network.label`, which it shows as its title next to the Close button;
 - moves focus to Close when it opens (from a click or Arrow Down), keeps Tab inside, and locks the page scroll while it is the sheet and open;
-- closes on Close, Esc, a new path and following the link home, and hands focus back to the title;
+- closes on Close, Esc, a new path and following the link home, and hands focus back to the title (Esc in a filled search field clears it first; the next Esc closes);
 - makes every row, the search field and the Close button at least 44 px high, and scrolls on its own with the Close bar pinned at the top.
 
 A width change that crosses `fullScreenBelow` while the switcher is open (a rotated phone, a resized window) closes it. If focus was in the switcher, it moves to the title instead of falling to the top of the page. The sheet adds no motion, so a reduced-motion setting has nothing to turn off.
 
-**Known limits.** The sheet is `position: fixed` inside the header, with no portal:
-
-- **Stacking.** The header is `relative z-40`, so the sheet stacks inside the header's layer. A layer of your page with a `z-index` above 40 (a sticky bar, a toast region, a chat widget) paints over the open sheet. Keep page layers at 40 or below, or close them while the switcher is open.
-- **Containing block.** An ancestor of the header with a `transform`, a `filter`, a `backdrop-filter` (e.g. `backdrop-blur`), `perspective`, or `contain: paint` becomes the sheet's containing block, and the sheet shrinks to that ancestor's box instead of the viewport. With the header inside a `backdrop-blur` wrapper, the open sheet is only as tall as the header (a Playwright test checks this). Put such effects on a sibling layer behind the header, never on the header or any of its ancestors.
+**Layer.** The open sheet leaves the header's layer. In a browser with the top layer it goes there, in place in the DOM, so it paints over every page layer whatever its `z-index`, and a `transform`, `filter`, `backdrop-filter` (e.g. `backdrop-blur`), `perspective` or `contain: paint` on an ancestor of the header no longer shrinks it to that ancestor's box (a Playwright test checks a backdrop-filter wrapper). In a browser without the top layer it renders in a portal at the end of `body`, at `z-index: 50`; `CommandDialog` always renders there, in every browser. In that fallback the sheet no longer inherits a `.dark` class, CSS custom properties or a `data-theme` set on an ancestor of the header, so set those on `html`. Focus containment, focus return and the scroll lock work the same in both.
 
 **Keyboard order.** Tab walks Close (sheet only), the `header` slot, the search field, the rows, then the `footer` slot. In the search field, Arrow Down moves to the first row that matches. On the rows, Arrow Up and Down, Home and End move between rows and wrap; links and buttons in `header` and `footer` are not rows, so the arrows skip them.
 

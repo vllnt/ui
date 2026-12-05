@@ -107,13 +107,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   locked while it is the sheet and open, Esc and Close handing focus back to
   the title, and 44 px targets. `search` filters the rows by label ignoring
   case and accents, hides empty groups and reads the `empty` message in a
-  polite live region; `header` and `footer` render above and under the groups.
+  polite live region; Esc in a filled field clears it first, and the next Esc
+  closes (#921). `header` and `footer` render above and under the groups.
   All of it renders in the panel too. The sheet comes from media queries keyed
   by `data-fullscreen-below`, like `CommandDialog`, so server and client
   markup match. A network without these keys renders as before;
-  `SiteHeaderStatic` ignores them. The sheet is fixed inside the header, so a
-  page layer above `z-40` paints over it and a transformed, filtered or
-  `backdrop-blur` ancestor shrinks it (documented as known limits).
+  `SiteHeaderStatic` ignores them. The open sheet leaves the header's layer
+  as `CommandDialog` does (#921): it goes to the browser's top layer, or into
+  a portal at the end of `body` where there is none, so a page layer above
+  `z-40` no longer paints over it and a transformed, filtered or
+  `backdrop-blur` ancestor no longer shrinks it. A network without these keys
+  adds no focus listener to the page.
   `CommandDialog`'s content now carries `data-command-dialog`, and its
   full-screen rules key on it, so they never match the switcher.
 
@@ -312,6 +316,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   major, listed under Breaking.
 
 ### Fixed
+
+- **The DataTable search field has a name** (#927) - the search input only
+  had a placeholder, so screen readers announced an unnamed textbox. It is
+  now named `"Search table"` through `aria-label`, and the new
+  `searchAriaLabel` prop overrides it (for example to translate it), the
+  same way `ariaLabel` names each column filter. Existing props are
+  unchanged.
 
 - **Stable list keys** (#929) - `ChainOfThought`, `Quiz`, `SparklineGrid` and
   `KeyboardShortcutsHelp` key each row by its text and how often that text
