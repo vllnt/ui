@@ -378,8 +378,9 @@ function AnnotationTooltip({
   return (
     <span
       className={cn(
-        "absolute left-0 top-full z-10 mt-1 hidden min-w-44 max-w-sm rounded-md border bg-popover px-2 py-1 text-left text-xs text-popover-foreground shadow-md before:absolute before:inset-x-0 before:-top-1.5 before:h-1.5",
-        !dismissed && "group-hover:block group-focus-visible:block",
+        "pointer-events-none absolute left-0 top-full z-10 mt-1 hidden min-w-44 max-w-sm rounded-md border bg-popover px-2 py-1 text-left text-xs text-popover-foreground shadow-md before:absolute before:inset-x-0 before:-top-1.5 before:h-1.5",
+        !dismissed &&
+          "group-hover:pointer-events-auto group-hover:block group-focus-visible:block",
       )}
       id={tooltipId}
       role="tooltip"
