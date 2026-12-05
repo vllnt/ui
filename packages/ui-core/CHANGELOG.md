@@ -17,6 +17,11 @@ All notable changes to `@vllnt/ui-core` are documented in this file.
 
 ### Added
 
+- `@vllnt/ui-core/theme` subpath (issue #993). It exports `createNativeTheme`,
+  `lightTheme`, `darkTheme` and their types, and loads only the native
+  tokens, which now live in their own generated module. The root entry is
+  unchanged and keeps every export with the same values.
+
 - Spatial tokens (issue #846). `designTokens` has a `border` and a `surface`
   on each depth step `z-0` to `z-4` (roles base, raised, overlay, floating,
   modal), the colour `color.border-strong`, the target sizes

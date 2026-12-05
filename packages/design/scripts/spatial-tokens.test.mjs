@@ -14,11 +14,14 @@ const readJson = (path) => JSON.parse(readText(path));
 
 const tokens = readJson("packages/design/tokens.json");
 const penpot = readJson("packages/design/generated/penpot-tokens.json");
-const native = JSON.parse(
-  /export const nativeTokens = (\{[\s\S]*?\n\}) as const;/.exec(
-    readText("packages/ui-core/src/generated/design-tokens.ts"),
-  )[1],
-);
+/** The `nativeTokens` of a generated `native-tokens.ts`: one JSON literal per group constant. */
+const readNativeTokens = (typescript) =>
+  Object.fromEntries(
+    [...typescript.matchAll(/export const native(\w+)Tokens = (\{[\s\S]*?\n\}) as const;/g)].map(
+      ([, group, json]) => [group[0].toLowerCase() + group.slice(1), JSON.parse(json)],
+    ),
+  );
+const native = readNativeTokens(readText("packages/ui-core/src/generated/native-tokens.ts"));
 const stylesheets = [
   ["themes/default.css", readText("packages/ui/themes/default.css")],
   ["styles.css", readText("packages/ui/styles.css")],
