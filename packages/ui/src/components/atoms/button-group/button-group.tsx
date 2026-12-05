@@ -5,7 +5,7 @@ import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 import { cva, type VariantProps } from "../../../lib/variants";
 
-const buttonGroupVariants = cva(
+const buttonGroupVariants = /* @__PURE__ */ cva(
   [
     HIT_AREA_DENSE,
     "isolate inline-flex w-fit [&>*:focus-visible]:z-10 [&>*:focus-within]:z-10",

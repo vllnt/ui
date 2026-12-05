@@ -32,7 +32,7 @@ function toValues(next: null | string | string[]): string[] {
  * ui-sdk ignores. Left `undefined` in a multi-select list: there a press
  * deselects.
  */
-const ReselectContext = React.createContext<
+const ReselectContext = /* @__PURE__ */ React.createContext<
   ((value: string) => void) | undefined
 >(undefined);
 

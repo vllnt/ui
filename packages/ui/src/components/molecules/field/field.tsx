@@ -20,7 +20,8 @@ type FieldContextValue = {
   invalid: boolean;
 };
 
-const FieldContext = React.createContext<FieldContextValue | null>(null);
+const FieldContext =
+  /* @__PURE__ */ React.createContext<FieldContextValue | null>(null);
 
 /** ui-sdk's parts also work outside a Field; ours keep requiring one. */
 function useFieldContext(): FieldContextValue {
@@ -31,7 +32,7 @@ function useFieldContext(): FieldContextValue {
   return context;
 }
 
-const fieldVariants = cva("flex", {
+const fieldVariants = /* @__PURE__ */ cva("flex", {
   defaultVariants: {
     orientation: "vertical",
   },

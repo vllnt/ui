@@ -62,7 +62,7 @@ type ProgressTrackerContextValue = {
 };
 
 const ProgressTrackerContext =
-  React.createContext<null | ProgressTrackerContextValue>(null);
+  /* @__PURE__ */ React.createContext<null | ProgressTrackerContextValue>(null);
 
 function clampPercentage(value: number): number {
   if (Number.isNaN(value)) return 0;

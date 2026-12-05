@@ -6,7 +6,7 @@ import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 import { cva, type VariantProps } from "../../../lib/variants";
 
-const dataListVariants = cva(
+const dataListVariants = /* @__PURE__ */ cva(
   "grid rounded-xl border bg-card text-card-foreground",
   {
     defaultVariants: {
@@ -21,7 +21,7 @@ const dataListVariants = cva(
   },
 );
 
-const dataListItemVariants = cva(
+const dataListItemVariants = /* @__PURE__ */ cva(
   "grid gap-1 p-4 sm:grid-cols-[minmax(0,12rem)_1fr] sm:gap-4 sm:px-5",
   {
     defaultVariants: {
@@ -40,9 +40,10 @@ type DataListContextValue = {
   density: NonNullable<VariantProps<typeof dataListVariants>["density"]>;
 };
 
-const DataListContext = React.createContext<DataListContextValue>({
-  density: "default",
-});
+const DataListContext =
+  /* @__PURE__ */ React.createContext<DataListContextValue>({
+    density: "default",
+  });
 
 export type DataListProps = React.HTMLAttributes<HTMLDListElement> &
   VariantProps<typeof dataListVariants>;

@@ -16,7 +16,7 @@ type CheckboxGroupContextValue = {
 };
 
 const CheckboxGroupContext =
-  React.createContext<CheckboxGroupContextValue | null>(null);
+  /* @__PURE__ */ React.createContext<CheckboxGroupContextValue | null>(null);
 
 function useCheckboxGroupContext(): CheckboxGroupContextValue {
   const context = React.use(CheckboxGroupContext);

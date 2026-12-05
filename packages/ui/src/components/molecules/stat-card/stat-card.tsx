@@ -12,21 +12,24 @@ import {
   CardHeader,
 } from "../../atoms/card/card";
 
-const statCardVariants = cva("overflow-hidden border shadow-sm", {
-  defaultVariants: {
-    tone: "neutral",
-  },
-  variants: {
-    tone: {
-      danger: "border-red-200/70 dark:border-red-950/70",
-      neutral: "",
-      success: "border-emerald-200/70 dark:border-emerald-950/70",
-      warning: "border-amber-200/70 dark:border-amber-950/70",
+const statCardVariants = /* @__PURE__ */ cva(
+  "overflow-hidden border shadow-sm",
+  {
+    defaultVariants: {
+      tone: "neutral",
+    },
+    variants: {
+      tone: {
+        danger: "border-red-200/70 dark:border-red-950/70",
+        neutral: "",
+        success: "border-emerald-200/70 dark:border-emerald-950/70",
+        warning: "border-amber-200/70 dark:border-amber-950/70",
+      },
     },
   },
-});
+);
 
-const accentVariants = cva("h-1 w-full", {
+const accentVariants = /* @__PURE__ */ cva("h-1 w-full", {
   defaultVariants: {
     tone: "neutral",
   },
@@ -40,7 +43,7 @@ const accentVariants = cva("h-1 w-full", {
   },
 });
 
-const changeVariants = cva(
+const changeVariants = /* @__PURE__ */ cva(
   "inline-flex items-center gap-1 text-xs font-medium",
   {
     defaultVariants: {

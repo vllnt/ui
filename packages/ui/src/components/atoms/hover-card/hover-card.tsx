@@ -41,7 +41,9 @@ type HoverCardProps = Omit<
 };
 
 /** The content's id, so the trigger can describe itself with the open card. */
-const ContentIdContext = React.createContext<string | undefined>(undefined);
+const ContentIdContext = /* @__PURE__ */ React.createContext<
+  string | undefined
+>(undefined);
 
 const HoverCard = /* @__PURE__ */ named(
   "HoverCard",

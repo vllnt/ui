@@ -5,7 +5,7 @@ import { keyByOccurrence } from "../../../lib/occurrence-keys";
 import { cn } from "../../../lib/utils";
 import { cva, type VariantProps } from "../../../lib/variants";
 
-const markerVariants = cva(
+const markerVariants = /* @__PURE__ */ cva(
   "flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-medium",
   {
     defaultVariants: {

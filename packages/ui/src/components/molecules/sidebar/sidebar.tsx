@@ -58,7 +58,9 @@ export type SidebarProps = {
 } & MaterialProps;
 
 /** The `prefetch` prop of the nearest Sidebar, read by every link it renders. */
-const PrefetchContext = createContext<boolean | undefined>(undefined);
+const PrefetchContext = /* @__PURE__ */ createContext<boolean | undefined>(
+  undefined,
+);
 
 /** A `Link` that follows the Sidebar's `prefetch` prop. */
 function SidebarLink(properties: React.ComponentProps<typeof Link>) {

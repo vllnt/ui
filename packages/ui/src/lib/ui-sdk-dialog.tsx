@@ -199,13 +199,15 @@ function boxPart(base: string) {
 }
 
 /** Lets a `*Portal` tell the root where the overlay and the panel render. */
-const PortalRegistryContext = React.createContext<
+const PortalRegistryContext = /* @__PURE__ */ React.createContext<
   ((container?: PortalContainer) => void) | undefined
 >(undefined);
 
 /** Where a dialog root keeps its trigger, for the panel to return focus to. */
 const TriggerContext =
-  React.createContext<null | React.RefObject<HTMLElement | null>>(null);
+  /* @__PURE__ */ React.createContext<null | React.RefObject<HTMLElement | null>>(
+    null,
+  );
 
 const unsubscribeNever = (): void => undefined;
 const subscribeNever = (): (() => void) => unsubscribeNever;

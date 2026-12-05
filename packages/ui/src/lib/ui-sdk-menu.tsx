@@ -310,7 +310,8 @@ const VIRTUAL_FOCUS_RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /** The focus model of the menu a part sits in. A submenu takes its parent's. */
-const FocusModelContext = React.createContext<FocusModel>("roving");
+const FocusModelContext =
+  /* @__PURE__ */ React.createContext<FocusModel>("roving");
 
 /**
  * Gives focus to the item's menu whenever something focuses the item. ui-sdk
@@ -438,7 +439,7 @@ const keyDownHandler =
 type ContentOptions = { dismiss: DismissHandlers; loop?: boolean };
 
 /** How a menu's content hands what Radix put on the content to its root. */
-const MenuContentContext = React.createContext<
+const MenuContentContext = /* @__PURE__ */ React.createContext<
   ((options: ContentOptions) => void) | null
 >(null);
 
@@ -516,23 +517,23 @@ type MenuRootProps = Omit<
 };
 
 /** Whether the content belongs to a submenu, which opens to the side. */
-const SubmenuContext = React.createContext(false);
+const SubmenuContext = /* @__PURE__ */ React.createContext(false);
 
 /**
  * The `dir` the popups of a menu carry. ui-sdk reads the direction of the
  * popup, so the popup holds it: a portal can move the popup out of the tree
  * that set the direction.
  */
-const MenuDirectionContext = React.createContext<"ltr" | "rtl" | undefined>(
-  undefined,
-);
+const MenuDirectionContext = /* @__PURE__ */ React.createContext<
+  "ltr" | "rtl" | undefined
+>(undefined);
 
 /**
  * Where a context menu's last right-click landed. A context menu's content is
  * placed there when its popper props take over. Submenus clear it: they sit
  * against their own trigger.
  */
-const PointerContext = React.createContext<null | {
+const PointerContext = /* @__PURE__ */ React.createContext<null | {
   current: null | PopperPoint;
 }>(null);
 
@@ -962,9 +963,10 @@ type MenuRadioGroupProps = AsChildProps &
   };
 
 /** How a radio item reaches its group's `onValueChange`. */
-const RadioGroupContext = React.createContext<null | React.RefObject<
-  undefined | ValueChange
->>(null);
+const RadioGroupContext =
+  /* @__PURE__ */ React.createContext<null | React.RefObject<
+    undefined | ValueChange
+  >>(null);
 
 const RadioGroup = ({
   asChild,

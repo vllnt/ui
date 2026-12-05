@@ -33,13 +33,17 @@ type PlainClass<Props> = Omit<Props, "className"> & { className?: string };
 /** Radix's default: how long the pointer rests on a trigger before it opens. */
 const DEFAULT_DELAY_DURATION = 700;
 
-const DelayContext = React.createContext<number | undefined>(undefined);
+const DelayContext = /* @__PURE__ */ React.createContext<number | undefined>(
+  undefined,
+);
 
 /** Whether the provider made the tooltips inside close the moment the pointer leaves their trigger. */
-const HoverableContext = React.createContext(true);
+const HoverableContext = /* @__PURE__ */ React.createContext(true);
 
 /** Closes the tooltip. Holds a function while its content is not hoverable. */
-const CloseContext = React.createContext<(() => void) | null>(null);
+const CloseContext = /* @__PURE__ */ React.createContext<(() => void) | null>(
+  null,
+);
 
 type TooltipProviderProps = {
   children?: React.ReactNode;

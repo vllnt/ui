@@ -68,17 +68,20 @@ const SEPARATOR_CHARS: Record<string, string> = {
   slash: "/",
 };
 
-const crumbVariants = cva("flex min-h-6 min-w-0 items-center gap-1", {
-  defaultVariants: {
-    tone: "muted",
-  },
-  variants: {
-    tone: {
-      current: "font-medium text-foreground",
-      muted: "text-muted-foreground",
+const crumbVariants = /* @__PURE__ */ cva(
+  "flex min-h-6 min-w-0 items-center gap-1",
+  {
+    defaultVariants: {
+      tone: "muted",
+    },
+    variants: {
+      tone: {
+        current: "font-medium text-foreground",
+        muted: "text-muted-foreground",
+      },
     },
   },
-});
+);
 
 type Entry = { index: number; item: BreadcrumbItem };
 

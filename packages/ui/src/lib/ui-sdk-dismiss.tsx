@@ -193,7 +193,9 @@ function runDismissHandlers(
 
 /** Where a content hands its callbacks to the root that owns the open state. */
 const DismissContext =
-  React.createContext<null | React.RefObject<DismissHandlers>>(null);
+  /* @__PURE__ */ React.createContext<null | React.RefObject<DismissHandlers>>(
+    null,
+  );
 
 /**
  * The roots that asked to close in the current tick. ui-sdk returns focus to
@@ -207,7 +209,7 @@ const closingRoots = new WeakSet<object>();
  * read. Give it a `useRef(false)`. See {@link useDialogFocusMove}.
  */
 const DialogFocusMoveContext =
-  React.createContext<null | React.RefObject<boolean>>(null);
+  /* @__PURE__ */ React.createContext<null | React.RefObject<boolean>>(null);
 
 /**
  * Raises a flag for the rest of the current task.

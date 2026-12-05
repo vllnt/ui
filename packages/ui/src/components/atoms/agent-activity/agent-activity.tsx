@@ -93,7 +93,9 @@ type StepContextValue = {
   status: AgentStepStatus;
 };
 
-const StepContext = createContext<StepContextValue>({ status: "pending" });
+const StepContext = /* @__PURE__ */ createContext<StepContextValue>({
+  status: "pending",
+});
 
 /**
  * Localizable strings.
@@ -119,7 +121,7 @@ const DEFAULT_LABELS = {
 } as const satisfies Required<AgentActivityLabels>;
 
 const AgentActivityLabelsContext =
-  createContext<Required<AgentActivityLabels>>(DEFAULT_LABELS);
+  /* @__PURE__ */ createContext<Required<AgentActivityLabels>>(DEFAULT_LABELS);
 
 /**
  * Props for {@link AgentActivity}.

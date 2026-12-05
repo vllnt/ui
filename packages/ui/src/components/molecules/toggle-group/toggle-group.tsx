@@ -19,10 +19,11 @@ import {
 
 type ToggleGroupContextValue = VariantProps<typeof toggleVariants>;
 
-const ToggleGroupContext = createContext<ToggleGroupContextValue>({
-  size: "default",
-  variant: "default",
-});
+const ToggleGroupContext =
+  /* @__PURE__ */ createContext<ToggleGroupContextValue>({
+    size: "default",
+    variant: "default",
+  });
 
 type ToggleGroupProps = UnstyledToggleGroupProps &
   VariantProps<typeof toggleVariants>;

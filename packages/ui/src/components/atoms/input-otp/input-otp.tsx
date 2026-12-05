@@ -96,7 +96,8 @@ const WRITTEN_OUT = /^(?:aria|data)-/;
 const ANY_CHARACTER = /[\S\s]/;
 // ui-sdk's own default length; slots past `maxLength` render nothing.
 const DEFAULT_MAX_LENGTH = 6;
-const MaxLengthContext = React.createContext(DEFAULT_MAX_LENGTH);
+const MaxLengthContext =
+  /* @__PURE__ */ React.createContext(DEFAULT_MAX_LENGTH);
 
 const SDK_TEXT_ALIGN: Record<TextAlign, "center" | "end" | "start"> = {
   center: "center",

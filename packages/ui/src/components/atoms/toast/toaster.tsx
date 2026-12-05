@@ -12,7 +12,7 @@ import type { ToasterProps } from "./toaster-region";
 
 // The region is most of the toast code: it loads once the Toaster mounts, not
 // with the page's first bundle. Toasts shown before then wait in the queue.
-const ToasterRegion = React.lazy(() =>
+const ToasterRegion = /* @__PURE__ */ React.lazy(() =>
   import("./toaster-region").then((module) => ({
     default: module.ToasterRegion,
   })),

@@ -198,7 +198,7 @@ type TimelineCtx = {
   zoomOut: () => void;
 };
 
-const TimelineContext = createContext<null | TimelineCtx>(null);
+const TimelineContext = /* @__PURE__ */ createContext<null | TimelineCtx>(null);
 
 function useTimelineContext(): TimelineCtx {
   const ctx = use(TimelineContext);

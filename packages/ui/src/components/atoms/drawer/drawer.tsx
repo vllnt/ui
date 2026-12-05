@@ -33,7 +33,7 @@ import {
 import type { DismissHandlers } from "../../../lib/ui-sdk-dismiss";
 import { cn } from "../../../lib/utils";
 
-const AutoFocusContext = React.createContext(true);
+const AutoFocusContext = /* @__PURE__ */ React.createContext(true);
 
 const DrawerPart = /* @__PURE__ */ dialogRoot("Drawer", DrawerRoot);
 

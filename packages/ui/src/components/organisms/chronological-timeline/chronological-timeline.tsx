@@ -52,7 +52,7 @@ type ChronoCtx = {
   titleId: string;
 };
 
-const ChronoContext = createContext<ChronoCtx | null>(null);
+const ChronoContext = /* @__PURE__ */ createContext<ChronoCtx | null>(null);
 
 function useChronoContext(): ChronoCtx {
   const ctx = use(ChronoContext);
