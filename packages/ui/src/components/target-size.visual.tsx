@@ -356,3 +356,37 @@ test("static content, gaps and visible boxes are the same in every mode", async 
     expect(await layout(page), mode).toEqual(pointer);
   }
 });
+
+/**
+ * A control that grows its visible box keeps its mouse size: with
+ * `data-input="pointer"`, each growing target is as tall as it is on main
+ * (measured on main; Visual Diff runs with a mouse, so any change is a
+ * regression).
+ */
+const POINTER_HEIGHTS: Record<string, number> = {
+  Input: 40,
+  "Link lg": 32,
+  NativeSelect: 40,
+  "Segment Day": 32,
+  "Segment Month": 32,
+  "Segment Week": 32,
+  "Select trigger": 40,
+  "Tab All": 38,
+  "Tab Closed": 38,
+  "Tab Open": 38,
+  "ThemeBar Dark": 36,
+  "ThemeBar Light": 36,
+  "ThemeBar System": 36,
+};
+
+test("controls that grow keep their mouse size", async ({ mount, page }) => {
+  await mount(<TargetSizePreview />);
+  await setMode(page, "pointer");
+  const heights: Record<string, number> = {};
+  for (const target of TARGETS) {
+    if (target.grows) {
+      heights[target.name] = (await box(target.find(page))).height;
+    }
+  }
+  expect(heights).toEqual(POINTER_HEIGHTS);
+});

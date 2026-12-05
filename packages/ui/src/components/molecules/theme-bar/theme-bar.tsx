@@ -82,6 +82,7 @@ const ThemeBar = /* @__PURE__ */ named(
             <SegmentedControlItem
               className={ITEM_CLASS}
               key={option}
+              size="lg"
               value={option}
             >
               {options[option]}
