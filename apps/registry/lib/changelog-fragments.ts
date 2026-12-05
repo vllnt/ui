@@ -76,7 +76,7 @@ const RELEASE_DATE = /^(?:\d{4}-\d{2}-\d{2}|Unreleased)$/;
 
 const TYPE_LIST = FRAGMENT_TYPES.join(" | ");
 
-const frontMatterSchema = z.object({ type: z.enum(FRAGMENT_TYPES) }).strict();
+const frontMatterSchema = z.strictObject({ type: z.enum(FRAGMENT_TYPES) });
 
 const FIX_HINT =
   "See changelog.d/README.md; `pnpm changelog:preview` shows the rendered section.";
