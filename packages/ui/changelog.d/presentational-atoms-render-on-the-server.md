@@ -1,7 +1,7 @@
 ---
 type: Changed
 ---
-- **Presentational atoms render as server components** (#PR) - `AlertPulse`,
+- **Presentational atoms render as server components** (#994) - `AlertPulse`,
   `Comparison`, `BeforeAfter`, `HandoffBeacon`, `InfinitePlane`,
   `LearningObjectives`, `Prerequisites`, `Summary`, `LiveCursor`,
   `MetricCluster`, `MultiSelectLasso`, `ObjectInspector`, `PlaybackGhost`,
