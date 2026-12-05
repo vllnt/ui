@@ -30,7 +30,7 @@ function SearchBarFallback({
   placeholder = "Search posts...",
 }: SearchBarProps) {
   return (
-    <form className={`flex gap-2 ${className}`}>
+    <form className={`flex items-center gap-2 ${className}`}>
       <Input
         aria-label={placeholder}
         className="flex-1"
@@ -169,7 +169,10 @@ function SearchBarInner({
   };
 
   return (
-    <form className={`flex gap-2 ${className}`} onSubmit={handleSubmit}>
+    <form
+      className={`flex items-center gap-2 ${className}`}
+      onSubmit={handleSubmit}
+    >
       <Input
         aria-label={placeholder}
         className="flex-1"

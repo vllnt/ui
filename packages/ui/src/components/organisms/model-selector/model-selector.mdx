@@ -61,9 +61,14 @@ const models = [
 | `onOpenChange` | `(open: boolean) => void` | Yes | Callback: `(open: boolean) => void` |
 | `onSelectModel` | `(modelId: string) => void` | No | Callback: `(modelId: string) => void` |
 | `open` | `boolean` | Yes | `true` or `false` |
+| `searchAriaLabel` | `string` | No | - |
 | `selectedModelId` | `string` | No | - |
 
 {/* api-table:end */}
+
+## Notes
+
+- The search field and the model list have separate accessible names. `searchAriaLabel` names the search field and defaults to "Search models"; `listLabel` names the list and defaults to "Models". When you translate the selector, set both.
 
 ## Type Definitions
 

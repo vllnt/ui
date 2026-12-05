@@ -2148,3 +2148,41 @@ describe("Command props inherited from the HTML elements", () => {
     expect(onSelect).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("CommandItem selection apart from the highlight", () => {
+  it("keeps a given aria-selected while the highlight moves, and styles the highlight from data-selected", async () => {
+    render(
+      <Command>
+        <CommandInput placeholder="Search" />
+        <CommandList aria-multiselectable="true">
+          <CommandItem aria-selected>Picked</CommandItem>
+          <CommandItem aria-selected={false}>Unpicked</CommandItem>
+          <CommandItem>Plain</CommandItem>
+        </CommandList>
+      </Command>,
+    );
+
+    await waitFor(() => {
+      expect(optionAt(0)).toHaveAttribute("data-selected", "true");
+    });
+    expect(optionAt(1)).toHaveAttribute("aria-selected", "false");
+
+    press("ArrowDown");
+    await waitFor(() => {
+      expect(optionAt(1)).toHaveAttribute("data-selected", "true");
+    });
+    await waitFor(() => {
+      expect(optionAt(1)).toHaveAttribute("aria-selected", "false");
+    });
+    expect(optionAt(0)).toHaveAttribute("aria-selected", "true");
+    expect(optionAt(1)).toHaveClass("data-[selected=true]:bg-accent");
+    expect(optionAt(1).className).not.toContain("aria-selected:");
+
+    press("ArrowDown");
+    await waitFor(() => {
+      expect(optionAt(2)).toHaveAttribute("aria-selected", "true");
+    });
+    expect(optionAt(0)).toHaveAttribute("aria-selected", "true");
+    expect(optionAt(1)).toHaveAttribute("aria-selected", "false");
+  });
+});

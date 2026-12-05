@@ -28,6 +28,11 @@ export const Default: Story = {};
 
 export const Searchable: Story = { args: { searchable: true } };
 
+/** The list open with no search field: the list takes focus and shows the ring. */
+export const Open: Story = {
+  args: { defaultOpen: true, defaultValue: ["vue"] },
+};
+
 function ControlledMultiSelectDemo(props: React.ComponentProps<typeof MultiSelect>) {
   const [value, setValue] = React.useState(["react", "vue"]);
 

@@ -150,6 +150,7 @@ export {
   HIT_AREA_24,
   HIT_AREA_24_RADIO_CHILD,
   HIT_AREA_DENSE,
+  HIT_AREA_SELF,
 } from "./lib/hit-area";
 export { asChildRoot } from "./lib/as-child-root";
 export {

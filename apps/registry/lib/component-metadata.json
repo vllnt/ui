@@ -3918,6 +3918,10 @@
         "name": "Searchable"
       },
       {
+        "id": "form-multiselect--open",
+        "name": "Open"
+      },
+      {
         "id": "form-multiselect--controlled",
         "name": "Controlled"
       }

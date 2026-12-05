@@ -18,8 +18,9 @@ import { TargetSizePreview } from "./target-size.visual.fixture";
  * neighbour: every whole pixel of each control's visible box, one pixel in,
  * must land on that control, inside it, or fall through to an ancestor (a
  * rounded corner), never on another element, in every mode. Controls packed
- * closer than a touch target (lists, groups, a month of days) keep the
- * pointer size.
+ * closer than a touch target (lists, groups, a month of days, tags) keep the
+ * pointer size. Text fields, the Select trigger, tabs and segments grow their
+ * visible box instead, so theirs is the only box allowed to change.
  */
 
 const MODES = { pointer: 24, spatial: 60, touch: 44 } as const;
@@ -36,6 +37,11 @@ type Target = {
   dense?: true;
   /** The element a press lands on. */
   find: (page: Page) => Locator;
+  /**
+   * The control grows its visible box, not an invisible one, so its box is
+   * left out of the check that visible boxes stay the same.
+   */
+  grows?: true;
   name: string;
 };
 
@@ -80,11 +86,75 @@ const TARGETS: readonly Target[] = [
     find: (page) => page.getByRole("button", { exact: true, name: "Toggle" }),
     name: "Toggle sm",
   },
+  {
+    find: (page) => page.getByRole("textbox", { name: "Text field" }),
+    grows: true,
+    name: "Input",
+  },
+  {
+    find: (page) => page.getByRole("textbox", { name: "Notes" }),
+    name: "Textarea",
+  },
+  {
+    find: (page) => page.getByRole("combobox", { name: "Native select" }),
+    grows: true,
+    name: "NativeSelect",
+  },
+  {
+    find: (page) => page.getByRole("combobox", { exact: true, name: "Select" }),
+    grows: true,
+    name: "Select trigger",
+  },
+  ...["All", "Open", "Closed"].map((tab) => ({
+    find: (page: Page) => page.getByRole("tab", { exact: true, name: tab }),
+    grows: true as const,
+    name: `Tab ${tab}`,
+  })),
+  ...["Day", "Week", "Month"].map((period) => ({
+    find: (page: Page) =>
+      page.getByRole("radio", { exact: true, name: period }),
+    grows: true as const,
+    name: `Segment ${period}`,
+  })),
+  ...["Light", "Dark", "System"].map((theme) => ({
+    find: (page: Page) => page.getByRole("radio", { exact: true, name: theme }),
+    grows: true as const,
+    name: `ThemeBar ${theme}`,
+  })),
+  {
+    dense: true,
+    find: (page) => page.getByRole("button", { exact: true, name: "Vue" }),
+    name: "Tag",
+  },
+  {
+    dense: true,
+    find: (page) => page.getByRole("button", { name: "Remove Vue" }),
+    name: "Tag remove",
+  },
+  {
+    find: (page) => page.getByRole("link", { name: "Docs" }),
+    // `h-control-xs`: 32 px, 44 px in touch and spatial.
+    grows: true,
+    name: "Link lg",
+  },
 ];
 
+/**
+ * Sets the input mode and waits for the transitions it starts: a control
+ * that grows its visible box (a segment with `transition-all`) animates to
+ * its new size. Reading `offsetWidth` applies the new mode first, so those
+ * transitions have started when the wait begins.
+ */
 async function setMode(page: Page, mode: Mode): Promise<void> {
-  await page.evaluate((value) => {
+  await page.evaluate(async (value) => {
     document.documentElement.dataset.input = value;
+    void document.body.offsetWidth;
+    await Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation instanceof CSSTransition)
+        .map((animation) => animation.finished),
+    );
   }, mode);
 }
 
@@ -149,7 +219,9 @@ async function layout(page: Page): Promise<Record<string, Box | number>> {
   const two = await box(page.getByRole("button", { exact: true, name: "Two" }));
   const visible: Record<string, Box> = {};
   for (const target of TARGETS) {
-    visible[target.name] = await box(target.find(page));
+    if (!target.grows) {
+      visible[target.name] = await box(target.find(page));
+    }
   }
   return {
     gap: two.x - (one.x + one.width),
@@ -160,7 +232,7 @@ async function layout(page: Page): Promise<Record<string, Box | number>> {
 
 /** The controls whose visible box the check walks. */
 const CONTROLS =
-  "a[href], button, [role=checkbox], [role=gridcell], [role=radio], [role=switch]";
+  "a[href], button, input, select, textarea, [role=checkbox], [role=gridcell], [role=radio], [role=switch], [role=tab]";
 
 /**
  * Each control, inside the preview, whose visible box loses points to an
@@ -283,4 +355,38 @@ test("static content, gaps and visible boxes are the same in every mode", async 
     await setMode(page, mode);
     expect(await layout(page), mode).toEqual(pointer);
   }
+});
+
+/**
+ * A control that grows its visible box keeps its mouse size: with
+ * `data-input="pointer"`, each growing target is as tall as it is on main
+ * (measured on main; Visual Diff runs with a mouse, so any change is a
+ * regression).
+ */
+const POINTER_HEIGHTS: Record<string, number> = {
+  Input: 40,
+  "Link lg": 32,
+  NativeSelect: 40,
+  "Segment Day": 32,
+  "Segment Month": 32,
+  "Segment Week": 32,
+  "Select trigger": 40,
+  "Tab All": 38,
+  "Tab Closed": 38,
+  "Tab Open": 38,
+  "ThemeBar Dark": 36,
+  "ThemeBar Light": 36,
+  "ThemeBar System": 36,
+};
+
+test("controls that grow keep their mouse size", async ({ mount, page }) => {
+  await mount(<TargetSizePreview />);
+  await setMode(page, "pointer");
+  const heights: Record<string, number> = {};
+  for (const target of TARGETS) {
+    if (target.grows) {
+      heights[target.name] = (await box(target.find(page))).height;
+    }
+  }
+  expect(heights).toEqual(POINTER_HEIGHTS);
 });

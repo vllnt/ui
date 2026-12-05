@@ -59,6 +59,7 @@ import { Combobox } from '@vllnt/ui'
 | `options` | [`ComboboxOption`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/combobox/combobox.tsx)`[]` | Yes | Array of `ComboboxOption` objects |
 | `placeholder` | `string` | No | - |
 | `popoverLabel` | `string` | No | - |
+| `searchAriaLabel` | `string` | No | - |
 | `searchPlaceholder` | `string` | No | - |
 | `triggerClassName` | `string` | No | - |
 | `value` | `string` | No | - |
@@ -69,3 +70,4 @@ import { Combobox } from '@vllnt/ui'
 
 - Pair with \`MultiSelect\` for multi-value selection or \`ScopeSelector\` for nested-scope pickers.
 - Picking an option returns focus to the trigger, even when a controlled `open` stays true.
+- When you translate `searchPlaceholder`, set `searchAriaLabel` as well. The placeholder is only a hint; the search field's accessible name comes from `searchAriaLabel` and defaults to "Search options".
