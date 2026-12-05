@@ -66,7 +66,9 @@ for (const path of PAGES) {
     for (const url of fontRequests) {
       expect(new URL(url).origin).toBe(origin);
       // A production build adds `?dpl=<deploymentId>` (deploy-skew protection).
-      expect(new URL(url).pathname).toMatch(/^\/_next\/static\/media\/.+\.woff2$/u);
+      expect(new URL(url).pathname).toMatch(
+        /^\/_next\/static\/media\/.+\.woff2$/u,
+      );
     }
   });
 }
@@ -92,14 +94,18 @@ test("the swap to JetBrains Mono shifts no layout", async ({ page }) => {
   });
   await page.addInitScript(() => {
     const shifts: { at: number; value: number }[] = [];
-    Object.assign(window, { layoutShifts: shifts });
-    new PerformanceObserver((list) => {
+    const observer = new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
         if ("value" in entry && typeof entry.value === "number") {
           shifts.push({ at: entry.startTime, value: entry.value });
         }
       }
-    }).observe({ buffered: true, type: "layout-shift" });
+    });
+    Object.assign(window, {
+      layoutShiftObserver: observer,
+      layoutShifts: shifts,
+    });
+    observer.observe({ buffered: true, type: "layout-shift" });
   });
 
   await page.goto("/components/button", { waitUntil: "domcontentloaded" });
@@ -111,27 +117,45 @@ test("the swap to JetBrains Mono shifts no layout", async ({ page }) => {
       message: "JetBrains Mono is still loading: the page shows the fallback",
     })
     .toBe("loading");
+  // A layout shift moves what was painted: release only once the page shows
+  // its text in the fallback face.
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() =>
+          performance
+            .getEntriesByType("paint")
+            .some((entry) => entry.name === "first-contentful-paint"),
+        ),
+      { message: "the page has painted its text in the fallback face" },
+    )
+    .toBe(true);
 
   const from = await page.evaluate(() => performance.now());
   release();
   const shift = await page.evaluate(async (start) => {
     await document.fonts.ready;
-    // Lay out the swap, then let the layout-shift observer report it.
+    // Lay out the swap, then take the shifts the observer has not delivered
+    // yet: it reports them asynchronously, and the window is short.
     await new Promise(requestAnimationFrame);
     await new Promise(requestAnimationFrame);
-    await new Promise((resolve) => {
-      setTimeout(resolve, 0);
-    });
     if (!document.fonts.check('400 1em "JetBrains Mono"')) return Number.NaN;
+    const observer: unknown = Reflect.get(window, "layoutShiftObserver");
     const shifts: unknown = Reflect.get(window, "layoutShifts");
-    return Array.isArray(shifts)
-      ? shifts
-          .filter((item: { at: number }) => item.at >= start)
-          .reduce(
-            (total: number, item: { value: number }) => total + item.value,
-            0,
-          )
-      : Number.NaN;
+    if (!(observer instanceof PerformanceObserver) || !Array.isArray(shifts)) {
+      return Number.NaN;
+    }
+    for (const entry of observer.takeRecords()) {
+      if ("value" in entry && typeof entry.value === "number") {
+        shifts.push({ at: entry.startTime, value: entry.value });
+      }
+    }
+    return shifts
+      .filter((item: { at: number }) => item.at >= start)
+      .reduce(
+        (total: number, item: { value: number }) => total + item.value,
+        0,
+      );
   }, from);
 
   expect(shift).toBeLessThan(0.001);

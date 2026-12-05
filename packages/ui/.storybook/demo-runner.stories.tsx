@@ -329,10 +329,11 @@ export const StopFreezesTheCursorAtOnce: Story = {
 
 /**
  * `entered` waits for an overlay's enter animation. This panel's fade-in holds
- * it at `opacity: 0` for 600 ms (a stepped curve; `data-motion="essential"`
+ * it at `opacity: 0` for 2.5 s (a stepped curve; `data-motion="essential"`
  * keeps the reduced-motion rule from shortening it), the case a busy runner
  * hits for one frame: the role query finds the panel while it still reads as
- * hidden, and only `entered` makes the visibility check safe.
+ * hidden, and only `entered` makes the visibility check safe. The hold is
+ * long so that the `opacity: 0` precondition holds on a slow runner too.
  */
 export const EnteredWaitsForTheEnterAnimation: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
@@ -347,7 +348,7 @@ export const EnteredWaitsForTheEnterAnimation: Story = {
       <AlertDialogTrigger className="rounded border px-4 py-2 text-sm">Delete project</AlertDialogTrigger>
       <AlertDialogContent
         data-motion="essential"
-        style={{ animationDuration: '600ms', animationTimingFunction: 'steps(1, end)' }}
+        style={{ animationDuration: '2500ms', animationTimingFunction: 'steps(1, end)' }}
       >
         <AlertDialogTitle>Delete this project?</AlertDialogTitle>
         <AlertDialogCancel>Cancel</AlertDialogCancel>

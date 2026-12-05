@@ -402,8 +402,13 @@ test.describe("an overlay closed with Escape", () => {
       ).toBeLessThan(0.001);
       // "At once" is the duration above, a fact of the cascade. How long the
       // removal takes after it is event-loop latency: a loaded host took
-      // 275 ms, so a wall-clock bound under the 150 ms exit only flaked.
+      // 275 ms, so a bound under the 150 ms exit only flaked. The 600 ms bound
+      // of the other modals still catches an exit that runs at full length.
       expect(exit.removedAt, "the panel never left the page").not.toBeNull();
+      expect(
+        exit.removedAt ?? Number.POSITIVE_INFINITY,
+        "milliseconds from Escape until the panel left the page",
+      ).toBeLessThan(600);
     });
   });
 });
