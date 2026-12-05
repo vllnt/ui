@@ -1,5 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
+import { servesFixtureArticles } from "./fixture-articles";
+
 type Crumb = {
   readonly itemNames: readonly string[];
   readonly name: unknown;
@@ -10,7 +12,6 @@ type Route = {
   readonly path: string;
 };
 
-const EXTERNAL = Boolean(process.env.PLAYWRIGHT_BASE_URL);
 const ARTICLE_SLUG = "fixture-article";
 
 const SITE_ROUTES: readonly Route[] = [
@@ -26,9 +27,9 @@ const ARTICLE_ROUTES: readonly Route[] = [
   { breadcrumb: "required", path: `/articles/${ARTICLE_SLUG}` },
 ];
 
-const ROUTES: readonly Route[] = EXTERNAL
-  ? SITE_ROUTES
-  : [...SITE_ROUTES, ...ARTICLE_ROUTES];
+const ROUTES: readonly Route[] = servesFixtureArticles()
+  ? [...SITE_ROUTES, ...ARTICLE_ROUTES]
+  : SITE_ROUTES;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

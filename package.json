@@ -13,6 +13,7 @@
   "packageManager": "pnpm@11.28.8",
   "scripts": {
     "prepare": "git config core.hooksPath .githooks || true",
+    "preflight": "node scripts/preflight.mjs",
     "dev": "turbo dev",
     "build": "turbo build --concurrency=2",
     "lint": "turbo lint --concurrency=2",

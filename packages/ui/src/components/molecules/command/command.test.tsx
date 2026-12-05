@@ -474,6 +474,29 @@ describe("Command cmdk-style API", () => {
     ).toBeInTheDocument();
   });
 
+  it("names the list by its label over the search field, and by the field without one", () => {
+    const { rerender } = render(
+      <Command>
+        <CommandInput aria-label="Search" />
+        <CommandList label="Results">
+          <CommandItem>One</CommandItem>
+        </CommandList>
+      </Command>,
+    );
+
+    expect(screen.getByRole("listbox")).toHaveAccessibleName("Results");
+    expect(screen.getByRole("combobox")).toHaveAccessibleName("Search");
+    rerender(
+      <Command>
+        <CommandInput aria-label="Search" />
+        <CommandList>
+          <CommandItem>One</CommandItem>
+        </CommandList>
+      </Command>,
+    );
+    expect(screen.getByRole("listbox")).toHaveAccessibleName("Search");
+  });
+
   it("filters by the item value and keywords, and shows the empty state", async () => {
     render(
       <Command>

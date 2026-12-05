@@ -132,10 +132,19 @@ test.describe("platform-aware component discovery", () => {
       firstPreviewFrame.getAttribute("src"),
       firstPreviewFrame.getAttribute("sandbox"),
     ]);
-    if (sandbox?.includes("allow-same-origin")) {
-      expect(new URL(previewSource ?? "", catalogUrl).origin).not.toBe(
-        new URL(catalogUrl).origin,
-      );
+    const preview = new URL(previewSource ?? "", catalogUrl);
+    const catalogOrigin = new URL(catalogUrl).origin;
+    // Real isolation for production previews: #987.
+    if (process.env.PLAYWRIGHT_BASE_URL) {
+      // A production build embeds the site's own /embed page with the #695
+      // sandbox (as thumbnail-embeds.spec.ts asserts): the edge's CORP header
+      // blocks assets for an opaque frame. See component-thumbnail.tsx.
+      expect(preview.origin).toBe(catalogOrigin);
+      expect(preview.pathname).toMatch(/^\/embed\//);
+      expect(sandbox).toBe("allow-scripts allow-same-origin");
+    } else if (sandbox?.includes("allow-same-origin")) {
+      // The dev server loads it from the alternate loopback host instead.
+      expect(preview.origin).not.toBe(catalogOrigin);
     }
     await expect(firstPreviewFrame.contentFrame().locator("body")).not.toBeEmpty();
 

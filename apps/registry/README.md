@@ -182,7 +182,10 @@ pnpm exec playwright test e2e/articles.spec.ts e2e/breadcrumbs.spec.ts
 
 Tests read `test/fixtures/articles` (a published pair and a draft), never
 `content/articles`. Set `ARTICLES_DIR` to point the loader at another folder;
-`playwright.config.ts` does this for the dev server it starts.
+`playwright.config.ts` does this for the dev server it starts. Against a
+production build (`PLAYWRIGHT_BASE_URL`, as in CI), build and start it with
+`ARTICLES_DIR=test/fixtures/articles` (and run Playwright with it), or the
+run fails; against a deployed host the article tests skip.
 
 ## Available Components
 

@@ -65,7 +65,8 @@ for (const path of PAGES) {
     expect(fontRequests.length).toBeGreaterThan(0);
     for (const url of fontRequests) {
       expect(new URL(url).origin).toBe(origin);
-      expect(url).toMatch(/\/_next\/static\/media\/.+\.woff2$/u);
+      // A production build adds `?dpl=<deploymentId>` (deploy-skew protection).
+      expect(new URL(url).pathname).toMatch(/^\/_next\/static\/media\/.+\.woff2$/u);
     }
   });
 }
