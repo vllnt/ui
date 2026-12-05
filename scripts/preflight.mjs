@@ -1,0 +1,347 @@
+#!/usr/bin/env node
+/**
+ * pnpm preflight: run CI's cheap checks for the files this branch changes,
+ * before a push, and print the fix command for each failure.
+ *
+ * Usage:
+ *   pnpm preflight                 # changed files vs the merge-base with origin/main
+ *   pnpm preflight --base <ref>    # another base (or PREFLIGHT_BASE=<ref>)
+ *   pnpm preflight --dry-run       # print the plan, run nothing
+ *   pnpm preflight --verbose       # print every check's output, not only failures
+ *
+ * The changed files are the working tree (committed, staged, unstaged and
+ * untracked) against the merge-base. Only the checks those files can break run:
+ * registry drift and integrity, atomic levels, "use client", component
+ * definitions, eslint on the changed files, typecheck of the changed packages,
+ * the source-scanning guard tests, the tests related to the changed files, the
+ * root script tests, i18n and tokens. It never runs a build, Storybook,
+ * Playwright or a full test suite: CI stays the judge for those.
+ *
+ * Registry drift regenerates the tracked registry files in place, as CI's
+ * registry build does, so a failure leaves the fix in the working tree.
+ *
+ * Tools run from node_modules/.bin, never through `pnpm run`, which may start
+ * an install. The pre-push hook (.githooks/pre-push) calls this script; skip it
+ * once with SKIP_PREFLIGHT=1.
+ */
+
+import { spawnSync } from "node:child_process";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { delimiter, dirname, join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+
+const CODE = /\.(?:[cm]?[jt]sx?)$/;
+const REGISTRY_TRACKED = [
+  "apps/registry/registry.json",
+  "apps/registry/lib/component-metadata.json",
+  "apps/registry/lib/component-slugs.json",
+  "apps/registry/lib/component-demos.json",
+];
+/** Workspace packages, nearest first when one path is inside another. */
+const PACKAGES = [
+  "apps/native-catalog",
+  "apps/registry",
+  "packages/design",
+  "packages/ui",
+  "packages/ui-core",
+  "packages/ui-native",
+];
+/** Test files that scan many source files: `vitest related` cannot see them. */
+const SCAN = /\b(?:readdirSync|globSync|readdir)\(/;
+
+const shellQuote = (value) => (/^[\w./@:=+-]+$/.test(value) ? value : `'${value.replaceAll("'", "'\\''")}'`);
+
+function packageOf(file) {
+  return PACKAGES.find((dir) => file.startsWith(`${dir}/`));
+}
+
+function readJson(path) {
+  return JSON.parse(readFileSync(path, "utf8"));
+}
+
+/** Test files under `dir` (repo-relative) whose source scans directories. */
+export function findScanTests(dir, root = ROOT) {
+  const found = [];
+  const walk = (current) => {
+    for (const entry of readdirSync(join(root, current), { withFileTypes: true })) {
+      if (entry.name === "node_modules") continue;
+      const path = `${current}/${entry.name}`;
+      if (entry.isDirectory()) walk(path);
+      else if (/\.test\.tsx?$/.test(entry.name) && SCAN.test(readFileSync(join(root, path), "utf8"))) {
+        found.push(path);
+      }
+    }
+  };
+  if (existsSync(join(root, dir))) walk(dir);
+  return found.sort();
+}
+
+/**
+ * The checks for a list of changed repo-relative paths. `exists(path)` tells
+ * deleted files apart; `scanTests(dir)` lists a directory's guard tests.
+ * Each check is { id, title, steps: [{ cwd, run }], fix }, where `run` is a
+ * shell command whose binaries resolve from the package's node_modules/.bin.
+ */
+export function planChecks(changed, { exists = (path) => existsSync(join(ROOT, path)), scanTests = findScanTests, scripts = (dir) => readJson(join(ROOT, dir, "package.json")).scripts ?? {} } = {}) {
+  const present = changed.filter(exists);
+  const has = (test) => changed.some(test);
+  const under = (prefix) => (file) => file.startsWith(prefix);
+  const checks = [];
+
+  const uiSrc = has(under("packages/ui/src/"));
+  const registryInput =
+    uiSrc ||
+    has((file) => /^apps\/registry\/(?:registry\.json|lib\/|scripts\/)/.test(file)) ||
+    has((file) => file === "packages/ui-native/registry.json");
+
+  if (registryInput) {
+    checks.push({
+      fix:
+        "The regenerated files are now in your working tree. Commit them:\n" +
+        `  git add ${REGISTRY_TRACKED.join(" ")} && git commit -m "chore(registry): regenerate metadata"`,
+      id: "registry-drift",
+      steps: [
+        { cwd: "apps/registry", run: "tsx scripts/inline-component-source.ts" },
+        { cwd: "apps/registry", run: "tsx scripts/generate-component-metadata.ts" },
+        { cwd: "apps/registry", run: "tsx scripts/check-registry-drift.ts" },
+      ],
+      title: "registry metadata is regenerated and committed",
+    });
+    checks.push({
+      fix:
+        "Export each name it lists from packages/ui/src/index.ts (a lib helper used by a component\n" +
+        "  must be a public export: the shims import it from @vllnt/ui), or fix the registry item it names. Then:\n" +
+        "  pnpm -F @vllnt/ui-registry registry:sync-shims && pnpm -F @vllnt/ui-registry registry:integrity",
+      id: "registry-integrity",
+      steps: [{ cwd: "apps/registry", run: "tsx scripts/check-registry-integrity.ts" }],
+      title: "registry integrity (shims import only public exports)",
+    });
+  }
+
+  if (has(under("packages/ui/src/components/"))) {
+    checks.push({
+      fix: "Move the import to an allowed level (docs/agents/COMPONENTS.md#atomic-design-levels), then: pnpm -F @vllnt/ui check:atomic",
+      id: "atomic-ui",
+      steps: [{ cwd: "packages/ui", run: scripts("packages/ui")["check:atomic"] }],
+      title: "atomic design levels (@vllnt/ui)",
+    });
+  }
+  if (has(under("packages/ui-native/src/"))) {
+    checks.push({
+      fix: "Move the import to an allowed level (docs/agents/COMPONENTS.md#atomic-design-levels), then: pnpm -F @vllnt/ui-native check:atomic",
+      id: "atomic-native",
+      steps: [{ cwd: "packages/ui-native", run: scripts("packages/ui-native")["check:atomic"] }],
+      title: "atomic design levels (@vllnt/ui-native)",
+    });
+  }
+  if (uiSrc) {
+    checks.push({
+      fix: 'Add or remove the "use client" directive the message names, then: pnpm -F @vllnt/ui check:use-client',
+      id: "use-client",
+      steps: [{ cwd: "packages/ui", run: scripts("packages/ui")["check:use-client"] }],
+      title: '"use client" directives',
+    });
+    checks.push({
+      fix: "Edit the <id>.definition.ts, not its generated files, then: pnpm -F @vllnt/ui definitions:generate",
+      id: "definitions",
+      steps: [{ cwd: "packages/ui", run: scripts("packages/ui")["definitions:check"] }],
+      title: "component definitions match their generated files",
+    });
+  }
+
+  // eslint on the changed code files, per package.
+  const lintable = new Map();
+  for (const file of present) {
+    const dir = packageOf(file);
+    if (!dir || !CODE.test(file) || !exists(`${dir}/eslint.config.js`)) continue;
+    lintable.set(dir, [...(lintable.get(dir) ?? []), relative(dir, file)]);
+  }
+  for (const [dir, files] of lintable) {
+    const name = readJson(join(ROOT, dir, "package.json")).name;
+    const list = files.map(shellQuote).join(" ");
+    checks.push({
+      fix: `pnpm -F ${name} exec eslint --fix ${list}   (then fix what it cannot)`,
+      id: `eslint:${dir}`,
+      steps: [{ cwd: dir, run: `eslint --cache --cache-location node_modules/.cache/eslint/ --no-warn-ignored ${list}` }],
+      title: `eslint, ${files.length} changed file${files.length === 1 ? "" : "s"} in ${dir}`,
+    });
+  }
+
+  // Typecheck of each changed package that CI typechecks without a build.
+  if (has((file) => file.startsWith("packages/ui/") && (CODE.test(file) || file.endsWith(".json")))) {
+    checks.push({
+      fix: "Fix the type errors above, then: pnpm -F @vllnt/ui exec tsc --noEmit --project tsconfig.build.json",
+      id: "tsc:packages/ui",
+      steps: [{ cwd: "packages/ui", run: "tsc --noEmit --project tsconfig.build.json" }],
+      title: "typecheck @vllnt/ui (tsconfig.build.json)",
+    });
+  }
+  for (const dir of ["packages/ui-core", "packages/ui-native", "apps/native-catalog"]) {
+    const run = scripts(dir).typecheck;
+    if (run && has((file) => file.startsWith(`${dir}/`) && (CODE.test(file) || file.endsWith(".json")))) {
+      const name = readJson(join(ROOT, dir, "package.json")).name;
+      checks.push({
+        fix: `Fix the type errors above, then: pnpm -F ${name} typecheck`,
+        id: `tsc:${dir}`,
+        steps: [{ cwd: dir, run }],
+        title: `typecheck ${name}`,
+      });
+    }
+  }
+
+  // Tests: the ones related to the changed files, plus the guard tests.
+  for (const dir of PACKAGES) {
+    if (!has(under(`${dir}/`)) && !(uiSrc && dir === "apps/registry")) continue;
+    const run = scripts(dir)["test:once"] ?? "";
+    const mine = present.filter((file) => file.startsWith(`${dir}/`) && CODE.test(file));
+    const guards = dir === "packages/ui" && uiSrc
+      ? scanTests("packages/ui/src")
+      : dir === "apps/registry"
+        ? scanTests("apps/registry/lib").concat(scanTests("apps/registry/app"))
+        : [];
+    const name = readJson(join(ROOT, dir, "package.json")).name;
+    if (dir === "packages/design") {
+      checks.push({
+        fix: "pnpm tokens:generate, commit the generated files, then: pnpm -F @vllnt/design-source test:once",
+        id: "test:packages/design",
+        steps: [{ cwd: dir, run }],
+        title: "token source tests and generated tokens",
+      });
+      continue;
+    }
+    if (mine.length === 0 && guards.length === 0) continue;
+    const files = [...new Set([...mine, ...guards])].map((file) => shellQuote(relative(dir, file))).join(" ");
+    if (run.startsWith("vitest")) {
+      checks.push({
+        fix: `Fix the failing tests above, then: pnpm -F ${name} exec vitest related --run ${files}`,
+        id: `test:${dir}`,
+        steps: [{ cwd: dir, run: `vitest related --run --passWithNoTests ${files}` }],
+        title: `tests related to the changes${guards.length > 0 ? ` + ${guards.length} guard tests` : ""} (${name})`,
+      });
+    } else if (run.startsWith("jest")) {
+      checks.push({
+        fix: `Fix the failing tests above, then: pnpm -F ${name} exec jest --findRelatedTests ${files}`,
+        id: `test:${dir}`,
+        steps: [{ cwd: dir, run: `jest --runInBand --passWithNoTests --findRelatedTests ${files}` }],
+        title: `tests related to the changes (${name})`,
+      });
+    }
+  }
+
+  // Root script tests (CI "Repo Checks"): some scan packages/ui components.
+  if (has((file) => file.startsWith("scripts/") || file.startsWith("packages/ui/src/components/") || file.startsWith("packages/ui/scripts/"))) {
+    checks.push({
+      fix: "Fix the failing test above, then: node --test scripts/<name>.test.mjs",
+      id: "repo-checks",
+      steps: [{ cwd: ".", run: "node --test scripts/*.test.mjs" }],
+      title: "root script tests (Repo Checks)",
+    });
+  }
+
+  if (has((file) => /^apps\/registry\/(?:messages|content|i18n)\//.test(file))) {
+    checks.push({
+      fix: "Add the missing key or page in every locale (AGENTS.md, Internationalization), then: pnpm -F @vllnt/ui-registry i18n:check",
+      id: "i18n",
+      steps: [{ cwd: "apps/registry", run: scripts("apps/registry")["i18n:check"] }],
+      title: "i18n parity (registry)",
+    });
+  }
+
+  return checks;
+}
+
+function git(args) {
+  const result = spawnSync("git", args, { cwd: ROOT, encoding: "utf8" });
+  if (result.status !== 0) throw new Error(`git ${args.join(" ")} failed: ${result.stderr.trim()}`);
+  return result.stdout;
+}
+
+function changedFiles(base) {
+  const mergeBase = git(["merge-base", "HEAD", base]).trim();
+  const tracked = git(["diff", "--name-only", "--no-renames", mergeBase]).split("\n");
+  const untracked = git(["ls-files", "--others", "--exclude-standard"]).split("\n");
+  return { files: [...new Set([...tracked, ...untracked])].filter(Boolean).sort(), mergeBase };
+}
+
+function runStep({ cwd, run }) {
+  const dir = join(ROOT, cwd);
+  const PATH = [join(dir, "node_modules/.bin"), join(ROOT, "node_modules/.bin"), process.env.PATH].join(delimiter);
+  return spawnSync("sh", ["-c", run], {
+    cwd: dir,
+    encoding: "utf8",
+    env: { ...process.env, FORCE_COLOR: "0", PATH },
+    maxBuffer: 256 * 1024 * 1024,
+  });
+}
+
+function tail(text, lines) {
+  const all = text.trimEnd().split("\n");
+  return (all.length > lines ? [`… (${all.length - lines} earlier lines cut; rerun with --verbose)`, ...all.slice(-lines)] : all).join("\n");
+}
+
+function main(argv) {
+  const baseIndex = argv.indexOf("--base");
+  const base = baseIndex >= 0 ? argv[baseIndex + 1] : (process.env.PREFLIGHT_BASE ?? "origin/main");
+  const dryRun = argv.includes("--dry-run");
+  const verbose = argv.includes("--verbose");
+  const started = Date.now();
+
+  if (!existsSync(join(ROOT, "node_modules/.bin"))) {
+    console.error("preflight: dependencies are not installed.\n  fix: pnpm install --frozen-lockfile\n  skip once: SKIP_PREFLIGHT=1 git push");
+    return 1;
+  }
+
+  const { files, mergeBase } = changedFiles(base);
+  console.log(`preflight: ${files.length} changed file${files.length === 1 ? "" : "s"} vs ${base} (merge-base ${mergeBase.slice(0, 8)})`);
+  const checks = planChecks(files);
+  if (checks.length === 0) {
+    console.log("preflight: nothing to check.");
+    return 0;
+  }
+  if (dryRun) {
+    for (const check of checks) {
+      console.log(`- ${check.title}`);
+      for (const step of check.steps) console.log(`    (${step.cwd}) ${step.run}`);
+    }
+    return 0;
+  }
+
+  const failed = [];
+  for (const check of checks) {
+    const t0 = Date.now();
+    let output = "";
+    let ok = true;
+    for (const step of check.steps) {
+      const result = runStep(step);
+      output += `$ (${step.cwd}) ${step.run}\n${result.stdout ?? ""}${result.stderr ?? ""}`;
+      if (result.status !== 0) {
+        ok = false;
+        if (result.error) output += `\n${result.error.message}`;
+        break;
+      }
+    }
+    const seconds = ((Date.now() - t0) / 1000).toFixed(1);
+    console.log(`${ok ? "pass" : "FAIL"}  ${check.title}  (${seconds} s)`);
+    if (verbose || !ok) console.log(`${tail(output, verbose ? Infinity : 60).replace(/^/gm, "      ")}`);
+    if (!ok) {
+      console.log(`      fix: ${check.fix}`);
+      failed.push(check);
+    }
+  }
+
+  const total = ((Date.now() - started) / 1000).toFixed(1);
+  if (failed.length > 0) {
+    console.log(`\npreflight: ${failed.length} of ${checks.length} checks failed in ${total} s:`);
+    for (const check of failed) console.log(`  - ${check.title}\n    fix: ${check.fix}`);
+    console.log("CI runs the same checks and would fail. Skip once (emergencies only): SKIP_PREFLIGHT=1 git push");
+    return 1;
+  }
+  console.log(`\npreflight: all ${checks.length} checks passed in ${total} s.`);
+  return 0;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  process.exitCode = main(process.argv.slice(2));
+}
