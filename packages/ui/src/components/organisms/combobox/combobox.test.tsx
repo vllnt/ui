@@ -1,3 +1,5 @@
+import * as React from "react";
+
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -152,5 +154,58 @@ describe("Combobox Escape with text typed", () => {
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
+  });
+});
+
+describe("Combobox pick", () => {
+  it("closes the popover, sets the value and puts focus back on the trigger", async () => {
+    const onValueChange = vi.fn();
+    render(<Combobox onValueChange={onValueChange} options={options} />);
+    const trigger = screen.getByRole("combobox");
+    fireEvent.click(trigger);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("SvelteKit"));
+
+    expect(onValueChange).toHaveBeenCalledWith("sveltekit");
+    expect(trigger).toHaveTextContent("SvelteKit");
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    expect(trigger).toHaveFocus();
+  });
+
+  it("returns focus to the trigger when a controlled `open` refuses to close", async () => {
+    const onOpenChange = vi.fn();
+    render(
+      <Combobox
+        aria-label="Framework"
+        onOpenChange={onOpenChange}
+        open
+        options={options}
+      />,
+    );
+    const trigger = screen.getByRole("combobox", { name: /^Framework/ });
+
+    expect(() => {
+      fireEvent.click(screen.getByText("React"));
+    }).not.toThrow();
+    await new Promise((resolve) => {
+      setTimeout(resolve, 50);
+    });
+
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveTextContent("React");
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    // The pick asks once; focus on the trigger is not focus leaving the
+    // popover, so ui-sdk asks for no second close, and nothing loops.
+    expect(onOpenChange.mock.calls).toEqual([[false]]);
+  });
+
+  it("still passes the trigger to the caller's ref", () => {
+    const reference = React.createRef<HTMLButtonElement>();
+    render(<Combobox options={options} ref={reference} />);
+    expect(reference.current).toBe(screen.getByRole("combobox"));
   });
 });
