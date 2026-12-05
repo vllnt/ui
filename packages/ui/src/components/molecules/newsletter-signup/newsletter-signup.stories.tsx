@@ -1,4 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { NewsletterSignup } from "./newsletter-signup";
 
@@ -60,4 +63,20 @@ export const CorporateOnly: Story = {
       email.endsWith("@example.com") ? true : "Corporate emails only.",
   },
   name: "Custom validator",
+};
+
+/**
+ * Types an address and subscribes. It ends on the confirmation message.
+ */
+export const Demo: Story = {
+  args: { onSubmit: () => Promise.resolve() },
+  parameters: { demo: { durationMs: 7000 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    await demo.type(canvas.getByRole("textbox"), "reader@example.com");
+    await demo.click(canvas.getByRole("button", { name: "Subscribe" }));
+    await expect(await canvas.findByRole("status")).toHaveTextContent("You're on the list.");
+  }),
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
 };
