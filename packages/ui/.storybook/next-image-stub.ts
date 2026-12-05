@@ -11,6 +11,7 @@ function Image({
   width,
   height,
   fill,
+  priority: _priority,
   ...props
 }: {
   src: string
@@ -18,6 +19,8 @@ function Image({
   width?: number
   height?: number
   fill?: boolean
+  /** next/image only (preloads the image); not an `<img>` attribute. */
+  priority?: boolean
   [key: string]: unknown
 }) {
   const style = fill ? { objectFit: 'cover' as const, width: '100%', height: '100%' } : {}
