@@ -108,6 +108,11 @@ const networkQuiet = async (page: Page, pending: Set<unknown>) => {
   }
 };
 
+/**
+ * Loads a story with everything frozen and waits until it has rendered.
+ * Returns the set of open requests, so `enter()` can wait for the ones its
+ * action starts.
+ */
 const render = async (page: Page, id: string, theme: string) => {
   const pending = new Set<unknown>();
   page.on("request", (request) => pending.add(request));
@@ -178,13 +183,21 @@ const render = async (page: Page, id: string, theme: string) => {
     await page.evaluate(async () => document.fonts.ready);
     await settle(page, 1000);
   }
+  return pending;
 };
 
 /**
  * Puts the story in one interaction state. When the story has nothing to act
  * on, the shot shows it as rendered, so a lost trigger still shows as a diff.
+ * An action can load code, like a popover whose content is a lazy chunk, so
+ * it waits for the network as `render()` does: otherwise the shot could show
+ * the Suspense fallback, depending on how fast the chunk arrived.
  */
-const enter = async (page: Page, state: (typeof STATES)[number]) => {
+const enter = async (
+  page: Page,
+  state: (typeof STATES)[number],
+  pending: Set<unknown>,
+) => {
   // Searches the whole page, not only #storybook-root: a dialog may render in
   // place or in a portal at the end of <body>, and both should pick the same
   // control. Storybook's own elements are left out.
@@ -209,7 +222,10 @@ const enter = async (page: Page, state: (typeof STATES)[number]) => {
   } else {
     await page.setViewportSize({ height: 780, width: 390 });
   }
-  await settle(page, 1000);
+  for (let round = 0; round < 2; round++) {
+    await networkQuiet(page, pending);
+    await settle(page, 1000);
+  }
 };
 
 for (const entry of stories) {
@@ -222,8 +238,8 @@ for (const entry of stories) {
     });
     for (const state of states) {
       test(`${entry.id} ${theme} ${state}`, async ({ page }) => {
-        await render(page, entry.id, theme);
-        await enter(page, state);
+        const pending = await render(page, entry.id, theme);
+        await enter(page, state, pending);
         await expect(page).toHaveScreenshot(
           `${entry.id}--${theme}--${state}.png`,
         );
