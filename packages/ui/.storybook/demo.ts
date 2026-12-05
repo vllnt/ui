@@ -1,4 +1,5 @@
 import type { StoryContext } from '@storybook/react-vite'
+import type { MouseEvent } from 'react'
 import { bindPersistentLayer } from '@ui-sdk/core'
 import { FORCE_REMOUNT, STORY_CHANGED } from 'storybook/internal/core-events'
 import { addons } from 'storybook/preview-api'
@@ -39,17 +40,33 @@ import { addons } from 'storybook/preview-api'
  * host page are left alone. A `demo.type` into a field it could not focus
  * fires `keydown`, `input` and `keyup` as typing would.
  *
+ * A demo that clicks links wraps them in {@link stayOnPage}, so a click never
+ * navigates the frame away.
+ *
  * Each demo story declares its approximate loop length for the docs site,
  * `parameters: { demo: { durationMs } }`; demo mode warns in the console when
  * a loop runs more than 35% away from it.
  */
 
+/**
+ * A point to act at: an element's centre, or a point in its box given as
+ * fractions of its width (`x`) and height (`y`), from 0 (left, top) to 1.
+ */
+export type DemoPoint = Element | { readonly element: Element; readonly x?: number; readonly y?: number }
+
 /** The actions a demo step can take. */
 export interface Demo {
   /** Clicks `target`. */
   click(target: Element): Promise<void>
+  /**
+   * Presses the main button at `from`, moves to `to` and releases there: a
+   * slider thumb or track, a resize handle. The press goes to `from`'s element.
+   */
+  drag(from: DemoPoint, to: DemoPoint): Promise<void>
   /** Moves the pointer over `target`. */
   hover(target: Element): Promise<void>
+  /** Right-clicks `target` at its centre, which opens a context menu. */
+  rightClick(target: Element): Promise<void>
   /** Clicks `target`, then types `text` into it. */
   type(target: Element, text: string): Promise<void>
   /** Holds a readable pause in demo mode; does nothing at full speed. */
@@ -66,9 +83,15 @@ const START_PAUSE = 700
 const END_HOLD = 1800
 /** Delay between typed characters. */
 const TYPE_DELAY = 90
+/** Pointer moves a drag sends between its press and its release. */
+const DRAG_STEPS = 12
+/** Delay between two moves of a paced drag. */
+const DRAG_STEP_DELAY = 50
 /** How far the measured loop may drift from `durationMs` before a warning. */
 const DURATION_TOLERANCE = 0.35
 const EASING = 'cubic-bezier(0.65, 0, 0.35, 1)'
+/** The drag's easing: slow start and end, like {@link EASING}. */
+const EASE_IN_OUT = (t: number): number => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2)
 
 const ROOT_ID = 'sb-demo-overlay'
 
@@ -236,11 +259,29 @@ const sleep = (milliseconds: number, signal: AbortSignal): Promise<void> =>
     signal.addEventListener('abort', stop, { once: true })
   })
 
+/**
+ * Stops the cursor's move where the cursor is now. `pause()` would only take
+ * effect on the frame's next rendering, and Chromium rarely renders a frame
+ * scrolled off-screen in another origin's page, so the cursor kept moving to
+ * its target there (#943). Cancelling and pinning the current position takes
+ * effect at once.
+ */
+const freeze = (animation: Animation): void => {
+  const target = animation.effect instanceof KeyframeEffect ? animation.effect.target : null
+  if (!(target instanceof HTMLElement)) {
+    animation.cancel()
+    return
+  }
+  const { transform } = getComputedStyle(target)
+  animation.cancel()
+  target.style.transform = transform
+}
+
 /** Waits for `animation`; on abort freezes it where it is and stops. */
 const finish = (animation: Animation, signal: AbortSignal): Promise<void> =>
   new Promise((resolve, reject) => {
     const stop = (): void => {
-      animation.pause()
+      freeze(animation)
       reject(stopped())
     }
     if (signal.aborted) {
@@ -386,24 +427,79 @@ function hideOverlay(): void {
   if (state.overlay) state.overlay.root.hidden = true
 }
 
+interface Coords {
+  readonly clientX: number
+  readonly clientY: number
+}
+
+const elementOf = (point: DemoPoint): Element => (point instanceof Element ? point : point.element)
+
+/** Where `point` is in the viewport now. */
+const coordsOf = (point: DemoPoint): Coords => {
+  const box = elementOf(point).getBoundingClientRect()
+  const x = point instanceof Element ? 0.5 : (point.x ?? 0.5)
+  const y = point instanceof Element ? 0.5 : (point.y ?? 0.5)
+  return { clientX: box.left + box.width * x, clientY: box.top + box.height * y }
+}
+
+/** The point `fraction` of the way from `from` to `to`. */
+const between = (from: Coords, to: Coords, fraction: number): Coords => ({
+  clientX: from.clientX + (to.clientX - from.clientX) * fraction,
+  clientY: from.clientY + (to.clientY - from.clientY) * fraction,
+})
+
 /**
  * Moves the pointer onto the middle of `target`. `userEvent.hover` reports
  * the pointer at (0, 0), which a menu tracking the pointer position ignores.
  */
-const pointTo = (userEvent: UserEvent, target: Element): Promise<void> => {
-  const box = target.getBoundingClientRect()
-  return userEvent.pointer({
-    coords: { clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 },
-    target,
-  })
-}
+const pointTo = (userEvent: UserEvent, target: Element): Promise<void> =>
+  userEvent.pointer({ coords: coordsOf(target), target })
+
+/** A secondary-button click: user-event fires `contextmenu` on the press. */
+const pressRight = (userEvent: UserEvent, target: Element): Promise<void> =>
+  userEvent.pointer({ coords: coordsOf(target), keys: '[MouseRight]', target })
+
+/** Presses the main button on `target` at `coords`, or releases it there. */
+const pressLeft = (userEvent: UserEvent, target: Element, coords: Coords, down: boolean): Promise<void> =>
+  userEvent.pointer({ coords, keys: down ? '[MouseLeft>]' : '[/MouseLeft]', target })
 
 const fullSpeed = (userEvent: UserEvent): Demo => ({
   click: (target) => userEvent.click(target),
+  async drag(from, to) {
+    const target = elementOf(from)
+    const start = coordsOf(from)
+    const end = coordsOf(to)
+    await pressLeft(userEvent, target, start, true)
+    for (let step = 1; step <= DRAG_STEPS; step += 1) {
+      await userEvent.pointer({ coords: between(start, end, step / DRAG_STEPS), target })
+    }
+    await pressLeft(userEvent, target, end, false)
+  },
   hover: (target) => pointTo(userEvent, target),
+  rightClick: (target) => pressRight(userEvent, target),
   type: (target, text) => userEvent.type(target, text),
   wait: () => Promise.resolve(),
 })
+
+/**
+ * A click handler for a demo's wrapper that keeps link clicks in the frame:
+ * it cancels the navigation and hands the link's URL to `onNavigate`, which
+ * shows the new page in place (a pagination's current page, say). Put it on
+ * `onClickCapture`, so it runs before the link's own handlers.
+ *
+ * @param onNavigate - Shows where the link points.
+ * @returns The click handler.
+ * @example
+ * <nav onClickCapture={stayOnPage((url) => setPage(Number(url.searchParams.get('page'))))}>
+ */
+export const stayOnPage =
+  (onNavigate: (url: URL) => void) =>
+  (event: MouseEvent): void => {
+    const link = event.target instanceof Element ? event.target.closest('a[href]') : null
+    if (!(link instanceof HTMLAnchorElement)) return
+    event.preventDefault()
+    onNavigate(new URL(link.href))
+  }
 
 const PUNCTUATION_CODES: Readonly<Record<string, string>> = {
   ' ': 'Space',
@@ -470,10 +566,15 @@ const paced = (userEvent: UserEvent, overlay: Overlay, signal: AbortSignal): Dem
     }
   }
 
-  const moveTo = async (target: Element): Promise<void> => {
-    const box = target.getBoundingClientRect()
-    const x = box.left + box.width / 2
-    const y = box.top + box.height / 2
+  /** Puts the cursor at `coords` at once (the moves of a drag). */
+  const placeAt = ({ clientX, clientY }: Coords): void => {
+    overlay.cursor.style.transform = `translate(${clientX}px, ${clientY}px)`
+    state.x = clientX
+    state.y = clientY
+  }
+
+  const moveTo = async (target: DemoPoint): Promise<void> => {
+    const { clientX: x, clientY: y } = coordsOf(target)
     const distance = Math.hypot(x - state.x, y - state.y)
     const animation = overlay.cursor.animate(
       [
@@ -483,8 +584,10 @@ const paced = (userEvent: UserEvent, overlay: Overlay, signal: AbortSignal): Dem
       { duration: Math.min(900, Math.max(350, distance * 1.4)), easing: EASING, fill: 'forwards' },
     )
     await finish(animation, signal)
-    state.x = x
-    state.y = y
+    // Keep the end point inline and drop the animation: a finished move held
+    // by `fill: 'forwards'` would override later inline moves (a drag's).
+    placeAt({ clientX: x, clientY: y })
+    animation.cancel()
   }
 
   const ripple = (): void => {
@@ -517,9 +620,36 @@ const paced = (userEvent: UserEvent, overlay: Overlay, signal: AbortSignal): Dem
 
   return {
     click,
+    async drag(from, to) {
+      const target = elementOf(from)
+      await moveTo(from)
+      const start = coordsOf(from)
+      const end = coordsOf(to)
+      ripple()
+      await act(() => pressLeft(userEvent, target, start, true))
+      let at = start
+      try {
+        for (let step = 1; step <= DRAG_STEPS; step += 1) {
+          await sleep(DRAG_STEP_DELAY, signal)
+          at = between(start, end, EASE_IN_OUT(step / DRAG_STEPS))
+          placeAt(at)
+          await act(() => userEvent.pointer({ coords: at, target }))
+        }
+      } finally {
+        // A pause mid-drag still lets go, so no press is left held.
+        await act(() => pressLeft(userEvent, target, at, false))
+      }
+      await sleep(STEP_PAUSE, signal)
+    },
     async hover(target) {
       await moveTo(target)
       await act(() => pointTo(userEvent, target))
+      await sleep(STEP_PAUSE, signal)
+    },
+    async rightClick(target) {
+      await moveTo(target)
+      ripple()
+      await act(() => pressRight(userEvent, target))
       await sleep(STEP_PAUSE, signal)
     },
     async type(target, text) {
