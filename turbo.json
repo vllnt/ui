@@ -4,7 +4,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "env": ["SOURCE_COMMIT"],
+      "env": ["ARTICLES_DIR", "SOURCE_COMMIT"],
       "outputs": [
         ".next/**",
         "!.next/cache/**",
