@@ -1,7 +1,8 @@
 "use client";
 
-import { Children, type ReactNode, useState } from "react";
+import { type ReactNode, useState } from "react";
 
+import { keyByOccurrence } from "../../../lib/occurrence-keys";
 import type { HeadingTag } from "../../../lib/types";
 import { cn } from "../../../lib/utils";
 
@@ -272,10 +273,11 @@ export function Quiz({
     <div className={cn("my-6 rounded-lg border bg-card p-6", className)}>
       <QuizHeader Heading={Heading} question={question} />
       <div className="space-y-2 mb-4">
-        {Children.toArray(
-          options.map((opt, index) => (
+        {keyByOccurrence(options, (opt) => opt.label).map(
+          ({ item: opt, key }, index) => (
             <QuizOptionButton
               index={index}
+              key={key}
               onSelect={(index_) => {
                 if (!submitted) setSelectedIndex(index_);
               }}
@@ -283,7 +285,7 @@ export function Quiz({
               selectedIndex={selectedIndex}
               submitted={submitted}
             />
-          )),
+          ),
         )}
       </div>
       {hint && !submitted ? (

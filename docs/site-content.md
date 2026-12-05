@@ -27,6 +27,7 @@ All paths are relative to the archive root. There is no top-level folder.
 | `r/design.json` | The design tokens, as `/r/design.json` serves them | `packages/design/tokens.json` |
 | `metadata/component-metadata.json` | Per component: title, description, category, platforms, story ids (`defaultStoryId`, `stories[].id`) | `generate-component-metadata.ts` |
 | `metadata/component-slugs.json` | Every component page slug | `generate-component-metadata.ts` |
+| `metadata/demos.json` | Every animated demo story: component slug, story id, title, approximate loop length ([Demos](#demos)) | `generate-component-metadata.ts` |
 | `metadata/exports.json` | Every public `@vllnt/ui` export name, sorted | `packages/ui/src/index.ts` |
 | `content/components/<slug>/{en,fr}.mdx` | Component docs pages | `apps/registry/content/components` |
 | `components/<folder>/{meta,examples,props}.json` | Per-component metadata files, only where they exist | `packages/ui/src/components/<level>/<folder>` |
@@ -37,6 +38,35 @@ All paths are relative to the archive root. There is no top-level folder.
 | `CHANGELOG.md`, `ui/CHANGELOG.md` | Repository and `@vllnt/ui` changelogs | repo root, `packages/ui` |
 | `ui/themes/presets.css` | Theme presets | `packages/ui/themes` |
 | `design/tokens.json` | Design tokens, as committed | `packages/design` |
+
+## Demos
+
+`metadata/demos.json` lists every story tagged `demo`, sorted by component slug, then story id:
+
+```json
+[
+  {
+    "component": "dropdown-menu",
+    "durationMs": 7000,
+    "id": "overlay-dropdownmenu--demo",
+    "title": "Dropdown Menu demo"
+  }
+]
+```
+
+- `component` is the component page slug, as in `metadata/component-slugs.json`.
+- `id` is the Storybook story id. It is also listed in that component's `stories` in `metadata/component-metadata.json`.
+- `title` names the demo, for the iframe `title` attribute.
+- `durationMs` is the approximate length of one loop in milliseconds, as the story declares it. Use it as a hint, for example to decide when to load the next demo, never as an exact time.
+
+A demo plays only in demo mode: embed `iframe.html?id=<id>&viewMode=story&globals=demo:true` from the same Storybook the site already uses for previews, and load it lazily (on view or on click). In that mode a cursor walks through the component and the story loops after a short hold. Without `globals=demo:true` the story runs its steps once at full speed and stops on its end state.
+
+The demo handles accessibility itself:
+
+- Under `prefers-reduced-motion: reduce` it shows the end state and does not loop.
+- A "Pause demo" button, first in the tab order, stops the loop (WCAG 2.2.2). Tabbing from the page into the frame pauses too, as does any real key or pointer press in the frame. "Play demo" starts it again from the first step.
+- The loop runs only while the frame is on screen and the page is visible. Scrolled away or in a background tab, it stops; back in view, it starts over.
+- It never takes focus from the page around it and never scrolls that page, so a visitor typing in a field or scrolling on the site is not interrupted.
 
 ## Manifest
 

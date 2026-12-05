@@ -2032,6 +2032,10 @@
       {
         "id": "data-datatable--default",
         "name": "Default"
+      },
+      {
+        "id": "data-datatable--demo",
+        "name": "Demo"
       }
     ],
     "title": "Data Table"
@@ -2248,6 +2252,10 @@
       {
         "id": "overlay-dropdownmenu--default",
         "name": "Default"
+      },
+      {
+        "id": "overlay-dropdownmenu--demo",
+        "name": "Demo"
       },
       {
         "id": "overlay-dropdownmenu--virtual-focus",
@@ -5653,6 +5661,10 @@
       {
         "id": "overlay-sheet--default",
         "name": "Default"
+      },
+      {
+        "id": "overlay-sheet--demo",
+        "name": "Demo"
       },
       {
         "id": "overlay-sheet--left",
