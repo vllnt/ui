@@ -179,6 +179,41 @@ jobs:
           pnpm test-storybook --url http://127.0.0.1:6006 --maxWorkers=2 --testTimeout=60000
           kill $SERVER_PID 2>/dev/null || true
 
+  # The same story gate through @storybook/addon-vitest (Vitest browser mode,
+  # Playwright Chromium), in 3 shards. Not a required check yet: #918 phase 3
+  # makes it required and removes the test-runner job above.
+  test-storybook-vitest:
+    name: Storybook Tests (Vitest ${{ matrix.shard }}/3)
+    needs: changes
+    if: needs.changes.outputs.visual == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browsers
+        run: pnpm -F @vllnt/ui exec playwright install --with-deps chromium
+
+      - name: Run Storybook tests with addon-vitest
+        working-directory: packages/ui
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: pnpm test:storybook:vitest --shard="$SHARD/3"
+
   # The *.visual.tsx Playwright CT files also assert focus, scroll lock, CSS
   # and layout. Their screenshots are not compared here: CI has no stored
   # baselines, and the Visual Diff jobs below are the pixel gate.
