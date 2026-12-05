@@ -64,6 +64,8 @@ export type ComboboxProps = {
    * `placeholder`.
    */
   popoverLabel?: string;
+  /** Accessible name of the search field. Defaults to `"Search options"`. */
+  searchAriaLabel?: string;
   searchPlaceholder?: string;
   triggerClassName?: string;
   value?: string;
@@ -151,6 +153,7 @@ function ComboboxListPanel({
   onSelect,
   options,
   resolvedValue,
+  searchAriaLabel,
   searchPlaceholder,
 }: {
   className?: string;
@@ -161,6 +164,7 @@ function ComboboxListPanel({
   onSelect: (value: string) => void;
   options: ComboboxOption[];
   resolvedValue: string;
+  searchAriaLabel: string;
   searchPlaceholder: string;
 }) {
   return (
@@ -170,7 +174,10 @@ function ComboboxListPanel({
       id={contentId}
     >
       <Command className={commandClassName}>
-        <CommandInput placeholder={searchPlaceholder} />
+        <CommandInput
+          aria-label={searchAriaLabel}
+          placeholder={searchPlaceholder}
+        />
         <CommandList>
           <CommandEmpty>{emptyText}</CommandEmpty>
           <CommandGroup>
@@ -253,6 +260,7 @@ const Combobox = /* @__PURE__ */ named(
     placeholder = "Select an option",
     popoverLabel,
     ref: reference,
+    searchAriaLabel = "Search options",
     searchPlaceholder = "Search options...",
     triggerClassName,
     ...stateProps
@@ -298,6 +306,7 @@ const Combobox = /* @__PURE__ */ named(
           }}
           options={options}
           resolvedValue={resolvedValue}
+          searchAriaLabel={searchAriaLabel}
           searchPlaceholder={searchPlaceholder}
         />
       </Popover>

@@ -339,6 +339,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   same way `ariaLabel` names each column filter. Existing props are
   unchanged.
 
+- **The Combobox and MultiSelect search fields have a name** (#942) - the
+  search input only had a placeholder, so screen readers announced an
+  unnamed textbox. It is now named `"Search options"` through `aria-label`,
+  and the new `searchAriaLabel` prop overrides it (for example to translate
+  it), the same way DataTable names its search field. Existing props are
+  unchanged.
+
 - **Stable list keys** (#929) - `ChainOfThought`, `Quiz`, `SparklineGrid` and
   `KeyboardShortcutsHelp` key each row by its text and how often that text
   came before, so rows with the same title or label no longer trigger React's
