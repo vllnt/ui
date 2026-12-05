@@ -14,12 +14,13 @@ import {
   softwareApplicationLd,
 } from "@/lib/jsonld";
 import { pageMetadata } from "@/lib/og";
-import { canonical, localizePathname } from "@/lib/seo";
+import { canonical, contentAlternates, localizePathname } from "@/lib/seo";
 import { getSidebarSections } from "@/lib/sidebar-sections";
 import {
   getTemplate,
   getTemplateGithubUrl,
   getTemplatePath,
+  TEMPLATE_LOCALES,
   TEMPLATES,
 } from "@/lib/templates";
 
@@ -46,14 +47,17 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
     };
   }
 
+  const pathname = getTemplatePath(template);
+
   return pageMetadata({
+    alternates: contentAlternates(pathname, locale, TEMPLATE_LOCALES),
     locale,
     og: {
       description: template.description,
       title: `${template.title} Template - VLLNT UI`,
       type: "docs",
     },
-    pathname: getTemplatePath(template),
+    pathname,
   });
 }
 
