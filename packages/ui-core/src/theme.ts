@@ -4,13 +4,12 @@ import {
   nativeMotionTokens,
   nativeRadiusTokens,
   nativeSpacingTokens,
-  type nativeTokens,
   nativeTypographyTokens,
   type SemanticColorName,
 } from "./generated/native-tokens";
 
 /** Color modes available to renderer adapters. */
-export type ThemeColorScheme = keyof typeof nativeTokens.color;
+export type ThemeColorScheme = keyof typeof nativeColorTokens;
 
 type NumberMap<T> = {
   readonly [Key in keyof T]: number;
@@ -39,15 +38,15 @@ export type NativeShadow = {
 };
 
 type GlassSurfaceTokens = {
-  readonly blur: NumberMap<typeof nativeTokens.glass.light.blur>;
+  readonly blur: NumberMap<typeof nativeGlassTokens.light.blur>;
   readonly foreground: string;
   readonly hairline: string;
   readonly input: string;
   readonly mutedForeground: string;
   readonly shadow: {
-    readonly [Key in keyof typeof nativeTokens.glass.light.shadow]: NativeShadow;
+    readonly [Key in keyof typeof nativeGlassTokens.light.shadow]: NativeShadow;
   };
-  readonly tint: StringMap<typeof nativeTokens.glass.light.tint>;
+  readonly tint: StringMap<typeof nativeGlassTokens.light.tint>;
 };
 
 /**
@@ -72,16 +71,16 @@ export type NativeTheme = {
   readonly colorScheme: ThemeColorScheme;
   readonly glass: NativeGlassTokens;
   readonly motion: {
-    readonly duration: NumberMap<typeof nativeTokens.motion.duration>;
+    readonly duration: NumberMap<typeof nativeMotionTokens.duration>;
   };
-  readonly radius: NumberMap<typeof nativeTokens.radius>;
-  readonly spacing: NumberMap<typeof nativeTokens.spacing>;
+  readonly radius: NumberMap<typeof nativeRadiusTokens>;
+  readonly spacing: NumberMap<typeof nativeSpacingTokens>;
   readonly typography: {
     readonly fontWeight: {
-      readonly [Key in keyof typeof nativeTokens.typography.fontWeight]: NativeFontWeight;
+      readonly [Key in keyof typeof nativeTypographyTokens.fontWeight]: NativeFontWeight;
     };
     readonly scale: {
-      readonly [Key in keyof typeof nativeTokens.typography.scale]: {
+      readonly [Key in keyof typeof nativeTypographyTokens.scale]: {
         readonly fontSize: number;
         readonly lineHeight: number;
       };

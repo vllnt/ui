@@ -3,24 +3,24 @@
     {
       "name": "ThemeProvider + Button",
       "exports": ["ThemeProvider", "Button"],
-      "maxBytes": 13500,
-      "maxGzipBytes": 4060
+      "maxBytes": 11550,
+      "maxGzipBytes": 3850
     },
     {
       "name": "5 common + ThemeProvider",
       "exports": ["ThemeProvider", "Button", "Text", "Card", "Badge", "Input"],
-      "maxBytes": 19900,
-      "maxGzipBytes": 5790
+      "maxBytes": 17950,
+      "maxGzipBytes": 5590
     },
     {
       "name": "export *",
       "exports": "*",
-      "maxBytes": 377500,
-      "maxGzipBytes": 102800
+      "maxBytes": 375600,
+      "maxGzipBytes": 102600
     }
   ],
   "importWalk": {
-    "uiCoreMaxBytes": 75300,
-    "entries": [{ "entry": ".", "maxBytes": 917000 }]
+    "uiCoreMaxBytes": 9050,
+    "entries": [{ "entry": ".", "maxBytes": 851000 }]
   }
 }

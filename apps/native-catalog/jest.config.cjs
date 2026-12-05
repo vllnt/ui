@@ -6,6 +6,7 @@ module.exports = {
   ],
   moduleNameMapper: {
     "^@vllnt/ui-core$": "<rootDir>/../../packages/ui-core/src/index.ts",
+    "^@vllnt/ui-core/theme$": "<rootDir>/../../packages/ui-core/src/theme.ts",
     "^@vllnt/ui-native$": "<rootDir>/../../packages/ui-native/src/index.ts",
   },
   testMatch: ["<rootDir>/**/*.test.ts", "<rootDir>/**/*.test.tsx"],

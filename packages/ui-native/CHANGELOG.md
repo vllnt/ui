@@ -13,6 +13,7 @@ All notable changes to `@vllnt/ui-native` are documented in this file.
 
 ### Changed
 
+- `ThemeProvider` imports its theme values from `@vllnt/ui-core/theme` instead of the `@vllnt/ui-core` root, so an app bundles 8.8 KB of ui-core instead of all of it (75 KB raw: web tokens, contracts, Tamagui tables). Metro, Expo's default bundler, does not tree-shake, so this saves every native app about 39 KB minified. The published `@vllnt/ui-core` dependency is the exact version built from the same commit, which has the subpath. Size budgets are lowered to match.
 - The build no longer splits code: `dist` has no shared `chunk-*.js` file, and no module imports one. Exports are unchanged. Every module used to import a 390 B shim chunk, and Metro kept each of those imports.
 - `pnpm -F @vllnt/ui-native size` checks bundle-size budgets in `pnpm ci:native`: esbuild minified and gzip sizes for `ThemeProvider` + `Button`, five common components and `export *`, and a Metro-style walk of every static import from each published entry, with a cap on the `@vllnt/ui-core` bytes it reaches. Budgets live in `scripts/size-budget.json`.
 

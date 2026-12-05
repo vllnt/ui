@@ -18,7 +18,7 @@ const repositoryRoot = join(designDirectory, "..", "..");
 const readText = (path) => readFileSync(join(repositoryRoot, path), "utf8");
 const readJson = (path) => JSON.parse(readText(path));
 
-/** The `nativeTokens` of a generated `native-tokens.ts`: one JSON literal per group constant. */
+/** The `nativeTokens` groups of the generated modules: one JSON literal per group constant. */
 const readNativeTokens = (typescript) =>
   Object.fromEntries(
     [...typescript.matchAll(/export const native(\w+)Tokens = (\{[\s\S]*?\n\}) as const;/g)].map(
@@ -40,7 +40,8 @@ const noShadow = {
 const tokens = readJson("packages/design/tokens.json");
 const penpot = readJson("packages/design/generated/penpot-tokens.json");
 const native = readNativeTokens(
-  readText("packages/ui-core/src/generated/native-tokens.ts"),
+  readText("packages/ui-core/src/generated/native-tokens.ts") +
+    readText("packages/ui-core/src/generated/design-tokens.ts"),
 );
 
 /** An independent source for OKLCH-channel colours: the Penpot output holds them as hex. */

@@ -1,6 +1,15 @@
 /* This file is generated from packages/design. Do not edit directly. */
 
 import type { ComponentContracts } from "../contract";
+import {
+  nativeColorTokens,
+  nativeGlassTokens,
+  nativeMotionTokens,
+  nativeRadiusTokens,
+  nativeSpacingTokens,
+  nativeTypographyTokens,
+  type SemanticColorName,
+} from "./native-tokens";
 
 export const designTokens = {
   "$schema": "./tokens.schema.json",
@@ -1190,7 +1199,193 @@ export const componentContracts = {
   }
 } as const satisfies ComponentContracts;
 
-export { nativeTokens, type SemanticColorName } from "./native-tokens";
+export const nativeDepthTokens = {
+  "dark": {
+    "z-0": {
+      "border": "#262626",
+      "offset": 0,
+      "shadow": {
+        "elevation": 0,
+        "shadowColor": "#000000",
+        "shadowOffset": {
+          "height": 0,
+          "width": 0
+        },
+        "shadowOpacity": 0,
+        "shadowRadius": 0
+      },
+      "surface": "#050505",
+      "tint": 0.82
+    },
+    "z-1": {
+      "border": "#262626",
+      "offset": 2,
+      "shadow": {
+        "elevation": 0,
+        "shadowColor": "#000000",
+        "shadowOffset": {
+          "height": 0,
+          "width": 0
+        },
+        "shadowOpacity": 0,
+        "shadowRadius": 0
+      },
+      "surface": "#0a0a0a",
+      "tint": 0.82
+    },
+    "z-2": {
+      "border": "#262626",
+      "offset": 8,
+      "shadow": {
+        "elevation": 0,
+        "shadowColor": "#000000",
+        "shadowOffset": {
+          "height": 0,
+          "width": 0
+        },
+        "shadowOpacity": 0,
+        "shadowRadius": 0
+      },
+      "surface": "#0a0a0a",
+      "tint": 0.82
+    },
+    "z-3": {
+      "border": "#3a3a3a",
+      "offset": 16,
+      "shadow": {
+        "elevation": 0,
+        "shadowColor": "#000000",
+        "shadowOffset": {
+          "height": 0,
+          "width": 0
+        },
+        "shadowOpacity": 0,
+        "shadowRadius": 0
+      },
+      "surface": "#0a0a0a",
+      "tint": 0.9
+    },
+    "z-4": {
+      "border": "#3a3a3a",
+      "offset": 32,
+      "shadow": {
+        "elevation": 0,
+        "shadowColor": "#000000",
+        "shadowOffset": {
+          "height": 0,
+          "width": 0
+        },
+        "shadowOpacity": 0,
+        "shadowRadius": 0
+      },
+      "surface": "#0a0a0a",
+      "tint": 0.9
+    }
+  },
+  "light": {
+    "z-0": {
+      "border": "#e5e5e5",
+      "offset": 0,
+      "shadow": {
+        "elevation": 0,
+        "shadowColor": "#000000",
+        "shadowOffset": {
+          "height": 0,
+          "width": 0
+        },
+        "shadowOpacity": 0,
+        "shadowRadius": 0
+      },
+      "surface": "#ffffff",
+      "tint": 0.82
+    },
+    "z-1": {
+      "border": "#e5e5e5",
+      "offset": 2,
+      "shadow": {
+        "elevation": 0,
+        "shadowColor": "#000000",
+        "shadowOffset": {
+          "height": 0,
+          "width": 0
+        },
+        "shadowOpacity": 0,
+        "shadowRadius": 0
+      },
+      "surface": "#ffffff",
+      "tint": 0.82
+    },
+    "z-2": {
+      "border": "#e5e5e5",
+      "offset": 8,
+      "shadow": {
+        "elevation": 0,
+        "shadowColor": "#000000",
+        "shadowOffset": {
+          "height": 0,
+          "width": 0
+        },
+        "shadowOpacity": 0,
+        "shadowRadius": 0
+      },
+      "surface": "#ffffff",
+      "tint": 0.82
+    },
+    "z-3": {
+      "border": "#e5e5e5",
+      "offset": 16,
+      "shadow": {
+        "elevation": 0,
+        "shadowColor": "#000000",
+        "shadowOffset": {
+          "height": 0,
+          "width": 0
+        },
+        "shadowOpacity": 0,
+        "shadowRadius": 0
+      },
+      "surface": "#ffffff",
+      "tint": 0.9
+    },
+    "z-4": {
+      "border": "#e5e5e5",
+      "offset": 32,
+      "shadow": {
+        "elevation": 0,
+        "shadowColor": "#000000",
+        "shadowOffset": {
+          "height": 0,
+          "width": 0
+        },
+        "shadowOpacity": 0,
+        "shadowRadius": 0
+      },
+      "surface": "#ffffff",
+      "tint": 0.9
+    }
+  }
+} as const;
+
+export const nativeTargetTokens = {
+  "min": 44,
+  "pointer": 24,
+  "touch": 44,
+  "spatial": 60
+} as const;
+
+export type { SemanticColorName };
+
+/** Tokens resolved to React Native units: sRGB colors, points, native shadows. */
+export const nativeTokens = {
+  color: nativeColorTokens,
+  depth: nativeDepthTokens,
+  glass: nativeGlassTokens,
+  motion: nativeMotionTokens,
+  radius: nativeRadiusTokens,
+  spacing: nativeSpacingTokens,
+  target: nativeTargetTokens,
+  typography: nativeTypographyTokens,
+} as const;
 
 /** Product themes resolved to native units: sRGB hex, points, primary font faces. */
 export const productThemes = {
