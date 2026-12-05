@@ -78,6 +78,42 @@ export const TooltipOnHoverOnly: Story = {
   ),
 }
 
+/**
+ * WCAG 2.4.7: a button whose only focus style is Tailwind 3's
+ * `focus-visible:outline-none` (a 2 px transparent outline), so focus is
+ * invisible. The `.storybook` folder is outside Tailwind's content globs, so
+ * the rule is written out.
+ */
+export const FocusOutlineTransparent: Story = {
+  parameters: {
+    a11y: { expect: ['focus-visible'], reason: 'planted 2.4.7 failure' },
+  },
+  render: () => (
+    <>
+      <style>
+        {
+          '.planted-outline-none:focus-visible { outline: 2px solid transparent; outline-offset: 2px; }'
+        }
+      </style>
+      <button className="planted-outline-none" style={{ minHeight: 24 }} type="button">
+        Save
+      </button>
+    </>
+  ),
+}
+
+/**
+ * A console error the browser writes itself, not the story's code: an image
+ * that fails to load (404). The gate must fail a story on it, as it does on
+ * `console.error`.
+ */
+export const ResourceLoadFails: Story = {
+  parameters: {
+    a11y: { expect: ['console-error'], reason: 'planted browser console error' },
+  },
+  render: () => <img alt="" height={24} src="/a11y-gate-missing-image.png" width={24} />,
+}
+
 /** WCAG 1.4.13: a hand-rolled hint that opens on hover and ignores Escape. */
 export const HintNotDismissible: Story = {
   parameters: {
