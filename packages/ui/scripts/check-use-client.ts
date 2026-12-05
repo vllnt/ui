@@ -525,7 +525,7 @@ function main(): void {
       console.error(`  - ${path}`)
     }
     console.error(
-      '\nThis check reads text, not types: it cannot see a function that reaches a client component through a variable, an object or an import, and React cannot pass a function from a server component to a client component. Do not just delete the `"use client";` line (issue #989). First get a react-server render proof of the built component: render it from a server page in a Next.js build (add a page to scripts/client-js-fixture and run `CLIENT_JS_KEEP=1 pnpm -F @vllnt/ui check:client-js`); that build fails if a function reaches a client component. Rendering it under `node --conditions=react-server` (the #994 proof) catches hooks and context only. If it needs the client, add its path to KEEP_USE_CLIENT in scripts/check-use-client.ts with the reason.',
+      '\nThis check reads text, not types: it cannot see a function that reaches a client component through a variable, an object or an import, and React cannot pass a function from a server component to a client component. Do not just delete the `"use client";` line (issue #989). First get a react-server render proof: remove the line, rebuild the package (`pnpm -F @vllnt/ui build`, or the check reads the old dist), add a temporary page to scripts/client-js-fixture that renders the component from a server page with realistic props, run `pnpm -F @vllnt/ui check:client-js` (the Next build fails if a function reaches a client component), then delete the page. Rendering it under `node --conditions=react-server` (the #994 proof) catches hooks and context only. If it needs the client, add its path to KEEP_USE_CLIENT in scripts/check-use-client.ts with the reason.',
     )
   }
 
