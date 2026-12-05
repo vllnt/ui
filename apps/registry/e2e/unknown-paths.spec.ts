@@ -20,6 +20,7 @@ for (const pathname of [
   "/_vercel",
   "/api/changelog",
   "/mcp/themes",
+  "/healthz/releases",
 ]) {
   test(`${pathname} is a 404 that is not indexed`, async ({ request }) => {
     const response = await request.get(pathname);

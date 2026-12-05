@@ -1,4 +1,5 @@
-import { existsSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -52,5 +53,21 @@ describe("site changelog links", () => {
     );
 
     expect(existsSync(path.join(repoRoot, repoPath))).toBe(true);
+  });
+
+  it("keeps a #anchor on the migration link", async () => {
+    const directory = mkdtempSync(path.join(tmpdir(), "changelog-"));
+    writeFileSync(
+      path.join(directory, "CHANGELOG.md"),
+      "## [1.0.0] - 2026-01-01\n\n### Changed\n\n- See [toast](./MIGRATION.md#toast).\n",
+    );
+
+    try {
+      const bodies = await renderedBodies(directory);
+
+      expect(bodies).toContain(`[toast](${MIGRATION_URL}#toast)`);
+    } finally {
+      rmSync(directory, { force: true, recursive: true });
+    }
   });
 });
