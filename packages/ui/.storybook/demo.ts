@@ -738,7 +738,7 @@ export async function runDemo<TContext extends StoryContext>(
  * @example
  * play: demoPlay(async (demo, { canvas }) => {
  *   await demo.click(canvas.getByRole('button', { name: 'Open' }))
- *   await expect(canvas.getByRole('dialog')).toBeVisible()
+ *   await expect(await entered(canvas.getByRole('dialog'))).toBeVisible()
  * })
  */
 export function demoPlay<TContext extends StoryContext>(
@@ -749,4 +749,47 @@ export function demoPlay<TContext extends StoryContext>(
       animate: isDemoMode(context.globals),
       reducedMotion: prefersReducedMotion(),
     })
+}
+
+/**
+ * Waits until `element` has finished entering, then returns it: ui-sdk has
+ * cleared its `data-starting-style` mark (set as a popup opens, removed a
+ * frame later) and every finite animation the element runs itself (an
+ * overlay's fade, zoom or slide in) has finished. Assert an overlay's
+ * visibility only after it.
+ *
+ * A role query finds an overlay as soon as it is in the page, while its enter
+ * animation may still hold it at `opacity: 0`. Stories render with
+ * `prefers-reduced-motion: reduce`, which shortens that animation to 0.01 ms,
+ * but the animation still starts on the next frame: until then the element
+ * reads as hidden, and on a busy runner that frame can come after the
+ * assertion. Animations of the element's content (a spinner, a 20 s progress
+ * bar) are not waited for, and neither are endless or paused ones.
+ *
+ * @param element - The overlay, as a query found it.
+ * @returns The same element, once its own animations have finished.
+ * @example
+ * const dialog = await entered(await page.findByRole('dialog'))
+ * await expect(dialog).toBeVisible()
+ */
+export async function entered<TElement extends Element>(element: TElement): Promise<TElement> {
+  while (element.hasAttribute('data-starting-style')) {
+    await new Promise<void>((resolve) => {
+      new MutationObserver((_records, observer) => {
+        observer.disconnect()
+        resolve()
+      }).observe(element, { attributeFilter: ['data-starting-style'], attributes: true })
+    })
+  }
+  for (;;) {
+    const entering = element
+      .getAnimations()
+      .filter(
+        (animation) =>
+          animation.playState === 'running' &&
+          animation.effect?.getTiming().iterations !== Infinity,
+      )
+    if (entering.length === 0) return element
+    await Promise.all(entering.map((animation) => animation.finished.catch(() => undefined)))
+  }
 }

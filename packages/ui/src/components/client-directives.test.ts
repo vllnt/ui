@@ -364,6 +364,65 @@ describe("fileNeedsClient", () => {
 
   it.each([
     [
+      "a same-file function declaration",
+      "function renderItem(item: Item) {\n  return <li>{item.label}</li>;\n}\nexport const List = () => <Collapsible render={renderItem} />;",
+    ],
+    [
+      "a same-file arrow function",
+      "const renderItem = (item: Item): ReactNode => <li>{item.label}</li>;\nexport const List = () => <Collapsible render={renderItem} />;",
+    ],
+    [
+      "an inline arrow with a return type",
+      "<Collapsible render={(item: Item): ReactNode => <li>{item.label}</li>} />",
+    ],
+    [
+      "an inline arrow with a function-typed parameter",
+      "<List getKey={(item: { id: () => string }) => item.id()} />",
+    ],
+    [
+      "a function expression",
+      "<Collapsible render={function renderItem(item: Item) {\n  return item.label;\n}} />",
+    ],
+  ])("flags a function JSX prop: %s", (_name, source) => {
+    expect(fileNeedsClient(source)).toBe(true);
+  });
+
+  it.each([
+    ["an inline arrow", "<Thing>{(x) => x}</Thing>"],
+    ["a bare-parameter arrow", "<Thing>\n  {x => x.label}\n</Thing>"],
+    ["a function expression", "<Thing>{function (x) { return x; }}</Thing>"],
+    [
+      "a same-file function",
+      "const renderRow = (row: Row) => <tr />;\nexport const T = () => <Rows>{renderRow}</Rows>;",
+    ],
+  ])("flags a function JSX child: %s", (_name, source) => {
+    expect(fileNeedsClient(source)).toBe(true);
+  });
+
+  it("does not flag a presentational file that maps, nests JSX and passes values", () => {
+    const source = [
+      'import type { ReactNode } from "react";',
+      'import { cn } from "../../../lib/utils";',
+      "function Row({ label }: { label: string }) {",
+      "  return <li>{label}</li>;",
+      "}",
+      "export const List = ({ items, author }: Props) => {",
+      "  const grid = <Grid entries={items} />;",
+      '  const fallback = (author ?? "AI").slice(0, 1);',
+      "  return (",
+      '    <ul className={cn("a")} title={fallback}>',
+      "      {items.map((item) => <Row key={item.id} label={item.label} />)}",
+      "      {grid}",
+      "      {fallback}",
+      "    </ul>",
+      "  );",
+      "};",
+    ].join("\n");
+    expect(fileNeedsClient(source)).toBe(false);
+  });
+
+  it.each([
+    [
       "a presentational component",
       'import type { ReactNode } from "react";\nimport { cn } from "../../../lib/utils";\nexport const A = ({ children }: { children: ReactNode }) => <div className={cn("a")}>{children}</div>;',
     ],

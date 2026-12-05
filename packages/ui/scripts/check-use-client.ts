@@ -365,8 +365,85 @@ const CLIENT_SIGNAL_PATTERNS = [
   /\bon[A-Z][A-Za-z0-9]*\s*=\s*\{/,
   /\b(?:lazy|createContext|use)\s*\(/,
   /\bextends\s+(?:React\s*\.\s*)?(?:Pure)?Component\b/,
-  /=\s*\{\s*(?:async\s+)?(?:\([^()]*\)|[A-Za-z_$][A-Za-z0-9_$]*)\s*=>/,
 ]
+
+const FUNCTION_DECLARATION_PATTERN = /\bfunction\s*\*?\s*([A-Za-z_$][\w$]*)/g
+const BINDING_PATTERN = /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*(?::[^=]*)?=\s*/g
+
+/**
+ * A `{` that opens a JSX prop value (`prop={`) or a JSX child (`>{` after a
+ * tag, not `=>`; `}{` after another child).
+ */
+const JSX_CONTAINER_OPEN = String.raw`(?:=|(?<!=)>|\})\s*\{\s*`
+
+/** An arrow function's start: optional `async`, then `x =>` or `(`. */
+const ARROW_START_PATTERN = /^(?:async\s+)?(?:[A-Za-z_$][\w$]*\s*=>|(?:<[^<>]*>\s*)?\()/
+
+/**
+ * Returns true when the text after a `{` starts an arrow function: `x =>`,
+ * or a balanced `( … )` with an optional return type, then `=>`.
+ */
+function startsWithArrow(rest: string): boolean {
+  const start = ARROW_START_PATTERN.exec(rest)
+  if (start === null) return false
+  if (!start[0].endsWith('(')) return true
+  let depth = 1
+  let cursor = start[0].length
+  while (cursor < rest.length && depth > 0) {
+    if (rest[cursor] === '(') depth++
+    else if (rest[cursor] === ')') depth--
+    cursor++
+  }
+  return depth === 0 && /^\s*(?::[^;{}=]*)?=>/.test(rest.slice(cursor))
+}
+
+/**
+ * Names the file binds to a function: `function name`, and `const name =`
+ * followed by `function` or an arrow function.
+ */
+function functionNames(stripped: string): Set<string> {
+  const names = new Set(
+    [...stripped.matchAll(FUNCTION_DECLARATION_PATTERN)].map(([, name]) => name),
+  )
+  for (const match of stripped.matchAll(BINDING_PATTERN)) {
+    const rest = stripped.slice(match.index + match[0].length)
+    if (/^(?:async\s+)?function\b/.test(rest) || startsWithArrow(rest)) {
+      names.add(match[1])
+    }
+  }
+  return names
+}
+
+/**
+ * Returns true when the file passes a function as a JSX prop or child:
+ * `render={renderItem}` (a function bound in this file), `render={(x) => …}`,
+ * `render={function (x) { … }}`, or `<Thing>{(x) => x}</Thing>`. A function
+ * cannot cross from a server component to a client component, so such a file
+ * may need the directive. Functions reached through a variable, an object or
+ * an import are not seen; that is why the needless-directive message asks for
+ * a `react-server` render proof.
+ *
+ * @param stripped - Source after `stripNonCode`.
+ * @returns true when a JSX prop or child is a function.
+ */
+function filePassesFunctionsInJsx(stripped: string): boolean {
+  const functionLiteral = new RegExp(
+    `${JSX_CONTAINER_OPEN}(?:async\\s+)?function\\b`,
+  )
+  if (functionLiteral.test(stripped)) return true
+  for (const match of stripped.matchAll(/\{\s*/g)) {
+    if (startsWithArrow(stripped.slice(match.index + match[0].length))) {
+      return true
+    }
+  }
+  const names = functionNames(stripped)
+  for (const match of stripped.matchAll(
+    new RegExp(`${JSX_CONTAINER_OPEN}([A-Za-z_$][\\w$]*)\\s*\\}`, 'g'),
+  )) {
+    if (names.has(match[1])) return true
+  }
+  return false
+}
 
 /**
  * Runtime imports (`import … from "x"`, `export … from "x"`, `import "x"`) at
@@ -398,7 +475,7 @@ export const KEEP_USE_CLIENT: Readonly<Record<string, string>> = {
  * Returns true when the file shows any sign that it needs the client: a hook
  * call, a client-only API, an event-handler prop (forwarded ones too),
  * `lazy`, `createContext`, `use()`, a class component, a function passed as
- * a JSX prop, or a runtime import from a package other than `react` and
+ * a JSX prop or child, or a runtime import from a package other than `react` and
  * `lucide-react` (a third-party module this check cannot vet).
  *
  * @param source - The file's source text.
@@ -407,7 +484,10 @@ export const KEEP_USE_CLIENT: Readonly<Record<string, string>> = {
 export function fileNeedsClient(source: string): boolean {
   if (fileUsesHooks(source) || fileUsesClientOnlyApis(source)) return true
   const stripped = stripNonCode(source)
-  if (CLIENT_SIGNAL_PATTERNS.some((pattern) => pattern.test(stripped))) {
+  if (
+    CLIENT_SIGNAL_PATTERNS.some((pattern) => pattern.test(stripped)) ||
+    filePassesFunctionsInJsx(stripped)
+  ) {
     return true
   }
   for (const [, typeOnly, specifier] of source.matchAll(IMPORT_PATTERN)) {
@@ -439,13 +519,13 @@ function main(): void {
 
   if (needless.length > 0) {
     console.error(
-      `Needless "use client" directive in ${needless.length} component(s) that call no hook, wire no event handler, read no browser global and import only react, lucide-react and local modules:\n`,
+      `Possibly needless "use client" directive in ${needless.length} component(s) that call no hook, wire no event handler, read no browser global, pass no function as a JSX prop or child that this check can see, and import only react, lucide-react and local modules:\n`,
     )
     for (const path of needless) {
       console.error(`  - ${path}`)
     }
     console.error(
-      '\nRemove the `"use client";` line so the component renders as a server component (issue #989). If it needs the client in a way this check cannot see, add its path to KEEP_USE_CLIENT in scripts/check-use-client.ts with the reason.',
+      '\nThis check reads text, not types: it cannot see a function that reaches a client component through a variable, an object or an import, and React cannot pass a function from a server component to a client component. Do not just delete the `"use client";` line (issue #989). First get a react-server render proof: remove the line, rebuild the package (`pnpm -F @vllnt/ui build`, or the check reads the old dist), add a temporary page to scripts/client-js-fixture that renders the component from a server page with realistic props, run `pnpm -F @vllnt/ui check:client-js` (the Next build fails if a function reaches a client component), then delete the page. Rendering it under `node --conditions=react-server` (the #994 proof) catches hooks and context only. If it needs the client, add its path to KEEP_USE_CLIENT in scripts/check-use-client.ts with the reason.',
     )
   }
 

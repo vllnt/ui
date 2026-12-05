@@ -231,6 +231,7 @@ The most-violated rules in PR review history:
 3. **PR body matches HEAD** ([R3](./docs/agents/RULES.md#r3--pr-body-matches-head)). After every push, rewrite the body to match the current head. Stale claims block ship.
 4. **Linked issue required** ([R5](./docs/agents/RULES.md#r5--linked-issue-required)). Every PR must reference a GitHub issue. Accepted keywords: `close` / `closes` / `closed`, `fix` / `fixes` / `fixed`, `resolve` / `resolves` / `resolved`, or repo phrases `Part of` / `Related to` — all case-insensitive, optional colon — followed by `#123` or `owner/repo#123`.
 5. **Changelog notes are fragments.** Never edit `## [Unreleased]` in `CHANGELOG.md` or `packages/ui/CHANGELOG.md`. Add `packages/ui/changelog.d/<slug>.md` (and `changelog.d/<slug>.md` at the root when the site or release notes should say it) with `type: Breaking | Changed | Added | Removed | Deprecated | Fixed | Security` front matter ([format](./packages/ui/changelog.d/README.md)). `pnpm changelog:check` and the registry tests fail otherwise.
+6. **Check the flake ledger before rerunning a red job.** Look the failing test up in [`docs/testing/flakes.md`](./docs/testing/flakes.md) and update it as it says. Fix flakes at the cause, never with retries or longer timeouts.
 
 ## Out of scope for agents
 

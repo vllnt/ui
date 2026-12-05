@@ -1,8 +1,8 @@
 // manual
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, waitFor, within } from "storybook/test";
+import { expect, within } from "storybook/test";
 
-import { demoPlay } from "../../../../.storybook/demo";
+import { demoPlay, entered } from "../../../../.storybook/demo";
 
 import {
   ContextMenu,
@@ -59,12 +59,13 @@ export const Demo: Story = {
   play: demoPlay(async (demo, { canvas, canvasElement }) => {
     const page = within(canvasElement.ownerDocument.body);
     await demo.rightClick(canvas.getByText(/^Right-click here/));
-    const menu = await page.findByRole("menu", {}, { timeout: 5000 });
+    const menu = await entered(
+      await page.findByRole("menu", {}, { timeout: 5000 }),
+    );
     await demo.hover(within(menu).getByRole("menuitem", { name: /^Back/ }));
     const reload = within(menu).getByRole("menuitem", { name: "Reload" });
     await demo.hover(reload);
-    // The menu fades in: wait for the settled open state.
-    await waitFor(() => expect(reload).toBeVisible());
+    await expect(reload).toBeVisible();
     await expect(menu).toBeVisible();
   }),
   // Its play function starts on load: the visual diff would capture it
