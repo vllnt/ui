@@ -8,7 +8,7 @@ import {
   type NativeTheme,
   type NativeThemeOverride,
   type ThemeColorScheme,
-} from "@vllnt/ui-core";
+} from "@vllnt/ui-core/theme";
 import { useColorScheme } from "react-native";
 
 import { GlassAvailabilityProvider } from "./glass-availability";

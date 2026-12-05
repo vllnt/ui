@@ -1559,12 +1559,13 @@ function renderGeneratedTypeScript() {
     "/* This file is generated from packages/design. Do not edit directly. */",
     "",
     'import type { ComponentContracts } from "../contract";',
+    ...renderNativeTokensImport(),
     "",
     `export const designTokens = ${serialize(designTokens)} as const;`,
     "",
     `export const componentContracts = ${serialize(componentContracts)} as const satisfies ComponentContracts;`,
     "",
-    'export { nativeTokens, type SemanticColorName } from "./native-tokens";',
+    ...renderNativeTokensObject(),
     "",
     "/** Product themes resolved to native units: sRGB hex, points, primary font faces. */",
     `export const productThemes = ${serialize(productThemeTokens())} as const;`,
@@ -1602,27 +1603,72 @@ function nativeGroupName(group) {
 }
 
 /**
- * The native tokens in their own module, so `@vllnt/ui-core/theme` loads
- * them without the web tokens, contracts and Tamagui tables. One constant
- * per group lets a bundler drop the groups a renderer does not read.
+ * The native groups `createNativeTheme` reads. They live in
+ * `native-tokens.ts`, the module behind `@vllnt/ui-core/theme`; the other
+ * groups (`depth`, `target`) and the `nativeTokens` object that names them
+ * all live in the root-only `design-tokens.ts`. Metro does not tree-shake, so
+ * whatever `native-tokens.ts` holds ships in every app that loads the theme.
+ * `src/theme.ts` imports these groups by name, so moving one out fails its
+ * typecheck.
  */
-function renderNativeTokens() {
+const themeNativeGroups = new Set([
+  "color",
+  "glass",
+  "motion",
+  "radius",
+  "spacing",
+  "typography",
+]);
+
+/** The native token groups, split by module (see `themeNativeGroups`). */
+function nativeGroups() {
   const groups = Object.entries(nativeTokens());
+  return {
+    all: groups.map(([group]) => group),
+    root: groups.filter(([group]) => !themeNativeGroups.has(group)),
+    theme: groups.filter(([group]) => themeNativeGroups.has(group)),
+  };
+}
+
+const renderGroupConstants = (groups) =>
+  groups.flatMap(([group, value]) => [
+    `export const ${nativeGroupName(group)} = ${JSON.stringify(value, null, 2)} as const;`,
+    "",
+  ]);
+
+/** `native-tokens.ts`: the theme groups, without web tokens or contracts. */
+function renderNativeTokens() {
   return [
     "/* This file is generated from packages/design. Do not edit directly. */",
     "",
-    ...groups.flatMap(([group, value]) => [
-      `export const ${nativeGroupName(group)} = ${JSON.stringify(value, null, 2)} as const;`,
-      "",
-    ]),
-    "/** Tokens resolved to React Native units: sRGB colors, points, native shadows. */",
-    "export const nativeTokens = {",
-    ...groups.map(([group]) => `  ${group}: ${nativeGroupName(group)},`),
-    "} as const;",
-    "",
-    "export type SemanticColorName = keyof typeof nativeTokens.color.light;",
+    ...renderGroupConstants(nativeGroups().theme),
+    "export type SemanticColorName = keyof typeof nativeColorTokens.light;",
     "",
   ].join("\n");
+}
+
+/** The `design-tokens.ts` import of the theme groups. */
+function renderNativeTokensImport() {
+  return [
+    "import {",
+    ...nativeGroups().theme.map(([group]) => `  ${nativeGroupName(group)},`),
+    "  type SemanticColorName,",
+    '} from "./native-tokens";',
+  ];
+}
+
+/** The `design-tokens.ts` part: the root-only groups and `nativeTokens`. */
+function renderNativeTokensObject() {
+  const { all, root } = nativeGroups();
+  return [
+    ...renderGroupConstants(root),
+    "export type { SemanticColorName };",
+    "",
+    "/** Tokens resolved to React Native units: sRGB colors, points, native shadows. */",
+    "export const nativeTokens = {",
+    ...all.map((group) => `  ${group}: ${nativeGroupName(group)},`),
+    "} as const;",
+  ];
 }
 
 validateSource();

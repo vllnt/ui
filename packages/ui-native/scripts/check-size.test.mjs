@@ -143,3 +143,101 @@ test("asks for a budget when a new published entry appears", async () => {
     `publishConfig.exports["./button"] has no import-walk budget: add { "entry": "./button", "maxBytes": <measured + 3%> } to importWalk.entries in scripts/size-budget.json.`,
   ]);
 });
+
+/** Adds `./*` → `dist/subpaths/*.js` with `theme` and `button` subpaths. */
+function addSubpaths() {
+  publishedPackage(nativeDirectory, {
+    ".": { "react-native": "./dist/index.js" },
+    "./*": { "react-native": "./dist/subpaths/*.js", types: "./dist/subpaths/*.d.ts" },
+  });
+  write(
+    join(nativeDirectory, "dist/subpaths/theme.js"),
+    `export { ThemeProvider } from "../theme.js";\n`,
+  );
+  write(
+    join(nativeDirectory, "dist/subpaths/button.js"),
+    `export { Button } from "../button.js";\n`,
+  );
+  write(join(nativeDirectory, "dist/subpaths/button.d.ts"), "export {};\n");
+}
+
+const walkBudget = (entries, uiCoreMaxBytes = 1e9) => ({
+  esbuild: [],
+  importWalk: { entries, uiCoreMaxBytes },
+});
+
+test("walks every file a pattern export matches, under the pattern budget", async () => {
+  addSubpaths();
+  const { failures, walkRows } = await checkSize({
+    budget: walkBudget([
+      { entry: ".", maxBytes: 1e9 },
+      { entry: "./*", maxBytes: 1e9 },
+    ]),
+    coreDirectory,
+    nativeDirectory,
+  });
+  assert.deepEqual(failures, []);
+  assert.deepEqual(
+    walkRows.map(({ entry, files, pattern }) => [entry, files, pattern]).sort(),
+    [
+      [".", 4, undefined],
+      ["./button", 2, "./*"],
+      ["./theme", 3, "./*"],
+    ],
+  );
+});
+
+test("an exact budget wins over its pattern's", async () => {
+  addSubpaths();
+  const failures = await failuresFor(
+    walkBudget([
+      { entry: ".", maxBytes: 1e9 },
+      { entry: "./button", maxBytes: 1 },
+      { entry: "./*", maxBytes: 1e9 },
+    ]),
+  );
+  assert.equal(failures.length, 1, failures.join("\n"));
+  assert.match(failures[0], /^"\.\/button" reaches 2 files/);
+});
+
+test("fails when a subpath reaches the ui-core root barrel", async () => {
+  addSubpaths();
+  const { walkRows } = await checkSize({
+    budget: walkBudget([
+      { entry: ".", maxBytes: 1e9 },
+      { entry: "./*", maxBytes: 1e9 },
+    ]),
+    coreDirectory,
+    nativeDirectory,
+  });
+  const cap = Math.max(...walkRows.map(({ coreBytes }) => coreBytes));
+  appendFileSync(
+    join(nativeDirectory, "dist/subpaths/button.js"),
+    `export { lightTheme } from "@vllnt/ui-core";\n`,
+  );
+  appendFileSync(
+    join(coreDirectory, "dist/index.js"),
+    `export const designTokens = "${"x".repeat(500)}";\n`,
+  );
+  const failures = await failuresFor(
+    walkBudget(
+      [
+        { entry: ".", maxBytes: 1e9 },
+        { entry: "./*", maxBytes: 1e9 },
+      ],
+      cap,
+    ),
+  );
+  assert.ok(
+    failures.some((failure) => /^"\.\/button" reaches \d+ B of @vllnt\/ui-core \(dist\/index\.js\)/.test(failure)),
+    failures.join("\n"),
+  );
+});
+
+test("asks once for a pattern budget", async () => {
+  addSubpaths();
+  const failures = await failuresFor(walkBudget([{ entry: ".", maxBytes: 1e9 }]));
+  assert.deepEqual(failures, [
+    `publishConfig.exports["./*"] has no import-walk budget: add { "entry": "./*", "maxBytes": <measured + 3%> } to importWalk.entries in scripts/size-budget.json.`,
+  ]);
+});

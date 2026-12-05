@@ -66,7 +66,9 @@ export default defineConfig({
     "react-native",
   ],
   format: ["esm"],
-  onSuccess: "node scripts/restore-optional-requires.mjs",
+  // Then `dist/subpaths/<name>.js` and `.d.ts` for `@vllnt/ui-native/<name>`.
+  onSuccess:
+    "node scripts/restore-optional-requires.mjs && node scripts/write-subpaths.mjs",
   outDir: "dist",
   // Every source import is already external (see the plugin above), so a
   // shared chunk would only hold esbuild's `__require` shim, and splitting
