@@ -68,7 +68,7 @@ This runs `registry:build` (generates the `registry/default/` shims from `packag
 
 ### Endpoints
 
-- `GET /r/registry.json` - Main registry index (all components)
+- `GET /r/registry.json` - Main registry index (all components). A static file that `registry:build` writes to `public/r/`; run it once before `pnpm dev` to serve the index locally.
 - `GET /r/[component-name].json` - Individual component registry entry
 
 ### Usage with shadcn CLI

@@ -109,10 +109,6 @@ test.describe("registry files", () => {
     test(`${path} answers 200 with X-Robots-Tag noindex`, async ({
       request,
     }) => {
-      test.skip(
-        path === "/r/registry.json" && !process.env.PLAYWRIGHT_BASE_URL,
-        "next dev answers 500 for a route that a generated public file shadows; production serves the public file.",
-      );
       const response = await request.get(path);
 
       expect(response.status()).toBe(200);
