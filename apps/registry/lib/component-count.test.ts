@@ -4,6 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import manifest from "@/app/manifest";
+import { readRenderedChangelog } from "@/lib/changelog-fragments";
 import { registry } from "@/lib/registry";
 
 /**
@@ -31,11 +32,11 @@ function read(filePath: string): string {
 
 describe("component count stays consistent with the registry", () => {
   it("the newest CHANGELOG component-count snapshot matches the live count", () => {
-    const changelog = read(path.join(repoRoot, "CHANGELOG.md"));
     // The count snapshot lives in the newest section that declares one:
-    // [Unreleased] while changes are pending, or the dated release section
-    // after a release cut. The file is newest-first, so the first match
-    // is the current snapshot.
+    // [Unreleased] (a changelog.d/ fragment) while changes are pending, or the
+    // dated release section after a release cut. The rendered file is
+    // newest-first, so the first match is the current snapshot.
+    const changelog = readRenderedChangelog(repoRoot, ".");
     const match = /total component count:\s*\*\*(\d+)\*\*/i.exec(changelog);
     expect(
       match,
