@@ -1119,6 +1119,10 @@
       {
         "id": "form-calendar--reverse-months",
         "name": "Reverse Months"
+      },
+      {
+        "id": "form-calendar--demo",
+        "name": "Demo"
       }
     ],
     "title": "Calendar"
@@ -1246,6 +1250,10 @@
       {
         "id": "content-carousel--default",
         "name": "Default"
+      },
+      {
+        "id": "content-carousel--demo",
+        "name": "Demo"
       }
     ],
     "title": "Carousel"
@@ -1321,6 +1329,10 @@
       {
         "id": "core-checkbox--default",
         "name": "Default"
+      },
+      {
+        "id": "core-checkbox--demo",
+        "name": "Demo"
       }
     ],
     "title": "Checkbox"
@@ -1346,6 +1358,10 @@
       {
         "id": "form-checkboxgroup--disabled",
         "name": "Disabled"
+      },
+      {
+        "id": "form-checkboxgroup--demo",
+        "name": "Demo"
       }
     ],
     "title": "Checkbox Group"
@@ -1533,6 +1549,10 @@
       {
         "id": "content-collapsible--default",
         "name": "Default"
+      },
+      {
+        "id": "content-collapsible--demo",
+        "name": "Demo"
       }
     ],
     "title": "Collapsible"
@@ -1787,6 +1807,10 @@
       {
         "id": "overlay-contextmenu--default",
         "name": "Default"
+      },
+      {
+        "id": "overlay-contextmenu--demo",
+        "name": "Demo"
       }
     ],
     "title": "Context Menu"
@@ -2632,6 +2656,10 @@
       {
         "id": "core-form--server-error",
         "name": "Server Error"
+      },
+      {
+        "id": "core-form--demo",
+        "name": "Demo"
       }
     ],
     "title": "Form"
@@ -3098,6 +3126,10 @@
       {
         "id": "core-input--default",
         "name": "Default"
+      },
+      {
+        "id": "core-input--demo",
+        "name": "Demo"
       }
     ],
     "title": "Input"
@@ -3920,6 +3952,10 @@
       {
         "id": "form-multiselect--controlled",
         "name": "Controlled"
+      },
+      {
+        "id": "form-multiselect--demo",
+        "name": "Demo"
       }
     ],
     "title": "Multi Select"
@@ -4234,6 +4270,10 @@
       {
         "id": "navigation-pagination--default",
         "name": "Default"
+      },
+      {
+        "id": "navigation-pagination--demo",
+        "name": "Demo"
       }
     ],
     "title": "Pagination"
@@ -4320,6 +4360,10 @@
       {
         "id": "form-passwordinput--default",
         "name": "Default"
+      },
+      {
+        "id": "form-passwordinput--demo",
+        "name": "Demo"
       }
     ],
     "title": "Password Input"
@@ -5001,6 +5045,10 @@
       {
         "id": "learning-rating--read-only",
         "name": "Read Only"
+      },
+      {
+        "id": "learning-rating--demo",
+        "name": "Demo"
       }
     ],
     "title": "Rating"
@@ -5071,6 +5119,10 @@
       {
         "id": "utility-resizable--default",
         "name": "Default"
+      },
+      {
+        "id": "utility-resizable--demo",
+        "name": "Demo"
       }
     ],
     "title": "Resizable"
@@ -5459,6 +5511,10 @@
       {
         "id": "form-segmentedcontrol--fit-hairline-on-glass",
         "name": "Fit Hairline On Glass"
+      },
+      {
+        "id": "form-segmentedcontrol--demo",
+        "name": "Demo"
       }
     ],
     "title": "Segmented Control"
@@ -5979,6 +6035,10 @@
       {
         "id": "core-slider--part-classes",
         "name": "Part Classes"
+      },
+      {
+        "id": "core-slider--demo",
+        "name": "Demo"
       }
     ],
     "title": "Slider"
@@ -6366,6 +6426,10 @@
       {
         "id": "utility-switch--default",
         "name": "Default"
+      },
+      {
+        "id": "utility-switch--demo",
+        "name": "Demo"
       }
     ],
     "title": "Switch"
@@ -6476,6 +6540,10 @@
       {
         "id": "form-taggroup--custom-remove-label",
         "name": "Custom Remove Label"
+      },
+      {
+        "id": "form-taggroup--demo",
+        "name": "Demo"
       }
     ],
     "title": "Tag Group"
@@ -6883,6 +6951,10 @@
       {
         "id": "form-timepicker--with-value",
         "name": "With Value"
+      },
+      {
+        "id": "form-timepicker--demo",
+        "name": "Demo"
       }
     ],
     "title": "Time Picker"
@@ -7023,6 +7095,10 @@
       {
         "id": "core-toggle--variant-unstyled",
         "name": "Variant Unstyled"
+      },
+      {
+        "id": "core-toggle--demo",
+        "name": "Demo"
       }
     ],
     "title": "Toggle"
@@ -7044,6 +7120,10 @@
       {
         "id": "core-togglegroup--unstyled",
         "name": "Unstyled"
+      },
+      {
+        "id": "core-togglegroup--demo",
+        "name": "Demo"
       }
     ],
     "title": "Toggle Group"

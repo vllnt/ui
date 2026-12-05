@@ -1,5 +1,8 @@
 // manual
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { Label } from "../label/label";
 import { Input } from "./input";
@@ -19,4 +22,18 @@ export const Default: Story = {
       <Input id="input-email" placeholder="you@example.com" type="email" {...args} />
     </div>
   ),
+};
+
+/** Types an email address. */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 4500 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const email = canvas.getByRole("textbox", { name: "Email" });
+    await demo.type(email, "ada@example.com");
+    await expect(email).toHaveValue("ada@example.com");
+  }),
+  render: Default.render,
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
 };

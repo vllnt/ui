@@ -1,5 +1,8 @@
 // manual
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import {
   Collapsible,
@@ -34,3 +37,19 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+/** Opens the list, closes it, and opens it again. */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 5000 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const toggle = canvas.getByRole("button", { name: "Toggle list" });
+    await demo.click(toggle);
+    await demo.click(toggle);
+    await demo.click(toggle);
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(canvas.getByText("vercel/next.js")).toBeVisible();
+  }),
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
+};

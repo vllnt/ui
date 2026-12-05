@@ -1,4 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { TagGroup, TagGroupItem } from "./tag-group";
 
@@ -47,4 +50,26 @@ export const CustomRemoveLabel: Story = {
       </TagGroupItem>
     </TagGroup>
   ),
+};
+
+/** Adds Engineering and Product to the topics, then drops Design. */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 4500 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    await demo.click(canvas.getByRole("button", { name: "Engineering" }));
+    await demo.click(canvas.getByRole("button", { name: "Product" }));
+    await demo.click(canvas.getByRole("button", { name: "Design" }));
+    await expect(canvas.getByRole("button", { name: "Engineering" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(canvas.getByRole("button", { name: "Design" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+  }),
+  render: Selectable.render,
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
 };

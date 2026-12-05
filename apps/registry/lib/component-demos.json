@@ -12,6 +12,36 @@
     "title": "Alert Dialog demo"
   },
   {
+    "component": "calendar",
+    "durationMs": 5500,
+    "id": "form-calendar--demo",
+    "title": "Calendar demo"
+  },
+  {
+    "component": "carousel",
+    "durationMs": 5000,
+    "id": "content-carousel--demo",
+    "title": "Carousel demo"
+  },
+  {
+    "component": "checkbox",
+    "durationMs": 4500,
+    "id": "core-checkbox--demo",
+    "title": "Checkbox demo"
+  },
+  {
+    "component": "checkbox-group",
+    "durationMs": 4500,
+    "id": "form-checkboxgroup--demo",
+    "title": "Checkbox Group demo"
+  },
+  {
+    "component": "collapsible",
+    "durationMs": 5000,
+    "id": "content-collapsible--demo",
+    "title": "Collapsible demo"
+  },
+  {
     "component": "combobox",
     "durationMs": 6000,
     "id": "form-combobox--demo",
@@ -22,6 +52,12 @@
     "durationMs": 5000,
     "id": "overlay-command--demo",
     "title": "Command demo"
+  },
+  {
+    "component": "context-menu",
+    "durationMs": 5000,
+    "id": "overlay-contextmenu--demo",
+    "title": "Context Menu demo"
   },
   {
     "component": "data-table",
@@ -54,10 +90,22 @@
     "title": "Dropdown Menu demo"
   },
   {
+    "component": "form",
+    "durationMs": 9000,
+    "id": "core-form--demo",
+    "title": "Form demo"
+  },
+  {
     "component": "hover-card",
     "durationMs": 5000,
     "id": "overlay-hovercard--demo",
     "title": "Hover Card demo"
+  },
+  {
+    "component": "input",
+    "durationMs": 4500,
+    "id": "core-input--demo",
+    "title": "Input demo"
   },
   {
     "component": "input-otp",
@@ -72,6 +120,12 @@
     "title": "Menubar demo"
   },
   {
+    "component": "multi-select",
+    "durationMs": 5500,
+    "id": "form-multiselect--demo",
+    "title": "Multi Select demo"
+  },
+  {
     "component": "navigation-menu",
     "durationMs": 6000,
     "id": "navigation-navigationmenu--demo",
@@ -82,6 +136,18 @@
     "durationMs": 7000,
     "id": "form-numberinput--demo",
     "title": "Number Input demo"
+  },
+  {
+    "component": "pagination",
+    "durationMs": 4500,
+    "id": "navigation-pagination--demo",
+    "title": "Pagination demo"
+  },
+  {
+    "component": "password-input",
+    "durationMs": 5000,
+    "id": "form-passwordinput--demo",
+    "title": "Password Input demo"
   },
   {
     "component": "popover",
@@ -96,6 +162,24 @@
     "title": "Radio Group demo"
   },
   {
+    "component": "rating",
+    "durationMs": 4000,
+    "id": "learning-rating--demo",
+    "title": "Rating demo"
+  },
+  {
+    "component": "resizable",
+    "durationMs": 5500,
+    "id": "utility-resizable--demo",
+    "title": "Resizable demo"
+  },
+  {
+    "component": "segmented-control",
+    "durationMs": 4000,
+    "id": "form-segmentedcontrol--demo",
+    "title": "Segmented Control demo"
+  },
+  {
     "component": "select",
     "durationMs": 6000,
     "id": "form-select--demo",
@@ -108,10 +192,28 @@
     "title": "Sheet demo"
   },
   {
+    "component": "slider",
+    "durationMs": 6000,
+    "id": "core-slider--demo",
+    "title": "Slider demo"
+  },
+  {
+    "component": "switch",
+    "durationMs": 4500,
+    "id": "utility-switch--demo",
+    "title": "Switch demo"
+  },
+  {
     "component": "tabs",
     "durationMs": 5000,
     "id": "navigation-tabs--demo",
     "title": "Tabs demo"
+  },
+  {
+    "component": "tag-group",
+    "durationMs": 4500,
+    "id": "form-taggroup--demo",
+    "title": "Tag Group demo"
   },
   {
     "component": "tags-input",
@@ -120,10 +222,28 @@
     "title": "Tags Input demo"
   },
   {
+    "component": "time-picker",
+    "durationMs": 5000,
+    "id": "form-timepicker--demo",
+    "title": "Time Picker demo"
+  },
+  {
     "component": "toast",
     "durationMs": 5000,
     "id": "overlay-toast--demo",
     "title": "Toast demo"
+  },
+  {
+    "component": "toggle",
+    "durationMs": 4500,
+    "id": "core-toggle--demo",
+    "title": "Toggle demo"
+  },
+  {
+    "component": "toggle-group",
+    "durationMs": 4500,
+    "id": "core-togglegroup--demo",
+    "title": "Toggle Group demo"
   },
   {
     "component": "tooltip",
