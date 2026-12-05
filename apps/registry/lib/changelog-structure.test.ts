@@ -4,6 +4,10 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { getChangelogEntries } from "@/lib/changelog";
+import {
+  checkChangelog,
+  readRenderedChangelog,
+} from "@/lib/changelog-fragments";
 
 /**
  * Guards the changelog structure other code reads.
@@ -11,8 +15,9 @@ import { getChangelogEntries } from "@/lib/changelog";
  * The root `CHANGELOG.md` feeds the site (`lib/changelog.ts`: /changelog,
  * /releases, the feeds), the release job (the awk in `publish.yml`) and the
  * component-count test. `packages/ui/CHANGELOG.md` ships in the npm tarball. The
- * two must name the same breaking changes. New changes go under
- * `## [Unreleased]`, which stays empty right after a cut. A cut names the
+ * two must name the same breaking changes. New changes go in `changelog.d/`
+ * fragments, which readers see rendered under `## [Unreleased]`; the
+ * committed `## [Unreleased]` stays empty. A cut names the
  * release `## [x.y.z] - Unreleased` until its tag, and the release PR puts the
  * date there. The release job reads the `## [x.y.z]` section of the package
  * version, so that section has to exist before the tag.
@@ -29,17 +34,22 @@ const SECTION_ORDER = [
 
 const repoRoot = path.join(process.cwd(), "..", "..");
 
-const FILES = {
-  package: path.join(repoRoot, "packages", "ui", "CHANGELOG.md"),
-  root: path.join(repoRoot, "CHANGELOG.md"),
+const DIRECTORIES = {
+  package: "packages/ui",
+  root: ".",
 } as const;
 
-type FileKey = keyof typeof FILES;
+type FileKey = keyof typeof DIRECTORIES;
 
 const FILE_KEYS: readonly FileKey[] = ["root", "package"];
 
+/** The changelog as readers see it: fragments rendered into `[Unreleased]`. */
+function rendered(file: FileKey): string {
+  return readRenderedChangelog(repoRoot, DIRECTORIES[file]);
+}
+
 function entryBlocks(file: FileKey): readonly string[] {
-  return readFileSync(FILES[file], "utf8")
+  return rendered(file)
     .split(/^(?=## \[)/m)
     .filter((block) => block.startsWith("## ["));
 }
@@ -178,9 +188,16 @@ describe("changelog structure", () => {
   });
 
   it("the first component-count line in the root file carries its delta", () => {
-    const changelog = readFileSync(FILES.root, "utf8");
+    const changelog = rendered("root");
     const line = /total component count:[^\n]*/i.exec(changelog)?.[0];
 
     expect(line).toMatch(/\*\*\d+\*\*\s*\(up from\s*\d+\)/i);
   });
+
+  it.each(FILE_KEYS)(
+    "%s: [Unreleased] is written only by changelog.d/ fragments, and each fragment is valid",
+    (file) => {
+      expect(checkChangelog(repoRoot, DIRECTORIES[file])).toEqual([]);
+    },
+  );
 });

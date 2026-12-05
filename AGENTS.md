@@ -103,6 +103,9 @@ External shared configs (separate npm packages): `@vllnt/eslint-config`, `@vllnt
 | `pnpm tokens:check` | Verify generated token artifacts |
 | `pnpm -F @vllnt/ui definitions:generate` | Write the files each component definition (`<id>.definition.ts`, pilot: Badge) generates: its stories, `<id>.generated.test.tsx` and docs page. `test:once` fails when a generated file differs from its definition |
 | `pnpm ci:native` | Verify core/native packages and Expo bundles |
+| `pnpm changelog:preview` | Print the `[Unreleased]` sections rendered from the `changelog.d/` fragments ([format](./packages/ui/changelog.d/README.md)) |
+| `pnpm changelog:check` | Fail on a hand-edited `[Unreleased]` or an invalid fragment |
+| `pnpm changelog:assemble <x.y.z>` | Release PR only: fold the fragments into `## [x.y.z] - <date>` and delete them ([releasing](./docs/RELEASING.md)) |
 
 ---
 
@@ -214,6 +217,7 @@ The most-violated rules in PR review history:
 1. **Workspace gates green at HEAD** ([R6](./docs/agents/RULES.md#r6--workspace-gates-green-at-head)). Touched-file passes alone are not ship-OK. Run `pnpm -F @vllnt/ui lint && pnpm check:atomic && pnpm -F @vllnt/ui exec tsc --noEmit --project tsconfig.build.json && pnpm build && pnpm test:once` — all must be green.
 2. **PR body matches HEAD** ([R3](./docs/agents/RULES.md#r3--pr-body-matches-head)). After every push, rewrite the body to match the current head. Stale claims block ship.
 3. **Linked issue required** ([R5](./docs/agents/RULES.md#r5--linked-issue-required)). Every PR must reference a GitHub issue. Accepted keywords: `close` / `closes` / `closed`, `fix` / `fixes` / `fixed`, `resolve` / `resolves` / `resolved`, or repo phrases `Part of` / `Related to` — all case-insensitive, optional colon — followed by `#123` or `owner/repo#123`.
+4. **Changelog notes are fragments.** Never edit `## [Unreleased]` in `CHANGELOG.md` or `packages/ui/CHANGELOG.md`. Add `packages/ui/changelog.d/<slug>.md` (and `changelog.d/<slug>.md` at the root when the site or release notes should say it) with `type: Breaking | Changed | Added | Removed | Deprecated | Fixed | Security` front matter ([format](./packages/ui/changelog.d/README.md)). `pnpm changelog:check` and the registry tests fail otherwise.
 
 ## Out of scope for agents
 
