@@ -6,18 +6,22 @@ import type {} from './vitest-gate-commands'
 
 /**
  * Story gate for the `storybook` Vitest project (`vitest.storybook.config.ts`),
- * run as Storybook `beforeEach` / `afterEach` hooks by `vitest.setup.ts`. It
- * holds the same checks as `test-runner.js`, which phase 3 of #918 deletes.
+ * run as Storybook `beforeEach` / `afterEach` hooks by `vitest.setup.ts`. CI
+ * runs it in the "Storybook Tests (Vitest n/3)" jobs of `storybook.yml`.
  *
  * Every story fails on console errors, React warnings and axe-core
  * violations (WCAG 2.0/2.1/2.2 A + AA), checked in the light and dark theme,
  * each with the glass and the solid material (`html[data-glass="off"]`).
+ * Console output is read from the Playwright page, so errors the browser
+ * writes itself (a resource that fails to load) count, not only
+ * `console.error` calls.
  *
  * Stories render with `prefers-reduced-motion: reduce` (set on the browser
  * context in the Vitest config). Under it a story may not run an endless
  * animation (WCAG 2.2.2, 2.3.3) except a loader marked
  * `data-motion="essential"`, and every element reached with Tab must look
- * different when focused (WCAG 2.4.7).
+ * different when focused (WCAG 2.4.7). A transparent outline (Tailwind 3's
+ * `outline-none`) or one 0 px wide counts as no outline.
  *
  * Axe runs `target-size` (WCAG 2.5.8) through the `wcag22aa` tag. Axe has no
  * rule for WCAG 1.4.13 (content on hover or focus), so the gate checks it:
@@ -53,8 +57,9 @@ import type {} from './vitest-gate-commands'
  *
  * A planted story (`.storybook/a11y-gate.stories.tsx`) lists the findings it
  * must produce, `a11y.expect: ["target-size"]`, with an `a11y.reason`. It
- * passes only when the gate reports exactly those finding ids, so the gate
- * proves on every run that it still catches them.
+ * passes only when the gate reports exactly those finding ids (a console
+ * error is `console-error`), so the gate proves on every run that it still
+ * catches them.
  */
 
 interface Finding {
@@ -109,9 +114,6 @@ const MAX_HOVER_TRIGGERS = 6
 /** How long hover content may take to open: a Tooltip waits 700 ms. */
 const REVEAL_TIMEOUT = 1200
 
-/** Console output that fails a story, collected from `beforeEach` on. */
-const consoleLog = { errors: [] as string[], warnings: [] as string[] }
-
 const REACT_WARNING = [
   'Warning:',
   'Each child in a list',
@@ -119,20 +121,6 @@ const REACT_WARNING = [
   'aria-',
   'Unknown prop',
 ]
-
-function consoleText(args: unknown[]): string {
-  return args
-    .map((value) => {
-      if (typeof value === 'string') return value
-      if (value instanceof Error) return value.stack ?? value.message
-      try {
-        return JSON.stringify(value) ?? String(value)
-      } catch {
-        return String(value)
-      }
-    })
-    .join(' ')
-}
 
 const nextFrame = (): Promise<void> =>
   new Promise((resolve) => {
@@ -202,7 +190,12 @@ async function settle(): Promise<void> {
   await nextFrame()
 }
 
-/** Sets the theme class addon-themes puts on <html> (`dark`, or none). */
+/**
+ * Sets the theme class addon-themes puts on <html> (`dark`, or none). This
+ * assumes the preview's `withThemeByClassName` maps light to no class and dark
+ * to `dark`, and that nothing reads the `theme` global itself, since the
+ * global is not switched. A new theme or class name must change this.
+ */
 async function setTheme(theme: string): Promise<void> {
   document.documentElement.classList.toggle('dark', theme === 'dark')
   await nextFrame()
@@ -249,6 +242,18 @@ function endlessAnimations(): string[] {
   }
 }
 
+/** A computed colour with zero alpha: `rgba(0, 0, 0, 0)`, `oklch(… / 0)`. */
+const TRANSPARENT = /^transparent$|,\s*0\)$|\/\s*0\)$/
+
+/** Whether the outline draws anything: a style, a width and a visible colour. */
+function outlineShown(style: CSSStyleDeclaration): boolean {
+  return (
+    style.outlineStyle !== 'none' &&
+    style.outlineWidth !== '0px' &&
+    !TRANSPARENT.test(style.outlineColor)
+  )
+}
+
 /**
  * Tabs through the story and returns the stops whose look does not change
  * between focused and blurred (no outline, ring, border or fill change).
@@ -267,9 +272,9 @@ async function invisibleFocusStops(root: Element): Promise<string[]> {
         if (!node) continue
         const style = getComputedStyle(node)
         parts.push(
-          style.outlineStyle === 'none'
-            ? 'none'
-            : `${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor}`,
+          outlineShown(style)
+            ? `${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor}`
+            : 'none',
           style.boxShadow,
           style.borderColor,
           style.backgroundColor,
@@ -538,12 +543,18 @@ async function runAxe(disabled: string[]): Promise<Finding[][]> {
   return findings
 }
 
-async function checkA11y(context: StoryContext): Promise<void> {
+/**
+ * Runs the a11y checks and returns their findings, with the finding ids a
+ * planted story expects. Throws when the story's exceptions lack a reason.
+ */
+async function a11yFindings(
+  context: StoryContext,
+): Promise<{ expected: string[]; findings: Finding[] }> {
   const { allowFocus, allowHover, allowMotion, disabledRules, expected, skip } = exceptionsFor(
     context.id,
     context.parameters,
   )
-  if (skip) return
+  if (skip) return { expected, findings: [] }
   const root = context.canvasElement
   const initialTheme = document.documentElement.classList.contains('dark') ? 'dark' : 'light'
   const findings: Finding[] = []
@@ -572,79 +583,83 @@ async function checkA11y(context: StoryContext): Promise<void> {
   if (!allowHover) {
     findings.push(...(await hoverContentFindings(root)))
   }
-  const report = findings.map((finding) => finding.line).join('\n')
-  if (expected.length > 0) {
-    const found = new Set(findings.map((finding) => finding.id))
-    const missed = expected.filter((id) => !found.has(id))
-    if (missed.length > 0) {
-      throw new Error(
-        `Planted story ${context.id} no longer fails the gate on ${missed.join(', ')}: the check for it is broken.\n${report}`,
-      )
-    }
-    const extra = [...found].filter((id) => !expected.includes(id))
-    if (extra.length > 0) {
-      throw new Error(
-        `Planted story ${context.id} also fails on ${extra.join(', ')}, which its a11y.expect does not list: keep each planted story to its own mistake.\n${report}`,
-      )
-    }
-    console.log(`Planted story ${context.id} fails the gate as expected:\n${report}`)
-    return
-  }
-  if (findings.length > 0) {
-    throw new Error(`Accessibility violations in ${context.id}:\n${report}`)
-  }
+  return { expected, findings }
 }
 
 /**
- * Storybook `beforeEach`: collects console errors and React warnings while
- * the story renders; the returned cleanup restores the console.
+ * A planted story passes only when its findings are exactly the ids it
+ * expects; it then prints its report.
  */
-export function gateBeforeEach(): () => void {
-  consoleLog.errors = []
-  consoleLog.warnings = []
-  const { error, warn } = console
-  console.error = (...args: unknown[]) => {
-    consoleLog.errors.push(consoleText(args))
-    error.apply(console, args)
+function judgePlanted(id: string, expected: string[], findings: Finding[]): void {
+  const report = findings.map((finding) => finding.line).join('\n')
+  const found = new Set(findings.map((finding) => finding.id))
+  const missed = expected.filter((expectedId) => !found.has(expectedId))
+  if (missed.length > 0) {
+    throw new Error(
+      `Planted story ${id} no longer fails the gate on ${missed.join(', ')}: the check for it is broken.\n${report}`,
+    )
   }
-  console.warn = (...args: unknown[]) => {
-    const text = consoleText(args)
-    if (REACT_WARNING.some((marker) => text.includes(marker))) consoleLog.warnings.push(text)
-    warn.apply(console, args)
+  const extra = [...found].filter((foundId) => !expected.includes(foundId))
+  if (extra.length > 0) {
+    throw new Error(
+      `Planted story ${id} also fails on ${extra.join(', ')}, which its a11y.expect does not list: keep each planted story to its own mistake.\n${report}`,
+    )
   }
-  return () => {
-    console.error = error
-    console.warn = warn
-  }
+  console.log(`Planted story ${id} fails the gate as expected:\n${report}`)
+}
+
+/**
+ * Storybook `beforeEach`: starts collecting the page's console errors and
+ * warnings while the story renders.
+ */
+export async function gateBeforeEach(): Promise<void> {
+  await commands.gateConsoleStart()
 }
 
 /** ui-sdk logs its dev diagnostics 300 ms after a part mounts. */
 const DIAGNOSTIC_DELAY = 350
 
 /**
- * Storybook `afterEach`: runs the a11y gate, then fails the story on console
- * output, read at least `DIAGNOSTIC_DELAY` after the story mounted. Stories
- * render with development builds here, so dev-only diagnostics (React key
- * warnings, `[ui-sdk] … has no accessible name`) count too. A planted story
- * is judged by its `a11y.expect` findings alone: its planted mistake can also
- * trip such a warning, which is printed with its report instead. Console
- * errors fail every story, and come first in the report.
+ * Storybook `afterEach`: runs the a11y gate, then reads the console output,
+ * at least `DIAGNOSTIC_DELAY` after the story mounted. Stories render with
+ * development builds here, so dev-only diagnostics (React key warnings,
+ * `[ui-sdk] … has no accessible name`) count too. Console errors fail every
+ * story and come first in the report; then React warnings, then a11y
+ * findings. A planted story is judged by its `a11y.expect` ids alone, where a
+ * console error is the `console-error` finding: its planted mistake can also
+ * trip a React warning, which is printed with its report instead.
  */
 export async function gateAfterEach(context: StoryContext): Promise<void> {
   const started = performance.now()
-  const a11yError = await checkA11y(context).then(
-    () => undefined,
-    (error: unknown) => error,
+  const a11y = await a11yFindings(context).then(
+    (result) => ({ error: undefined, ...result }),
+    (error: unknown) => ({ error, expected: [], findings: [] }),
   )
   await delay(Math.max(0, DIAGNOSTIC_DELAY - (performance.now() - started)))
-  if (consoleLog.errors.length > 0) {
-    throw new Error(`Console errors in ${context.id}:\n${consoleLog.errors.join('\n')}`)
+  const output = await commands.gateConsoleTake()
+  const warnings = output.warnings.filter((text) =>
+    REACT_WARNING.some((marker) => text.includes(marker)),
+  )
+  if (a11y.error !== undefined) throw a11y.error
+  if (a11y.expected.length > 0) {
+    if (warnings.length > 0) {
+      console.log(`React warnings in ${context.id}:\n${warnings.join('\n')}`)
+    }
+    const consoleFindings = output.errors.map((text) => ({
+      id: 'console-error',
+      line: `  [console] ${text}`,
+    }))
+    judgePlanted(context.id, a11y.expected, [...consoleFindings, ...a11y.findings])
+    return
   }
-  const a11y: A11yParameters = context.parameters.a11y ?? {}
-  if (consoleLog.warnings.length > 0) {
-    const warnings = `React warnings in ${context.id}:\n${consoleLog.warnings.join('\n')}`
-    if ((a11y.expect ?? []).length === 0) throw new Error(warnings)
-    console.log(warnings)
+  if (output.errors.length > 0) {
+    throw new Error(`Console errors in ${context.id}:\n${output.errors.join('\n')}`)
   }
-  if (a11yError !== undefined) throw a11yError
+  if (warnings.length > 0) {
+    throw new Error(`React warnings in ${context.id}:\n${warnings.join('\n')}`)
+  }
+  if (a11y.findings.length > 0) {
+    const report = a11y.findings.map((finding) => finding.line).join('\n')
+    throw new Error(`Accessibility violations in ${context.id}:\n${report}`)
+  }
 }
