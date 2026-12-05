@@ -1,6 +1,3 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-
 import { Breadcrumb, MDXContent } from "@vllnt/ui";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -38,44 +35,6 @@ export function generateStaticParams(): { locale: Locale; slug: string }[] {
   return routing.locales.flatMap((locale) =>
     DOCS_PAGES.map((page) => ({ locale, slug: page.slug })),
   );
-}
-
-const ROOT_CHANGELOG_PATH = path.join(
-  process.cwd(),
-  "..",
-  "..",
-  "CHANGELOG.md",
-);
-const PACKAGE_CHANGELOG_PATH = path.join(
-  process.cwd(),
-  "..",
-  "..",
-  "packages",
-  "ui",
-  "CHANGELOG.md",
-);
-
-async function readChangelogFile(filePath: string): Promise<string> {
-  try {
-    const content = await readFile(filePath, "utf8");
-    return content.trim();
-  } catch {
-    return "";
-  }
-}
-
-async function readChangelog(): Promise<string> {
-  const [rootChangelog, packageChangelog] = await Promise.all([
-    readChangelogFile(ROOT_CHANGELOG_PATH),
-    readChangelogFile(PACKAGE_CHANGELOG_PATH),
-  ]);
-
-  return [
-    rootChangelog ? `## Repository changelog\n\n${rootChangelog}` : "",
-    packageChangelog ? `## Package changelog\n\n${packageChangelog}` : "",
-  ]
-    .filter(Boolean)
-    .join("\n\n");
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -120,11 +79,7 @@ export default async function DocsSlugPage(props: Props) {
     `docs/${contentSlug}`,
     locale,
   );
-  const contentWithoutDuplicateTitle = stripLeadingMarkdownHeading(content);
-  const pageContent =
-    docsPage.slug === "changelog"
-      ? `${contentWithoutDuplicateTitle}\n\n${await readChangelog()}`
-      : contentWithoutDuplicateTitle;
+  const pageContent = stripLeadingMarkdownHeading(content);
   const docsPath = getDocsPath(docsPage);
   const pageUrl = canonical(docsPath, locale);
   const c = await getTranslations("common");
