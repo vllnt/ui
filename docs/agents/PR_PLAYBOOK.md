@@ -19,12 +19,13 @@ git diff --stat origin/main...HEAD
 
 Zero diff → close the branch. Don't ship a no-op.
 
-## 2. Targeted gates (after each edit batch)
+## 2. Targeted gates (after each edit batch, and before every push)
 
 ```bash
-pnpm -F @vllnt/ui exec eslint <changed files>
-pnpm -F @vllnt/ui exec tsc --noEmit --project tsconfig.build.json
+pnpm preflight
 ```
+
+It runs CI's cheap checks for the files changed since the merge-base with `origin/main` (registry drift and integrity, eslint on changed files, typecheck, guard tests, related tests and more) and prints a `fix:` line for each failure. The pre-push hook runs it too; `SKIP_PREFLIGHT=1 git push` skips it once ([AGENTS.md](../../AGENTS.md#pre-push-preflight)).
 
 ## 3. Workspace gates (R6 — before requesting merge)
 
@@ -101,6 +102,57 @@ are frozen, so two captures of one build match.
 - A story that cannot render the same way twice gets the `visual-skip` tag and
   a comment saying why.
 
+### Bundle size (CI)
+
+The **Check bundle size against main** step (Web Quality Gates (build and
+package)) measures each
+check in `packages/ui/scripts/size-budget.json` and compares it with main's
+size of the same check. Nobody edits the budget file to get a PR through.
+
+- **Reading it.** The log and the job summary show one row per check: main,
+  this change, `change` (bytes, minified) and `gzip change`. A negative change
+  is a saving and always passes; the `* (every export, up front)` line under
+  the table is the total change. The first line says where main's size came
+  from: the record CI's run on each main commit uploads (`size-report-<sha>`,
+  accepted only from a run of this repository on exactly the PR's base
+  commit), or, when that record is missing (main's run not finished yet, or
+  it skipped the web lane), a build of the base commit in the job (about a
+  minute more). A check that is new in the PR shows as `new check`; a check
+  main has that the PR renamed or removed shows as `MISSING` with a warning,
+  and is not compared: say why in the PR body.
+- **Free growth.** Each check may grow by `freeGrowthBytes` (512 B) with no
+  file edit.
+- **More growth.** First try to shrink it: esbuild `--metafile` shows what
+  grew; load a heavy dependency with `import()`; never import the package
+  barrel from inside `src`. If the growth is intended, add the file the error
+  names, `packages/ui/size-allowances/<branch>.json` (slashes become `-`; if
+  main already has a file of that name, the error suggests `<branch>-2.json`):
+
+  ```json
+  {
+    "reason": "Adds the Chart export, a new organism.",
+    "bytes": { "* (every export, up front)": 5300 }
+  }
+  ```
+
+  `bytes` maps a check name to the growth it accepts: it raises that check's
+  limit to N bytes (never below the free 512 B). Only files your PR adds count; files already on
+  main belong to earlier PRs. One file per branch, so two PRs never touch the
+  same line. The reviewer sees the file and its reason in the diff.
+- **Still absolute.** Every component and lib module stays under
+  `perModule.maxBytes` (320 KB up front); `perModule.skip` takes a reason.
+  `styles.css` with its `@import`s stays under its `stylesheets` cap
+  (`scripts/check-css-size.mjs`, minified), which fails the PR: every page of
+  an app loads it up front, so a stylesheet only some components need ships
+  as its own export (as `flow-diagram.css` does) instead.
+- **Ceilings.** Each check's `maxBytes` is a long-term ceiling, re-set at a
+  release. The step reports headroom and warns when a check is over; it does
+  not fail the PR.
+- **Locally.** `pnpm -F @vllnt/ui build && pnpm -F @vllnt/ui size` compares
+  with main's record for `git merge-base HEAD origin/main` through your `gh`
+  login. Without a record it prints the sizes and ceilings and skips the
+  change; CI measures it.
+
 ## 5. Story coverage
 
 ```bash
@@ -122,7 +174,7 @@ Stale claims block ship.
 
 ## 7. CHANGELOG (user-facing changes)
 
-If the change is user-facing, add an entry under `[Unreleased]` in `packages/ui/CHANGELOG.md`. Group as `Added` / `Changed` / `Fixed` / `Deprecated` / `Removed`.
+If the change is user-facing, add a fragment: `packages/ui/changelog.d/<slug>.md` with `type:` front matter (`Breaking` / `Changed` / `Added` / `Removed` / `Deprecated` / `Fixed` / `Security`) and the entry as a list item ([format](../../packages/ui/changelog.d/README.md)). Add a root `changelog.d/<slug>.md` too when the site or the GitHub Release notes should list it. Never edit `## [Unreleased]` in a `CHANGELOG.md`: `pnpm changelog:check` fails. `pnpm changelog:preview` shows the rendered section.
 
 ## 8. Mark ready
 

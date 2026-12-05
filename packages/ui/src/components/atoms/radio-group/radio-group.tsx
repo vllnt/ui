@@ -41,7 +41,9 @@ type RadioGroupProps = Omit<
   };
 
 /** Lets an item with `required` make its group required, as in Radix. */
-const ItemRequiredContext = createContext<(() => () => void) | null>(null);
+const ItemRequiredContext = /* @__PURE__ */ createContext<
+  (() => () => void) | null
+>(null);
 
 const RadioGroup = /* @__PURE__ */ named(
   "RadioGroup",

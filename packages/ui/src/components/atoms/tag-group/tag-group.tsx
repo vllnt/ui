@@ -4,6 +4,7 @@ import * as React from "react";
 
 import { X } from "lucide-react";
 
+import { HIT_AREA, HIT_AREA_DENSE } from "../../../lib/hit-area";
 import { named } from "../../../lib/named";
 import { useControllableState } from "../../../lib/use-controllable-state";
 import { cn } from "../../../lib/utils";
@@ -29,7 +30,8 @@ type TagGroupContextValue = {
   selectionMode: TagSelectionMode;
 };
 
-const TagGroupContext = React.createContext<null | TagGroupContextValue>(null);
+const TagGroupContext =
+  /* @__PURE__ */ React.createContext<null | TagGroupContextValue>(null);
 
 function useTagGroupContext(): TagGroupContextValue {
   const context = React.use(TagGroupContext);
@@ -127,7 +129,11 @@ const TagGroup = /* @__PURE__ */ named(
       <TagGroupContext.Provider value={context}>
         <div
           aria-label={label}
-          className={cn("flex flex-wrap items-center gap-2", className)}
+          className={cn(
+            HIT_AREA_DENSE,
+            "flex flex-wrap items-center gap-2",
+            className,
+          )}
           ref={ref}
           role="group"
         >
@@ -176,7 +182,7 @@ const TagGroupItem = /* @__PURE__ */ named(
         {selectable ? (
           <button
             aria-pressed={selected}
-            className="outline-none focus-visible:underline"
+            className={cn(HIT_AREA, "outline-none focus-visible:underline")}
             disabled={disabled}
             onClick={() => {
               select(value);
@@ -191,7 +197,10 @@ const TagGroupItem = /* @__PURE__ */ named(
         {onRemove ? (
           <button
             aria-label={removeLabel(value)}
-            className="-m-1 inline-flex size-6 shrink-0 items-center justify-center rounded-sm opacity-70 outline-none transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            className={cn(
+              HIT_AREA,
+              "-m-1 inline-flex size-6 shrink-0 items-center justify-center rounded-sm opacity-70 outline-none transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+            )}
             disabled={disabled}
             onClick={onRemove}
             type="button"

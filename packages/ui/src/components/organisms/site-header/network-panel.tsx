@@ -1,9 +1,19 @@
 "use client";
 
+import {
+  type ChangeEvent,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+  useLayoutEffect,
+} from "react";
+
+import { portalTarget } from "@ui-sdk/core/renderer";
 import Link from "next/link";
-import type { ChangeEvent, ReactNode, RefObject } from "react";
+import { createPortal } from "react-dom";
 
 import type { ShellMaterial } from "../../../lib/shell-material";
+import { useFocusContainment } from "../../../lib/use-focus-containment";
 import { Button } from "../../atoms/button/button";
 import { Input } from "../../atoms/input/input";
 
@@ -44,6 +54,8 @@ type NetworkPanelProps = {
   /** Closes the switcher and hands focus back to the title. */
   onClose: () => void;
   onQueryChange: (query: string) => void;
+  /** Moves focus between the rows on the arrow keys, Home and End. */
+  onRowKeyDown: (event: KeyboardEvent<HTMLElement>) => void;
   open: boolean;
   panelReference: RefObject<HTMLDivElement | null>;
   query: string;
@@ -105,7 +117,7 @@ function SearchField({
       </label>
       <Input
         autoComplete="off"
-        className="h-9 [@media(pointer:coarse)]:min-h-11"
+        className="h-9"
         enterKeyHint="search"
         id={SEARCH_ID}
         onChange={(event: ChangeEvent<HTMLInputElement>) => {
@@ -122,6 +134,25 @@ function SearchField({
 }
 
 /**
+ * The modal sheet's focus containment and layer, as `CommandDialog` picks it:
+ * ui-sdk's `portalTarget` says `null` where the browser has a top layer, so the
+ * sheet shows there as a manual popover, and otherwise names the element to
+ * portal it into. Taking `popover` off on close hides it again.
+ */
+function useSheetLayer(
+  panelReference: RefObject<HTMLDivElement | null>,
+  modal: boolean,
+): { portal: DocumentFragment | Element | null; topLayer: boolean } {
+  useFocusContainment(panelReference, modal);
+  const portal = modal ? portalTarget() : null;
+  const topLayer = modal && portal === null;
+  useLayoutEffect(() => {
+    if (topLayer) panelReference.current?.showPopover();
+  }, [panelReference, topLayer]);
+  return { portal, topLayer };
+}
+
+/**
  * The switcher's list with the options of issue #873: a Close bar for the
  * full-screen sheet, the `header` slot, the search field, the groups, the live
  * region that says nothing matches, and the `footer` slot, in that order.
@@ -131,30 +162,40 @@ function SearchField({
  * draw the same markup. The role, `aria-modal` and the name of the dialog
  * come while the sheet is open and never before, so the server, which never opens it,
  * renders none of them.
+ *
+ * The open sheet leaves the header's layer the way a `CommandDialog` does,
+ * through ui-sdk's `portalTarget`: it goes to the browser's top layer, in
+ * place, or, where the browser has none, into a portal at the end of the body.
+ * Page layers above the header, and a transformed, filtered or backdrop-blurred
+ * ancestor, no longer cover or clip it. It keeps focus inside while open and
+ * hands it back on close.
  */
-export function NetworkPanel({
+export function NetworkPanel(props: NetworkPanelProps): ReactNode {
+  const { portal, topLayer } = useSheetLayer(props.panelReference, props.modal);
+  const panel = <PanelElement {...props} topLayer={topLayer} />;
+  return portal ? createPortal(panel, portal) : panel;
+}
+
+/** The panel itself; `topLayer` makes it a manual popover. */
+function PanelElement({
   homeHref,
   material,
   modal,
   network,
   onClose,
   onQueryChange,
+  onRowKeyDown,
   open,
   panelReference,
   query,
   renderLabel,
   searchReference,
-}: NetworkPanelProps): React.ReactElement {
-  const {
-    footer,
-    fullScreenBelow,
-    groups: all,
-    header,
-    label,
-    labels,
-    search,
-  } = network;
-  const groups = search ? filterNetworkGroups(all, query) : all;
+  topLayer,
+}: NetworkPanelProps & { topLayer: boolean }): React.ReactElement {
+  const { footer, fullScreenBelow, header, label, labels, search } = network;
+  const groups = search
+    ? filterNetworkGroups(network.groups, query)
+    : network.groups;
   return (
     // No display utility on the panel: it would override `hidden`.
     <div
@@ -165,10 +206,15 @@ export function NetworkPanel({
       data-slot="network-switcher"
       hidden={!open}
       id={NETWORK_PANEL_ID}
+      popover={topLayer ? "manual" : undefined}
       ref={panelReference}
       role={modal ? "dialog" : undefined}
     >
-      <div className="flex flex-col gap-2">
+      <div
+        className="flex flex-col gap-2"
+        onKeyDown={onRowKeyDown}
+        role="presentation"
+      >
         {fullScreenBelow !== undefined && labels ? (
           <SheetBar close={labels.close} label={label} onClose={onClose} />
         ) : null}

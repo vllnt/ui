@@ -9,14 +9,16 @@ import {
 } from '../src/components/atoms/tooltip/tooltip'
 
 /**
- * Planted mistakes that prove the accessibility gate in `test-runner.js`
- * still catches them. Each story lists the findings it must produce in
- * `parameters.a11y.expect`; the runner fails the story if any is missing, so
- * a gate that stops seeing WCAG 2.5.8 or 1.4.13 fails the job, and also if it
- * finds one the list leaves out, so each story stays one mistake.
+ * Planted mistakes that prove the story gate in `vitest-gate.ts` still
+ * catches them. Each story lists the findings it must produce in
+ * `parameters.a11y.expect`; the gate fails the story if any is missing, so
+ * a gate that stops seeing WCAG 2.4.7, 2.5.8, 1.4.13 or a browser console
+ * error fails the job, and also if it finds one the list leaves out, so each
+ * story stays one mistake.
  *
- * `SurfaceOverHints` is the one control: it plants no mistake and must pass,
- * so the runner keeps matching hover content to the right keyboard target.
+ * `SurfaceOverHints` and `AnnouncerOnHover` are controls: they plant no
+ * mistake and must pass, so the gate keeps matching hover content to the
+ * right keyboard target and keeps the ui-sdk announcer out of hover content.
  *
  * `!dev` keeps them out of the sidebar and search of the published
  * Storybook, `!autodocs` out of the docs, and `visual-skip` out of the visual
@@ -75,6 +77,122 @@ export const TooltipOnHoverOnly: Story = {
       </Tooltip>
     </TooltipProvider>
   ),
+}
+
+/**
+ * WCAG 2.4.7: a button whose only focus style is Tailwind 3's
+ * `focus-visible:outline-none` (a 2 px transparent outline), so focus is
+ * invisible. The `.storybook` folder is outside Tailwind's content globs, so
+ * the rule is written out.
+ */
+export const FocusOutlineTransparent: Story = {
+  parameters: {
+    a11y: { expect: ['focus-visible'], reason: 'planted 2.4.7 failure' },
+  },
+  render: () => (
+    <>
+      <style>
+        {
+          '.planted-outline-none:focus-visible { outline: 2px solid transparent; outline-offset: 2px; }'
+        }
+      </style>
+      <button className="planted-outline-none" style={{ minHeight: 24 }} type="button">
+        Save
+      </button>
+    </>
+  ),
+}
+
+/**
+ * Control, must pass: a button whose only focus style is a solid black
+ * outline. Black computes to `rgb(0, 0, 0)`, which ends in `, 0)` like a
+ * transparent `rgba(…, 0)`, so the transparent-outline rule must not read it
+ * as transparent.
+ */
+export const FocusOutlineSolidBlack: Story = {
+  render: () => (
+    <>
+      <style>
+        {
+          '.control-outline-black:focus-visible { outline: 2px solid #000; outline-offset: 2px; }'
+        }
+      </style>
+      <button className="control-outline-black" style={{ minHeight: 24 }} type="button">
+        Save
+      </button>
+    </>
+  ),
+}
+
+/**
+ * The focused element's first child also counts for the focus check (a
+ * calendar cell rings its day button), so its change must be visible. A
+ * button whose only focus style fills a first child that renders with
+ * `opacity: 0`.
+ */
+export const FocusOnTransparentChild: Story = {
+  parameters: {
+    a11y: { expect: ['focus-visible'], reason: 'planted 2.4.7 failure' },
+  },
+  render: () => (
+    <>
+      <style>
+        {
+          '.planted-faded-child:focus-visible { outline: none; } .planted-faded-child:focus-visible > span { background-color: #000; }'
+        }
+      </style>
+      <button className="planted-faded-child" style={{ minHeight: 24 }} type="button">
+        <span style={{ display: 'inline-block', height: 8, opacity: 0, width: 8 }} />
+        Save
+      </button>
+    </>
+  ),
+}
+
+/**
+ * The same with a visually hidden (`sr-only`) first child: 1 px, clipped, so
+ * its change cannot be seen.
+ */
+export const FocusOnScreenReaderChild: Story = {
+  parameters: {
+    a11y: { expect: ['focus-visible'], reason: 'planted 2.4.7 failure' },
+  },
+  render: () => (
+    <>
+      <style>
+        {
+          '.planted-sr-child:focus-visible { outline: none; } .planted-sr-child:focus-visible > span { background-color: #000; }'
+        }
+      </style>
+      <button className="planted-sr-child" style={{ minHeight: 24 }} type="button">
+        <span
+          style={{
+            clip: 'rect(0, 0, 0, 0)',
+            height: 1,
+            overflow: 'hidden',
+            position: 'absolute',
+            whiteSpace: 'nowrap',
+            width: 1,
+          }}
+        >
+          Saves the draft
+        </span>
+        Save
+      </button>
+    </>
+  ),
+}
+
+/**
+ * A console error the browser writes itself, not the story's code: an image
+ * that fails to load (404). The gate must fail a story on it, as it does on
+ * `console.error`.
+ */
+export const ResourceLoadFails: Story = {
+  parameters: {
+    a11y: { expect: ['console-error'], reason: 'planted browser console error' },
+  },
+  render: () => <img alt="" height={24} src="/a11y-gate-missing-image.png" width={24} />,
 }
 
 /** WCAG 1.4.13: a hand-rolled hint that opens on hover and ignores Escape. */
@@ -208,4 +326,55 @@ export const SurfaceOverHints: Story = {
       <HintButton hint="Opens at 11:00" label="Lille" />
     </div>
   ),
+}
+
+/**
+ * Mounts a visually hidden `[data-ui-sdk-announcer]` status in `body` the way
+ * ui-sdk does, while `announce` holds, and removes it after.
+ */
+function Announcer({ announce }: { announce: boolean }) {
+  useEffect(() => {
+    if (!announce) return
+    const region = document.createElement('div')
+    region.setAttribute('role', 'status')
+    region.dataset.uiSdkAnnouncer = ''
+    Object.assign(region.style, {
+      clip: 'rect(0 0 0 0)',
+      height: '1px',
+      overflow: 'hidden',
+      position: 'absolute',
+      whiteSpace: 'nowrap',
+      width: '1px',
+    })
+    region.textContent = 'Settings, 1 of 1'
+    document.body.append(region)
+    return () => {
+      region.remove()
+    }
+  }, [announce])
+  return null
+}
+
+/**
+ * Control, must pass: hovering the option makes ui-sdk announce it through its
+ * live-region announcer, a visually hidden status mounted in `body`. That is
+ * not hover content, so the hover check must not report it (it did, as
+ * hover-only and hover-dismiss, on the Command demo in CI).
+ */
+export const AnnouncerOnHover: Story = {
+  render: function AnnouncerOnHoverStory() {
+    const [announce, setAnnounce] = useState(false)
+    return (
+      <>
+        <button
+          onPointerEnter={() => setAnnounce(true)}
+          style={{ minHeight: 24, minWidth: 24 }}
+          type="button"
+        >
+          Settings
+        </button>
+        <Announcer announce={announce} />
+      </>
+    )
+  },
 }

@@ -109,17 +109,17 @@ type FormItemContextValue = {
   required: boolean;
 };
 
-const FormRootContext = React.createContext<FormRootContextValue | undefined>(
-  undefined,
-);
+const FormRootContext = /* @__PURE__ */ React.createContext<
+  FormRootContextValue | undefined
+>(undefined);
 
-const FormFieldContext = React.createContext<FormFieldContextValue | undefined>(
-  undefined,
-);
+const FormFieldContext = /* @__PURE__ */ React.createContext<
+  FormFieldContextValue | undefined
+>(undefined);
 
-const FormItemContext = React.createContext<FormItemContextValue | undefined>(
-  undefined,
-);
+const FormItemContext = /* @__PURE__ */ React.createContext<
+  FormItemContextValue | undefined
+>(undefined);
 
 function useFormRootContext(componentName: string) {
   const context = React.use(FormRootContext);

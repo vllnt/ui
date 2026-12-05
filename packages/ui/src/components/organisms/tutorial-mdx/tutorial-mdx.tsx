@@ -39,7 +39,7 @@ import { FlowDiagram } from "../flow-diagram/flow-diagram";
 import { SimpleTerminal, Terminal } from "../terminal/terminal";
 
 // Plain-markdown tutorials need the parser; MDX tutorials never load it.
-const ReactMarkdown = lazy(() => import("react-markdown"));
+const ReactMarkdown = /* @__PURE__ */ lazy(() => import("react-markdown"));
 
 // MDX component map - all available components for tutorials
 const mdxComponents = {

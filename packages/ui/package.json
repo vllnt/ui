@@ -47,6 +47,7 @@
       "import": "./src/tailwind-preset.ts"
     },
     "./styles.css": "./styles.css",
+    "./flow-diagram.css": "./flow-diagram.css",
     "./themes/default.css": "./themes/default.css",
     "./themes/presets.css": "./themes/presets.css",
     "./themes/products.css": "./themes/products.css",
@@ -74,6 +75,7 @@
         }
       },
       "./styles.css": "./styles.css",
+      "./flow-diagram.css": "./flow-diagram.css",
       "./themes/default.css": "./themes/default.css",
       "./themes/presets.css": "./themes/presets.css",
       "./themes/products.css": "./themes/products.css",
@@ -87,6 +89,7 @@
   "files": [
     "dist",
     "styles.css",
+    "flow-diagram.css",
     "themes",
     "CHANGELOG.md",
     "MIGRATION.md",
@@ -104,7 +107,7 @@
     "prepack": "node ../../scripts/agent-docs.mjs write ui",
     "postpack": "node ../../scripts/agent-docs.mjs clean ui",
     "clean": "rm -rf dist .client-js node_modules coverage .snapshots .visual-diff playwright-report test-results storybook-static storybook-base",
-    "lint": "eslint --cache --cache-location node_modules/.cache/eslint/ .",
+    "lint": "eslint --cache --cache-location node_modules/.cache/eslint/ . && tsc -p tsconfig.storybook.json",
     "lint:fix": "eslint --cache --cache-location node_modules/.cache/eslint/ . --fix",
     "pack:check": "tsx scripts/check-packed-package.mjs",
     "check:circular": "madge --circular --extensions ts,tsx src",
@@ -119,7 +122,7 @@
     "test:all": "pnpm test:coverage && pnpm test:visual",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
-    "test-storybook": "test-storybook",
+    "test:storybook:vitest": "vitest run --config vitest.storybook.config.ts",
     "storybook:generate": "tsx scripts/generate-stories.ts",
     "storybook:generate-docs": "tsx scripts/generate-docs.ts",
     "storybook:verify": "tsx scripts/verify-stories.ts",
@@ -128,7 +131,7 @@
     "check:dist-imports": "node scripts/check-dist-imports.mjs",
     "check:use-client": "tsx scripts/check-use-client.ts",
     "check:client-js": "node scripts/check-client-js.mjs",
-    "size": "node scripts/check-size.mjs && node scripts/check-client-js.mjs"
+    "size": "node scripts/check-css-size.mjs && node scripts/check-size.mjs && node scripts/check-client-js.mjs"
   },
   "peerDependencies": {
     "next": ">=15.0.0",
@@ -165,8 +168,8 @@
     "@storybook/addon-docs": "^10.6.7",
     "@storybook/addon-mcp": "^10.6.7",
     "@storybook/addon-themes": "^10.6.7",
+    "@storybook/addon-vitest": "^10.6.7",
     "@storybook/react-vite": "^10.6.7",
-    "@storybook/test-runner": "^0.26.0",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^22.20.5",
@@ -174,6 +177,8 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@types/react-syntax-highlighter": "^15.5.13",
+    "@vitest/browser": "5.1.0",
+    "@vitest/browser-playwright": "5.1.0",
     "@vitest/coverage-v8": "^5.1.0",
     "@vllnt/eslint-config": "^2.1.0",
     "@vllnt/typescript": "^3.0.0",

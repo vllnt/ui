@@ -8,7 +8,7 @@ import { withDataAttributes } from "../../../lib/ui-sdk";
 import { cn } from "../../../lib/utils";
 import { cva, type VariantProps } from "../../../lib/variants";
 
-const meterFillVariants = cva("h-full transition-all", {
+const meterFillVariants = /* @__PURE__ */ cva("h-full transition-all", {
   defaultVariants: {
     variant: "default",
   },

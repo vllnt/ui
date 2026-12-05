@@ -262,6 +262,7 @@ Any component that uses React hooks must start with `"use client"`. There is a C
 - Unit: Vitest + Testing Library (`*.test.tsx`).
 - Visual: Playwright CT (`*.visual.tsx`) — real browser, no jsdom.
 - Story: Storybook story (`*.stories.tsx`) for every shipped component.
+- Demo: an interactive or animated component can add a `Demo` story that the docs site plays as an animated preview. Tag it `["demo", "visual-skip"]` (its play function starts on load, so the visual diff would capture it mid-play), declare `parameters: { demo: { durationMs } }` (one loop, roughly), and wrap its play function in `demoPlay` from `packages/ui/.storybook/demo.ts`. Act only through its helpers (`demo.click`, `demo.hover`, `demo.type`, `demo.wait`; `demo.rightClick` for a context menu; `demo.drag(from, to)` for a slider or a resize handle, where a point is an element or `{ element, x, y }` with fractions of its box), query by accessible role, and assert the end state. A demo that clicks links wraps them in an `onClickCapture={stayOnPage(…)}` element, which cancels the navigation and shows the target page in place (see the Pagination demo). Without `globals=demo:true` the steps run at full speed, so the story is also an interaction test. `pnpm -F @vllnt/ui-registry sync-storybook` lists it in `component-demos.json` (`metadata/demos.json` in the [site content](../site-content.md#demos)).
 - For UI changes: run unit + visual, or explicitly note which were skipped and why.
 - For bug fixes: add a regression test that fails before the fix and passes after.
 

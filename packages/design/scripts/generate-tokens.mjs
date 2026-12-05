@@ -25,6 +25,10 @@ const paths = {
     repositoryRoot,
     "packages/ui-core/src/generated/design-tokens.ts",
   ),
+  coreNativeTokens: join(
+    repositoryRoot,
+    "packages/ui-core/src/generated/native-tokens.ts",
+  ),
   coreTokens: join(repositoryRoot, "packages/ui-core/tokens.json"),
   coreTokensSchema: join(repositoryRoot, "packages/ui-core/tokens.schema.json"),
   penpotTokens: join(designDirectory, "generated/penpot-tokens.json"),
@@ -772,21 +776,37 @@ const surfaceShadowNames = Object.keys(designTokens.shadow).filter(
   (name) => !glassShadowNames.includes(name),
 );
 
-/** Under a coarse pointer, each size token with a `coarse` reference takes that token's value. */
-function coarsePointerLines(indentation) {
-  const rules = sizeLeaves
-    .filter(([, leaf]) => leaf.coarse !== undefined)
-    .map(
-      ([path, leaf]) =>
-        `${indentation}    ${pathVariable(path)}: var(${pathVariable(referencePath(leaf.coarse))});`,
-    );
-  if (rules.length === 0) return [];
+/**
+ * The input mode (SPATIAL.md §4.3): `data-input="pointer" | "touch" | "spatial"`
+ * on the root sets `--target-min`, the least hit area of a control, to
+ * `size.target.<mode>`. With no attribute, or a value that is none of the
+ * three, a coarse pointer means touch. Touch
+ * and spatial also give each size token with a `coarse` reference that token's
+ * value, as the coarse-pointer rule did before the modes.
+ */
+function inputModeLines(indentation) {
+  const coarse = (inner) =>
+    sizeLeaves
+      .filter(([, leaf]) => leaf.coarse !== undefined)
+      .map(
+        ([path, leaf]) =>
+          `${inner}${pathVariable(path)}: var(${pathVariable(referencePath(leaf.coarse))});`,
+      );
+  const target = (inner, mode) => `${inner}--target-min: var(--size-target-${mode});`;
+  const mode = (selector, name, inner = `${indentation}  `) => [
+    `${inner.slice(2)}${selector} {`,
+    target(inner, name),
+    ...(name === "pointer" ? [] : coarse(inner)),
+    `${inner.slice(2)}}`,
+  ];
   return [
+    `${indentation}/* Input mode: data-input="pointer" | "touch" | "spatial" on the root; with none or another value, a coarse pointer means touch. */`,
+    ...mode(":root", "pointer"),
     `${indentation}@media (pointer: coarse) {`,
-    `${indentation}  :root {`,
-    ...rules,
-    `${indentation}  }`,
+    ...mode(':root:not([data-input="pointer"]):not([data-input="spatial"])', "touch", `${indentation}    `),
     `${indentation}}`,
+    ...mode(':root[data-input="touch"]', "touch"),
+    ...mode(':root[data-input="spatial"]', "spatial"),
   ];
 }
 
@@ -805,7 +825,7 @@ function renderDefaultTheme() {
     ...shadowLines("dark", "  ", surfaceShadowNames),
     ...baseMaterialLines("dark", "  "),
     "}",
-    ...coarsePointerLines(""),
+    ...inputModeLines(""),
     ...materialBlocks(""),
     "",
   ].join("\n");
@@ -837,7 +857,7 @@ function renderStylesThemeBlock() {
     ...shadowLines("dark", "    ", surfaceShadowNames),
     ...baseMaterialLines("dark", "    "),
     "  }",
-    ...coarsePointerLines("  "),
+    ...inputModeLines("  "),
     ...materialBlocks("  "),
     "}",
     "",
@@ -1539,12 +1559,13 @@ function renderGeneratedTypeScript() {
     "/* This file is generated from packages/design. Do not edit directly. */",
     "",
     'import type { ComponentContracts } from "../contract";',
+    ...renderNativeTokensImport(),
     "",
     `export const designTokens = ${serialize(designTokens)} as const;`,
     "",
     `export const componentContracts = ${serialize(componentContracts)} as const satisfies ComponentContracts;`,
     "",
-    `export const nativeTokens = ${serialize(nativeTokens())} as const;`,
+    ...renderNativeTokensObject(),
     "",
     "/** Product themes resolved to native units: sRGB hex, points, primary font faces. */",
     `export const productThemes = ${serialize(productThemeTokens())} as const;`,
@@ -1570,11 +1591,84 @@ function renderGeneratedTypeScript() {
     "  (typeof componentContracts.components.text.props.tone.values)[number];",
     "export type TextWeight =",
     "  (typeof componentContracts.components.text.props.weight.values)[number];",
-    "export type SemanticColorName = keyof typeof nativeTokens.color.light;",
     "export type ProductThemeName = keyof typeof productThemes;",
     "export type TamaguiThemeName = keyof typeof tamaguiThemes;",
     "",
   ].join("\n");
+}
+
+/** `nativeColorTokens` for the `color` group: one constant per native token group. */
+function nativeGroupName(group) {
+  return `native${group[0].toUpperCase()}${group.slice(1)}Tokens`;
+}
+
+/**
+ * The native groups `createNativeTheme` reads. They live in
+ * `native-tokens.ts`, the module behind `@vllnt/ui-core/theme`; the other
+ * groups (`depth`, `target`) and the `nativeTokens` object that names them
+ * all live in the root-only `design-tokens.ts`. Metro does not tree-shake, so
+ * whatever `native-tokens.ts` holds ships in every app that loads the theme.
+ * `src/theme.ts` imports these groups by name, so moving one out fails its
+ * typecheck.
+ */
+const themeNativeGroups = new Set([
+  "color",
+  "glass",
+  "motion",
+  "radius",
+  "spacing",
+  "typography",
+]);
+
+/** The native token groups, split by module (see `themeNativeGroups`). */
+function nativeGroups() {
+  const groups = Object.entries(nativeTokens());
+  return {
+    all: groups.map(([group]) => group),
+    root: groups.filter(([group]) => !themeNativeGroups.has(group)),
+    theme: groups.filter(([group]) => themeNativeGroups.has(group)),
+  };
+}
+
+const renderGroupConstants = (groups) =>
+  groups.flatMap(([group, value]) => [
+    `export const ${nativeGroupName(group)} = ${JSON.stringify(value, null, 2)} as const;`,
+    "",
+  ]);
+
+/** `native-tokens.ts`: the theme groups, without web tokens or contracts. */
+function renderNativeTokens() {
+  return [
+    "/* This file is generated from packages/design. Do not edit directly. */",
+    "",
+    ...renderGroupConstants(nativeGroups().theme),
+    "export type SemanticColorName = keyof typeof nativeColorTokens.light;",
+    "",
+  ].join("\n");
+}
+
+/** The `design-tokens.ts` import of the theme groups. */
+function renderNativeTokensImport() {
+  return [
+    "import {",
+    ...nativeGroups().theme.map(([group]) => `  ${nativeGroupName(group)},`),
+    "  type SemanticColorName,",
+    '} from "./native-tokens";',
+  ];
+}
+
+/** The `design-tokens.ts` part: the root-only groups and `nativeTokens`. */
+function renderNativeTokensObject() {
+  const { all, root } = nativeGroups();
+  return [
+    ...renderGroupConstants(root),
+    "export type { SemanticColorName };",
+    "",
+    "/** Tokens resolved to React Native units: sRGB colors, points, native shadows. */",
+    "export const nativeTokens = {",
+    ...all.map((group) => `  ${group}: ${nativeGroupName(group)},`),
+    "} as const;",
+  ];
 }
 
 validateSource();
@@ -1585,6 +1679,7 @@ const outputs = new Map([
   [paths.uiProductThemes, renderProductThemes()],
   [paths.uiStyles, replaceStylesThemeBlock(currentStyles)],
   [paths.coreGenerated, renderGeneratedTypeScript()],
+  [paths.coreNativeTokens, renderNativeTokens()],
   [paths.penpotTokens, penpotTokens()],
   [paths.coreTokens, await readFile(paths.tokens, "utf8")],
   [paths.coreTokensSchema, await readFile(paths.tokensSchema, "utf8")],

@@ -87,12 +87,14 @@ External shared configs (separate npm packages): `@vllnt/eslint-config`, `@vllnt
 | `pnpm dev` | Registry + Storybook dev servers (turbo) |
 | `pnpm build` | Build every package |
 | `pnpm lint` / `pnpm lint:fix` | Lint workspace |
+| `pnpm preflight` | CI's cheap checks for the files changed since the merge-base with `origin/main`, with the fix command for each failure: registry drift (regenerates the tracked registry files in place) and integrity, atomic levels, `"use client"`, definitions, eslint on changed files, typecheck of changed packages, the source-scanning guard tests, `vitest related`, root script tests, i18n and tokens. No build, Storybook, Playwright or full suite. The pre-push hook runs it; `--dry-run` prints the plan ([details](#pre-push-preflight)) |
 | `pnpm test:once` | Vitest single-run workspace-wide |
 | `pnpm -F @vllnt/ui test:visual` | Playwright CT tests (`*.visual.tsx`). CI runs them with `--ignore-snapshots`, so only their focus, scroll, CSS and layout assertions count there; Visual Diff is the pixel gate |
 | `pnpm -F @vllnt/ui visual:diff --base <storybook-static> --head <storybook-static>` | Screenshot every story of two Storybook builds (light and dark) and list each shot whose pixels changed; exit 1 on any change. CI runs it against the base branch on every PR that changes a path listed in `packages/ui/scripts/visual-diff/visual-paths.sh` (source, `packages/design` tokens, Storybook/Tailwind/PostCSS/CT config, dependencies, `.node-version`; the base branch's copy of that list decides); the **Visual Diff** check reports on every PR ([PR playbook](./docs/agents/PR_PLAYBOOK.md#visual-diff-ci)) |
+| `pnpm -F @vllnt/ui test:storybook:vitest` | Story gate: every story as a test in Playwright Chromium through `@storybook/addon-vitest`. Fails a story on a console error (the browser's own too), a React warning, an axe WCAG 2.2 A/AA violation in light and dark, an endless animation under reduced motion, an invisible focus stop or hover-only content ([`vitest-gate.ts`](./packages/ui/.storybook/vitest-gate.ts)). Add `--shard=1/3` to split it, as CI does |
 | `pnpm -F @vllnt/ui test:coverage` | Vitest with coverage |
-| `pnpm -F @vllnt/ui size` | Fail when a representative export's bundle exceeds its budget in `packages/ui/scripts/size-budget.json` (run after build; CI gate) |
-| `pnpm -F @vllnt/ui check:dist-imports` | Fail when a deep dependency import in `packages/ui/dist` (e.g. `react-syntax-highlighter/dist/esm/prism.js`) does not resolve under Node ESM, a `next/*` import has no `.js` (`next` has no `exports` map), or a `.css` import is left in dist (a dependency's stylesheet goes in `styles.css` with `@import`; the build drops it from dist) (run after build; CI gate) |
+| `pnpm -F @vllnt/ui size` | Compare each bundle check in `packages/ui/scripts/size-budget.json` with main's size: growth over 512 B fails unless the PR adds `packages/ui/size-allowances/<branch>.json` with bytes and a reason; savings pass and show in the delta table; never edit the budget to pass; also a hard cap on `styles.css` with its `@import`s (`stylesheets` in the same file, `scripts/check-css-size.mjs`) ([how to read it](./docs/agents/PR_PLAYBOOK.md#bundle-size-ci)) (run after build; CI gate) |
+| `pnpm -F @vllnt/ui check:dist-imports` | Fail when a deep dependency import in `packages/ui/dist` (e.g. `react-syntax-highlighter/dist/esm/prism.js`) does not resolve under Node ESM, a `next/*` import has no `.js` (`next` has no `exports` map), or a `.css` import is left in dist (a dependency's stylesheet goes with `@import` in its component's own CSS export, as `flow-diagram.css` does, never in `styles.css`; the build drops it from dist) (run after build; CI gate) |
 | `pnpm check:circular` | Fail on circular imports |
 | `pnpm check:atomic` | Fail on Atomic Design level violations in `packages/ui/src/components` and `packages/ui-native/src/components` ([rules](./docs/agents/COMPONENTS.md#atomic-design-levels)) |
 | `pnpm doctor` | react-doctor health scan (top rules) |
@@ -102,12 +104,26 @@ External shared configs (separate npm packages): `@vllnt/eslint-config`, `@vllnt
 | `pnpm tokens:check` | Verify generated token artifacts |
 | `pnpm -F @vllnt/ui definitions:generate` | Write the files each component definition (`<id>.definition.ts`, pilot: Badge) generates: its stories, `<id>.generated.test.tsx` and docs page. `test:once` fails when a generated file differs from its definition |
 | `pnpm ci:native` | Verify core/native packages and Expo bundles |
+| `pnpm changelog:preview` | Print the `[Unreleased]` sections rendered from the `changelog.d/` fragments ([format](./packages/ui/changelog.d/README.md)) |
+| `pnpm changelog:check` | Fail on a hand-edited `[Unreleased]` or an invalid fragment |
+| `pnpm changelog:assemble <x.y.z>` | Release PR only: fold the fragments into `## [x.y.z] - <date>` and delete them ([releasing](./docs/RELEASING.md)) |
 
 ---
 
 ## Privacy Guard
 
 Required PR check (job `Privacy Guard`, [`.github/workflows/privacy-guard.yml`](./.github/workflows/privacy-guard.yml)). Commit author, committer and trailer emails must be GitHub noreply addresses, and no personal address or private hostname may enter a commit or the tracked tree. Check locally with `PRIVACY_COMMIT_RANGE=origin/main..HEAD bash scripts/check-commit-emails.sh` and `bash scripts/privacy-denylist.sh`; [`.githooks/pre-push`](./.githooks/pre-push) runs the email check on push. Details: [CONTRIBUTING.md](./CONTRIBUTING.md#privacy-guard).
+
+---
+
+## Pre-push preflight
+
+[`.githooks/pre-push`](./.githooks/pre-push) runs `pnpm preflight` ([`scripts/preflight.mjs`](./scripts/preflight.mjs)) after the email check, when the pushed commit is the checked-out HEAD. It runs only the checks the changed files can break and stops the push on a failure; each failure prints its output and a `fix:` line with the command to run. When registry drift fails, the regenerated files are already in the working tree: commit them. It does not replace CI.
+
+- Skip the preflight once (emergencies only, say why in the PR): `SKIP_PREFLIGHT=1 git push`. `git push --no-verify` skips the whole hook, email check included.
+- Another base: `pnpm preflight --base <ref>` or `PREFLIGHT_BASE=<ref>`. See the plan without running it: `pnpm preflight --dry-run`. Full output: `--verbose`.
+- A push sends HEAD, not the working tree, so in the hook it stops first when a tracked file differs from HEAD, staged or not (`fix: commit or stash first`). Run by hand, it only warns.
+- It stops early when `node_modules` is missing, is a symlink to another checkout's install, or was not installed from this `pnpm-lock.yaml` (`fix: pnpm install --frozen-lockfile`): a stale install gives type errors unrelated to the change. It calls tools from `node_modules/.bin`, never through `pnpm run`.
 
 ---
 
@@ -211,8 +227,11 @@ The most-violated rules in PR review history:
 
 0. **Design rules are mandatory for UI work.** Any UI suggestion or component/site change must follow [`DESIGN.md`](./DESIGN.md) (live at `https://ui.vllnt.com/DESIGN.md`) and the machine-readable tokens in [`packages/design/tokens.json`](./packages/design/tokens.json). List any intentional deviation in the PR body.
 1. **Workspace gates green at HEAD** ([R6](./docs/agents/RULES.md#r6--workspace-gates-green-at-head)). Touched-file passes alone are not ship-OK. Run `pnpm -F @vllnt/ui lint && pnpm check:atomic && pnpm -F @vllnt/ui exec tsc --noEmit --project tsconfig.build.json && pnpm build && pnpm test:once` — all must be green.
-2. **PR body matches HEAD** ([R3](./docs/agents/RULES.md#r3--pr-body-matches-head)). After every push, rewrite the body to match the current head. Stale claims block ship.
-3. **Linked issue required** ([R5](./docs/agents/RULES.md#r5--linked-issue-required)). Every PR must reference a GitHub issue. Accepted keywords: `close` / `closes` / `closed`, `fix` / `fixes` / `fixed`, `resolve` / `resolves` / `resolved`, or repo phrases `Part of` / `Related to` — all case-insensitive, optional colon — followed by `#123` or `owner/repo#123`.
+2. **Run `pnpm preflight` before every push** (the pre-push hook does). It runs CI's cheap checks for your changed files in about a minute, so a registry drift, a missing root export or a guard test fails locally instead of after a CI round trip. Apply each `fix:` line it prints.
+3. **PR body matches HEAD** ([R3](./docs/agents/RULES.md#r3--pr-body-matches-head)). After every push, rewrite the body to match the current head. Stale claims block ship.
+4. **Linked issue required** ([R5](./docs/agents/RULES.md#r5--linked-issue-required)). Every PR must reference a GitHub issue. Accepted keywords: `close` / `closes` / `closed`, `fix` / `fixes` / `fixed`, `resolve` / `resolves` / `resolved`, or repo phrases `Part of` / `Related to` — all case-insensitive, optional colon — followed by `#123` or `owner/repo#123`.
+5. **Changelog notes are fragments.** Never edit `## [Unreleased]` in `CHANGELOG.md` or `packages/ui/CHANGELOG.md`. Add `packages/ui/changelog.d/<slug>.md` (and `changelog.d/<slug>.md` at the root when the site or release notes should say it) with `type: Breaking | Changed | Added | Removed | Deprecated | Fixed | Security` front matter ([format](./packages/ui/changelog.d/README.md)). `pnpm changelog:check` and the registry tests fail otherwise.
+6. **Check the flake ledger before rerunning a red job.** Look the failing test up in [`docs/testing/flakes.md`](./docs/testing/flakes.md) and update it as it says. Fix flakes at the cause, never with retries or longer timeouts.
 
 ## Out of scope for agents
 

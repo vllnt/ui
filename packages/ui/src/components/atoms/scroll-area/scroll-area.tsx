@@ -49,7 +49,7 @@ function useOverflows(
 }
 
 /** Lets a horizontal `ScrollBar` tell its `ScrollArea` the x axis scrolls. */
-const HorizontalContext = React.createContext<
+const HorizontalContext = /* @__PURE__ */ React.createContext<
   ((present: boolean) => void) | null
 >(null);
 

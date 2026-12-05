@@ -47,7 +47,9 @@ const AlertDialogCloseButton = /* @__PURE__ */ dialogClose(
  * effect has re-rendered the content, so state would still be empty then.
  */
 const CancelContext =
-  React.createContext<null | React.RefObject<HTMLElement | null>>(null);
+  /* @__PURE__ */ React.createContext<null | React.RefObject<HTMLElement | null>>(
+    null,
+  );
 
 /** A callback ref that stores the node in `target` and still feeds the caller's `ref`. */
 function useStoredRef<T extends HTMLElement>(

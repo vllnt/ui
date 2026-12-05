@@ -9,8 +9,14 @@ import { Link, type Locale, routing } from "@/i18n/routing";
 import { resolveAiComponent } from "@/lib/ai-seo";
 import { breadcrumbTrailLd, faqPageLd } from "@/lib/jsonld";
 import { pageMetadata } from "@/lib/og";
+import { contentAlternates } from "@/lib/seo";
 import { getSidebarSections } from "@/lib/sidebar-sections";
-import { getUseCase, USE_CASES } from "@/lib/use-cases";
+import {
+  getUseCase,
+  getUseCasePath,
+  USE_CASE_LOCALES,
+  USE_CASES,
+} from "@/lib/use-cases";
 
 type Props = {
   readonly params: Promise<{ locale: Locale; slug: string }>;
@@ -32,14 +38,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return {};
   }
 
+  const pathname = getUseCasePath(useCase);
+
   return pageMetadata({
+    alternates: contentAlternates(pathname, locale, USE_CASE_LOCALES),
     locale,
     og: {
       description: useCase.description,
       title: useCase.title,
       type: "page",
     },
-    pathname: `/build/${slug}`,
+    pathname,
     title: `${useCase.title} | VLLNT UI`,
   });
 }

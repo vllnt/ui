@@ -65,7 +65,7 @@ type MapCtx = {
   zoomOut: () => void;
 };
 
-const MapContext = createContext<MapCtx | null>(null);
+const MapContext = /* @__PURE__ */ createContext<MapCtx | null>(null);
 
 function useMapContext(): MapCtx {
   const ctx = use(MapContext);

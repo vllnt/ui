@@ -8,7 +8,7 @@ import { FlowErrorBoundary } from "./flow-error-boundary";
 import type { FlowDiagramProps } from "./types";
 
 // @xyflow/react is ~185 KB: it loads when a diagram first renders.
-const FlowDiagramContent = lazy(() =>
+const FlowDiagramContent = /* @__PURE__ */ lazy(() =>
   import("./flow-diagram-content").then((module_) => ({
     default: module_.FlowDiagramContent,
   })),
@@ -53,7 +53,9 @@ function FlowDiagramFallback({
  * />
  * ```
  */
-export const FlowDiagram = memo(function FlowDiagram(props: FlowDiagramProps) {
+export const FlowDiagram = /* @__PURE__ */ memo(function FlowDiagram(
+  props: FlowDiagramProps,
+) {
   return (
     <FlowErrorBoundary height={props.height}>
       <Suspense fallback={<FlowDiagramFallback {...props} />}>

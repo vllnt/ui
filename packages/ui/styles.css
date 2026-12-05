@@ -1,12 +1,8 @@
 /*
- * Stylesheets of dependencies that components need. A `.css` import cannot load
- * under Node ESM, which the Pages Router uses for this package on the server, so
- * the build drops these imports from the components in dist and they ship here
- * (tsup.config.ts reads this list; check:dist-imports fails on any other `.css`
- * import left in dist). The component sources keep their imports, so a registry
- * install, which copies the source, still loads them.
+ * No dependency stylesheets here: every app that imports this file loads it up
+ * front. FlowDiagram's @xyflow/react styles ship in `@vllnt/ui/flow-diagram.css`.
+ * `pnpm -F @vllnt/ui size` budgets this file with everything it imports.
  */
-@import "@xyflow/react/dist/style.css";
 
 @tailwind base;
 @tailwind components;
@@ -247,10 +243,23 @@
     --color-glass-input: var(--input);
     --color-glass-muted-foreground: var(--muted-foreground);
   }
+  /* Input mode: data-input="pointer" | "touch" | "spatial" on the root; with none or another value, a coarse pointer means touch. */
+  :root {
+    --target-min: var(--size-target-pointer);
+  }
   @media (pointer: coarse) {
-    :root {
+    :root:not([data-input="pointer"]):not([data-input="spatial"]) {
+      --target-min: var(--size-target-touch);
       --size-control-xs: var(--size-target-min);
     }
+  }
+  :root[data-input="touch"] {
+    --target-min: var(--size-target-touch);
+    --size-control-xs: var(--size-target-min);
+  }
+  :root[data-input="spatial"] {
+    --target-min: var(--size-target-spatial);
+    --size-control-xs: var(--size-target-min);
   }
   /* Glass material, opt in: data-glass="on" on the root or on one surface. The values above are solid. */
   [data-glass="on"] {
@@ -1094,6 +1103,8 @@ html:has(
  * safe areas (0 unless the page sets `viewport-fit=cover`), with its Close bar
  * pinned at the top, and every row, the search field and the Close button at
  * least 44 px high. `[data-slot][hidden]` above still hides the shut switcher.
+ * `height: auto` undoes the `fit-content` height a browser gives a popover:
+ * the open sheet sits in the top layer as one.
  * One block per supported width: a media query cannot read the attribute.
  */
 [data-slot="network-switcher"] [data-network-sheet-bar] {
@@ -1107,6 +1118,7 @@ html:has(
     z-index: 50;
     margin: 0;
     width: auto;
+    height: auto;
     max-width: none;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -1140,6 +1152,7 @@ html:has(
     z-index: 50;
     margin: 0;
     width: auto;
+    height: auto;
     max-width: none;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -1173,6 +1186,7 @@ html:has(
     z-index: 50;
     margin: 0;
     width: auto;
+    height: auto;
     max-width: none;
     overflow-y: auto;
     overscroll-behavior: contain;

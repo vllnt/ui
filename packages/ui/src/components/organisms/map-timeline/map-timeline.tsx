@@ -113,7 +113,7 @@ type Ctx = {
   year: number;
 };
 
-const TimelineContext = createContext<Ctx | null>(null);
+const TimelineContext = /* @__PURE__ */ createContext<Ctx | null>(null);
 
 function useTimelineContext(): Ctx {
   const ctx = use(TimelineContext);

@@ -1,10 +1,33 @@
 import { expect, test } from "@playwright/experimental-ct-react";
 
 import { ModelSelector } from "./model-selector";
+import { OpenModelSelector } from "./model-selector.visual.fixture";
 
 test.describe("ModelSelector Visual", () => {
   test("default", async ({ mount, page }) => {
     await mount(<ModelSelector />);
     await expect(page).toHaveScreenshot("model-selector-default.png");
+  });
+});
+
+test.describe("ModelSelector names in Chromium", () => {
+  test("names the list Models and the field Search models", async ({
+    mount,
+    page,
+  }) => {
+    await mount(<OpenModelSelector />);
+    await expect(page.getByRole("option")).toHaveCount(2);
+
+    const client = await page.context().newCDPSession(page);
+    await client.send("Accessibility.enable");
+    const namesOf = async (role: string): Promise<string[]> => {
+      const { nodes } = await client.send("Accessibility.getFullAXTree");
+      return nodes
+        .filter((node) => !node.ignored && node.role?.value === role)
+        .map((node) => String(node.name?.value ?? ""));
+    };
+
+    await expect.poll(() => namesOf("listbox")).toEqual(["Models"]);
+    await expect.poll(() => namesOf("combobox")).toEqual(["Search models"]);
   });
 });

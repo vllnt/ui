@@ -4,6 +4,8 @@
  * capturing Funnel-A demand and feeding answer engines a copy-paste answer.
  */
 
+import { defaultLocale, type Locale } from "@/i18n/locales";
+
 export type UseCaseFaq = {
   readonly answer: string;
   readonly question: string;
@@ -22,6 +24,14 @@ export type UseCase = {
   /** H1 + OG title (no brand suffix). */
   readonly title: string;
 };
+
+/**
+ * The languages of the use-case copy below. A use-case page renders in every
+ * locale; the sitemap and hreflang name these locales alone, and a page in any
+ * other locale declares the default-locale page canonical, so a French URL with
+ * English copy never poses as a translation.
+ */
+export const USE_CASE_LOCALES: readonly Locale[] = [defaultLocale];
 
 export const USE_CASES: readonly UseCase[] = [
   {

@@ -12,7 +12,7 @@ import {
 import type * as React from "react";
 
 import { asChildRoot } from "../../../lib/as-child-root";
-import { HIT_AREA_24 } from "../../../lib/hit-area";
+import { HIT_AREA } from "../../../lib/hit-area";
 import type { OmittedElementProps } from "../../../lib/html-props";
 import { named } from "../../../lib/named";
 import { useLazyElementRef } from "../../../lib/ui-sdk";
@@ -252,7 +252,7 @@ function Thumb({
       aria-describedby={ariaDescribedBy}
       {...getThumbName({ ariaLabel, ariaLabelledBy, label, suffix, suffixId })}
       className={cn(
-        HIT_AREA_24,
+        HIT_AREA,
         "block size-5 rounded-full border-2 border-primary bg-background ring-offset-background transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 data-[orientation=horizontal]:[transform:translateX(calc(50%_-_var(--slider-thumb-position)))] data-[orientation=vertical]:[transform:translateY(calc(var(--slider-thumb-position)_-_50%))] forced-colors:border-[color:ButtonText] forced-colors:bg-[color:ButtonFace]",
         className,
       )}

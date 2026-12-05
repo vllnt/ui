@@ -1,19 +1,23 @@
 /**
  * One screenshot per Storybook story, theme and state, for the visual diff
  * (`run.mjs`). Each capture freezes what moves on its own: the clock (timers,
- * animation frames, Date), React's scheduler, Math.random, CSS animations,
- * SVG animations and user activation. Playwright grants the page about 5 s of
- * transient user activation on every call into it (evaluate, waitForFunction,
- * locators), so a component that reads `navigator.userActivation`, like the
- * focus on mount of InlineInput, would depend on how fast its story mounted.
- * A capture is a page load, not a gesture, so the page reports none.
- * Two captures of the same build are pixel-identical.
+ * animation frames, Date), React's scheduler, Math.random, CSS and Web
+ * animations, SVG animations and user activation. Playwright grants the page
+ * about 5 s of transient user activation on every call into it (evaluate,
+ * waitForFunction, locators), so a component that reads
+ * `navigator.userActivation`, like the focus on mount of InlineInput, would
+ * depend on how fast its story mounted. A capture is a page load, not a
+ * gesture, so the page reports none. Two captures of the same build are
+ * pixel-identical.
  *
  * Every story gets a light and a dark shot. Stories whose component directory
  * is listed in VISUAL_DIFF_DEEP (comma-separated, or `all`) also get an open,
  * hover, focus and phone-width shot in each theme.
  *
  * To leave a story out, give it the `visual-skip` tag and a comment saying why.
+ *
+ * VISUAL_DIFF_TITLES names a JSON file listing shot titles: only those shots
+ * are taken. `run.mjs` uses it to capture the base of each changed shot again.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -30,6 +34,18 @@ const list = (value: string | undefined) =>
   (value ?? "").split(",").filter(Boolean);
 const only = list(process.env.VISUAL_DIFF_ONLY);
 const deep = list(process.env.VISUAL_DIFF_DEEP);
+const titles = process.env.VISUAL_DIFF_TITLES
+  ? new Set(
+      JSON.parse(readFileSync(process.env.VISUAL_DIFF_TITLES, "utf8")) as string[],
+    )
+  : undefined;
+/** Declares a shot unless VISUAL_DIFF_TITLES leaves it out. */
+const shot = (
+  title: string,
+  body: (fixtures: { page: Page }) => Promise<void>,
+) => {
+  if (!titles || titles.has(title)) test(title, body);
+};
 const [shardIndex = 1, shardCount = 1] = (
   process.env.VISUAL_DIFF_SHARD ?? "1/1"
 )
@@ -81,11 +97,25 @@ const STATES = ["open", "hover", "focus", "mobile"] as const;
  * Moves the frozen clock forward in steps. Between steps the page gets a
  * moment of real time, so work that real time drives (resize and
  * intersection observers, message channels) runs and its timers and
- * animation frames run in the next step. Then SVG animations are pinned.
+ * animation frames run in the next step. Each step also ends the finite CSS
+ * and Web animations, which `render()` holds at their start, so code that
+ * measures the page in the next step sees them ended. Then SVG animations
+ * are pinned.
  */
 const settle = async (page: Page, milliseconds: number) => {
   for (let step = 0; step < 4; step++) {
     await page.clock.runFor(milliseconds / 4);
+    await page.evaluate(() => {
+      for (const animation of document.getAnimations()) {
+        const end = animation.effect?.getComputedTiming().endTime;
+        if (!Number.isFinite(end)) continue;
+        // An animation a script paused, even through a pending
+        // updatePlaybackRate(0), throws InvalidStateError and is left as is.
+        try {
+          animation.finish();
+        } catch {}
+      }
+    });
     await page.waitForTimeout(50);
   }
   await page.evaluate(() => {
@@ -108,6 +138,11 @@ const networkQuiet = async (page: Page, pending: Set<unknown>) => {
   }
 };
 
+/**
+ * Loads a story with everything frozen and waits until it has rendered.
+ * Returns the set of open requests, so `enter()` can wait for the ones its
+ * action starts.
+ */
 const render = async (page: Page, id: string, theme: string) => {
   const pending = new Set<unknown>();
   page.on("request", (request) => pending.add(request));
@@ -150,6 +185,16 @@ const render = async (page: Page, id: string, theme: string) => {
       value: { hasBeenActive: false, isActive: false },
     });
   });
+  // CSS and Web animations run on the document timeline, which real time
+  // drives, not the fake clock. Code that measures an element while it
+  // animates got a value that depended on load: a popover that opens with a
+  // scale-in was placed at 16 px on some loads and 16.015625 px on others,
+  // and its search field's placeholder moved by a fraction of a pixel.
+  // Stopping the timeline holds every animation at its start until settle()
+  // ends it.
+  const devtools = await page.context().newCDPSession(page);
+  await devtools.send("Animation.enable");
+  await devtools.send("Animation.setPlaybackRate", { playbackRate: 0 });
   // Time stands still until settle() moves it, so every run sees the same frames.
   await page.clock.install({ time: FIXED_TIME });
   await page.clock.pauseAt(FIXED_TIME + 5000);
@@ -178,13 +223,21 @@ const render = async (page: Page, id: string, theme: string) => {
     await page.evaluate(async () => document.fonts.ready);
     await settle(page, 1000);
   }
+  return pending;
 };
 
 /**
  * Puts the story in one interaction state. When the story has nothing to act
  * on, the shot shows it as rendered, so a lost trigger still shows as a diff.
+ * An action can load code, like a popover whose content is a lazy chunk, so
+ * it waits for the network as `render()` does: otherwise the shot could show
+ * the Suspense fallback, depending on how fast the chunk arrived.
  */
-const enter = async (page: Page, state: (typeof STATES)[number]) => {
+const enter = async (
+  page: Page,
+  state: (typeof STATES)[number],
+  pending: Set<unknown>,
+) => {
   // Searches the whole page, not only #storybook-root: a dialog may render in
   // place or in a portal at the end of <body>, and both should pick the same
   // control. Storybook's own elements are left out.
@@ -209,21 +262,24 @@ const enter = async (page: Page, state: (typeof STATES)[number]) => {
   } else {
     await page.setViewportSize({ height: 780, width: 390 });
   }
-  await settle(page, 1000);
+  for (let round = 0; round < 2; round++) {
+    await networkQuiet(page, pending);
+    await settle(page, 1000);
+  }
 };
 
 for (const entry of stories) {
   const states =
     deep.includes("all") || deep.includes(directoryOf(entry)) ? STATES : [];
   for (const theme of THEMES) {
-    test(`${entry.id} ${theme}`, async ({ page }) => {
+    shot(`${entry.id} ${theme}`, async ({ page }) => {
       await render(page, entry.id, theme);
       await expect(page).toHaveScreenshot(`${entry.id}--${theme}.png`);
     });
     for (const state of states) {
-      test(`${entry.id} ${theme} ${state}`, async ({ page }) => {
-        await render(page, entry.id, theme);
-        await enter(page, state);
+      shot(`${entry.id} ${theme} ${state}`, async ({ page }) => {
+        const pending = await render(page, entry.id, theme);
+        await enter(page, state, pending);
         await expect(page).toHaveScreenshot(
           `${entry.id}--${theme}--${state}.png`,
         );

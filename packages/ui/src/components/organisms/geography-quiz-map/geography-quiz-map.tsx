@@ -98,7 +98,7 @@ type QuizCtx = {
   totalQuestions: number;
 };
 
-const QuizContext = createContext<null | QuizCtx>(null);
+const QuizContext = /* @__PURE__ */ createContext<null | QuizCtx>(null);
 
 function useQuizContext(): QuizCtx {
   const ctx = use(QuizContext);

@@ -153,6 +153,12 @@ import "@vllnt/ui/styles.css";
 
 This imports Tailwind base/components/utilities + default theme variables + safe-area utilities.
 
+An app that renders `FlowDiagram` also imports its stylesheet, once:
+
+```ts
+import "@vllnt/ui/flow-diagram.css";
+```
+
 If TypeScript reports TS2882 for this import (newer versions check side-effect imports), add `declare module "*.css";` to a `.d.ts` file in your app.
 
 ### 3. Use Components
@@ -180,6 +186,7 @@ export function Example() {
 | `@vllnt/ui/theme-cookie` | `themeCookieScript`, `themeCookieString`: the theme cookie script and writer for a page with no React (imports no React) |
 | `@vllnt/ui/tailwind-preset` | Tailwind CSS preset config |
 | `@vllnt/ui/styles.css` | Full styles (Tailwind base + theme variables + utilities) |
+| `@vllnt/ui/flow-diagram.css` | The `@xyflow/react` styles `FlowDiagram` needs. Import it next to `styles.css`, only in an app that renders `FlowDiagram` |
 | `@vllnt/ui/themes/default.css` | Theme CSS variables only (no Tailwind base) |
 | `@vllnt/ui/themes/presets.css` | Built-in color presets (applied via `data-theme`) |
 | `@vllnt/ui/themes/products.css` | Product themes `maia` and `paas` (generated; applied via `data-theme`) |
@@ -446,7 +453,7 @@ import {
 | `BarChart` | `{ BarChart }` | Chart component |
 | `LineChart` | `{ LineChart }` | Chart component |
 | `CodeBlock` | `{ CodeBlock }` | Syntax-highlighted code via `react-syntax-highlighter` |
-| `FlowDiagram` | `{ FlowDiagram, FlowControls, FlowFullscreen, FlowErrorBoundary, useFlowDiagram }` | Flow diagram via `@xyflow/react`. Extras: custom controls, fullscreen wrapper, error boundary, and the `useFlowDiagram` hook for imperative access. |
+| `FlowDiagram` | `{ FlowDiagram, FlowControls, FlowFullscreen, FlowErrorBoundary, useFlowDiagram }` | Flow diagram via `@xyflow/react`; also import `@vllnt/ui/flow-diagram.css`. Extras: custom controls, fullscreen wrapper, error boundary, and the `useFlowDiagram` hook for imperative access. |
 | `TableOfContents` | `{ TableOfContents }` | Page table of contents |
 
 ### App Components

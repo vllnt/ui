@@ -142,15 +142,15 @@ type ItemContent = {
 };
 
 /** The direction of the select, which its list carries as `dir`. */
-const SelectDirectionContext = React.createContext<"ltr" | "rtl" | undefined>(
-  undefined,
-);
+const SelectDirectionContext = /* @__PURE__ */ React.createContext<
+  "ltr" | "rtl" | undefined
+>(undefined);
 
 /**
  * What each item shows, by value. The list is not mounted while closed, so
  * the trigger reads the items' own children from here, as it did in Radix.
  */
-const ItemContentContext = React.createContext<ItemContent>({
+const ItemContentContext = /* @__PURE__ */ React.createContext<ItemContent>({
   listed: new Map(),
   mounted: createMountedContent(),
 });
@@ -318,7 +318,7 @@ const SelectTrigger = /* @__PURE__ */ named(
     return (
       <SelectTriggerPart
         className={cn(
-          "flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 aria-[invalid=true]:border-destructive disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
+          "flex h-10 min-h-[var(--target-min,1.5rem)] w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 aria-[invalid=true]:border-destructive disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
           className,
         )}
         ref={ref}
@@ -332,7 +332,9 @@ const SelectTrigger = /* @__PURE__ */ named(
 );
 
 /** The scrolling list inside the content, which the scroll buttons watch. */
-const ViewportContext = React.createContext<HTMLElement | null>(null);
+const ViewportContext = /* @__PURE__ */ React.createContext<HTMLElement | null>(
+  null,
+);
 
 /** How far the pointer resting on a scroll button moves the list, per tick. */
 const AUTO_SCROLL_STEP = 28;

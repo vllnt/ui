@@ -68,7 +68,11 @@ for (const { filter, heading, locale, native, prefix } of LOCALES) {
 
       // The route shows the list the platform filter shows, and that filter
       // now names the route as its canonical.
-      await page.goto(`${prefix}/components?platform=native&ref=e2e`);
+      const filtered = await page.goto(
+        `${prefix}/components?platform=native&ref=e2e`,
+      );
+      // A dev-server error page has no cards: name it, not an empty list.
+      expect(filtered?.status()).toBe(200);
       expect(await cardSlugs(page)).toEqual(nativeSlugs);
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
         "href",

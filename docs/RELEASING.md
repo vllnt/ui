@@ -6,7 +6,7 @@ Stable releases are published by a maintainer pushing a `vX.Y.Z` tag on `main`; 
 
 1. `ci.yml` + `publish.yml` run in parallel.
 2. `publish.yml → quality` runs lint / typecheck / build / test.
-3. `publish.yml → canary` packs the library and publishes as `@vllnt/ui@{version}-canary.{short-sha}` to the public npm registry with signed provenance.
+3. `publish.yml → canary` renders the `changelog.d/` fragments into the `[Unreleased]` section of the packed `CHANGELOG.md` (`pnpm changelog:render`, in the CI checkout only), packs the library and publishes as `@vllnt/ui@{version}-canary.{short-sha}` to the public npm registry with signed provenance.
 
 Consume the latest canary locally:
 
@@ -36,7 +36,7 @@ Open a PR that:
 
 - Updates `packages/ui/package.json` `"version"` to the new target (follow SemVer — see below).
 - Updates `apps/registry/package.json` `"version"` to match.
-- Moves the matching entry in root `CHANGELOG.md` and `packages/ui/CHANGELOG.md` from `[Unreleased]` to a dated `[x.y.z]` section, and leaves an empty `[Unreleased]` above it. A cut may land first as `## [x.y.z] - Unreleased` (the release job only needs the `## [x.y.z]` prefix); the PR the tag points at must put the date there, because `packages/ui/CHANGELOG.md` ships in the npm tarball. `apps/registry/lib/changelog-structure.test.ts` fails when no `## [x.y.z]` section exists for the package version. Root `CHANGELOG.md` is the source used for the website, feeds, and GitHub Release notes.
+- Runs `pnpm changelog:assemble x.y.z`, which folds the `changelog.d/` fragments of root `CHANGELOG.md` and `packages/ui/CHANGELOG.md` into a new `## [x.y.z] - <today, UTC>` section under the empty `[Unreleased]`, one heading per type, and deletes them. Edit the assembled section by hand afterwards (intro, component count delta). The release job runs `pnpm changelog:check --release` and fails while a fragment is left. A cut may land first as `## [x.y.z] - Unreleased` (`pnpm changelog:assemble x.y.z --date Unreleased`; the release job only needs the `## [x.y.z]` prefix). A fragment that merges after such a cut cannot be assembled again: `changelog:assemble` refuses because `## [x.y.z]` already exists. Move its entry into that section under the matching `###` heading by hand and delete the fragment, or the release job's `changelog:check --release` fails; the PR the tag points at must put the date there, because `packages/ui/CHANGELOG.md` ships in the npm tarball. `apps/registry/lib/changelog-structure.test.ts` fails when no `## [x.y.z]` section exists for the package version. Root `CHANGELOG.md` is the source used for the website, feeds, and GitHub Release notes.
 - Syncs docs that name a count or version: component count in `README.md` + `packages/ui/README.md`, the `packages/ui/package.json` `"description"`, `docs/ARCHITECTURE.md`, and the ROADMAP status line. The count is `registry.items.length`; `apps/registry/lib/component-count.test.ts` guards the enforced surfaces (changelog snapshot, home copy, PWA manifest).
 
 Do **not** touch `PUBLISHED_VERSION` in `apps/registry/scripts/inline-component-source.ts` here — that pins the shadcn install target and must only advance **after** the new version is live on npm `latest` (see step 3). Bumping it before publish makes the deployed registry advertise `@vllnt/ui@^{x.y.z}` while npm `latest` is still the previous version, breaking `npx shadcn add`.
@@ -59,6 +59,7 @@ CI will:
 - Wait for a maintainer to approve the `npm-release` deployment; nothing below runs before that.
 - Verify the tag. `release-guard.mjs stable` requires it to be exactly `v{x.y.z}` for the `packages/ui/package.json` version on a supported base, and the tagged commit must be an ancestor of `origin/main`.
 - Read the `CHANGELOG.md` section headed exactly `## [{x.y.z}]` and use it as the GitHub Release notes. **Fails** if the section is missing.
+- Fail while a `changelog.d/` fragment is left over (`pnpm changelog:check --release`): it would be missing from the notes.
 - The dist-tag comes from `release-guard.mjs dist-tag`: `latest` only when the version is above the current npm `latest`; an older line (for example a 0.3.x maintenance release after 0.4.0) publishes under `release-<major>.<minor>`, so a tag on an old commit can never move `latest` backwards. A failed or empty `latest` lookup stops the run before publishing.
 - `pnpm pack` and `npx --yes npm@11.18.0 publish --tag "$DIST_TAG" --provenance --access public`, skipped when that version is already on npm (`scripts/npm-published.sh`: only an exact version answer counts as published and only a registry E404 as unpublished; any other answer fails the run instead of risking a duplicate publish or a missed one). The pinned npm version avoids known provenance regressions while OIDC trusted publishing signs the attestation.
 - Create the GitHub Release for the tag, skipped when it already exists.
@@ -151,7 +152,7 @@ Tag the merged commit: `git fetch origin && git tag -a ui-core-vX.Y.Z origin/mai
 
 ## Before requesting a release
 
-- `CHANGELOG.md` has an `[Unreleased]` section describing user-facing changes. Use `cliff.toml` with git-cliff if you need to regenerate it from Conventional Commits.
+- `pnpm changelog:preview` lists the user-facing changes; the release PR assembles them. Use `cliff.toml` with git-cliff to cross-check them against the Conventional Commits.
 - The canary built from the same commit passes and lists the expected components (check logs for the tarball manifest).
 - Docs are in sync: component count in `README.md`, family tables in `packages/ui/README.md`, domain references (`ui.vllnt.com` / `storybook.vllnt.com`).
 - The [Rollback](#rollback) plan works with the trusted-publisher setup. The owner checks, once before the first stable and again after any change to it:

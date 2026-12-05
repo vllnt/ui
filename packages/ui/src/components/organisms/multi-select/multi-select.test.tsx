@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type * as React from "react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { MultiSelect } from "./multi-select";
@@ -113,6 +114,49 @@ describe("MultiSelect", () => {
     expect(disabledOption).toHaveAttribute("aria-disabled", "true");
   });
 
+  it.each(["Enter", " ", "ArrowDown"])("opens from the %j key", (key) => {
+    render(<MultiSelect options={OPTIONS} />);
+    const trigger = screen.getByRole("combobox");
+
+    fireEvent.keyDown(trigger, { key });
+
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("stays closed when the caller's onKeyDown prevents the default", () => {
+    const onKeyDown = vi.fn((event: React.KeyboardEvent) => {
+      event.preventDefault();
+    });
+    render(<MultiSelect onKeyDown={onKeyDown} options={OPTIONS} />);
+    const trigger = screen.getByRole("combobox");
+
+    fireEvent.keyDown(trigger, { key: "Enter" });
+
+    expect(onKeyDown).toHaveBeenCalledTimes(1);
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("ignores keys when disabled, and keys that do not open it", () => {
+    const onKeyDown = vi.fn();
+    const { unmount } = render(
+      <MultiSelect disabled onKeyDown={onKeyDown} options={OPTIONS} />,
+    );
+    fireEvent.keyDown(screen.getByRole("combobox"), { key: "Enter" });
+    expect(onKeyDown).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("combobox")).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    unmount();
+
+    render(<MultiSelect options={OPTIONS} />);
+    const trigger = screen.getByRole("combobox");
+    ["a", "Tab", "ArrowUp", "Escape"].forEach((key) => {
+      fireEvent.keyDown(trigger, { key });
+    });
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("names its popover dialog after the trigger label or popoverLabel", () => {
     const { unmount } = render(
       <MultiSelect aria-label="Frameworks" options={OPTIONS} />,
@@ -145,6 +189,29 @@ describe("MultiSelect open state", () => {
     expect(screen.getByRole("listbox")).toBeInTheDocument();
   });
 
+  it("names the search field, with a default and a custom label", () => {
+    const { unmount } = render(
+      <MultiSelect defaultOpen options={OPTIONS} searchable />,
+    );
+    expect(document.querySelector("[cmdk-input]")).toHaveAccessibleName(
+      "Search options",
+    );
+    unmount();
+
+    render(
+      <MultiSelect
+        defaultOpen
+        options={OPTIONS}
+        searchable
+        searchAriaLabel="Rechercher un framework"
+        searchPlaceholder="Rechercher..."
+      />,
+    );
+    expect(document.querySelector("[cmdk-input]")).toHaveAccessibleName(
+      "Rechercher un framework",
+    );
+  });
+
   it("reports open changes and follows `open` when controlled", () => {
     const onOpenChange = vi.fn();
     const { rerender } = render(
@@ -162,5 +229,55 @@ describe("MultiSelect open state", () => {
       <MultiSelect onOpenChange={onOpenChange} open options={OPTIONS} />,
     );
     expect(screen.getByRole("listbox")).toBeInTheDocument();
+  });
+});
+
+describe("MultiSelect selection and highlight", () => {
+  it("keeps aria-selected on the picks while the highlight moves (#951)", async () => {
+    render(<MultiSelect defaultOpen options={OPTIONS} searchable />);
+    const react = screen.getByRole("option", { name: "React" });
+    const vue = screen.getByRole("option", { name: "Vue" });
+    const search = screen.getByRole("combobox", { name: "Search options" });
+    search.focus();
+    await waitFor(() => {
+      expect(react).toHaveAttribute("data-selected", "true");
+    });
+
+    fireEvent.click(react);
+    fireEvent.keyDown(search, { key: "ArrowDown" });
+    await waitFor(() => {
+      expect(vue).toHaveAttribute("data-selected", "true");
+    });
+    await waitFor(() => {
+      expect(react).toHaveAttribute("aria-selected", "true");
+    });
+    expect(vue).toHaveAttribute("aria-selected", "false");
+
+    fireEvent.click(vue);
+    fireEvent.click(react);
+    fireEvent.pointerMove(react);
+    await waitFor(() => {
+      expect(react).toHaveAttribute("data-selected", "true");
+    });
+    await waitFor(() => {
+      expect(vue).toHaveAttribute("aria-selected", "true");
+    });
+    expect(react).toHaveAttribute("aria-selected", "false");
+  });
+
+  it("draws a focus ring on the open list when it takes focus itself (#952)", async () => {
+    render(<MultiSelect options={OPTIONS} />);
+    const trigger = screen.getByRole("combobox");
+    trigger.focus();
+    fireEvent.keyDown(trigger, { key: "ArrowDown" });
+    const panel = screen.getByRole("dialog");
+
+    await waitFor(() => {
+      expect(panel).toHaveFocus();
+    });
+    expect(panel).toHaveClass(
+      "focus-visible:ring-2",
+      "focus-visible:ring-ring",
+    );
   });
 });

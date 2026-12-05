@@ -5,6 +5,7 @@ import * as React from "react";
 import { Check, ChevronsUpDown } from "lucide-react";
 
 import { named } from "../../../lib/named";
+import { useLazyElementRef } from "../../../lib/ui-sdk";
 import { useControllableState } from "../../../lib/use-controllable-state";
 import { cn } from "../../../lib/utils";
 import { Button } from "../../atoms/button/button";
@@ -63,6 +64,8 @@ export type ComboboxProps = {
    * `placeholder`.
    */
   popoverLabel?: string;
+  /** Accessible name of the search field. Defaults to `"Search options"`. */
+  searchAriaLabel?: string;
   searchPlaceholder?: string;
   triggerClassName?: string;
   value?: string;
@@ -150,6 +153,7 @@ function ComboboxListPanel({
   onSelect,
   options,
   resolvedValue,
+  searchAriaLabel,
   searchPlaceholder,
 }: {
   className?: string;
@@ -160,6 +164,7 @@ function ComboboxListPanel({
   onSelect: (value: string) => void;
   options: ComboboxOption[];
   resolvedValue: string;
+  searchAriaLabel: string;
   searchPlaceholder: string;
 }) {
   return (
@@ -169,7 +174,10 @@ function ComboboxListPanel({
       id={contentId}
     >
       <Command className={commandClassName}>
-        <CommandInput placeholder={searchPlaceholder} />
+        <CommandInput
+          aria-label={searchAriaLabel}
+          placeholder={searchPlaceholder}
+        />
         <CommandList>
           <CommandEmpty>{emptyText}</CommandEmpty>
           <CommandGroup>
@@ -222,7 +230,14 @@ function useComboboxState({
     (option) => option.value === resolvedValue,
   );
 
-  const handleSelect = (nextValue: string) => {
+  /**
+   * Focus goes back to the trigger inside the pick, before the close: the
+   * popover then closes with focus already outside it, so ui-sdk does not
+   * return focus while React renders the closed state. It goes back even when
+   * a controlled `open` stays true.
+   */
+  const handleSelect = (nextValue: string, trigger: HTMLElement | null) => {
+    trigger?.focus({ preventScroll: true });
     setResolvedValue(nextValue === resolvedValue ? "" : nextValue);
     setOpen(false);
   };
@@ -245,6 +260,7 @@ const Combobox = /* @__PURE__ */ named(
     placeholder = "Select an option",
     popoverLabel,
     ref: reference,
+    searchAriaLabel = "Search options",
     searchPlaceholder = "Search options...",
     triggerClassName,
     ...stateProps
@@ -252,6 +268,7 @@ const Combobox = /* @__PURE__ */ named(
     const naming = useTriggerNaming({ ariaLabel, ariaLabelledBy, id });
     const { handleSelect, open, resolvedValue, selectedOption, setOpen } =
       useComboboxState({ ...stateProps, options });
+    const [trigger, triggerReference] = useLazyElementRef(reference);
 
     return (
       <Popover onOpenChange={setOpen} open={open}>
@@ -265,7 +282,7 @@ const Combobox = /* @__PURE__ */ named(
             className={cn("w-full justify-between", triggerClassName)}
             disabled={disabled}
             id={naming.triggerId}
-            ref={reference}
+            ref={triggerReference}
             role="combobox"
             variant="outline"
           >
@@ -284,9 +301,12 @@ const Combobox = /* @__PURE__ */ named(
           contentId={naming.contentId}
           emptyText={emptyText}
           label={popoverLabel ?? ariaLabel ?? placeholder}
-          onSelect={handleSelect}
+          onSelect={(nextValue) => {
+            handleSelect(nextValue, trigger.current);
+          }}
           options={options}
           resolvedValue={resolvedValue}
+          searchAriaLabel={searchAriaLabel}
           searchPlaceholder={searchPlaceholder}
         />
       </Popover>

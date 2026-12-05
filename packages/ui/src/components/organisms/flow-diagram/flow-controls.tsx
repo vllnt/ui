@@ -82,7 +82,7 @@ function getCopyTitle(status: CopyStatus | undefined): string {
   }
 }
 
-export const FlowControls = memo(function FlowControls({
+export const FlowControls = /* @__PURE__ */ memo(function FlowControls({
   className,
   copyStatus,
   material = "glass",

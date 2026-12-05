@@ -2,6 +2,7 @@
 
 import { type FocusEvent, useCallback, useEffect, useRef } from "react";
 
+import { HIT_AREA_DENSE } from "../../../lib/hit-area";
 import { named } from "../../../lib/named";
 import { moveRovingFocus } from "../../../lib/roving-focus";
 import { assignRef } from "../../../lib/ui-sdk";
@@ -119,6 +120,7 @@ const Toolbar = /* @__PURE__ */ named(
       <div
         aria-orientation={orientation}
         className={cn(
+          HIT_AREA_DENSE,
           "flex items-center gap-1 rounded-md border border-border bg-background p-1",
           orientation === "vertical" ? "flex-col" : "flex-row",
           className,

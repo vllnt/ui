@@ -1,4 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, within } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import {
   Tooltip,
@@ -80,4 +83,22 @@ export const Toggleable: Story = {
       </TooltipContent>
     </Tooltip>
   ),
+};
+
+/**
+ * Rests the pointer on the button until its tooltip shows.
+ */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 5000 } },
+  play: demoPlay(async (demo, { canvas, canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    await demo.hover(canvas.getByRole("button", { name: "Hover me" }));
+    const tooltip = await page.findByRole("tooltip", {}, { timeout: 3000 });
+    await demo.wait(1200);
+    await expect(tooltip).toHaveTextContent("Tooltip content");
+  }),
+  render: Default.render,
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
 };

@@ -120,7 +120,7 @@ type TimelineContextValue = {
   orientation: TimelineOrientation;
 };
 
-const TimelineContext = createContext<TimelineContextValue>({
+const TimelineContext = /* @__PURE__ */ createContext<TimelineContextValue>({
   labels: {},
   orientation: "vertical",
 });
@@ -135,7 +135,7 @@ export function useTimelineOrientation(): TimelineOrientation {
   return use(TimelineContext).orientation;
 }
 
-const timelineVariants = cva("flex", {
+const timelineVariants = /* @__PURE__ */ cva("flex", {
   defaultVariants: {
     orientation: "vertical",
   },

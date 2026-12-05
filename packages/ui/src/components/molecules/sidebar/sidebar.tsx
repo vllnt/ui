@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useRef,
   useState,
   useSyncExternalStore,
@@ -58,7 +59,9 @@ export type SidebarProps = {
 } & MaterialProps;
 
 /** The `prefetch` prop of the nearest Sidebar, read by every link it renders. */
-const PrefetchContext = createContext<boolean | undefined>(undefined);
+const PrefetchContext = /* @__PURE__ */ createContext<boolean | undefined>(
+  undefined,
+);
 
 /** A `Link` that follows the Sidebar's `prefetch` prop. */
 function SidebarLink(properties: React.ComponentProps<typeof Link>) {
@@ -170,6 +173,7 @@ function CollapsibleSection({
   title,
 }: CollapsibleSectionProps) {
   const [isOpen, setIsOpen] = useState(defaultOpen);
+  const panelId = useId();
 
   if (!collapsible) {
     return (
@@ -185,6 +189,8 @@ function CollapsibleSection({
   return (
     <>
       <button
+        aria-controls={panelId}
+        aria-expanded={isOpen}
         className={cn(
           "flex w-full items-center justify-between rounded-md px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors",
           FOCUS_RING,
@@ -202,12 +208,15 @@ function CollapsibleSection({
           )}
         />
       </button>
+      {/* `inert`, not `hidden`: the grid keeps its display so the fold
+          animates, and a folded section leaves the tab order and a11y tree. */}
       <div
         className={cn(
           "grid transition-all duration-200 ease-in-out",
           isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
         )}
-        hidden={!isOpen}
+        id={panelId}
+        inert={!isOpen}
       >
         {/* 4 px of room, so the clip box shows a focused link's whole ring. */}
         <div className="-m-1 overflow-hidden p-1">{children}</div>

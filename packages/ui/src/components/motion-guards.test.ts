@@ -105,6 +105,8 @@ const USER_DRIVEN: Readonly<Record<string, string>> = {
     "resets a state after a user action",
   "organisms/geography-quiz-map/geography-quiz-map.tsx":
     "moves to the next question after the user answers",
+  "organisms/interactive-timeline/interactive-timeline.tsx":
+    "re-reads the clock once a minute; the today marker jumps to the new time with no animation",
   "organisms/map-timeline/map-timeline.tsx":
     "plays the years only after the user presses Play",
   "organisms/model-selector/model-selector.tsx":

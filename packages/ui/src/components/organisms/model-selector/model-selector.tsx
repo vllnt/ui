@@ -53,6 +53,8 @@ export type ModelSelectorProps = {
   onOpenChange: (open: boolean) => void;
   onSelectModel?: (modelId: string) => void;
   open: boolean;
+  /** Accessible name of the search field. Defaults to `"Search models"`. */
+  searchAriaLabel?: string;
   /** Selected model. Leave it out to let the selector keep the selection. */
   selectedModelId?: string;
 };
@@ -398,12 +400,18 @@ function ModelSelectorBody({
   onSortChange,
   providerFilter,
   providers,
+  searchAriaLabel,
   sortBy,
-}: ModelSelectorFiltersProps & { children: ReactNode; listLabel: string }) {
+}: ModelSelectorFiltersProps & {
+  children: ReactNode;
+  listLabel: string;
+  searchAriaLabel: string;
+}) {
   return (
     <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_auto] grid-rows-[auto_minmax(0,1fr)] items-center gap-x-2">
       <Command className="contents" label={listLabel} shouldFilter={false}>
         <CommandInput
+          aria-label={searchAriaLabel}
           onValueChange={onSearchChange}
           placeholder="Search models or providers..."
           value={modelSearchQuery}
@@ -423,14 +431,21 @@ function ModelSelectorBody({
 }
 
 type ModelListProps = {
+  label: string;
   models: ModelInfo[];
   onSelect: (id: string) => void;
   selectedModelId: string;
 };
 
-function ModelList({ models, onSelect, selectedModelId }: ModelListProps) {
+/** The model list, named by `label` apart from the search field. */
+function ModelList({
+  label,
+  models,
+  onSelect,
+  selectedModelId,
+}: ModelListProps) {
   return (
-    <CommandList className="col-span-2 row-start-2 max-h-[60vh]">
+    <CommandList className="col-span-2 row-start-2 max-h-[60vh]" label={label}>
       <CommandEmpty>No models found.</CommandEmpty>
       <CommandGroup>
         {models.map((model) => (
@@ -549,9 +564,11 @@ export function ModelSelector(props: ModelSelectorProps) {
           onSortChange={setSortBy}
           providerFilter={providerFilter}
           providers={providers}
+          searchAriaLabel={props.searchAriaLabel ?? "Search models"}
           sortBy={sortBy}
         >
           <ModelList
+            label={props.listLabel ?? "Models"}
             models={filteredAndSortedModels}
             onSelect={handleSelect}
             selectedModelId={selectedModelId}

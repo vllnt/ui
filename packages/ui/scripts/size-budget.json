@@ -1,4 +1,5 @@
 {
+  "freeGrowthBytes": 512,
   "perModule": {
     "maxBytes": 327680,
     "skip": {
@@ -11,7 +12,7 @@
     { "name": "Badge", "export": "Badge", "maxBytes": 19700 },
     { "name": "Card", "export": "Card", "maxBytes": 17200 },
     { "name": "Dialog", "export": "Dialog", "maxBytes": 84200 },
-    { "name": "DataTable", "export": "DataTable", "maxBytes": 127900 },
+    { "name": "DataTable", "export": "DataTable", "maxBytes": 128180 },
     {
       "name": "CodeBlock (up front)",
       "export": "CodeBlock",
@@ -55,7 +56,8 @@
     {
       "name": "* (every export, up front)",
       "export": "*",
-      "maxBytes": 1963260
+      "maxBytes": 1966240
     }
-  ]
+  ],
+  "stylesheets": [{ "file": "styles.css", "maxBytes": 28200 }]
 }

@@ -14,10 +14,16 @@ const readJson = (path) => JSON.parse(readText(path));
 
 const tokens = readJson("packages/design/tokens.json");
 const penpot = readJson("packages/design/generated/penpot-tokens.json");
-const native = JSON.parse(
-  /export const nativeTokens = (\{[\s\S]*?\n\}) as const;/.exec(
+/** The `nativeTokens` groups of the generated modules: one JSON literal per group constant. */
+const readNativeTokens = (typescript) =>
+  Object.fromEntries(
+    [...typescript.matchAll(/export const native(\w+)Tokens = (\{[\s\S]*?\n\}) as const;/g)].map(
+      ([, group, json]) => [group[0].toLowerCase() + group.slice(1), JSON.parse(json)],
+    ),
+  );
+const native = readNativeTokens(
+  readText("packages/ui-core/src/generated/native-tokens.ts") +
     readText("packages/ui-core/src/generated/design-tokens.ts"),
-  )[1],
 );
 const stylesheets = [
   ["themes/default.css", readText("packages/ui/themes/default.css")],
@@ -122,6 +128,40 @@ describe("target sizes", () => {
       assert.match(css, /--size-target-pointer: 1\.5rem;/);
       assert.match(css, /--size-target-touch: 2\.75rem;/);
       assert.match(css, /--size-target-spatial: 3\.75rem;/);
+    });
+  }
+});
+
+describe("input mode (S4)", () => {
+  /** The declarations of the one rule whose selector is `selector`. */
+  const rule = (css, selector) => {
+    const escaped = selector.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const blocks = [...css.matchAll(new RegExp(`(?:^|\\n)\\s*${escaped} \\{([^}]*)\\}`, "g"))];
+    assert.equal(blocks.length, 1, `one ${selector} rule`);
+    return blocks[0][1].match(/--[a-z-]+: [^;]+;/g);
+  };
+  const coarse = "--size-control-xs: var(--size-target-min);";
+
+  for (const [name, css] of stylesheets) {
+    it(`sets --target-min to pointer by default and to touch under a coarse pointer without a known data-input in ${name}`, () => {
+      const defaults = css.match(/\n\s*:root \{([^}]*)\}/g).filter((block) => block.includes("--target-min"));
+      assert.equal(defaults.length, 1, "one :root rule sets --target-min");
+      assert.deepEqual(defaults[0].match(/--[a-z-]+: [^;]+;/g), ["--target-min: var(--size-target-pointer);"]);
+      const media = /@media \(pointer: coarse\) \{([\s\S]*?\n\s*\})\n\s*\}/.exec(css)[1];
+      // A coarse pointer means touch unless data-input names another mode, so
+      // no attribute and an unknown value (data-input="foo") behave the same.
+      assert.deepEqual(
+        rule(media, ':root:not([data-input="pointer"]):not([data-input="spatial"])'),
+        ["--target-min: var(--size-target-touch);", coarse],
+      );
+    });
+
+    it(`lets data-input="touch" and "spatial" win over the pointer query in ${name}`, () => {
+      assert.deepEqual(rule(css, ':root[data-input="touch"]'), ["--target-min: var(--size-target-touch);", coarse]);
+      assert.deepEqual(rule(css, ':root[data-input="spatial"]'), ["--target-min: var(--size-target-spatial);", coarse]);
+      // pointer is the default, so data-input="pointer" needs no rule of its
+      // own; the coarse rule's :not() guard keeps a coarse pointer off it.
+      assert.doesNotMatch(css, /:root\[data-input="pointer"\]/);
     });
   }
 });

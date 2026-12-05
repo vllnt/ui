@@ -1,4 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "./resizable";
 
@@ -29,4 +32,24 @@ export const Default: Story = {
       </ResizablePanel>
     </ResizablePanelGroup>
   ),
+};
+
+/** Drags the handle left, so Panel Two takes most of the width, then back a little. */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 6500 } },
+  play: demoPlay(async (demo, { canvas, canvasElement }) => {
+    const handle = canvas.getByRole("separator");
+    const group = canvasElement.querySelector('[data-slot="resizable"]');
+    const first = canvasElement.querySelector('[data-slot="resizable-panel"]');
+    if (!group || !first) throw new Error("No panel group");
+    const width = (): number => first.getBoundingClientRect().width / group.getBoundingClientRect().width;
+    await demo.drag(handle, { element: group, x: 0.25 });
+    await demo.drag(handle, { element: group, x: 0.35 });
+    await expect(width()).toBeGreaterThan(0.3);
+    await expect(width()).toBeLessThan(0.4);
+  }),
+  render: Default.render,
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
 };

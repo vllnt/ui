@@ -199,13 +199,15 @@ function boxPart(base: string) {
 }
 
 /** Lets a `*Portal` tell the root where the overlay and the panel render. */
-const PortalRegistryContext = React.createContext<
+const PortalRegistryContext = /* @__PURE__ */ React.createContext<
   ((container?: PortalContainer) => void) | undefined
 >(undefined);
 
 /** Where a dialog root keeps its trigger, for the panel to return focus to. */
 const TriggerContext =
-  React.createContext<null | React.RefObject<HTMLElement | null>>(null);
+  /* @__PURE__ */ React.createContext<null | React.RefObject<HTMLElement | null>>(
+    null,
+  );
 
 const unsubscribeNever = (): void => undefined;
 const subscribeNever = (): (() => void) => unsubscribeNever;
@@ -294,6 +296,58 @@ function triggerPart(Part: LoosePart) {
   };
 }
 
+/** What ui-sdk writes on a popup while its exit runs. */
+const EXIT_RUNNING = "data-ending-style";
+
+/**
+ * The animations of an element, as the browser reports them, except during
+ * its exit: then a call for the subtree gets the animations of the element
+ * itself and its pseudo-elements, such as `::backdrop`, and none of its content.
+ */
+function animationsOf(
+  element: Element,
+  options?: GetAnimationsOptions,
+): Animation[] {
+  const all = Element.prototype.getAnimations;
+  if (typeof all !== "function") {
+    return [];
+  }
+  const animations = all.call(element, options);
+
+  return options?.subtree && element.hasAttribute(EXIT_RUNNING)
+    ? animations.filter(
+        ({ effect }) =>
+          effect !== null && "target" in effect && effect.target === element,
+      )
+    : animations;
+}
+
+/**
+ * Has a closing modal leave the page once its own exit ends, as with Radix.
+ * When a popup starts to close, ui-sdk asks the element for the animations of
+ * its whole subtree and keeps it, and its veil, in the page until the last one
+ * ends. A progress bar that fills over 20 s inside a panel held the panel for
+ * 20 s. During the exit, this element answers with its own animations.
+ * An endless animation inside never held it, and a zero or reduced-motion
+ * exit still ends at once. Use it as a ref on the panel and on the veil.
+ *
+ * Temporary: removed once ui-sdk waits for the element's own exit and not its
+ * subtree (#826 option 1).
+ *
+ * @experimental
+ * @param element - The element a part rendered, or `null` on unmount.
+ */
+function waitForOwnExit(element: HTMLElement | null): void {
+  if (!element) {
+    return;
+  }
+  Object.defineProperty(element, "getAnimations", {
+    configurable: true,
+    value: (options?: GetAnimationsOptions) => animationsOf(element, options),
+    writable: true,
+  });
+}
+
 /** The veil behind the panel, in the dialog's look. */
 function overlayPart(Part: LoosePart, look: OverlayLook) {
   return function OverlayPart({
@@ -323,6 +377,7 @@ function overlayPart(Part: LoosePart, look: OverlayLook) {
           slot.render,
         )}
         {...props}
+        ref={mergeProps({ ref: props.ref }, { ref: waitForOwnExit }).ref}
       >
         {slot.children}
       </Part>
@@ -917,7 +972,8 @@ function useDialogPopup<State extends { open: boolean } = { open: boolean }>({
     ),
     panelChildren: slot.children,
     panelReference,
-    render: (props, state) => render(mergeProps(props, focus), state),
+    render: (props, state) =>
+      render(mergeProps(props, focus, { ref: waitForOwnExit }), state),
     replaced: slot.render !== undefined,
     returnFocus,
   };
@@ -933,4 +989,5 @@ export {
   type PopupFocusHandlers,
   type PopupOverlay,
   useDialogPopup,
+  waitForOwnExit,
 };

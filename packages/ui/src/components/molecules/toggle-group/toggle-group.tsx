@@ -4,6 +4,7 @@ import { createContext, use, useMemo } from "react";
 
 import type * as React from "react";
 
+import { HIT_AREA_DENSE } from "../../../lib/hit-area";
 import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 import type { VariantProps } from "../../../lib/variants";
@@ -18,10 +19,11 @@ import {
 
 type ToggleGroupContextValue = VariantProps<typeof toggleVariants>;
 
-const ToggleGroupContext = createContext<ToggleGroupContextValue>({
-  size: "default",
-  variant: "default",
-});
+const ToggleGroupContext =
+  /* @__PURE__ */ createContext<ToggleGroupContextValue>({
+    size: "default",
+    variant: "default",
+  });
 
 type ToggleGroupProps = UnstyledToggleGroupProps &
   VariantProps<typeof toggleVariants>;
@@ -42,7 +44,7 @@ const ToggleGroup = /* @__PURE__ */ named(
           className={cn(
             variant === "unstyled"
               ? undefined
-              : "flex items-center justify-center gap-1",
+              : [HIT_AREA_DENSE, "flex items-center justify-center gap-1"],
             className,
           )}
           {...props}

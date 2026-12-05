@@ -19,7 +19,14 @@ pnpm dlx shadcn@latest add https://ui.vllnt.com/r/flow-diagram.json
 
 ```tsx
 import { FlowDiagram } from '@vllnt/ui'
+import '@vllnt/ui/flow-diagram.css'
 ```
+
+`FlowDiagram` needs the `@xyflow/react` styles, and `@vllnt/ui/styles.css` does
+not load them. Import `@vllnt/ui/flow-diagram.css` once, next to
+`@vllnt/ui/styles.css`, in an app that renders a diagram; without it the diagram
+renders unstyled. A registry install needs no extra import: the copied source
+imports the styles itself.
 
 ## Usage
 

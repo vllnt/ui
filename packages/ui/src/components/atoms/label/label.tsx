@@ -8,7 +8,7 @@ import { asChildProps } from "../../../lib/ui-sdk";
 import { cn } from "../../../lib/utils";
 import { cva, type VariantProps } from "../../../lib/variants";
 
-const labelVariants = cva(
+const labelVariants = /* @__PURE__ */ cva(
   "text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70",
 );
 

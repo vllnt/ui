@@ -121,7 +121,7 @@ type Ctx = {
   rotationLng: number;
 };
 
-const GlobeContext = createContext<Ctx | null>(null);
+const GlobeContext = /* @__PURE__ */ createContext<Ctx | null>(null);
 
 function useGlobeContext(): Ctx {
   const ctx = use(GlobeContext);

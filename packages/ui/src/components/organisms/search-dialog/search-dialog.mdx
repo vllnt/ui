@@ -59,8 +59,13 @@ const items = [
 | `minDocsSearchLength` | `number` | No | Minimum query length before docs search runs |
 | `onDocsSelect` | `(item: SearchItem) => void` | No | Optional docs result callback |
 | `onSelect` | `(item: SearchItem) => void` | Yes | Callback: `(item: SearchItem) => void` |
+| `searchAriaLabel` | `string` | No | - |
 | `searchPlaceholder` | `string` | No | - |
 | `scopeLabels` | `Partial<Record<"components" \| "docs" \| "everything", string>>` | No | Optional tab labels |
+
+## Notes
+
+- When you translate `searchPlaceholder`, set `searchAriaLabel` as well. The placeholder is only a hint; the search field's accessible name comes from `searchAriaLabel` and defaults to "Search". The dialog keeps its own name.
 
 ## Type Definitions
 
