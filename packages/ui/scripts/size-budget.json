@@ -57,5 +57,6 @@
       "export": "*",
       "maxBytes": 1966160
     }
-  ]
+  ],
+  "stylesheets": [{ "file": "styles.css", "maxBytes": 28200 }]
 }
