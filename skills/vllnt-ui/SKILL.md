@@ -143,6 +143,7 @@ directory name and exports the same names as the root.
 | `@vllnt/ui/theme-cookie` | `themeCookieScript`, `themeCookieString`: the theme cookie script and writer for a page with no React (imports no React) |
 | `@vllnt/ui/tailwind-preset` | Tailwind preset config |
 | `@vllnt/ui/styles.css` | Tailwind base + theme variables + utilities |
+| `@vllnt/ui/flow-diagram.css` | The `@xyflow/react` styles `FlowDiagram` needs; import it next to `styles.css`, only in an app that renders `FlowDiagram` |
 | `@vllnt/ui/themes/default.css` | Theme CSS variables only |
 | `@vllnt/ui/themes/presets.css` | Built-in color presets, applied via `data-theme` |
 | `@vllnt/ui/themes/products.css` | Product themes `maia` and `paas` (generated), applied via `data-theme` |

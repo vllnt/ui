@@ -303,6 +303,14 @@ async function assertNodeResolution(manifest, packedDirectory) {
       'if (required.plugins?.length !== preset.default.plugins.length) throw new Error("require(\\"@vllnt/ui/tailwind-preset\\") returns a preset with different plugins.");',
       'const { default: manifest } = await import("@vllnt/ui/package.json", { with: { type: "json" } });',
       'if (manifest.name !== "@vllnt/ui") throw new Error(`Invalid package.json export: ${manifest.name}`);',
+      // The stylesheets resolve through `exports` to their own files. Without
+      // its entry, `./flow-diagram.css` would fall to the `./*` JS pattern.
+      'for (const stylesheet of ["styles.css", "flow-diagram.css"]) {',
+      "  let resolved;",
+      "  try { resolved = import.meta.resolve(`@vllnt/ui/${stylesheet}`); } catch (error) { throw new Error(`@vllnt/ui/${stylesheet} does not resolve through exports: ${error.message}`); }",
+      // node_modules/@vllnt/ui links to the unpacked `package/` directory.
+      "  if (!resolved.endsWith(`/package/${stylesheet}`)) throw new Error(`@vllnt/ui/${stylesheet} resolves to ${resolved}, not the packed ${stylesheet}.`);",
+      "}",
       // Every subpath resolves to its own entry and exports exactly the
       // barrel's values for it, as the same module instances as the root.
       `const subpaths = ${JSON.stringify(
