@@ -69,4 +69,55 @@ test.describe("PrimarySourceViewer Visual", () => {
       "primary-source-viewer-default.png",
     );
   });
+
+  test("annotation tooltip stays open under the pointer and closes on Escape (WCAG 1.4.13)", async ({
+    mount,
+    page,
+  }) => {
+    const component = await mount(
+      <PrimarySourceViewer
+        source={{
+          alt: "Blank page",
+          src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='500'/%3E",
+          type: "image",
+        }}
+        title="Magna Carta (1215)"
+      >
+        <PrimarySourceAnnotations>
+          <PrimarySourceAnnotation
+            category="Artifact"
+            id="seal"
+            note="Royal seal of King John"
+            region={{ height: 12, width: 28, x: 14, y: 40 }}
+          />
+        </PrimarySourceAnnotations>
+      </PrimarySourceViewer>,
+    );
+    const annotation = component.getByRole("button", {
+      name: "Royal seal of King John",
+    });
+    const tooltip = component.locator("#seal-tooltip");
+
+    await annotation.hover();
+    await expect(tooltip).toBeVisible();
+    const trigger = await annotation.boundingBox();
+    const shown = await tooltip.boundingBox();
+    if (!trigger || !shown) throw new Error("annotation or tooltip has no box");
+    const x = shown.x + 8;
+    await page.mouse.move(x, trigger.y + trigger.height - 1);
+    await page.mouse.move(x, (trigger.y + trigger.height + shown.y) / 2);
+    await expect(tooltip).toBeVisible();
+    await page.mouse.move(x, shown.y + shown.height / 2);
+    await expect(tooltip).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(tooltip).toBeHidden();
+
+    await page.mouse.move(0, 0);
+    await annotation.focus();
+    await expect(tooltip).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(tooltip).toBeHidden();
+    await expect(annotation).toBeFocused();
+  });
 });

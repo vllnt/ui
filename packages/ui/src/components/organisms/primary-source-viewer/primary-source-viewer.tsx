@@ -362,6 +362,11 @@ type AnnotationTooltipProps = {
   tooltipId: string;
 };
 
+/**
+ * The note an annotation shows under the pointer or focus. It sits inside
+ * the annotation, and its `::before` spans the gap above it, so the pointer
+ * can move onto the note without closing it (WCAG 1.4.13, hoverable).
+ */
 function AnnotationTooltip({
   category,
   color,
@@ -373,7 +378,7 @@ function AnnotationTooltip({
   return (
     <span
       className={cn(
-        "pointer-events-none absolute left-0 top-full z-10 mt-1 hidden min-w-44 max-w-sm rounded-md border bg-popover px-2 py-1 text-left text-xs text-popover-foreground shadow-md",
+        "absolute left-0 top-full z-10 mt-1 hidden min-w-44 max-w-sm rounded-md border bg-popover px-2 py-1 text-left text-xs text-popover-foreground shadow-md before:absolute before:inset-x-0 before:-top-1.5 before:h-1.5",
         !dismissed && "group-hover:block group-focus-visible:block",
       )}
       id={tooltipId}
