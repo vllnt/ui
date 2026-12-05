@@ -1,8 +1,8 @@
 /**
  * One screenshot per Storybook story, theme and state, for the visual diff
  * (`run.mjs`). Each capture freezes what moves on its own: the clock (timers,
- * animation frames, Date), React's scheduler, Math.random, CSS animations,
- * SVG animations and user activation. Playwright grants the page about 5 s of
+ * animation frames, Date), React's scheduler, Math.random, CSS and Web
+ * animations, SVG animations and user activation. Playwright grants the page about 5 s of
  * transient user activation on every call into it (evaluate, waitForFunction,
  * locators), so a component that reads `navigator.userActivation`, like the
  * focus on mount of InlineInput, would depend on how fast its story mounted.
@@ -81,11 +81,22 @@ const STATES = ["open", "hover", "focus", "mobile"] as const;
  * Moves the frozen clock forward in steps. Between steps the page gets a
  * moment of real time, so work that real time drives (resize and
  * intersection observers, message channels) runs and its timers and
- * animation frames run in the next step. Then SVG animations are pinned.
+ * animation frames run in the next step. Each step also ends the finite CSS
+ * and Web animations, which `render()` holds at their start, so code that
+ * measures the page in the next step sees them ended. Then SVG animations
+ * are pinned.
  */
 const settle = async (page: Page, milliseconds: number) => {
   for (let step = 0; step < 4; step++) {
     await page.clock.runFor(milliseconds / 4);
+    await page.evaluate(() => {
+      for (const animation of document.getAnimations()) {
+        const end = animation.effect?.getComputedTiming().endTime;
+        if (Number.isFinite(end) && animation.playbackRate !== 0) {
+          animation.finish();
+        }
+      }
+    });
     await page.waitForTimeout(50);
   }
   await page.evaluate(() => {
@@ -155,6 +166,16 @@ const render = async (page: Page, id: string, theme: string) => {
       value: { hasBeenActive: false, isActive: false },
     });
   });
+  // CSS and Web animations run on the document timeline, which real time
+  // drives, not the fake clock. Code that measures an element while it
+  // animates got a value that depended on load: a popover that opens with a
+  // scale-in was placed at 16 px on some loads and 16.015625 px on others,
+  // and its search field's placeholder moved by a fraction of a pixel.
+  // Stopping the timeline holds every animation at its start until settle()
+  // ends it.
+  const devtools = await page.context().newCDPSession(page);
+  await devtools.send("Animation.enable");
+  await devtools.send("Animation.setPlaybackRate", { playbackRate: 0 });
   // Time stands still until settle() moves it, so every run sees the same frames.
   await page.clock.install({ time: FIXED_TIME });
   await page.clock.pauseAt(FIXED_TIME + 5000);
