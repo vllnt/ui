@@ -293,6 +293,8 @@ describe("SearchDialog search field name", () => {
     const { unmount } = renderSearchDialog();
     fireEvent.click(screen.getByRole("button", { name: /search/i }));
     expect(screen.getByRole("combobox")).toHaveAccessibleName("Search");
+    // ui-sdk labels the list by the field, so the list is "Search" too.
+    expect(screen.getByRole("listbox")).toHaveAccessibleName("Search");
     expect(screen.getByRole("dialog")).toHaveAccessibleName("Command Menu");
     unmount();
 
