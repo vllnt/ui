@@ -563,3 +563,242 @@ describe("ContextMenu dir", () => {
     expect(screen.getAllByRole("menu")[1]).toHaveAttribute("data-side", "left");
   });
 });
+
+/**
+ * #1046: Enter and Space click a checkbox or radio item, as a pointer does, so
+ * an `asChild` button's `onClick` runs once with the value change.
+ */
+describe("ContextMenu keys on asChild checkbox and radio items", () => {
+  type Run = { log: string[]; state: null | string };
+
+  /**
+   * Renders `items` in an open menu, highlights an item with `highlight`, then
+   * picks it with `press` ("click" is a pointer click on `name`).
+   */
+  function pick(
+    items: React.ReactNode,
+    {
+      highlight,
+      name,
+      press,
+    }: { highlight: string; name: RegExp; press: string },
+  ): Run {
+    const { unmount } = render(
+      <ContextMenu defaultOpen>
+        <ContextMenuTrigger>Target</ContextMenuTrigger>
+        <ContextMenuContent>{items}</ContextMenuContent>
+      </ContextMenu>,
+    );
+    const menu = screen.getByRole("menu");
+    fireEvent.keyDown(menu, { key: highlight });
+    if (press === "click") {
+      fireEvent.click(screen.getByText(name));
+    } else {
+      fireEvent.keyDown(menu, { key: press });
+    }
+    const state = screen.getByText("Target").getAttribute("data-state");
+    unmount();
+
+    return { log, state };
+  }
+
+  let log: string[] = [];
+  const note = (entry: string) => () => log.push(entry);
+
+  const checkbox = (props: { disabled?: boolean; preventClick?: boolean }) => (
+    <ContextMenuCheckboxItem
+      asChild
+      disabled={props.disabled}
+      onCheckedChange={(next) => log.push(`checked:${String(next)}`)}
+      onSelect={note("select")}
+    >
+      <button
+        onClick={(event) => {
+          log.push("click");
+          if (props.preventClick) {
+            event.preventDefault();
+          }
+        }}
+        type="button"
+      >
+        Grid
+      </button>
+    </ContextMenuCheckboxItem>
+  );
+
+  const radios = (preventClick = false) => (
+    <ContextMenuRadioGroup
+      onValueChange={(next) => log.push(`radio:${next}`)}
+      value="a"
+    >
+      {["a", "b"].map((value) => (
+        <ContextMenuRadioItem
+          asChild
+          key={value}
+          onSelect={note(`select:${value}`)}
+          value={value}
+        >
+          <button
+            onClick={(event) => {
+              log.push(`click:${value}`);
+              if (preventClick) {
+                event.preventDefault();
+              }
+            }}
+            type="button"
+          >
+            {value === "a" ? "Alpha" : "Beta"}
+          </button>
+        </ContextMenuRadioItem>
+      ))}
+    </ContextMenuRadioGroup>
+  );
+
+  /** Runs `press`, then a pointer click, and returns both runs. */
+  function withPointer(
+    items: React.ReactNode,
+    target: { highlight: string; name: RegExp },
+    press: string,
+  ): [Run, Run] {
+    log = [];
+    const keyed = pick(items, { ...target, press });
+    log = [];
+    const clicked = pick(items, { ...target, press: "click" });
+
+    return [keyed, clicked];
+  }
+
+  it.each(["Enter", " "])(
+    "runs the checkbox child's onClick and onCheckedChange once on %j, as a click does",
+    (press) => {
+      const [keyed, clicked] = withPointer(
+        checkbox({}),
+        { highlight: "Home", name: /Grid/u },
+        press,
+      );
+      expect(clicked).toEqual({
+        log: ["click", "select", "checked:true"],
+        state: "closed",
+      });
+      expect(keyed).toEqual(clicked);
+    },
+  );
+
+  it.each([
+    { highlight: "End", name: /Beta/u, press: "Enter", value: "b" },
+    { highlight: "End", name: /Beta/u, press: " ", value: "b" },
+    { highlight: "Home", name: /Alpha/u, press: "Enter", value: "a" },
+    { highlight: "Home", name: /Alpha/u, press: " ", value: "a" },
+  ])(
+    "runs the radio child's onClick and onValueChange once on $press (from $highlight), as a click does",
+    ({ highlight, name, press, value }) => {
+      const [keyed, clicked] = withPointer(
+        radios(),
+        { highlight, name },
+        press,
+      );
+      expect(clicked).toEqual({
+        log: [`click:${value}`, `select:${value}`, `radio:${value}`],
+        state: "closed",
+      });
+      expect(keyed).toEqual(clicked);
+    },
+  );
+
+  it.each([
+    {
+      click: "click",
+      highlight: "Home",
+      items: checkbox({ preventClick: true }),
+      kind: "checkbox",
+      name: /Grid/u,
+    },
+    {
+      click: "click:b",
+      highlight: "End",
+      items: radios(true),
+      kind: "new radio",
+      name: /Beta/u,
+    },
+    {
+      click: "click:a",
+      highlight: "Home",
+      items: radios(true),
+      kind: "chosen radio",
+      name: /Alpha/u,
+    },
+  ])(
+    "cancels the keyboard pick of a $kind when the child's onClick calls preventDefault, as a click does",
+    ({ click, highlight, items, name }) => {
+      const [keyed, clicked] = withPointer(items, { highlight, name }, "Enter");
+      expect(clicked).toEqual({ log: [click], state: "open" });
+      expect(keyed).toEqual(clicked);
+    },
+  );
+
+  it("does nothing on Enter on a disabled item", () => {
+    log = [];
+    expect(
+      pick(checkbox({ disabled: true }), {
+        highlight: "Home",
+        name: /Grid/u,
+        press: "Enter",
+      }),
+    ).toEqual({ log: [], state: "open" });
+  });
+
+  it("clicks once per key press, repeats included, when the item stays open", () => {
+    const onClick = vi.fn();
+    const onCheckedChange = vi.fn();
+    render(
+      <ContextMenu defaultOpen>
+        <ContextMenuTrigger>Target</ContextMenuTrigger>
+        <ContextMenuContent>
+          <ContextMenuCheckboxItem
+            asChild
+            closeOnSelect={false}
+            onCheckedChange={onCheckedChange}
+          >
+            <button onClick={onClick} type="button">
+              Grid
+            </button>
+          </ContextMenuCheckboxItem>
+        </ContextMenuContent>
+      </ContextMenu>,
+    );
+    const menu = screen.getByRole("menu");
+    fireEvent.keyDown(menu, { key: "Home" });
+    fireEvent.keyDown(menu, { key: "Enter" });
+    fireEvent.keyDown(menu, { key: "Enter", repeat: true });
+    expect(onClick).toHaveBeenCalledTimes(2);
+    expect(onCheckedChange).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("Target")).toHaveAttribute("data-state", "open");
+  });
+
+  it("keeps Space in a typeahead search instead of picking the item", () => {
+    const onClick = vi.fn();
+    const onCheckedChange = vi.fn();
+    render(
+      <ContextMenu defaultOpen>
+        <ContextMenuTrigger>Target</ContextMenuTrigger>
+        <ContextMenuContent>
+          <ContextMenuItem>Wide</ContextMenuItem>
+          <ContextMenuCheckboxItem asChild onCheckedChange={onCheckedChange}>
+            <button onClick={onClick} type="button">
+              Word wrap
+            </button>
+          </ContextMenuCheckboxItem>
+        </ContextMenuContent>
+      </ContextMenu>,
+    );
+    const menu = screen.getByRole("menu");
+    ["W", "o", "r", "d", " "].forEach((key) => {
+      fireEvent.keyDown(menu, { key });
+    });
+    expect(onClick).not.toHaveBeenCalled();
+    expect(onCheckedChange).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("menuitemcheckbox", { name: /Word wrap/u }),
+    ).toHaveAttribute("data-highlighted");
+  });
+});
