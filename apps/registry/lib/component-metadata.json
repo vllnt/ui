@@ -6558,6 +6558,10 @@
       {
         "id": "learning-stepbystep--default",
         "name": "Default"
+      },
+      {
+        "id": "learning-stepbystep--completed",
+        "name": "Completed"
       }
     ],
     "title": "Step By Step"
