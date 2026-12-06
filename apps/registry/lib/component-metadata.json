@@ -1134,6 +1134,10 @@
       {
         "id": "form-buttongroup--vertical",
         "name": "Vertical"
+      },
+      {
+        "id": "form-buttongroup--keyboard-order",
+        "name": "Keyboard Order"
       }
     ],
     "title": "Button Group"
@@ -2317,6 +2321,10 @@
       {
         "id": "effects-dock--default",
         "name": "Default"
+      },
+      {
+        "id": "effects-dock--pointer-magnify",
+        "name": "Pointer Magnify"
       }
     ],
     "title": "Dock"
@@ -3311,6 +3319,10 @@
       {
         "id": "form-inputgroup--prefix-text",
         "name": "Prefix Text"
+      },
+      {
+        "id": "form-inputgroup--type-and-focus",
+        "name": "Type And Focus"
       }
     ],
     "title": "Input Group"
@@ -6166,6 +6178,10 @@
       {
         "id": "effects-shinybutton--default",
         "name": "Default"
+      },
+      {
+        "id": "effects-shinybutton--activate",
+        "name": "Activate"
       }
     ],
     "title": "Shiny Button"
@@ -6482,6 +6498,10 @@
       {
         "id": "effects-spotlightcard--default",
         "name": "Default"
+      },
+      {
+        "id": "effects-spotlightcard--pointer-spotlight",
+        "name": "Pointer Spotlight"
       }
     ],
     "title": "Spotlight Card"
