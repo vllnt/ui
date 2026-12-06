@@ -7,6 +7,8 @@ import * as Stories from './lang-provider.stories'
 
 Context provider for language and internationalization.
 
+The current language comes from the adapter pathname under `UIProvider`. In a Next.js app, wrap the root layout in `NextAdapter` from `@vllnt/ui/adapters/next`. With no provider, the component uses `defaultLanguage` for hydration, then reads the browser URL and updates the document language.
+
 <Primary />
 
 ## Installation

@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from "react";
+import { createContext, type ReactElement, type ReactNode, use } from "react";
 
 import {
   type AdapterImageProps,
@@ -7,14 +7,31 @@ import {
   UIProvider,
 } from "../lib/ui-adapter";
 
-/** A router link that marks its anchor, so a test can spot it. */
+/** The path the router reports, set by `routerAt`. */
+const RouterPathContext = createContext("/");
+
+/**
+ * A router link that marks its anchor, so a test can spot it. It keeps the
+ * click from navigating jsdom, as a client router does.
+ */
 function RouterLink({
   children,
+  href,
+  onClick,
   prefetch,
   ...props
 }: AdapterLinkProps): ReactElement {
   return (
-    <a data-prefetch={String(prefetch)} data-router-link="" {...props}>
+    <a
+      data-prefetch={prefetch === undefined ? undefined : String(prefetch)}
+      data-router-link=""
+      {...props}
+      href={href}
+      onClick={(event) => {
+        onClick?.(event);
+        event.preventDefault();
+      }}
+    >
       {children}
     </a>
   );
@@ -36,12 +53,21 @@ function RouterImage({
   );
 }
 
-const ROUTER_ADAPTER: UIAdapter = { Image: RouterImage, Link: RouterLink };
+function useRouterPathname(): string {
+  return use(RouterPathContext);
+}
+
+const ROUTER_ADAPTER: UIAdapter = {
+  Image: RouterImage,
+  Link: RouterLink,
+  usePathname: useRouterPathname,
+};
 
 /**
  * Wraps `children` in a `UIProvider` whose links and images carry
- * `data-router-link` and `data-router-image`. Pass it as the `wrapper` of a
- * render to prove a component reaches links and images through the adapter.
+ * `data-router-link` and `data-router-image`, at the path `/`. Pass it as the
+ * `wrapper` of a render to prove a component reaches links and images through
+ * the adapter.
  */
 export function WithRouterAdapter({
   children,
@@ -49,4 +75,24 @@ export function WithRouterAdapter({
   children?: ReactNode;
 }): ReactElement {
   return <UIProvider adapter={ROUTER_ADAPTER}>{children}</UIProvider>;
+}
+
+/**
+ * A `wrapper` like `WithRouterAdapter` whose `usePathname` returns `pathname`.
+ *
+ * @param pathname - The path the router reports.
+ * @returns A wrapper component for a render.
+ * @example
+ * render(<Sidebar sections={sections} />, { wrapper: routerAt("/docs") });
+ */
+export function routerAt(
+  pathname: string,
+): (props: { children?: ReactNode }) => ReactElement {
+  return function RouterAt({ children }) {
+    return (
+      <RouterPathContext.Provider value={pathname}>
+        <WithRouterAdapter>{children}</WithRouterAdapter>
+      </RouterPathContext.Provider>
+    );
+  };
 }
