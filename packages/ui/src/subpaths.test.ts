@@ -237,3 +237,23 @@ describe("subpath exports", () => {
     ).toThrow("no longer exports ./lib/utils.");
   });
 });
+
+const barrelCopy = JSON.parse(
+  readFileSync(join(__dirname, "../scripts/lib/docs-barrel.json"), "utf8"),
+) as Record<string, { runtime: Record<string, string>; types: string[] }>;
+
+describe("docs barrel copy (scripts/lib/docs-barrel.json)", () => {
+  it.each(Object.entries(barrelCopy))(
+    "matches what collectSubpaths gives for %s",
+    (name, { runtime, types }) => {
+      const subpath = subpaths.find((candidate) => candidate.name === name);
+      const names = subpath?.modules.flatMap((module) => module.names) ?? [];
+      expect({
+        runtime: Object.fromEntries(
+          names.map(({ exported, local }) => [local, exported]),
+        ),
+        types: [...(subpath?.types ?? [])].sort(),
+      }).toEqual({ runtime, types: [...types].sort() });
+    },
+  );
+});

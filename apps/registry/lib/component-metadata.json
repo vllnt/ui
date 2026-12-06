@@ -159,6 +159,10 @@
       {
         "id": "ai-aiartifact--minimal",
         "name": "Minimal"
+      },
+      {
+        "id": "ai-aiartifact--demo",
+        "name": "Demo"
       }
     ],
     "title": "AI Artifact"
@@ -2609,6 +2613,10 @@
         "name": "Default"
       },
       {
+        "id": "form-fileupload--demo",
+        "name": "Demo"
+      },
+      {
         "id": "form-fileupload--pick-and-remove",
         "name": "Pick And Remove"
       }
@@ -4185,6 +4193,10 @@
       {
         "id": "navigation-navbarsaas--default",
         "name": "Default"
+      },
+      {
+        "id": "navigation-navbarsaas--demo",
+        "name": "Demo"
       }
     ],
     "title": "Navbar SaaS"
@@ -5650,6 +5662,10 @@
         "name": "Default"
       },
       {
+        "id": "form-searchbar--demo",
+        "name": "Demo"
+      },
+      {
         "id": "form-searchbar--type-and-submit",
         "name": "Type And Submit"
       }
@@ -5673,6 +5689,10 @@
       {
         "id": "learning-searchdialog--with-docs",
         "name": "With Docs"
+      },
+      {
+        "id": "learning-searchdialog--demo",
+        "name": "Demo"
       }
     ],
     "title": "Search Dialog"
