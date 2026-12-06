@@ -196,6 +196,11 @@ function cancelNothing(): void {
  * does. The click's own close does nothing inside the key's close, so the
  * key's close goes on. Says whether a handler prevented the click, so nothing
  * more runs.
+ *
+ * This relies on ui-sdk ignoring a second change to the same open state while
+ * the first is still running (`@ui-sdk/core` foundation/kernel/change.js, the
+ * `changing.has(key) && sameValue(...)` guard). It is internal, not public
+ * API: recheck it, and the chosen-radio tests, on every ui-sdk upgrade.
  */
 function keyClickPrevented(press: Event): boolean {
   const radio = pickedRadio(press);
