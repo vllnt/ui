@@ -330,12 +330,49 @@ function useRegisterDismissHandlers(handlers: DismissHandlers): void {
   });
 }
 
+/** The element {@link restoreFocus} gave focus back to, until it loses it. */
+let restoredFocus: HTMLElement | undefined;
+
+/**
+ * Gives focus back to `element` as a closing popup does, the way ui-sdk
+ * returns it: a tooltip or hover card around `element` does not open for it.
+ * A plain `focus()` right after Enter counts as focus from the keyboard, which
+ * opens them. This holds until `element` loses focus, so focus the keyboard
+ * brings back later opens them as usual.
+ *
+ * @param element - Where focus goes back, like the popup's trigger.
+ * @example
+ * ```tsx
+ * function close() {
+ *   setOpen(false);
+ *   if (triggerRef.current) restoreFocus(triggerRef.current);
+ * }
+ * ```
+ */
+function restoreFocus(element: HTMLElement): void {
+  restoredFocus = element;
+  element.addEventListener(
+    "blur",
+    () => {
+      if (restoredFocus === element) {
+        restoredFocus = undefined;
+      }
+    },
+    { once: true },
+  );
+  element.focus({ preventScroll: true });
+  if (document.activeElement !== element) {
+    restoredFocus = undefined;
+  }
+}
+
 /**
  * The root's side: the `ref` for `DismissContext`, and an `onOpenChange` for
  * the ui-sdk root. It runs the registered callbacks when the popup closes and
  * calls `onOpenChange` unless one of them kept the popup open. A popup inside a
  * dialog also stays open when the dialog's own focus move closes it (see
- * {@link useDialogFocusMove}).
+ * {@link useDialogFocusMove}), and one that opens on focus stays closed for
+ * focus that {@link restoreFocus} gave back.
  */
 function useDismissRoot<Details extends DismissDetails = DismissDetails>(
   onOpenChange?: (open: boolean, details: Details) => void,
@@ -346,7 +383,14 @@ function useDismissRoot<Details extends DismissDetails = DismissDetails>(
 
   return {
     handleOpenChange: (open: boolean, details: Details) => {
-      if (!open && details.reason === "focus-out" && dialogMove?.current) {
+      const keepsOpen =
+        !open && details.reason === "focus-out" && dialogMove?.current;
+      const keepsClosed =
+        open &&
+        details.reason === "trigger-focus" &&
+        restoredFocus !== undefined &&
+        restoredFocus === document.activeElement;
+      if (keepsOpen || keepsClosed) {
         details.cancel();
 
         return;
@@ -513,6 +557,7 @@ export {
   type FocusOutsideEvent,
   keepOpenForCtrlClick,
   type PointerDownOutsideEvent,
+  restoreFocus,
   runDismissHandlers,
   useDialogFocusMove,
   useDismissRoot,
