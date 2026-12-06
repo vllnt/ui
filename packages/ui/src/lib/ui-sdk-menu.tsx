@@ -1209,10 +1209,19 @@ type MenuRadioItemProps = AsChildProps &
  * where a press on the item can find them, and still passes the element on.
  *
  * ui-sdk closes the menu after a pick when `closeOnSelect` is true, and on the
- * item that holds the value it reports nothing else. So the item always asks
- * ui-sdk to close, and `keepOpenAfterSelect` cancels the close of an item that
- * keeps the menu open: Enter and Space on the chosen item still reach a
- * callback that clicks it.
+ * item that holds the value it reports nothing else. So an item of a root menu
+ * always asks ui-sdk to close, and `keepOpenAfterSelect` cancels the close of
+ * an item that keeps the menu open: Enter and Space on the chosen item still
+ * reach a callback that clicks it. An item of a submenu passes `closeOnSelect`
+ * on as given: ui-sdk closes the submenu (reason `parent-close`) before it
+ * asks the root, and the root's cancel can't reopen it.
+ *
+ * This relies on ui-sdk internals, not public API, in `@ui-sdk/core`:
+ * `selectRadio` (components/menu/menu-parts.js) closing the menu for the
+ * chosen item too; a cancelled `item-press` close doing nothing else, with
+ * `hide` (foundation/popups/popup-steps.js) setting `returnFocus` back to
+ * `true`; and the submenu-first close order (components/menu/menu-api.js).
+ * Recheck them, and the keep-open radio tests, on every ui-sdk upgrade.
  */
 function usePickRef(
   pick: RadioPick,
@@ -1258,6 +1267,7 @@ const RadioItem = ({
   ...props
 }: WithLook<MenuRadioItemProps>) => {
   const group = React.use(RadioGroupContext);
+  const submenu = React.use(SubmenuContext);
   const slot = withIndicator(
     asChild,
     children,
@@ -1272,7 +1282,7 @@ const RadioItem = ({
       choose: (press) => {
         group?.current?.(value, rechosenDetails(press));
       },
-      keepsOpen: !closeOnSelect,
+      keepsOpen: !(submenu || closeOnSelect),
       select: onSelect,
     },
     ref,
@@ -1284,7 +1294,7 @@ const RadioItem = ({
   return (
     <MenuRadioItemPart
       className={cn(look.checkable, className)}
-      closeOnSelect
+      closeOnSelect={submenu ? closeOnSelect : true}
       disabled={disabled}
       label={typeaheadLabel(disabled, textValue)}
       ref={selectRef}

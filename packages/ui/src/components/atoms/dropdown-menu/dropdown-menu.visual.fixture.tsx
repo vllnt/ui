@@ -7,6 +7,9 @@ import {
   DropdownMenuItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "./dropdown-menu";
 
@@ -171,6 +174,65 @@ export function AsChildCheckableMenu({
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <p role="status">{log.join(",")}</p>
+    </div>
+  );
+}
+
+/**
+ * A menu with a submenu of two `asChild` radio items, `<button>`s that keep
+ * the menu open, and a line that logs each button click, value change and
+ * submenu open change in order.
+ */
+export function SubmenuKeepOpenRadioMenu(): React.ReactElement {
+  const [log, setLog] = useState<string[]>([]);
+  const [value, setValue] = useState("a");
+  const note = (entry: string) => {
+    setLog((last) => [...last, entry]);
+  };
+
+  return (
+    <div className="flex flex-col items-start gap-4 p-4">
+      <DropdownMenu>
+        <DropdownMenuTrigger>View</DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+          <DropdownMenuItem>First</DropdownMenuItem>
+          <DropdownMenuSub
+            onOpenChange={(open) => {
+              note(`sub:${String(open)}`);
+            }}
+          >
+            <DropdownMenuSubTrigger>More</DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <DropdownMenuRadioGroup
+                onValueChange={(next) => {
+                  note(`radio:${next}`);
+                  setValue(next);
+                }}
+                value={value}
+              >
+                {["Alpha", "Beta"].map((name) => (
+                  <DropdownMenuRadioItem
+                    asChild
+                    closeOnSelect={false}
+                    key={name}
+                    value={name.charAt(0).toLowerCase()}
+                  >
+                    <button
+                      onClick={() => {
+                        note(`click:${name}`);
+                      }}
+                      type="button"
+                    >
+                      {name}
+                    </button>
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
         </DropdownMenuContent>
       </DropdownMenu>
       <p role="status">{log.join(",")}</p>
