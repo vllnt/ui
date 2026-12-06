@@ -50,8 +50,8 @@ export const List: Story = {
   args: {
     mode: "list",
   },
-  parameters: {
-    viewport: { defaultViewport: "mobile1" },
+  globals: {
+    viewport: { isRotated: false, value: "mobile1" },
   },
 };
 
