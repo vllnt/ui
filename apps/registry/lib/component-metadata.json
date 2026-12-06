@@ -1376,6 +1376,14 @@
       {
         "id": "layout-chatdocksection--default",
         "name": "Default"
+      },
+      {
+        "id": "layout-chatdocksection--without-open-thread",
+        "name": "Without Open Thread"
+      },
+      {
+        "id": "layout-chatdocksection--open-thread",
+        "name": "Open Thread"
       }
     ],
     "title": "Chat Dock Section"
@@ -6737,6 +6745,14 @@
       {
         "id": "account-billing-subscriptioncard--trialing",
         "name": "Trialing"
+      },
+      {
+        "id": "account-billing-subscriptioncard--without-actions",
+        "name": "Without Actions"
+      },
+      {
+        "id": "account-billing-subscriptioncard--run-actions",
+        "name": "Run Actions"
       }
     ],
     "title": "Subscription Card"
@@ -7950,6 +7966,14 @@
       {
         "id": "account-billing-walletcard--depleted",
         "name": "Depleted"
+      },
+      {
+        "id": "account-billing-walletcard--without-actions",
+        "name": "Without Actions"
+      },
+      {
+        "id": "account-billing-walletcard--run-actions",
+        "name": "Run Actions"
       }
     ],
     "title": "Wallet Card"

@@ -1,3 +1,5 @@
+"use client";
+
 import * as React from "react";
 
 import { named } from "../../../lib/named";
@@ -20,6 +22,10 @@ export type WalletCardProps = React.ComponentPropsWithoutRef<typeof Card> & {
   availableLabel?: string;
   balanceLabel: string;
   note?: string;
+  /** Runs the primary action. Without it, the primary button does not render. */
+  onPrimaryAction?: () => void;
+  /** Runs the secondary action. Without it, the secondary button does not render. */
+  onSecondaryAction?: () => void;
   pendingLabel?: string;
   primaryActionLabel?: string;
   renewsLabel?: string;
@@ -28,6 +34,8 @@ export type WalletCardProps = React.ComponentPropsWithoutRef<typeof Card> & {
 };
 
 type WalletActionsProps = {
+  onPrimaryAction?: () => void;
+  onSecondaryAction?: () => void;
   primaryActionLabel?: string;
   secondaryActionLabel?: string;
 };
@@ -85,22 +93,34 @@ function WalletDetails({
 }
 
 function WalletActions({
+  onPrimaryAction,
+  onSecondaryAction,
   primaryActionLabel,
   secondaryActionLabel,
 }: WalletActionsProps) {
-  if (!primaryActionLabel && !secondaryActionLabel) {
+  // A button needs both its label and its handler to render, so no dead
+  // control sits in the tab order.
+  const showPrimary = Boolean(primaryActionLabel && onPrimaryAction);
+  const showSecondary = Boolean(secondaryActionLabel && onSecondaryAction);
+  if (!showPrimary && !showSecondary) {
     return null;
   }
 
   return (
     <CardFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-      {secondaryActionLabel ? (
-        <Button className="w-full sm:w-auto" variant="outline">
+      {showSecondary ? (
+        <Button
+          className="w-full sm:w-auto"
+          onClick={onSecondaryAction}
+          variant="outline"
+        >
           {secondaryActionLabel}
         </Button>
       ) : null}
-      {primaryActionLabel ? (
-        <Button className="w-full sm:w-auto">{primaryActionLabel}</Button>
+      {showPrimary ? (
+        <Button className="w-full sm:w-auto" onClick={onPrimaryAction}>
+          {primaryActionLabel}
+        </Button>
       ) : null}
     </CardFooter>
   );
@@ -113,6 +133,8 @@ export const WalletCard = /* @__PURE__ */ named(
     balanceLabel,
     className,
     note,
+    onPrimaryAction,
+    onSecondaryAction,
     pendingLabel,
     primaryActionLabel,
     ref: reference,
@@ -157,6 +179,8 @@ export const WalletCard = /* @__PURE__ */ named(
           renewsLabel={renewsLabel}
         />
         <WalletActions
+          onPrimaryAction={onPrimaryAction}
+          onSecondaryAction={onSecondaryAction}
           primaryActionLabel={primaryActionLabel}
           secondaryActionLabel={secondaryActionLabel}
         />
