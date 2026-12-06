@@ -1,4 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, within } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import {
   type InteractiveTimelineEvent,
@@ -119,4 +122,50 @@ export const TightWindow: Story = {
       </InteractiveTimelineToolbar>
     </InteractiveTimeline>
   ),
+};
+
+/**
+ * Hides the Incident category (its outage leaves the chart), selects the
+ * Global search launch, zooms in, then shows incidents again.
+ */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 9000 } },
+  play: demoPlay(async (demo, { canvas, canvasElement }) => {
+    const toolbar = canvas.getByRole("toolbar");
+    const incident = within(toolbar).getByRole("button", { name: "Incident" });
+    const scroller = canvasElement.querySelector("[data-zoom]");
+    await expect(incident).toHaveAttribute("aria-pressed", "true");
+    await expect(canvas.getByRole("button", { name: "Outage" })).toBeVisible();
+    await demo.click(incident);
+    await expect(incident).toHaveAttribute("aria-pressed", "false");
+    await expect(canvas.queryByRole("button", { name: "Outage" })).toBeNull();
+    const search = canvas.getByRole("button", { name: "Global search" });
+    await expect(search).toHaveAttribute("aria-pressed", "false");
+    await demo.click(search);
+    await expect(search).toHaveAttribute("aria-pressed", "true");
+    await demo.click(within(toolbar).getByRole("button", { name: "Zoom in" }));
+    await expect(scroller).toHaveAttribute("data-zoom", "2");
+    await demo.wait(600);
+    await demo.click(incident);
+    await expect(incident).toHaveAttribute("aria-pressed", "true");
+    await expect(canvas.getByRole("button", { name: "Outage" })).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: "Global search" }),
+    ).toHaveAttribute("aria-pressed", "true");
+  }),
+  render: (args) => (
+    <InteractiveTimeline {...args}>
+      <InteractiveTimelineToolbar aria-label="Timeline controls">
+        <InteractiveTimelineZoomIn />
+        <InteractiveTimelineZoomOut />
+        <InteractiveTimelineFilter
+          aria-label="Categories"
+          categories={CATEGORIES}
+        />
+      </InteractiveTimelineToolbar>
+    </InteractiveTimeline>
+  ),
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
 };
