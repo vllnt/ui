@@ -244,6 +244,11 @@ function dayCount(start: number, end: number): number {
   return Math.max(1, Math.round((end - start) / MS_PER_DAY));
 }
 
+/**
+ * Evenly spaced axis ticks, at least a day apart. Stops at the first tick that
+ * reaches `end`: on a short span later steps would clamp there too and repeat
+ * the same date and React key (#991).
+ */
 function buildTicks(
   start: number,
   end: number,
@@ -256,9 +261,9 @@ function buildTicks(
   const totalDays = dayCount(start, end);
   const stepDays = Math.max(1, Math.round(totalDays / (targetCount - 1)));
   const stepMs = stepDays * MS_PER_DAY;
-  return Array.from({ length: targetCount }).map((_, index) => {
-    const time = start + stepMs * index;
-    const clamped = Math.min(time, end);
+  const count = Math.min(targetCount, Math.ceil(span / stepMs) + 1);
+  return Array.from({ length: count }).map((_, index) => {
+    const clamped = Math.min(start + stepMs * index, end);
     return {
       date: new Date(clamped),
       offset: (clamped - start) / span,

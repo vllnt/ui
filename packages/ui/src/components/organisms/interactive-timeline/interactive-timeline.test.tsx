@@ -269,6 +269,46 @@ describe("InteractiveTimeline", () => {
     }
   });
 
+  it("renders each axis tick once on a span shorter than the tick count (#991)", () => {
+    const widthSpy = vi
+      .spyOn(HTMLElement.prototype, "clientWidth", "get")
+      .mockReturnValue(800);
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {
+      return;
+    });
+    try {
+      const { container } = render(
+        <InteractiveTimeline
+          endDate={new Date(2010, 0, 4)}
+          events={[]}
+          startDate={new Date(2010, 0, 1)}
+          tracks={TRACKS}
+        />,
+      );
+      const ticks = [
+        ...container.querySelectorAll<HTMLElement>("[data-start] > span"),
+      ];
+      const expected = [1, 2, 3, 4].map((day) =>
+        new Date(2010, 0, day).toLocaleDateString(undefined, {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        }),
+      );
+      expect(ticks.map((tick) => tick.textContent)).toEqual(expected);
+      expect(
+        ticks.map((tick) => Number.parseFloat(tick.style.left).toFixed(2)),
+      ).toEqual(["0.00", "33.33", "66.67", "100.00"]);
+      const keyWarnings = errorSpy.mock.calls.filter((callArguments) =>
+        callArguments.some((argument) => String(argument).includes("same key")),
+      );
+      expect(keyWarnings).toEqual([]);
+    } finally {
+      widthSpy.mockRestore();
+      errorSpy.mockRestore();
+    }
+  });
+
   it("hides the today marker when outside the window", () => {
     const { container } = render(
       <InteractiveTimeline
