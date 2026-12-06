@@ -147,6 +147,33 @@ describe("ContextMenu opening", () => {
 });
 
 describe("ContextMenu items", () => {
+  // #1025: Enter and Space click the item, as in Radix, so an asChild
+  // button's onClick runs once with onSelect.
+  it.each(["Enter", " "])(
+    "runs an asChild button's onClick and onSelect once on %j",
+    (key) => {
+      const onClick = vi.fn();
+      const onSelect = vi.fn();
+      render(
+        <ContextMenu defaultOpen>
+          <ContextMenuTrigger>Target</ContextMenuTrigger>
+          <ContextMenuContent>
+            <ContextMenuItem asChild onSelect={onSelect}>
+              <button onClick={onClick} type="button">
+                Save
+              </button>
+            </ContextMenuItem>
+          </ContextMenuContent>
+        </ContextMenu>,
+      );
+      const menu = screen.getByRole("menu");
+      fireEvent.keyDown(menu, { key: "Home" });
+      fireEvent.keyDown(menu, { key });
+      expect(onClick).toHaveBeenCalledTimes(1);
+      expect(onSelect).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it("stops at the last item, and wraps to the first only with loop, like Radix", () => {
     const { unmount } = render(
       <ContextMenu defaultOpen>
