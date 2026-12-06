@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { Step, StepByStep } from "./step-by-step";
 
 function renderSteps(interactive = false) {
-  render(
+  return render(
     <StepByStep interactive={interactive} title="Setup guide">
       <Step title="Install">
         <p>Install dependencies.</p>
@@ -142,17 +142,17 @@ describe("StepByStep", () => {
   });
 
   it("keeps completed step text at full opacity", () => {
-    renderSteps(true);
+    const { container } = renderSteps(true);
     fireEvent.click(screen.getByRole("button", { name: "Step 1, Install" }));
     const title = screen.getByText("Install");
     expect(title).toHaveClass("line-through");
     const content = title.parentElement;
     if (!content) throw new Error("step title has no content wrapper");
-    const classNames = [content, ...content.querySelectorAll("*")].map(
-      (element) => element.getAttribute("class") ?? "",
-    );
-    expect(classNames.filter((name) => /(^|\s)opacity-\d+/.test(name))).toEqual(
-      [],
-    );
+    const textAndAncestorClasses = [...container.querySelectorAll("*")]
+      .filter((element) => element.contains(title) || content.contains(element))
+      .map((element) => element.getAttribute("class") ?? "");
+    expect(
+      textAndAncestorClasses.filter((name) => /(^|\s)opacity-\d+/.test(name)),
+    ).toEqual([]);
   });
 });
