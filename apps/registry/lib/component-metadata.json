@@ -1784,6 +1784,10 @@
       {
         "id": "canvas-commentpin--activate",
         "name": "Activate"
+      },
+      {
+        "id": "canvas-commentpin--demo",
+        "name": "Demo"
       }
     ],
     "title": "Comment Pin"
@@ -1968,6 +1972,10 @@
       {
         "id": "ai-conversationthread--scroll-and-message-actions",
         "name": "Scroll And Message Actions"
+      },
+      {
+        "id": "ai-conversationthread--demo",
+        "name": "Demo"
       }
     ],
     "title": "Conversation Thread"
@@ -4808,6 +4816,10 @@
       {
         "id": "canvas-presencestack--open-overflow",
         "name": "Open Overflow"
+      },
+      {
+        "id": "canvas-presencestack--demo",
+        "name": "Demo"
       }
     ],
     "title": "Presence Stack"
@@ -7249,6 +7261,10 @@
       {
         "id": "canvas-threadbubble--resolve-thread",
         "name": "Resolve Thread"
+      },
+      {
+        "id": "canvas-threadbubble--demo",
+        "name": "Demo"
       }
     ],
     "title": "Thread Bubble"

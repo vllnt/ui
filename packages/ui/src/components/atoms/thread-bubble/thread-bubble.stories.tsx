@@ -1,9 +1,12 @@
+import * as React from "react";
+
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn } from "storybook/test";
+import { expect, fn, within } from "storybook/test";
 
 import { withWrapper } from "../../../../.storybook/decorators";
+import { demoPlay } from "../../../../.storybook/demo";
 
-import { ThreadBubble } from "./thread-bubble";
+import { ThreadBubble, type ThreadMessage } from "./thread-bubble";
 
 const noop = (): void => undefined;
 
@@ -79,4 +82,103 @@ export const ResolveThread: Story = {
   // Its play function changes the story on load: the visual diff would
   // capture it mid-play.
   tags: ["visual-skip"],
+};
+
+function ReplyAndResolve({ messages }: { messages: ThreadMessage[] }) {
+  const [thread, setThread] = React.useState(messages);
+  const [draft, setDraft] = React.useState("");
+  const [resolved, setResolved] = React.useState(false);
+  return (
+    <div className="flex flex-col gap-2">
+      <ThreadBubble
+        footer={
+          resolved ? null : (
+            <form
+              className="flex gap-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (!draft.trim()) return;
+                setThread((current) => [
+                  ...current,
+                  {
+                    author: "You",
+                    body: draft,
+                    id: `reply-${String(current.length + 1)}`,
+                    ts: "now",
+                  },
+                ]);
+                setDraft("");
+              }}
+            >
+              <input
+                aria-label="Reply"
+                className="min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1 text-xs"
+                onChange={(event) => {
+                  setDraft(event.target.value);
+                }}
+                placeholder="Reply…"
+                value={draft}
+              />
+              <button
+                className="rounded-md border border-border px-2 py-1 text-xs font-medium hover:bg-secondary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                type="submit"
+              >
+                Send
+              </button>
+            </form>
+          )
+        }
+        messages={thread}
+        onResolve={
+          resolved
+            ? undefined
+            : () => {
+                setResolved(true);
+              }
+        }
+        title="research-2025"
+      />
+      <p className="text-xs text-muted-foreground" role="status">
+        {resolved ? "Thread resolved" : "Thread open"}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * Types a reply and sends it, so it joins the end of the thread. Resolve then
+ * closes the thread: the Resolve button and the reply field go away. It ends
+ * on the four messages and "Thread resolved".
+ */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 8000 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const thread = canvas.getByRole("region", { name: "Comment thread" });
+    await expect(within(thread).getAllByRole("listitem")).toHaveLength(3);
+    await demo.type(
+      canvas.getByRole("textbox", { name: "Reply" }),
+      "Rolling back now",
+    );
+    await demo.click(canvas.getByRole("button", { name: "Send" }));
+    const replies = within(thread).getAllByRole("listitem");
+    await expect(replies).toHaveLength(4);
+    const reply = replies.at(-1);
+    if (!reply) throw new Error("No reply in the thread");
+    await expect(within(reply).getByText("You")).toBeVisible();
+    await expect(within(reply).getByText("Rolling back now")).toBeVisible();
+    await expect(canvas.getByRole("textbox", { name: "Reply" })).toHaveValue(
+      "",
+    );
+    await demo.wait(600);
+    await demo.click(canvas.getByRole("button", { name: "Resolve" }));
+    await expect(canvas.getByRole("status")).toHaveTextContent(
+      "Thread resolved",
+    );
+    await expect(canvas.queryByRole("button", { name: "Resolve" })).toBeNull();
+    await expect(canvas.queryByRole("textbox", { name: "Reply" })).toBeNull();
+  }),
+  render: (args) => <ReplyAndResolve messages={args.messages} />,
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
 };

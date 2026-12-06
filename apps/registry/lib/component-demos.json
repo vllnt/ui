@@ -168,6 +168,12 @@
     "title": "Command Dock demo"
   },
   {
+    "component": "comment-pin",
+    "durationMs": 5500,
+    "id": "canvas-commentpin--demo",
+    "title": "Comment Pin demo"
+  },
+  {
     "component": "completion-dialog",
     "durationMs": 7000,
     "id": "learning-completiondialog--demo",
@@ -178,6 +184,12 @@
     "durationMs": 5500,
     "id": "overlay-contextmenu--demo",
     "title": "Context Menu demo"
+  },
+  {
+    "component": "conversation-thread",
+    "durationMs": 6000,
+    "id": "ai-conversationthread--demo",
+    "title": "Conversation Thread demo"
   },
   {
     "component": "cookie-consent",
@@ -414,6 +426,12 @@
     "title": "Popover demo"
   },
   {
+    "component": "presence-stack",
+    "durationMs": 5500,
+    "id": "canvas-presencestack--demo",
+    "title": "Presence Stack demo"
+  },
+  {
     "component": "pricing-table",
     "durationMs": 7000,
     "id": "billing-pricingtable--demo",
@@ -622,6 +640,12 @@
     "durationMs": 5500,
     "id": "learning-thinkingblock--demo",
     "title": "Thinking Block demo"
+  },
+  {
+    "component": "thread-bubble",
+    "durationMs": 8000,
+    "id": "canvas-threadbubble--demo",
+    "title": "Thread Bubble demo"
   },
   {
     "component": "time-picker",
