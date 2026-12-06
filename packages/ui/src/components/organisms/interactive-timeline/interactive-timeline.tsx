@@ -32,8 +32,13 @@ const TICK_TARGET_PX = 120;
  * most ~770 labels once a rounded-down step adds ticks (#1020).
  */
 const MAX_TICK_TARGET = 512;
-/** Closest the end tick may sit to the one before: `JAN 01, 2024` is ~75 px. */
+/** Closest two centred labels may sit: `JAN 01, 2024` is ~75 px. */
 const MIN_TICK_GAP_PX = 80;
+/**
+ * Closest a centred label may sit to the start or end label, which align
+ * their outer edge to the axis edge and take a whole label width (#1020).
+ */
+const EDGE_TICK_GAP_PX = MIN_TICK_GAP_PX * 1.5;
 
 /**
  * Color theme for tracks and event categories.
@@ -263,18 +268,32 @@ function addLocalDays(time: number, days: number): number {
 }
 
 /**
- * Ends the regular ticks with `end`. When `end` would crowd the last tick
- * (same day label, or closer than {@link MIN_TICK_GAP_PX}) it takes that
- * tick's place, unless that tick is the start: then the axis drops `end`
- * (#1014).
+ * Ends the ticks, which begin at the start, with `end`. Drops the ticks
+ * closer than {@link EDGE_TICK_GAP_PX} to the start or `end`, or on the same
+ * day as `end`. When `end` would crowd the start, the axis shows the start
+ * alone (#1014, #1020).
  */
-function withEndTick(times: number[], end: number, msPerPx: number): number[] {
-  const [last = end] = times.slice(-1);
-  const crowded =
-    end - last < MIN_TICK_GAP_PX * msPerPx ||
-    new Date(last).toDateString() === new Date(end).toDateString();
-  if (!crowded) return [...times, end];
-  return times.length > 1 ? [...times.slice(0, -1), end] : times;
+function withEdgeTicks(
+  steps: number[],
+  end: number,
+  msPerPx: number,
+): number[] {
+  const [start = end, ...rest] = steps;
+  const endDay = new Date(end).toDateString();
+  if (
+    end - start < 2 * MIN_TICK_GAP_PX * msPerPx ||
+    new Date(start).toDateString() === endDay
+  ) {
+    return [start];
+  }
+  const edgeGap = EDGE_TICK_GAP_PX * msPerPx;
+  const inner = rest.filter(
+    (time) =>
+      time - start >= edgeGap &&
+      end - time >= edgeGap &&
+      new Date(time).toDateString() !== endDay,
+  );
+  return [start, ...inner, end];
 }
 
 /**
@@ -306,7 +325,7 @@ function buildTicks(
     (_, index) => addLocalDays(start, stepDays * index),
   );
   const endIndex = steps.findIndex((time) => time >= end);
-  const times = withEndTick(steps.slice(0, endIndex), end, msPerPx);
+  const times = withEdgeTicks(steps.slice(0, endIndex), end, msPerPx);
   return times.map((time) => ({
     date: new Date(time),
     offset: (time - start) / span,
@@ -346,9 +365,13 @@ function Axis({ endTime, startTime, ticks }: AxisProps): ReactNode {
       data-end={endTime}
       data-start={startTime}
     >
-      {ticks.map((tick) => (
+      {ticks.map((tick, index) => (
         <span
-          className="absolute top-1 -translate-x-1/2 whitespace-nowrap"
+          className={cn(
+            "absolute top-1 -translate-x-1/2 whitespace-nowrap",
+            index === 0 && "translate-x-0",
+            index > 0 && index === ticks.length - 1 && "-translate-x-full",
+          )}
           key={tick.date.getTime()}
           style={{ left: `${(tick.offset * 100).toString()}%` }}
         >

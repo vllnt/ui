@@ -48,6 +48,9 @@ const TIMELINE_END = new Date("2025-01-01");
 /** Narrowest gap between two axis label centres: one label is ~75 px wide. */
 const MIN_LABEL_GAP_PX = 80;
 
+/** Narrowest gap to the start or end label, which align their outer edge. */
+const MIN_EDGE_GAP_PX = MIN_LABEL_GAP_PX * 1.5;
+
 function formatDay(date: Date): string {
   return date.toLocaleDateString(undefined, {
     day: "2-digit",
@@ -102,6 +105,11 @@ function expectReadableAxis(
   expect(repeats).toEqual([]);
   expect(Math.min(...gaps)).toBeGreaterThanOrEqual(MIN_LABEL_GAP_PX);
   expect(labels.at(-1)?.x).toBeLessThanOrEqual(width);
+  if (labels.length > 2) {
+    expect(Math.min(gaps[0] ?? 0, gaps.at(-1) ?? 0)).toBeGreaterThanOrEqual(
+      MIN_EDGE_GAP_PX,
+    );
+  }
 }
 
 describe("InteractiveTimeline", () => {
@@ -510,6 +518,27 @@ describe("InteractiveTimeline", () => {
         ),
       );
       expectReadableAxis(labels, 1280);
+    } finally {
+      if (zone === undefined) {
+        delete process.env.TZ;
+      } else {
+        process.env.TZ = zone;
+      }
+    }
+  });
+
+  it("keeps labels 80 px apart over a 23-hour DST day (#1020)", () => {
+    const zone = process.env.TZ;
+    process.env.TZ = "America/New_York";
+    try {
+      expect(new Date(2024, 2, 11).getTimezoneOffset()).toBe(240);
+      const labels = renderAxisLabels(
+        new Date(2024, 0, 1),
+        new Date(2024, 10, 13),
+        800 * 32,
+      );
+      expect(labels.at(-1)?.text).toBe(formatDay(new Date(2024, 10, 13)));
+      expectReadableAxis(labels, 800 * 32);
     } finally {
       if (zone === undefined) {
         delete process.env.TZ;
