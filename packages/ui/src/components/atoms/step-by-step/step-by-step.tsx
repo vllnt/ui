@@ -15,23 +15,23 @@ export type StepProps = {
   title: string;
 };
 
-/** Step headings sit one level below the title, capped at `h6`. */
-const STEP_HEADING = {
-  h1: "h2",
-  h2: "h3",
-  h3: "h4",
-  h4: "h5",
-  h5: "h6",
-  h6: "h6",
-} as const satisfies Record<HeadingTag, HeadingTag>;
+const HEADINGS = ["h1", "h2", "h3", "h4", "h5", "h6"] as const;
+
+/**
+ * The step heading: one level below the title, capped at `h6`. A non-heading
+ * `as` (untyped MDX can pass `"div"`) keeps the default `h4`.
+ */
+function stepHeading(title: HeadingTag): HeadingTag {
+  return HEADINGS[Math.min(Number(title[1]) || 3, 5)];
+}
 
 function StaticStep({
   children,
   className,
-  heading: StepHeading,
+  heading: StepHeading = "h4",
   number,
   title,
-}: StepProps & { heading: HeadingTag }): React.ReactNode {
+}: StepProps & { heading?: HeadingTag }): React.ReactNode {
   return (
     <div className={cn("flex gap-4", className)}>
       <div className="flex flex-col items-center">
@@ -52,9 +52,7 @@ function StaticStep({
   );
 }
 
-function Step(props: StepProps): React.ReactNode {
-  return <StaticStep heading="h4" {...props} />;
-}
+const Step: (props: StepProps) => React.ReactNode = StaticStep;
 
 function StepCompletedIcon(): React.ReactNode {
   return (
@@ -231,16 +229,12 @@ function ProgressStatus({
   announcement: string;
   counter?: string;
 }): React.ReactNode {
-  if (counter === undefined) {
-    return (
-      <span className="sr-only" role="status">
-        {announcement}
-      </span>
-    );
-  }
   return (
-    <span className="text-xs text-muted-foreground ml-auto" role="status">
-      <span aria-hidden="true">{counter}</span>
+    <span
+      className={counter ? "text-xs text-muted-foreground ml-auto" : "sr-only"}
+      role="status"
+    >
+      {counter ? <span aria-hidden="true">{counter}</span> : null}
       <span className="sr-only">{announcement}</span>
     </span>
   );
@@ -330,7 +324,7 @@ const StepByStep = /* @__PURE__ */ named(
       return (
         <div className={cn("my-6", className)}>
           {title ? <StepByStepTitle heading={Heading} title={title} /> : null}
-          <StaticStepList heading={STEP_HEADING[Heading]} steps={steps} />
+          <StaticStepList heading={stepHeading(Heading)} steps={steps} />
         </div>
       );
     }
@@ -348,7 +342,7 @@ const StepByStep = /* @__PURE__ */ named(
           {steps.map((step, index) => (
             <InteractiveStep
               completedLabel={completedLabel}
-              heading={STEP_HEADING[Heading]}
+              heading={stepHeading(Heading)}
               isCompleted={completedSteps.has(index)}
               isLast={index === steps.length - 1}
               key={step.key}

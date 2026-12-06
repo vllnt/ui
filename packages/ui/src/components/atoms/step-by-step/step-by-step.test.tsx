@@ -236,6 +236,36 @@ describe("StepByStep", () => {
     },
   );
 
+  it.each([false, true])(
+    "keeps h4 steps when as is not a heading (interactive: %s)",
+    (interactive) => {
+      // Untyped MDX (TutorialMDX) can pass any tag.
+      const props: Record<string, unknown> = { as: "div" };
+      render(
+        <StepByStep interactive={interactive} title="Setup guide" {...props}>
+          <Step title="Install">
+            <p>Install dependencies.</p>
+          </Step>
+        </StepByStep>,
+      );
+      expect(
+        screen.getByRole("heading", { level: 4, name: "Install" }),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it("renders a standalone Step heading as h4", () => {
+    render(
+      <Step number={1} title="Install">
+        <p>Install dependencies.</p>
+      </Step>,
+    );
+    expect(
+      screen.getByRole("heading", { level: 4, name: "Install" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("1")).toBeInTheDocument();
+  });
+
   it("announces progress without a title, visually hidden", () => {
     render(
       <StepByStep interactive>
