@@ -65,13 +65,15 @@ export function Annotation({
           </span>
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="max-w-xs space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-          {label}
-        </p>
-        <div className="text-sm text-muted-foreground [&>p]:mb-2">
-          {annotation}
-        </div>
+      <PopoverContent align="start" asChild className="max-w-xs space-y-2">
+        <span>
+          <span className="block text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            {label}
+          </span>
+          <span className="block text-sm text-muted-foreground [&>p]:mb-2">
+            {annotation}
+          </span>
+        </span>
       </PopoverContent>
     </Popover>
   );
