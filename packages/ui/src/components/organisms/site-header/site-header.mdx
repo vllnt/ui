@@ -9,6 +9,8 @@ The header of a site that hydrates: a bar across the page with a title, links, a
 
 With a `network`, **the title is the site switcher**: one button that shows your brand and a chevron, and opens the list of sites (the groups in the order you give, the `current` row linked home). Without a `network` the title is a plain link home.
 
+Internal links and the current pathname come from `UIProvider`. In a Next.js app, wrap the root layout in `NextAdapter` from `@vllnt/ui/adapters/next`. With no provider, internal links are plain anchors without router prefetching; navigation starts inactive on the server and follows the browser URL after hydration. An explicit `currentHref` and network rows marked `current` still apply. External and locale links keep their existing behavior.
+
 <Primary />
 
 ## Installation
