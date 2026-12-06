@@ -381,6 +381,12 @@ describe("InteractiveTimeline", () => {
       start: new Date(2010, 0, 1),
       width: 800,
     },
+    {
+      case: "an end past midnight on a wide axis",
+      end: new Date(2010, 0, 3, 0, 30),
+      start: new Date(2010, 0, 1),
+      width: 25_600,
+    },
   ])(
     "keeps neighbouring axis labels distinct and apart with $case (#1014)",
     ({ end, start, width }) => {
