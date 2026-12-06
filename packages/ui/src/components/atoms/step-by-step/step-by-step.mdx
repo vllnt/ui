@@ -48,6 +48,8 @@ With `interactive`, each step number becomes a toggle button. Its accessible nam
 </StepByStep>
 ```
 
+The second argument of `toggleStep` is the step number. The native `StepByStep` passes the completed state there instead, so don't share one `labels` object between web and native.
+
 Each label you leave out keeps its default.
 
 ## API Reference
