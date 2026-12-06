@@ -140,10 +140,11 @@ function TriggerContent({ placeholder, selectedOptions }: TriggerContentProps) {
 /**
  * The ring of the open list when it takes focus itself, as it does without a
  * search field: the highlight shows the option, the ring shows the list has
- * focus. Inset, so the popover around the list does not clip it.
+ * focus. Inset, so the popover around the list does not clip it. The scroll
+ * padding keeps the highlighted option off the ring at the list's edges.
  */
 const LIST_FOCUS_RING =
-  "outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
+  "scroll-py-1 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 
 /** Where each list key moves the highlight, from `current` among `count` options. */
 const LIST_STEPS: Readonly<
