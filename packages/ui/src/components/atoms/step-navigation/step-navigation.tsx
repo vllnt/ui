@@ -25,7 +25,7 @@ export type StepNavigationProps = {
 const buttonClassName = cn(
   "flex min-h-[44px] min-w-[44px] items-center justify-center",
   "rounded-md px-3 py-2 text-sm font-medium transition-colors",
-  "hover:bg-accent",
+  "hover:bg-accent hover:text-accent-foreground",
   "disabled:pointer-events-none disabled:opacity-40",
 );
 

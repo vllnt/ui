@@ -29,6 +29,18 @@ describe("StepNavigation theme", () => {
     );
     expect(classes.filter((name) => RAW_COLOR.test(name))).toEqual([]);
   });
+
+  it("pairs the accent hover fill with its foreground, so labels stay readable in every theme", () => {
+    render(<StepNavigation canNext canPrev currentStep={2} totalSteps={5} />);
+    const missing = screen
+      .getAllByRole("button")
+      .filter(
+        (button) =>
+          !button.classList.contains("hover:bg-accent") ||
+          !button.classList.contains("hover:text-accent-foreground"),
+      );
+    expect(missing).toEqual([]);
+  });
 });
 
 describe("StepNavigation names", () => {
