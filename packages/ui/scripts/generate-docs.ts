@@ -43,7 +43,6 @@ import {
   type VariantInfo,
 } from './lib/component-source.ts'
 import { SHELL_PART_DIRS } from './lib/shell-parts.ts'
-import { collectSubpaths } from './subpaths.ts'
 import { createTypeResolver, splitReferences, splitUnion, type TypeResolution } from './lib/type-resolver.ts'
 
 const __filename = fileURLToPath(import.meta.url)
@@ -571,8 +570,12 @@ export type ImportableNames = Map<string, { importable: Set<string>; rootNames: 
 /**
  * The names each component directory's subpath exports (`blog-card` → `BlogCard`, `ContentCard`, …),
  * and for the runtime ones the local name each comes from (`progress-card`: `ContentCard` → `ProgressCard`).
+ *
+ * `subpaths.ts` loads the `typescript` package, so it is imported here and not at the top: the
+ * tests import this file in the Repo Checks job, which installs no packages.
  */
-export function loadImportableNames(): ImportableNames {
+async function loadImportableNames(): Promise<ImportableNames> {
+  const { collectSubpaths } = await import('./subpaths.ts')
   const subpaths = collectSubpaths(
     readFileSync(join(COMPONENTS_DIR, 'index.ts'), 'utf-8'),
     readFileSync(join(COMPONENTS_DIR, '../index.ts'), 'utf-8')
@@ -1000,9 +1003,13 @@ function isManualDoc(filePath: string): boolean {
 }
 
 /** `--api-only`: refreshes the props tables and type definitions of the docs that exist, and nothing else in them. */
-function refreshApiDocs(componentDirs: ComponentDirectory[], registryItems: RegistryItem[], dryRun: boolean): void {
+function refreshApiDocs(
+  componentDirs: ComponentDirectory[],
+  registryItems: RegistryItem[],
+  importableNames: ImportableNames,
+  dryRun: boolean
+): void {
   const counts = { skipped: 0, unchanged: 0, updated: 0 }
-  const importableNames = loadImportableNames()
 
   for (const { name: dir, path: dirPath } of componentDirs) {
     const component = analyzeComponent(dirPath, registryItems, importableNames)
@@ -1052,10 +1059,11 @@ async function main(): Promise<void> {
   const forceRegenerate = process.argv.includes('--force')
   const registryItems = loadRegistry()
   const componentDirs = listComponentDirectories(COMPONENTS_DIR)
+  const importableNames = await loadImportableNames()
 
   if (process.argv.includes('--api-only')) {
     console.log('Refreshing API tables...\n')
-    refreshApiDocs(componentDirs, registryItems, process.argv.includes('--dry-run'))
+    refreshApiDocs(componentDirs, registryItems, importableNames, process.argv.includes('--dry-run'))
     return
   }
 
@@ -1066,7 +1074,6 @@ async function main(): Promise<void> {
 
   let generated = 0
   let skipped = 0
-  const importableNames = loadImportableNames()
   const stats = { withTypes: 0, withSubComponents: 0, withVariants: 0, withArrayProps: 0 }
 
   for (const { name: dir, path: dirPath } of componentDirs) {

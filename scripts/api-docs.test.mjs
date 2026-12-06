@@ -10,7 +10,7 @@ import {
 } from "../packages/ui/scripts/lib/api-region.ts";
 import { describeAccepted, parseMembers, readObjectType } from "../packages/ui/scripts/lib/component-source.ts";
 import { closestExport, docsImportProblems, docsRootImports, importBlockNames } from "../packages/ui/scripts/lib/docs-imports.ts";
-import { analyzeComponent, generateMdx, loadImportableNames } from "../packages/ui/scripts/generate-docs.ts";
+import { analyzeComponent, generateMdx } from "../packages/ui/scripts/generate-docs.ts";
 
 test("parseMembers reads members that span lines and skips comments", () => {
   const block = `
@@ -317,8 +317,20 @@ test("importBlockNames writes the names the root exports, once, and drops the re
 });
 
 const COMPONENTS = new URL("../packages/ui/src/components/", import.meta.url);
+/**
+ * What `src/components/index.ts` exports for the components below, as the generator's barrel
+ * reader gives it. Written out because that reader loads `typescript`, which this job does not install.
+ */
+const barrel = (types, runtime) => ({ importable: new Set([...types, ...Object.values(runtime)]), rootNames: new Map(Object.entries(runtime)) });
+const IMPORTABLE = new Map([
+  ["blog-card", barrel(["ContentCardPost", "ContentCardProps"], { BlogCard: "BlogCard", ContentCard: "ContentCard" })],
+  ["checklist", barrel(["ChecklistItem", "ChecklistProps"], { Checklist: "Checklist", CHECKLIST_PROGRESS_EVENT: "CHECKLIST_PROGRESS_EVENT", parseChecklistStorageValue: "parseChecklistStorageValue" })],
+  ["progress-card", barrel(["ProgressCardProgress", "ProgressCardProps"], { ContentCard: "ProgressCard" })],
+  ["quiz", barrel(["QuizOption", "QuizProps"], { Quiz: "Quiz" })],
+  ["separator", barrel(["PlainSeparatorProps"], { PlainSeparator: "PlainSeparator", Separator: "Separator" })],
+]);
 const generatedPage = (dir) => {
-  const component = analyzeComponent(new URL(dir, COMPONENTS).pathname, [], loadImportableNames());
+  const component = analyzeComponent(new URL(dir, COMPONENTS).pathname, [], IMPORTABLE);
   assert.ok(component, `no component in ${dir}`);
   return generateMdx(component);
 };
