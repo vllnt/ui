@@ -137,10 +137,18 @@ export function collectAllowances({ baseFiles, checkNames, files }) {
 /**
  * Compares this change's sizes with main's. A check passes when it grew by at
  * most `freeGrowthBytes`, or by at most the allowance this change adds for it.
- * A check main does not have yet is reported as new and not gated; a check
- * main has that this change lacks (renamed or removed) is reported as missing.
+ * A check named in `gzipGated` must also keep its gzip growth within the same
+ * amount. A check main does not have yet is reported as new and not gated; a
+ * check main has that this change lacks (renamed or removed) is reported as
+ * missing.
  */
-export function compareSizes({ allowances = {}, base, freeGrowthBytes, head }) {
+export function compareSizes({
+  allowances = {},
+  base,
+  freeGrowthBytes,
+  gzipGated = [],
+  head,
+}) {
   const missing = Object.entries(base.checks)
     .filter(([name]) => !(name in head.checks))
     .map(([name, before]) => ({
@@ -166,15 +174,20 @@ export function compareSizes({ allowances = {}, base, freeGrowthBytes, head }) {
       };
     }
     const delta = now.bytes - before.bytes;
+    const gzipDelta = now.gzipBytes - before.gzipBytes;
     const allowed = Math.max(freeGrowthBytes, allowances[name] ?? 0);
+    const gatedGrowth = gzipGated.includes(name)
+      ? Math.max(delta, gzipDelta)
+      : delta;
     let status = "ok";
-    if (delta > allowed) status = "over";
+    if (gatedGrowth > allowed) status = "over";
     else if (delta < 0) status = "saved";
     return {
       allowed,
       before,
       delta,
-      gzipDelta: now.gzipBytes - before.gzipBytes,
+      gatedGrowth,
+      gzipDelta,
       name,
       now,
       status,
@@ -253,7 +266,7 @@ export function markdownTable(table) {
  */
 export function overMessage({ allowanceFile, freeGrowthBytes, over }) {
   const bytes = Object.fromEntries(
-    over.map((row) => [row.name, Math.ceil(row.delta / 100) * 100]),
+    over.map((row) => [row.name, Math.ceil(row.gatedGrowth / 100) * 100]),
   );
   const content = JSON.stringify(
     { reason: "<why this PR needs the bytes>", bytes },
@@ -264,7 +277,7 @@ export function overMessage({ allowanceFile, freeGrowthBytes, over }) {
     `✗ Bundle size grew more than ${formatBytes(freeGrowthBytes)} over main (scripts/check-size.mjs):`,
     ...over.map(
       (row) =>
-        `  ${row.name}: ${formatBytes(row.delta, { signed: true })} (allowed ${formatBytes(row.allowed, { signed: true })}).`,
+        `  ${row.name}: ${formatBytes(row.delta, { signed: true })}, gzip ${formatBytes(row.gzipDelta, { signed: true })} (allowed ${formatBytes(row.allowed, { signed: true })}).`,
     ),
     "First try to shrink it: find what grew with esbuild --metafile, load a heavy dependency with import(), and never import the package barrel from inside src.",
     `If the growth is intended, add packages/ui/size-allowances/${allowanceFile} so the reviewer sees it in the diff:`,
