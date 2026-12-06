@@ -73,56 +73,6 @@ type PieDatum = {
 | `label` | `string` | Yes | - |
 | `value` | `number` | Yes | - |
 
-### Point
-
-```tsx
-type Point = {
-  x: number
-  y: number
-}
-```
-
-| Field | Type | Required | Description |
-| ----- | ---- | -------- | ----------- |
-| `x` | `number` | Yes | - |
-| `y` | `number` | Yes | - |
-
-### Slice
-
-```tsx
-type Slice = {
-  color?: string
-  end: number
-  label: string
-  start: number
-  value: number
-}
-```
-
-| Field | Type | Required | Description |
-| ----- | ---- | -------- | ----------- |
-| `color` | `string` | No | - |
-| `end` | `number` | Yes | - |
-| `label` | `string` | Yes | - |
-| `start` | `number` | Yes | - |
-| `value` | `number` | Yes | - |
-
-### SliceGeom
-
-```tsx
-type SliceGeom = {
-  center: Point
-  inner: number
-  outer: number
-}
-```
-
-| Field | Type | Required | Description |
-| ----- | ---- | -------- | ----------- |
-| `center` | [`Point`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/pie-chart/pie-chart.tsx) | Yes | `Point` object |
-| `inner` | `number` | Yes | - |
-| `outer` | `number` | Yes | - |
-
 ## Examples
 
 ### Donut

@@ -187,6 +187,42 @@ test("refreshTypeDefinitions removes the section once none of its types is left,
   assert.equal(refreshTypeDefinitions(atEnd, render({ Item: "a: number" }), fieldRows).mdx, `# Card\n\n## Type Definitions\n\n${TYPE("Item", "a: number")}\n\n`);
 });
 
+test("parseMembers keeps a member's own // comments, not comments on lines of their own", () => {
+  const block = `
+  // section note
+  id: string; // stable key
+  pricing?: {
+    input?: number; // per 1M tokens
+    output?: number; // per 1M tokens
+  };
+  name: string
+`;
+  assert.deepEqual(parseMembers(block), [
+    { comment: "stable key", name: "id", required: true, type: "string" },
+    { comment: "per 1M tokens", name: "pricing", required: false, type: "{ input?: number; output?: number; }" },
+    { name: "name", required: true, type: "string" },
+  ]);
+});
+
+test("refreshTypeDefinitions keeps a page whose type block has a comment the generator does not write", () => {
+  const fresh = render({ Item: "a: string" });
+  for (const block of [
+    "```tsx\ntype Item = {\n  // why a is a string\n  a: string\n}\n```",
+    "```tsx\ntype Item = {\n  a: string // my note\n}\n```",
+    "```tsx\ntype Item = {\n  a: string\n  /** doc */\n}\n```",
+  ]) {
+    const page = TYPES(`### Item\n\n${block}\n\n${FIELDS}\n| \`a\` | \`string\` |`);
+    assert.match(refreshTypeDefinitions(page, fresh, fieldRows).reason, /hand-written code in the Type Definitions section/);
+  }
+});
+
+test("refreshTypeDefinitions writes and keeps the comments the generator copies from the source", () => {
+  const fresh = render({ Item: "a: number // per 1M tokens" });
+  const dropped = refreshTypeDefinitions(TYPES(TYPE("Item", "a: number")), fresh, fieldRows);
+  assert.equal(dropped.mdx, TYPES(TYPE("Item", "a: number // per 1M tokens")));
+  assert.deepEqual(refreshTypeDefinitions(dropped.mdx, fresh, fieldRows), { changed: false, mdx: dropped.mdx });
+});
+
 test("refreshTypeDefinitions leaves hand-written sections and pages without the section alone", () => {
   const fresh = render({ Item: "a: string" });
   assert.match(refreshTypeDefinitions(TYPES(`${TYPE("Item", "a: string")}\n\nUse it for lists.`), fresh, fieldRows).reason, /hand-written text.*Use it for lists/);

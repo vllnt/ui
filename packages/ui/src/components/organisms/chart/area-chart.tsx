@@ -5,14 +5,15 @@ import * as React from "react";
 import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 
-type Datum = {
+/** One value of `AreaChart`, `BarChart` and `LineChart`. `BarChart` shows `label` in the tooltip of its bar. */
+export type ChartDatum = {
   label?: string;
   value: number;
 };
 
 export type AreaChartProps = {
   color?: string;
-  data: Datum[];
+  data: ChartDatum[];
   gradientId?: string;
   height?: number;
   strokeWidth?: number;
@@ -25,7 +26,7 @@ const DEFAULT_STROKE_WIDTH = 2;
 
 type ChartDimensions = { height: number; strokeWidth: number; width: number };
 
-function computePoints(data: Datum[], dimensions: ChartDimensions) {
+function computePoints(data: ChartDatum[], dimensions: ChartDimensions) {
   const { height, strokeWidth, width } = dimensions;
   const values = data.map((point) => point.value);
   const minValue = Math.min(...values);
@@ -45,7 +46,7 @@ function computePoints(data: Datum[], dimensions: ChartDimensions) {
   });
 }
 
-function getPathCoordinates(data: Datum[], dimensions: ChartDimensions) {
+function getPathCoordinates(data: ChartDatum[], dimensions: ChartDimensions) {
   if (data.length === 0) return { area: "", line: "" };
 
   const points = computePoints(data, dimensions);

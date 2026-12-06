@@ -9,7 +9,7 @@ import {
   CardTitle,
 } from "../../atoms/card/card";
 
-type ContentCardPost = {
+export type ContentCardPost = {
   date?: string;
   description: string;
   slug: string;
@@ -18,7 +18,7 @@ type ContentCardPost = {
   updatedDate?: string;
 };
 
-type ContentCardProps = {
+export type ContentCardProps = {
   formatDate?: (date: string, lang: string) => string;
   getDictValue?: (dict: Record<string, unknown>, path: string) => string;
   href: string;

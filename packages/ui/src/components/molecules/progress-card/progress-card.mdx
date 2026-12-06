@@ -46,7 +46,7 @@ import { ProgressCard } from '@vllnt/ui'
 | `badgeLabel` | `string` | Yes | - |
 | `badgeVariant` | `"default" \| "destructive" \| "outline" \| "secondary"` | No | `default`, `destructive`, `outline`, `secondary` |
 | `description` | `string` | Yes | - |
-| `getProgress` | `() => `[`ContentCardProgress`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/progress-card/progress-card.tsx)` \| null` | No | Callback function |
+| `getProgress` | `() => null \| `[`ProgressCardProgress`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/progress-card/progress-card.tsx) | No | Callback function |
 | `href` | `string` | Yes | - |
 | `linkComponent` | `React.ComponentType<{ children: ReactNode; className?: string; href: string; }>` | No | - |
 | `metadata` | `string[]` | No | Array of `string` |
@@ -58,10 +58,10 @@ import { ProgressCard } from '@vllnt/ui'
 
 ## Type Definitions
 
-### ContentCardProgress
+### ProgressCardProgress
 
 ```tsx
-type ContentCardProgress = {
+type ProgressCardProgress = {
   completedCount: number
   totalSections: number
 }
@@ -71,34 +71,4 @@ type ContentCardProgress = {
 | ----- | ---- | -------- | ----------- |
 | `completedCount` | `number` | Yes | - |
 | `totalSections` | `number` | Yes | - |
-
-### ContentCardProps
-
-```tsx
-type ContentCardProps = {
-  badgeLabel: string
-  badgeVariant?: "default" | "destructive" | "outline" | "secondary"
-  description: string
-  getProgress?: () => ContentCardProgress | null
-  href: string
-  linkComponent?: React.ComponentType<{ children: ReactNode; className?: string; href: string; }>
-  metadata?: string[]
-  progressLabel?: string
-  tags?: string[]
-  title: string
-}
-```
-
-| Field | Type | Required | Description |
-| ----- | ---- | -------- | ----------- |
-| `badgeLabel` | `string` | Yes | - |
-| `badgeVariant` | `"default" \| "destructive" \| "outline" \| "secondary"` | No | `default`, `destructive`, `outline`, `secondary` |
-| `description` | `string` | Yes | - |
-| `getProgress` | `() => `[`ContentCardProgress`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/progress-card/progress-card.tsx)` \| null` | No | Callback function |
-| `href` | `string` | Yes | - |
-| `linkComponent` | `React.ComponentType<{ children: ReactNode; className?: string; href: string; }>` | No | - |
-| `metadata` | `string[]` | No | Array of `string` |
-| `progressLabel` | `string` | No | - |
-| `tags` | `string[]` | No | Array of `string` |
-| `title` | `string` | Yes | - |
 
