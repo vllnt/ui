@@ -17,6 +17,7 @@ All notable changes to `@vllnt/ui-native` are documented in this file.
 - `ThemeProvider` imports its theme values from `@vllnt/ui-core/theme` instead of the `@vllnt/ui-core` root, so an app bundles 8.8 KB of ui-core instead of all of it (75 KB raw: web tokens, contracts, Tamagui tables). Metro, Expo's default bundler, does not tree-shake, so this saves every native app about 41 KB minified (9.5 KB gzip), measured with `expo export` for iOS. The published `@vllnt/ui-core` dependency is the exact version built from the same commit, which has the subpath. Size budgets are lowered to match.
 - The build no longer splits code: `dist` has no shared `chunk-*.js` file, and no module imports one. Exports are unchanged. Every module used to import a 390 B shim chunk, and Metro kept each of those imports.
 - `pnpm -F @vllnt/ui-native size` checks bundle-size budgets in `pnpm ci:native`: esbuild minified and gzip sizes for `ThemeProvider` + `Button`, five common components and `export *`, and a Metro-style walk of every static import from each published entry, with a cap on the `@vllnt/ui-core` bytes it reaches. Budgets live in `scripts/size-budget.json`.
+- Tests run on Jest 30 (`jest` and `@types/jest` 30, dev only; the published package and its peers are unchanged). Jest 29 pulled `glob` 7.2.3, which is affected by GHSA-c6wh-w8c3-cv3g (fixed only in 14.0.6); Jest 30 resolves `glob` 14.0.6 through the workspace override. No test or config change was needed, and the suite count is unchanged.
 
 ## [0.1.0] - 2026-11-20
 

@@ -7,7 +7,9 @@
   "expo": {
     "install": {
       "exclude": [
+        "@types/jest",
         "@types/react",
+        "jest",
         "typescript"
       ]
     }
@@ -46,12 +48,12 @@
   },
   "devDependencies": {
     "@testing-library/react-native": "^13.3.3",
-    "@types/jest": "^29.5.14",
+    "@types/jest": "^30.0.0",
     "@types/react": "19.3.0",
     "@vllnt/eslint-config": "^2.1.0",
     "eslint": "^9.39.5",
     "expo-doctor": "^1.21.8",
-    "jest": "^29.7.0",
+    "jest": "^30.5.2",
     "react-test-renderer": "19.2.3",
     "typescript": "~6.0.3"
   }
