@@ -82,6 +82,22 @@ export const Demo: Story = {
   tags: ["demo", "visual-skip"],
 };
 
+
+/**
+ * Pixel boxes of a tag chip: the toggle button and the Badge pill inside it.
+ * The button must hug the pill, so the focus ring fits the pill and a chip
+ * does not move when it toggles.
+ */
+function chipBox(chip: HTMLElement): { height: number; offset: number; pill: number } {
+  const button = chip.getBoundingClientRect();
+  const pill = chip.firstElementChild?.getBoundingClientRect() ?? button;
+  return {
+    height: button.height,
+    offset: pill.top - button.top,
+    pill: pill.height,
+  };
+}
+
 /**
  * Beginner and two topics are selected: each shows a check mark and reports
  * `aria-pressed`. The play function tabs from Advanced to the first topic and
@@ -97,6 +113,15 @@ export const Selected: Story = {
     await expect(
       canvas.getByRole("button", { name: "Beginner", pressed: true }),
     ).toBeVisible();
+    const selected = chipBox(
+      canvas.getByRole("button", { name: "React", pressed: true }),
+    );
+    const unselected = chipBox(
+      canvas.getByRole("button", { name: "TypeScript", pressed: false }),
+    );
+    await expect(selected.height).toBeCloseTo(selected.pill, 1);
+    await expect(unselected.height).toBeCloseTo(unselected.pill, 1);
+    await expect(unselected.offset).toBeCloseTo(selected.offset, 1);
     canvas.getByRole("button", { name: "Advanced" }).focus();
     await userEvent.tab();
     await userEvent.tab();

@@ -172,7 +172,7 @@ function TagFilter({
           return (
             <button
               aria-pressed={isActive}
-              className={cn("rounded-full", CHIP_FOCUS_RING)}
+              className={cn("inline-flex rounded-full", CHIP_FOCUS_RING)}
               key={key}
               onClick={() => {
                 onTagToggle(tag);
