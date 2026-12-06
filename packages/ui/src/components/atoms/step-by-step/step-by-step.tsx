@@ -22,16 +22,16 @@ const HEADINGS = ["h1", "h2", "h3", "h4", "h5", "h6"] as const;
  * `as` (untyped MDX can pass `"div"`) keeps the default `h4`.
  */
 function stepHeading(title: HeadingTag): HeadingTag {
-  return HEADINGS[Math.min(Number(title[1]) || 3, 5)];
+  return HEADINGS[Math.min(Number(title[1]), 5)] ?? "h4";
 }
 
 function StaticStep({
+  as: StepHeading = "h4",
   children,
   className,
-  heading: StepHeading = "h4",
   number,
   title,
-}: StepProps & { heading?: HeadingTag }): React.ReactNode {
+}: StepProps & { as?: HeadingTag }): React.ReactNode {
   return (
     <div className={cn("flex gap-4", className)}>
       <div className="flex flex-col items-center">
@@ -107,9 +107,9 @@ const DEFAULT_LABELS = {
 } as const satisfies Required<StepByStepLabels>;
 
 type InteractiveStepProps = {
+  as: HeadingTag;
   children: ReactNode;
   completedLabel: string;
-  heading: HeadingTag;
   isCompleted: boolean;
   isLast: boolean;
   label: string;
@@ -119,9 +119,9 @@ type InteractiveStepProps = {
 };
 
 function InteractiveStep({
+  as: StepHeading,
   children,
   completedLabel,
-  heading: StepHeading,
   isCompleted,
   isLast,
   label,
@@ -201,12 +201,12 @@ function StepByStepTitleIcon(): React.ReactNode {
 }
 
 function StepByStepTitle({
+  as: Heading,
   children,
-  heading: Heading,
   title,
 }: {
+  as: HeadingTag;
   children?: ReactNode;
-  heading: HeadingTag;
   title: string;
 }): React.ReactNode {
   return (
@@ -227,7 +227,7 @@ function ProgressStatus({
   counter,
 }: {
   announcement: string;
-  counter?: string;
+  counter: null | string;
 }): React.ReactNode {
   return (
     <span
@@ -246,17 +246,17 @@ function collectSteps(children: ReactNode): ReactElement<StepProps>[] {
 }
 
 function StaticStepList({
-  heading,
+  as,
   steps,
 }: {
-  heading: HeadingTag;
+  as: HeadingTag;
   steps: ReactElement<StepProps>[];
 }): React.ReactNode {
   return (
     <div className="space-y-0">
       {steps.map((step, index) => (
         <StaticStep
-          heading={heading}
+          as={as}
           key={step.key}
           number={index + 1}
           title={step.props.title}
@@ -306,25 +306,22 @@ const StepByStep = /* @__PURE__ */ named(
 
     const toggleStep = (index: number): void => {
       const newCompleted = new Set(completedSteps);
-      if (newCompleted.has(index)) newCompleted.delete(index);
-      else newCompleted.add(index);
+      if (!newCompleted.delete(index)) newCompleted.add(index);
       setCompletedSteps(newCompleted);
     };
 
     const status = (
       <ProgressStatus
         announcement={progressAnnouncement(completedSteps.size, steps.length)}
-        counter={
-          title ? progress(completedSteps.size, steps.length) : undefined
-        }
+        counter={title ? progress(completedSteps.size, steps.length) : null}
       />
     );
 
     if (!interactive) {
       return (
         <div className={cn("my-6", className)}>
-          {title ? <StepByStepTitle heading={Heading} title={title} /> : null}
-          <StaticStepList heading={stepHeading(Heading)} steps={steps} />
+          {title ? <StepByStepTitle as={Heading} title={title} /> : null}
+          <StaticStepList as={stepHeading(Heading)} steps={steps} />
         </div>
       );
     }
@@ -332,7 +329,7 @@ const StepByStep = /* @__PURE__ */ named(
     return (
       <div className={cn("my-6", className)}>
         {title ? (
-          <StepByStepTitle heading={Heading} title={title}>
+          <StepByStepTitle as={Heading} title={title}>
             {status}
           </StepByStepTitle>
         ) : (
@@ -341,8 +338,8 @@ const StepByStep = /* @__PURE__ */ named(
         <div className="space-y-0">
           {steps.map((step, index) => (
             <InteractiveStep
+              as={stepHeading(Heading)}
               completedLabel={completedLabel}
-              heading={stepHeading(Heading)}
               isCompleted={completedSteps.has(index)}
               isLast={index === steps.length - 1}
               key={step.key}
