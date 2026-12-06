@@ -57,7 +57,9 @@ import type {} from './vitest-gate-commands'
  * `a11y.test: "off"` (or `a11y.disable: true`) skips axe for a story and also
  * needs `a11y.reason`. `a11y.motion: { reason }` allows an endless animation
  * under reduced motion, `a11y.focus: { reason }` skips the focus check and
- * `a11y.hover: { reason }` the hover-content check.
+ * `a11y.hover: { reason }` the hover-content check. `a11y.hover: { allow:
+ * ["hover-dismiss"], reason }` keeps the check and drops only the listed
+ * finding ids (`hover-only`, `hover-dismiss`).
  *
  * A planted story (`.storybook/a11y-gate.stories.tsx`) lists the findings it
  * must produce, `a11y.expect: ["target-size"]`, with an `a11y.reason`. It
@@ -81,12 +83,17 @@ interface Reasoned {
   reason?: string
 }
 
+/** A hover exception: the whole check, or only the finding ids in `allow`. */
+interface HoverException extends Reasoned {
+  allow?: string[]
+}
+
 interface A11yParameters {
   config?: { rules?: RuleException[] }
   disable?: boolean
   expect?: string[]
   focus?: Reasoned
-  hover?: Reasoned
+  hover?: HoverException
   motion?: Reasoned
   reason?: string
   test?: string
@@ -115,6 +122,8 @@ const MATERIALS = ['glass', 'solid'] as const
 const MAX_TAB_STOPS = 12
 /** Most hover triggers visited per story by the hover-content check. */
 const MAX_HOVER_TRIGGERS = 6
+/** Finding ids of the hover-content check, the ones `a11y.hover.allow` takes. */
+const HOVER_FINDINGS = ['hover-only', 'hover-dismiss']
 /** How long hover content may take to open: a Tooltip waits 700 ms. */
 const REVEAL_TIMEOUT = 1200
 /** How long the gate waits for the story's images to load or fail. */
@@ -172,13 +181,21 @@ function exceptionsFor(id: string, parameters: StoryContext['parameters']) {
       throw new Error(`${id}: parameters.a11y.${key} needs a reason`)
     }
   }
+  const allowedHover = a11y.hover?.allow ?? []
+  const unknownHover = allowedHover.filter((findingId) => !HOVER_FINDINGS.includes(findingId))
+  if (unknownHover.length > 0) {
+    throw new Error(
+      `${id}: parameters.a11y.hover.allow lists ${unknownHover.join(', ')}; it takes ${HOVER_FINDINGS.join(', ')}`,
+    )
+  }
   const expected = a11y.expect ?? []
   if (expected.length > 0 && !a11y.reason) {
     throw new Error(`${id}: parameters.a11y.expect needs an a11y.reason`)
   }
   return {
     allowFocus: Boolean(a11y.focus),
-    allowHover: Boolean(a11y.hover),
+    allowHover: Boolean(a11y.hover) && allowedHover.length === 0,
+    allowedHover,
     allowMotion: Boolean(a11y.motion),
     disabledRules: disabled.map((rule) => rule.id),
     expected,
@@ -624,10 +641,8 @@ async function runAxe(disabled: string[]): Promise<Finding[][]> {
 async function a11yFindings(
   context: StoryContext,
 ): Promise<{ expected: string[]; findings: Finding[] }> {
-  const { allowFocus, allowHover, allowMotion, disabledRules, expected, skip } = exceptionsFor(
-    context.id,
-    context.parameters,
-  )
+  const { allowFocus, allowHover, allowMotion, allowedHover, disabledRules, expected, skip } =
+    exceptionsFor(context.id, context.parameters)
   if (skip) return { expected, findings: [] }
   const root = context.canvasElement
   const initialTheme = document.documentElement.classList.contains('dark') ? 'dark' : 'light'
@@ -656,7 +671,8 @@ async function a11yFindings(
     )
   }
   if (!allowHover) {
-    findings.push(...(await hoverContentFindings(root, context.id)))
+    const hover = await hoverContentFindings(root, context.id)
+    findings.push(...hover.filter((finding) => !allowedHover.includes(finding.id)))
   }
   return { expected, findings }
 }

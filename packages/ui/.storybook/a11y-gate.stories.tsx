@@ -253,6 +253,21 @@ export const GroupHoverHint: Story = {
 }
 
 /**
+ * `a11y.hover.allow` drops only the finding ids it lists: the same hint with
+ * `hover-dismiss` allowed must still fail on `hover-only`.
+ */
+export const HoverAllowIsNarrow: Story = {
+  parameters: {
+    a11y: {
+      expect: ['hover-only'],
+      hover: { allow: ['hover-dismiss'], reason: 'planted: allow drops only hover-dismiss' },
+      reason: 'planted 1.4.13 failure',
+    },
+  },
+  render: GroupHoverHint.render,
+}
+
+/**
  * WCAG 1.4.13: a hint only CSS shows, on hover of the `peer` button before
  * it. Focusing the button does not show it and CSS hover ignores Escape.
  */
