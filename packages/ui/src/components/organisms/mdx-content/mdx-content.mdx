@@ -18,17 +18,13 @@ pnpm dlx shadcn@latest add https://ui.vllnt.com/r/mdx-content.json
 ## Import
 
 ```tsx
-import { MdxContent } from '@vllnt/ui'
+import { MDXContent } from '@vllnt/ui'
 ```
 
 ## Usage
 
 ```tsx
-<MdxContent
-  content="value"
->
-  MdxContent content
-</MdxContent>
+<MDXContent content={"# Hello\n\nSome **bold** text."} />
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />

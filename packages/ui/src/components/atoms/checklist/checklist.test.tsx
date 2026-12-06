@@ -35,4 +35,22 @@ describe("Checklist", () => {
     expect(onComplete).toHaveBeenCalledTimes(1);
     expect(screen.getByText("All items completed!")).toBeInTheDocument();
   });
+
+  it("exposes each row as a checkbox with its checked state", () => {
+    render(<Checklist items={items} />);
+    const rows = screen.getAllByRole("checkbox");
+    expect(rows).toHaveLength(3);
+    expect(screen.getAllByRole("checkbox", { checked: false })).toHaveLength(3);
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Step A" }));
+
+    expect(
+      screen.getByRole("checkbox", { checked: true, name: "Step A" }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("checkbox", { checked: false })).toHaveLength(2);
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Step A" }));
+
+    expect(screen.getAllByRole("checkbox", { checked: false })).toHaveLength(3);
+  });
 });
