@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, waitFor } from "storybook/test";
+import { expect, spyOn, waitFor } from "storybook/test";
 
 import { StaticCode } from "./static-code";
 
@@ -22,12 +22,24 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 /**
- * The copy button copies the code: its name turns to "Copied", and back to
- * "Copy code" about two seconds later.
+ * The copy button copies the code: the clipboard gets the exact code string,
+ * and the button's name turns to "Copied", then back to "Copy code" about two
+ * seconds later. A spy stands in for `navigator.clipboard.writeText` during the
+ * story, so the real clipboard stays untouched, and is removed afterwards.
  */
 export const CopyCode: Story = {
-  play: async ({ canvas, userEvent }) => {
+  beforeEach: () => {
+    const writeText = spyOn(navigator.clipboard, "writeText");
+    writeText.mockResolvedValue();
+    return () => {
+      writeText.mockRestore();
+    };
+  },
+  play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Copy code" }));
+    await expect(navigator.clipboard.writeText).toHaveBeenCalledExactlyOnceWith(
+      args.code,
+    );
     await expect(
       await canvas.findByRole("button", { name: "Copied" }),
     ).toBeVisible();
