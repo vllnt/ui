@@ -91,6 +91,10 @@ overrides:
   # Pulled by jest 30 (^10), the Expo toolchain and the Storybook docgen plugin (^13), all build/test only.
   # glob 14 keeps the API those callers use (glob, globSync, hasMagic, escape); verified with lint, build, Storybook tests and ci:native.
   "glob@>=9.0.0 <14.0.6": "14.0.6"
+  # GHSA-c6wh-w8c3-cv3g (glob <=14.0.5, Dependabot 370): @react-native/jest-preset (0.86 to 0.89) still pins babel-jest ^29, whose
+  # babel-plugin-istanbul 6 > test-exclude 6 pulls glob 7. The preset only names "babel-jest" as a string that Jest
+  # resolves itself, so this dependency is unused at runtime; align it with Jest 30. Drop when the preset moves to ^30.
+  "@react-native/jest-preset>babel-jest": "30.5.2"
   # GHSA-g3hv-75wg-m249 (medium): minimatch 7-10 globparts amplification; the fix exists only in 11.
   # Pulled by glob, typescript-estree, @expo/fingerprint and @ts-morph/common. Callers only use minimatch() and Minimatch#match;
   # minimatch 11 dropped makeRe, which none of them call. Drop with the glob override once the parents move to glob 14 / minimatch 11.

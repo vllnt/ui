@@ -84,7 +84,7 @@ export const PACKAGES = {
     ],
     generated: ["docs", "llms.txt"],
     summary:
-      "Accessible React Native components that share the VLLNT UI tokens and option names (pairs with @vllnt/ui-core).",
+      "Accessible React Native components that share the VLLNT UI tokens and option names (pairs with @vllnt/ui-core). Import each component from its subpath `@vllnt/ui-native/<name>`, where `<name>` is its folder in registry.json (`@vllnt/ui-native/button`), and `ThemeProvider` from `@vllnt/ui-native/theme`: Metro does not tree-shake, so the root `@vllnt/ui-native` bundles every component.",
     title: "@vllnt/ui-native",
   },
 };
