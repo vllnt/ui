@@ -151,7 +151,7 @@ function FooterLinkItem({
  * It renders a `<footer>` landmark, so keep it outside `<main>`. The column
  * headings are `<h2>`, and each heading labels the list of its column. A
  * link marked `external` is a plain anchor with a ↗ and the `otherSite` text for
- * screen readers; the others go through `next/link`. A link with `health` shows
+ * screen readers; the others go through `AdapterLink`. A link with `health` shows
  * a dot and the health label after its text and reads the label as its
  * description.
  *
