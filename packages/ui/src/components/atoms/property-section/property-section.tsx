@@ -1,5 +1,6 @@
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 
@@ -86,7 +87,10 @@ const Body = (props: {
     return (
       <details className="group" open>
         <summary
-          className="flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground"
+          className={cn(
+            "flex cursor-pointer items-center justify-between gap-2 px-3 py-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground",
+            FOCUS_RING,
+          )}
           data-property-summary
         >
           <span>{props.title}</span>

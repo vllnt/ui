@@ -146,6 +146,7 @@ export {
   useDialogPopup,
   waitForOwnExit,
 } from "./lib/ui-sdk-dialog";
+export { FOCUS_RING } from "./lib/focus-ring";
 export {
   HIT_AREA,
   HIT_AREA_24,

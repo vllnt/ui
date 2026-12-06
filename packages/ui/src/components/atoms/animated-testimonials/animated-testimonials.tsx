@@ -2,6 +2,7 @@
 
 import * as React from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { named } from "../../../lib/named";
 import { usePrefersReducedMotion } from "../../../lib/use-prefers-reduced-motion";
 import { cn } from "../../../lib/utils";
@@ -15,6 +16,9 @@ export type Testimonial = {
   /** Author role or company. */
   title: string;
 };
+
+const TESTIMONIAL_BUTTON =
+  "rounded-md border px-3 py-1 text-sm transition-colors hover:bg-accent hover:text-accent-foreground";
 
 /** Props for {@link AnimatedTestimonials}. */
 export type AnimatedTestimonialsProps =
@@ -91,7 +95,7 @@ export const AnimatedTestimonials = /* @__PURE__ */ named(
         <TestimonialCard index={activeIndex} testimonial={active} />
         <div className="flex items-center justify-between">
           <button
-            className="rounded-md border px-3 py-1 text-sm transition-colors hover:bg-accent hover:text-accent-foreground"
+            className={cn(TESTIMONIAL_BUTTON, FOCUS_RING)}
             onClick={() => {
               goTo(-1);
             }}
@@ -100,7 +104,7 @@ export const AnimatedTestimonials = /* @__PURE__ */ named(
             Previous
           </button>
           <button
-            className="rounded-md border px-3 py-1 text-sm transition-colors hover:bg-accent hover:text-accent-foreground"
+            className={cn(TESTIMONIAL_BUTTON, FOCUS_RING)}
             onClick={() => {
               goTo(1);
             }}

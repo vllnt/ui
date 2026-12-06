@@ -3,6 +3,13 @@ import { describe, expect, it } from "vitest";
 
 import { type PropertyEntry, PropertySection } from "./property-section";
 
+const FOCUS_RING_CLASSES = [
+  "focus-visible:outline-none",
+  "focus-visible:ring-2",
+  "focus-visible:ring-ring",
+  "focus-visible:ring-offset-2",
+];
+
 const ENTRIES: PropertyEntry[] = [
   { id: "x", label: "X", value: "120" },
   { id: "y", label: "Y", value: "80" },
@@ -42,4 +49,11 @@ describe("PropertySection", () => {
     ).toBeInTheDocument();
     expect(container.querySelector("details")).toHaveAttribute("open");
   });
+});
+
+it("PropertySection shows the --ring focus ring on the collapsible summary", () => {
+  const { container } = render(
+    <PropertySection collapsible entries={ENTRIES} title="Layout" />,
+  );
+  expect(container.querySelector("summary")).toHaveClass(...FOCUS_RING_CLASSES);
 });
