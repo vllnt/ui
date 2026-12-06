@@ -12,8 +12,8 @@ import {
  * Planted mistakes that prove the story gate in `vitest-gate.ts` still
  * catches them. Each story lists the findings it must produce in
  * `parameters.a11y.expect`; the gate fails the story if any is missing, so
- * a gate that stops seeing WCAG 2.4.7, 2.5.8, 1.4.13 or a browser console
- * error fails the job, and also if it finds one the list leaves out, so each
+ * a gate that stops seeing WCAG 1.4.3 on glass, 2.4.7, 2.5.8, 1.4.13 or a
+ * browser console error fails the job, and also if it finds one the list leaves out, so each
  * story stays one mistake.
  *
  * `SurfaceOverHints` and `AnnouncerOnHover` are controls: they plant no
@@ -56,6 +56,22 @@ export const TargetUnder24px: Story = {
       <button aria-label="Underline" style={tinyButton} type="button">
         U
       </button>
+    </div>
+  ),
+}
+
+/**
+ * WCAG 1.4.3 on glass: #d0d0d0 text (1.54:1 on white) on a `vllnt-glass`
+ * surface. Axe leaves it `incomplete` under the gradient tint, so only the
+ * gate's own glass measure (`glass-text-contrast`) fails it.
+ */
+export const LowContrastOnGlass: Story = {
+  parameters: {
+    a11y: { expect: ['glass-text-contrast'], reason: 'planted 1.4.3 failure on glass' },
+  },
+  render: () => (
+    <div className="vllnt-glass" style={{ borderStyle: 'solid', borderWidth: 1, padding: 16 }}>
+      <p style={{ color: '#d0d0d0' }}>Light grey text on a glass surface</p>
     </div>
   ),
 }

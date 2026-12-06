@@ -2,8 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import type { ComponentProps, ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
+import { contrast } from "../../../lib/__tests__/contrast";
 import {
-  contrast,
   type Mode,
   oklchToRgb,
   palette,
