@@ -1,9 +1,6 @@
 import { expect, test } from "@playwright/experimental-ct-react";
 
-import {
-  type PromptTemplate,
-  PromptTemplates,
-} from "./prompt-templates";
+import { type PromptTemplate, PromptTemplates } from "./prompt-templates";
 
 const TEMPLATES: PromptTemplate[] = [
   {
@@ -29,6 +26,13 @@ const TEMPLATES: PromptTemplate[] = [
   },
 ];
 
+type CardFit = {
+  actionInside: boolean;
+  cardFits: boolean;
+  countClear: boolean;
+  id: null | string;
+};
+
 test.describe("PromptTemplates Visual", () => {
   test("default", async ({ mount }) => {
     const component = await mount(
@@ -48,4 +52,73 @@ test.describe("PromptTemplates Visual", () => {
     const component = await mount(<PromptTemplates templates={[]} />);
     await expect(component).toHaveScreenshot("prompt-templates-empty.png");
   });
+
+  const CASES = [
+    { label: undefined, theme: "light", viewport: 1280, width: 280 },
+    { label: undefined, theme: "dark", viewport: 1280, width: 320 },
+    { label: undefined, theme: "dark", viewport: 390, width: undefined },
+    {
+      label: "Use this template in the composer",
+      theme: "light",
+      viewport: 1280,
+      width: 280,
+    },
+  ] as const;
+
+  for (const { label, theme, viewport, width } of CASES) {
+    test(`the action stays inside its card: ${theme}, ${viewport.toString()} px viewport, ${width?.toString() ?? "full"} width${label ? ", long label" : ""}`, async ({
+      mount,
+      page,
+    }) => {
+      await page.setViewportSize({ height: 844, width: viewport });
+      await page.evaluate((dark) => {
+        document.documentElement.classList.toggle("dark", dark);
+      }, theme === "dark");
+      const component = await mount(
+        <PromptTemplates
+          labels={{ use: label }}
+          style={{ width }}
+          templates={TEMPLATES}
+        />,
+      );
+      const fits = await component.evaluate((section): CardFit[] =>
+        [...section.querySelectorAll("article")].map((card) => {
+          const cardBox = card.getBoundingClientRect();
+          const action = card.querySelector("button");
+          const count = action?.previousElementSibling;
+          const actionBox = action?.getBoundingClientRect();
+          const countBox = count?.getBoundingClientRect();
+          return {
+            actionInside:
+              actionBox !== undefined &&
+              actionBox.left >= cardBox.left &&
+              actionBox.right <= cardBox.right,
+            cardFits:
+              card.scrollWidth <= card.clientWidth &&
+              cardBox.right <= section.getBoundingClientRect().right,
+            countClear:
+              countBox === undefined ||
+              actionBox === undefined ||
+              countBox.right <= actionBox.left ||
+              countBox.bottom <= actionBox.top,
+            id: card.dataset.templateId ?? null,
+          };
+        }),
+      );
+      expect(fits.length).toBe(TEMPLATES.length);
+      for (const fit of fits) {
+        expect(fit).toEqual({
+          actionInside: true,
+          cardFits: true,
+          countClear: true,
+          id: fit.id,
+        });
+      }
+      if (label) {
+        await expect(
+          component.getByRole("button", { name: label }).first(),
+        ).toBeVisible();
+      }
+    });
+  }
 });
