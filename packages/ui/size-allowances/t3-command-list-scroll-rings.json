@@ -1,0 +1,6 @@
+{
+  "reason": "CommandList re-scrolls the highlighted option in list pixels while a popover scales in, so End reaches the last option (#1013); +678 B raw, +213 B gzip.",
+  "bytes": {
+    "* (every export, up front)": 700
+  }
+}
