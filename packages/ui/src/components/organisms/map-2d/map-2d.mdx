@@ -76,7 +76,7 @@ Drop a static raster or SVG behind the overlay layer to give the user something 
 
 ## Standalone popups
 
-Use `MapPopup` when you need a popup that lives outside the marker hover lifecycle (e.g., a selection driven by external state). The marker tooltip remains a hover/focus affordance.
+Use `MapPopup` when you need a popup that lives outside the marker hover lifecycle (e.g., a selection driven by external state). The marker tooltip shows while the pointer rests on the marker or focus sits on it (keyboard, tap or click), and Escape hides it. Markers can be listed one by one or mapped from an array.
 
 <Canvas of={Stories.WithStandalonePopup} sourceState="shown" />
 

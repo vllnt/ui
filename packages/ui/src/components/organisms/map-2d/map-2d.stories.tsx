@@ -124,23 +124,19 @@ const BERLIN: City = {
 
 function SelectableCitiesMap(args: Story["args"]) {
   const [selected, setSelected] = useState<City>();
-  // Map2D sorts its direct children by type, so each marker is listed here
-  // rather than mapped from an array.
-  const marker = (city: City) => (
-    <MapMarker
-      onSelect={() => {
-        setSelected(city);
-      }}
-      position={city.position}
-      title={city.name}
-    />
-  );
   return (
     <Map2D {...args}>
       <MapLayer data={[FRANCE]} />
-      {marker(PARIS)}
-      {marker(LONDON)}
-      {marker(BERLIN)}
+      {[PARIS, LONDON, BERLIN].map((city) => (
+        <MapMarker
+          key={city.name}
+          onSelect={() => {
+            setSelected(city);
+          }}
+          position={city.position}
+          title={city.name}
+        />
+      ))}
       {selected ? (
         <MapPopup position={selected.position}>
           <p className="text-sm font-medium">{selected.name}</p>
