@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import {
   ChoroplethLegend,
   ChoroplethMap,
@@ -175,4 +177,11 @@ describe("ChoroplethMap keyboard access", () => {
       expect.objectContaining({ id: "DE" }),
     );
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => <ChoroplethMap data={DATA} labels={labels} regions={REGIONS} />,
+    { region: undefined },
+  );
 });

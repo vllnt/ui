@@ -39,6 +39,8 @@ export interface PropInfo {
   name: string;
   type: string;
   required: boolean;
+  /** The `//` comments written on the member's own lines (`input?: number; // per 1M tokens`), joined with `; `. */
+  comment?: string;
 }
 
 export function toPascalCase(str: string): string {
@@ -48,12 +50,37 @@ export function toPascalCase(str: string): string {
     .join("");
 }
 
-/** Returns the body between `startIndex`'s first `{` and its matching `}`. */
+/**
+ * When a string or a `/* … *\/` or `// …` comment starts at `index`, the index of its last
+ * character (`source.length` when it never ends); otherwise `index`. Found with `indexOf`, not a
+ * regex, so a long unclosed comment costs linear time.
+ */
+export function skipCommentOrString(source: string, index: number): number {
+  const char = source[index];
+  const next = source[index + 1];
+  let end = index;
+  if (char === '"' || char === "'" || char === "`") end = source.indexOf(char, index + 1);
+  else if (char === "/" && next === "*") {
+    const close = source.indexOf("*/", index + 2);
+    end = close === -1 ? -1 : close + 1;
+  } else if (char === "/" && next === "/") end = source.indexOf("\n", index);
+  return end === -1 ? source.length : end;
+}
+
+/**
+ * Returns the body between `startIndex`'s first `{` and its matching `}`. Braces inside strings
+ * and comments do not count, so `({ a /* }: Wrong *\/ }: XProps)` gives ` a /* }: Wrong *\/ `.
+ */
 export function extractTypeBlock(source: string, startIndex: number): string {
   let depth = 0;
   let blockStart = -1;
 
   for (let i = startIndex; i < source.length; i++) {
+    const skipped = skipCommentOrString(source, i);
+    if (skipped !== i) {
+      i = skipped;
+      continue;
+    }
     if (source[i] === "{") {
       if (depth === 0) blockStart = i + 1;
       depth++;
@@ -74,15 +101,23 @@ const MEMBER = /^(?:readonly\s+)?(\w+|"[^"]+"|'[^']+')(\??)\s*:\s*([\s\S]+)$/;
  * Parses the members of a type/interface body, including members that span lines: a union
  * written one `| "x"` per line, a function type with its parameters on separate lines, a
  * type that starts on the line after the name. A member ends at `;` or `,` outside
- * brackets, or at a line end that leaves it complete. Comments are skipped.
+ * brackets, or at a line end that leaves it complete. Block comments and `//` comments on a
+ * line of their own are skipped. A `//` comment on a member's own lines is kept as its
+ * `comment`, so the docs show what the source says (`pricing` keeps "per 1M tokens").
  */
 export function parseMembers(block: string): PropInfo[] {
-  const members: string[] = [];
+  const members: { comments: string[]; text: string }[] = [];
   let current = "";
+  let comments: string[] = [];
   let depth = 0;
-  const flush = (): void => {
-    if (current.trim()) members.push(current.trim());
+  let lastFlush = -1;
+  const flush = (at: number): void => {
+    if (current.trim()) {
+      members.push({ comments, text: current.trim() });
+      lastFlush = at;
+    }
     current = "";
+    comments = [];
   };
 
   for (let i = 0; i < block.length; i++) {
@@ -92,6 +127,10 @@ export function parseMembers(block: string): PropInfo[] {
       i = close === -1 ? block.length : close + 1;
     } else if (char === "/" && block[i + 1] === "/") {
       const lineEnd = block.indexOf("\n", i);
+      const text = block.slice(i + 2, lineEnd === -1 ? undefined : lineEnd).trim();
+      const previous = members.at(-1);
+      if (text && current.trim()) comments.push(text);
+      else if (text && previous && !block.slice(lastFlush, i).includes("\n")) previous.comments.push(text);
       i = lineEnd === -1 ? block.length : lineEnd - 1;
     } else if (char === '"' || char === "'" || char === "`") {
       const close = block.indexOf(char, i + 1);
@@ -99,10 +138,10 @@ export function parseMembers(block: string): PropInfo[] {
       current += block.slice(i, stop + 1);
       i = stop;
     } else if ((char === ";" || char === ",") && depth <= 0) {
-      flush();
+      flush(i);
     } else if (char === "\n" && depth <= 0) {
       const continues = /^\s*[|&]/.test(block.slice(i + 1)) || /(?:[|&:]|=>)$/.test(current.trim());
-      if (current.includes(":") && !continues) flush();
+      if (current.includes(":") && !continues) flush(i);
       else current += " ";
     } else {
       current += char;
@@ -111,10 +150,10 @@ export function parseMembers(block: string): PropInfo[] {
       else depth += bracketStep(block, i);
     }
   }
-  flush();
+  flush(block.length);
 
   const props: PropInfo[] = [];
-  for (const member of members) {
+  for (const { comments: memberComments, text: member } of members) {
     const match = MEMBER.exec(member);
     if (!match) continue;
     const name = (match[1] ?? "").replace(/^["']|["']$/g, "");
@@ -124,7 +163,8 @@ export function parseMembers(block: string): PropInfo[] {
       .replace(/\(\s+/g, "(")
       .replace(/,\s*\)/g, ")")
       .trim();
-    if (name && type) props.push({ name, required: match[2] !== "?", type });
+    const comment = [...new Set(memberComments)].join("; ");
+    if (name && type) props.push({ name, required: match[2] !== "?", type, ...(comment ? { comment } : {}) });
   }
   return props;
 }
@@ -190,6 +230,14 @@ export function extractVariants(
   }
 
   return variants;
+}
+
+/** The variant names of the cva call stored in `const <constant> = …`, in source order. */
+export function cvaVariantNames(source: string, constant: string): string[] {
+  const declaration = new RegExp(String.raw`\bconst\s+${constant}\s*=`).exec(source);
+  if (!declaration) return [];
+  const start = declaration.index + declaration[0].length;
+  return extractVariants(source.slice(start, declarationEnd(source, start))).map((variant) => variant.name);
 }
 
 export interface ObjectTypeDeclaration {
@@ -261,9 +309,13 @@ export function readObjectType(source: string, start: number): ObjectTypeDeclara
 
 /**
  * One sentence naming what a props type takes besides its own props, read from the
- * bases around the literal: `all native <div> element props`, `the props of DialogRoot`.
+ * bases around the literal: `all native <div> element props`, `the props of DialogRoot`, and for
+ * `VariantProps<typeof xVariants>` the variant props `variantNames("xVariants")` gives.
  */
-export function describeAccepted(allBases: string): string | undefined {
+export function describeAccepted(
+  allBases: string,
+  variantNames: (constant: string) => string[] = () => [],
+): string | undefined {
   const parts: string[] = [];
   const add = (text: string): void => {
     if (!parts.includes(text)) parts.push(text);
@@ -291,6 +343,12 @@ export function describeAccepted(allBases: string): string | undefined {
   }
   for (const match of bases.matchAll(/\b([A-Z]\w*Props)\b(?!\s*<)/g)) {
     add(`${all === "all" ? "the" : all} props of \`${match[1]}\``);
+  }
+  for (const match of bases.matchAll(/\bVariantProps<\s*typeof\s+(\w+)\s*>/g)) {
+    const names = variantNames(match[1] ?? "").map((name) => `\`${name}\``);
+    const last = names.pop();
+    if (!last) add(`the variant props of \`${match[1]}\``);
+    else add(`the variant ${names.length > 0 ? `props ${names.join(", ")} and` : "prop"} ${last}`);
   }
   if (parts.length === 0) return undefined;
   const last = parts.pop();

@@ -6,6 +6,10 @@ import { stubAnimationFrame } from "../../../__tests__/stub-animation-frame";
 import { ContentCard } from "./progress-card";
 
 describe("ProgressCard ContentCard", () => {
+  it("is named ProgressCard, its @vllnt/ui export, so docs code shows <ProgressCard>", () => {
+    expect(ContentCard.displayName).toBe("ProgressCard");
+  });
+
   it("renders title, description, badge, metadata and tags inside an anchor to href", () => {
     render(
       <ContentCard

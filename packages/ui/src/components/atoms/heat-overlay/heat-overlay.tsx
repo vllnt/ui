@@ -3,6 +3,7 @@
 import { type ComponentPropsWithoutRef, useId } from "react";
 
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { cn } from "../../../lib/utils";
 
 /**
@@ -147,7 +148,7 @@ export const HeatOverlay = /* @__PURE__ */ named(
       points,
       ...rest
     } = props;
-    const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
+    const resolvedLabels = resolveLabels(DEFAULT_LABELS, labels);
     const gradientId = useId();
     if (points.length === 0) {
       return null;

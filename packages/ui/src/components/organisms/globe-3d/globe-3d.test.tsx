@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { stubMatchMedia } from "../../../__tests__/stub-match-media";
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
 
 import { Globe3D, GlobeArc, GlobeMarker } from "./globe-3d";
 
@@ -85,4 +86,17 @@ describe("Globe3D auto-rotation", () => {
     render(<Globe3D />);
     expect(frame).not.toHaveBeenCalled();
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => (
+      <Globe3D
+        autoRotate={false}
+        initialPosition={{ lat: 30, lng: -45 }}
+        labels={labels}
+      />
+    ),
+    { region: undefined },
+  );
 });

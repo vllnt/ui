@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { type PropertyEntry, PropertySection } from "./property-section";
 
 const ENTRIES: PropertyEntry[] = [
@@ -42,4 +44,11 @@ describe("PropertySection", () => {
     ).toBeInTheDocument();
     expect(container.querySelector("details")).toHaveAttribute("open");
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => <PropertySection entries={ENTRIES} labels={labels} />,
+    { region: undefined },
+  );
 });

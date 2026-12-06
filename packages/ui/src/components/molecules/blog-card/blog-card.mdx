@@ -37,6 +37,8 @@ import { ContentCard, BlogCard } from '@vllnt/ui'
 
 {/* api-table:start */}
 
+Props: `ContentCardProps`
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `formatDate` | `(date: string, lang: string) => string` | No | Callback: `(date: string, lang: string) => string` |
@@ -75,34 +77,4 @@ type ContentCardPost = {
 | `tags` | `string[]` | No | Array of `string` |
 | `title` | `string` | Yes | - |
 | `updatedDate` | `string` | No | - |
-
-### ContentCardProps
-
-```tsx
-type ContentCardProps = {
-  formatDate?: (date: string, lang: string) => string
-  getDictValue?: (dict: Record<string, unknown>, path: string) => string
-  href: string
-  lang?: string
-  post: ContentCardPost
-  readMoreLabel?: string
-  showBadge?: boolean
-  showDate?: boolean
-  showReadMore?: boolean
-  updatedLabel?: string
-}
-```
-
-| Field | Type | Required | Description |
-| ----- | ---- | -------- | ----------- |
-| `formatDate` | `(date: string, lang: string) => string` | No | Callback: `(date: string, lang: string) => string` |
-| `getDictValue` | `(dict: Record<string, unknown>, path: string) => string` | No | Callback: `(dict: Record<string, unknown>, path: string) => string` |
-| `href` | `string` | Yes | - |
-| `lang` | `string` | No | - |
-| `post` | [`ContentCardPost`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/blog-card/blog-card.tsx) | Yes | `ContentCardPost` object |
-| `readMoreLabel` | `string` | No | - |
-| `showBadge` | `boolean` | No | `true` or `false` |
-| `showDate` | `boolean` | No | `true` or `false` |
-| `showReadMore` | `boolean` | No | `true` or `false` |
-| `updatedLabel` | `string` | No | - |
 

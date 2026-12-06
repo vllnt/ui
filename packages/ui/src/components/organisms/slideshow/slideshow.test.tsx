@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { Slideshow, type SlideshowProps } from "./slideshow";
 
 const sections = [
@@ -167,4 +169,35 @@ describe("Slideshow navigation timer", () => {
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => (
+      <Slideshow
+        completedSections={new Set<string>()}
+        currentIndex={0}
+        labels={labels}
+        onComplete={vi.fn()}
+        onExit={vi.fn()}
+        onNavigate={vi.fn()}
+        onToggleSection={vi.fn()}
+        renderContent={(section: { title: string }) => (
+          <article>{section.title} body</article>
+        )}
+        sections={sections}
+        title="Tutorial"
+      />
+    ),
+    {
+      closeLabel: undefined,
+      closeTocLabel: undefined,
+      exitLabel: undefined,
+      finishLabel: undefined,
+      nextLabel: undefined,
+      openTocLabel: undefined,
+      prevLabel: undefined,
+      sectionsLabel: undefined,
+    },
+  );
 });

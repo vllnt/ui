@@ -42,6 +42,20 @@ export {
 } from "./lib/theme-presets";
 export { createChangeSignal } from "./lib/change-signal";
 export {
+  AdapterImage,
+  type AdapterImageProps,
+  AdapterLink,
+  type AdapterLinkProps,
+  type Navigate,
+  type NavigateOptions,
+  type UIAdapter,
+  UIProvider,
+  type UIProviderProps,
+  useNavigate,
+  usePathname,
+  useSearchParams,
+} from "./lib/ui-adapter";
+export {
   type CommandItemEntry,
   type CommandItems,
   createCommandItems,
@@ -54,6 +68,7 @@ export {
   createMountedContent,
   type MountedContent,
 } from "./lib/mounted-content";
+export { resolveLabels } from "./lib/resolve-labels";
 export {
   encodeQrMatrix,
   type QrErrorLevel,

@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import {
   PrimarySourceAnnotation,
   PrimarySourceAnnotations,
@@ -170,4 +172,30 @@ describe("PrimarySourceTranscription landmark", () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => (
+      <PrimarySourceViewer
+        labels={labels}
+        origin="England"
+        period="Medieval"
+        source={SOURCE}
+        title="Magna Carta (1215)"
+      >
+        <PrimarySourceToolbar>
+          <PrimarySourceZoomIn />
+          <PrimarySourceZoomOut />
+          <PrimarySourceRotate />
+        </PrimarySourceToolbar>
+      </PrimarySourceViewer>
+    ),
+    {
+      region: undefined,
+      rotate: undefined,
+      zoomIn: undefined,
+      zoomOut: undefined,
+    },
+  );
 });

@@ -3,6 +3,7 @@
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { cn } from "../../../lib/utils";
 
 /**
@@ -321,7 +322,7 @@ export const RunTimeline = /* @__PURE__ */ named(
       start,
       ...rest
     } = props;
-    const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
+    const resolvedLabels = resolveLabels(DEFAULT_LABELS, labels);
     const safeEnd = end <= start ? start + 1 : end;
     const resolvedLanes = resolveLanes(lanes);
     return (

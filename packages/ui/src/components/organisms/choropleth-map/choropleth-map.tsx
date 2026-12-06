@@ -16,6 +16,7 @@ import { clamp } from "../../../lib/clamp";
 import type { MaterialProps } from "../../../lib/material";
 import { named } from "../../../lib/named";
 import { projectEquirectangular } from "../../../lib/project-equirectangular";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { useEscapeKey } from "../../../lib/use-escape-key";
 import { cn } from "../../../lib/utils";
 
@@ -558,7 +559,7 @@ export const ChoroplethMap = /* @__PURE__ */ named(
     } = props;
     const titleId = useId();
     const resolvedLabels = useMemo(
-      () => ({ ...DEFAULT_LABELS, ...labels }),
+      () => resolveLabels(DEFAULT_LABELS, labels),
       [labels],
     );
 

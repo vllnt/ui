@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
 import {
   CommandDock as BarrelCommandDock,
   JarvisDock,
@@ -89,4 +90,11 @@ describe("JarvisDock (deprecated alias of CommandDock)", () => {
     expect(deprecated.container.innerHTML).toBe(current.container.innerHTML);
     expect(screen.getAllByLabelText("Command dock")).toHaveLength(2);
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => <CommandDock actions={buildActions()} labels={labels} />,
+    { paletteTrigger: undefined, region: undefined },
+  );
 });

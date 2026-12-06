@@ -1,6 +1,7 @@
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { cn } from "../../../lib/utils";
 import { Badge, type BadgeProps } from "../../atoms/badge/badge";
 
@@ -410,7 +411,7 @@ export const TransactionListSubscriptionRow = /* @__PURE__ */ named(
       status,
       ...rest
     } = props;
-    const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
+    const resolvedLabels = resolveLabels(DEFAULT_LABELS, labels);
     const formatted = formatTransactionAmount(amountCents, {
       currency,
       locale,

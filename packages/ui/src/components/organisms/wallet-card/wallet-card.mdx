@@ -40,11 +40,15 @@ import { WalletCard } from '@vllnt/ui'
 
 {/* api-table:start */}
 
+Props: `WalletCardProps`
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `availableLabel` | `string` | No | - |
 | `balanceLabel` | `string` | Yes | - |
 | `note` | `string` | No | - |
+| `onPrimaryAction` | `() => void` | No | Callback function |
+| `onSecondaryAction` | `() => void` | No | Callback function |
 | `pendingLabel` | `string` | No | - |
 | `primaryActionLabel` | `string` | No | - |
 | `renewsLabel` | `string` | No | - |

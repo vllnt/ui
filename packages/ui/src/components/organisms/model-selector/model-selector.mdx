@@ -18,7 +18,7 @@ pnpm dlx shadcn@latest add https://ui.vllnt.com/r/model-selector.json
 ## Import
 
 ```tsx
-import { ModelSelector, ModelSelectorFilters } from '@vllnt/ui'
+import { ModelSelector } from '@vllnt/ui'
 ```
 
 ## Usage
@@ -53,6 +53,8 @@ const models = [
 
 {/* api-table:start */}
 
+Props: `ModelSelectorProps`
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `defaultSelectedModelId` | `string` | No | - |
@@ -79,7 +81,7 @@ type ModelInfo = {
   description?: string
   id: string
   name: string
-  pricing?: { input?: number; output?: number; }
+  pricing?: { input?: number; output?: number; } // per 1M tokens
 }
 ```
 
@@ -89,162 +91,4 @@ type ModelInfo = {
 | `id` | `string` | Yes | - |
 | `name` | `string` | Yes | - |
 | `pricing` | `{ input?: number; output?: number; }` | No | - |
-
-### SelectionGuardReference
-
-```tsx
-type SelectionGuardReference = {
-  current: null | string
-}
-```
-
-| Field | Type | Required | Description |
-| ----- | ---- | -------- | ----------- |
-| `current` | `null \| string` | Yes | `null` or `string` |
-
-### HandleModelSelectArguments
-
-```tsx
-type HandleModelSelectArguments = {
-  handleClose: (nextOpen: boolean) => void
-  id: string
-  onSelectModel: (id: string) => void
-  releaseGuardLater: (id: string) => void
-  selectionGuardReference: SelectionGuardReference
-}
-```
-
-| Field | Type | Required | Description |
-| ----- | ---- | -------- | ----------- |
-| `handleClose` | `(nextOpen: boolean) => void` | Yes | Callback: `(nextOpen: boolean) => void` |
-| `id` | `string` | Yes | - |
-| `onSelectModel` | `(id: string) => void` | Yes | Callback: `(id: string) => void` |
-| `releaseGuardLater` | `(id: string) => void` | Yes | Callback: `(id: string) => void` |
-| `selectionGuardReference` | [`SelectionGuardReference`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/model-selector/model-selector.tsx) | Yes | `SelectionGuardReference` object |
-
-### FilterAndSortArguments
-
-```tsx
-type FilterAndSortArguments = {
-  models: ModelInfo[]
-  modelSearchQuery: string
-  providerFilter: string
-  selectedModelId: string
-  sortBy: SortOption
-}
-```
-
-| Field | Type | Required | Description |
-| ----- | ---- | -------- | ----------- |
-| `models` | [`ModelInfo`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/model-selector/model-selector.tsx)`[]` | Yes | Array of `ModelInfo` objects |
-| `modelSearchQuery` | `string` | Yes | - |
-| `providerFilter` | `string` | Yes | - |
-| `selectedModelId` | `string` | Yes | - |
-| `sortBy` | `"name" \| "price-high" \| "price-low" \| "provider"` | Yes | `name`, `price-high`, `price-low`, `provider` |
-
-### ModelSelectorState
-
-```tsx
-type ModelSelectorState = {
-  filteredAndSortedModels: ModelInfo[]
-  handleClose: (nextOpen: boolean) => void
-  handleSelect: (id: string) => void
-  modelSearchQuery: string
-  providerFilter: string
-  providers: string[]
-  selectedModelId: string
-  setModelSearchQuery: (value: string) => void
-  setProviderFilter: (value: string) => void
-  setSortBy: (value: SortOption) => void
-  sortBy: SortOption
-}
-```
-
-| Field | Type | Required | Description |
-| ----- | ---- | -------- | ----------- |
-| `filteredAndSortedModels` | [`ModelInfo`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/model-selector/model-selector.tsx)`[]` | Yes | Array of `ModelInfo` objects |
-| `handleClose` | `(nextOpen: boolean) => void` | Yes | Callback: `(nextOpen: boolean) => void` |
-| `handleSelect` | `(id: string) => void` | Yes | Callback: `(id: string) => void` |
-| `modelSearchQuery` | `string` | Yes | - |
-| `providerFilter` | `string` | Yes | - |
-| `providers` | `string[]` | Yes | Array of `string` |
-| `selectedModelId` | `string` | Yes | - |
-| `setModelSearchQuery` | `(value: string) => void` | Yes | Callback: `(value: string) => void` |
-| `setProviderFilter` | `(value: string) => void` | Yes | Callback: `(value: string) => void` |
-| `setSortBy` | `(value: "name" \| "price-high" \| "price-low" \| "provider") => void` | Yes | Callback: `(value: "name" \| "price-high" \| "price-low" \| "provider") => void` |
-| `sortBy` | `"name" \| "price-high" \| "price-low" \| "provider"` | Yes | `name`, `price-high`, `price-low`, `provider` |
-
-### ProviderFilterMenuProps
-
-```tsx
-type ProviderFilterMenuProps = {
-  onChange: (value: string) => void
-  providerFilter: string
-  providers: string[]
-}
-```
-
-| Field | Type | Required | Description |
-| ----- | ---- | -------- | ----------- |
-| `onChange` | `(value: string) => void` | Yes | Callback: `(value: string) => void` |
-| `providerFilter` | `string` | Yes | - |
-| `providers` | `string[]` | Yes | Array of `string` |
-
-### SortMenuProps
-
-```tsx
-type SortMenuProps = {
-  onChange: (value: SortOption) => void
-  sortBy: SortOption
-}
-```
-
-| Field | Type | Required | Description |
-| ----- | ---- | -------- | ----------- |
-| `onChange` | `(value: "name" \| "price-high" \| "price-low" \| "provider") => void` | Yes | Callback: `(value: "name" \| "price-high" \| "price-low" \| "provider") => void` |
-| `sortBy` | `"name" \| "price-high" \| "price-low" \| "provider"` | Yes | `name`, `price-high`, `price-low`, `provider` |
-
-### ModelListProps
-
-```tsx
-type ModelListProps = {
-  models: ModelInfo[]
-  onSelect: (id: string) => void
-  selectedModelId: string
-}
-```
-
-| Field | Type | Required | Description |
-| ----- | ---- | -------- | ----------- |
-| `models` | [`ModelInfo`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/model-selector/model-selector.tsx)`[]` | Yes | Array of `ModelInfo` objects |
-| `onSelect` | `(id: string) => void` | Yes | Callback: `(id: string) => void` |
-| `selectedModelId` | `string` | Yes | - |
-
-### ModelPricingProps
-
-```tsx
-type ModelPricingProps = {
-  pricing?: ModelInfo["pricing"]
-}
-```
-
-| Field | Type | Required | Description |
-| ----- | ---- | -------- | ----------- |
-| `pricing` | `{ input?: number; output?: number }` | No | - |
-
-### ModelListItemProps
-
-```tsx
-type ModelListItemProps = {
-  model: ModelInfo
-  onSelect: (id: string) => void
-  selectedModelId: string
-}
-```
-
-| Field | Type | Required | Description |
-| ----- | ---- | -------- | ----------- |
-| `model` | [`ModelInfo`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/model-selector/model-selector.tsx) | Yes | `ModelInfo` object |
-| `onSelect` | `(id: string) => void` | Yes | Callback: `(id: string) => void` |
-| `selectedModelId` | `string` | Yes | - |
 

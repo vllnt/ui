@@ -435,7 +435,7 @@ The dark default foreground is the tightest figure (white backdrop, top of the p
 |------|-------|-------------|
 | Largest blur radius | `blur.glass.lg`, 24px | `glass-budget.test.ts`, `tokens:check` |
 | Blur source | A `--blur-glass-*` token, never `backdrop-blur-*` or a literal radius | `glass-budget.test.ts` |
-| Blurred layers on screen at once | 5 at most, the scrim counts, a `ProgressiveBlur` counts as its `layers` | Design rule |
+| Blurred layers on screen at once | 5 at most, the scrim counts, a `ProgressiveBlur` counts as its `layers` | `apps/registry/e2e/glass-budget.spec.ts` (key pages, overlays open, light and dark, desktop and phone) |
 | Glass inside glass | Allowed; each nested part adds a layer | Design rule |
 | Every glass part switchable to solid | `data-material` on every glass component | `glass-budget.test.ts` |
 | Solid is the base, glass is opt-in | `:root` and `.dark` hold the solid values and no blur; `[data-glass="on"]` holds the glass values | `glass-tokens.test.mjs`, `glass-budget.test.ts` |
@@ -509,6 +509,7 @@ The dark default foreground is the tightest figure (white backdrop, top of the p
 - Form inputs always labelled (`<label>` or `aria-label`).
 - Live regions for async state changes (`aria-live="polite"` for toasts, `assertive` for errors).
 - Color is **never** the only signal — pair with icon, text, or pattern.
+- Depth never carries meaning alone. Depth, elevation, blur or translucency may reinforce meaning, but any state or status shown by depth must also be conveyed by text, an icon or an accessible name. Forced colors drop every shadow, and reduced transparency and `prefers-contrast: more` turn glass solid, so a state shown only by depth can disappear. For example, `SegmentedControl` raises the selected segment with `shadow-sm`, and its fill and `aria-checked` carry the selection too.
 - Animations respect `prefers-reduced-motion`.
 - Glass is opt-in. It turns solid under `prefers-reduced-transparency`, `prefers-contrast: more` and `forced-colors: active`, and text on glass meets AA in both tints (see "Glass material").
 - Components shipping a defined ARIA pattern (combobox, dialog, menu, tabs) declare their full keyboard map in `meta.json` per #255.

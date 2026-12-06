@@ -1,8 +1,9 @@
 "use client";
 
-import { type ReactNode, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
 
 import { keyByOccurrence } from "../../../lib/occurrence-keys";
+import { moveRovingFocus } from "../../../lib/roving-focus";
 import type { HeadingTag } from "../../../lib/types";
 import { cn } from "../../../lib/utils";
 
@@ -14,6 +15,7 @@ export type QuizOption = {
 
 type QuizOptionButtonProps = {
   index: number;
+  isTabStop: boolean;
   onSelect: (index: number) => void;
   option: QuizOption;
   selectedIndex: null | number;
@@ -79,19 +81,22 @@ function getOptionOutcome(
 
 function QuizOptionButton({
   index,
+  isTabStop,
   onSelect,
   option,
   selectedIndex,
   submitted,
 }: QuizOptionButtonProps): React.ReactNode {
+  const isSelected = selectedIndex === index;
   const outcome = getOptionOutcome(
     Boolean(option.correct),
-    selectedIndex === index,
+    isSelected,
     submitted,
   );
   const icon = OPTION_OUTCOME_ICON[outcome];
   return (
     <button
+      aria-checked={isSelected}
       className={cn(
         "w-full text-left p-3 rounded-md border transition-colors hover:bg-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary",
         OPTION_OUTCOME_CLASS[outcome],
@@ -100,6 +105,8 @@ function QuizOptionButton({
       onClick={() => {
         onSelect(index);
       }}
+      role="radio"
+      tabIndex={isTabStop ? 0 : -1}
       type="button"
     >
       <div className="flex items-center justify-between">
@@ -169,10 +176,15 @@ function QuizResult({
 
 type QuizHeaderProps = {
   Heading: HeadingTag;
+  headingId: string;
   question: string;
 };
 
-function QuizHeader({ Heading, question }: QuizHeaderProps): React.ReactNode {
+function QuizHeader({
+  Heading,
+  headingId,
+  question,
+}: QuizHeaderProps): React.ReactNode {
   return (
     <div className="flex items-start gap-3 mb-4">
       <svg
@@ -189,7 +201,9 @@ function QuizHeader({ Heading, question }: QuizHeaderProps): React.ReactNode {
           strokeWidth={2}
         />
       </svg>
-      <Heading className="font-semibold text-foreground">{question}</Heading>
+      <Heading className="font-semibold text-foreground" id={headingId}>
+        {question}
+      </Heading>
     </div>
   );
 }
@@ -231,6 +245,57 @@ function QuizActions({
   );
 }
 
+/**
+ * Arrows on both axes move the choice and wrap, Home and End jump to the
+ * first and last option. The browser keeps keys pressed with Alt, Ctrl or Meta.
+ */
+function handleOptionKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
+  moveRovingFocus(event, '[role="radio"]', {
+    activate: true,
+    orientation: "both",
+  });
+}
+
+type QuizOptionsProps = {
+  headingId: string;
+  onSelect: (index: number) => void;
+  options: QuizOption[];
+  selectedIndex: null | number;
+  submitted: boolean;
+};
+
+function QuizOptions({
+  headingId,
+  onSelect,
+  options,
+  selectedIndex,
+  submitted,
+}: QuizOptionsProps): React.ReactNode {
+  return (
+    <div
+      aria-labelledby={headingId}
+      className="space-y-2 mb-4"
+      onKeyDown={handleOptionKeyDown}
+      role="radiogroup"
+      tabIndex={-1}
+    >
+      {keyByOccurrence(options, (opt) => opt.label).map(
+        ({ item: opt, key }, index) => (
+          <QuizOptionButton
+            index={index}
+            isTabStop={(selectedIndex ?? 0) === index}
+            key={key}
+            onSelect={onSelect}
+            option={opt}
+            selectedIndex={selectedIndex}
+            submitted={submitted}
+          />
+        ),
+      )}
+    </div>
+  );
+}
+
 export type QuizProps = {
   /** Heading tag for the question. Defaults to `h4`. */
   as?: HeadingTag;
@@ -254,6 +319,7 @@ export function Quiz({
   const [selectedIndex, setSelectedIndex] = useState<null | number>(null);
   const [showHint, setShowHint] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const headingId = useId();
 
   const handleReset = (): void => {
     setSelectedIndex(null);
@@ -271,23 +337,16 @@ export function Quiz({
 
   return (
     <div className={cn("my-6 rounded-lg border bg-card p-6", className)}>
-      <QuizHeader Heading={Heading} question={question} />
-      <div className="space-y-2 mb-4">
-        {keyByOccurrence(options, (opt) => opt.label).map(
-          ({ item: opt, key }, index) => (
-            <QuizOptionButton
-              index={index}
-              key={key}
-              onSelect={(index_) => {
-                if (!submitted) setSelectedIndex(index_);
-              }}
-              option={opt}
-              selectedIndex={selectedIndex}
-              submitted={submitted}
-            />
-          ),
-        )}
-      </div>
+      <QuizHeader Heading={Heading} headingId={headingId} question={question} />
+      <QuizOptions
+        headingId={headingId}
+        onSelect={(index) => {
+          if (!submitted) setSelectedIndex(index);
+        }}
+        options={options}
+        selectedIndex={selectedIndex}
+        submitted={submitted}
+      />
       {hint && !submitted ? (
         <QuizHint
           hint={hint}

@@ -3,6 +3,7 @@
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { cn } from "../../../lib/utils";
 
 /**
@@ -159,7 +160,7 @@ export const BottomActivityStrip = /* @__PURE__ */ named(
     ...props
   }: BottomActivityStripProps & { ref?: React.Ref<HTMLElement> }) => {
     const { className, events, labels, maxEvents, ...rest } = props;
-    const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
+    const resolvedLabels = resolveLabels(DEFAULT_LABELS, labels);
     const visible =
       maxEvents === undefined || maxEvents >= events.length
         ? events

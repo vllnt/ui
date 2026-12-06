@@ -39,6 +39,8 @@ import { Exercise } from '@vllnt/ui'
 
 {/* api-table:start */}
 
+Props: `ExerciseProps`
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `as` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | No | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
@@ -48,58 +50,4 @@ import { Exercise } from '@vllnt/ui'
 | `title` | `string` | Yes | - |
 
 {/* api-table:end */}
-
-## Type Definitions
-
-### HeaderProps
-
-```tsx
-type HeaderProps = {
-  completed: boolean
-  config: { className: string; label: string }
-  Heading: HeadingTag
-  onToggle: () => void
-  title: string
-}
-```
-
-| Field | Type | Required | Description |
-| ----- | ---- | -------- | ----------- |
-| `completed` | `boolean` | Yes | `true` or `false` |
-| `config` | `{ className: string; label: string }` | Yes | - |
-| `Heading` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | Yes | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
-| `onToggle` | `() => void` | Yes | Callback function |
-| `title` | `string` | Yes | - |
-
-### HintProps
-
-```tsx
-type HintProps = {
-  hint: string
-  onShow: () => void
-  showHint: boolean
-}
-```
-
-| Field | Type | Required | Description |
-| ----- | ---- | -------- | ----------- |
-| `hint` | `string` | Yes | - |
-| `onShow` | `() => void` | Yes | Callback function |
-| `showHint` | `boolean` | Yes | `true` or `false` |
-
-### SolutionProps
-
-```tsx
-type SolutionProps = {
-  onToggle: () => void
-  showSolution: boolean
-  solution: ReactNode
-}
-```
-
-| Field | Type | Required | Description |
-| ----- | ---- | -------- | ----------- |
-| `onToggle` | `() => void` | Yes | Callback function |
-| `showSolution` | `boolean` | Yes | `true` or `false` |
-| `solution` | `ReactNode` | Yes | React content (JSX, string, number, etc.) |
 

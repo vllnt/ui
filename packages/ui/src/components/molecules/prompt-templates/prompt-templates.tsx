@@ -13,6 +13,7 @@ import {
 import { Search, Sparkles } from "lucide-react";
 
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { cn } from "../../../lib/utils";
 import { Badge } from "../../atoms/badge/badge";
 import { Button } from "../../atoms/button/button";
@@ -600,7 +601,7 @@ export const PromptTemplates = /* @__PURE__ */ named(
     const { categories, className, labels, onSelect, templates, ...rest } =
       props;
     const resolvedLabels = useMemo(
-      () => ({ ...DEFAULT_LABELS, ...labels }),
+      () => resolveLabels(DEFAULT_LABELS, labels),
       [labels],
     );
     const controller = usePromptTemplatesController(templates, onSelect);

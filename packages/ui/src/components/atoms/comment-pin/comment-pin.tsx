@@ -3,6 +3,7 @@
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { cn } from "../../../lib/utils";
 
 /**
@@ -142,7 +143,7 @@ export const CommentPin = /* @__PURE__ */ named(
       y,
       ...rest
     } = props;
-    const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
+    const resolvedLabels = resolveLabels(DEFAULT_LABELS, labels);
     const showBadge = typeof unread === "number" && unread > 0;
     const ariaLabel = showBadge
       ? `${resolvedLabels.region}, ${unread} ${resolvedLabels.unreadSuffix}`

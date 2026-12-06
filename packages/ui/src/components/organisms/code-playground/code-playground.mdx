@@ -38,6 +38,8 @@ import { CodePlayground, FileTree } from '@vllnt/ui'
 
 {/* api-table:start */}
 
+Props: `CodePlaygroundProps`
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `as` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | No | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
@@ -51,22 +53,6 @@ import { CodePlayground, FileTree } from '@vllnt/ui'
 {/* api-table:end */}
 
 ## Type Definitions
-
-### CodeLineProps
-
-```tsx
-type CodeLineProps = {
-  highlightLines: number[]
-  line: string
-  lineNumber: number
-}
-```
-
-| Field | Type | Required | Description |
-| ----- | ---- | -------- | ----------- |
-| `highlightLines` | `number[]` | Yes | Array of `number` |
-| `line` | `string` | Yes | - |
-| `lineNumber` | `number` | Yes | - |
 
 ### FileTreeProps
 

@@ -8,6 +8,7 @@ import {
 } from "react";
 
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { cn } from "../../../lib/utils";
 
 /**
@@ -247,7 +248,7 @@ export const TimelineScrubber = /* @__PURE__ */ named(
       value,
       ...rest
     } = props;
-    const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
+    const resolvedLabels = resolveLabels(DEFAULT_LABELS, labels);
     const inputId = useId();
     const safeEnd = end <= start ? start + 1 : end;
     const span = safeEnd - start;

@@ -37,17 +37,10 @@ import { Dock, DockIcon } from '@vllnt/ui'
 
 <Controls />
 
-## Type Definitions
+{/* api-table:start */}
 
-### DockMagnifier
+Props: `DockProps`
 
-```tsx
-type DockMagnifier = {
-  register: (icon: HTMLDivElement) => () => void
-}
-```
+Also accepts all native `<div>` element props and the props of `MaterialProps`.
 
-| Field | Type | Required | Description |
-| ----- | ---- | -------- | ----------- |
-| `register` | `(icon: HTMLDivElement) => () => void` | Yes | Callback: `(icon: HTMLDivElement) => () => void` |
-
+{/* api-table:end */}

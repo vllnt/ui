@@ -1,6 +1,7 @@
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { cn } from "../../../lib/utils";
 
 /**
@@ -92,7 +93,7 @@ export const PresenceSyncIndicator = /* @__PURE__ */ named(
     ...props
   }: PresenceSyncIndicatorProps & { ref?: React.Ref<HTMLDivElement> }) => {
     const { className, label, labels, state, status, ...rest } = props;
-    const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
+    const resolvedLabels = resolveLabels(DEFAULT_LABELS, labels);
     const text = label ?? STATE_LABEL[state];
     return (
       <div

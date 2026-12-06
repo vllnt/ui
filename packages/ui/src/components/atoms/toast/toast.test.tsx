@@ -343,6 +343,46 @@ describe("Toaster", () => {
     expect(screen.getByTestId("tick")).toBeInTheDocument();
   });
 
+  it("keeps the default icons when the icons prop sets them to undefined", async () => {
+    const types = ["error", "info", "loading", "success", "warning"] as const;
+    async function iconMarkup(icons?: Parameters<typeof Toaster>[0]["icons"]) {
+      const { unmount } = render(
+        <Toaster
+          closeButton
+          icons={icons}
+          theme="light"
+          visibleToasts={types.length}
+        />,
+      );
+      act(() => {
+        types.forEach((type) => toast[type](`Icon ${type}`));
+      });
+      await screen.findByText("Icon warning");
+      const markup = types.flatMap((type) =>
+        Array.from(
+          toastElement(`Icon ${type}`).querySelectorAll("svg"),
+          (svg) => svg.outerHTML,
+        ),
+      );
+      act(() => {
+        toast.dismiss();
+      });
+      unmount();
+      return markup;
+    }
+    const defaults = await iconMarkup();
+    const unset = await iconMarkup({
+      close: undefined,
+      error: undefined,
+      info: undefined,
+      loading: undefined,
+      success: undefined,
+      warning: undefined,
+    });
+    expect(defaults).toHaveLength(9);
+    expect(unset).toEqual(defaults);
+  });
+
   it("places the region by position", async () => {
     const { rerender } = render(<Toaster theme="light" />);
     await showToast("Placed");

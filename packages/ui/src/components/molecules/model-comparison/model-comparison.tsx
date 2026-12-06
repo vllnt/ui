@@ -15,6 +15,7 @@ import {
 import { Eye, EyeOff } from "lucide-react";
 
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { cn } from "../../../lib/utils";
 import { Badge } from "../../atoms/badge/badge";
 import { Button } from "../../atoms/button/button";
@@ -183,7 +184,7 @@ export const ModelComparison = /* @__PURE__ */ named(
       ...rest
     } = props;
     const resolvedLabels = useMemo(
-      () => ({ ...DEFAULT_LABELS, ...labels }),
+      () => resolveLabels(DEFAULT_LABELS, labels),
       [labels],
     );
     const [blind, setBlind] = useState(blindDefault);

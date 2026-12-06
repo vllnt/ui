@@ -2228,6 +2228,8 @@ function WalletCardPreview() {
       availableLabel="96 credits"
       balanceLabel="128 credits"
       note="Set up auto-refill to keep automations running through the month."
+      onPrimaryAction={noop}
+      onSecondaryAction={noop}
       pendingLabel="32 credits"
       primaryActionLabel="Buy credits"
       renewsLabel="Refreshes on May 1, 2026"
@@ -3621,6 +3623,8 @@ function SubscriptionCardPreview() {
     <div className="w-full max-w-md">
       <SubscriptionCard
         note="Your annual discount is locked in until the next renewal date."
+        onPrimaryAction={noop}
+        onSecondaryAction={noop}
         plan="growth"
         priceLabel="$49/mo"
         primaryActionLabel="Manage plan"
@@ -4438,6 +4442,7 @@ function ChatDockSectionPreview() {
             speaker: "Operator",
           },
         ]}
+        onOpenThread={noop}
         title="Assistant"
       />
     </div>

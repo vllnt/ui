@@ -35,6 +35,8 @@ import { ColorPicker } from '@vllnt/ui'
 
 {/* api-table:start */}
 
+Props: `ColorPickerProps`
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `defaultValue` | `string` | No | - |
@@ -44,24 +46,6 @@ import { ColorPicker } from '@vllnt/ui'
 | `value` | `string` | No | - |
 
 {/* api-table:end */}
-
-## Type Definitions
-
-### SwatchGridProps
-
-```tsx
-type SwatchGridProps = {
-  onSelect: (value: string) => void
-  selected: string
-  swatches: string[]
-}
-```
-
-| Field | Type | Required | Description |
-| ----- | ---- | -------- | ----------- |
-| `onSelect` | `(value: string) => void` | Yes | Callback: `(value: string) => void` |
-| `selected` | `string` | Yes | - |
-| `swatches` | `string[]` | Yes | Array of `string` |
 
 ## Examples
 

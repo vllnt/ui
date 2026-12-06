@@ -8,6 +8,8 @@ import {
 import type { ComponentProps, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import {
   AIArtifact,
   AIArtifactContent,
@@ -254,4 +256,26 @@ describe("AIArtifactContent label", () => {
     );
     expect(screen.getByRole("region", { name: "Contenu" })).toBeInTheDocument();
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => (
+      <AIArtifact labels={labels} title="Doc" value={VALUE}>
+        <AIArtifactToolbar>
+          <AIArtifactCopyButton />
+        </AIArtifactToolbar>
+      </AIArtifact>
+    ),
+    {
+      content: undefined,
+      copied: undefined,
+      copy: undefined,
+      download: undefined,
+      edit: undefined,
+      enterFullscreen: undefined,
+      exitFullscreen: undefined,
+      versions: undefined,
+    },
+  );
 });

@@ -10,6 +10,7 @@ import {
 import type { MaterialProps } from "../../../lib/material";
 import { named } from "../../../lib/named";
 import { projectEquirectangular } from "../../../lib/project-equirectangular";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { cn } from "../../../lib/utils";
 
 const VIEWBOX_WIDTH = 1000;
@@ -470,7 +471,7 @@ export const RouteMap = /* @__PURE__ */ named(
     const titleId = useId();
     const pathId = useId();
     const resolvedLabels = useMemo(
-      () => ({ ...DEFAULT_LABELS, ...labels }),
+      () => resolveLabels(DEFAULT_LABELS, labels),
       [labels],
     );
     const projected = useMemo(() => projectWaypoints(waypoints), [waypoints]);

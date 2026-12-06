@@ -33,13 +33,16 @@ import { Step, StepByStep } from '@vllnt/ui'
 
 ## Interactive mode and labels
 
-With `interactive`, each step number becomes a toggle button. Its accessible name is `Step 1, Install` by default, and `aria-pressed` tells screen readers whether the step is completed. The heading shows a `1/2 completed` counter. Set `labels` to localize both:
+With `interactive`, each step number becomes a toggle button. Its accessible name is `Step 1, Install` by default, and `aria-pressed` tells screen readers whether the step is completed. A completed step's heading also carries hidden text, so it reads as `Install, completed`. The heading shows a `1/2 completed` counter. Screen readers hear it in full words, `1 of 2 steps completed`, from a polite live region (`role="status"`) that announces each change. Without a `title`, the live region is still there, visually hidden. Set `labels` to localize all four:
 
 ```tsx
 <StepByStep
   interactive
   labels={{
+    completed: ", terminée",
     progress: (completed, total) => `${completed} sur ${total} terminées`,
+    progressAnnouncement: (completed, total) =>
+      `${completed} étape sur ${total} terminée`,
     toggleStep: (title, stepNumber) => `Étape ${stepNumber} : ${title}`,
   }}
   title="Guide"
@@ -52,6 +55,8 @@ The second argument of `toggleStep` is the step number. The native `StepByStep` 
 
 Each label you leave out keeps its default.
 
+Step headings sit one level below the title: `h4` under the default `h3` title, `h3` under `as="h2"`, capped at `h6`.
+
 ## API Reference
 
 ### StepByStep
@@ -59,6 +64,8 @@ Each label you leave out keeps its default.
 <Controls />
 
 {/* api-table:start */}
+
+Props: `StepByStepProps`
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
@@ -75,28 +82,4 @@ Each label you leave out keeps its default.
 | `title` | `string` | Yes | - |
 
 {/* api-table:end */}
-
-## Type Definitions
-
-### InteractiveStepProps
-
-```tsx
-type InteractiveStepProps = {
-  isCompleted: boolean
-  isLast: boolean
-  label: string
-  onToggle: () => void
-  stepNumber: number
-  title: string
-}
-```
-
-| Field | Type | Required | Description |
-| ----- | ---- | -------- | ----------- |
-| `isCompleted` | `boolean` | Yes | `true` or `false` |
-| `isLast` | `boolean` | Yes | `true` or `false` |
-| `label` | `string` | Yes | - |
-| `onToggle` | `() => void` | Yes | Callback function |
-| `stepNumber` | `number` | Yes | - |
-| `title` | `string` | Yes | - |
 

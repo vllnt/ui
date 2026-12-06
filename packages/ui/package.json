@@ -46,6 +46,10 @@
       "types": "./src/tailwind-preset.ts",
       "import": "./src/tailwind-preset.ts"
     },
+    "./adapters/next": {
+      "types": "./src/adapters/next.tsx",
+      "import": "./src/adapters/next.tsx"
+    },
     "./styles.css": "./styles.css",
     "./flow-diagram.css": "./flow-diagram.css",
     "./themes/default.css": "./themes/default.css",
@@ -73,6 +77,10 @@
           "types": "./dist/tailwind-preset.d.cts",
           "default": "./dist/tailwind-preset.cjs"
         }
+      },
+      "./adapters/next": {
+        "types": "./dist/adapters/next.d.ts",
+        "import": "./dist/adapters/next.js"
       },
       "./styles.css": "./styles.css",
       "./flow-diagram.css": "./flow-diagram.css",

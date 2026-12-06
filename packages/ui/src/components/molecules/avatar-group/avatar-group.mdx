@@ -40,13 +40,15 @@ import { AvatarGroup } from '@vllnt/ui'
 
 {/* api-table:start */}
 
+Props: `AvatarGroupProps`
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `items` | [`AvatarGroupItem`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/avatar-group/avatar-group.tsx)`[]` | Yes | Array of `AvatarGroupItem` objects |
 | `max` | `number` | No | - |
 | `overflowLabel` | `(hiddenCount: number) => string` | No | Callback: `(hiddenCount: number) => string` |
 
-Also accepts all native `HTMLDivElement` attributes.
+Also accepts all native `HTMLDivElement` attributes and the variant prop `size`.
 
 {/* api-table:end */}
 

@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { SelectionPresence } from "./selection-presence";
 
 describe("SelectionPresence", () => {
@@ -44,4 +46,19 @@ describe("SelectionPresence", () => {
       container.querySelector("[data-selection-presence-chip]"),
     ).not.toBeInTheDocument();
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => (
+      <SelectionPresence
+        height={80}
+        labels={labels}
+        width={120}
+        x={50}
+        y={30}
+      />
+    ),
+    { region: undefined },
+  );
 });

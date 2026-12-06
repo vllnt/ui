@@ -35,6 +35,11 @@ export function Highlight({
 }
 
 export type AnnotationProps = {
+  /**
+   * The note shown in the popover. Pass inline content such as text,
+   * `<strong>`, `<a>` or `<code>`: Annotation often sits inside a `<p>`, where
+   * block elements such as `<p>` or `<div>` break HTML nesting.
+   */
   annotation: ReactNode;
   children: ReactNode;
   className?: string;
@@ -65,13 +70,20 @@ export function Annotation({
           </span>
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="max-w-xs space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-          {label}
-        </p>
-        <div className="text-sm text-muted-foreground [&>p]:mb-2">
-          {annotation}
-        </div>
+      {/* The note holds no control, so Tab from the trigger focuses the panel itself: ring it. */}
+      <PopoverContent
+        align="start"
+        asChild
+        className="max-w-xs space-y-2 focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <span>
+          <span className="block text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            {label}
+          </span>
+          <span className="block text-sm text-muted-foreground">
+            {annotation}
+          </span>
+        </span>
       </PopoverContent>
     </Popover>
   );

@@ -1,6 +1,7 @@
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { cn } from "../../../lib/utils";
 
 /**
@@ -61,7 +62,7 @@ export const LiveCursor = /* @__PURE__ */ named(
     ...props
   }: LiveCursorProps & { ref?: React.Ref<HTMLDivElement> }) => {
     const { className, color, labels, name, status, x, y, ...rest } = props;
-    const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
+    const resolvedLabels = resolveLabels(DEFAULT_LABELS, labels);
     const resolvedColor = color ?? "oklch(var(--foreground))";
     return (
       <div

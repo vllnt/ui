@@ -159,6 +159,10 @@
       {
         "id": "ai-aiartifact--minimal",
         "name": "Minimal"
+      },
+      {
+        "id": "ai-aiartifact--demo",
+        "name": "Demo"
       }
     ],
     "title": "AI Artifact"
@@ -296,6 +300,10 @@
       {
         "id": "ai-toolcalldisplay--error-state",
         "name": "Error State"
+      },
+      {
+        "id": "ai-toolcalldisplay--demo",
+        "name": "Demo"
       }
     ],
     "title": "AI Tool Call Display"
@@ -590,6 +598,10 @@
       {
         "id": "learning-annotation--highlight-only",
         "name": "Highlight Only"
+      },
+      {
+        "id": "learning-annotation--demo",
+        "name": "Demo"
       }
     ],
     "title": "Annotation"
@@ -1130,6 +1142,10 @@
       {
         "id": "form-buttongroup--vertical",
         "name": "Vertical"
+      },
+      {
+        "id": "form-buttongroup--keyboard-order",
+        "name": "Keyboard Order"
       }
     ],
     "title": "Button Group"
@@ -1244,6 +1260,10 @@
       {
         "id": "layout-canvasview--default",
         "name": "Default"
+      },
+      {
+        "id": "layout-canvasview--pan-and-zoom",
+        "name": "Pan And Zoom"
       }
     ],
     "title": "Canvas View"
@@ -1364,6 +1384,14 @@
       {
         "id": "layout-chatdocksection--default",
         "name": "Default"
+      },
+      {
+        "id": "layout-chatdocksection--without-open-thread",
+        "name": "Without Open Thread"
+      },
+      {
+        "id": "layout-chatdocksection--open-thread",
+        "name": "Open Thread"
       }
     ],
     "title": "Chat Dock Section"
@@ -1435,6 +1463,10 @@
       {
         "id": "learning-checklist--heading-override",
         "name": "Heading Override"
+      },
+      {
+        "id": "learning-checklist--ticked",
+        "name": "Ticked"
       },
       {
         "id": "learning-checklist--demo",
@@ -1752,6 +1784,14 @@
       {
         "id": "canvas-commentpin--non-interactive",
         "name": "Non Interactive"
+      },
+      {
+        "id": "canvas-commentpin--activate",
+        "name": "Activate"
+      },
+      {
+        "id": "canvas-commentpin--demo",
+        "name": "Demo"
       }
     ],
     "title": "Comment Pin"
@@ -1793,6 +1833,10 @@
       {
         "id": "learning-completiondialog--heading-override",
         "name": "Heading Override"
+      },
+      {
+        "id": "learning-completiondialog--demo",
+        "name": "Demo"
       }
     ],
     "title": "Completion Dialog"
@@ -1830,6 +1874,10 @@
       {
         "id": "content-contentintro--heading-override",
         "name": "Heading Override"
+      },
+      {
+        "id": "content-contentintro--demo",
+        "name": "Demo"
       }
     ],
     "title": "Content Intro"
@@ -1924,6 +1972,18 @@
       {
         "id": "ai-conversationthread--streaming",
         "name": "Streaming"
+      },
+      {
+        "id": "ai-conversationthread--send-suggestion",
+        "name": "Send Suggestion"
+      },
+      {
+        "id": "ai-conversationthread--scroll-and-message-actions",
+        "name": "Scroll And Message Actions"
+      },
+      {
+        "id": "ai-conversationthread--demo",
+        "name": "Demo"
       }
     ],
     "title": "Conversation Thread"
@@ -2173,6 +2233,10 @@
       {
         "id": "form-datefield--with-value",
         "name": "With Value"
+      },
+      {
+        "id": "form-datefield--type-a-date",
+        "name": "Type ADate"
       }
     ],
     "title": "Date Field"
@@ -2289,6 +2353,10 @@
       {
         "id": "effects-dock--default",
         "name": "Default"
+      },
+      {
+        "id": "effects-dock--pointer-magnify",
+        "name": "Pointer Magnify"
       }
     ],
     "title": "Dock"
@@ -2595,6 +2663,14 @@
       {
         "id": "form-fileupload--default",
         "name": "Default"
+      },
+      {
+        "id": "form-fileupload--demo",
+        "name": "Demo"
+      },
+      {
+        "id": "form-fileupload--pick-and-remove",
+        "name": "Pick And Remove"
       }
     ],
     "title": "File Upload"
@@ -2715,6 +2791,10 @@
       {
         "id": "data-flowdiagram--default",
         "name": "Default"
+      },
+      {
+        "id": "data-flowdiagram--demo",
+        "name": "Demo"
       }
     ],
     "title": "Flow Diagram"
@@ -2739,6 +2819,10 @@
       {
         "id": "canvas-followmode--no-stop",
         "name": "No Stop"
+      },
+      {
+        "id": "canvas-followmode--stop-following",
+        "name": "Stop Following"
       }
     ],
     "title": "Follow Mode"
@@ -2840,6 +2924,14 @@
       {
         "id": "educational-geographyquizmap--short-quiz",
         "name": "Short Quiz"
+      },
+      {
+        "id": "educational-geographyquizmap--answer-two",
+        "name": "Answer Two"
+      },
+      {
+        "id": "educational-geographyquizmap--demo",
+        "name": "Demo"
       }
     ],
     "title": "Geography Quiz Map"
@@ -3127,6 +3219,10 @@
       {
         "id": "educational-historicalfigurecard--minimal",
         "name": "Minimal"
+      },
+      {
+        "id": "educational-historicalfigurecard--demo",
+        "name": "Demo"
       }
     ],
     "title": "Historical Figure Card"
@@ -3148,6 +3244,10 @@
       {
         "id": "navigation-horizontalscrollrow--heading-override",
         "name": "Heading Override"
+      },
+      {
+        "id": "navigation-horizontalscrollrow--scroll-buttons",
+        "name": "Scroll Buttons"
       }
     ],
     "title": "Horizontal Scroll Row"
@@ -3263,6 +3363,10 @@
       {
         "id": "form-inputgroup--prefix-text",
         "name": "Prefix Text"
+      },
+      {
+        "id": "form-inputgroup--type-and-focus",
+        "name": "Type And Focus"
       }
     ],
     "title": "Input Group"
@@ -3313,6 +3417,10 @@
       {
         "id": "timeline-interactivetimeline--tight-window",
         "name": "Tight Window"
+      },
+      {
+        "id": "timeline-interactivetimeline--demo",
+        "name": "Demo"
       }
     ],
     "title": "Interactive Timeline"
@@ -3484,6 +3592,10 @@
       {
         "id": "utility-label--default",
         "name": "Default"
+      },
+      {
+        "id": "utility-label--focuses-its-control",
+        "name": "Focuses Its Control"
       }
     ],
     "title": "Label"
@@ -3528,6 +3640,10 @@
       {
         "id": "navigation-launcherdock--below-desktop",
         "name": "Below Desktop"
+      },
+      {
+        "id": "navigation-launcherdock--demo",
+        "name": "Demo"
       }
     ],
     "title": "Launcher Dock"
@@ -3730,6 +3846,10 @@
       {
         "id": "effects-magnetic--strong",
         "name": "Strong"
+      },
+      {
+        "id": "effects-magnetic--pointer-pull",
+        "name": "Pointer Pull"
       }
     ],
     "title": "Magnetic"
@@ -3806,6 +3926,10 @@
       {
         "id": "educational-maptimeline--no-controls",
         "name": "No Controls"
+      },
+      {
+        "id": "educational-maptimeline--scrub-and-play",
+        "name": "Scrub And Play"
       }
     ],
     "title": "Map Timeline"
@@ -3859,6 +3983,10 @@
       {
         "id": "utility-marquee--reverse",
         "name": "Reverse"
+      },
+      {
+        "id": "utility-marquee--pause-and-play",
+        "name": "Pause And Play"
       }
     ],
     "title": "Marquee"
@@ -4055,6 +4183,10 @@
       {
         "id": "form-modelselector--default",
         "name": "Default"
+      },
+      {
+        "id": "form-modelselector--demo",
+        "name": "Demo"
       }
     ],
     "title": "Model Selector"
@@ -4137,6 +4269,10 @@
       {
         "id": "form-nativeselect--disabled",
         "name": "Disabled"
+      },
+      {
+        "id": "form-nativeselect--choose-an-option",
+        "name": "Choose An Option"
       }
     ],
     "title": "Native Select"
@@ -4153,6 +4289,10 @@
       {
         "id": "navigation-navbarsaas--default",
         "name": "Default"
+      },
+      {
+        "id": "navigation-navbarsaas--demo",
+        "name": "Demo"
       }
     ],
     "title": "Navbar SaaS"
@@ -4393,6 +4533,10 @@
       {
         "id": "layout-overviewboard--default",
         "name": "Default"
+      },
+      {
+        "id": "layout-overviewboard--open-queue",
+        "name": "Open Queue"
       }
     ],
     "title": "Overview Board"
@@ -4525,6 +4669,10 @@
       {
         "id": "form-phoneinput--default-country",
         "name": "Default Country"
+      },
+      {
+        "id": "form-phoneinput--pick-a-country",
+        "name": "Pick ACountry"
       }
     ],
     "title": "Phone Input"
@@ -4684,6 +4832,14 @@
       {
         "id": "canvas-presencestack--all-away",
         "name": "All Away"
+      },
+      {
+        "id": "canvas-presencestack--open-overflow",
+        "name": "Open Overflow"
+      },
+      {
+        "id": "canvas-presencestack--demo",
+        "name": "Demo"
       }
     ],
     "title": "Presence Stack"
@@ -4765,6 +4921,10 @@
       {
         "id": "educational-primarysourceviewer--no-transcription",
         "name": "No Transcription"
+      },
+      {
+        "id": "educational-primarysourceviewer--demo",
+        "name": "Demo"
       }
     ],
     "title": "Primary Source Viewer"
@@ -5025,6 +5185,10 @@
       {
         "id": "canvas-propertysection--untitled",
         "name": "Untitled"
+      },
+      {
+        "id": "canvas-propertysection--demo",
+        "name": "Demo"
       }
     ],
     "title": "Property Section"
@@ -5449,6 +5613,14 @@
       {
         "id": "canvas-runtimeline--empty",
         "name": "Empty"
+      },
+      {
+        "id": "canvas-runtimeline--activate-phase",
+        "name": "Activate Phase"
+      },
+      {
+        "id": "canvas-runtimeline--demo",
+        "name": "Demo"
       }
     ],
     "title": "Run Timeline"
@@ -5612,6 +5784,14 @@
       {
         "id": "form-searchbar--default",
         "name": "Default"
+      },
+      {
+        "id": "form-searchbar--demo",
+        "name": "Demo"
+      },
+      {
+        "id": "form-searchbar--type-and-submit",
+        "name": "Type And Submit"
       }
     ],
     "title": "Search Bar"
@@ -5633,6 +5813,10 @@
       {
         "id": "learning-searchdialog--with-docs",
         "name": "With Docs"
+      },
+      {
+        "id": "learning-searchdialog--demo",
+        "name": "Demo"
       }
     ],
     "title": "Search Dialog"
@@ -6005,6 +6189,10 @@
       {
         "id": "effects-shimmerbutton--slow",
         "name": "Slow"
+      },
+      {
+        "id": "effects-shimmerbutton--activate",
+        "name": "Activate"
       }
     ],
     "title": "Shimmer Button"
@@ -6062,6 +6250,10 @@
       {
         "id": "effects-shinybutton--default",
         "name": "Default"
+      },
+      {
+        "id": "effects-shinybutton--activate",
+        "name": "Activate"
       }
     ],
     "title": "Shiny Button"
@@ -6378,6 +6570,10 @@
       {
         "id": "effects-spotlightcard--default",
         "name": "Default"
+      },
+      {
+        "id": "effects-spotlightcard--pointer-spotlight",
+        "name": "Pointer Spotlight"
       }
     ],
     "title": "Spotlight Card"
@@ -6498,6 +6694,14 @@
       {
         "id": "learning-stepbystep--default",
         "name": "Default"
+      },
+      {
+        "id": "learning-stepbystep--completed",
+        "name": "Completed"
+      },
+      {
+        "id": "learning-stepbystep--demo",
+        "name": "Demo"
       }
     ],
     "title": "Step By Step"
@@ -6617,6 +6821,14 @@
       {
         "id": "account-billing-subscriptioncard--trialing",
         "name": "Trialing"
+      },
+      {
+        "id": "account-billing-subscriptioncard--without-actions",
+        "name": "Without Actions"
+      },
+      {
+        "id": "account-billing-subscriptioncard--run-actions",
+        "name": "Run Actions"
       }
     ],
     "title": "Subscription Card"
@@ -7004,6 +7216,10 @@
       {
         "id": "utility-themeswitcher--default",
         "name": "Default"
+      },
+      {
+        "id": "utility-themeswitcher--arrow-keys",
+        "name": "Arrow Keys"
       }
     ],
     "title": "Theme Switcher"
@@ -7069,6 +7285,14 @@
       {
         "id": "canvas-threadbubble--read-only",
         "name": "Read Only"
+      },
+      {
+        "id": "canvas-threadbubble--resolve-thread",
+        "name": "Resolve Thread"
+      },
+      {
+        "id": "canvas-threadbubble--demo",
+        "name": "Demo"
       }
     ],
     "title": "Thread Bubble"
@@ -7117,6 +7341,10 @@
       {
         "id": "data-tickertape--fast",
         "name": "Fast"
+      },
+      {
+        "id": "data-tickertape--pause-and-play",
+        "name": "Pause And Play"
       }
     ],
     "title": "Ticker Tape"
@@ -7133,6 +7361,10 @@
       {
         "id": "effects-tiltcard--default",
         "name": "Default"
+      },
+      {
+        "id": "effects-tiltcard--pointer-tilt",
+        "name": "Pointer Tilt"
       }
     ],
     "title": "Tilt Card"
@@ -7154,6 +7386,10 @@
       {
         "id": "form-timefield--with-value",
         "name": "With Value"
+      },
+      {
+        "id": "form-timefield--type-a-time",
+        "name": "Type ATime"
       }
     ],
     "title": "Time Field"
@@ -7240,6 +7476,10 @@
       {
         "id": "canvas-timelinescrubber--raw-values",
         "name": "Raw Values"
+      },
+      {
+        "id": "canvas-timelinescrubber--scrub",
+        "name": "Scrub"
       }
     ],
     "title": "Timeline Scrubber"
@@ -7369,6 +7609,10 @@
       {
         "id": "core-toolbar--vertical",
         "name": "Vertical"
+      },
+      {
+        "id": "core-toolbar--keyboard-navigation",
+        "name": "Keyboard Navigation"
       }
     ],
     "title": "Toolbar"
@@ -7802,6 +8046,14 @@
       {
         "id": "account-billing-walletcard--depleted",
         "name": "Depleted"
+      },
+      {
+        "id": "account-billing-walletcard--without-actions",
+        "name": "Without Actions"
+      },
+      {
+        "id": "account-billing-walletcard--run-actions",
+        "name": "Run Actions"
       }
     ],
     "title": "Wallet Card"

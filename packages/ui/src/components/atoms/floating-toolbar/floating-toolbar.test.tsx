@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import {
   FloatingToolbar,
   type FloatingToolbarAction,
@@ -179,4 +181,18 @@ describe("FloatingToolbar keyboard", () => {
       "motion-reduce:transition-none",
     );
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => (
+      <FloatingToolbar
+        actions={[{ id: "rename", label: "Rename", onActivate: vi.fn() }]}
+        labels={labels}
+        x={120}
+        y={80}
+      />
+    ),
+    { region: undefined },
+  );
 });

@@ -18,7 +18,7 @@ import path from "node:path";
 
 import matter from "gray-matter";
 
-import { locales } from "../i18n/locales";
+import { locales } from "../lib/component-locales";
 
 const REGISTRY_ROOT = path.join(import.meta.dirname, "..");
 const CONTENT_DIR = path.join(REGISTRY_ROOT, "content", "components");

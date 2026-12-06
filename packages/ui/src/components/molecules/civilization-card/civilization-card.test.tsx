@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { CivilizationCard, CivilizationComparison } from "./civilization-card";
 
 const eraBarWidth = () =>
@@ -80,4 +82,18 @@ describe("CivilizationComparison", () => {
     expect(screen.getByText("Rome")).toBeInTheDocument();
     expect(screen.getByText("Han")).toBeInTheDocument();
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => <CivilizationCard capital="Rome" labels={labels} name="Rome" />,
+    {
+      achievements: undefined,
+      capital: undefined,
+      duration: undefined,
+      leaders: undefined,
+      peakPopulation: undefined,
+      timeline: undefined,
+    },
+  );
 });

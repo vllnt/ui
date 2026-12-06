@@ -1,0 +1,4 @@
+{
+  "reason": "Quiz options use the shared moveRovingFocus helper instead of their own arrow-key code, so Alt, Ctrl and Meta shortcuts reach the browser and Home and End work (#1082). TutorialMDX now loads that helper: +994 B raw, +412 B gzip. Every export shrinks by 197 B raw, 110 B gzip.",
+  "bytes": { "TutorialMDX (up front)": 1000 }
+}

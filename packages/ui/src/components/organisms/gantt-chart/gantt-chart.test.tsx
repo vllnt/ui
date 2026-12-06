@@ -2,6 +2,8 @@ import { render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { describe, expect, it } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { GanttChart, type GanttGroup } from "./gantt-chart";
 
 const GROUPS: GanttGroup[] = [
@@ -122,4 +124,18 @@ describe("GanttChart accessibility", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Today")).toHaveClass("bg-destructive/10");
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => (
+      <GanttChart
+        endDate="2026-06-30"
+        groups={GROUPS}
+        labels={labels}
+        startDate="2026-01-01"
+      />
+    ),
+    { milestone: undefined, region: undefined, today: undefined },
+  );
 });

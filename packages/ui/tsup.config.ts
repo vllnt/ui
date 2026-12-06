@@ -150,7 +150,13 @@ export default defineConfig({
     "!src/lib/component-definition.ts",
   ],
   format: ["esm"],
-  dts: { entry: ["src/index.ts", "src/tailwind-preset.ts"] },
+  dts: {
+    entry: [
+      "src/index.ts",
+      "src/tailwind-preset.ts",
+      "src/adapters/next.tsx",
+    ],
+  },
   bundle: false,
   outDir: "dist",
   clean: true,
