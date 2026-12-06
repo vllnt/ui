@@ -598,6 +598,10 @@
       {
         "id": "learning-annotation--highlight-only",
         "name": "Highlight Only"
+      },
+      {
+        "id": "learning-annotation--demo",
+        "name": "Demo"
       }
     ],
     "title": "Annotation"

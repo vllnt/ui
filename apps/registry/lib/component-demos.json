@@ -72,6 +72,12 @@
     "title": "Animated Tooltip demo"
   },
   {
+    "component": "annotation",
+    "durationMs": 5000,
+    "id": "learning-annotation--demo",
+    "title": "Annotation demo"
+  },
+  {
     "component": "approval-request",
     "durationMs": 6500,
     "id": "ai-approvalrequest--demo",
