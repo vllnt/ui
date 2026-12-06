@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, fn } from "storybook/test";
 
 import { TimeField } from "./time-field";
 
@@ -30,4 +31,21 @@ export const WithValue: Story = {
       <TimeField {...args} />
     </div>
   ),
+};
+
+/** Replaces the time and reports it through `onValueChange`. */
+export const TypeATime: Story = {
+  args: { defaultValue: "08:15", onValueChange: fn() },
+  play: async ({ args, canvas, userEvent }) => {
+    const field = canvas.getByLabelText("Time");
+    await expect(field).toHaveValue("08:15");
+    await userEvent.clear(field);
+    await userEvent.type(field, "14:30");
+    await expect(field).toHaveValue("14:30");
+    await expect(args.onValueChange).toHaveBeenLastCalledWith("14:30");
+  },
+  render: Default.render,
+  // Its play function changes the story on load: the visual diff would
+  // capture it mid-play.
+  tags: ["visual-skip"],
 };
