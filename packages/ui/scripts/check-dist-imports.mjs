@@ -199,10 +199,21 @@ function nextImportFailures(files) {
         });
       } else if (specifier.startsWith(".")) {
         const target = resolve(dirname(file), specifier);
-        const declaration = target.replace(/\.([cm]?)js$/, ".d.$1ts");
-        const candidates = /\.d\.[cm]?ts$/.test(file)
-          ? [declaration, target]
-          : [target, `${target}.js`, `${target}.cjs`, join(target, "index.js")];
+        const isDeclaration = /\.d\.[cm]?ts$/.test(file);
+        const extensions = [
+          ...(isDeclaration ? [".d.ts", ".d.mts", ".d.cts"] : []),
+          ".js",
+          ".mjs",
+          ".cjs",
+        ];
+        const candidates = [
+          ...(isDeclaration ? [target.replace(/\.([cm]?)js$/, ".d.$1ts")] : []),
+          target,
+          ...extensions.flatMap((extension) => [
+            `${target}${extension}`,
+            join(target, `index${extension}`),
+          ]),
+        ];
         pending.push(...candidates.filter((candidate) => files.has(candidate)));
       } else if (specifier.startsWith(`${manifest.name}/`)) {
         pending.push(

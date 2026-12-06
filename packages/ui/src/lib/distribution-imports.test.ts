@@ -167,6 +167,49 @@ describe("the published dist Next.js boundary", () => {
     expect(result.output).toContain("dist/index.d.ts:");
   });
 
+  it.each([".d.ts", ".d.mts", ".d.cts"])(
+    "follows an extensionless declaration import to %s",
+    (extension) => {
+      const file = `dist/review-next-types${extension}`;
+      const result = checkFixture({
+        "dist/index.d.ts":
+          'export { ReviewNextPage } from "./review-next-types";',
+        [file]: 'export type { NextPage as ReviewNextPage } from "next";',
+      });
+      expect(result.status).toBe(1);
+      expect(result.output).toContain(`${file}: "next"`);
+      expect(result.output).toContain("src/lib/ui-adapter.tsx");
+    },
+  );
+
+  it.each([".d.ts", ".d.mts", ".d.cts"])(
+    "follows a declaration directory import to index%s",
+    (extension) => {
+      const file = `dist/review-next-types/index${extension}`;
+      const result = checkFixture({
+        "dist/index.d.ts":
+          'export { ReviewNextPage } from "./review-next-types";',
+        [file]: 'export type { NextPage as ReviewNextPage } from "next";',
+      });
+      expect(result.status).toBe(1);
+      expect(result.output).toContain(`${file}: "next"`);
+      expect(result.output).toContain("src/lib/ui-adapter.tsx");
+    },
+  );
+
+  it.each([".js", ".mjs", ".cjs"])(
+    "follows a runtime directory import to index%s",
+    (extension) => {
+      const file = `dist/review-next-runtime/index${extension}`;
+      const result = checkFixture({
+        "dist/tailwind-preset.cjs": 'require("./review-next-runtime");',
+        [file]: 'require("next");',
+      });
+      expect(result.status).toBe(1);
+      expect(result.output).toContain(`${file}: "next"`);
+    },
+  );
+
   it("follows package self-references to the adapter", () => {
     expect(
       checkFixture({
