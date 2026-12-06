@@ -64,6 +64,24 @@ describe("ToastClose", () => {
     render(<ToastClose />);
     expect(screen.getByRole("button")).toHaveAttribute("data-toast-close");
   });
+
+  // WCAG 1.4.13 (#1078): touch users cannot hover, so a close button that
+  // hover or focus reveals never shows for them.
+  it("shows the close button without hover or focus", () => {
+    render(
+      <Toast>
+        <ToastClose />
+      </Toast>,
+    );
+    const classes = screen.getByRole("button").className.split(/\s+/);
+    expect(
+      classes.filter((name) =>
+        /^(opacity-0|invisible|hidden)$|^(group-hover|peer-hover|hover|focus|focus-visible|focus-within):(opacity|visible|block|flex)/.test(
+          name,
+        ),
+      ),
+    ).toEqual([]);
+  });
 });
 
 describe("ToastAction", () => {
