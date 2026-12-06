@@ -575,7 +575,13 @@ function useMenuContentOptions(
   return { handleOpenChange, loop, register };
 }
 
-/** What differs between the menus: their class strings and icons. */
+/**
+ * What differs between the menus: their class strings and icons.
+ *
+ * In the look given to `createMenuParts`, a key set to `undefined` or `null`
+ * keeps the default. To clear a default, pass `false` for an icon (`check`,
+ * `chevron`, `radio`) or `""` for a class string.
+ */
 type MenuLook = {
   check: React.ReactNode;
   checkable: string;

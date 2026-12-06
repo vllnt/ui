@@ -72,7 +72,37 @@ export function refreshApiTable(
 
 const TYPE_DEFINITIONS = /^## Type Definitions[ \t]*$/m;
 /** A field line the generator writes inside a type block: `  name?: type`. */
-const FIELD_LINE = /^  [\w$-]+\??: /;
+const FIELD_LINE = /^  ([\w$-]+)\??: /;
+const TYPE_LINE = /^type (\w+) = \{$/;
+
+/** Where the `//` comment of a code line starts, or -1. `//` inside quotes (`"https://…"`) is not one. */
+function commentStart(line: string): number {
+  let quote = "";
+  for (let index = 0; index < line.length; index++) {
+    const char = line[index];
+    if (quote) {
+      if (char === "\\") index++;
+      else if (char === quote) quote = "";
+    } else if (char === '"' || char === "'" || char === "`") {
+      quote = char;
+    } else if (char === "/" && line[index + 1] === "/") {
+      return index;
+    }
+  }
+  return -1;
+}
+
+/** Whether each field of a rendered section has a comment, keyed `Type.field`. */
+function fieldComments(block: string): Map<string, boolean> {
+  const comments = new Map<string, boolean>();
+  let typeName = "";
+  for (const line of block.split("\n")) {
+    typeName = TYPE_LINE.exec(line)?.[1] ?? typeName;
+    const field = FIELD_LINE.exec(line)?.[1];
+    if (field) comments.set(`${typeName}.${field}`, commentStart(line) !== -1);
+  }
+  return comments;
+}
 
 /**
  * Rewrites the page's `## Type Definitions` section with `render(names)`: the generated
@@ -80,10 +110,12 @@ const FIELD_LINE = /^  [\w$-]+\??: /;
  * adds a type, or `""` when none of them is left, which removes the section.
  *
  * The section is generator output: `###` headings, a `tsx` code block per type and field
- * tables. A code block holds `type Name = {`, field lines (`  name?: type`) and `}`. A field
- * line with a `//` comment counts only when the new section has the same line, since the
- * generator copies comments from the source. The section is replaced only when every line is
- * one of those (`isGeneratedLine`, asked for every table line). Any other line, such as a
+ * tables. A code block holds `type Name = {`, field lines (`  name?: type`) and `}`. The
+ * generator copies a field's `//` comment from the source, so a field line with one counts
+ * when the new section has a comment on the same field, or no longer has the field. When the
+ * new section has the field without a comment, the comment is the page's own. `//` inside
+ * quotes is part of a string type, not a comment. The section is replaced only when every line
+ * is one of those (`isGeneratedLine`, asked for every table line). Any other line, such as a
  * comment written into a block by hand, is hand-written text, so the page is left alone and
  * the reason is returned. A page without the section is left as is.
  * The blank lines that ended the section stay, so a refresh changes only the section itself.
@@ -101,20 +133,23 @@ export function refreshTypeDefinitions(
 
   const lines = mdx.slice(bodyStart, sectionEnd).split("\n");
   const block = render(lines.filter((line) => line.startsWith("### ")).map((line) => line.slice(4).trim()));
-  const rendered = new Set(block.split("\n"));
-  const generatedCode = (line: string, previous: string): boolean =>
-    previous === "```tsx"
-      ? /^type \w+ = \{$/.test(line)
-      : line === "}" || (FIELD_LINE.test(line) && (!line.includes("//") || rendered.has(line)));
+  const rendered = fieldComments(block);
   let inCode = false;
+  let typeName = "";
   for (const [index, line] of lines.entries()) {
+    const field = inCode ? FIELD_LINE.exec(line)?.[1] : undefined;
     if (line.startsWith("```")) {
       inCode = !inCode;
       if (inCode && line !== "```tsx") {
         return { reason: `hand-written code in the Type Definitions section: ${line.trim().slice(0, 50)}` };
       }
-    } else if (inCode && !generatedCode(line, lines[index - 1] ?? "")) {
+    } else if (inCode && lines[index - 1] === "```tsx") {
+      typeName = TYPE_LINE.exec(line)?.[1] ?? "";
+      if (!typeName) return { reason: `hand-written code in the Type Definitions section: ${line.trim().slice(0, 50)}` };
+    } else if (inCode && line !== "}" && !field) {
       return { reason: `hand-written code in the Type Definitions section: ${line.trim().slice(0, 50)}` };
+    } else if (field && commentStart(line) !== -1 && rendered.get(`${typeName}.${field}`) === false) {
+      return { reason: `a comment the source does not have in the Type Definitions section: ${line.trim().slice(0, 50)}` };
     } else if (!inCode && line.trim() !== "" && !line.startsWith("### ") && !(line.startsWith("|") && isGeneratedLine(line))) {
       return { reason: `hand-written text in the Type Definitions section: ${line.trim().slice(0, 50)}` };
     }
