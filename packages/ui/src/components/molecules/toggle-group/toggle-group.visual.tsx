@@ -8,7 +8,7 @@ import {
 
 test.describe("ToggleGroup Visual", () => {
   test("default", async ({ mount, page }) => {
-    await mount(<ToggleGroup />);
+    await mount(<ToggleGroup type="single" />);
     await expect(page).toHaveScreenshot("toggle-group-default.png");
   });
   test("unstyled", async ({ mount, page }) => {

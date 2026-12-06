@@ -1,3 +1,6 @@
+/// <reference types="@vitest/browser-playwright" />
+// The reference adds the Playwright provider's `page` and `frame` to
+// `BrowserCommandContext`; vitest.storybook.config.ts uses that provider.
 import type { Page } from 'playwright'
 import type { BrowserCommand } from 'vitest/node'
 

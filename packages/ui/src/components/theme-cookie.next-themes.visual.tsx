@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/experimental-ct-react";
-import type { BrowserContext, Frame, Page } from "@playwright/test";
+import type { BrowserContext, Frame, Page } from "playwright/test";
 
 import {
   ThemeCookieApp,

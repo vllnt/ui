@@ -5,7 +5,13 @@ import { OpenModelSelector } from "./model-selector.visual.fixture";
 
 test.describe("ModelSelector Visual", () => {
   test("default", async ({ mount, page }) => {
-    await mount(<ModelSelector />);
+    await mount(
+      <ModelSelector
+        models={[{ id: "model-a", name: "Model A" }]}
+        onOpenChange={() => {}}
+        open={false}
+      />,
+    );
     await expect(page).toHaveScreenshot("model-selector-default.png");
   });
 });

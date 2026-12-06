@@ -4,7 +4,7 @@ import { SidebarToggle } from "./sidebar-toggle";
 
 test.describe("SidebarToggle Visual", () => {
   test("default", async ({ mount, page }) => {
-    await mount(<SidebarToggle />);
+    await mount(<SidebarToggle onToggle={() => {}} open={false} />);
     await expect(page).toHaveScreenshot("sidebar-toggle-default.png");
   });
 });

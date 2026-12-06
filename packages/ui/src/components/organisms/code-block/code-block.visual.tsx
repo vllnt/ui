@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/experimental-ct-react";
-import type { Locator, Page } from "@playwright/test";
+import type { Locator, Page } from "playwright/test";
 
 import { CodeBlock } from "./code-block";
 
@@ -11,7 +11,8 @@ console.log(greet("World"));`;
 
 const LONG_LINE = `const message = "A long line that does not fit in a narrow column, so it either wraps or scrolls.";`;
 
-const LONG_TITLE = "packages/ui/src/components/organisms/code-block/code-block.tsx";
+const LONG_TITLE =
+  "packages/ui/src/components/organisms/code-block/code-block.tsx";
 
 async function waitForHighlight(page: Page): Promise<void> {
   await expect(page.locator("code .token").first()).toBeVisible();
@@ -26,7 +27,7 @@ async function scrollsSideways(component: Locator): Promise<boolean> {
 
 test.describe("CodeBlock Visual", () => {
   test("default", async ({ mount, page }) => {
-    await mount(<CodeBlock />);
+    await mount(<CodeBlock>{SAMPLE}</CodeBlock>);
     await expect(page).toHaveScreenshot("code-block-default.png");
   });
 
@@ -115,7 +116,10 @@ test.describe("CodeBlock Visual", () => {
       .locator("code .token")
       .filter({ hasText: /^function$/ })
       .first();
-    const read = async (): Promise<{ background: string; keyword: string }> => ({
+    const read = async (): Promise<{
+      background: string;
+      keyword: string;
+    }> => ({
       background: await component.evaluate(
         (element) => getComputedStyle(element).backgroundColor,
       ),
