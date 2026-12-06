@@ -1,7 +1,7 @@
 ---
 type: Added
 ---
-- **Live demo stories for 21 more components** (#PR) - SearchField, ListBox,
+- **Live demo stories for 21 more components** (#1039) - SearchField, ListBox,
   RangeCalendar, PromptInput, AutoReload, CookieConsent, KeyboardShortcutsHelp,
   TableOfContentsPanel, ScopeSelector, Banner, Stepper, StepNavigation, FAQ,
   ExpandableCards, Curriculum, Reasoning, ThinkingBlock, Exercise, ActivityLog,
