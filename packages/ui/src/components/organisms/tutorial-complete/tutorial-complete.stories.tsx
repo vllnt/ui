@@ -61,3 +61,11 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 export const HeadingOverride: Story = { args: { sectionLabelAs: "h2", titleAs: "h1" } };
+
+export const RelatedCard: Story = {
+  args: { sections: [] },
+  play: ({ args, canvas }) => {
+    // Skip Restart in this focus fixture so one Tab reaches the related card.
+    canvas.getByRole("button", { name: args.labels.startOver }).tabIndex = -1;
+  },
+};

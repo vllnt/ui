@@ -60,6 +60,7 @@ export {
   type CommandItems,
   createCommandItems,
 } from "./lib/command-items";
+export { CARD_LINK_FOCUS_RING } from "./lib/card-link-focus-ring";
 export { arrangeCommandList, createCommandRanker } from "./lib/command-rank";
 export { commandScore } from "./lib/command-score";
 export { clamp } from "./lib/clamp";
