@@ -16,6 +16,21 @@ export function wrapApiTable(block: string): string {
 }
 
 /**
+ * Where the `<Controls />` line of the `## API Reference` section ends (`at`) and where the
+ * section ends, or why the page has no such place.
+ */
+function afterControls(mdx: string): { at: number; sectionEnd: number } | string {
+  const heading = /^## API Reference[ \t]*$/m.exec(mdx);
+  if (!heading) return "no `## API Reference` section";
+  const sectionStart = heading.index + heading[0].length;
+  const nextHeading = /^## /m.exec(mdx.slice(sectionStart));
+  const sectionEnd = nextHeading ? sectionStart + nextHeading.index : mdx.length;
+  const controls = /^<Controls \/>[ \t]*$/m.exec(mdx.slice(sectionStart, sectionEnd));
+  if (!controls) return "no `<Controls />` in the API Reference section";
+  return { at: sectionStart + controls.index + controls[0].length, sectionEnd };
+}
+
+/**
  * Puts `block` into the page's `## API Reference` section.
  *
  * - With markers: replaces what sits between them.
@@ -44,30 +59,59 @@ export function refreshApiTable(
     return { changed: next !== mdx, mdx: next };
   }
 
-  const heading = /^## API Reference[ \t]*$/m.exec(mdx);
-  if (!heading) return { reason: "no `## API Reference` section" };
-  const sectionStart = heading.index + heading[0].length;
-  const nextHeading = /^## /m.exec(mdx.slice(sectionStart));
-  const sectionEnd = nextHeading ? sectionStart + nextHeading.index : mdx.length;
-
-  const section = mdx.slice(sectionStart, sectionEnd);
-  const controls = /^<Controls \/>[ \t]*$/m.exec(section);
-  if (!controls) return { reason: "no `<Controls />` in the API Reference section" };
+  const place = afterControls(mdx);
+  if (typeof place === "string") return { reason: place };
 
   const generatedShape = (line: string): boolean =>
     line.trim() === "" || line.startsWith("### ") || (line.startsWith("|") && isGeneratedLine(line));
-  const handWritten = section
-    .slice(controls.index + controls[0].length)
+  const handWritten = mdx
+    .slice(place.at, place.sectionEnd)
     .split("\n")
     .find((line) => !generatedShape(line));
   if (handWritten !== undefined) {
     return { reason: `hand-written text in the API Reference section: ${handWritten.trim().slice(0, 50)}` };
   }
 
-  const before = mdx.slice(0, sectionStart + controls.index + controls[0].length);
-  const after = mdx.slice(sectionEnd);
+  const before = mdx.slice(0, place.at);
+  const after = mdx.slice(place.sectionEnd);
   const next = `${before}\n\n${wrapped}\n${after === "" ? "" : `\n${after}`}`;
   return { changed: next !== mdx, mdx: next };
+}
+
+export const API_PROPS_START = "{/* api-props:start */}";
+export const API_PROPS_END = "{/* api-props:end */}";
+
+/**
+ * Keeps the `Props: \`XProps\`` line of a page whose props table is hand-written, so the refresh
+ * names the importable type without touching the table and its descriptions. The line sits
+ * between its own markers, right after `<Controls />`.
+ *
+ * - With api-table markers: nothing to do, the table block holds the line.
+ * - With api-props markers: replaces what sits between them, or removes them when `line` is "".
+ * - Without markers: puts them and the line after `<Controls />`, when `line` is not "".
+ */
+export function refreshPropsLine(mdx: string, line: string): ApiRefresh {
+  if (mdx.includes(API_TABLE_START)) return { changed: false, mdx };
+  const start = mdx.indexOf(API_PROPS_START);
+  const end = mdx.indexOf(API_PROPS_END);
+  const wrapped = `${API_PROPS_START}\n\n${line}\n\n${API_PROPS_END}`;
+
+  if (start !== -1 || end !== -1) {
+    const single =
+      start !== -1 &&
+      end > start &&
+      mdx.indexOf(API_PROPS_START, start + 1) === -1 &&
+      mdx.indexOf(API_PROPS_END, end + 1) === -1;
+    if (!single) return { reason: "api-props markers are not one start/end pair" };
+    const after = mdx.slice(end + API_PROPS_END.length);
+    const next = line ? mdx.slice(0, start) + wrapped + after : mdx.slice(0, start) + after.replace(/^\n\n/, "");
+    return { changed: next !== mdx, mdx: next };
+  }
+  if (!line) return { changed: false, mdx };
+
+  const place = afterControls(mdx);
+  if (typeof place === "string") return { reason: place };
+  return { changed: true, mdx: `${mdx.slice(0, place.at)}\n\n${wrapped}${mdx.slice(place.at)}` };
 }
 
 const TYPE_DEFINITIONS = /^## Type Definitions[ \t]*$/m;

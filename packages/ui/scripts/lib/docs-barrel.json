@@ -3,6 +3,29 @@
     "types": ["ContentCardPost", "ContentCardProps"],
     "runtime": { "BlogCard": "BlogCard", "ContentCard": "ContentCard" }
   },
+  "breadcrumb": {
+    "types": ["BreadcrumbItem", "BreadcrumbLabels", "BreadcrumbProps"],
+    "runtime": {
+      "Breadcrumb": "Breadcrumb"
+    }
+  },
+  "button-group": {
+    "types": ["ButtonGroupProps"],
+    "runtime": {
+      "ButtonGroup": "ButtonGroup",
+      "buttonGroupVariants": "buttonGroupVariants"
+    }
+  },
+  "chain-of-thought": {
+    "types": [
+      "ChainOfThoughtProps",
+      "ChainOfThoughtStatus",
+      "ChainOfThoughtStep"
+    ],
+    "runtime": {
+      "ChainOfThought": "ChainOfThought"
+    }
+  },
   "checklist": {
     "types": ["ChecklistItem", "ChecklistProps"],
     "runtime": {
@@ -29,6 +52,32 @@
       "useEraColumnColor": "useEraColumnColor"
     }
   },
+  "item": {
+    "types": [
+      "ItemActionsProps",
+      "ItemContentProps",
+      "ItemDescriptionProps",
+      "ItemMediaProps",
+      "ItemProps",
+      "ItemTitleProps"
+    ],
+    "runtime": {
+      "Item": "Item",
+      "ItemActions": "ItemActions",
+      "ItemContent": "ItemContent",
+      "ItemDescription": "ItemDescription",
+      "ItemMedia": "ItemMedia",
+      "ItemTitle": "ItemTitle",
+      "itemVariants": "itemVariants"
+    }
+  },
+  "kbd": {
+    "types": ["KbdProps"],
+    "runtime": {
+      "Kbd": "Kbd",
+      "kbdVariants": "kbdVariants"
+    }
+  },
   "progress-card": {
     "types": ["ProgressCardProgress", "ProgressCardProps"],
     "runtime": { "ContentCard": "ProgressCard" }
@@ -37,8 +86,21 @@
     "types": ["QuizOption", "QuizProps"],
     "runtime": { "Quiz": "Quiz" }
   },
+  "scrim": {
+    "types": ["ScrimProps"],
+    "runtime": {
+      "Scrim": "Scrim"
+    }
+  },
   "separator": {
     "types": ["PlainSeparatorProps"],
     "runtime": { "PlainSeparator": "PlainSeparator", "Separator": "Separator" }
+  },
+  "severity-badge": {
+    "types": ["SeverityBadgeLevel", "SeverityBadgeProps"],
+    "runtime": {
+      "SeverityBadge": "SeverityBadge",
+      "severityBadgeVariants": "severityBadgeVariants"
+    }
   }
 }

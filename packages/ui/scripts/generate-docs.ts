@@ -16,7 +16,9 @@
  *   --api-only  refresh only the generated API parts of existing docs: the props tables (the
  *               text between the api-table markers, or, in a page without markers, the tables
  *               after `<Controls />`) and the `## Type Definitions` section, each only when
- *               nothing hand-written sits there. Other text is never touched.
+ *               nothing hand-written sits there. A page whose props table is hand-written
+ *               gets only its `Props:` line, between the api-props markers. Other text is
+ *               never touched.
  *   --dry-run   with --api-only, print what would change and write nothing.
  *
  * The relative imports end in `.ts` so the script also runs under plain Node (type stripping).
@@ -26,11 +28,12 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'fs'
 import { basename, dirname, join, relative, sep } from 'path'
 import { fileURLToPath, pathToFileURL } from 'url'
 
-import { type ApiRefresh, refreshApiTable, refreshTypeDefinitions, wrapApiTable } from './lib/api-region.ts'
+import { type ApiRefresh, refreshApiTable, refreshPropsLine, refreshTypeDefinitions, wrapApiTable } from './lib/api-region.ts'
 import { GENERATED_MARK } from './lib/definition-generator.ts'
 import { importBlockNames } from './lib/docs-imports.ts'
 import {
   type ComponentDirectory,
+  cvaVariantNames,
   declarationEnd,
   describeAccepted,
   extractExports,
@@ -40,6 +43,7 @@ import {
   parseMembers,
   type PropInfo as SourcePropInfo,
   readObjectType,
+  skipCommentOrString,
   toPascalCase,
   type VariantInfo,
 } from './lib/component-source.ts'
@@ -202,7 +206,10 @@ function extractAllTypes(source: string): TypeDefinition[] {
     const declaration = readObjectType(source, match.index + match[0].length)
     if (declaration) {
       const fields = parsePropsFromBlock(declaration.body)
-      const accepted = describeAccepted(`${declaration.head} ${declaration.tail}`)
+      /** The cva variants the type does not declare itself; `level` on SeverityBadgeProps already has its own row. */
+      const variantNames = (constant: string): string[] =>
+        cvaVariantNames(source, constant).filter((variant) => !fields.some((field) => field.name === variant))
+      const accepted = describeAccepted(`${declaration.head} ${declaration.tail}`, variantNames)
       types.push({ name, fields, source: declaration.body, ...(accepted ? { accepts: accepted } : {}) })
     }
   }
@@ -234,16 +241,10 @@ function findPropsType(componentName: string, allTypes: TypeDefinition[]): TypeD
 function closingParen(source: string, open: number): number {
   let depth = 0
   for (let index = open; index < source.length; index++) {
-    const char = source[index]
-    const next = source[index + 1]
-    if (char === '"' || char === "'" || char === '`') index = source.indexOf(char, index + 1)
-    else if (char === '/' && next === '*') {
-      const end = source.indexOf('*/', index + 2)
-      index = end === -1 ? -1 : end + 1
-    } else if (char === '/' && next === '/') index = source.indexOf('\n', index)
-    else if (char === '(') depth++
-    else if (char === ')' && --depth === 0) return index
-    if (index === -1) return source.length
+    const skipped = skipCommentOrString(source, index)
+    if (skipped !== index) index = skipped
+    else if (source[index] === '(') depth++
+    else if (source[index] === ')' && --depth === 0) return index
   }
   return source.length
 }
@@ -296,7 +297,9 @@ function extractProps(
   const typeDef = findPropsType(componentName, allTypes) ?? allTypes.find((t) => t.name === taken)
   if (typeDef) return { accepts: typeDef.accepts, fields: typeDef.fields, typeName: typeDef.name }
   const alias = taken ? aliasText(source, taken) : undefined
-  if (taken && alias !== undefined) return { accepts: describeAccepted(alias), fields: [], typeName: taken }
+  if (taken && alias !== undefined) {
+    return { accepts: describeAccepted(alias, (constant) => cvaVariantNames(source, constant)), fields: [], typeName: taken }
+  }
 
   const match = source.match(/(?:type|interface)\s+(\w*Props\w*)\s*=?\s*\{/s)
   if (match?.index !== undefined) {
@@ -1083,6 +1086,28 @@ function isManualDoc(filePath: string): boolean {
   return firstLine.includes('{/* manual */}') || firstLine.includes(GENERATED_MARK)
 }
 
+/**
+ * `--api-only` for one page: the page with its props table (or only its `Props:` line, when the
+ * table is hand-written) and its type definitions refreshed, and why any part was kept.
+ */
+export function refreshDocPage(component: ComponentMeta, original: string): { mdx: string; reasons: string[] } {
+  const isGenerated = (line: string): boolean => isGeneratedTableLine(line, component.typeDefinitions)
+  const block = apiTableBlock(component)
+  const propsLine = block.startsWith('Props: ') ? (block.split('\n')[0] ?? '') : ''
+  const refreshes: ((mdx: string) => ApiRefresh)[] = [
+    (mdx) => (block ? refreshApiTable(mdx, block, isGenerated) : { reason: 'no props table to generate' }),
+    (mdx) => refreshPropsLine(mdx, propsLine),
+    (mdx) => refreshTypeDefinitions(mdx, (names) => typeDefinitionsBlock(component, names), isGenerated),
+  ]
+  const reasons: string[] = []
+  const mdx = refreshes.reduce((current, refresh) => {
+    const result = refresh(current)
+    if ('reason' in result) reasons.push(result.reason)
+    return 'reason' in result ? current : result.mdx
+  }, original)
+  return { mdx, reasons }
+}
+
 /** `--api-only`: refreshes the props tables and type definitions of the docs that exist, and nothing else in them. */
 function refreshApiDocs(
   componentDirs: ComponentDirectory[],
@@ -1106,18 +1131,7 @@ function refreshApiDocs(
       skip('manual or generated doc')
     } else {
       const original = readFileSync(docPath, 'utf-8')
-      const isGenerated = (line: string): boolean => isGeneratedTableLine(line, component.typeDefinitions)
-      const block = apiTableBlock(component)
-      const refreshes: ((mdx: string) => ApiRefresh)[] = [
-        (mdx) => (block ? refreshApiTable(mdx, block, isGenerated) : { reason: 'no props table to generate' }),
-        (mdx) => refreshTypeDefinitions(mdx, (names) => typeDefinitionsBlock(component, names), isGenerated),
-      ]
-      const reasons: string[] = []
-      const mdx = refreshes.reduce((current, refresh) => {
-        const result = refresh(current)
-        if ('reason' in result) reasons.push(result.reason)
-        return 'reason' in result ? current : result.mdx
-      }, original)
+      const { mdx, reasons } = refreshDocPage(component, original)
       if (mdx !== original) {
         if (!dryRun) writeFileSync(docPath, mdx)
         console.log(`  ${dryRun ? 'WOULD UPDATE' : 'UPDATE'} ${dir}${reasons.length > 0 ? ` (kept: ${reasons.join('; ')})` : ''}`)
