@@ -1,7 +1,9 @@
 import * as React from "react";
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, waitFor } from "storybook/test";
+import { expect, fn, waitFor, within } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import {
   ConversationEmpty,
@@ -227,4 +229,85 @@ export const ScrollAndMessageActions: Story = {
   // Its play function changes the story on load: the visual diff would
   // capture it mid-play.
   tags: ["visual-skip"],
+};
+
+const DEMO_SUGGESTIONS = [
+  "Review the failing CI job",
+  "Write the release note",
+];
+
+function SuggestionToAnswer() {
+  const [messages, setMessages] = React.useState<ConversationMessage[]>([]);
+  const [feedback, setFeedback] = React.useState<string>();
+  return (
+    <div className="flex h-96 w-full max-w-md flex-col gap-2">
+      <ConversationThread
+        messages={messages}
+        onFeedback={(_id, kind) => {
+          setFeedback(kind);
+        }}
+        onSend={(text) => {
+          setMessages([
+            { content: text, id: "user-1", role: "user" },
+            {
+              content:
+                "Release 2.4 adds saved filters and fixes the export timeout.",
+              id: "assistant-1",
+              role: "assistant",
+              thinking:
+                "List the merged changes since 2.3, then group them by feature and fix.",
+            },
+          ]);
+        }}
+      >
+        <ConversationHeader>
+          <ConversationTitle>Workspace assistant</ConversationTitle>
+        </ConversationHeader>
+        <ConversationMessages>
+          <ConversationEmpty>
+            <ConversationSuggestions suggestions={DEMO_SUGGESTIONS} />
+          </ConversationEmpty>
+        </ConversationMessages>
+      </ConversationThread>
+      <p className="text-xs text-muted-foreground" role="status">
+        {feedback ? `Feedback: ${feedback}` : "No feedback yet"}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * Starts empty with suggestion chips. Picking "Write the release note" sends
+ * it and an answer comes back; the answer's Thinking block opens to show the
+ * reasoning, and a thumbs up records positive feedback. It ends on the
+ * answered thread.
+ */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 6000 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const log = canvas.getByRole("log", { name: "Conversation messages" });
+    await demo.click(
+      canvas.getByRole("button", { name: "Write the release note" }),
+    );
+    await expect(
+      canvas.queryByRole("button", { name: "Review the failing CI job" }),
+    ).toBeNull();
+    await expect(within(log).getByText("Write the release note")).toBeVisible();
+    await expect(within(log).getByText(/saved filters/)).toBeVisible();
+    const thinking = within(log).getByRole("button", { name: /Thinking/ });
+    await expect(thinking).toHaveAttribute("aria-expanded", "false");
+    await demo.click(thinking);
+    await expect(thinking).toHaveAttribute("aria-expanded", "true");
+    await expect(within(log).getByText(/group them by feature/)).toBeVisible();
+    await demo.click(
+      within(log).getByRole("button", { name: "Positive feedback" }),
+    );
+    await expect(canvas.getByRole("status")).toHaveTextContent(
+      "Feedback: positive",
+    );
+  }),
+  render: () => <SuggestionToAnswer />,
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
 };
