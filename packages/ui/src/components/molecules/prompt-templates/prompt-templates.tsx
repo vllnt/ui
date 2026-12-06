@@ -576,7 +576,7 @@ function TemplateGrid({ controller, labels }: GridProps): ReactNode {
     );
   }
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(18rem,100%),1fr))] gap-3">
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(max(min(18rem,100%),calc((100%_-_1.5rem)/3)),1fr))] gap-3">
       {controller.filtered.map((template) => (
         <PromptTemplateCard
           active={controller.activeId === template.id}

@@ -121,4 +121,21 @@ test.describe("PromptTemplates Visual", () => {
       }
     });
   }
+
+  test("a wide layout keeps 3 columns, not more", async ({ mount, page }) => {
+    await page.setViewportSize({ height: 844, width: 1800 });
+    const component = await mount(
+      <PromptTemplates style={{ width: 1800 }} templates={TEMPLATES} />,
+    );
+    const columns = await component
+      .locator("article")
+      .first()
+      .evaluate((card) =>
+        card.parentElement
+          ? getComputedStyle(card.parentElement).gridTemplateColumns.split(" ")
+              .length
+          : 0,
+      );
+    expect(columns).toBe(3);
+  });
 });
