@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, fn } from "storybook/test";
 
 import { withWrapper } from "../../../../.storybook/decorators";
 
@@ -88,3 +89,55 @@ export const SingleLane: Story = {
 
 export const NoCursor: Story = { args: { cursor: undefined } };
 export const Empty: Story = { args: { phases: [] } };
+
+const activateLoad = fn();
+const activateScore = fn();
+
+/**
+ * A phase with `onActivate` is a button named by its state, span and label.
+ * Tab starts at the first phase, Enter activates it, and a click on another
+ * phase calls only that phase's handler.
+ */
+export const ActivatePhase: Story = {
+  args: {
+    phases: [
+      {
+        end: 600,
+        id: "i1",
+        label: "load",
+        laneId: "ingest",
+        onActivate: activateLoad,
+        start: 0,
+        state: "complete",
+      },
+      {
+        end: 2200,
+        id: "r1",
+        label: "score",
+        laneId: "rank",
+        onActivate: activateScore,
+        start: 800,
+        state: "running",
+      },
+      { end: 3600, id: "e1", label: "publish", laneId: "emit", start: 2300 },
+    ],
+  },
+  play: async ({ canvas, userEvent }) => {
+    activateLoad.mockClear();
+    activateScore.mockClear();
+    await expect(canvas.getAllByRole("button")).toHaveLength(2);
+    const load = canvas.getByRole("button", { name: "Complete 0 → 600: load" });
+    await userEvent.tab();
+    await expect(load).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await expect(activateLoad).toHaveBeenCalledTimes(1);
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Running 800 → 2200: score" }),
+    );
+    await expect(activateScore).toHaveBeenCalledTimes(1);
+    await expect(activateLoad).toHaveBeenCalledTimes(1);
+  },
+  // Its play function changes the story on load: the visual diff would
+  // capture it mid-play.
+  tags: ["visual-skip"],
+};
