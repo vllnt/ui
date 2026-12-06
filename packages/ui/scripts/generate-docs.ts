@@ -206,7 +206,10 @@ function extractAllTypes(source: string): TypeDefinition[] {
     const declaration = readObjectType(source, match.index + match[0].length)
     if (declaration) {
       const fields = parsePropsFromBlock(declaration.body)
-      const accepted = describeAccepted(`${declaration.head} ${declaration.tail}`, (constant) => cvaVariantNames(source, constant))
+      /** The cva variants the type does not declare itself; `level` on SeverityBadgeProps already has its own row. */
+      const variantNames = (constant: string): string[] =>
+        cvaVariantNames(source, constant).filter((variant) => !fields.some((field) => field.name === variant))
+      const accepted = describeAccepted(`${declaration.head} ${declaration.tail}`, variantNames)
       types.push({ name, fields, source: declaration.body, ...(accepted ? { accepts: accepted } : {}) })
     }
   }
@@ -1083,6 +1086,28 @@ function isManualDoc(filePath: string): boolean {
   return firstLine.includes('{/* manual */}') || firstLine.includes(GENERATED_MARK)
 }
 
+/**
+ * `--api-only` for one page: the page with its props table (or only its `Props:` line, when the
+ * table is hand-written) and its type definitions refreshed, and why any part was kept.
+ */
+export function refreshDocPage(component: ComponentMeta, original: string): { mdx: string; reasons: string[] } {
+  const isGenerated = (line: string): boolean => isGeneratedTableLine(line, component.typeDefinitions)
+  const block = apiTableBlock(component)
+  const propsLine = block.startsWith('Props: ') ? (block.split('\n')[0] ?? '') : ''
+  const refreshes: ((mdx: string) => ApiRefresh)[] = [
+    (mdx) => (block ? refreshApiTable(mdx, block, isGenerated) : { reason: 'no props table to generate' }),
+    (mdx) => refreshPropsLine(mdx, propsLine),
+    (mdx) => refreshTypeDefinitions(mdx, (names) => typeDefinitionsBlock(component, names), isGenerated),
+  ]
+  const reasons: string[] = []
+  const mdx = refreshes.reduce((current, refresh) => {
+    const result = refresh(current)
+    if ('reason' in result) reasons.push(result.reason)
+    return 'reason' in result ? current : result.mdx
+  }, original)
+  return { mdx, reasons }
+}
+
 /** `--api-only`: refreshes the props tables and type definitions of the docs that exist, and nothing else in them. */
 function refreshApiDocs(
   componentDirs: ComponentDirectory[],
@@ -1106,20 +1131,7 @@ function refreshApiDocs(
       skip('manual or generated doc')
     } else {
       const original = readFileSync(docPath, 'utf-8')
-      const isGenerated = (line: string): boolean => isGeneratedTableLine(line, component.typeDefinitions)
-      const block = apiTableBlock(component)
-      const propsLine = block.startsWith('Props: ') ? (block.split('\n')[0] ?? '') : ''
-      const refreshes: ((mdx: string) => ApiRefresh)[] = [
-        (mdx) => (block ? refreshApiTable(mdx, block, isGenerated) : { reason: 'no props table to generate' }),
-        (mdx) => refreshPropsLine(mdx, propsLine),
-        (mdx) => refreshTypeDefinitions(mdx, (names) => typeDefinitionsBlock(component, names), isGenerated),
-      ]
-      const reasons: string[] = []
-      const mdx = refreshes.reduce((current, refresh) => {
-        const result = refresh(current)
-        if ('reason' in result) reasons.push(result.reason)
-        return 'reason' in result ? current : result.mdx
-      }, original)
+      const { mdx, reasons } = refreshDocPage(component, original)
       if (mdx !== original) {
         if (!dryRun) writeFileSync(docPath, mdx)
         console.log(`  ${dryRun ? 'WOULD UPDATE' : 'UPDATE'} ${dir}${reasons.length > 0 ? ` (kept: ${reasons.join('; ')})` : ''}`)

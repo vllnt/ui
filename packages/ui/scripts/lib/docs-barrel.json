@@ -3,6 +3,12 @@
     "types": ["ContentCardPost", "ContentCardProps"],
     "runtime": { "BlogCard": "BlogCard", "ContentCard": "ContentCard" }
   },
+  "breadcrumb": {
+    "types": ["BreadcrumbItem", "BreadcrumbLabels", "BreadcrumbProps"],
+    "runtime": {
+      "Breadcrumb": "Breadcrumb"
+    }
+  },
   "button-group": {
     "types": ["ButtonGroupProps"],
     "runtime": {
@@ -65,6 +71,13 @@
       "itemVariants": "itemVariants"
     }
   },
+  "kbd": {
+    "types": ["KbdProps"],
+    "runtime": {
+      "Kbd": "Kbd",
+      "kbdVariants": "kbdVariants"
+    }
+  },
   "progress-card": {
     "types": ["ProgressCardProgress", "ProgressCardProps"],
     "runtime": { "ContentCard": "ProgressCard" }
@@ -82,5 +95,12 @@
   "separator": {
     "types": ["PlainSeparatorProps"],
     "runtime": { "PlainSeparator": "PlainSeparator", "Separator": "Separator" }
+  },
+  "severity-badge": {
+    "types": ["SeverityBadgeLevel", "SeverityBadgeProps"],
+    "runtime": {
+      "SeverityBadge": "SeverityBadge",
+      "severityBadgeVariants": "severityBadgeVariants"
+    }
   }
 }

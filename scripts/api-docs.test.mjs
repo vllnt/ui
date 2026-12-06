@@ -21,7 +21,7 @@ import {
 } from "../packages/ui/scripts/lib/component-source.ts";
 import { closestExport, docsImportProblems, docsRootImports, importBlockNames } from "../packages/ui/scripts/lib/docs-imports.ts";
 import { createTypeResolver } from "../packages/ui/scripts/lib/type-resolver.ts";
-import { analyzeComponent, generateMdx, parameterType } from "../packages/ui/scripts/generate-docs.ts";
+import { analyzeComponent, generateMdx, parameterType, refreshDocPage } from "../packages/ui/scripts/generate-docs.ts";
 
 test("parseMembers reads members that span lines and skips comments", () => {
   const block = `
@@ -138,6 +138,14 @@ test("describeAccepted names the variant props of a VariantProps<typeof …> bas
   };
   assert.match(api("atoms/button-group"), /^Also accepts all native `<div>` element props and the variant prop `orientation`\.$/m);
   assert.match(api("atoms/item"), /^Also accepts all native `<div>` element props and the variant props `size` and `variant`\.$/m);
+  // KbdProps has an own object literal, so its sentence comes from the type list, not the alias path.
+  assert.match(api("atoms/kbd"), /^Also accepts all native `<kbd>` element props and the variant props `size` and `variant`\.$/m);
+});
+
+test("describeAccepted leaves out a variant the props type declares as its own prop", () => {
+  const api = generatedPage("atoms/severity-badge");
+  assert.match(api, /^\| `level` \|/m);
+  assert.match(api, /^Also accepts the other native `HTMLSpanElement` attributes and the variant prop `tone`\.$/m);
 });
 
 test("describeAccepted lists the keys of a Pick, which takes only those props", () => {
@@ -215,6 +223,17 @@ test("refreshPropsLine puts only the Props line after <Controls /> of a hand-wri
   assert.deepEqual(refreshPropsLine(placed.mdx, "Props: `CardProps`"), { changed: false, mdx: placed.mdx });
   // The table refresh still sees hand-written text, so the descriptions stay.
   assert.match(refreshApiTable(placed.mdx, TABLE, generated).reason, /hand-written text/);
+});
+
+test("--api-only adds the api-props markers and Props line to a real hand-written page that has none", () => {
+  const dir = "atoms/breadcrumb";
+  const committed = readFileSync(new URL(`${dir}/breadcrumb.mdx`, COMPONENTS), "utf8");
+  const region = `${PROPS_REGION("Props: `BreadcrumbProps`")}\n\n`;
+  assert.ok(committed.includes(region));
+  const component = analyzeComponent(new URL(dir, COMPONENTS).pathname, [], IMPORTABLE);
+  const { mdx, reasons } = refreshDocPage(component, committed.replace(region, ""));
+  assert.equal(mdx, committed);
+  assert.match(reasons.join("; "), /hand-written text in the API Reference section/);
 });
 
 test("refreshPropsLine rewrites or removes the line between its markers and leaves other pages alone", () => {
