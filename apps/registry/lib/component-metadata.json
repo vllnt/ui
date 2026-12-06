@@ -2620,6 +2620,10 @@
       {
         "id": "form-filterbar--demo",
         "name": "Demo"
+      },
+      {
+        "id": "form-filterbar--selected",
+        "name": "Selected"
       }
     ],
     "title": "Filter Bar"
@@ -7580,6 +7584,10 @@
       {
         "id": "learning-tutorialfilters--demo",
         "name": "Demo"
+      },
+      {
+        "id": "learning-tutorialfilters--selected",
+        "name": "Selected"
       }
     ],
     "title": "Tutorial Filters"

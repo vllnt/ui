@@ -2,12 +2,20 @@
 
 import { memo, useCallback, useTransition } from "react";
 
+import { Check } from "lucide-react";
 import type { TransitionStartFunction } from "react";
 
 import { named } from "../../../lib/named";
 import { keyByOccurrence } from "../../../lib/occurrence-keys";
 import { cn } from "../../../lib/utils";
 import { Badge } from "../../atoms/badge/badge";
+
+// Same classes as the shared focus ring (FOCUS_RING, #901).
+const CHIP_FOCUS_RING =
+  "ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+
+// Selected chips show a check mark, so the state does not rely on colour.
+const SELECTED_MARK = <Check aria-hidden="true" className="size-3" />;
 
 export type FilterOption = {
   label: string;
@@ -103,13 +111,15 @@ function DifficultyFilter({
       <div className="flex items-center gap-2 mb-2">
         <span className="text-sm font-medium">{label}</span>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div aria-label={label} className="flex flex-wrap gap-2" role="group">
         {options.map((option) => {
           const isActive = option.value === activeDifficulty;
           return (
             <button
+              aria-pressed={isActive}
               className={cn(
-                "px-3 py-1 text-sm rounded-lg border transition-colors",
+                "inline-flex items-center gap-1 px-3 py-1 text-sm rounded-lg border transition-colors",
+                CHIP_FOCUS_RING,
                 isActive
                   ? "bg-primary text-primary-foreground border-transparent"
                   : "bg-background text-foreground border-border hover:bg-secondary",
@@ -121,6 +131,7 @@ function DifficultyFilter({
               }}
               type="button"
             >
+              {isActive ? SELECTED_MARK : null}
               {option.label}
             </button>
           );
@@ -164,25 +175,32 @@ function TagFilter({
           </button>
         ) : null}
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div aria-label={label} className="flex flex-wrap gap-2" role="group">
         {keyByOccurrence(tags, (tag) => tag).map(({ item: tag, key }) => {
           const isActive = activeTags.has(tag);
           return (
-            <Badge
-              className={cn(
-                "cursor-pointer transition-all",
-                isActive
-                  ? "bg-primary text-primary-foreground border-transparent"
-                  : "hover:bg-secondary",
-              )}
+            <button
+              aria-pressed={isActive}
+              className={cn("inline-flex rounded-full", CHIP_FOCUS_RING)}
               key={key}
               onClick={() => {
                 onTagToggle(tag);
               }}
-              variant={isActive ? "default" : "outline"}
+              type="button"
             >
-              {tag}
-            </Badge>
+              <Badge
+                className={cn(
+                  "gap-1 cursor-pointer transition-all",
+                  isActive
+                    ? "bg-primary text-primary-foreground border-transparent"
+                    : "hover:bg-secondary",
+                )}
+                variant={isActive ? "default" : "outline"}
+              >
+                {isActive ? SELECTED_MARK : null}
+                {tag}
+              </Badge>
+            </button>
           );
         })}
       </div>
