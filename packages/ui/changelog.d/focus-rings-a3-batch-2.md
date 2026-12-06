@@ -1,7 +1,7 @@
 ---
 type: Fixed
 ---
-- **Keyboard focus shows a ring in nine more components** (#1038) -
+- **Keyboard focus shows a ring in nine further components** (#1038) -
   `AnimatedTabs`, `AnimatedTestimonials`, `CardFlip` (click mode),
   `Checklist`, `EraFigure` links, `MagneticButton`, `ObjectHandle`, the
   collapsible `PropertySection` title and `ShareSection` links now draw the
