@@ -4,6 +4,8 @@ import { useEffect, useRef } from "react";
 
 import type { RefObject } from "react";
 
+import { restoreFocus } from "./ui-sdk-dismiss";
+
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -77,6 +79,8 @@ export function containTab(
  * directly to it. A blur to nothing (a click on empty page space) records no
  * opener. On close, focus moves back to the opener when this modal or the body
  * still holds it, so closing a lower modal leaves focus in the modal above it.
+ * Focus goes back as a closing popup gives it back, so a tooltip around the
+ * opener stays closed.
  *
  * @param containerReference - ref to the modal element.
  * @param enabled - true while the modal is open.
@@ -137,7 +141,7 @@ export function useFocusContainment(
         opener !== document.body &&
         opener.isConnected
       ) {
-        opener.focus();
+        restoreFocus(opener);
       }
     };
   }, [containerReference, enabled]);

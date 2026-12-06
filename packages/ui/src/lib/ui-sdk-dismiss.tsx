@@ -338,7 +338,8 @@ let restoredFocus: HTMLElement | undefined;
  * returns it: a tooltip or hover card around `element` does not open for it.
  * A plain `focus()` right after Enter counts as focus from the keyboard, which
  * opens them. This holds until `element` loses focus, so focus the keyboard
- * brings back later opens them as usual.
+ * brings back later opens them as usual. Like a plain `focus()`, it scrolls
+ * `element` into view when the page scrolled it out while the popup was open.
  *
  * @param element - Where focus goes back, like the popup's trigger.
  * @example
@@ -360,7 +361,7 @@ function restoreFocus(element: HTMLElement): void {
     },
     { once: true },
   );
-  element.focus({ preventScroll: true });
+  element.focus();
   if (document.activeElement !== element) {
     restoredFocus = undefined;
   }

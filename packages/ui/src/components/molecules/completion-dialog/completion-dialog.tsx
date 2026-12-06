@@ -7,6 +7,7 @@ import type { ReactNode, RefObject } from "react";
 import type { MaterialProps } from "../../../lib/material";
 import { named } from "../../../lib/named";
 import type { HeadingTag } from "../../../lib/types";
+import { restoreFocus } from "../../../lib/ui-sdk-dismiss";
 import { useBodyScrollLock } from "../../../lib/use-body-scroll-lock";
 import { useEscapeKey } from "../../../lib/use-escape-key";
 import { useFocusContainment } from "../../../lib/use-focus-containment";
@@ -458,7 +459,7 @@ function useDialogBehavior({
         opener.isConnected &&
         (!focused || focused === document.body)
       ) {
-        opener.focus();
+        restoreFocus(opener);
       }
     };
   }, [confirmButtonRef, isOpen, modal]);
