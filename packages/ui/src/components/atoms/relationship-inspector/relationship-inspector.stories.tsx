@@ -82,7 +82,7 @@ export const NonInteractive: Story = {
 };
 
 function FocusOnClick(props: React.ComponentProps<typeof RelationshipInspector>) {
-  const [focused, setFocused] = React.useState<string>();
+  const [focused, setFocused] = React.useState<React.ReactNode>();
   return (
     <div className="flex flex-col gap-2">
       <RelationshipInspector

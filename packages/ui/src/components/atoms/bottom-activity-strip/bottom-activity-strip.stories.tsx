@@ -42,7 +42,7 @@ export const NonInteractive: Story = {
 };
 
 function StripWithDetail(props: React.ComponentProps<typeof BottomActivityStrip>) {
-  const [shown, setShown] = React.useState<string>();
+  const [shown, setShown] = React.useState<React.ReactNode>();
   return (
     <div className="flex flex-col gap-2">
       <BottomActivityStrip

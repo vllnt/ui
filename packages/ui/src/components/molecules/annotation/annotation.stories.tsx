@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Annotation, Highlight } from "./annotation";
 
 const meta = {
+  args: { annotation: null, children: null },
   component: Annotation,
   title: "Learning/Annotation",
 } satisfies Meta<typeof Annotation>;

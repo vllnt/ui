@@ -9,12 +9,11 @@ import { FilterBar } from "./filter-bar";
 
 const meta = {
   args: {
+    currentDifficulty: "",
     currentTags: ["example"],
-    difficultyOptions: [{
-        label: "Label",
-        value: "value",
-    tags: ["example"],
-  }],
+    difficultyOptions: [{ label: "Label", value: "value" }],
+    onFiltersChange: () => {},
+    searchQuery: "",
     tags: ["example"],
   },
   component: FilterBar,

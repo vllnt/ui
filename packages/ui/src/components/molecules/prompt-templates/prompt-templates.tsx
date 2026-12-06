@@ -107,7 +107,7 @@ export type PromptTemplatesProps = {
   onSelect?: (resolved: string, template: PromptTemplate) => void;
   /** The template list. */
   templates: PromptTemplate[];
-} & ComponentPropsWithoutRef<"section">;
+} & Omit<ComponentPropsWithoutRef<"section">, "onSelect">;
 
 function detectVariables(template: PromptTemplate): string[] {
   if (template.variables) return template.variables;

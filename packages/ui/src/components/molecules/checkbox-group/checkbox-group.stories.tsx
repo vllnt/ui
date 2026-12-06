@@ -6,6 +6,7 @@ import { demoPlay } from "../../../../.storybook/demo";
 import { CheckboxGroup, CheckboxGroupItem } from "./checkbox-group";
 
 const meta = {
+  args: { children: null },
   component: CheckboxGroup,
   title: "Form/CheckboxGroup",
 } satisfies Meta<typeof CheckboxGroup>;
