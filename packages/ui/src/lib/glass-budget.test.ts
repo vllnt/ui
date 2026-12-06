@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { block, readTheme } from "./__tests__/theme-colors";
@@ -13,12 +13,14 @@ import { block, readTheme } from "./__tests__/theme-colors";
 
 const REPOSITORY = join(import.meta.dirname, "..", "..", "..", "..");
 
+/** The site's folders leave with the site (#915); scan them while they exist. */
+const SITE_ROOTS = ["apps/registry/app", "apps/registry/components"];
+
 const ROOTS = [
   "packages/ui/src",
   "packages/ui/themes",
   "packages/ui/styles.css",
-  "apps/registry/app",
-  "apps/registry/components",
+  ...SITE_ROOTS.filter((root) => existsSync(join(REPOSITORY, root))),
 ];
 
 const SKIPPED_DIRECTORIES = new Set([".next", "dist", "node_modules"]);
