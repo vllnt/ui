@@ -15,6 +15,22 @@ describe("StepNavigation", () => {
   });
 });
 
+/** A Tailwind palette colour (`bg-neutral-100`, `text-white`), not a theme token. */
+const RAW_COLOR =
+  /(?:^|:)(?:bg|text|border|ring|fill|stroke)-(?:white|black|(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d+)\b|#[\da-f]{3,8}\b|rgba?\(/i;
+
+describe("StepNavigation theme", () => {
+  it("paints with theme tokens only, so it follows light and dark", () => {
+    const { container } = render(
+      <StepNavigation canNext canPrev currentStep={2} totalSteps={5} />,
+    );
+    const classes = [container, ...container.querySelectorAll("*")].flatMap(
+      (element) => [...element.classList],
+    );
+    expect(classes.filter((name) => RAW_COLOR.test(name))).toEqual([]);
+  });
+});
+
 describe("StepNavigation names", () => {
   it("names the buttons by their visible, localizable labels (WCAG 2.5.3)", () => {
     render(
