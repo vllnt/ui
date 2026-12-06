@@ -56,17 +56,34 @@ const versionPolls = (result, name) => result.calls.filter((call) => call.args[0
 const SLOW_NPM_POLLS = 20;
 
 test("stable rejects newer bases, prereleases and unknown channels", () => {
-  for (const web of ["0.5.0", "1.0.0", "0.4.0-canary.1", "0.4.01", "0.2.9"]) {
+  for (const web of ["0.6.0", "0.6.1", "1.0.0", "0.5.0-canary.1", "0.4.0-canary.1", "0.5.01", "0.4.01", "0.2.9"]) {
     assert.throws(() => releaseVersion({ ...input, web, mode: "stable", ref: tag(web) }), /Unsupported Web release base/);
   }
   for (const mode of ["latest", "release", "next", ""]) assert.throws(() => releaseVersion({ ...input, mode }));
 });
-test("stable 0.4 release and 0.3 maintenance publish from their own v tag only", () => {
-  for (const web of ["0.4.0", "0.4.1", "0.3.1"]) {
+test("stable 0.5 release and 0.4 and 0.3 maintenance publish from their own v tag only", () => {
+  for (const web of ["0.5.0", "0.5.1", "0.4.0", "0.4.1", "0.3.1"]) {
     assert.equal(releaseVersion({ ...input, web, mode: "stable", ref: tag(web) }), web);
     const wrongRefs = ["refs/heads/main", "refs/heads/other", "refs/tags/v0.4.9", `refs/tags/${web}`, `refs/tags/v${web}-rc.1`, `refs/tags/v${web}1`, "", undefined];
     for (const ref of wrongRefs) assert.throws(() => releaseVersion({ ...input, web, mode: "stable", ref }), /requires tag/);
   }
+});
+test("0.5.0 stable takes latest; a 0.4.x maintenance release after it goes to release-0.4", () => {
+  // The guard accepts the base, then the dist-tag step compares it with npm latest.
+  assert.equal(releaseVersion({ ...input, web: "0.5.0", mode: "stable", ref: tag("0.5.0") }), "0.5.0");
+  assert.equal(stableDistTag("0.5.0", "0.4.3"), "latest");
+  assert.equal(releaseVersion({ ...input, web: "0.4.4", mode: "stable", ref: tag("0.4.4") }), "0.4.4");
+  assert.equal(stableDistTag("0.4.4", "0.5.0"), "release-0.4");
+  assert.equal(stableDistTag("0.5.1", "0.5.0"), "latest");
+});
+test("stable CLI accepts the checked-in 0.5 base from its own tag only", () => {
+  const web = JSON.parse(read("packages/ui/package.json")).version;
+  assert.match(web, /^0\.5\.\d+$/);
+  const cli = (ref) => spawnSync(process.execPath, [guard, "stable"], { encoding: "utf8", env: { ...process.env, GITHUB_REF: ref } });
+  const ok = cli(tag(web));
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.equal(ok.stdout.trim(), web);
+  for (const ref of ["refs/heads/main", tag("0.6.0"), tag("0.4.0")]) assert.equal(cli(ref).status, 1, ref);
 });
 test("canaries publish from main only, never from a tag", () => {
   for (const mode of ["web-canary", "native-canary", "core-canary"]) {

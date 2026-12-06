@@ -11,13 +11,11 @@ export function assertNativeCanary(version) {
   return version;
 }
 
-/** Web bases that may publish stable. A newer base needs a separately reviewed change. */
-const STABLE_WEB_BASE = /^0\.(?:3|4)\.(?:0|[1-9]\d*)$/;
-/** Web bases that may publish a canary: the stable ones plus 0.5.x, the base main opens after the 0.4.0 stable cut. */
-const CANARY_WEB_BASE = /^0\.(?:3|4|5)\.(?:0|[1-9]\d*)$/;
+/** Web bases that may publish stable or a canary. A newer base needs a separately reviewed change. */
+const WEB_BASE = /^0\.(?:3|4|5)\.(?:0|[1-9]\d*)$/;
 
 /**
- * Web 0.3.x and 0.4.x may publish stable; canaries also build on 0.5.x. Newer bases need a separately reviewed change.
+ * Web 0.3.x, 0.4.x and 0.5.x may publish stable and canaries. Newer bases (0.6.x on) need a separately reviewed change.
  * Stable publishes only from its own `v<version>` tag push; every other mode only from main.
  * That the tagged commit is on main needs git history, so the workflow checks it.
  */
@@ -26,7 +24,7 @@ export function releaseVersion({ mode, web, core, native, ref, sha, run }) {
     if (ref !== `refs/tags/v${web}`) throw new Error(`Stable publication requires tag v${web}`);
   } else if (ref !== "refs/heads/main") throw new Error("Publication requires main");
   if (mode === "core-canary") return coreCanaryVersion({ core, sha, run });
-  if (!(mode === "stable" ? STABLE_WEB_BASE : CANARY_WEB_BASE).test(web)) throw new Error("Unsupported Web release base");
+  if (!WEB_BASE.test(web)) throw new Error("Unsupported Web release base");
   if (mode === "stable") return web;
   if (!/^[a-f0-9]{40}$/.test(sha ?? "")) throw new Error("Invalid commit SHA");
   if (mode === "web-canary") return `${web}-canary.sha${sha.slice(0, 7)}`;
@@ -38,7 +36,7 @@ export function releaseVersion({ mode, web, core, native, ref, sha, run }) {
 
 /**
  * The npm dist-tag for a stable publish. Only a version above the current `latest` may take
- * `latest`; an older line (a 0.3.x maintenance release after 0.4.0) goes to `release-<major>.<minor>`
+ * `latest`; an older line (a 0.4.x maintenance release after 0.5.0) goes to `release-<major>.<minor>`
  * so a tag on an old commit can never move `latest` backwards.
  */
 export function stableDistTag(version, latest) {
