@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
@@ -10,7 +11,8 @@ import {
 } from "../packages/ui/scripts/lib/api-region.ts";
 import { describeAccepted, parseMembers, readObjectType } from "../packages/ui/scripts/lib/component-source.ts";
 import { closestExport, docsImportProblems, docsRootImports, importBlockNames } from "../packages/ui/scripts/lib/docs-imports.ts";
-import { analyzeComponent, generateMdx } from "../packages/ui/scripts/generate-docs.ts";
+import { createTypeResolver } from "../packages/ui/scripts/lib/type-resolver.ts";
+import { analyzeComponent, generateMdx, parameterType } from "../packages/ui/scripts/generate-docs.ts";
 
 test("parseMembers reads members that span lines and skips comments", () => {
   const block = `
@@ -318,18 +320,17 @@ test("importBlockNames writes the names the root exports, once, and drops the re
 
 const COMPONENTS = new URL("../packages/ui/src/components/", import.meta.url);
 /**
- * What `src/components/index.ts` exports for the components below, as the generator's barrel
- * reader gives it. Written out because that reader loads `typescript`, which this job does not install.
+ * What `src/components/index.ts` exports for the components in `docs-barrel.json`, as the
+ * generator's barrel reader gives it. Written out because that reader loads `typescript`, which
+ * this job does not install; `packages/ui/src/subpaths.test.ts` checks the file against the reader.
  */
-const barrel = (types, runtime) => ({ importable: new Set([...types, ...Object.values(runtime)]), rootNames: new Map(Object.entries(runtime)) });
-const IMPORTABLE = new Map([
-  ["blog-card", barrel(["ContentCardPost", "ContentCardProps"], { BlogCard: "BlogCard", ContentCard: "ContentCard" })],
-  ["era-comparison", barrel(["EraColor", "EraColumnProps", "EraComparisonProps", "EraDomainProps", "EraFigureProps", "EraHighlightProps"], { EraColumn: "EraColumn", EraComparison: "EraComparison", EraDomain: "EraDomain", EraFigure: "EraFigure", EraHighlight: "EraHighlight", useEraColumnColor: "useEraColumnColor" })],
-  ["checklist", barrel(["ChecklistItem", "ChecklistProps"], { Checklist: "Checklist", CHECKLIST_PROGRESS_EVENT: "CHECKLIST_PROGRESS_EVENT", parseChecklistStorageValue: "parseChecklistStorageValue" })],
-  ["progress-card", barrel(["ProgressCardProgress", "ProgressCardProps"], { ContentCard: "ProgressCard" })],
-  ["quiz", barrel(["QuizOption", "QuizProps"], { Quiz: "Quiz" })],
-  ["separator", barrel(["PlainSeparatorProps"], { PlainSeparator: "PlainSeparator", Separator: "Separator" })],
-]);
+const BARREL = JSON.parse(readFileSync(new URL("../packages/ui/scripts/lib/docs-barrel.json", import.meta.url), "utf8"));
+const IMPORTABLE = new Map(
+  Object.entries(BARREL).map(([dir, { runtime, types }]) => [
+    dir,
+    { importable: new Set([...types, ...Object.values(runtime)]), rootNames: new Map(Object.entries(runtime)) },
+  ]),
+);
 const generatedPage = (dir) => {
   const component = analyzeComponent(new URL(dir, COMPONENTS).pathname, [], IMPORTABLE);
   assert.ok(component, `no component in ${dir}`);
@@ -362,12 +363,76 @@ test("generator names an exported props type once above the props table and does
   assert.doesNotMatch(generatedPage("atoms/separator"), /^Props: /m);
 });
 
-test("generator names no props type when the component's function takes another type than the table's", () => {
-  // EraComparison takes `EraComparisonProps & …`; the table falls back to the file's first object
-  // `…Props` type, EraColumnProps, so naming that type above it would be wrong.
+test("generator reads the props table from the type the component's function takes, not the file's first props type", () => {
+  // EraComparison takes `EraComparisonProps & …`, an alias of the native <section> props with no
+  // fields of its own; the file's first object `…Props` type is EraColumnProps, a part's props.
   const page = generatedPage("atoms/era-comparison");
-  assert.doesNotMatch(page, /^Props: /m);
+  const api = page.slice(page.indexOf("{/* api-table:start */}"), page.indexOf("{/* api-table:end */}"));
+  assert.match(api, /^Props: `EraComparisonProps`$/m);
+  assert.match(api, /^Also accepts all native `<section>` element props\.$/m);
+  assert.doesNotMatch(api, /\| `color` \|/);
   assert.match(page, /^### EraColumnProps$/m);
   // BlogCard takes `props: ContentCardProps`, the type its table is read from.
   assert.match(generatedPage("molecules/blog-card"), /^Props: `ContentCardProps`$/m);
+});
+
+/** Resolves `ScrimLevel` in a file whose cva call has `prefix` before it. */
+const scrimLevel = (prefix) => {
+  const source = [
+    `const scrimVariants = ${prefix}cva("absolute", {`,
+    "  variants: {",
+    '    level: { dim: "bg-black/50", strong: "bg-black/80" },',
+    "  },",
+    "});",
+    "export type ScrimLevel = NonNullable<",
+    '  VariantProps<typeof scrimVariants>["level"]',
+    ">;",
+  ].join("\n");
+  return createTypeResolver("/c/scrim.tsx", (path) => (path === "/c/scrim.tsx" ? source : undefined))("ScrimLevel").text;
+};
+
+test("type resolver lists the values of a cva variant behind a /* @__PURE__ */ marker", () => {
+  assert.equal(scrimLevel("/* @__PURE__ */ "), '"dim" | "strong"');
+  assert.equal(scrimLevel("/* a */\n  /** b */ "), '"dim" | "strong"');
+  assert.match(generatedPage("atoms/scrim"), /^\| `level` \| `"dim" \\\| "strong"` \|/m);
+  assert.match(generatedPage("atoms/chain-of-thought"), /`"active" \\\| "complete" \\\| "error" \\\| "pending"`/);
+});
+
+test("type resolver keeps the name when a comment before the cva call never closes, in linear time", () => {
+  assert.equal(scrimLevel("/* @__PURE__ "), "ScrimLevel");
+  const started = performance.now();
+  assert.equal(scrimLevel(`/*${"*//*".repeat(3000)} `), "ScrimLevel");
+  assert.ok(performance.now() - started < 1000, "skipping the comments backtracks");
+});
+
+test("generator defines every array its usage example passes, including arrays of plain values", () => {
+  const usage = (page) => page.slice(page.indexOf("## Usage"), page.indexOf("## API Reference"));
+  const progressCard = usage(generatedPage("molecules/progress-card"));
+  assert.match(progressCard, /^const metadata = \["value"\]$/m);
+  for (const dir of ["molecules/progress-card", "molecules/blog-card", "atoms/checklist", "atoms/quiz"]) {
+    const example = usage(generatedPage(dir));
+    for (const [, prop, value] of example.matchAll(/^ {2}(\w+)=\{(\w+)\}$/gm)) {
+      assert.match(example, new RegExp(`^const ${value} = `, "m"), `${dir}: ${prop}={${value}} without a const`);
+    }
+  }
+});
+
+test("parameterType reads only the component's own parameter list", () => {
+  assert.equal(parameterType("function BlogCard(props: ContentCardProps) {}", "BlogCard"), "ContentCardProps");
+  assert.equal(
+    parameterType('export const Era = /* @__PURE__ */ named("Era", ({ a = f(1) }: EraProps & { ref?: R }) => (\n  <section />\n));', "Era"),
+    "EraProps",
+  );
+  assert.equal(parameterType("const Dot = forwardRef<HTMLSpanElement, DotProps>(function Dot({ a }: DotProps, ref) {});", "Dot"), "DotProps");
+  // An apostrophe in a comment does not start a string.
+  assert.equal(parameterType("const X = ({ a, /* don't */ b }: XProps) => null;", "X"), "XProps");
+  assert.equal(parameterType("const Y = ({ a, // don't\n  b }: YProps) => null;", "Y"), "YProps");
+  // No annotation on the component's own parameters: the later function's type is not the component's.
+  const later = "\nfunction Other(props: OtherProps) {}\nconst Third = ({ b }: ThirdProps) => null;";
+  assert.equal(parameterType(`export function Empty(): ReactNode {\n  return null;\n}${later}`, "Empty"), undefined);
+  assert.equal(
+    parameterType(`export const Ref = forwardRef<HTMLDivElement, { a: string }>((props, ref) => <div ref={ref} />);${later}`, "Ref"),
+    undefined,
+  );
+  assert.equal(parameterType(`const Bare = named("Bare", Impl);${later}`, "Bare"), undefined);
 });
