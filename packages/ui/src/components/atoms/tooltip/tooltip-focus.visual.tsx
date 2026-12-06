@@ -415,3 +415,34 @@ test.describe("An opener scrolled out of view while a non-modal popup is open", 
     expect(problems).toEqual([]);
   });
 });
+
+test.describe("An opener scrolled out of view under an open modal", () => {
+  test("comes back into view when Escape closes a modal CompletionDialog", async ({
+    mount,
+    page,
+  }) => {
+    const problems = collectProblems(page);
+    await page.setViewportSize({ height: 600, width: 1000 });
+    await mount(<OpenedCompletionDialog modal tall />);
+    const opener = page.getByRole("button", { name: "Open" });
+
+    await tabOntoTrigger(page, opener);
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("dialog", { name: "Done?" })).toBeVisible();
+    // The modal's scroll lock blocks the wheel, so scroll the page by script.
+    await page.evaluate(() => {
+      window.scrollTo(0, 2500);
+    });
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY))
+      .toBeGreaterThan(0);
+    await expect(opener).not.toBeInViewport();
+    await page.keyboard.press("Escape");
+
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(opener).toBeFocused();
+    await expect(opener).toBeInViewport();
+    await expectNoTooltip(page);
+    expect(problems).toEqual([]);
+  });
+});
