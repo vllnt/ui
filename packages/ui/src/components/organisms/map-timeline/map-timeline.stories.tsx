@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, fireEvent, fn } from "storybook/test";
 
 import {
   MapTimeline,
@@ -135,4 +136,38 @@ export const NoControls: Story = {
       />
     </MapTimeline>
   ),
+};
+
+/**
+ * Scrubs the year slider to 1500: the Roman and Byzantine layers leave the
+ * map and the Holy Roman Empire stays. Then plays and pauses. Synthetic
+ * arrow keys do not move a native range input, so the play function sets its
+ * value the way a drag does.
+ */
+export const ScrubAndPlay: Story = {
+  args: { onYearChange: fn() },
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
+    const layer = (id: string) =>
+      canvasElement.querySelector(`[data-layer-id="${id}"]`);
+    await expect(layer("rome")).not.toBeNull();
+    const slider = canvas.getByRole("slider", { name: "Year" });
+    fireEvent.change(slider, { target: { value: "1500" } });
+    await expect(args.onYearChange).toHaveBeenLastCalledWith(1500);
+    await expect(slider).toHaveAttribute("aria-valuenow", "1500");
+    await expect(layer("rome")).toBeNull();
+    await expect(layer("byzantium")).toBeNull();
+    await expect(layer("holy-roman")).not.toBeNull();
+    await expect(
+      canvasElement.querySelector("[data-current-year]"),
+    ).toHaveAttribute("data-current-year", "1500");
+    const play = canvas.getByRole("button", { name: "Play" });
+    await userEvent.click(play);
+    await expect(play).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(canvas.getByRole("button", { name: "Pause" }));
+    await expect(play).toHaveAttribute("aria-pressed", "false");
+  },
+  render: Default.render,
+  // Its play function changes the story on load: the visual diff would
+  // capture it mid-play.
+  tags: ["visual-skip"],
 };

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, fn, waitFor } from "storybook/test";
 
 import {
   GeographyQuizMap,
@@ -116,4 +117,37 @@ export const ShortQuiz: Story = {
       <GeographyQuizMapResults />
     </GeographyQuizMap>
   ),
+};
+
+/**
+ * Answers France with the keyboard (right), then Spain when asked for
+ * Germany (wrong). The results list both and `onComplete` gets the answers.
+ */
+export const AnswerTwo: Story = {
+  args: { onComplete: fn(), questions: QUESTIONS.slice(0, 2) },
+  play: async ({ args, canvas, userEvent }) => {
+    await expect(canvas.getByText("Click on France")).toBeVisible();
+    canvas.getByRole("button", { name: "France" }).focus();
+    await userEvent.keyboard("{Enter}");
+    await expect(
+      canvas.getByRole("button", { name: "France" }),
+    ).toHaveAttribute("data-state", "correct");
+    await waitFor(() =>
+      expect(canvas.getByText("Click on Germany")).toBeVisible(),
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Spain" }));
+    await expect(canvas.getByRole("button", { name: "Spain" })).toHaveAttribute(
+      "data-state",
+      "incorrect",
+    );
+    await waitFor(() => expect(args.onComplete).toHaveBeenCalledOnce());
+    await expect(args.onComplete).toHaveBeenCalledWith([
+      expect.objectContaining({ correct: true }),
+      expect.objectContaining({ correct: false }),
+    ]);
+  },
+  render: Default.render,
+  // Its play function changes the story on load: the visual diff would
+  // capture it mid-play.
+  tags: ["visual-skip"],
 };

@@ -159,6 +159,10 @@
       {
         "id": "ai-aiartifact--minimal",
         "name": "Minimal"
+      },
+      {
+        "id": "ai-aiartifact--demo",
+        "name": "Demo"
       }
     ],
     "title": "AI Artifact"
@@ -1244,6 +1248,10 @@
       {
         "id": "layout-canvasview--default",
         "name": "Default"
+      },
+      {
+        "id": "layout-canvasview--pan-and-zoom",
+        "name": "Pan And Zoom"
       }
     ],
     "title": "Canvas View"
@@ -2177,6 +2185,10 @@
       {
         "id": "form-datefield--with-value",
         "name": "With Value"
+      },
+      {
+        "id": "form-datefield--type-a-date",
+        "name": "Type ADate"
       }
     ],
     "title": "Date Field"
@@ -2599,6 +2611,14 @@
       {
         "id": "form-fileupload--default",
         "name": "Default"
+      },
+      {
+        "id": "form-fileupload--demo",
+        "name": "Demo"
+      },
+      {
+        "id": "form-fileupload--pick-and-remove",
+        "name": "Pick And Remove"
       }
     ],
     "title": "File Upload"
@@ -2844,6 +2864,10 @@
       {
         "id": "educational-geographyquizmap--short-quiz",
         "name": "Short Quiz"
+      },
+      {
+        "id": "educational-geographyquizmap--answer-two",
+        "name": "Answer Two"
       }
     ],
     "title": "Geography Quiz Map"
@@ -3734,6 +3758,10 @@
       {
         "id": "effects-magnetic--strong",
         "name": "Strong"
+      },
+      {
+        "id": "effects-magnetic--pointer-pull",
+        "name": "Pointer Pull"
       }
     ],
     "title": "Magnetic"
@@ -3810,6 +3838,10 @@
       {
         "id": "educational-maptimeline--no-controls",
         "name": "No Controls"
+      },
+      {
+        "id": "educational-maptimeline--scrub-and-play",
+        "name": "Scrub And Play"
       }
     ],
     "title": "Map Timeline"
@@ -4141,6 +4173,10 @@
       {
         "id": "form-nativeselect--disabled",
         "name": "Disabled"
+      },
+      {
+        "id": "form-nativeselect--choose-an-option",
+        "name": "Choose An Option"
       }
     ],
     "title": "Native Select"
@@ -4157,6 +4193,10 @@
       {
         "id": "navigation-navbarsaas--default",
         "name": "Default"
+      },
+      {
+        "id": "navigation-navbarsaas--demo",
+        "name": "Demo"
       }
     ],
     "title": "Navbar SaaS"
@@ -4529,6 +4569,10 @@
       {
         "id": "form-phoneinput--default-country",
         "name": "Default Country"
+      },
+      {
+        "id": "form-phoneinput--pick-a-country",
+        "name": "Pick ACountry"
       }
     ],
     "title": "Phone Input"
@@ -5616,6 +5660,14 @@
       {
         "id": "form-searchbar--default",
         "name": "Default"
+      },
+      {
+        "id": "form-searchbar--demo",
+        "name": "Demo"
+      },
+      {
+        "id": "form-searchbar--type-and-submit",
+        "name": "Type And Submit"
       }
     ],
     "title": "Search Bar"
@@ -5637,6 +5689,10 @@
       {
         "id": "learning-searchdialog--with-docs",
         "name": "With Docs"
+      },
+      {
+        "id": "learning-searchdialog--demo",
+        "name": "Demo"
       }
     ],
     "title": "Search Dialog"
@@ -7012,6 +7068,10 @@
       {
         "id": "utility-themeswitcher--default",
         "name": "Default"
+      },
+      {
+        "id": "utility-themeswitcher--arrow-keys",
+        "name": "Arrow Keys"
       }
     ],
     "title": "Theme Switcher"
@@ -7141,6 +7201,10 @@
       {
         "id": "effects-tiltcard--default",
         "name": "Default"
+      },
+      {
+        "id": "effects-tiltcard--pointer-tilt",
+        "name": "Pointer Tilt"
       }
     ],
     "title": "Tilt Card"
@@ -7162,6 +7226,10 @@
       {
         "id": "form-timefield--with-value",
         "name": "With Value"
+      },
+      {
+        "id": "form-timefield--type-a-time",
+        "name": "Type ATime"
       }
     ],
     "title": "Time Field"
@@ -7248,6 +7316,10 @@
       {
         "id": "canvas-timelinescrubber--raw-values",
         "name": "Raw Values"
+      },
+      {
+        "id": "canvas-timelinescrubber--scrub",
+        "name": "Scrub"
       }
     ],
     "title": "Timeline Scrubber"
@@ -7377,6 +7449,10 @@
       {
         "id": "core-toolbar--vertical",
         "name": "Vertical"
+      },
+      {
+        "id": "core-toolbar--keyboard-navigation",
+        "name": "Keyboard Navigation"
       }
     ],
     "title": "Toolbar"
