@@ -127,16 +127,13 @@ function InteractiveStep({
           />
         )}
       </div>
-      <div
-        className={cn(
-          "flex-1 pb-8 transition-opacity",
-          isCompleted && "opacity-60",
-        )}
-      >
+      <div className="flex-1 pb-8">
         <h4
           className={cn(
-            "font-semibold text-foreground mb-2",
-            isCompleted && "line-through",
+            "font-semibold mb-2",
+            isCompleted
+              ? "text-muted-foreground line-through"
+              : "text-foreground",
           )}
         >
           {title}
