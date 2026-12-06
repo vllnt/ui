@@ -317,6 +317,27 @@ export const PeerHoverHint: Story = {
 }
 
 /**
+ * WCAG 1.4.13: an element that is both a `group` and a `peer`. No
+ * `group-hover:` descendant, but the hint after it shows on its hover as a
+ * `peer`, so the gate must check it as either, not stop at `group`.
+ */
+export const GroupAndPeerHoverHint: Story = {
+  parameters: {
+    a11y: {
+      expect: ['hover-only', 'hover-dismiss'],
+      reason: 'planted 1.4.13 failure',
+    },
+  },
+  render: () => (
+    <>
+      <style>{cssHintRule}</style>
+      <span className="group peer">Plan: Pro</span>{' '}
+      <span className="planted-css-hint peer-hover:inline">renews on 1 March</span>
+    </>
+  ),
+}
+
+/**
  * The "Enter on a disclosure" path must not pass a hover-only tooltip: this
  * button opens a panel on Enter, but its tooltip (dismissible with Escape)
  * only ever shows on hover.
