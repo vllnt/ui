@@ -42,6 +42,12 @@
     "title": "AI Sidebar demo"
   },
   {
+    "component": "ai-tool-call-display",
+    "durationMs": 5000,
+    "id": "ai-toolcalldisplay--demo",
+    "title": "AI Tool Call Display demo"
+  },
+  {
     "component": "alert-dialog",
     "durationMs": 6000,
     "id": "overlay-alertdialog--demo",
@@ -264,6 +270,12 @@
     "title": "Form demo"
   },
   {
+    "component": "historical-figure-card",
+    "durationMs": 5500,
+    "id": "educational-historicalfigurecard--demo",
+    "title": "Historical Figure Card demo"
+  },
+  {
     "component": "hover-card",
     "durationMs": 5000,
     "id": "overlay-hovercard--demo",
@@ -298,6 +310,12 @@
     "durationMs": 14000,
     "id": "educational-knowledgecheck--demo",
     "title": "Knowledge Check demo"
+  },
+  {
+    "component": "launcher-dock",
+    "durationMs": 5000,
+    "id": "navigation-launcherdock--demo",
+    "title": "Launcher Dock demo"
   },
   {
     "component": "list-box",
