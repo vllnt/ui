@@ -1,10 +1,13 @@
 import { builtinModules } from "node:module";
 
+/** Packages every consumer app has: the shadcn CLI installs into React apps. */
+const PROVIDED_BY_THE_APP = new Set(["react", "react-dom"]);
+
 /**
- * Packages every consumer app has: the shadcn CLI installs into React apps,
- * and a `next/*` import appears in components made for Next.js alone.
+ * Next.js: never an item dependency, since an item that imports it works in a
+ * Next.js app alone. `registry:integrity` limits which items may import it.
  */
-const PROVIDED_BY_THE_APP = new Set(["next", "react", "react-dom"]);
+export const NEXT_PACKAGE = "next";
 
 const BUILTIN_MODULES = new Set(builtinModules);
 
@@ -41,8 +44,8 @@ export function packageName(specifier: string): string | undefined {
 
 /**
  * Every npm package a source file imports (static, side-effect, re-export or
- * dynamic `import()`), except the ones the app provides: React, React DOM and
- * Next.js. Sorted, without duplicates.
+ * dynamic `import()`), except the ones every app provides: React and React
+ * DOM. Sorted, without duplicates.
  */
 export function importedPackages(source: string): string[] {
   const code = source
@@ -72,7 +75,8 @@ export function dependencyName(entry: string): string {
  * `name@range` with the range `@vllnt/ui` declares for the package, so the
  * installed file resolves the version the library ships with (`@ui-sdk/react`
  * keeps its exact pin). `uiDependency` (`@vllnt/ui@<range>`) always comes
- * first. Throws for an import `@vllnt/ui` does not declare.
+ * first, and `next` never appears. Throws for an import `@vllnt/ui` does not
+ * declare.
  */
 export function itemDependencies(
   sources: readonly string[],
@@ -81,7 +85,7 @@ export function itemDependencies(
 ): string[] {
   const uiName = dependencyName(uiDependency);
   const names = [...new Set(sources.flatMap(importedPackages))]
-    .filter((name) => name !== uiName)
+    .filter((name) => name !== uiName && name !== NEXT_PACKAGE)
     .sort();
   const entries = names.map((name) => {
     const range =
@@ -127,4 +131,39 @@ export function itemTypesDependencies(
       return range ? [`${name}@${range}`] : [];
     })
     .sort();
+}
+
+/**
+ * Errors for items whose `next` imports disagree with `allowed`: an item
+ * outside the list that imports `next` or `next/*`, and a listed item that no
+ * longer does (drop it from the list).
+ *
+ * @param importsByItem - each item's name and the packages its files import
+ * @param allowed - the items allowed to import `next`
+ * @returns one message per disagreement, empty when they agree
+ */
+export function nextImportErrors(
+  importsByItem: ReadonlyMap<string, readonly string[]>,
+  allowed: ReadonlySet<string>,
+): string[] {
+  const importers = new Set(
+    [...importsByItem]
+      .filter(([, packages]) => packages.includes(NEXT_PACKAGE))
+      .map(([name]) => name),
+  );
+  const unlisted = [...importers]
+    .filter((name) => !allowed.has(name))
+    .map(
+      (name) =>
+        `Item "${name}" imports "next", which an app without Next.js does ` +
+        `not have. Import a framework-free API instead (see #737).`,
+    );
+  const stale = [...allowed]
+    .filter((name) => !importers.has(name))
+    .map(
+      (name) =>
+        `Item "${name}" no longer imports "next": remove it from ` +
+        `NEXT_IMPORT_ALLOWLIST in scripts/check-registry-integrity.ts.`,
+    );
+  return [...unlisted, ...stale];
 }

@@ -20,6 +20,8 @@
  *      (other than React, React DOM and Next.js) must be in its item's
  *      "dependencies". With pnpm, a dependency of "@vllnt/ui" such as
  *      "@ui-sdk/react" does not resolve from the app (#1133).
+ *   7. Next.js imports are listed — the items in NEXT_IMPORT_ALLOWLIST, and
+ *      no others, import "next" or "next/*".
  *
  * Usage: pnpm -F @vllnt/ui-registry registry:integrity
  */
@@ -29,7 +31,12 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { listComponentDirectories } from "../lib/component-directory";
-import { dependencyName, importedPackages } from "../lib/item-dependencies";
+import {
+  dependencyName,
+  importedPackages,
+  NEXT_PACKAGE,
+  nextImportErrors,
+} from "../lib/item-dependencies";
 import { readNativeOnlyNames } from "../lib/native-only";
 import { collectPublicExports, importedNames } from "../lib/public-exports";
 
@@ -54,6 +61,25 @@ const EXCLUDED = new Set<string>([
   "social-fab", // multi-file (imports ./use-social-fab) — single-file shim cannot inline it yet
   "static-code", // multi-file (imports ./static-code-copy) — single-file shim cannot inline it yet
   "theme-bar", // imports the shell layout constants, which the package does not export
+]);
+
+/**
+ * The items whose files import `next` or `next/*` today. A Next.js app has it;
+ * any other app fails to build them. #737 moves them to framework-free APIs:
+ * drop each name here as its item stops importing `next` (the check fails until
+ * you do), and never add one.
+ */
+const NEXT_IMPORT_ALLOWLIST = new Set<string>([
+  "blog-card",
+  "breadcrumb",
+  "category-filter",
+  "lang-provider",
+  "navbar-saas",
+  "pagination",
+  "profile-section",
+  "search-bar",
+  "sidebar",
+  "view-switcher",
 ]);
 
 type RegistryItem = {
@@ -162,6 +188,7 @@ for (const item of registry.items) {
 // the @vllnt/ui rewrite would point at a file the consumer does not have.
 const RELATIVE_SPECIFIER = /(?:\bfrom\s+|\bimport\s*\(\s*)["']\.{1,2}\//;
 const publicExports = collectPublicExports(packageEntry);
+const importsByItem = new Map<string, string[]>();
 for (const item of registry.items) {
   for (const file of item.files ?? []) {
     const shimPath = join(repoRoot, "apps/registry", file.path);
@@ -177,9 +204,14 @@ for (const item of registry.items) {
         `Shim "${file.path}" still imports a relative path; shadcn installs would break.`,
       );
     }
+    const imported = importedPackages(shimSource);
+    importsByItem.set(item.name, [
+      ...(importsByItem.get(item.name) ?? []),
+      ...imported,
+    ]);
     const declared = new Set((item.dependencies ?? []).map(dependencyName));
-    const undeclared = importedPackages(shimSource).filter(
-      (name) => !declared.has(name),
+    const undeclared = imported.filter(
+      (name) => name !== NEXT_PACKAGE && !declared.has(name),
     );
     if (undeclared.length > 0) {
       errors.push(
@@ -199,6 +231,8 @@ for (const item of registry.items) {
     }
   }
 }
+
+errors.push(...nextImportErrors(importsByItem, NEXT_IMPORT_ALLOWLIST));
 
 const nativeManifest = new Map(
   nativeRegistry.components.map((component) => [component.name, component]),

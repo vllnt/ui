@@ -5,6 +5,7 @@ import {
   importedPackages,
   itemDependencies,
   itemTypesDependencies,
+  nextImportErrors,
   packageName,
 } from "./item-dependencies";
 
@@ -57,6 +58,7 @@ describe("importedPackages", () => {
       "@ui-sdk/react",
       "@vllnt/ui",
       "lucide-react",
+      "next",
       "next-themes",
       "react-syntax-highlighter",
     ]);
@@ -91,6 +93,19 @@ describe("itemDependencies", () => {
     ]);
   });
 
+  it("never lists next, which the integrity check limits instead", () => {
+    const source = [
+      'import Link from "next/link";',
+      'import { usePathname } from "next/navigation";',
+      'import { Search } from "lucide-react";',
+    ].join("\n");
+
+    expect(itemDependencies([source], DECLARED, UI)).toEqual([
+      UI,
+      "lucide-react@^0.468.0 || ^1.73.0",
+    ]);
+  });
+
   it("keeps @vllnt/ui when a file imports nothing else", () => {
     expect(
       itemDependencies(['export { AreaChart } from "@vllnt/ui"'], DECLARED, UI),
@@ -120,5 +135,37 @@ describe("dependencyName", () => {
     expect(dependencyName("@vllnt/ui@^0.4.0")).toBe("@vllnt/ui");
     expect(dependencyName("lucide-react@^1.73.0")).toBe("lucide-react");
     expect(dependencyName("next-themes")).toBe("next-themes");
+  });
+});
+
+describe("nextImportErrors", () => {
+  const ALLOWED = new Set(["breadcrumb"]);
+
+  it("passes when exactly the listed items import next", () => {
+    const imports = new Map([
+      ["breadcrumb", ["@vllnt/ui", "next"]],
+      ["button", ["@vllnt/ui"]],
+    ]);
+
+    expect(nextImportErrors(imports, ALLOWED)).toEqual([]);
+  });
+
+  it("fails when an unlisted item imports next or next/*", () => {
+    const imports = new Map([
+      ["breadcrumb", ["next"]],
+      ["button", importedPackages('import Link from "next/link";')],
+    ]);
+
+    expect(nextImportErrors(imports, ALLOWED)).toEqual([
+      expect.stringContaining('Item "button" imports "next"'),
+    ]);
+  });
+
+  it("fails when a listed item no longer imports next", () => {
+    const imports = new Map([["breadcrumb", ["@vllnt/ui"]]]);
+
+    expect(nextImportErrors(imports, ALLOWED)).toEqual([
+      expect.stringContaining('Item "breadcrumb" no longer imports "next"'),
+    ]);
   });
 });
