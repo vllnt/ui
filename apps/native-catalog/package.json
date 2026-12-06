@@ -28,6 +28,7 @@
     "prebuild": "pnpm build:renderer",
     "predev": "pnpm build:renderer",
     "preios": "pnpm build:renderer",
+    "pretypecheck": "pnpm build:renderer",
     "test:once": "jest --runInBand",
     "test:scripts": "node --test scripts/verify-published.test.mjs",
     "verify:published": "node scripts/verify-published.mjs",
