@@ -24,7 +24,13 @@ import { SparklineGrid } from '@vllnt/ui'
 ## Usage
 
 ```tsx
-<SparklineGrid rows={rows} />
+<SparklineGrid
+  columns={2}
+  items={[
+    { label: "Requests", value: "12.4k", change: 8.2, data: [4, 6, 5, 8, 9] },
+    { label: "Errors", value: "0.4%", change: -1.1, data: [3, 2, 4, 2, 1] },
+  ]}
+/>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />

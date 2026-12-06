@@ -28,16 +28,14 @@ import { ObjectCard } from '@vllnt/ui'
 ```tsx
 <ObjectCard
   kind="run"
-  status="running"
+  state="running"
   title="research-2025-04-15"
-  subtitle="claude-3.7"
+  summary="Nightly research run"
   metrics={[
-    { id: "qps",  label: "qps",  value: "240" },
-    { id: "p95",  label: "p95",  value: "180ms" },
+    { label: "qps", value: "240" },
+    { label: "p95", value: "180ms" },
   ]}
-  actions={[
-    { id: "open", label: "Open", onActivate: openRun },
-  ]}
+  actions={[{ label: "Open", onClick: openRun }]}
 />
 ```
 
