@@ -40,34 +40,37 @@ describe("Annotation", () => {
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {
       return;
     });
-    const { container } = render(
-      <p>
-        In guided reading,{" "}
-        <Annotation annotation="Temporary support for a learner.">
-          scaffolding
-        </Annotation>{" "}
-        helps.
-      </p>,
-    );
-    const trigger = screen.getByRole("button", { name: /scaffolding/i });
-    fireEvent.click(trigger);
-    const panel = screen.getByRole("dialog");
-    const nestingErrors = consoleError.mock.calls
-      .map((call) => call.map(String).join(" "))
-      .filter((message) =>
-        /validateDOMNesting|cannot be a descendant of|cannot contain a nested/.test(
-          message,
-        ),
+    try {
+      const { container } = render(
+        <p>
+          In guided reading,{" "}
+          <Annotation annotation="Temporary support for a learner.">
+            scaffolding
+          </Annotation>{" "}
+          helps.
+        </p>,
       );
-    consoleError.mockRestore();
-    if (stubbed) {
-      Reflect.deleteProperty(prototype, "showPopover");
-      Reflect.deleteProperty(prototype, "hidePopover");
+      const trigger = screen.getByRole("button", { name: /scaffolding/i });
+      fireEvent.click(trigger);
+      const panel = screen.getByRole("dialog");
+      const nestingErrors = consoleError.mock.calls
+        .map((call) => call.map(String).join(" "))
+        .filter((message) =>
+          /validateDOMNesting|cannot be a descendant of|cannot contain a nested/.test(
+            message,
+          ),
+        );
+      expect(container.querySelector("p")).toContainElement(panel);
+      expect(trigger).toHaveAttribute("aria-controls", panel.id);
+      expect(panel).toHaveClass("w-72", "max-w-xs", "space-y-2");
+      expect(panel).toHaveTextContent("Temporary support for a learner.");
+      expect(nestingErrors).toEqual([]);
+    } finally {
+      consoleError.mockRestore();
+      if (stubbed) {
+        Reflect.deleteProperty(prototype, "showPopover");
+        Reflect.deleteProperty(prototype, "hidePopover");
+      }
     }
-    expect(container.querySelector("p")).toContainElement(panel);
-    expect(trigger).toHaveAttribute("aria-controls", panel.id);
-    expect(panel).toHaveClass("w-72", "max-w-xs", "space-y-2");
-    expect(panel).toHaveTextContent("Temporary support for a learner.");
-    expect(nestingErrors).toEqual([]);
   });
 });

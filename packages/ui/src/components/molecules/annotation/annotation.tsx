@@ -35,6 +35,11 @@ export function Highlight({
 }
 
 export type AnnotationProps = {
+  /**
+   * The note shown in the popover. Pass inline content such as text,
+   * `<strong>`, `<a>` or `<code>`: Annotation often sits inside a `<p>`, where
+   * block elements such as `<p>` or `<div>` break HTML nesting.
+   */
   annotation: ReactNode;
   children: ReactNode;
   className?: string;
@@ -70,7 +75,7 @@ export function Annotation({
           <span className="block text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             {label}
           </span>
-          <span className="block text-sm text-muted-foreground [&>p]:mb-2">
+          <span className="block text-sm text-muted-foreground">
             {annotation}
           </span>
         </span>
