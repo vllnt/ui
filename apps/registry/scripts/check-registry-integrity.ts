@@ -16,9 +16,10 @@
  *   5. Shim imports resolve — every name a shim imports from "@vllnt/ui" must
  *      be a public export of the package (packages/ui/src/index.ts), otherwise
  *      the installed file fails to type-check (TS2305).
- *   6. Variants dependency — a shim that imports "class-variance-authority"
- *      (the rewrite of `lib/variants`) must list it in its item's dependencies:
- *      "@vllnt/ui" no longer installs it.
+ *   6. Imported packages are dependencies — every npm package a shim imports
+ *      (other than React, React DOM and Next.js) must be in its item's
+ *      "dependencies". With pnpm, a dependency of "@vllnt/ui" such as
+ *      "@ui-sdk/react" does not resolve from the app (#1133).
  *
  * Usage: pnpm -F @vllnt/ui-registry registry:integrity
  */
@@ -28,6 +29,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { listComponentDirectories } from "../lib/component-directory";
+import { dependencyName, importedPackages } from "../lib/item-dependencies";
 import { readNativeOnlyNames } from "../lib/native-only";
 import { collectPublicExports, importedNames } from "../lib/public-exports";
 
@@ -175,13 +177,15 @@ for (const item of registry.items) {
         `Shim "${file.path}" still imports a relative path; shadcn installs would break.`,
       );
     }
-    if (
-      /from\s+["']class-variance-authority["']/.test(shimSource) &&
-      !(item.dependencies ?? []).includes("class-variance-authority")
-    ) {
+    const declared = new Set((item.dependencies ?? []).map(dependencyName));
+    const undeclared = importedPackages(shimSource).filter(
+      (name) => !declared.has(name),
+    );
+    if (undeclared.length > 0) {
       errors.push(
-        `Shim "${file.path}" imports class-variance-authority, but item ` +
-          `"${item.name}" does not list it in "dependencies".`,
+        `Shim "${file.path}" imports ${undeclared.join(", ")}, but item ` +
+          `"${item.name}" does not list it in "dependencies". Run ` +
+          `\`pnpm -F @vllnt/ui-registry registry:build\` to recompute them.`,
       );
     }
     const missing = importedNames(shimSource, "@vllnt/ui").filter(
