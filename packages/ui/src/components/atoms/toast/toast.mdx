@@ -153,7 +153,7 @@ toast.promise(save(), {
 | `hotkey` | `string[]` | `["altKey", "KeyT"]` | Key codes that move focus to the toasts: modifiers (`altKey`, `ctrlKey`, `metaKey`, `shiftKey`) and one key (`KeyT`, `Digit1`, `F6`, `Slash`, `Backquote`). The hotkey also reaches the regions of toasts with their own `position`. |
 | `swipeDirections` | `("top" \| "right" \| "bottom" \| "left")[]` | toward the edge the stack sits on | The directions a toast can be swiped away in. A swipe of 20px, or a quick flick, dismisses it. The default adds the side the stack sits at, which flips in a right-to-left page. A mouse press on text, a press on a button or link, and a text selection do not start a swipe. |
 | `pauseWhenPageIsHidden` | `boolean` | `false` | Pauses the timers while the page is hidden. Off, they keep counting. |
-| `icons` | `{ success, error, info, warning, loading, close }` | | Replaces a type's icon, or the close button's. |
+| `icons` | `{ success, error, info, warning, loading, close }` | | Replaces a type's icon, or the close button's. `false` hides that icon; `undefined` or `null` keeps the default. |
 | `loadingIcon` | `ReactNode` | | The loading icon. `icons.loading` wins over it. |
 | `toastOptions` | `{ className, classNames, style, descriptionClassName, closeButton, duration, actionButtonStyle, cancelButtonStyle, unstyled }` | | What every toast gets. |
 | `containerAriaLabel` | `string` | `"Notifications"` | Label of the notifications landmark. |

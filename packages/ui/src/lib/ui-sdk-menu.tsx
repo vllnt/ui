@@ -22,6 +22,7 @@ import { Check, ChevronRight, Circle } from "lucide-react";
 
 import type { MaterialProps } from "./material";
 import type { PopperPoint } from "./popper";
+import { resolveLabels } from "./resolve-labels";
 import type { AsChildProps, ButtonValueProps, NarrowPartProps } from "./ui-sdk";
 import {
   asChildProps,
@@ -1415,7 +1416,10 @@ function createMenuParts(
   name: string,
   look: Partial<MenuLook> & Pick<MenuLook, "popup">,
 ) {
-  const merged = { ...DEFAULT_LOOK, ...look };
+  const merged = resolveLabels<Partial<MenuLook>>(
+    { ...DEFAULT_LOOK, labelledByTrigger: false, popup: look.popup },
+    look,
+  );
 
   return {
     CheckboxItem: bind(CheckboxItem, merged, `${name}CheckboxItem`),

@@ -1,9 +1,10 @@
 /**
- * Merges a `labels` prop over its defaults, one key at a time. A key the
+ * Merges caller overrides over their defaults, one key at a time. A key the
  * caller sets to `undefined` (or `null`) keeps its default, where an object
- * spread would erase it and leave an empty accessible name.
+ * spread would erase it, for example leaving an empty accessible name. Fits
+ * any per-key defaults: labels, icons, or a look of class strings.
  *
- * @param defaults - Every label, with its default value.
+ * @param defaults - Every key, with its default value.
  * @param labels - Optional overrides from the caller.
  * @returns The defaults with each set override applied.
  *
