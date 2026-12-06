@@ -408,6 +408,62 @@ function followHighlight(menu: HTMLElement): () => void {
 }
 
 /**
+ * Hands a Tab on the trigger of an open menu to the menu. Opened from the
+ * keyboard, ui-sdk focuses the first item, so with none focus stays on the
+ * trigger while a modal menu makes the rest of the page inert. ui-sdk
+ * handles Tab from inside the menu alone (focus the trigger, close, let Tab
+ * move on), so without this the Tab leaves the page and focus lands on the
+ * body. Returns what stops it.
+ */
+function forwardTriggerTab(menu: HTMLElement): () => void {
+  const forward = ({ key, shiftKey, target }: KeyboardEvent) => {
+    if (
+      key === "Tab" &&
+      menu.id &&
+      target instanceof Element &&
+      target.getAttribute("aria-controls") === menu.id
+    ) {
+      menu.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          bubbles: true,
+          cancelable: true,
+          key,
+          shiftKey,
+        }),
+      );
+    }
+  };
+  const { ownerDocument } = menu;
+  ownerDocument.addEventListener("keydown", forward, true);
+
+  return () => {
+    ownerDocument.removeEventListener("keydown", forward, true);
+  };
+}
+
+/**
+ * The `ref` of a menu popup: `ref`, and in a root menu the Tab hand-off from
+ * its trigger (see `forwardTriggerTab`).
+ */
+function useTriggerTab(
+  ref: React.RefCallback<HTMLDivElement>,
+  submenu: boolean,
+): React.RefCallback<HTMLDivElement> {
+  return React.useCallback(
+    (menu: HTMLDivElement | null) => {
+      ref(menu);
+      const stop = menu && !submenu ? forwardTriggerTab(menu) : undefined;
+
+      return () => {
+        stop?.();
+        ref(null);
+      };
+    },
+    [ref, submenu],
+  );
+}
+
+/**
  * The focus model of a menu popup: its own, or else its parent menu's. In the
  * virtual model the popup's `ref` also follows the highlight while the popup
  * is in the page.
@@ -714,6 +770,7 @@ const Popup = ({
     ref,
   );
   const { focusModel, menuRef, virtual } = useFocusModel(own, contentRef);
+  const popupRef = useTriggerTab(menuRef, submenu);
   React.useEffect(() => {
     register?.({
       dismiss: {
@@ -736,7 +793,7 @@ const Popup = ({
         finalFocus={finalFocus ?? closeAutoFocus(onCloseAutoFocus)}
         keepMounted={forceMount}
         onKeyDown={keyDownHandler(onKeyDown, loop, virtual)}
-        ref={menuRef}
+        ref={popupRef}
         render={contentRenderer(look, slot.render)}
         {...rest}
       >
