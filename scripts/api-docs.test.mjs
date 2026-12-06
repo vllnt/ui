@@ -208,12 +208,39 @@ test("refreshTypeDefinitions keeps a page whose type block has a comment the gen
   const fresh = render({ Item: "a: string" });
   for (const block of [
     "```tsx\ntype Item = {\n  // why a is a string\n  a: string\n}\n```",
-    "```tsx\ntype Item = {\n  a: string // my note\n}\n```",
     "```tsx\ntype Item = {\n  a: string\n  /** doc */\n}\n```",
   ]) {
     const page = TYPES(`### Item\n\n${block}\n\n${FIELDS}\n| \`a\` | \`string\` |`);
     assert.match(refreshTypeDefinitions(page, fresh, fieldRows).reason, /hand-written code in the Type Definitions section/);
   }
+  // The source has the field but no comment on it, so the comment is the page's own.
+  assert.match(
+    refreshTypeDefinitions(TYPES(TYPE("Item", "a: string // my note")), fresh, fieldRows).reason,
+    /comment the source does not have in the Type Definitions section: a: string \/\/ my note/,
+  );
+});
+
+test("refreshTypeDefinitions applies a changed source comment and a new type on a commented field", () => {
+  const page = TYPES(TYPE("Item", "a: number // per 1M tokens"));
+  for (const field of ["a: number // per 1K tokens", "a: { input?: number; } // per 1M tokens"]) {
+    assert.equal(refreshTypeDefinitions(page, render({ Item: field }), fieldRows).mdx, TYPES(TYPE("Item", field)));
+  }
+});
+
+test("refreshTypeDefinitions drops a commented field the source removed", () => {
+  const page = TYPES("### Item\n\n```tsx\ntype Item = {\n  a: number // per 1M tokens\n  b: string\n}\n```");
+  assert.equal(refreshTypeDefinitions(page, render({ Item: "b: string" }), fieldRows).mdx, TYPES(TYPE("Item", "b: string")));
+});
+
+test("refreshTypeDefinitions reads // inside quotes as part of the type, not a comment", () => {
+  const page = TYPES(TYPE("Item", `href: "https://a.dev" | 'b://x'`));
+  const field = `href: "https://b.dev" | \`c://\${string}\``;
+  assert.equal(refreshTypeDefinitions(page, render({ Item: field }), fieldRows).mdx, TYPES(TYPE("Item", field)));
+  // A comment after a quoted type is still a comment.
+  assert.match(
+    refreshTypeDefinitions(TYPES(TYPE("Item", `href: "https://a.dev" // mine`)), render({ Item: `href: "https://a.dev"` }), fieldRows).reason,
+    /comment the source does not have/,
+  );
 });
 
 test("refreshTypeDefinitions writes and keeps the comments the generator copies from the source", () => {
