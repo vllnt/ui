@@ -10,7 +10,10 @@
  *   a tag imported from any other module than `@vllnt/ui` is skipped. A tag with no import is
  *   looked up in the mdx file's own component folder first, then in the `@vllnt/ui` root index.
  * - A union props type passes when any member has the prop. `key` and `data-*` always pass.
- * - Tags that resolve to no library export (local helpers, icons) are skipped.
+ * - A tag imported from `@vllnt/ui` or `@vllnt/ui-native` that the package does not export fails.
+ *   A tag with no import that resolves to no library export (local helpers, icons) is skipped.
+ * - A package tsconfig that cannot be read or parsed (for example a missing `extends`) throws,
+ *   so a broken environment fails the check instead of resolving every tag to nothing.
  *
  * The props come from the TypeScript checker, not from the text resolver in `generate-docs.ts`:
  * that resolver reads one source file and cannot see props inherited from React or DOM types.
@@ -44,13 +47,15 @@ export interface MdxFile {
   text: string;
 }
 
-/** A JSX attribute that is not a prop of the component it is set on. */
-export interface Finding {
+/**
+ * A JSX attribute that is not a prop of the component it is set on (`prop`), or a tag imported
+ * from a library package that the package does not export (`notExportedBy`).
+ */
+export type Finding = {
   component: string;
   file: string;
   line: number;
-  prop: string;
-}
+} & ({ notExportedBy: string } | { prop: string });
 
 /** Checks the examples of one mdx file. */
 export interface MdxPropsChecker {
@@ -70,10 +75,27 @@ function loadPackage(source: PackageSource) {
     ts.sys,
     dirname(source.tsconfig),
   );
+  const errors = [
+    ...(config.error ? [config.error] : []),
+    ...parsed.errors.filter(
+      (error) => error.category === ts.DiagnosticCategory.Error,
+    ),
+  ];
+  if (errors.length > 0) {
+    const messages = errors.map((error) =>
+      ts.flattenDiagnosticMessageText(error.messageText, "\n"),
+    );
+    throw new Error(
+      `check-mdx-props: cannot load ${source.tsconfig}:\n  ${messages.join("\n  ")}`,
+    );
+  }
   const program = ts.createProgram({
     options: { ...parsed.options, noEmit: true, types: [] },
     rootNames: [source.entry, ...(source.roots ?? [])],
   });
+  if (!program.getSourceFile(source.entry)) {
+    throw new Error(`check-mdx-props: cannot load ${source.entry}`);
+  }
   const checker = program.getTypeChecker();
   const exportCache = new Map<string, Map<string, ts.Symbol>>();
 
@@ -104,8 +126,14 @@ function loadPackage(source: PackageSource) {
     return cached;
   }
 
-  /** The props types of `Name` or `Name.Part`, or undefined when it is not a component export. */
-  function propsTypes(tag: string, directory?: string): ts.Type[] | undefined {
+  /**
+   * Resolves `Name` or `Name.Part`. Returns undefined when the package has no such export, and
+   * `types: undefined` when the export is not a component.
+   */
+  function component(
+    tag: string,
+    directory?: string,
+  ): { types: ts.Type[] | undefined } | undefined {
     const [base = "", ...parts] = tag.split(".");
     let symbol =
       (directory && directoryExports(directory).get(base)) ||
@@ -114,7 +142,7 @@ function loadPackage(source: PackageSource) {
     if (symbol.flags & ts.SymbolFlags.Alias)
       symbol = checker.getAliasedSymbol(symbol);
     const declaration = symbol.valueDeclaration ?? symbol.declarations?.[0];
-    if (!declaration) return undefined;
+    if (!declaration) return { types: undefined };
     let type = checker.getTypeOfSymbolAtLocation(symbol, declaration);
     for (const part of parts) {
       const property = checker.getPropertyOfType(type, part);
@@ -128,10 +156,12 @@ function loadPackage(source: PackageSource) {
     const parameters = signatures.flatMap((signature) =>
       signature.getParameters().slice(0, 1),
     );
-    if (parameters.length === 0) return undefined;
-    return parameters.map((parameter) =>
-      checker.getTypeOfSymbolAtLocation(parameter, declaration),
-    );
+    if (parameters.length === 0) return { types: undefined };
+    return {
+      types: parameters.map((parameter) =>
+        checker.getTypeOfSymbolAtLocation(parameter, declaration),
+      ),
+    };
   }
 
   function hasProp(types: ts.Type[], name: string): boolean {
@@ -147,7 +177,7 @@ function loadPackage(source: PackageSource) {
     return types.some(accepts);
   }
 
-  return { hasProp, propsTypes };
+  return { component, hasProp };
 }
 
 type LoadedPackage = ReturnType<typeof loadPackage>;
@@ -206,18 +236,29 @@ export function createMdxPropsChecker(packages: {
     const [base = "", ...parts] = tag.split(".");
     const imported = imports.get(base);
     if (!imported)
-      return { name: tag, source: packages.web, useDirectory: true };
+      return {
+        module: undefined,
+        name: tag,
+        source: packages.web,
+        useDirectory: true,
+      };
     const name = [imported.imported, ...parts].join(".");
     if (NATIVE_MODULE.test(imported.module))
       return (
         packages.native && {
+          module: imported.module,
           name,
           source: packages.native,
           useDirectory: false,
         }
       );
     if (WEB_MODULE.test(imported.module))
-      return { name, source: packages.web, useDirectory: true };
+      return {
+        module: imported.module,
+        name,
+        source: packages.web,
+        useDirectory: true,
+      };
     return undefined;
   }
 
@@ -238,6 +279,10 @@ export function createMdxPropsChecker(packages: {
         ts.ScriptKind.TSX,
       );
       const imports = importsOf(block);
+      const lineOf = (node: ts.Node): number =>
+        open +
+        2 +
+        block.getLineAndCharacterOfPosition(node.getStart(block)).line;
       const visit = (node: ts.Node): void => {
         if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
           const tag = node.tagName.getText(block);
@@ -246,10 +291,19 @@ export function createMdxPropsChecker(packages: {
             : undefined;
           if (resolved) {
             const checker = load(resolved.source);
-            const types = checker.propsTypes(
+            const found = checker.component(
               resolved.name,
               resolved.useDirectory ? file.componentDirectory : undefined,
             );
+            if (!found && resolved.module) {
+              findings.push({
+                component: tag,
+                file: file.path,
+                line: lineOf(node),
+                notExportedBy: resolved.module,
+              });
+            }
+            const types = found?.types;
             for (const attribute of types ? node.attributes.properties : []) {
               if (!types || !ts.isJsxAttribute(attribute)) continue;
               const prop = attribute.name.getText(block);
@@ -259,12 +313,12 @@ export function createMdxPropsChecker(packages: {
                 checker.hasProp(types, prop)
               )
                 continue;
-              const line =
-                open +
-                2 +
-                block.getLineAndCharacterOfPosition(attribute.getStart(block))
-                  .line;
-              findings.push({ component: tag, file: file.path, line, prop });
+              findings.push({
+                component: tag,
+                file: file.path,
+                line: lineOf(attribute),
+                prop,
+              });
             }
           }
         }
@@ -280,13 +334,16 @@ export function createMdxPropsChecker(packages: {
 }
 
 /**
- * The error line for a finding: file, line, component and prop.
+ * The error line for a finding: file, line, component, and the prop or the package.
  *
  * @param finding - The finding to print.
- * @returns `file:line: <Component> has no prop "name"`.
+ * @returns `file:line: <Component> has no prop "name"` or `file:line: <Component> is not exported by <package>`.
  */
 export function formatFinding(finding: Finding): string {
-  return `${finding.file}:${finding.line}: <${finding.component}> has no prop "${finding.prop}"`;
+  const where = `${finding.file}:${finding.line}: <${finding.component}>`;
+  return "prop" in finding
+    ? `${where} has no prop "${finding.prop}"`
+    : `${where} is not exported by ${finding.notExportedBy}`;
 }
 
 /** Component source files (not stories, tests or fixtures) under `src/components`. */
@@ -346,12 +403,12 @@ function main(): void {
 
   if (findings.length > 0) {
     console.error(
-      `${findings.length} prop(s) in mdx examples that the component does not have:\n`,
+      `${findings.length} problem(s) in mdx examples: a prop the component does not have, or a component the package does not export:\n`,
     );
     for (const finding of findings)
       console.error(`  ${formatFinding(finding)}`);
     console.error(
-      "\nUse a real prop of the component's props type, or remove the attribute.",
+      "\nUse a real prop of the component's props type and a real export of the package.",
     );
     process.exit(1);
   }
@@ -361,5 +418,10 @@ function main(): void {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  main();
+  try {
+    main();
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error);
+    process.exit(1);
+  }
 }

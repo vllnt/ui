@@ -52,6 +52,30 @@ describe("check-mdx-props", () => {
     ).toEqual(['web.mdx:6: <Button> has no prop "onPress"']);
   });
 
+  it("reports a tag imported from a library package that the package does not export", () => {
+    const text = page(
+      'import { Badge } from "@vllnt/ui-native"\nimport { Missing } from "@vllnt/ui"\n\n<Badge tone="danger" />\n<Missing />',
+    );
+    expect(
+      checker.check({ path: "imports.mdx", text }).map(formatFinding),
+    ).toEqual([
+      "imports.mdx:7: <Badge> is not exported by @vllnt/ui-native",
+      "imports.mdx:8: <Missing> is not exported by @vllnt/ui",
+    ]);
+  });
+
+  it("throws when a package tsconfig cannot be loaded", () => {
+    const broken = createMdxPropsChecker({
+      web: {
+        entry: join(FIXTURE, "web/index.tsx"),
+        tsconfig: join(FIXTURE, "broken-tsconfig.json"),
+      },
+    });
+    expect(() =>
+      broken.check({ path: "a.mdx", text: page("<Badge />") }),
+    ).toThrow(/cannot load .*broken-tsconfig\.json.*missing-base\.json/s);
+  });
+
   it("skips tags imported from other modules and tags that are not library exports", () => {
     const text = page(
       'import { Badge } from "./local"\n\n<Badge anything />\n<Unknown whatever />',
