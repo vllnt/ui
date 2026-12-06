@@ -199,7 +199,7 @@ function cancelNothing(): void {
  *
  * This relies on ui-sdk ignoring a second change to the same open state while
  * the first is still running (`@ui-sdk/core` foundation/kernel/change.js, the
- * `changing.has(key) && sameValue(...)` guard). It is internal, not public
+ * `changing.has(key) && sameValue(...)` guard), which is internal, not public
  * API: recheck it, and the chosen-radio tests, on every ui-sdk upgrade.
  */
 function keyClickPrevented(press: Event): boolean {
