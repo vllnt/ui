@@ -86,6 +86,7 @@ const AXIS_LABEL_CASES = [
   { locale: "pt-BR", width: 800 },
   { locale: "ru-RU", width: 1280 },
   { locale: "vi-VN", width: 1280 },
+  { locale: "ko-KR", width: 1280 },
 ];
 
 for (const { locale, width } of AXIS_LABEL_CASES) {

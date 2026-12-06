@@ -255,14 +255,23 @@ function useDateFormatter(): (date: Date) => string {
   return useMounted() ? formatViewerDate : formatHydrationDate;
 }
 
+/** Hangul and CJK characters, which render about twice as wide as Latin ones. */
+const WIDE_CHARACTERS = /[ᄀ-ᅟ⺀-꓏가-힣豈-﫿＀-｠]/gu;
+
+/** A label's length in Latin-width characters: wide characters count twice. */
+function labelWidthChars(label: string): number {
+  return label.length + (label.match(WIDE_CHARACTERS)?.length ?? 0);
+}
+
 /**
  * Space one axis label needs, from its longest month: ~6.3 px per character
  * plus a margin, and never under {@link MIN_TICK_GAP_PX}. A pt-BR label,
- * `01 DE JAN. DE 2024`, gets 120 px (#1020).
+ * `01 DE JAN. DE 2024`, gets 120 px; a ko-KR one, `2024년 12월 28일`, gets
+ * 107 px (#1020).
  */
 function labelGapPx(formatDate: (date: Date) => string): number {
   const chars = Math.max(
-    ...SAMPLE_LABEL_DATES.map((date) => formatDate(date).length),
+    ...SAMPLE_LABEL_DATES.map((date) => labelWidthChars(formatDate(date))),
   );
   return Math.max(
     MIN_TICK_GAP_PX,
