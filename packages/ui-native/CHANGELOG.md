@@ -18,6 +18,10 @@ All notable changes to `@vllnt/ui-native` are documented in this file.
 - The build no longer splits code: `dist` has no shared `chunk-*.js` file, and no module imports one. Exports are unchanged. Every module used to import a 390 B shim chunk, and Metro kept each of those imports.
 - `pnpm -F @vllnt/ui-native size` checks bundle-size budgets in `pnpm ci:native`: esbuild minified and gzip sizes for `ThemeProvider` + `Button`, five common components and `export *`, and a Metro-style walk of every static import from each published entry, with a cap on the `@vllnt/ui-core` bytes it reaches. Budgets live in `scripts/size-budget.json`.
 
+### Fixed
+
+- The build writes `dist/subpaths` after tsup exits instead of from tsup's `onSuccess`. `onSuccess` fires when the JS build ends, while the DTS build's clean of every `dist/**/*.d.ts` can land later and delete all subpath `.d.ts` files, so `pack:check` failed when the DTS build was slow.
+
 ## [0.1.0] - 2026-11-20
 
 ### Added

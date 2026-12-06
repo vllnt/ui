@@ -66,9 +66,10 @@ export default defineConfig({
     "react-native",
   ],
   format: ["esm"],
-  // Then `dist/subpaths/<name>.js` and `.d.ts` for `@vllnt/ui-native/<name>`.
-  onSuccess:
-    "node scripts/restore-optional-requires.mjs && node scripts/write-subpaths.mjs",
+  // `dist/subpaths` is written by the `build` script after tsup exits, not
+  // here: `onSuccess` fires when the JS build ends, and the DTS build's clean
+  // (every `dist/**/*.d.ts`) can still land after it.
+  onSuccess: "node scripts/restore-optional-requires.mjs",
   outDir: "dist",
   // Every source import is already external (see the plugin above), so a
   // shared chunk would only hold esbuild's `__require` shim, and splitting
