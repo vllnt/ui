@@ -63,6 +63,7 @@ type TriggerContentProps = {
 type OptionListProps = {
   disabled: boolean;
   emptyText: string;
+  label: string;
   onSelect: (value: string) => void;
   options: MultiSelectOption[];
   searchable: boolean;
@@ -136,31 +137,103 @@ function TriggerContent({ placeholder, selectedOptions }: TriggerContentProps) {
   );
 }
 
-function OptionList({
-  disabled,
-  emptyText,
-  onSelect,
-  options,
-  searchable,
-  searchAriaLabel,
-  searchPlaceholder,
-  selectedValues,
-}: OptionListProps) {
+/**
+ * The ring of the open list when it takes focus itself, as it does without a
+ * search field: the highlight shows the option, the ring shows the list has
+ * focus. Inset, so the popover around the list does not clip it.
+ */
+const LIST_FOCUS_RING =
+  "outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
+
+/** Where each list key moves the highlight, from `current` among `count` options. */
+const LIST_STEPS: Readonly<
+  Partial<Record<string, (current: number, count: number) => number>>
+> = {
+  ArrowDown: (current, count) => Math.min(current + 1, count - 1),
+  ArrowUp: (current) => Math.max(current - 1, 0),
+  End: (_current, count) => count - 1,
+  Home: () => 0,
+};
+
+/** The id `aria-activedescendant` names for the option at `index`. */
+const optionId = (listId: string, index: number) => `${listId}-${index}`;
+
+/**
+ * Keyboard of the list when there is no search field, and the list takes
+ * focus itself: the arrows, Home and End move the highlight, Enter and Space
+ * toggle the highlighted option, and `aria-activedescendant` names it. The
+ * search field gets these keys from the command itself, so a searchable list
+ * gets nothing from here.
+ */
+function useListKeys(
+  { disabled, label, onSelect, options, searchable }: OptionListProps,
+  listId: string,
+) {
+  const [highlight, setHighlight] = React.useState<string>();
+  if (searchable) {
+    return { command: undefined, list: undefined };
+  }
+  const enabled = options.filter((option) => !disabled && !option.disabled);
+  const index = Math.max(
+    enabled.findIndex((option) => option.label.trim() === highlight),
+    0,
+  );
+  const active = enabled[index];
+  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const step = LIST_STEPS[event.key];
+    if (!step && event.key !== "Enter" && event.key !== " ") {
+      return;
+    }
+    event.preventDefault();
+    const option = step ? enabled[step(index, enabled.length)] : active;
+    if (option && step) {
+      setHighlight(option.label.trim());
+    } else if (option) {
+      onSelect(option.value);
+    }
+  };
+
+  return {
+    command: { onValueChange: setHighlight, value: active?.label.trim() },
+    list: {
+      "aria-activedescendant":
+        active && optionId(listId, options.indexOf(active)),
+      className: LIST_FOCUS_RING,
+      label,
+      onKeyDown,
+      tabIndex: 0,
+    },
+  };
+}
+
+function OptionList(props: OptionListProps) {
+  const {
+    disabled,
+    emptyText,
+    onSelect,
+    options,
+    searchable,
+    searchAriaLabel,
+    searchPlaceholder,
+    selectedValues,
+  } = props;
   const selectedSet = new Set(selectedValues);
+  const listId = React.useId();
+  const keys = useListKeys(props, listId);
 
   return (
-    <Command>
+    <Command {...keys.command}>
       {searchable ? (
         <CommandInput
           aria-label={searchAriaLabel}
           placeholder={searchPlaceholder}
         />
       ) : null}
-      <CommandList aria-multiselectable="true">
+      <CommandList aria-multiselectable="true" {...keys.list}>
         <CommandEmpty>{emptyText}</CommandEmpty>
         <CommandGroup>
           <div>
-            {options.map((option) => {
+            {options.map((option, index) => {
               const isSelected = selectedSet.has(option.value);
 
               return (
@@ -169,6 +242,7 @@ function OptionList({
                   aria-selected={isSelected}
                   className="gap-2"
                   disabled={disabled || option.disabled}
+                  id={searchable ? undefined : optionId(listId, index)}
                   key={option.value}
                   onSelect={() => {
                     onSelect(option.value);
@@ -195,12 +269,17 @@ function OptionList({
   );
 }
 
-/**
- * The ring of the open list when it takes focus itself, as it does without a
- * search field: the highlight shows the option, the ring shows the list has
- * focus. Same ring as a virtual-focus menu.
- */
-const LIST_FOCUS_RING = "focus-visible:ring-2 focus-visible:ring-ring";
+/** Without a search field, the list takes focus when the popover opens. */
+function focusList(event: Event) {
+  const list =
+    event.currentTarget instanceof HTMLElement
+      ? event.currentTarget.querySelector("[cmdk-list]")
+      : null;
+  if (list instanceof HTMLElement) {
+    event.preventDefault();
+    list.focus();
+  }
+}
 
 function MultiSelectContent({
   contentId,
@@ -218,15 +297,14 @@ function MultiSelectContent({
     <PopoverContent
       align="start"
       aria-label={label}
-      className={cn(
-        "w-[var(--radix-popover-trigger-width)] p-0",
-        LIST_FOCUS_RING,
-      )}
+      className="w-[var(--radix-popover-trigger-width)] p-0"
       id={contentId}
+      onOpenAutoFocus={searchable ? undefined : focusList}
     >
       <OptionList
         disabled={disabled}
         emptyText={emptyText}
+        label={label}
         onSelect={onSelect}
         options={options}
         searchable={searchable}

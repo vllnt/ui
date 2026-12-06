@@ -270,14 +270,153 @@ describe("MultiSelect selection and highlight", () => {
     const trigger = screen.getByRole("combobox");
     trigger.focus();
     fireEvent.keyDown(trigger, { key: "ArrowDown" });
-    const panel = screen.getByRole("dialog");
+    const list = screen.getByRole("listbox");
 
     await waitFor(() => {
-      expect(panel).toHaveFocus();
+      expect(list).toHaveFocus();
     });
-    expect(panel).toHaveClass(
+    expect(list).toHaveClass(
       "focus-visible:ring-2",
+      "focus-visible:ring-inset",
       "focus-visible:ring-ring",
     );
+    expect(screen.getByRole("dialog")).not.toHaveClass(
+      "has-[[cmdk-list]:focus-visible]:ring-2",
+    );
+  });
+});
+
+const KEY_OPTIONS = [
+  { label: "React", value: "react" },
+  { disabled: true, label: "Svelte", value: "svelte" },
+  { label: "Vue", value: "vue" },
+  { label: "Solid", value: "solid" },
+];
+
+/** Opens a MultiSelect without search from the keyboard; returns its focused list. */
+async function openWithoutSearch(
+  props: Partial<React.ComponentProps<typeof MultiSelect>> = {},
+) {
+  render(<MultiSelect options={KEY_OPTIONS} {...props} />);
+  const trigger = screen.getByRole("combobox");
+  trigger.focus();
+  fireEvent.keyDown(trigger, { key: "ArrowDown" });
+  const list = screen.getByRole("listbox");
+  await waitFor(() => {
+    expect(list).toHaveFocus();
+  });
+  return list;
+}
+
+async function expectActive(list: HTMLElement, name: string) {
+  const option = screen.getByRole("option", { name });
+  await waitFor(() => {
+    expect(option).toHaveAttribute("data-selected", "true");
+  });
+  expect(list).toHaveAttribute("aria-activedescendant", option.id);
+}
+
+describe("MultiSelect without search, from the keyboard (#960)", () => {
+  it("highlights the first option when it opens", async () => {
+    const list = await openWithoutSearch();
+    await expectActive(list, "React");
+  });
+
+  it("moves the highlight with ArrowDown and ArrowUp, skipping disabled options", async () => {
+    const list = await openWithoutSearch();
+    await expectActive(list, "React");
+
+    fireEvent.keyDown(list, { key: "ArrowDown" });
+    await expectActive(list, "Vue");
+    fireEvent.keyDown(list, { key: "ArrowDown" });
+    await expectActive(list, "Solid");
+    fireEvent.keyDown(list, { key: "ArrowDown" });
+    await expectActive(list, "Solid");
+    fireEvent.keyDown(list, { key: "ArrowUp" });
+    await expectActive(list, "Vue");
+    fireEvent.keyDown(list, { key: "ArrowUp" });
+    await expectActive(list, "React");
+  });
+
+  it("jumps to the first and last option with Home and End", async () => {
+    const list = await openWithoutSearch();
+
+    fireEvent.keyDown(list, { key: "End" });
+    await expectActive(list, "Solid");
+    fireEvent.keyDown(list, { key: "Home" });
+    await expectActive(list, "React");
+  });
+
+  it("toggles the highlighted option with Enter and Space", async () => {
+    const onValueChange = vi.fn();
+    const list = await openWithoutSearch({ onValueChange });
+
+    fireEvent.keyDown(list, { key: "ArrowDown" });
+    await expectActive(list, "Vue");
+    fireEvent.keyDown(list, { key: "Enter" });
+    expect(onValueChange).toHaveBeenLastCalledWith(["vue"]);
+    await waitFor(() => {
+      expect(screen.getByRole("option", { name: "Vue" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      );
+    });
+
+    fireEvent.keyDown(list, { key: " " });
+    expect(onValueChange).toHaveBeenLastCalledWith([]);
+    expect(list).toHaveFocus();
+  });
+
+  it("closes with Escape and gives focus back to the trigger", async () => {
+    const onOpenChange = vi.fn();
+    const list = await openWithoutSearch({ onOpenChange });
+
+    fireEvent.keyDown(list, { key: "Escape" });
+    await waitFor(() => {
+      expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    });
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    await waitFor(() => {
+      expect(screen.getByRole("combobox")).toHaveFocus();
+    });
+  });
+
+  it("names the focused list after the MultiSelect label", async () => {
+    await openWithoutSearch({ "aria-label": "Frameworks" });
+    expect(screen.getByRole("listbox", { name: "Frameworks" })).toHaveFocus();
+  });
+
+  it.each([
+    [
+      "every option is disabled",
+      KEY_OPTIONS.map((o) => ({ ...o, disabled: true })),
+    ],
+    ["there are no options", []],
+  ])("keeps the page still on list keys when %s", async (_case, options) => {
+    const onValueChange = vi.fn();
+    const list = await openWithoutSearch({ onValueChange, options });
+
+    const passed = [" ", "Enter", "ArrowDown", "ArrowUp", "Home", "End"].filter(
+      (key) => fireEvent.keyDown(list, { key }),
+    );
+    expect(passed).toEqual([]);
+    expect(fireEvent.keyDown(list, { key: "a" })).toBe(true);
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it("leaves the searchable list to its search field", async () => {
+    render(<MultiSelect defaultOpen options={KEY_OPTIONS} searchable />);
+    const list = screen.getByRole("listbox");
+
+    expect(list).not.toHaveAttribute("tabindex");
+    expect(list).not.toHaveAttribute("aria-activedescendant");
+
+    const search = screen.getByRole("combobox", { name: "Search options" });
+    search.focus();
+    fireEvent.keyDown(search, { key: "End" });
+    const solid = screen.getByRole("option", { name: "Solid" });
+    await waitFor(() => {
+      expect(search).toHaveAttribute("aria-activedescendant", solid.id);
+    });
   });
 });
