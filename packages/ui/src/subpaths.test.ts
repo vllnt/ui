@@ -243,6 +243,18 @@ const barrelCopy = JSON.parse(
 ) as Record<string, { runtime: Record<string, string>; types: string[] }>;
 
 describe("docs barrel copy (scripts/lib/docs-barrel.json)", () => {
+  it("has one entry for each component scripts/api-docs.test.mjs generates a page for", () => {
+    const pageTest = readFileSync(
+      join(__dirname, "../../../scripts/api-docs.test.mjs"),
+      "utf8",
+    );
+    const pages = pageTest.matchAll(
+      /"(?:atoms|molecules|organisms|templates)\/([\w-]+)"/g,
+    );
+    const directories = [...new Set([...pages].map((page) => page[1]))];
+    expect(Object.keys(barrelCopy).sort()).toEqual(directories.sort());
+  });
+
   it.each(Object.entries(barrelCopy))(
     "matches what collectSubpaths gives for %s",
     (name, { runtime, types }) => {

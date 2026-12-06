@@ -3,13 +3,22 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
+  API_PROPS_END,
+  API_PROPS_START,
   API_TABLE_END,
   API_TABLE_START,
   refreshApiTable,
+  refreshPropsLine,
   refreshTypeDefinitions,
   wrapApiTable,
 } from "../packages/ui/scripts/lib/api-region.ts";
-import { describeAccepted, parseMembers, readObjectType } from "../packages/ui/scripts/lib/component-source.ts";
+import {
+  cvaVariantNames,
+  describeAccepted,
+  extractTypeBlock,
+  parseMembers,
+  readObjectType,
+} from "../packages/ui/scripts/lib/component-source.ts";
 import { closestExport, docsImportProblems, docsRootImports, importBlockNames } from "../packages/ui/scripts/lib/docs-imports.ts";
 import { createTypeResolver } from "../packages/ui/scripts/lib/type-resolver.ts";
 import { analyzeComponent, generateMdx, parameterType } from "../packages/ui/scripts/generate-docs.ts";
@@ -99,8 +108,36 @@ test("describeAccepted names native elements, ui-sdk parts and props types, neve
     describeAccepted("MaterialProps & React.HTMLAttributes<HTMLSpanElement>"),
     "Also accepts all native `HTMLSpanElement` attributes and the props of `MaterialProps`.",
   );
-  assert.equal(describeAccepted("VariantProps<typeof badgeVariants>"), undefined);
   assert.equal(describeAccepted(""), undefined);
+});
+
+test("describeAccepted names the variant props of a VariantProps<typeof …> base", () => {
+  const names = (constant) => (constant === "itemVariants" ? ["size", "variant"] : constant === "groupVariants" ? ["orientation"] : []);
+  assert.equal(
+    describeAccepted('React.ComponentPropsWithoutRef<"div"> & VariantProps<typeof itemVariants>', names),
+    "Also accepts all native `<div>` element props and the variant props `size` and `variant`.",
+  );
+  assert.equal(describeAccepted("VariantProps<typeof groupVariants>", names), "Also accepts the variant prop `orientation`.");
+  // A wrapper function, not a cva call: no names to list, so the sentence names the function.
+  assert.equal(describeAccepted("VariantProps<typeof badgeVariants>"), "Also accepts the variant props of `badgeVariants`.");
+
+  const source = [
+    'const other = cva("", { variants: { tone: { a: "x" } } });',
+    "const itemVariants = /* @__PURE__ */ cva(\"flex\", {",
+    '  variants: { size: { sm: "h-8" }, variant: { muted: "bg-muted" } },',
+    "});",
+    "const plainVariants = (options) => other(options);",
+  ].join("\n");
+  assert.deepEqual(cvaVariantNames(source, "itemVariants"), ["size", "variant"]);
+  assert.deepEqual(cvaVariantNames(source, "plainVariants"), []);
+  assert.deepEqual(cvaVariantNames(source, "missingVariants"), []);
+
+  const api = (dir) => {
+    const page = generatedPage(dir);
+    return page.slice(page.indexOf(API_TABLE_START), page.indexOf(API_TABLE_END));
+  };
+  assert.match(api("atoms/button-group"), /^Also accepts all native `<div>` element props and the variant prop `orientation`\.$/m);
+  assert.match(api("atoms/item"), /^Also accepts all native `<div>` element props and the variant props `size` and `variant`\.$/m);
 });
 
 test("describeAccepted lists the keys of a Pick, which takes only those props", () => {
@@ -165,6 +202,32 @@ test("refreshApiTable leaves pages it cannot place alone", () => {
     refreshApiTable(`## API Reference\n\n<Controls />\n\n${API_TABLE_START}\n`, TABLE, generated).reason,
     /one start\/end pair/,
   );
+});
+
+const PROPS_REGION = (line) => `${API_PROPS_START}\n\n${line}\n\n${API_PROPS_END}`;
+const HAND_TABLE = "| Prop | Type | Description |\n| ---- | ---- | ----------- |\n| `a` | `string` | Written by hand |";
+
+test("refreshPropsLine puts only the Props line after <Controls /> of a hand-written page, and keeps it", () => {
+  const page = PAGE(`\n${HAND_TABLE}\n`);
+  const placed = refreshPropsLine(page, "Props: `CardProps`");
+  assert.equal(placed.mdx, PAGE(`\n${PROPS_REGION("Props: `CardProps`")}\n\n${HAND_TABLE}\n`));
+  assert.equal(placed.changed, true);
+  assert.deepEqual(refreshPropsLine(placed.mdx, "Props: `CardProps`"), { changed: false, mdx: placed.mdx });
+  // The table refresh still sees hand-written text, so the descriptions stay.
+  assert.match(refreshApiTable(placed.mdx, TABLE, generated).reason, /hand-written text/);
+});
+
+test("refreshPropsLine rewrites or removes the line between its markers and leaves other pages alone", () => {
+  const marked = PAGE(`\n${PROPS_REGION("Props: `OldProps`")}\n\n${HAND_TABLE}\n`);
+  assert.equal(refreshPropsLine(marked, "Props: `CardProps`").mdx, PAGE(`\n${PROPS_REGION("Props: `CardProps`")}\n\n${HAND_TABLE}\n`));
+  assert.equal(refreshPropsLine(marked, "").mdx, PAGE(`\n${HAND_TABLE}\n`));
+  // A page with api-table markers holds its Props line in that block.
+  const tabled = PAGE(`\n${wrapApiTable(TABLE)}\n`);
+  assert.deepEqual(refreshPropsLine(tabled, "Props: `CardProps`"), { changed: false, mdx: tabled });
+  // No importable props type: nothing to add.
+  assert.deepEqual(refreshPropsLine(PAGE(`\n${HAND_TABLE}\n`), ""), { changed: false, mdx: PAGE(`\n${HAND_TABLE}\n`) });
+  assert.match(refreshPropsLine("## API Reference\n\nText only.\n", "Props: `CardProps`").reason, /no `<Controls \/>`/);
+  assert.match(refreshPropsLine(`${marked}\n${API_PROPS_END}\n`, "Props: `CardProps`").reason, /one start\/end pair/);
 });
 
 const FIELDS = "| Field | Type |\n| ----- | ---- |";
@@ -435,4 +498,13 @@ test("parameterType reads only the component's own parameter list", () => {
     undefined,
   );
   assert.equal(parameterType(`const Bare = named("Bare", Impl);${later}`, "Bare"), undefined);
+});
+
+test("extractTypeBlock does not count braces inside comments and strings", () => {
+  const list = "({ a /* }: Wrong */ }: XProps)";
+  assert.equal(extractTypeBlock(list, 0), " a /* }: Wrong */ ");
+  assert.equal(parameterType(`const X = ${list} => null;`, "X"), "XProps");
+  assert.equal(parameterType("const Y = ({ a, // }: Wrong\n  b }: YProps) => null;", "Y"), "YProps");
+  assert.equal(parameterType('const Z = ({ a = "}: Wrong" }: ZProps) => null;', "Z"), "ZProps");
+  assert.equal(extractTypeBlock("{ a: string; /* never closes }", 0), "");
 });

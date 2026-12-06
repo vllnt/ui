@@ -59,6 +59,12 @@ const [kind, setKind] = useState<'invite' | 'list'>('list')
 
 <Controls />
 
+{/* api-props:start */}
+
+Props: `ShareDialogPeopleProps`
+
+{/* api-props:end */}
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `people` | `ShareDialogPeoplePerson[]` | Yes | People with access: `id`, `name`, `role` (a `roles` value), optional `email` and `avatarSrc` |

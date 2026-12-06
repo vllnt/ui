@@ -3,6 +3,23 @@
     "types": ["ContentCardPost", "ContentCardProps"],
     "runtime": { "BlogCard": "BlogCard", "ContentCard": "ContentCard" }
   },
+  "button-group": {
+    "types": ["ButtonGroupProps"],
+    "runtime": {
+      "ButtonGroup": "ButtonGroup",
+      "buttonGroupVariants": "buttonGroupVariants"
+    }
+  },
+  "chain-of-thought": {
+    "types": [
+      "ChainOfThoughtProps",
+      "ChainOfThoughtStatus",
+      "ChainOfThoughtStep"
+    ],
+    "runtime": {
+      "ChainOfThought": "ChainOfThought"
+    }
+  },
   "checklist": {
     "types": ["ChecklistItem", "ChecklistProps"],
     "runtime": {
@@ -29,6 +46,25 @@
       "useEraColumnColor": "useEraColumnColor"
     }
   },
+  "item": {
+    "types": [
+      "ItemActionsProps",
+      "ItemContentProps",
+      "ItemDescriptionProps",
+      "ItemMediaProps",
+      "ItemProps",
+      "ItemTitleProps"
+    ],
+    "runtime": {
+      "Item": "Item",
+      "ItemActions": "ItemActions",
+      "ItemContent": "ItemContent",
+      "ItemDescription": "ItemDescription",
+      "ItemMedia": "ItemMedia",
+      "ItemTitle": "ItemTitle",
+      "itemVariants": "itemVariants"
+    }
+  },
   "progress-card": {
     "types": ["ProgressCardProgress", "ProgressCardProps"],
     "runtime": { "ContentCard": "ProgressCard" }
@@ -36,6 +72,12 @@
   "quiz": {
     "types": ["QuizOption", "QuizProps"],
     "runtime": { "Quiz": "Quiz" }
+  },
+  "scrim": {
+    "types": ["ScrimProps"],
+    "runtime": {
+      "Scrim": "Scrim"
+    }
   },
   "separator": {
     "types": ["PlainSeparatorProps"],
