@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { cn } from "../../../lib/utils";
 
 import { useCloseWhileHidden } from "./toast-hidden";
@@ -94,7 +95,8 @@ type ToasterProps = Omit<
   visibleToasts?: number;
 };
 
-const DEFAULT_ICONS: ToasterIcons = {
+const DEFAULT_ICONS: Required<ToasterIcons> = {
+  close: <XIcon size={12} strokeWidth={1.5} />,
   error: <OctagonXIcon className="size-4" />,
   info: <InfoIcon className="size-4" />,
   loading: (
@@ -482,7 +484,7 @@ function CloseButton({
       className={cn(!unstyled && CLOSE_CLASS, slot("closeButton"))}
       onClickCapture={toast.dismissible === false ? keepOpen : undefined}
     >
-      {look.icons.close ?? <XIcon size={12} strokeWidth={1.5} />}
+      {look.icons.close}
     </ToastClose>
   );
 }
@@ -630,11 +632,13 @@ function PositionedRegion({
   const look: Look = {
     closeButton,
     dir,
-    icons: {
-      ...DEFAULT_ICONS,
-      ...(loadingIcon === undefined ? {} : { loading: loadingIcon }),
-      ...icons,
-    },
+    icons: resolveLabels(
+      {
+        ...DEFAULT_ICONS,
+        ...(loadingIcon === undefined ? {} : { loading: loadingIcon }),
+      },
+      icons,
+    ),
     invert,
     position,
     richColors,
