@@ -1,6 +1,8 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { ThresholdRing } from "./threshold-ring";
 
 describe("ThresholdRing", () => {
@@ -47,4 +49,11 @@ describe("ThresholdRing", () => {
     const [filled, total] = dash.split(" ").map(Number);
     expect(filled).toBeCloseTo((total ?? 0) * 0.5);
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => <ThresholdRing labels={labels} tone="warn" value={0.5} />,
+    { region: undefined },
+  );
 });

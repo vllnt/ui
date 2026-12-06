@@ -126,3 +126,4 @@ Skip the side panel and let the image span the full width.
 - Out of scope for the MVP: explicit fullscreen mode, multi-page document navigation, side-by-side comparison mode, and IIIF tile loading. Wire those externally — feed pages by re-rendering the root with a different `source`.
 - The stage emits `data-zoom` (current factor) and `data-rotation` (degrees) on its scrolling container; annotations emit `data-annotation-id` for analytics + CSS hooks.
 - The component throws if you render a sub-component (e.g. `PrimarySourceZoomIn`) outside the root.
+- Slot children (`PrimarySourceToolbar`, `PrimarySourceAnnotations`, `PrimarySourceTranscription`, `PrimarySourceContext`) can be listed one by one or mapped from an array. A fragment (`<>…</>`) does not work as a slot wrapper: pass the slots as direct children or in an array.

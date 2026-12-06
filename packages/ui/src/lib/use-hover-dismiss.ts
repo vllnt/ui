@@ -21,6 +21,12 @@ export type HoverDismissHandlers<TElement extends Element> = {
 export type UseHoverDismissResult<TElement extends Element> = {
   /** True after Escape, until the pointer or focus comes back. */
   dismissed: boolean;
+  /**
+   * True while the pointer rests on the trigger or focus sits on it, and it
+   * is not dismissed. Show the content from this when CSS `:hover` and
+   * `:focus-visible` are not enough: a tap, a mouse click, scripted events.
+   */
+  open: boolean;
   /** Spread on the trigger: its own handlers, called after the hook's. */
   triggerProps: Required<HoverDismissHandlers<TElement>>;
 };
@@ -61,6 +67,7 @@ export function useHoverDismiss<TElement extends Element>(
   });
   return {
     dismissed,
+    open: (hovered || focused) && !dismissed,
     triggerProps: {
       onBlur: (event) => {
         setFocused(false);

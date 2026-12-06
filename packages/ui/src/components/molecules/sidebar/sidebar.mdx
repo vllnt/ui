@@ -90,21 +90,3 @@ type SidebarSection = {
 | `items` | [`SidebarItem`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/sidebar/sidebar.tsx)`[]` | Yes | Array of `SidebarItem` objects |
 | `title` | `string` | No | - |
 
-### CollapsibleSectionProps
-
-```tsx
-type CollapsibleSectionProps = {
-  children: React.ReactNode
-  collapsible?: boolean
-  defaultOpen?: boolean
-  title: string
-}
-```
-
-| Field | Type | Required | Description |
-| ----- | ---- | -------- | ----------- |
-| `children` | `React.ReactNode` | Yes | React content (JSX, string, number, etc.) |
-| `collapsible` | `boolean` | No | `true` or `false` |
-| `defaultOpen` | `boolean` | No | `true` or `false` |
-| `title` | `string` | Yes | - |
-

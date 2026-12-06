@@ -4,14 +4,14 @@ import Link from "next/link";
 import type { HeadingTag } from "../../../lib/types";
 import { Button } from "../../atoms/button/button";
 
-type ProfileDict = {
+export type ProfileDict = {
   profile: {
     name: string;
     tagline: string;
   };
 };
 
-type SocialLink = {
+export type SocialLink = {
   href: string;
   label: string;
 };

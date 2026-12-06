@@ -636,6 +636,7 @@ const classGroupEntries: readonly (readonly [string, ClassGroup])[] = [
   ["pointer-events", [{ "pointer-events": ["none", "auto"] }]],
   ["resize", [{ resize: ["none", "y", "x", ""] }]],
   ["scroll-m", [{ "scroll-m": getSpacingWithArbitrary() }]],
+  ["scroll-py", [{ "scroll-py": getSpacingWithArbitrary() }]],
   ["snap-type", [{ snap: ["none", "x", "y", "both"] }]],
   ["snap-strictness", [{ snap: ["mandatory", "proximity"] }]],
   [

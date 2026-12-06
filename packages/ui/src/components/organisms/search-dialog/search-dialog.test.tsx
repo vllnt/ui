@@ -472,3 +472,24 @@ describe("SearchDialog Escape with text typed", () => {
     });
   });
 });
+
+it("keeps the default scope labels when one is undefined (#1055)", () => {
+  render(
+    <SearchDialog
+      docsSearch={vi.fn()}
+      items={componentItems}
+      onSelect={vi.fn()}
+      scopeLabels={{
+        components: undefined,
+        docs: undefined,
+        everything: undefined,
+      }}
+    />,
+  );
+  fireEvent.click(screen.getByRole("button", { name: /search/i }));
+  expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+    "Components",
+    "Docs",
+    "Everything",
+  ]);
+});

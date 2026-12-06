@@ -6,6 +6,7 @@ import { Check, ChevronsUpDown } from "lucide-react";
 
 import { named } from "../../../lib/named";
 import { useLazyElementRef } from "../../../lib/ui-sdk";
+import { restoreFocus } from "../../../lib/ui-sdk-dismiss";
 import { useControllableState } from "../../../lib/use-controllable-state";
 import { cn } from "../../../lib/utils";
 import { Button } from "../../atoms/button/button";
@@ -234,10 +235,13 @@ function useComboboxState({
    * Focus goes back to the trigger inside the pick, before the close: the
    * popover then closes with focus already outside it, so ui-sdk does not
    * return focus while React renders the closed state. It goes back even when
-   * a controlled `open` stays true.
+   * a controlled `open` stays true. It goes back as a popup returns it, so a
+   * tooltip around the trigger stays closed after a pick with Enter.
    */
   const handleSelect = (nextValue: string, trigger: HTMLElement | null) => {
-    trigger?.focus({ preventScroll: true });
+    if (trigger) {
+      restoreFocus(trigger);
+    }
     setResolvedValue(nextValue === resolvedValue ? "" : nextValue);
     setOpen(false);
   };

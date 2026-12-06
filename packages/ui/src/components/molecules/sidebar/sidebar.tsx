@@ -18,6 +18,7 @@ import { usePathname } from "next/navigation";
 import { FOCUS_RING } from "../../../lib/focus-ring";
 import type { MaterialProps } from "../../../lib/material";
 import { keyByOccurrence } from "../../../lib/occurrence-keys";
+import { restoreFocus } from "../../../lib/ui-sdk-dismiss";
 import { containTab } from "../../../lib/use-focus-containment";
 import { useMounted } from "../../../lib/use-mounted";
 import { cn } from "../../../lib/utils";
@@ -520,7 +521,7 @@ function useMobileFocusReturn({
           : null;
       scrollContainerRef.current?.focus();
     } else if (wasMobileOpen && (!isMobile || !open)) {
-      returnFocusRef.current?.focus();
+      if (returnFocusRef.current) restoreFocus(returnFocusRef.current);
       returnFocusRef.current = null;
     }
 
@@ -579,6 +580,11 @@ type AsideClassNameOptions = {
   open: boolean;
 };
 
+/**
+ * Server output and the hydration render assume a wide screen. On a narrow
+ * one, `max-lg:invisible` keeps that off-screen drawer out of the Tab order
+ * until the client knows the viewport.
+ */
 function getAsideClassName({
   collapsed,
   isMobile,
@@ -593,7 +599,9 @@ function getAsideClassName({
     collapsed ? "w-0" : isMobile ? "w-[calc(100%-3rem)] max-w-80" : "w-64",
     isMobile && open && "translate-x-0",
     isMobile && !open && "-translate-x-full",
-    !isMobile && !collapsed && "-translate-x-full lg:translate-x-0",
+    !isMobile &&
+      !collapsed &&
+      "-translate-x-full lg:translate-x-0 max-lg:invisible",
     !isMobile && collapsed && "-translate-x-full",
   );
 }

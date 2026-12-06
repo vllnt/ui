@@ -257,3 +257,49 @@ test("an allowance name main already has gets a number", () => {
     "t3-add-chart-3.json",
   );
 });
+
+test("a gzip-gated check fails on gzip growth past the free amount", () => {
+  const base = {
+    checks: {
+      Button: { bytes: 1000, gzipBytes: 400 },
+      Select: { bytes: 1000, gzipBytes: 400 },
+    },
+  };
+  const head = {
+    checks: {
+      Button: { bytes: 1400, gzipBytes: 1000 },
+      Select: { bytes: 1400, gzipBytes: 1000 },
+    },
+  };
+  const rows = compareSizes({
+    base,
+    freeGrowthBytes: 512,
+    gzipGated: ["Select"],
+    head,
+  });
+  assert.deepEqual(
+    rows.map((row) => [row.name, row.delta, row.gzipDelta, row.status]),
+    [
+      ["Button", 400, 600, "ok"],
+      ["Select", 400, 600, "over"],
+    ],
+  );
+  const message = overMessage({
+    allowanceFile: "t3-x.json",
+    freeGrowthBytes: 512,
+    over: rows.filter((row) => row.status === "over"),
+  });
+  assert.match(message, /Select: \+400 B, gzip \+600 B \(allowed \+512 B\)/);
+  assert.match(message, /"Select": 600/);
+});
+
+test("a gzip-gated check passes when raw and gzip stay within the allowance", () => {
+  const rows = compareSizes({
+    allowances: { Select: 2000 },
+    base: { checks: { Select: { bytes: 1000, gzipBytes: 400 } } },
+    freeGrowthBytes: 512,
+    gzipGated: ["Select"],
+    head: { checks: { Select: { bytes: 2900, gzipBytes: 1100 } } },
+  });
+  assert.equal(rows[0].status, "ok");
+});

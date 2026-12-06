@@ -31,6 +31,27 @@ import { Step, StepByStep } from '@vllnt/ui'
 
 <Canvas of={Stories.Default} sourceState="shown" />
 
+## Interactive mode and labels
+
+With `interactive`, each step number becomes a toggle button. Its accessible name is `Step 1, Install` by default, and `aria-pressed` tells screen readers whether the step is completed. The heading shows a `1/2 completed` counter. Set `labels` to localize both:
+
+```tsx
+<StepByStep
+  interactive
+  labels={{
+    progress: (completed, total) => `${completed} sur ${total} terminées`,
+    toggleStep: (title, stepNumber) => `Étape ${stepNumber} : ${title}`,
+  }}
+  title="Guide"
+>
+  <Step title="Installer">…</Step>
+</StepByStep>
+```
+
+The second argument of `toggleStep` is the step number. The native `StepByStep` passes the completed state there instead, so don't share one `labels` object between web and native.
+
+Each label you leave out keeps its default.
+
 ## API Reference
 
 ### StepByStep
@@ -43,6 +64,7 @@ import { Step, StepByStep } from '@vllnt/ui'
 | ---- | ---- | -------- | ----------- |
 | `as` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | No | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
 | `interactive` | `boolean` | No | `true` or `false` |
+| `labels` | [`StepByStepLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/step-by-step/step-by-step.tsx) | No | `StepByStepLabels` object |
 | `title` | `string` | No | - |
 
 ### StepByStep.Step
@@ -53,26 +75,4 @@ import { Step, StepByStep } from '@vllnt/ui'
 | `title` | `string` | Yes | - |
 
 {/* api-table:end */}
-
-## Type Definitions
-
-### InteractiveStepProps
-
-```tsx
-type InteractiveStepProps = {
-  isCompleted: boolean
-  isLast: boolean
-  onToggle: () => void
-  stepNumber: number
-  title: string
-}
-```
-
-| Field | Type | Required | Description |
-| ----- | ---- | -------- | ----------- |
-| `isCompleted` | `boolean` | Yes | `true` or `false` |
-| `isLast` | `boolean` | Yes | `true` or `false` |
-| `onToggle` | `() => void` | Yes | Callback function |
-| `stepNumber` | `number` | Yes | - |
-| `title` | `string` | Yes | - |
 

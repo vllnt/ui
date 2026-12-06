@@ -7,6 +7,7 @@ import {
   callPreventDefault,
   DismissContext,
   type DismissHandlers,
+  restoreFocus,
   runDismissHandlers,
   useDismissRoot,
   useRegisterDismissHandlers,
@@ -167,6 +168,41 @@ describe("useDismissRoot", () => {
     result.current.handleOpenChange(false, details(false));
     expect(onOpenChange).toHaveBeenCalledTimes(2);
     expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.anything());
+  });
+
+  it("keeps a focus-opened popup closed while focus sits where restoreFocus gave it back", () => {
+    const onOpenChange = vi.fn();
+    const { result } = renderHook(() => useDismissRoot(onOpenChange));
+    const { getByRole } = render(
+      <>
+        <button type="button">Trigger</button>
+        <button type="button">Next</button>
+        <button disabled type="button">
+          Off
+        </button>
+      </>,
+    );
+    const open = (reason: string) => {
+      const change = details(false, reason);
+      result.current.handleOpenChange(true, change);
+
+      return change;
+    };
+
+    restoreFocus(getByRole("button", { name: "Trigger" }));
+    expect(open("trigger-focus").cancel).toHaveBeenCalledTimes(1);
+    expect(open("trigger-hover").cancel).not.toHaveBeenCalled();
+    expect(onOpenChange).toHaveBeenCalledTimes(1);
+
+    // Once focus leaves, focus coming back opens it again.
+    getByRole("button", { name: "Next" }).focus();
+    getByRole("button", { name: "Trigger" }).focus();
+    expect(open("trigger-focus").cancel).not.toHaveBeenCalled();
+
+    // An element that takes no focus keeps nothing closed later.
+    restoreFocus(getByRole("button", { name: "Off" }));
+    expect(open("trigger-focus").cancel).not.toHaveBeenCalled();
+    expect(onOpenChange).toHaveBeenCalledTimes(3);
   });
 });
 

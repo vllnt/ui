@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Children,
   type ComponentPropsWithoutRef,
   createContext,
   type ReactNode,
@@ -15,6 +16,7 @@ import { clamp } from "../../../lib/clamp";
 import type { MaterialProps } from "../../../lib/material";
 import { named } from "../../../lib/named";
 import { projectEquirectangular } from "../../../lib/project-equirectangular";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { useEscapeKey } from "../../../lib/use-escape-key";
 import { cn } from "../../../lib/utils";
 
@@ -412,8 +414,8 @@ type ChildBuckets = {
 };
 
 function bucketChildren(children: ReactNode): ChildBuckets {
-  const list: ReactNode[] = Array.isArray(children) ? children : [children];
-  return list.reduce<ChildBuckets>(
+  // Flattens nested arrays, so `items.map(...)` children land in a bucket.
+  return Children.toArray(children).reduce<ChildBuckets>(
     (accumulator, child) => {
       const name = displayName(child);
       if (name === ChoroplethLegend.displayName) accumulator.legend = child;
@@ -557,7 +559,7 @@ export const ChoroplethMap = /* @__PURE__ */ named(
     } = props;
     const titleId = useId();
     const resolvedLabels = useMemo(
-      () => ({ ...DEFAULT_LABELS, ...labels }),
+      () => resolveLabels(DEFAULT_LABELS, labels),
       [labels],
     );
 

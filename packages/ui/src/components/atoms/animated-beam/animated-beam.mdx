@@ -56,39 +56,3 @@ Also accepts all native `<svg>` element props.
 
 {/* api-table:end */}
 
-## Type Definitions
-
-### BeamGeometry
-
-```tsx
-type BeamGeometry = {
-  height: number
-  path: string
-  width: number
-}
-```
-
-| Field | Type | Required | Description |
-| ----- | ---- | -------- | ----------- |
-| `height` | `number` | Yes | - |
-| `path` | `string` | Yes | - |
-| `width` | `number` | Yes | - |
-
-### GeometryInput
-
-```tsx
-type GeometryInput = {
-  container: HTMLElement | null
-  curvature: number
-  from: HTMLElement | null
-  to: HTMLElement | null
-}
-```
-
-| Field | Type | Required | Description |
-| ----- | ---- | -------- | ----------- |
-| `container` | `HTMLElement \| null` | Yes | `HTMLElement` or `null` |
-| `curvature` | `number` | Yes | - |
-| `from` | `HTMLElement \| null` | Yes | `HTMLElement` or `null` |
-| `to` | `HTMLElement \| null` | Yes | `HTMLElement` or `null` |
-

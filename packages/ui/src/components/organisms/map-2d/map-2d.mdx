@@ -76,7 +76,7 @@ Drop a static raster or SVG behind the overlay layer to give the user something 
 
 ## Standalone popups
 
-Use `MapPopup` when you need a popup that lives outside the marker hover lifecycle (e.g., a selection driven by external state). The marker tooltip remains a hover/focus affordance.
+Use `MapPopup` when you need a popup that lives outside the marker hover lifecycle (e.g., a selection driven by external state). The marker tooltip shows while the pointer rests on the marker or focus sits on it (keyboard, tap or click), and Escape hides it. Markers can be listed one by one or mapped from an array.
 
 <Canvas of={Stories.WithStandalonePopup} sourceState="shown" />
 
@@ -109,3 +109,4 @@ Skip `MapControls` for a static map.
 - Out of scope for the MVP: live map tiles (no Mapbox / MapLibre runtime), marker clustering, fullscreen + scale + compass controls, fit-bounds, lines / multi-polygon GeoJSON, custom basemap styles. Wire those externally — you can already swap the backdrop to change the basemap.
 - The SVG canvas emits `data-zoom`, `data-pan-x`, `data-pan-y` for analytics / CSS hooks. Markers emit `data-marker-id`; polygons emit `data-shape-id`.
 - The component throws if you render a sub-component (e.g. `MapZoomIn`) outside the root.
+- Children can be listed one by one or mapped from an array. A fragment (`<>…</>`) does not work as a slot wrapper: pass markers, layers, controls and popups as direct children or in an array.

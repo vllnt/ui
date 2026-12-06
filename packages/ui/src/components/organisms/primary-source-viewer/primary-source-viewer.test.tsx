@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import {
   PrimarySourceAnnotation,
   PrimarySourceAnnotations,
@@ -129,6 +131,26 @@ describe("PrimarySourceViewer", () => {
     ).toBeInTheDocument();
   });
 
+  it("renders slots passed as a mapped array", () => {
+    const pages = ["John, by the grace of God"];
+    render(
+      <PrimarySourceViewer source={SOURCE} title="Doc">
+        {pages.map((page) => (
+          <PrimarySourceTranscription key={page}>
+            <p>{page}</p>
+          </PrimarySourceTranscription>
+        ))}
+        {[<PrimarySourceZoomIn key="in" />].map((button) => (
+          <PrimarySourceToolbar key="toolbar">{button}</PrimarySourceToolbar>
+        ))}
+      </PrimarySourceViewer>,
+    );
+    expect(
+      screen.getByRole("region", { name: "Transcription" }),
+    ).toHaveTextContent("John, by the grace of God");
+    expect(screen.getByLabelText("Zoom in")).toBeInTheDocument();
+  });
+
   it("throws when subcomponents render outside the root", () => {
     expect(() => render(<PrimarySourceZoomIn />)).toThrow(
       /PrimarySourceViewer subcomponent/,
@@ -150,4 +172,30 @@ describe("PrimarySourceTranscription landmark", () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole("complementary")).not.toBeInTheDocument();
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => (
+      <PrimarySourceViewer
+        labels={labels}
+        origin="England"
+        period="Medieval"
+        source={SOURCE}
+        title="Magna Carta (1215)"
+      >
+        <PrimarySourceToolbar>
+          <PrimarySourceZoomIn />
+          <PrimarySourceZoomOut />
+          <PrimarySourceRotate />
+        </PrimarySourceToolbar>
+      </PrimarySourceViewer>
+    ),
+    {
+      region: undefined,
+      rotate: undefined,
+      zoomIn: undefined,
+      zoomOut: undefined,
+    },
+  );
 });

@@ -10,12 +10,17 @@ function Trigger({
   enabled?: boolean;
   onPointerEnter?: () => void;
 }) {
-  const { dismissed, triggerProps } = useHoverDismiss<HTMLButtonElement>(
+  const { dismissed, open, triggerProps } = useHoverDismiss<HTMLButtonElement>(
     { onPointerEnter },
     enabled,
   );
   return (
-    <button data-dismissed={dismissed} type="button" {...triggerProps}>
+    <button
+      data-dismissed={dismissed}
+      data-open={open}
+      type="button"
+      {...triggerProps}
+    >
       Trigger
     </button>
   );
@@ -26,6 +31,24 @@ const escape = (): void => {
 };
 
 describe("useHoverDismiss", () => {
+  it("is open while hovered or focused, and closed once dismissed", () => {
+    render(<Trigger />);
+    const trigger = screen.getByRole("button");
+    expect(trigger).toHaveAttribute("data-open", "false");
+    fireEvent.pointerEnter(trigger);
+    expect(trigger).toHaveAttribute("data-open", "true");
+    fireEvent.focus(trigger);
+    fireEvent.pointerLeave(trigger);
+    expect(trigger).toHaveAttribute("data-open", "true");
+    escape();
+    expect(trigger).toHaveAttribute("data-open", "false");
+    fireEvent.blur(trigger);
+    fireEvent.focus(trigger);
+    expect(trigger).toHaveAttribute("data-open", "true");
+    fireEvent.blur(trigger);
+    expect(trigger).toHaveAttribute("data-open", "false");
+  });
+
   it("dismisses on Escape while hovered, until the pointer comes back", () => {
     const onPointerEnter = vi.fn();
     render(<Trigger onPointerEnter={onPointerEnter} />);

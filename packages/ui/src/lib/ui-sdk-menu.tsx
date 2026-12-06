@@ -12,6 +12,7 @@ import {
   MenuSub as MenuSubRoot,
   MenuSubTrigger as MenuSubTriggerPart,
 } from "@ui-sdk/react/menu";
+import { withSource } from "@ui-sdk/react/observe";
 import {
   mergeProps,
   renderElement,
@@ -21,6 +22,7 @@ import { Check, ChevronRight, Circle } from "lucide-react";
 
 import type { MaterialProps } from "./material";
 import type { PopperPoint } from "./popper";
+import { resolveLabels } from "./resolve-labels";
 import type { AsChildProps, ButtonValueProps, NarrowPartProps } from "./ui-sdk";
 import {
   asChildProps,
@@ -61,6 +63,8 @@ type ValueChange = NonNullable<
 type RadioPick = {
   /** Reports the item's value to its group, as Radix did on every pick. */
   choose: (press: Event) => void;
+  /** Whether a pick leaves the menu open (`closeOnSelect={false}`). */
+  keepsOpen: boolean;
   select?: SelectHandler;
 };
 
@@ -160,8 +164,11 @@ function rechooseRadio(press: Event): void {
 
 /**
  * Keeps the menu open when the `onSelect` of the item that closes it called
- * `preventDefault()`. A pick on the chosen radio item reaches here without
- * running anything yet, so it runs here.
+ * `preventDefault()`, or when the picked radio item keeps it open. A pick on
+ * the chosen radio item reaches here without running anything yet, so it runs
+ * here, after Enter or Space clicks the item as a pointer pick does. On a
+ * radio item that keeps the menu open, that pick runs the click and nothing
+ * more, as a pointer pick there runs no `onSelect` and no change.
  */
 function keepOpenAfterSelect({
   cancel,
@@ -171,10 +178,17 @@ function keepOpenAfterSelect({
   if (reason !== "item-press" || !event) {
     return;
   }
+  const radio = pickedRadio(event);
+  const keepsOpen = radio ? selections.picks.get(radio)?.keepsOpen : false;
   if (!selections.handled.has(event)) {
+    if (keyClickPrevented(event) || keepsOpen) {
+      cancel();
+
+      return;
+    }
     rechooseRadio(event);
   }
-  if (selections.kept.has(event)) {
+  if (keepsOpen || selections.kept.has(event)) {
     cancel();
   }
 }
@@ -182,6 +196,30 @@ function keepOpenAfterSelect({
 /** The `cancel` of a pick that has no menu close left to cancel. */
 function cancelNothing(): void {
   /* the menu close is already decided */
+}
+
+/**
+ * Clicks the chosen radio item that Enter or Space picked, as a pointer pick
+ * does. The click's own close does nothing inside the key's close, so the
+ * key's close goes on. Says whether a handler prevented the click, so nothing
+ * more runs.
+ *
+ * This relies on ui-sdk ignoring a second change to the same open state while
+ * the first is still running (`@ui-sdk/core` foundation/kernel/change.js, the
+ * `changing.has(key) && sameValue(...)` guard), which is internal, not public
+ * API: recheck it, and the chosen-radio tests, on every ui-sdk upgrade.
+ */
+function keyClickPrevented(press: Event): boolean {
+  const radio = pickedRadio(press);
+  let click: Event | undefined;
+  const keep = (event: Event) => {
+    click = event;
+  };
+  radio?.addEventListener("click", keep);
+  const clicked = clickOnSelectKey(press, radio, cancelNothing);
+  radio?.removeEventListener("click", keep);
+
+  return clicked && click?.defaultPrevented !== false;
 }
 
 /** What ui-sdk would report for a pick it saw no change in. */
@@ -317,14 +355,21 @@ const FocusModelContext =
  * Gives focus to the item's menu whenever something focuses the item. ui-sdk
  * focuses the item it highlights (on open from the keyboard, on each key, on
  * hover, and on the submenu trigger when a submenu closes); in the virtual
- * model the menu that holds the item takes that focus instead.
+ * model the menu that holds the item takes that focus instead. Returns what
+ * gives the item back its own `focus()`, so a menu switched to the roving
+ * model focuses its items again.
  */
-function focusMenuInstead(item: HTMLElement | null): void {
-  if (item) {
-    item.focus = (options) => {
-      item.closest<HTMLElement>(MENU)?.focus(options);
-    };
+function focusMenuInstead(item: HTMLElement | null): (() => void) | undefined {
+  if (!item) {
+    return undefined;
   }
+  item.focus = (options) => {
+    item.closest<HTMLElement>(MENU)?.focus(options);
+  };
+
+  return () => {
+    Reflect.deleteProperty(item, "focus");
+  };
 }
 
 /**
@@ -354,20 +399,24 @@ function useItemRender<State>(
 /**
  * A press on an item of the menu leaves focus on the menu: without it, the
  * press would focus the item, as a link or a button rendered with `asChild`
- * does. The click still runs the item.
+ * does. The click still runs the item. A press on anything else in the menu,
+ * such as a filter input, focuses it as usual.
  */
 function keepFocusOnPress(event: MouseEvent): void {
   const { currentTarget: menu, target } = event;
-  if (target instanceof Element && target.closest(MENU) === menu) {
+  if (
+    target instanceof Element &&
+    target.closest(MENU_ITEM)?.closest(MENU) === menu
+  ) {
     event.preventDefault();
   }
 }
 
 /**
  * Keeps a virtual-focus menu's `aria-activedescendant` on its highlighted
- * item, and clears it when the item loses the highlight or leaves the page.
- * It never moves focus: the items do that (see `focusMenuInstead`). Returns
- * what stops it.
+ * item, and clears it when the item loses the highlight or leaves the page,
+ * or the menu stops following. It never moves focus: the items do that (see
+ * `focusMenuInstead`). Returns what stops it.
  */
 function followHighlight(menu: HTMLElement): () => void {
   const sync = () => {
@@ -392,7 +441,64 @@ function followHighlight(menu: HTMLElement): () => void {
   return () => {
     observer.disconnect();
     menu.removeEventListener("mousedown", keepFocusOnPress);
+    menu.removeAttribute("aria-activedescendant");
   };
+}
+
+/**
+ * Hands a Tab on the trigger of an open menu to the menu. Opened from the
+ * keyboard, ui-sdk focuses the first item, so with none focus stays on the
+ * trigger while a modal menu makes the rest of the page inert. ui-sdk
+ * handles Tab from inside the menu alone (focus the trigger, close, let Tab
+ * move on), so without this the Tab leaves the page and focus lands on the
+ * body. Returns what stops it.
+ */
+function forwardTriggerTab(menu: HTMLElement): () => void {
+  const forward = ({ key, shiftKey, target }: KeyboardEvent) => {
+    if (
+      key === "Tab" &&
+      menu.id &&
+      target instanceof Element &&
+      target.getAttribute("aria-controls") === menu.id
+    ) {
+      menu.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          bubbles: true,
+          cancelable: true,
+          key,
+          shiftKey,
+        }),
+      );
+    }
+  };
+  const { ownerDocument } = menu;
+  ownerDocument.addEventListener("keydown", forward, true);
+
+  return () => {
+    ownerDocument.removeEventListener("keydown", forward, true);
+  };
+}
+
+/**
+ * The `ref` of a menu popup: `ref`, and in a root menu the Tab hand-off from
+ * its trigger (see `forwardTriggerTab`).
+ */
+function useTriggerTab(
+  ref: React.RefCallback<HTMLDivElement>,
+  submenu: boolean,
+): React.RefCallback<HTMLDivElement> {
+  return React.useCallback(
+    (menu: HTMLDivElement | null) => {
+      ref(menu);
+      const stop = menu && !submenu ? forwardTriggerTab(menu) : undefined;
+
+      return () => {
+        stop?.();
+        ref(null);
+      };
+    },
+    [ref, submenu],
+  );
 }
 
 /**
@@ -702,6 +808,7 @@ const Popup = ({
     ref,
   );
   const { focusModel, menuRef, virtual } = useFocusModel(own, contentRef);
+  const popupRef = useTriggerTab(menuRef, submenu);
   React.useEffect(() => {
     register?.({
       dismiss: {
@@ -724,7 +831,7 @@ const Popup = ({
         finalFocus={finalFocus ?? closeAutoFocus(onCloseAutoFocus)}
         keepMounted={forceMount}
         onKeyDown={keyDownHandler(onKeyDown, loop, virtual)}
-        ref={menuRef}
+        ref={popupRef}
         render={contentRenderer(look, slot.render)}
         {...rest}
       >
@@ -782,6 +889,62 @@ type MenuItemProps = AsChildProps &
     textValue?: string;
   };
 
+type ItemSelect = NonNullable<MenuItemProps["onSelect"]>;
+
+const SELECT_KEYS = new Set(["Enter", " "]);
+
+/**
+ * The `ref` of an item, and what clicks the item on Enter and Space. ui-sdk
+ * runs the keys on an item without a click, so the `onClick` of an `asChild`
+ * child never ran. As Radix did, the key clicks the item instead: the click
+ * runs the child's `onClick`, then runs the item again, which selects or
+ * changes it and closes the menu. `clickOnKey` stops the key's own run, so
+ * each runs once.
+ */
+function useClickOnKey(ref: React.Ref<HTMLDivElement> | undefined) {
+  const element = React.useRef<HTMLDivElement>(null);
+  const itemRef = React.useCallback(
+    (item: HTMLDivElement | null) => {
+      element.current = item;
+      assignRef(ref, item);
+    },
+    [ref],
+  );
+  const clickOnKey = (event: Event | undefined, stop?: () => void) =>
+    clickOnSelectKey(event, element.current, stop);
+
+  return { clickOnKey, itemRef };
+}
+
+/**
+ * Clicks `item` when `event` is Enter or Space, after `stop` ends the key's
+ * own run of the item. An item's run ends on `preventDefault()` on the key, a
+ * change's or a menu close's on its `cancel`. Says whether it clicked.
+ */
+function clickOnSelectKey(
+  event: Event | undefined,
+  item: Element | null,
+  stop = () => {
+    event?.preventDefault();
+  },
+): boolean {
+  if (
+    !(
+      event instanceof KeyboardEvent &&
+      SELECT_KEYS.has(event.key) &&
+      item instanceof HTMLElement
+    )
+  ) {
+    return false;
+  }
+  stop();
+  withSource("keyboard", () => {
+    item.click();
+  });
+
+  return true;
+}
+
 const Item = ({
   asChild,
   children,
@@ -789,17 +952,24 @@ const Item = ({
   disabled,
   inset,
   look,
+  onSelect,
+  ref,
   textValue,
   ...props
 }: WithLook<MenuItemProps>) => {
   const slot = asChildProps({ asChild, children });
   const render = useItemRender(slot.render);
+  const { clickOnKey, itemRef } = useClickOnKey(ref);
+  const handleSelect: ItemSelect = (event) =>
+    clickOnKey(event) ? undefined : onSelect?.(event);
 
   return (
     <MenuItemPart
       className={cn(look.item, inset && "pl-8", className)}
       disabled={disabled}
       label={typeaheadLabel(disabled, textValue)}
+      onSelect={handleSelect}
+      ref={itemRef}
       render={render}
       {...props}
     >
@@ -897,6 +1067,7 @@ const CheckboxItem = ({
   look,
   onCheckedChange,
   onSelect,
+  ref,
   textValue,
   ...props
 }: WithLook<MenuCheckboxItemProps>) => {
@@ -916,7 +1087,11 @@ const CheckboxItem = ({
       </MenuItemIndicator>
     </span>,
   );
+  const { clickOnKey, itemRef } = useClickOnKey(ref);
   const handleCheckedChange: CheckedChange = (next, details) => {
+    if (clickOnKey(details.event, details.cancel)) {
+      return;
+    }
     selectChecked(details, onSelect);
     onCheckedChange?.(next, details);
   };
@@ -939,6 +1114,7 @@ const CheckboxItem = ({
       disabled={disabled}
       label={typeaheadLabel(disabled, textValue)}
       onCheckedChange={handleCheckedChange}
+      ref={itemRef}
       render={render}
       value={value}
       {...props}
@@ -981,6 +1157,15 @@ const RadioGroup = ({
     latest.current = onValueChange;
   });
   const handleValueChange: ValueChange = (value, details) => {
+    if (
+      clickOnSelectKey(
+        details.event,
+        pickedRadio(details.event),
+        details.cancel,
+      )
+    ) {
+      return;
+    }
     selectRadio(details.event);
     onValueChange?.(value, details);
   };
@@ -1023,6 +1208,21 @@ type MenuRadioItemProps = AsChildProps &
 /**
  * The `ref` of a radio item. It keeps the item's element and what a pick does
  * where a press on the item can find them, and still passes the element on.
+ *
+ * ui-sdk closes the menu after a pick when `closeOnSelect` is true, and on the
+ * item that holds the value it reports nothing else. So an item of a root menu
+ * always asks ui-sdk to close, and `keepOpenAfterSelect` cancels the close of
+ * an item that keeps the menu open: Enter and Space on the chosen item still
+ * reach a callback that clicks it. An item of a submenu passes `closeOnSelect`
+ * on as given: ui-sdk closes the submenu (reason `parent-close`) before it
+ * asks the root, and the root's cancel can't reopen it.
+ *
+ * This relies on ui-sdk internals, not public API, in `@ui-sdk/core`:
+ * `selectRadio` (components/menu/menu-parts.js) closing the menu for the
+ * chosen item too; a cancelled `item-press` close doing nothing else, with
+ * `hide` (foundation/popups/popup-steps.js) setting `returnFocus` back to
+ * `true`; and the submenu-first close order (components/menu/menu-api.js).
+ * Recheck them, and the keep-open radio tests, on every ui-sdk upgrade.
  */
 function usePickRef(
   pick: RadioPick,
@@ -1039,6 +1239,9 @@ function usePickRef(
         selections.picks.set(element, {
           choose: (press) => {
             latest.current.choose(press);
+          },
+          get keepsOpen() {
+            return latest.current.keepsOpen;
           },
           select: (event) => {
             latest.current.select?.(event);
@@ -1065,6 +1268,7 @@ const RadioItem = ({
   ...props
 }: WithLook<MenuRadioItemProps>) => {
   const group = React.use(RadioGroupContext);
+  const submenu = React.use(SubmenuContext);
   const slot = withIndicator(
     asChild,
     children,
@@ -1079,6 +1283,7 @@ const RadioItem = ({
       choose: (press) => {
         group?.current?.(value, rechosenDetails(press));
       },
+      keepsOpen: !(submenu || closeOnSelect),
       select: onSelect,
     },
     ref,
@@ -1090,7 +1295,7 @@ const RadioItem = ({
   return (
     <MenuRadioItemPart
       className={cn(look.checkable, className)}
-      closeOnSelect={closeOnSelect}
+      closeOnSelect={submenu ? closeOnSelect : true}
       disabled={disabled}
       label={typeaheadLabel(disabled, textValue)}
       ref={selectRef}
@@ -1211,7 +1416,10 @@ function createMenuParts(
   name: string,
   look: Partial<MenuLook> & Pick<MenuLook, "popup">,
 ) {
-  const merged = { ...DEFAULT_LOOK, ...look };
+  const merged = resolveLabels<Partial<MenuLook>>(
+    { ...DEFAULT_LOOK, labelledByTrigger: false, popup: look.popup },
+    look,
+  );
 
   return {
     CheckboxItem: bind(CheckboxItem, merged, `${name}CheckboxItem`),

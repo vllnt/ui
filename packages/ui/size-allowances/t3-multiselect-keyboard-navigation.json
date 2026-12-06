@@ -1,0 +1,4 @@
+{
+  "reason": "MultiSelect without search gets keyboard support (focus on open, arrows, Home/End, Enter/Space, Escape, aria-activedescendant) for WCAG 2.1.1; +941 B raw, +377 B gzip.",
+  "bytes": { "* (every export, up front)": 1000 }
+}

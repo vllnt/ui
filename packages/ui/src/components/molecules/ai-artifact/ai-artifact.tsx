@@ -23,6 +23,7 @@ import {
 
 import { copyText } from "../../../lib/copy-text";
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { cn } from "../../../lib/utils";
 import { Badge } from "../../atoms/badge/badge";
 import { Button } from "../../atoms/button/button";
@@ -411,7 +412,7 @@ export const AIArtifact = /* @__PURE__ */ named(
       ...rest
     } = props;
     const resolvedLabels = useMemo(
-      () => ({ ...DEFAULT_LABELS, ...labels }),
+      () => resolveLabels(DEFAULT_LABELS, labels),
       [labels],
     );
     const contextValue = useArtifactController({

@@ -1,4 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { Exercise } from "./exercise";
 
@@ -29,3 +32,31 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 export const HeadingOverride: Story = { args: { as: "h2" } };
+
+/**
+ * Asks for the hint, then shows the solution. It ends with both shown.
+ */
+export const Demo: Story = {
+  args: {
+    solution: (
+      <pre className="rounded bg-muted p-3 text-xs">
+        {`function reverse(text) {
+  let out = "";
+  for (let i = text.length - 1; i >= 0; i--) out += text[i];
+  return out;
+}`}
+      </pre>
+    ),
+  },
+  parameters: { demo: { durationMs: 5000 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    await demo.click(canvas.getByRole("button", { name: "Need a hint?" }));
+    await expect(canvas.getByText(/iterates from the end/)).toBeVisible();
+    await demo.click(canvas.getByRole("button", { name: "Show Solution" }));
+    await expect(canvas.getByRole("button", { name: "Hide Solution" })).toBeVisible();
+    await expect(canvas.getByText(/function reverse/)).toBeVisible();
+  }),
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
+};

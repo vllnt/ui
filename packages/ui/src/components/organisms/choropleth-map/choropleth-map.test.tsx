@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import {
   ChoroplethLegend,
   ChoroplethMap,
@@ -135,6 +137,19 @@ describe("ChoroplethMap", () => {
     expect(screen.getAllByText("4,082").length).toBeGreaterThan(0);
     expect(container.querySelector("[data-legend]")).toBeInTheDocument();
   });
+
+  it("renders a legend passed as a mapped array next to other children", () => {
+    const { container } = render(
+      <ChoroplethMap data={DATA} regions={REGIONS}>
+        <ChoroplethTooltip />
+        {["GDP"].map((title) => (
+          <ChoroplethLegend key={title} title={title} />
+        ))}
+      </ChoroplethMap>,
+    );
+    expect(screen.getByText("GDP")).toBeInTheDocument();
+    expect(container.querySelector("[data-legend]")).toBeInTheDocument();
+  });
 });
 
 describe("ChoroplethMap keyboard access", () => {
@@ -162,4 +177,11 @@ describe("ChoroplethMap keyboard access", () => {
       expect.objectContaining({ id: "DE" }),
     );
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => <ChoroplethMap data={DATA} labels={labels} regions={REGIONS} />,
+    { region: undefined },
+  );
 });

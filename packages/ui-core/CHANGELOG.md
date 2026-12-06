@@ -22,8 +22,8 @@ All notable changes to `@vllnt/ui-core` are documented in this file.
   token groups the theme reads (color, glass, motion, radius, spacing,
   typography), which now live in their own generated module. The `depth` and
   `target` groups and the `nativeTokens` object stay in the root entry, so
-  Metro, which does not tree-shake, ships 8.6 KB of ui-core for the theme
-  instead of 12.3 KB. The root entry is unchanged and keeps every export with
+  Metro, which does not tree-shake, ships 8.8 KB of ui-core for the theme
+  instead of 12.4 KB. The root entry is unchanged and keeps every export with
   the same values.
 
 - Spatial tokens (issue #846). `designTokens` has a `border` and a `surface`

@@ -5,6 +5,8 @@ import * as Stories from './area-chart.stories'
 
 # AreaChart
 
+Renders a series of values as an area chart. The same subpath also exports `BarChart` and `LineChart`.
+
 <Primary />
 
 ## Installation
@@ -45,7 +47,7 @@ const data = [
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `color` | `string` | No | - |
-| `data` | [`Datum`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/chart/area-chart.tsx)`[]` | Yes | Array of `Datum` objects |
+| `data` | [`ChartDatum`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/chart/area-chart.tsx)`[]` | Yes | Array of `ChartDatum` objects |
 | `gradientId` | `string` | No | - |
 | `height` | `number` | No | - |
 | `strokeWidth` | `number` | No | - |
@@ -57,10 +59,10 @@ Also accepts all native `HTMLDivElement` attributes.
 
 ## Type Definitions
 
-### Datum
+### ChartDatum
 
 ```tsx
-type Datum = {
+type ChartDatum = {
   label?: string
   value: number
 }
@@ -70,20 +72,4 @@ type Datum = {
 | ----- | ---- | -------- | ----------- |
 | `label` | `string` | No | - |
 | `value` | `number` | Yes | - |
-
-### ChartDimensions
-
-```tsx
-type ChartDimensions = {
-  height: number
-  strokeWidth: number
-  width: number
-}
-```
-
-| Field | Type | Required | Description |
-| ----- | ---- | -------- | ----------- |
-| `height` | `number` | Yes | - |
-| `strokeWidth` | `number` | Yes | - |
-| `width` | `number` | Yes | - |
 

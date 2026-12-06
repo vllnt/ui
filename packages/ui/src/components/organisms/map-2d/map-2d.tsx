@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Children,
   type ComponentPropsWithoutRef,
   createContext,
   type PointerEvent as ReactPointerEvent,
@@ -17,6 +18,7 @@ import { clamp } from "../../../lib/clamp";
 import type { MaterialProps } from "../../../lib/material";
 import { named } from "../../../lib/named";
 import { projectEquirectangular } from "../../../lib/project-equirectangular";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { useHoverDismiss } from "../../../lib/use-hover-dismiss";
 import { cn } from "../../../lib/utils";
 
@@ -341,7 +343,7 @@ export const MapMarker = /* @__PURE__ */ named(
       ...rest
     } = props;
     const { project } = useMapContext();
-    const { dismissed, triggerProps } = useHoverDismiss(
+    const { dismissed, open, triggerProps } = useHoverDismiss(
       { onBlur, onFocus, onPointerEnter, onPointerLeave },
       Boolean(popup),
     );
@@ -380,6 +382,7 @@ export const MapMarker = /* @__PURE__ */ named(
               className={cn(
                 "pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden min-w-32 max-w-xs -translate-x-1/2 rounded-md border bg-popover px-2 py-1 text-center text-xs text-popover-foreground shadow-md",
                 !dismissed && "group-hover:block group-focus-visible:block",
+                open && "block",
               )}
               id={popupId}
               role="tooltip"
@@ -660,8 +663,8 @@ const SLOT_KEY_BY_NAME: Record<string, SlotKey> = {
 };
 
 function bucketChildren(children: ReactNode): ChildBuckets {
-  const list: ReactNode[] = Array.isArray(children) ? children : [children];
-  return list.reduce<ChildBuckets>(
+  // Flattens nested arrays, so `items.map(...)` children land in a bucket.
+  return Children.toArray(children).reduce<ChildBuckets>(
     (accumulator, child) => {
       const name = displayName(child);
       if (!name) return accumulator;
@@ -731,7 +734,7 @@ export const Map2D = /* @__PURE__ */ named(
     } = props;
 
     const resolvedLabels = useMemo(
-      () => ({ ...DEFAULT_LABELS, ...labels }),
+      () => resolveLabels(DEFAULT_LABELS, labels),
       [labels],
     );
 

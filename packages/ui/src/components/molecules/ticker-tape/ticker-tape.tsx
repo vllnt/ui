@@ -8,6 +8,7 @@ import { formatChange } from "../../../lib/format";
 import type { MaterialProps } from "../../../lib/material";
 import { named } from "../../../lib/named";
 import { keyByOccurrence } from "../../../lib/occurrence-keys";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { cn } from "../../../lib/utils";
 import { Badge } from "../../atoms/badge/badge";
 
@@ -166,7 +167,7 @@ export const TickerTape = /* @__PURE__ */ named(
         <style>{tickerTapeKeyframes}</style>
         {pauseControl ? (
           <TickerTapePauseToggle
-            labels={{ pause: "Pause", play: "Play", ...labels }}
+            labels={resolveLabels({ pause: "Pause", play: "Play" }, labels)}
             onToggle={() => {
               setPaused((value) => !value);
             }}

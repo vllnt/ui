@@ -3,6 +3,8 @@ import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import {
   InteractiveTimeline,
   type InteractiveTimelineEvent,
@@ -44,6 +46,65 @@ const CATEGORIES = [
 
 const TIMELINE_START = new Date("2024-01-01");
 const TIMELINE_END = new Date("2025-01-01");
+
+/** Narrowest gap between two axis label centres: one label is ~75 px wide. */
+const MIN_LABEL_GAP_PX = 80;
+
+function formatDay(date: Date): string {
+  return date.toLocaleDateString(undefined, {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+/** Renders the axis at a fixed width and reads each tick's text and x. */
+function renderAxisLabels(
+  start: Date,
+  end: Date,
+  width: number,
+): { text: null | string; x: number }[] {
+  const widthSpy = vi
+    .spyOn(HTMLElement.prototype, "clientWidth", "get")
+    .mockReturnValue(width);
+  try {
+    const { container, unmount } = render(
+      <InteractiveTimeline
+        endDate={end}
+        events={[]}
+        startDate={start}
+        tracks={TRACKS}
+      />,
+    );
+    const labels = [
+      ...container.querySelectorAll<HTMLElement>("[data-start] > span"),
+    ].map((tick) => ({
+      text: tick.textContent,
+      x: (Number.parseFloat(tick.style.left) / 100) * width,
+    }));
+    unmount();
+    return labels;
+  } finally {
+    widthSpy.mockRestore();
+  }
+}
+
+function expectReadableAxis(
+  labels: { text: null | string; x: number }[],
+  width: number,
+): void {
+  expect(labels.length).toBeGreaterThan(1);
+  const next = labels.slice(1);
+  const repeats = next.filter(
+    (label, index) => label.text === labels[index]?.text,
+  );
+  const gaps = next.map(
+    (label, index) => label.x - (labels[index]?.x ?? Number.NEGATIVE_INFINITY),
+  );
+  expect(repeats).toEqual([]);
+  expect(Math.min(...gaps)).toBeGreaterThanOrEqual(MIN_LABEL_GAP_PX);
+  expect(labels.at(-1)?.x).toBeLessThanOrEqual(width);
+}
 
 describe("InteractiveTimeline", () => {
   it("renders track labels and markers, then selects and reports a clicked marker", () => {
@@ -269,6 +330,99 @@ describe("InteractiveTimeline", () => {
     }
   });
 
+  it("renders each axis tick once on a span shorter than the tick count (#991)", () => {
+    const widthSpy = vi
+      .spyOn(HTMLElement.prototype, "clientWidth", "get")
+      .mockReturnValue(800);
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {
+      return;
+    });
+    try {
+      const { container } = render(
+        <InteractiveTimeline
+          endDate={new Date(2010, 0, 4)}
+          events={[]}
+          startDate={new Date(2010, 0, 1)}
+          tracks={TRACKS}
+        />,
+      );
+      const ticks = [
+        ...container.querySelectorAll<HTMLElement>("[data-start] > span"),
+      ];
+      const expected = [1, 2, 3, 4].map((day) =>
+        new Date(2010, 0, day).toLocaleDateString(undefined, {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        }),
+      );
+      expect(ticks.map((tick) => tick.textContent)).toEqual(expected);
+      expect(
+        ticks.map((tick) => Number.parseFloat(tick.style.left).toFixed(2)),
+      ).toEqual(["0.00", "33.33", "66.67", "100.00"]);
+      const keyWarnings = errorSpy.mock.calls.filter((callArguments) =>
+        callArguments.some((argument) => String(argument).includes("same key")),
+      );
+      expect(keyWarnings).toEqual([]);
+    } finally {
+      widthSpy.mockRestore();
+      errorSpy.mockRestore();
+    }
+  });
+
+  it.each([
+    {
+      case: "an end past midnight",
+      end: new Date(2010, 0, 3, 0, 30),
+      start: new Date(2010, 0, 1),
+      width: 800,
+    },
+    {
+      case: "an end one day after a tick",
+      end: new Date(2010, 0, 14),
+      start: new Date(2010, 0, 1),
+      width: 800,
+    },
+    {
+      case: "an end past midnight on a wide axis",
+      end: new Date(2010, 0, 3, 0, 30),
+      start: new Date(2010, 0, 1),
+      width: 25_600,
+    },
+  ])(
+    "keeps neighbouring axis labels distinct and apart with $case (#1014)",
+    ({ end, start, width }) => {
+      const labels = renderAxisLabels(start, end, width);
+      expect(labels.at(-1)?.text).toBe(formatDay(end));
+      expectReadableAxis(labels, width);
+    },
+  );
+
+  it("steps by calendar days across a DST change (#1014)", () => {
+    const zone = process.env.TZ;
+    process.env.TZ = "America/New_York";
+    try {
+      expect(new Date(2024, 10, 4).getTimezoneOffset()).toBe(300);
+      const labels = renderAxisLabels(
+        new Date(2024, 9, 30),
+        new Date(2024, 10, 9),
+        1280,
+      );
+      expect(labels.map((label) => label.text)).toEqual(
+        [30, 31, 32, 33, 34, 35, 36, 37, 38, 39].map((day) =>
+          formatDay(new Date(2024, 9, day)),
+        ),
+      );
+      expectReadableAxis(labels, 1280);
+    } finally {
+      if (zone === undefined) {
+        delete process.env.TZ;
+      } else {
+        process.env.TZ = zone;
+      }
+    }
+  });
+
   it("hides the today marker when outside the window", () => {
     const { container } = render(
       <InteractiveTimeline
@@ -335,4 +489,24 @@ describe("InteractiveTimeline today marker clock", () => {
     expect(readMarker(container)?.style.left).not.toBe(before);
     unmount();
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => (
+      <InteractiveTimeline
+        endDate={new Date("2024-12-31")}
+        events={[]}
+        labels={labels}
+        startDate={new Date("2024-01-01")}
+        tracks={TRACKS}
+      />
+    ),
+    {
+      region: undefined,
+      today: undefined,
+      zoomIn: undefined,
+      zoomOut: undefined,
+    },
+  );
 });

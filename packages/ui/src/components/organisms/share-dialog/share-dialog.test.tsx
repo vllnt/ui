@@ -3,7 +3,7 @@ import { useState } from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { ShareDialog, type SharePlatform } from "./share-dialog";
+import { ShareDialog, type ShareDialogPlatform } from "./share-dialog";
 
 const FOCUS_RING = [
   "focus-visible:outline-none",
@@ -16,7 +16,7 @@ function lacksRing(element: HTMLElement): boolean {
   return !FOCUS_RING.every((name) => element.classList.contains(name));
 }
 
-const platforms: SharePlatform[] = [
+const platforms: ShareDialogPlatform[] = [
   {
     buildUrl: (url, title) =>
       `https://twitter.com/intent/tweet?url=${encodeURIComponent(url)}&text=${encodeURIComponent(title)}`,

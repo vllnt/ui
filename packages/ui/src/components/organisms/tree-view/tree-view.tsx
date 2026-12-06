@@ -12,6 +12,7 @@ import {
 } from "react";
 
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { useControllableState } from "../../../lib/use-controllable-state";
 import { cn } from "../../../lib/utils";
 
@@ -412,7 +413,7 @@ function TreeViewRoot(props: TreeViewProps) {
     ...rest
   } = props;
   const resolvedLabels = useMemo(
-    () => ({ ...DEFAULT_LABELS, ...labels }),
+    () => resolveLabels(DEFAULT_LABELS, labels),
     [labels],
   );
 

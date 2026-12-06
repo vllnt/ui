@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Children,
   type ComponentPropsWithoutRef,
   createContext,
   type ReactNode,
@@ -13,6 +14,7 @@ import {
 
 import { clamp } from "../../../lib/clamp";
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { useHoverDismiss } from "../../../lib/use-hover-dismiss";
 import { cn } from "../../../lib/utils";
 
@@ -608,8 +610,8 @@ const SLOT_KEY_BY_NAME: Record<string, SlotKey> = {
 };
 
 function bucketChildren(children: ReactNode): ChildBuckets {
-  const list: ReactNode[] = Array.isArray(children) ? children : [children];
-  return list.reduce<ChildBuckets>(
+  // Flattens nested arrays, so `items.map(...)` children land in a bucket.
+  return Children.toArray(children).reduce<ChildBuckets>(
     (accumulator, child) => {
       const name = displayName(child);
       if (!name) return accumulator;
@@ -732,7 +734,7 @@ export const PrimarySourceViewer = /* @__PURE__ */ named(
     const titleId = useId();
 
     const resolvedLabels = useMemo(
-      () => ({ ...DEFAULT_LABELS, ...labels }),
+      () => resolveLabels(DEFAULT_LABELS, labels),
       [labels],
     );
 

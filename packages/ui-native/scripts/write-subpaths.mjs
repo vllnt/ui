@@ -21,7 +21,8 @@
  * built file. Each `.d.ts` re-exports the same names, plus the type-only
  * ones, from the bundled root declarations. `package.json` maps `./*` to them.
  *
- * Usage: node scripts/write-subpaths.mjs (tsup runs it after each build).
+ * Usage: node scripts/write-subpaths.mjs (the `build` script runs it after tsup
+ * exits, once the DTS build has cleaned and written `dist/index.d.ts`).
  */
 
 import { existsSync } from "node:fs";

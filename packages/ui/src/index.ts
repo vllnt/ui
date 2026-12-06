@@ -54,6 +54,7 @@ export {
   createMountedContent,
   type MountedContent,
 } from "./lib/mounted-content";
+export { resolveLabels } from "./lib/resolve-labels";
 export {
   encodeQrMatrix,
   type QrErrorLevel,
@@ -101,6 +102,7 @@ export {
   type DismissHandlers,
   type FocusOutsideEvent,
   type PointerDownOutsideEvent,
+  restoreFocus,
   runDismissHandlers,
   useDismissRoot,
   useRegisterDismissHandlers,

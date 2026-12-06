@@ -101,10 +101,12 @@ Set `defaultOpen={false}` per step to render the toggle in the collapsed positio
 
 - Root has `aria-live="polite"` while running — assistive tech announces new steps without focus-stealing
 - Each step exposes `data-status="<status>"` for analytics
-- Toggle uses `aria-expanded` + `aria-controls`
+- Each details toggle is named by `labels.expand` followed by its step's `AgentStepTitle`, for example "Show details Search the docs". The name stays the same when the details open: `aria-expanded` carries the state, and `aria-controls` points at the details
+- `labels.collapse` is deprecated and no longer read
 - `AgentStepProgress` is a `role="progressbar"` with `aria-valuenow/min/max`
 
 ## Notes
 
 - Nested sub-tasks, retry actions, and tool-output streaming are intentionally **out of scope** — drive them from consumer code via the `AgentStepDetail` slot.
 - `useAgentStepStatus` is exported for custom child components that need to react to the surrounding step's status (e.g. tinted code blocks).
+- `AgentStepDetail` blocks can be listed one by one or mapped from an array; they always land in the collapsible body. A fragment (`<>…</>`) does not work as a slot wrapper: pass details as direct children or in an array.

@@ -13,7 +13,7 @@ import {
 } from "../../atoms/dialog/dialog";
 import { useCopyToClipboard } from "../../molecules/copy-button/use-copy-to-clipboard";
 
-export type SharePlatform = {
+export type ShareDialogPlatform = {
   buildUrl: (pageUrl: string, pageTitle: string) => string;
   key: string;
   label: string;
@@ -33,7 +33,7 @@ export type ShareDialogProps = {
   onOpenChange?: (open: boolean) => void;
   onShare?: (platformKey: string) => void;
   open?: boolean;
-  platforms: SharePlatform[];
+  platforms: ShareDialogPlatform[];
   title?: string;
 };
 
@@ -42,7 +42,7 @@ function PlatformButton({
   platform,
 }: {
   onClick: (key: string) => void;
-  platform: SharePlatform;
+  platform: ShareDialogPlatform;
 }) {
   const handleSelectPlatform = () => {
     onClick(platform.key);

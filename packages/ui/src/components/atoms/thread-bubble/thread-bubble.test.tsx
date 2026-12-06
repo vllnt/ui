@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { ThreadBubble, type ThreadMessage } from "./thread-bubble";
 
 const sample: ThreadMessage[] = [
@@ -63,4 +65,11 @@ describe("ThreadBubble", () => {
     );
     expect(screen.getByTestId("footer")).toBeInTheDocument();
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => <ThreadBubble labels={labels} messages={[]} />,
+    { empty: undefined, region: undefined },
+  );
 });

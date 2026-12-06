@@ -221,6 +221,35 @@ describe("Menubar items", () => {
     );
   });
 
+  // #1025: Enter and Space click the item, as in Radix, so an asChild
+  // button's onClick runs once with onSelect.
+  it.each(["Enter", " "])(
+    "runs an asChild button's onClick and onSelect once on %j",
+    (key) => {
+      const onClick = vi.fn();
+      const onSelect = vi.fn();
+      render(
+        <Menubar defaultValue="file">
+          <MenubarMenu value="file">
+            <MenubarTrigger>File</MenubarTrigger>
+            <MenubarContent>
+              <MenubarItem asChild onSelect={onSelect}>
+                <button onClick={onClick} type="button">
+                  Save
+                </button>
+              </MenubarItem>
+            </MenubarContent>
+          </MenubarMenu>
+        </Menubar>,
+      );
+      const menu = screen.getByRole("menu");
+      fireEvent.keyDown(menu, { key: "Home" });
+      fireEvent.keyDown(menu, { key });
+      expect(onClick).toHaveBeenCalledTimes(1);
+      expect(onSelect).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it("runs onSelect and closes the menu, unless the item is disabled", () => {
     const onSelect = vi.fn();
     render(
@@ -672,4 +701,100 @@ describe("MenubarTrigger HTML props", () => {
       "file-trigger",
     );
   });
+});
+
+/**
+ * #1046: Enter and Space click a checkbox or radio item, as a pointer does, so
+ * an `asChild` button's `onClick` runs once with the value change.
+ */
+describe("Menubar keys on asChild checkbox and radio items", () => {
+  /**
+   * Opens a menu of an `asChild` checkbox and two `asChild` radio items (the
+   * first chosen), highlights an item with the `highlight` keys, then picks it with
+   * `press` ("click" is a pointer click on `name`). Returns what ran and the
+   * menu's state.
+   */
+  function pick(highlight: string[], name: RegExp, press: string) {
+    const log: string[] = [];
+    const { unmount } = render(
+      <Menubar defaultValue="view">
+        <MenubarMenu value="view">
+          <MenubarTrigger>View</MenubarTrigger>
+          <MenubarContent>
+            <MenubarCheckboxItem
+              asChild
+              onCheckedChange={(next) => log.push(`checked:${String(next)}`)}
+            >
+              <button onClick={() => log.push("click")} type="button">
+                Grid
+              </button>
+            </MenubarCheckboxItem>
+            <MenubarRadioGroup
+              onValueChange={(next) => log.push(`radio:${next}`)}
+              value="a"
+            >
+              {["a", "b"].map((value) => (
+                <MenubarRadioItem asChild key={value} value={value}>
+                  <button
+                    onClick={() => log.push(`click:${value}`)}
+                    type="button"
+                  >
+                    {value === "a" ? "Alpha" : "Beta"}
+                  </button>
+                </MenubarRadioItem>
+              ))}
+            </MenubarRadioGroup>
+          </MenubarContent>
+        </MenubarMenu>
+      </Menubar>,
+    );
+    const menu = screen.getByRole("menu");
+    highlight.forEach((key) => {
+      fireEvent.keyDown(menu, { key });
+    });
+    if (press === "click") {
+      fireEvent.click(screen.getByText(name));
+    } else {
+      fireEvent.keyDown(menu, { key: press });
+    }
+    const state = screen.getByText("View").getAttribute("data-state");
+    unmount();
+
+    return { log, state };
+  }
+
+  const CASES = [
+    {
+      highlight: ["Home"],
+      kind: "checkbox",
+      log: ["click", "checked:true"],
+      name: /Grid/u,
+    },
+    {
+      highlight: ["End"],
+      kind: "new radio",
+      log: ["click:b", "radio:b"],
+      name: /Beta/u,
+    },
+    {
+      highlight: ["Home", "ArrowDown"],
+      kind: "chosen radio",
+      log: ["click:a", "radio:a"],
+      name: /Alpha/u,
+    },
+  ];
+
+  it.each(
+    CASES.flatMap((item) => [
+      { ...item, press: "Enter" },
+      { ...item, press: " " },
+    ]),
+  )(
+    "runs the child's onClick and the change once on $press on a $kind, as a click does",
+    ({ highlight, log, name, press }) => {
+      const clicked = pick(highlight, name, "click");
+      expect(clicked).toEqual({ log, state: "closed" });
+      expect(pick(highlight, name, press)).toEqual(clicked);
+    },
+  );
 });

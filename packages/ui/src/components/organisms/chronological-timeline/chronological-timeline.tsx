@@ -198,7 +198,7 @@ type DateColumnProps = {
 
 function DateColumn({ date }: DateColumnProps): ReactNode {
   return (
-    <div className="hidden items-start justify-end pr-4 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground md:flex md:group-[[data-side='right']]:order-3 md:group-[[data-side='right']]:justify-start md:group-[[data-side='right']]:pl-4 md:group-[[data-side='right']]:text-left">
+    <div className="hidden items-start justify-end pr-4 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground md:flex md:group-[[data-side=right]]:order-3 md:group-[[data-side=right]]:justify-start md:group-[[data-side=right]]:pl-4 md:group-[[data-side=right]]:text-left">
       <time className="pt-2">{date}</time>
     </div>
   );
@@ -247,7 +247,7 @@ function EventCard({
   return (
     <div
       className={cn(
-        "rounded-2xl border bg-background p-5 shadow-sm md:group-[[data-side='right']]:order-1",
+        "rounded-2xl border bg-background p-5 shadow-sm md:group-[[data-side=right]]:order-1",
         featured ? "ring-1 ring-primary/30" : "",
       )}
     >
