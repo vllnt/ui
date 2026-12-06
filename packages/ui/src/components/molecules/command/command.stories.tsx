@@ -30,11 +30,11 @@ const meta = {
           </CommandGroup>
           <CommandSeparator />
           <CommandGroup heading="Settings">
-            <CommandItem>
+            <CommandItem aria-keyshortcuts="Meta+P">
               Profile
               <CommandShortcut>⌘P</CommandShortcut>
             </CommandItem>
-            <CommandItem>
+            <CommandItem aria-keyshortcuts="Meta+S">
               Settings
               <CommandShortcut>⌘S</CommandShortcut>
             </CommandItem>
