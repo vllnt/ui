@@ -19,9 +19,17 @@ export function setRealKeyPress(press: Press): void {
  * element keeps focus.
  *
  * @returns `false` where no real keyboard exists (the published Storybook).
+ * @throws Under Vitest with no command registered, so a lost registration
+ * fails the story instead of skipping its keyboard check.
  */
 export async function pressRealKey(key: string): Promise<boolean> {
-  if (!realPress) return false
+  if (!realPress) {
+    // Vitest browser mode sets this global in the frame the tests run in.
+    if ('__vitest_browser__' in globalThis) {
+      throw new Error('pressRealKey: no real-keyboard command; vitest.setup.ts must call setRealKeyPress')
+    }
+    return false
+  }
   await realPress(key)
   return true
 }

@@ -34,7 +34,8 @@ const DEFAULT_LABELS = {
   scrollRight: "Scroll right",
 } as const satisfies Required<HorizontalScrollRowLabels>;
 
-// The shared FOCUS_RING constant lands in lib with #1084; switch to it then.
+// Mirrors the shared focus-ring classes (FOCUS_RING, coming to lib with #901);
+// switch to the shared constant once it lands.
 const FOCUS_RING =
   "ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
 
