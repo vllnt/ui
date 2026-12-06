@@ -21,6 +21,10 @@ All notable changes to `@vllnt/ui-native` are documented in this file.
 - `pnpm -F @vllnt/ui-native size` checks bundle-size budgets in `pnpm ci:native`: esbuild minified and gzip sizes for `ThemeProvider` + `Button`, five common components and `export *`, and a Metro-style walk of every static import from each published entry, with a cap on the `@vllnt/ui-core` bytes it reaches. Budgets live in `scripts/size-budget.json`.
 - The Jest runner and `babel-jest` move to 30 (`jest` and `@types/jest` 30, dev only; the published package and its peers are unchanged). The React Native preset's test environment (`jest-environment-node` 29) still uses Jest 29's `jest-mock` and fake timers inside the Jest 30 runner until the preset supports 30. Jest 29 pulled `glob` 7.2.3, which is affected by GHSA-c6wh-w8c3-cv3g (fixed only in 14.0.6); Jest 30 resolves `glob` 14.0.6 through the workspace override. No test or config change was needed, and the suite count is unchanged.
 
+### Fixed
+
+- The build writes `dist/subpaths` after tsup exits instead of from tsup's `onSuccess`. `onSuccess` fires when the JS build ends, while the DTS build's clean of every `dist/**/*.d.ts` can land later and delete all subpath `.d.ts` files, so `pack:check` failed when the DTS build was slow.
+
 ## [0.1.0] - 2026-11-20
 
 ### Added

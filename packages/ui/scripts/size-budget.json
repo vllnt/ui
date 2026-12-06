@@ -12,6 +12,48 @@
     { "name": "Badge", "export": "Badge", "maxBytes": 19700 },
     { "name": "Card", "export": "Card", "maxBytes": 17200 },
     { "name": "Dialog", "export": "Dialog", "maxBytes": 84200 },
+    {
+      "name": "Screen: Button, Card, Input, Select, Dialog",
+      "export": "Button, Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue",
+      "gateGzip": true,
+      "maxBytes": 205100
+    },
+    {
+      "name": "Select (5 parts)",
+      "export": "Select, SelectContent, SelectItem, SelectTrigger, SelectValue",
+      "gateGzip": true,
+      "maxBytes": 169100
+    },
+    {
+      "name": "Popover (3 parts)",
+      "export": "Popover, PopoverContent, PopoverTrigger",
+      "gateGzip": true,
+      "maxBytes": 117900
+    },
+    {
+      "name": "Tooltip (4 parts)",
+      "export": "Tooltip, TooltipContent, TooltipProvider, TooltipTrigger",
+      "gateGzip": true,
+      "maxBytes": 115400
+    },
+    {
+      "name": "DropdownMenu (4 parts)",
+      "export": "DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger",
+      "gateGzip": true,
+      "maxBytes": 156100
+    },
+    {
+      "name": "Tabs (4 parts)",
+      "export": "Tabs, TabsContent, TabsList, TabsTrigger",
+      "gateGzip": true,
+      "maxBytes": 71300
+    },
+    {
+      "name": "Checkbox",
+      "export": "Checkbox",
+      "gateGzip": true,
+      "maxBytes": 65300
+    },
     { "name": "DataTable", "export": "DataTable", "maxBytes": 128180 },
     {
       "name": "CodeBlock (up front)",

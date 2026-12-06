@@ -13,6 +13,8 @@
  *   size of the same check. More growth fails unless this change adds an
  *   allowance file, `size-allowances/<branch>.json`, with a reason and the
  *   bytes it accepts. Shrinking always passes and is shown as a saving.
+ *   Checks marked `"gateGzip": true` (the consumer screen and the popup
+ *   components) gate their gzip growth the same way, besides the raw growth.
  * - Main's size comes from the record CI's run on each main commit uploads
  *   (`size-report-<sha>`, written when SIZE_RECORD names a file; see
  *   scripts/lib/size-base.mjs). In CI, when the record for the PR's exact base
@@ -337,6 +339,9 @@ if (base.record) {
     allowances: allowances.bytes,
     base: base.record,
     freeGrowthBytes,
+    gzipGated: budget.checks
+      .filter((check) => check.gateGzip)
+      .map((check) => check.name),
     head,
   });
   const table = deltaTable(rows);
