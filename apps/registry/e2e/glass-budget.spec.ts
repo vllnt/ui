@@ -22,8 +22,8 @@ const SCHEMES = ["light", "dark"] as const;
 
 type Scheme = (typeof SCHEMES)[number];
 
-/** Clicks a control once React owns it: a click before hydration is dropped. */
-async function clickHydrated(control: Locator): Promise<void> {
+/** Waits until React owns a control: before that its state is the server's. */
+async function waitForHydration(control: Locator): Promise<void> {
   await expect
     .poll(
       () =>
@@ -33,6 +33,11 @@ async function clickHydrated(control: Locator): Promise<void> {
       { message: "the control is hydrated", timeout: HYDRATION_TIMEOUT },
     )
     .toBe(true);
+}
+
+/** Clicks a control once React owns it: a click before hydration is dropped. */
+async function clickHydrated(control: Locator): Promise<void> {
+  await waitForHydration(control);
   await control.click();
 }
 
@@ -44,13 +49,33 @@ async function openSwitcher(page: Page): Promise<string> {
   return "switcher open";
 }
 
-/** Opens the docs sidebar where it is a drawer, then the search dialog over it. */
+/** The width from which the docs sidebar is a column, not a drawer (`lg`). */
+const SIDEBAR_COLUMN_WIDTH = 1024;
+
+/**
+ * Opens the docs sidebar, then the search dialog over it. The server renders
+ * the sidebar closed; after hydration it opens itself on a wide screen and
+ * stays closed on a narrow one. The toggle's `aria-expanded` says whether it is
+ * open (a closed drawer is only moved off-screen, which `isVisible()` still
+ * reports as visible), and the open is retried until the toggle says open and
+ * the sidebar is in the viewport.
+ */
 async function openSearchOverSidebar(page: Page): Promise<string> {
   const toggle = page.locator('[aria-controls="site-sidebar"]');
-  if (!(await page.locator("#site-sidebar").isVisible())) {
-    await clickHydrated(toggle);
-    await expect(page.locator("#site-sidebar")).toBeVisible();
+  const sidebar = page.locator("#site-sidebar");
+  await waitForHydration(toggle);
+  if ((page.viewportSize()?.width ?? 0) >= SIDEBAR_COLUMN_WIDTH) {
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
   }
+  await expect(async () => {
+    if ((await toggle.getAttribute("aria-expanded")) !== "true") {
+      await toggle.click();
+    }
+    await expect(toggle).toHaveAttribute("aria-expanded", "true", {
+      timeout: 1000,
+    });
+    await expect(sidebar).toBeInViewport({ timeout: 1000 });
+  }).toPass({ timeout: HYDRATION_TIMEOUT });
   await clickHydrated(
     page.getByRole("banner").getByRole("button", { name: "Search..." }),
   );
@@ -71,9 +96,11 @@ async function openHeaderMenu(page: Page): Promise<string> {
   return "site menu open";
 }
 
+type WidthName = (typeof WIDTHS)[number]["name"];
+
 type KeyPage = {
-  /** Fewest layers the page must show, so a glass scope that never turned on fails too. */
-  readonly atLeast: number;
+  /** Fewest layers the page must show per width, so a glass scope that never turned on fails too. */
+  readonly atLeast: Readonly<Record<WidthName, number>>;
   readonly open?: (page: Page) => Promise<string>;
   readonly path: string;
 };
@@ -84,13 +111,21 @@ type KeyPage = {
  * mounts about 400 preview iframes.
  */
 const KEY_PAGES: readonly KeyPage[] = [
-  { atLeast: 0, open: openSwitcher, path: "/" },
-  { atLeast: 3, open: openSearchOverSidebar, path: "/docs/installation" },
-  { atLeast: 0, open: openHeaderMenu, path: "/components/button" },
-  { atLeast: 5, path: "/embed/progressive-blur" },
-  { atLeast: 1, path: "/embed/liquid-glass" },
-  { atLeast: 1, path: "/embed/dock" },
-  { atLeast: 1, path: "/embed/floating-navbar" },
+  { atLeast: { desktop: 1, phone: 0 }, open: openSwitcher, path: "/" },
+  {
+    atLeast: { desktop: 3, phone: 3 },
+    open: openSearchOverSidebar,
+    path: "/docs/installation",
+  },
+  {
+    atLeast: { desktop: 1, phone: 0 },
+    open: openHeaderMenu,
+    path: "/components/button",
+  },
+  { atLeast: { desktop: 5, phone: 5 }, path: "/embed/progressive-blur" },
+  { atLeast: { desktop: 1, phone: 1 }, path: "/embed/liquid-glass" },
+  { atLeast: { desktop: 1, phone: 1 }, path: "/embed/dock" },
+  { atLeast: { desktop: 1, phone: 1 }, path: "/embed/floating-navbar" },
 ];
 
 /** An embed takes its theme from the query; a site page from the color scheme. */
@@ -103,11 +138,13 @@ function url(path: string, scheme: Scheme): string {
 /**
  * Describes each element, or `::before` / `::after` of one, that is rendered,
  * meets the viewport and has a `backdrop-filter` (or the `-webkit-` one) other
- * than `none`.
+ * than `none`. A filter of only zero blurs, which a glass token computes to
+ * outside the glass scope, blurs nothing and is no layer.
  */
 function blurredLayers(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const layers: string[] = [];
+    const zeroBlur = /^(?:blur\(0(?:px)?\)\s*)+$/;
     for (const element of document.querySelectorAll("*")) {
       const box = element.getBoundingClientRect();
       const onScreen =
@@ -121,11 +158,12 @@ function blurredLayers(page: Page): Promise<string[]> {
       if (!onScreen) continue;
       for (const pseudo of [null, "::before", "::after"]) {
         const style = getComputedStyle(element, pseudo);
+        if (pseudo !== null && style.content === "none") continue;
         const filter =
           style.backdropFilter === "none" || style.backdropFilter === ""
             ? style.getPropertyValue("-webkit-backdrop-filter")
             : style.backdropFilter;
-        if (filter !== "none" && filter !== "") {
+        if (filter !== "none" && filter !== "" && !zeroBlur.test(filter)) {
           const name = `${element.tagName.toLowerCase()}${pseudo ?? ""}`;
           const classes = element.getAttribute("class")?.slice(0, 60) ?? "";
           layers.push(`${name}.${classes.replaceAll(" ", ".")} (${filter})`);
@@ -165,8 +203,8 @@ test.describe("blurred layers on key pages stay within the glass budget", () => 
           ).toBeLessThanOrEqual(MAX_BLURRED_LAYERS);
           expect(
             layers.length,
-            `${where}: expected at least ${String(atLeast)} blurred layers, so the glass scope is on:${list}`,
-          ).toBeGreaterThanOrEqual(atLeast);
+            `${where}: expected at least ${String(atLeast[name])} blurred layers, so the glass scope is on:${list}`,
+          ).toBeGreaterThanOrEqual(atLeast[name]);
         });
       }
     }
