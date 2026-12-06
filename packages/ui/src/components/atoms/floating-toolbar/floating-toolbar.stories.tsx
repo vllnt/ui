@@ -1,6 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
+import * as React from "react";
 
 import { withWrapper } from "../../../../.storybook/decorators";
+import { demoPlay } from "../../../../.storybook/demo";
 
 import {
   type FloatingToolbarAction,
@@ -41,3 +44,40 @@ export const Disabled: Story = {
 };
 
 export const Compact: Story = { args: { actions: ACTIONS.slice(0, 2) } };
+
+function SelectionActions() {
+  const [last, setLast] = React.useState("none");
+  const actions = ACTIONS.map((action) => ({
+    ...action,
+    onActivate: () => {
+      setLast(action.label);
+    },
+  }));
+  return (
+    <>
+      <FloatingToolbar actions={actions} x={24} y={24} />
+      <p className="absolute bottom-3 left-6 text-sm text-muted-foreground">
+        Last action: {last}
+      </p>
+    </>
+  );
+}
+
+/**
+ * Runs Duplicate, Share and Rename on the selection; each reports below the
+ * toolbar. It ends on Rename.
+ */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 6000 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    for (const label of ["Duplicate", "Share", "Rename"]) {
+      await demo.click(canvas.getByRole("button", { name: label }));
+      await expect(canvas.getByText(`Last action: ${label}`)).toBeVisible();
+    }
+    await expect(canvas.getByRole("toolbar")).toBeVisible();
+  }),
+  render: () => <SelectionActions />,
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
+};
