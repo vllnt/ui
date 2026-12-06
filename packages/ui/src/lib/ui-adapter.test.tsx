@@ -87,6 +87,16 @@ describe("AdapterLink with no provider", () => {
     expect(consoleError).not.toHaveBeenCalled();
     consoleError.mockRestore();
   });
+
+  it("writes href last, as next/link does, so server markup keeps its order", () => {
+    expect(
+      renderToString(
+        <AdapterLink href="/docs" rel="next" target="_self">
+          Docs
+        </AdapterLink>,
+      ),
+    ).toBe('<a rel="next" target="_self" href="/docs">Docs</a>');
+  });
 });
 
 describe("AdapterLink with a provider", () => {

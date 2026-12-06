@@ -70,13 +70,9 @@ const EXCLUDED = new Set<string>([
  * you do), and never add one.
  */
 const NEXT_IMPORT_ALLOWLIST = new Set<string>([
-  "blog-card",
-  "breadcrumb",
   "category-filter",
   "lang-provider",
   "navbar-saas",
-  "pagination",
-  "profile-section",
   "search-bar",
   "sidebar",
   "view-switcher",
