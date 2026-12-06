@@ -300,6 +300,10 @@
       {
         "id": "ai-toolcalldisplay--error-state",
         "name": "Error State"
+      },
+      {
+        "id": "ai-toolcalldisplay--demo",
+        "name": "Demo"
       }
     ],
     "title": "AI Tool Call Display"
@@ -3171,6 +3175,10 @@
       {
         "id": "educational-historicalfigurecard--minimal",
         "name": "Minimal"
+      },
+      {
+        "id": "educational-historicalfigurecard--demo",
+        "name": "Demo"
       }
     ],
     "title": "Historical Figure Card"
@@ -3580,6 +3588,10 @@
       {
         "id": "navigation-launcherdock--below-desktop",
         "name": "Below Desktop"
+      },
+      {
+        "id": "navigation-launcherdock--demo",
+        "name": "Demo"
       }
     ],
     "title": "Launcher Dock"
