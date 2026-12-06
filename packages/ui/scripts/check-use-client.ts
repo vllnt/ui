@@ -7,7 +7,8 @@
  * App Router consumers (React Server Components cannot use hooks, attach
  * handlers or read browser globals).
  *
- * Scans `src/components/**\/*.tsx` (excluding stories/tests/visual stubs) and
+ * Scans `src/components/**\/*.tsx` (excluding stories/tests/visual stubs),
+ * plus the framework adapter (`src/lib/ui-adapter.tsx`, `src/adapters/**\/*.tsx`), and
  * fails with exit code 1 if any such file lacks the directive in its prologue
  * (before any imports).
  *
@@ -26,6 +27,9 @@ import { fileURLToPath } from 'url'
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const PACKAGE_ROOT = join(__dirname, '..')
 const COMPONENTS_DIR = join(PACKAGE_ROOT, 'src/components')
+const ADAPTERS_DIR = join(PACKAGE_ROOT, 'src/adapters')
+/** Client modules outside the component tree: the framework adapter and its context. */
+const ADAPTER_FILES = [join(PACKAGE_ROOT, 'src/lib/ui-adapter.tsx')]
 
 const REACT_HOOK_PATTERN =
   /\b(?:[A-Za-z_$][A-Za-z0-9_$]*\s*\.\s*)?use[A-Z][A-Za-z0-9_]*(?:\s*<[^\n]*>)?\s*\(/
@@ -500,7 +504,11 @@ export function fileNeedsClient(source: string): boolean {
 }
 
 function main(): void {
-  const files = collectTsxFiles(COMPONENTS_DIR)
+  const files = [
+    ...collectTsxFiles(COMPONENTS_DIR),
+    ...collectTsxFiles(ADAPTERS_DIR),
+    ...ADAPTER_FILES,
+  ]
   const missing: string[] = []
   const needless: string[] = []
 

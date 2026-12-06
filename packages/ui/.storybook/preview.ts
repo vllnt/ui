@@ -8,10 +8,13 @@ import '../styles.css'
 import '../themes/default.css'
 import './docs-overrides.css'
 
+import { withUIAdapter } from './ui-adapter'
+
 export default definePreview({
   addons: [addonDocs(), addonPerformance(), addonThemes()],
 
   decorators: [
+    withUIAdapter,
     withThemeByClassName<Renderer>({
       themes: {
         light: '',
