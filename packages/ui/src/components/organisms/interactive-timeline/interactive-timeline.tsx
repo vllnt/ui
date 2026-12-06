@@ -26,6 +26,8 @@ const MAX_ZOOM = 32;
 const ZOOM_STEP = 2;
 const MS_PER_DAY = 86_400_000;
 const TICK_TARGET_PX = 120;
+/** Closest the end tick may sit to the one before: `JAN 01, 2024` is ~75 px. */
+const MIN_TICK_GAP_PX = 80;
 
 /**
  * Color theme for tracks and event categories.
@@ -245,30 +247,57 @@ function dayCount(start: number, end: number): number {
 }
 
 /**
- * Evenly spaced axis ticks, at least a day apart. Stops at the first tick that
- * reaches `end`: on a short span later steps would clamp there too and repeat
- * the same date and React key (#991).
+ * Adds calendar days in local time, so a tick keeps its clock time across a
+ * DST change instead of landing at 23:00 the day before (#1014).
+ */
+function addLocalDays(time: number, days: number): number {
+  const date = new Date(time);
+  date.setDate(date.getDate() + days);
+  return date.getTime();
+}
+
+/**
+ * Ends the regular ticks with `end`. When `end` would crowd the last tick
+ * (same day label, or closer than {@link MIN_TICK_GAP_PX}) it takes that
+ * tick's place, unless that tick is the start: then the axis drops `end`
+ * (#1014).
+ */
+function withEndTick(times: number[], end: number, msPerPx: number): number[] {
+  const [last = end] = times.slice(-1);
+  const crowded =
+    end - last < MIN_TICK_GAP_PX * msPerPx ||
+    new Date(last).toDateString() === new Date(end).toDateString();
+  if (!crowded) return [...times, end];
+  return times.length > 1 ? [...times.slice(0, -1), end] : times;
+}
+
+/**
+ * Axis ticks a whole number of calendar days apart. Stops at the first tick
+ * that reaches `end`: on a short span later steps would clamp there too and
+ * repeat the same date and React key (#991).
  */
 function buildTicks(
   start: number,
   end: number,
   containerWidth: number,
 ): { date: Date; offset: number }[] {
-  if (containerWidth <= 0) return [];
-  const targetCount = Math.max(2, Math.floor(containerWidth / TICK_TARGET_PX));
   const span = end - start;
-  if (span <= 0) return [];
+  if (containerWidth <= 0 || span <= 0) return [];
+  const targetCount = Math.max(2, Math.floor(containerWidth / TICK_TARGET_PX));
   const totalDays = dayCount(start, end);
   const stepDays = Math.max(1, Math.round(totalDays / (targetCount - 1)));
-  const stepMs = stepDays * MS_PER_DAY;
-  const count = Math.min(targetCount, Math.ceil(span / stepMs) + 1);
-  return Array.from({ length: count }).map((_, index) => {
-    const clamped = Math.min(start + stepMs * index, end);
-    return {
-      date: new Date(clamped),
-      offset: (clamped - start) / span,
-    };
-  });
+  const steps = Array.from({ length: targetCount }, (_, index) =>
+    addLocalDays(start, stepDays * index),
+  );
+  const endIndex = steps.findIndex((time) => time >= end);
+  const times =
+    endIndex === -1
+      ? steps
+      : withEndTick(steps.slice(0, endIndex), end, span / containerWidth);
+  return times.map((time) => ({
+    date: new Date(time),
+    offset: (time - start) / span,
+  }));
 }
 
 function resolveEventColor(
