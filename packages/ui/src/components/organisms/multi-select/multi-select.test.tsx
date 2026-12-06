@@ -275,9 +275,13 @@ describe("MultiSelect selection and highlight", () => {
     await waitFor(() => {
       expect(list).toHaveFocus();
     });
-    expect(screen.getByRole("dialog")).toHaveClass(
+    expect(list).toHaveClass(
+      "focus-visible:ring-2",
+      "focus-visible:ring-inset",
+      "focus-visible:ring-ring",
+    );
+    expect(screen.getByRole("dialog")).not.toHaveClass(
       "has-[[cmdk-list]:focus-visible]:ring-2",
-      "has-[[cmdk-list]:focus-visible]:ring-ring",
     );
   });
 });
@@ -375,6 +379,29 @@ describe("MultiSelect without search, from the keyboard (#960)", () => {
     await waitFor(() => {
       expect(screen.getByRole("combobox")).toHaveFocus();
     });
+  });
+
+  it("names the focused list after the MultiSelect label", async () => {
+    await openWithoutSearch({ "aria-label": "Frameworks" });
+    expect(screen.getByRole("listbox", { name: "Frameworks" })).toHaveFocus();
+  });
+
+  it.each([
+    [
+      "every option is disabled",
+      KEY_OPTIONS.map((o) => ({ ...o, disabled: true })),
+    ],
+    ["there are no options", []],
+  ])("keeps the page still on list keys when %s", async (_case, options) => {
+    const onValueChange = vi.fn();
+    const list = await openWithoutSearch({ onValueChange, options });
+
+    const passed = [" ", "Enter", "ArrowDown", "ArrowUp", "Home", "End"].filter(
+      (key) => fireEvent.keyDown(list, { key }),
+    );
+    expect(passed).toEqual([]);
+    expect(fireEvent.keyDown(list, { key: "a" })).toBe(true);
+    expect(onValueChange).not.toHaveBeenCalled();
   });
 
   it("leaves the searchable list to its search field", async () => {

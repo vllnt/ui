@@ -63,6 +63,7 @@ type TriggerContentProps = {
 type OptionListProps = {
   disabled: boolean;
   emptyText: string;
+  label: string;
   onSelect: (value: string) => void;
   options: MultiSelectOption[];
   searchable: boolean;
@@ -136,6 +137,14 @@ function TriggerContent({ placeholder, selectedOptions }: TriggerContentProps) {
   );
 }
 
+/**
+ * The ring of the open list when it takes focus itself, as it does without a
+ * search field: the highlight shows the option, the ring shows the list has
+ * focus. Inset, so the popover around the list does not clip it.
+ */
+const LIST_FOCUS_RING =
+  "outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
+
 /** Where each list key moves the highlight, from `current` among `count` options. */
 const LIST_STEPS: Readonly<
   Partial<Record<string, (current: number, count: number) => number>>
@@ -157,7 +166,7 @@ const optionId = (listId: string, index: number) => `${listId}-${index}`;
  * gets nothing from here.
  */
 function useListKeys(
-  { disabled, onSelect, options, searchable }: OptionListProps,
+  { disabled, label, onSelect, options, searchable }: OptionListProps,
   listId: string,
 ) {
   const [highlight, setHighlight] = React.useState<string>();
@@ -172,14 +181,15 @@ function useListKeys(
   const active = enabled[index];
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     const step = LIST_STEPS[event.key];
+    if (!step && event.key !== "Enter" && event.key !== " ") {
+      return;
+    }
+    event.preventDefault();
     const option = step ? enabled[step(index, enabled.length)] : active;
-    if (option && (step || event.key === "Enter" || event.key === " ")) {
-      event.preventDefault();
-      if (step) {
-        setHighlight(option.label.trim());
-      } else {
-        onSelect(option.value);
-      }
+    if (option && step) {
+      setHighlight(option.label.trim());
+    } else if (option) {
+      onSelect(option.value);
     }
   };
 
@@ -188,7 +198,8 @@ function useListKeys(
     list: {
       "aria-activedescendant":
         active && optionId(listId, options.indexOf(active)),
-      className: "outline-none",
+      className: LIST_FOCUS_RING,
+      label,
       onKeyDown,
       tabIndex: 0,
     },
@@ -258,14 +269,6 @@ function OptionList(props: OptionListProps) {
   );
 }
 
-/**
- * The ring around the open list when the list takes focus itself, as it does
- * without a search field: the highlight shows the option, the ring shows the
- * list has focus. Same ring as a virtual-focus menu.
- */
-const LIST_FOCUS_RING =
-  "has-[[cmdk-list]:focus-visible]:ring-2 has-[[cmdk-list]:focus-visible]:ring-ring";
-
 /** Without a search field, the list takes focus when the popover opens. */
 function focusList(event: Event) {
   const list =
@@ -294,16 +297,14 @@ function MultiSelectContent({
     <PopoverContent
       align="start"
       aria-label={label}
-      className={cn(
-        "w-[var(--radix-popover-trigger-width)] p-0",
-        LIST_FOCUS_RING,
-      )}
+      className="w-[var(--radix-popover-trigger-width)] p-0"
       id={contentId}
       onOpenAutoFocus={searchable ? undefined : focusList}
     >
       <OptionList
         disabled={disabled}
         emptyText={emptyText}
+        label={label}
         onSelect={onSelect}
         options={options}
         searchable={searchable}

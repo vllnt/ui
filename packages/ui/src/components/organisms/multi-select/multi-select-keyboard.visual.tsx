@@ -36,10 +36,10 @@ test.describe("MultiSelect keyboard without search (#960)", () => {
     await expect(trigger).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(list).toBeFocused();
-    await expect(page.getByRole("dialog")).toHaveCSS(
-      "box-shadow",
-      /rgb.*0px 0px 0px 2px/,
-    );
+    await expect(list).toHaveCSS("box-shadow", /rgb.* 0px 0px 0px 2px inset/);
+    await expect(
+      page.getByRole("listbox", { name: "Frameworks" }),
+    ).toBeFocused();
     await expectActive(page, "React");
 
     await page.keyboard.press("ArrowDown");
