@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
@@ -66,5 +67,32 @@ describe("CategoryFilter", () => {
     expect(
       [...html.querySelectorAll("a")].map((link) => link.getAttribute("href")),
     ).toEqual(["/en/alpha", "/en/design-systems"]);
+  });
+
+  it("hydrates with no provider, then selects the browser URL's category", async () => {
+    const tree = (
+      <CategoryFilter categories={["alpha", "design systems"]} lang="en" />
+    );
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(tree);
+    document.body.append(container);
+    expect(container.querySelectorAll("a")).toHaveLength(2);
+    window.history.replaceState(null, "", "/en/design-systems");
+    const hydrationErrors: unknown[] = [];
+    const root = hydrateRoot(container, tree, {
+      onRecoverableError: (error) => hydrationErrors.push(error),
+    });
+    try {
+      await waitFor(() => {
+        expect(container.querySelector('a[href="/en/design-systems"]')).toBeNull();
+      });
+      expect(container.textContent).toContain("Design systems");
+      expect(container.querySelector('a[href="/en/alpha"]')).not.toBeNull();
+      expect(hydrationErrors).toEqual([]);
+    } finally {
+      act(() => root.unmount());
+      container.remove();
+      window.history.replaceState(null, "", "/");
+    }
   });
 });

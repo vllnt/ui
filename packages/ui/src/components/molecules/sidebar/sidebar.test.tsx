@@ -391,18 +391,18 @@ describe("Sidebar server output", () => {
       onRecoverableError: (error) => hydrationErrors.push(error),
     });
 
-    await waitFor(() => {
-      expect(
-        within(container).getByRole("link", { name: "Button" }),
-      ).toHaveAttribute("aria-current", "page");
-    });
-    expect(hydrationErrors).toEqual([]);
-
-    act(() => {
-      root.unmount();
-    });
-    container.remove();
-    window.history.replaceState(null, "", "/");
+    try {
+      await waitFor(() => {
+        expect(
+          within(container).getByRole("link", { name: "Button" }),
+        ).toHaveAttribute("aria-current", "page");
+      });
+      expect(hydrationErrors).toEqual([]);
+    } finally {
+      act(() => root.unmount());
+      container.remove();
+      window.history.replaceState(null, "", "/");
+    }
   });
 });
 

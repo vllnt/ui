@@ -1,4 +1,6 @@
-import { render, waitFor } from "@testing-library/react";
+import { act, render, waitFor } from "@testing-library/react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { routerAt } from "../../../__tests__/router-adapter";
@@ -42,11 +44,24 @@ describe("LangProvider", () => {
     },
   );
 
-  it("reads the browser URL with no provider", async () => {
+  it("hydrates with no provider, then reads the browser URL", async () => {
+    const tree = <LangProvider />;
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(tree);
+    document.body.append(container);
     window.history.replaceState(null, "", "/fr/docs");
-    render(<LangProvider />);
-    await waitFor(() => {
-      expect(document.documentElement).toHaveAttribute("lang", "fr");
+    const hydrationErrors: unknown[] = [];
+    const root = hydrateRoot(container, tree, {
+      onRecoverableError: (error) => hydrationErrors.push(error),
     });
+    try {
+      await waitFor(() => {
+        expect(document.documentElement).toHaveAttribute("lang", "fr");
+      });
+      expect(hydrationErrors).toEqual([]);
+    } finally {
+      act(() => root.unmount());
+      container.remove();
+    }
   });
 });

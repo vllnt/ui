@@ -111,19 +111,19 @@ describe("NavbarSaas", () => {
       onRecoverableError: (error) => hydrationErrors.push(error),
     });
 
-    await waitFor(() => {
-      expect(container.querySelector('a[href="/blog"]')).toHaveAttribute(
-        "aria-current",
-        "page",
-      );
-    });
-    expect(hydrationErrors).toEqual([]);
-
-    act(() => {
-      root.unmount();
-    });
-    container.remove();
-    window.history.replaceState(null, "", "/");
+    try {
+      await waitFor(() => {
+        expect(container.querySelector('a[href="/blog"]')).toHaveAttribute(
+          "aria-current",
+          "page",
+        );
+      });
+      expect(hydrationErrors).toEqual([]);
+    } finally {
+      act(() => root.unmount());
+      container.remove();
+      window.history.replaceState(null, "", "/");
+    }
   });
 
   it("matches active navigation when hrefs carry query state", () => {

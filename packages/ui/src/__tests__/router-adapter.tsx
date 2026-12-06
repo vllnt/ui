@@ -1,9 +1,4 @@
-import {
-  createContext,
-  type ReactElement,
-  type ReactNode,
-  useContext,
-} from "react";
+import { createContext, type ReactElement, type ReactNode, use } from "react";
 
 import {
   type AdapterImageProps,
@@ -59,7 +54,7 @@ function RouterImage({
 }
 
 function useRouterPathname(): string {
-  return useContext(RouterPathContext);
+  return use(RouterPathContext);
 }
 
 const ROUTER_ADAPTER: UIAdapter = {

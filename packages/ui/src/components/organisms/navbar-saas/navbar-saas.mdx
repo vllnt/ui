@@ -7,6 +7,8 @@ import * as Stories from './navbar-saas.stories'
 
 SaaS-style navigation bar with branding and links.
 
+Brand and navigation links use `AdapterLink`, and the current page comes from the adapter pathname. In a Next.js app, wrap the root layout in `NextAdapter` from `@vllnt/ui/adapters/next`. With no provider, links are plain anchors; no page is marked current on the server, and the current page follows the browser URL after hydration.
+
 <Primary />
 
 ## Installation
