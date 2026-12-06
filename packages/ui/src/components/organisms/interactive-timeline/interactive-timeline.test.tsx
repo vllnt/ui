@@ -396,6 +396,104 @@ describe("InteractiveTimeline", () => {
     },
   );
 
+  it.each([
+    {
+      case: "6 hours",
+      end: new Date(2024, 2, 10, 12),
+      start: new Date(2024, 2, 10, 6),
+      width: 800,
+    },
+    {
+      case: "36 hours",
+      end: new Date(2024, 2, 11, 18),
+      start: new Date(2024, 2, 10, 6),
+      width: 1280,
+    },
+    {
+      case: "9 days",
+      end: new Date(2024, 4, 10),
+      start: new Date(2024, 4, 1),
+      width: 1280,
+    },
+    {
+      case: "317 days at 800 px and ×32 zoom",
+      end: new Date(2024, 10, 13),
+      start: new Date(2024, 0, 1),
+      width: 800 * 32,
+    },
+    {
+      case: "a year",
+      end: new Date(2025, 0, 1),
+      start: new Date(2024, 0, 1),
+      width: 800,
+    },
+    {
+      case: "13 months",
+      end: new Date(2024, 1, 20),
+      start: new Date(2023, 0, 15),
+      width: 2560,
+    },
+    {
+      case: "3.5 years",
+      end: new Date(2024, 0, 1),
+      start: new Date(2020, 6, 1),
+      width: 1920 * 8,
+    },
+    {
+      case: "40 years",
+      end: new Date(2025, 3, 1),
+      start: new Date(1985, 0, 1),
+      width: 1280 * 32,
+    },
+    {
+      case: "200 years",
+      end: new Date(2025, 0, 1),
+      start: new Date(1825, 0, 1),
+      width: 2560 * 4,
+    },
+    {
+      case: "200 years at 2560 px and ×32 zoom",
+      end: new Date(2025, 0, 1),
+      start: new Date(1825, 0, 1),
+      width: 2560 * 32,
+    },
+  ])(
+    "labels the end date at the end of the axis over $case (#1020)",
+    ({ end, start, width }) => {
+      const labels = renderAxisLabels(start, end, width);
+      expect(labels.at(-1)?.text).toBe(formatDay(end));
+      if (labels.length === 1) return;
+      const gaps = labels
+        .slice(1)
+        .map((label, index) => label.x - (labels[index]?.x ?? 0));
+      expect(width - (labels.at(-1)?.x ?? 0)).toBeLessThanOrEqual(
+        Math.max(...gaps),
+      );
+      expectReadableAxis(labels, width);
+    },
+  );
+
+  it("keeps the ticks of an axis that already ends on a tick (#1020)", () => {
+    const labels = renderAxisLabels(
+      new Date(2010, 0, 1),
+      new Date(2010, 11, 27),
+      800,
+    );
+    expect(labels.map((label) => label.text)).toEqual(
+      [0, 1, 2, 3, 4, 5].map((index) =>
+        formatDay(new Date(2010, 0, 1 + 72 * index)),
+      ),
+    );
+    expect(labels.map((label) => ((label.x / 800) * 100).toFixed(1))).toEqual([
+      "0.0",
+      "20.0",
+      "40.0",
+      "60.0",
+      "80.0",
+      "100.0",
+    ]);
+  });
+
   it("steps by calendar days across a DST change (#1014)", () => {
     const zone = process.env.TZ;
     process.env.TZ = "America/New_York";
@@ -407,7 +505,7 @@ describe("InteractiveTimeline", () => {
         1280,
       );
       expect(labels.map((label) => label.text)).toEqual(
-        [30, 31, 32, 33, 34, 35, 36, 37, 38, 39].map((day) =>
+        [30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40].map((day) =>
           formatDay(new Date(2024, 9, day)),
         ),
       );

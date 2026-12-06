@@ -25,7 +25,13 @@ const MIN_ZOOM = 1;
 const MAX_ZOOM = 32;
 const ZOOM_STEP = 2;
 const MS_PER_DAY = 86_400_000;
+const MS_PER_HOUR = 3_600_000;
 const TICK_TARGET_PX = 120;
+/**
+ * Caps the regular ticks the axis aims for, so a wide, zoomed axis draws at
+ * most ~770 labels once a rounded-down step adds ticks (#1020).
+ */
+const MAX_TICK_TARGET = 512;
 /** Closest the end tick may sit to the one before: `JAN 01, 2024` is ~75 px. */
 const MIN_TICK_GAP_PX = 80;
 
@@ -272,9 +278,11 @@ function withEndTick(times: number[], end: number, msPerPx: number): number[] {
 }
 
 /**
- * Axis ticks a whole number of calendar days apart. Stops at the first tick
- * that reaches `end`: on a short span later steps would clamp there too and
- * repeat the same date and React key (#991).
+ * Axis ticks a whole number of calendar days apart, at least
+ * {@link MIN_TICK_GAP_PX} even over a 23-hour DST day. Steps on until a tick
+ * reaches `end`: the count allows for a rounded-down step and for an `end`
+ * up to a day past the rounded day count (#1020). Stops there: later steps
+ * would repeat the same date and React key (#991).
  */
 function buildTicks(
   start: number,
@@ -283,17 +291,22 @@ function buildTicks(
 ): { date: Date; offset: number }[] {
   const span = end - start;
   if (containerWidth <= 0 || span <= 0) return [];
-  const targetCount = Math.max(2, Math.floor(containerWidth / TICK_TARGET_PX));
+  const targetCount = Math.min(
+    MAX_TICK_TARGET,
+    Math.max(2, Math.floor(containerWidth / TICK_TARGET_PX)),
+  );
   const totalDays = dayCount(start, end);
-  const stepDays = Math.max(1, Math.round(totalDays / (targetCount - 1)));
-  const steps = Array.from({ length: targetCount }, (_, index) =>
-    addLocalDays(start, stepDays * index),
+  const msPerPx = span / containerWidth;
+  const stepDays = Math.max(
+    Math.round(totalDays / (targetCount - 1)),
+    Math.ceil((MIN_TICK_GAP_PX * msPerPx + MS_PER_HOUR) / MS_PER_DAY),
+  );
+  const steps = Array.from(
+    { length: Math.ceil(totalDays / stepDays) + 2 },
+    (_, index) => addLocalDays(start, stepDays * index),
   );
   const endIndex = steps.findIndex((time) => time >= end);
-  const times =
-    endIndex === -1
-      ? steps
-      : withEndTick(steps.slice(0, endIndex), end, span / containerWidth);
+  const times = withEndTick(steps.slice(0, endIndex), end, msPerPx);
   return times.map((time) => ({
     date: new Date(time),
     offset: (time - start) / span,
