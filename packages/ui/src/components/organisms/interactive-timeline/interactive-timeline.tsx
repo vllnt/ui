@@ -34,11 +34,13 @@ const TICK_TARGET_PX = 120;
 const MAX_TICK_TARGET = 512;
 /** Closest two centred labels may sit: `JAN 01, 2024` is ~75 px. */
 const MIN_TICK_GAP_PX = 80;
-/**
- * Closest a centred label may sit to the start or end label, which align
- * their outer edge to the axis edge and take a whole label width (#1020).
- */
-const EDGE_TICK_GAP_PX = MIN_TICK_GAP_PX * 1.5;
+/** Characters in an en-US label, `JAN 01, 2024`, which needs {@link MIN_TICK_GAP_PX}. */
+const EN_US_LABEL_CHARS = 12;
+/** One date per month: month names set how long a label gets. */
+const SAMPLE_LABEL_DATES = Array.from(
+  { length: 12 },
+  (_, month) => new Date(2024, month, 28),
+);
 
 /**
  * Color theme for tracks and event categories.
@@ -253,6 +255,21 @@ function useDateFormatter(): (date: Date) => string {
   return useMounted() ? formatViewerDate : formatHydrationDate;
 }
 
+/**
+ * Space one axis label needs, from its longest month: ~6.3 px per character
+ * plus a margin, and never under {@link MIN_TICK_GAP_PX}. A pt-BR label,
+ * `01 DE JAN. DE 2024`, gets 120 px (#1020).
+ */
+function labelGapPx(formatDate: (date: Date) => string): number {
+  const chars = Math.max(
+    ...SAMPLE_LABEL_DATES.map((date) => formatDate(date).length),
+  );
+  return Math.max(
+    MIN_TICK_GAP_PX,
+    Math.ceil((chars * MIN_TICK_GAP_PX) / EN_US_LABEL_CHARS),
+  );
+}
+
 function dayCount(start: number, end: number): number {
   return Math.max(1, Math.round((end - start) / MS_PER_DAY));
 }
@@ -268,25 +285,26 @@ function addLocalDays(time: number, days: number): number {
 }
 
 /**
- * Ends the ticks, which begin at the start, with `end`. Drops the ticks
- * closer than {@link EDGE_TICK_GAP_PX} to the start or `end`, or on the same
- * day as `end`. When `end` would crowd the start, the axis shows the start
- * alone (#1014, #1020).
+ * Ends the ticks, which begin at the start, with `end`. The start and end
+ * labels align their outer edge to the axis edge and take a whole label
+ * width, so it drops the ticks closer than 1.5 label gaps to either one, or
+ * on the same day as `end`. When `end` sits under two label gaps from the
+ * start, the axis shows the start alone (#1014, #1020).
  */
 function withEdgeTicks(
   steps: number[],
   end: number,
-  msPerPx: number,
+  labelGapMs: number,
 ): number[] {
   const [start = end, ...rest] = steps;
   const endDay = new Date(end).toDateString();
   if (
-    end - start < 2 * MIN_TICK_GAP_PX * msPerPx ||
+    end - start < 2 * labelGapMs ||
     new Date(start).toDateString() === endDay
   ) {
     return [start];
   }
-  const edgeGap = EDGE_TICK_GAP_PX * msPerPx;
+  const edgeGap = 1.5 * labelGapMs;
   const inner = rest.filter(
     (time) =>
       time - start >= edgeGap &&
@@ -297,16 +315,16 @@ function withEdgeTicks(
 }
 
 /**
- * Axis ticks a whole number of calendar days apart, at least
- * {@link MIN_TICK_GAP_PX} even over a 23-hour DST day. Steps on until a tick
- * reaches `end`: the count allows for a rounded-down step and for an `end`
- * up to a day past the rounded day count (#1020). Stops there: later steps
- * would repeat the same date and React key (#991).
+ * Axis ticks a whole number of calendar days apart, at least `labelPx` even
+ * over a 23-hour DST day. Steps on until a tick reaches `end`: the count
+ * allows for a rounded-down step and for an `end` up to a day past the
+ * rounded day count (#1020). Stops there: later steps would repeat the same
+ * date and React key (#991).
  */
 function buildTicks(
   start: number,
   end: number,
-  containerWidth: number,
+  { containerWidth, labelPx }: { containerWidth: number; labelPx: number },
 ): { date: Date; offset: number }[] {
   const span = end - start;
   if (containerWidth <= 0 || span <= 0) return [];
@@ -315,17 +333,17 @@ function buildTicks(
     Math.max(2, Math.floor(containerWidth / TICK_TARGET_PX)),
   );
   const totalDays = dayCount(start, end);
-  const msPerPx = span / containerWidth;
+  const labelGapMs = labelPx * (span / containerWidth);
   const stepDays = Math.max(
     Math.round(totalDays / (targetCount - 1)),
-    Math.ceil((MIN_TICK_GAP_PX * msPerPx + MS_PER_HOUR) / MS_PER_DAY),
+    Math.ceil((labelGapMs + MS_PER_HOUR) / MS_PER_DAY),
   );
   const steps = Array.from(
     { length: Math.ceil(totalDays / stepDays) + 2 },
     (_, index) => addLocalDays(start, stepDays * index),
   );
   const endIndex = steps.findIndex((time) => time >= end);
-  const times = withEdgeTicks(steps.slice(0, endIndex), end, msPerPx);
+  const times = withEdgeTicks(steps.slice(0, endIndex), end, labelGapMs);
   return times.map((time) => ({
     date: new Date(time),
     offset: (time - start) / span,
@@ -755,9 +773,15 @@ function ScrollArea({
   const { containerWidth, handleRef, ref } = useMeasuredScrollArea();
   const dragHandlers = useScrollDrag(ref);
   const innerWidth = `${(zoom * 100).toString()}%`;
+  const formatDate = useDateFormatter();
+  const labelPx = useMemo(() => labelGapPx(formatDate), [formatDate]);
   const ticks = useMemo(
-    () => buildTicks(startTime, endTime, containerWidth * zoom),
-    [containerWidth, endTime, startTime, zoom],
+    () =>
+      buildTicks(startTime, endTime, {
+        containerWidth: containerWidth * zoom,
+        labelPx,
+      }),
+    [containerWidth, endTime, labelPx, startTime, zoom],
   );
 
   return (
