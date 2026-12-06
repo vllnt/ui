@@ -5504,6 +5504,10 @@
       {
         "id": "layout-rightdock--default",
         "name": "Default"
+      },
+      {
+        "id": "layout-rightdock--static-overflow",
+        "name": "Static Overflow"
       }
     ],
     "title": "Right Dock"
