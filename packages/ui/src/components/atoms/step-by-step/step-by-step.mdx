@@ -33,12 +33,13 @@ import { Step, StepByStep } from '@vllnt/ui'
 
 ## Interactive mode and labels
 
-With `interactive`, each step number becomes a toggle button. Its accessible name is `Step 1, Install` by default, and `aria-pressed` tells screen readers whether the step is completed. The heading shows a `1/2 completed` counter. Set `labels` to localize both:
+With `interactive`, each step number becomes a toggle button. Its accessible name is `Step 1, Install` by default, and `aria-pressed` tells screen readers whether the step is completed. A completed step's heading also carries hidden text, so it reads as `Install, completed`. The heading shows a `1/2 completed` counter in a polite live region (`role="status"`), so screen readers announce each change. Set `labels` to localize all three:
 
 ```tsx
 <StepByStep
   interactive
   labels={{
+    completed: ", terminée",
     progress: (completed, total) => `${completed} sur ${total} terminées`,
     toggleStep: (title, stepNumber) => `Étape ${stepNumber} : ${title}`,
   }}

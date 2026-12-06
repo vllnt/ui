@@ -64,6 +64,11 @@ function StepCompletedIcon(): React.ReactNode {
  * @public
  */
 export type StepByStepLabels = {
+  /**
+   * Hidden text appended to a completed step's heading, so screen readers
+   * hear the state. Defaults to `", completed"`.
+   */
+  completed?: string;
   /** Progress counter text. Defaults to `"N/M completed"`. */
   progress?: (completed: number, total: number) => string;
   /**
@@ -74,12 +79,14 @@ export type StepByStepLabels = {
 };
 
 const DEFAULT_LABELS = {
+  completed: ", completed",
   progress: (completed, total) => `${completed}/${total} completed`,
   toggleStep: (title, stepNumber) => `Step ${stepNumber}, ${title}`,
 } as const satisfies Required<StepByStepLabels>;
 
 type InteractiveStepProps = {
   children: ReactNode;
+  completedLabel: string;
   isCompleted: boolean;
   isLast: boolean;
   label: string;
@@ -90,6 +97,7 @@ type InteractiveStepProps = {
 
 function InteractiveStep({
   children,
+  completedLabel,
   isCompleted,
   isLast,
   label,
@@ -137,6 +145,9 @@ function InteractiveStep({
           )}
         >
           {title}
+          {isCompleted ? (
+            <span className="sr-only">{completedLabel}</span>
+          ) : null}
         </h4>
         <div className="text-sm text-muted-foreground [&>p]:mb-2 [&>pre]:my-2">
           {children}
@@ -213,6 +224,7 @@ const StepByStep = /* @__PURE__ */ named(
       new Set(),
     );
     const steps = collectSteps(children);
+    const completedLabel = labels?.completed ?? DEFAULT_LABELS.completed;
     const progress = labels?.progress ?? DEFAULT_LABELS.progress;
     const toggleStepLabel = labels?.toggleStep ?? DEFAULT_LABELS.toggleStep;
 
@@ -242,8 +254,11 @@ const StepByStep = /* @__PURE__ */ named(
         {title ? (
           <div className="flex items-center gap-2 mb-4">
             <StepByStepTitleIcon />
-            <h3 className="font-semibold text-lg">{title}</h3>
-            <span className="text-xs text-muted-foreground ml-auto">
+            <Heading className="font-semibold text-lg">{title}</Heading>
+            <span
+              className="text-xs text-muted-foreground ml-auto"
+              role="status"
+            >
               {progress(completedSteps.size, steps.length)}
             </span>
           </div>
@@ -251,6 +266,7 @@ const StepByStep = /* @__PURE__ */ named(
         <div className="space-y-0">
           {steps.map((step, index) => (
             <InteractiveStep
+              completedLabel={completedLabel}
               isCompleted={completedSteps.has(index)}
               isLast={index === steps.length - 1}
               key={step.key}
