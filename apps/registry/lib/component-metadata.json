@@ -1870,6 +1870,10 @@
       {
         "id": "content-contentintro--heading-override",
         "name": "Heading Override"
+      },
+      {
+        "id": "content-contentintro--demo",
+        "name": "Demo"
       }
     ],
     "title": "Content Intro"
@@ -2783,6 +2787,10 @@
       {
         "id": "data-flowdiagram--default",
         "name": "Default"
+      },
+      {
+        "id": "data-flowdiagram--demo",
+        "name": "Demo"
       }
     ],
     "title": "Flow Diagram"
@@ -3405,6 +3413,10 @@
       {
         "id": "timeline-interactivetimeline--tight-window",
         "name": "Tight Window"
+      },
+      {
+        "id": "timeline-interactivetimeline--demo",
+        "name": "Demo"
       }
     ],
     "title": "Interactive Timeline"
@@ -4905,6 +4917,10 @@
       {
         "id": "educational-primarysourceviewer--no-transcription",
         "name": "No Transcription"
+      },
+      {
+        "id": "educational-primarysourceviewer--demo",
+        "name": "Demo"
       }
     ],
     "title": "Primary Source Viewer"
@@ -5597,6 +5613,10 @@
       {
         "id": "canvas-runtimeline--activate-phase",
         "name": "Activate Phase"
+      },
+      {
+        "id": "canvas-runtimeline--demo",
+        "name": "Demo"
       }
     ],
     "title": "Run Timeline"
