@@ -63,13 +63,8 @@ const EXCLUDED = new Set<string>([
   "theme-bar", // imports the shell layout constants, which the package does not export
 ]);
 
-/**
- * The items whose files import `next` or `next/*` today. A Next.js app has it;
- * any other app fails to build them. #737 moves them to framework-free APIs:
- * drop each name here as its item stops importing `next` (the check fails until
- * you do), and never add one.
- */
-const NEXT_IMPORT_ALLOWLIST = new Set<string>(["search-bar", "view-switcher"]);
+/** No published registry item may import Next.js; keep the guard for new items. */
+const NEXT_IMPORT_ALLOWLIST = new Set<string>();
 
 type RegistryItem = {
   dependencies?: string[];
