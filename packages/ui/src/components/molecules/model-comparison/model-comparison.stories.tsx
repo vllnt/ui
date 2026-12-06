@@ -1,4 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
+import * as React from "react";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import {
   ModelComparison,
@@ -93,4 +97,55 @@ export const ThreeColumns: Story = {
       </ModelComparisonColumn>
     </ModelComparison>
   ),
+};
+
+function BlindVote(args: React.ComponentProps<typeof ModelComparison>) {
+  const [vote, setVote] = React.useState("No vote yet");
+  return (
+    <div className="flex flex-col gap-3">
+      <ModelComparison {...args} blindDefault>
+        <ModelComparisonColumn label="Fast" model="fast-model">
+          <p>Closures let an inner function keep the variables of the function it was created in.</p>
+        </ModelComparisonColumn>
+        <ModelComparisonColumn label="Thorough" model="thorough-model">
+          <p>
+            A closure is a function bundled with references to its surrounding scope, so it can
+            read and update those variables after the outer function has returned.
+          </p>
+        </ModelComparisonColumn>
+        <ModelComparisonVote
+          onVote={(side) => {
+            setVote(`Voted ${side}`);
+          }}
+        />
+      </ModelComparison>
+      <p className="text-sm" role="status">
+        {vote}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * Votes for the right answer without knowing the models, then reveals
+ * them. It ends with the models revealed.
+ */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 6000 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    await expect(canvas.getByRole("article", { name: "Model A" })).toBeVisible();
+    await demo.hover(canvas.getByRole("button", { name: "← Left" }));
+    await demo.click(canvas.getByRole("button", { name: "Right →" }));
+    await expect(canvas.getByRole("status")).toHaveTextContent("Voted right");
+    await demo.click(canvas.getByRole("button", { name: "Reveal models" }));
+    await expect(canvas.getByRole("article", { name: "Thorough" })).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Hide models" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+  }),
+  render: (args) => <BlindVote {...args} />,
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
 };

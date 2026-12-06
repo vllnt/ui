@@ -89,6 +89,10 @@
       {
         "id": "analytics-activitylog--empty",
         "name": "Empty"
+      },
+      {
+        "id": "analytics-activitylog--demo",
+        "name": "Demo"
       }
     ],
     "title": "Activity Log"
@@ -686,6 +690,10 @@
       {
         "id": "billing-autoreload--disabled-for-unsubscribed",
         "name": "Disabled For Unsubscribed"
+      },
+      {
+        "id": "billing-autoreload--demo",
+        "name": "Demo"
       }
     ],
     "title": "Auto Reload"
@@ -850,6 +858,10 @@
       {
         "id": "core-banner--with-action",
         "name": "With Action"
+      },
+      {
+        "id": "core-banner--demo",
+        "name": "Demo"
       }
     ],
     "title": "Banner"
@@ -1924,6 +1936,10 @@
       {
         "id": "utility-cookieconsent--bar-with-title-and-equal-actions",
         "name": "Bar With Title And Equal Actions"
+      },
+      {
+        "id": "utility-cookieconsent--demo",
+        "name": "Demo"
       }
     ],
     "title": "Cookie Consent"
@@ -2047,6 +2063,10 @@
       {
         "id": "learning-curriculum--expanded",
         "name": "Expanded"
+      },
+      {
+        "id": "learning-curriculum--demo",
+        "name": "Demo"
       }
     ],
     "title": "Curriculum"
@@ -2438,6 +2458,10 @@
       {
         "id": "learning-exercise--heading-override",
         "name": "Heading Override"
+      },
+      {
+        "id": "learning-exercise--demo",
+        "name": "Demo"
       }
     ],
     "title": "Exercise"
@@ -2455,6 +2479,10 @@
       {
         "id": "effects-expandablecards--default",
         "name": "Default"
+      },
+      {
+        "id": "effects-expandablecards--demo",
+        "name": "Demo"
       }
     ],
     "title": "Expandable Cards"
@@ -2476,6 +2504,10 @@
       {
         "id": "content-faq--heading-override",
         "name": "Heading Override"
+      },
+      {
+        "id": "content-faq--demo",
+        "name": "Demo"
       }
     ],
     "title": "FAQ"
@@ -3367,6 +3399,10 @@
       {
         "id": "learning-keyboardshortcutshelp--heading-override",
         "name": "Heading Override"
+      },
+      {
+        "id": "learning-keyboardshortcutshelp--demo",
+        "name": "Demo"
       }
     ],
     "title": "Keyboard Shortcuts Help"
@@ -3585,6 +3621,10 @@
       {
         "id": "form-listbox--multi-select",
         "name": "Multi Select"
+      },
+      {
+        "id": "form-listbox--demo",
+        "name": "Demo"
       }
     ],
     "title": "List Box"
@@ -3958,6 +3998,10 @@
       {
         "id": "ai-modelcomparison--three-columns",
         "name": "Three Columns"
+      },
+      {
+        "id": "ai-modelcomparison--demo",
+        "name": "Demo"
       }
     ],
     "title": "Model Comparison"
@@ -4873,6 +4917,10 @@
       {
         "id": "ai-promptinput--disabled",
         "name": "Disabled"
+      },
+      {
+        "id": "ai-promptinput--demo",
+        "name": "Demo"
       }
     ],
     "title": "Prompt Input"
@@ -5088,6 +5136,10 @@
       {
         "id": "form-rangecalendar--preselected",
         "name": "Preselected"
+      },
+      {
+        "id": "form-rangecalendar--demo",
+        "name": "Demo"
       }
     ],
     "title": "Range Calendar"
@@ -5138,6 +5190,10 @@
       {
         "id": "ai-reasoning--free-form",
         "name": "Free Form"
+      },
+      {
+        "id": "ai-reasoning--demo",
+        "name": "Demo"
       }
     ],
     "title": "Reasoning"
@@ -5401,6 +5457,10 @@
       {
         "id": "analytics-scopeselector--with-default-selection",
         "name": "With Default Selection"
+      },
+      {
+        "id": "analytics-scopeselector--demo",
+        "name": "Demo"
       }
     ],
     "title": "Scope Selector"
@@ -5538,6 +5598,10 @@
       {
         "id": "form-searchfield--with-value",
         "name": "With Value"
+      },
+      {
+        "id": "form-searchfield--demo",
+        "name": "Demo"
       }
     ],
     "title": "Search Field"
@@ -6391,6 +6455,10 @@
       {
         "id": "navigation-stepnavigation--default",
         "name": "Default"
+      },
+      {
+        "id": "navigation-stepnavigation--demo",
+        "name": "Demo"
       }
     ],
     "title": "Step Navigation"
@@ -6412,6 +6480,10 @@
       {
         "id": "learning-stepper--vertical",
         "name": "Vertical"
+      },
+      {
+        "id": "learning-stepper--demo",
+        "name": "Demo"
       }
     ],
     "title": "Stepper"
@@ -6562,6 +6634,10 @@
       {
         "id": "utility-tableofcontentspanel--heading-override",
         "name": "Heading Override"
+      },
+      {
+        "id": "utility-tableofcontentspanel--demo",
+        "name": "Demo"
       }
     ],
     "title": "Table Of Contents Panel"
@@ -6893,6 +6969,10 @@
       {
         "id": "learning-thinkingblock--default",
         "name": "Default"
+      },
+      {
+        "id": "learning-thinkingblock--demo",
+        "name": "Demo"
       }
     ],
     "title": "Thinking Block"
@@ -7760,6 +7840,10 @@
       {
         "id": "overlay-zoomhud--default",
         "name": "Default"
+      },
+      {
+        "id": "overlay-zoomhud--demo",
+        "name": "Demo"
       }
     ],
     "title": "Zoom HUD"
