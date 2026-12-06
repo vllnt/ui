@@ -6,6 +6,9 @@ import { demoPlay } from "../../../../.storybook/demo";
 import { ListBox, ListBoxItem } from "./list-box";
 
 const meta = {
+  // Every story renders its own options, so the required `children` arg is
+  // only a placeholder.
+  args: { children: null },
   component: ListBox,
   title: "Form/ListBox",
 } satisfies Meta<typeof ListBox>;
@@ -45,7 +48,6 @@ export const MultiSelect: Story = {
  * on Central European.
  */
 export const Demo: Story = {
-  args: { children: null },
   parameters: { demo: { durationMs: 6000 } },
   play: demoPlay(async (demo, { canvas }) => {
     const eastern = canvas.getByRole("option", { name: "Eastern" });
