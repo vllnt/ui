@@ -43,16 +43,11 @@ const nextImportPattern = { group: ['next/*'], message: NEXT_IMPORT_MESSAGE }
  */
 const nextImportAllowlist = [
   'src/adapters/next.tsx',
-  'src/components/atoms/breadcrumb/breadcrumb.tsx',
   'src/components/atoms/lang-provider/lang-provider.tsx',
   'src/components/atoms/view-switcher/view-switcher.tsx',
-  'src/components/molecules/blog-card/blog-card.tsx',
   'src/components/molecules/category-filter/category-filter.tsx',
-  'src/components/molecules/pagination/pagination.tsx',
-  'src/components/molecules/profile-section/profile-section.tsx',
   'src/components/molecules/search-bar/search-bar.tsx',
   'src/components/molecules/sidebar/sidebar.tsx',
-  'src/components/molecules/site-footer/site-footer.tsx',
   'src/components/organisms/navbar-saas/navbar-saas.tsx',
   'src/components/organisms/site-header/network-panel.tsx',
   'src/components/organisms/site-header/network-switcher.tsx',
