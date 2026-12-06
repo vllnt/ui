@@ -2908,6 +2908,10 @@
       {
         "id": "educational-geographyquizmap--answer-two",
         "name": "Answer Two"
+      },
+      {
+        "id": "educational-geographyquizmap--demo",
+        "name": "Demo"
       }
     ],
     "title": "Geography Quiz Map"
