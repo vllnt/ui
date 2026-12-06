@@ -3196,6 +3196,14 @@
       {
         "id": "navigation-horizontalscrollrow--scroll-buttons",
         "name": "Scroll Buttons"
+      },
+      {
+        "id": "navigation-horizontalscrollrow--overflowing",
+        "name": "Overflowing"
+      },
+      {
+        "id": "navigation-horizontalscrollrow--keyboard-scroll",
+        "name": "Keyboard Scroll"
       }
     ],
     "title": "Horizontal Scroll Row"
