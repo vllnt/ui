@@ -168,10 +168,10 @@ export function planChecks(
       title: "atomic design levels (@vllnt/ui)",
     });
     checks.push({
-      fix: "Add the missing story or fix the props it names, then: pnpm -F @vllnt/ui exec tsx scripts/verify-stories.ts",
+      fix: "Add the missing story, fix the docs import or props it names, then: pnpm -F @vllnt/ui exec tsx scripts/verify-stories.ts",
       id: "verify-stories",
       steps: [{ cwd: "packages/ui", run: "tsx scripts/verify-stories.ts" }],
-      title: "story coverage and props (verify-stories)",
+      title: "story coverage, docs imports and props (verify-stories)",
     });
   }
   if (has(under("packages/ui/.storybook/"))) {
