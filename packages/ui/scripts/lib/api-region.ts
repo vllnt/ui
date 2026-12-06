@@ -75,8 +75,11 @@ const TYPE_DEFINITIONS = /^## Type Definitions[ \t]*$/m;
 const FIELD_LINE = /^  ([\w$-]+)\??: /;
 const TYPE_LINE = /^type (\w+) = \{$/;
 
-/** Where the `//` comment of a code line starts, or -1. `//` inside quotes (`"https://…"`) is not one. */
-function commentStart(line: string): number {
+/**
+ * Where a comment opened by `marker` (`//` or `/*`) starts in a code line, or -1. A marker inside
+ * quotes (`"https://…"`) is not one.
+ */
+function commentStart(line: string, marker: "//" | "/*" = "//"): number {
   let quote = "";
   for (let index = 0; index < line.length; index++) {
     const char = line[index];
@@ -85,11 +88,18 @@ function commentStart(line: string): number {
       else if (char === quote) quote = "";
     } else if (char === '"' || char === "'" || char === "`") {
       quote = char;
-    } else if (char === "/" && line[index + 1] === "/") {
+    } else if (char === marker[0] && line[index + 1] === marker[1]) {
       return index;
     }
   }
   return -1;
+}
+
+/** Whether a code line has a block comment (`/*`) before any `//` comment. */
+function isBlockCommented(line: string): boolean {
+  const block = commentStart(line, "/*");
+  const comment = commentStart(line);
+  return block !== -1 && (comment === -1 || block < comment);
 }
 
 /** Whether each field of a rendered section has a comment, keyed `Type.field`. */
@@ -113,8 +123,9 @@ function fieldComments(block: string): Map<string, boolean> {
  * tables. A code block holds `type Name = {`, field lines (`  name?: type`) and `}`. The
  * generator copies a field's `//` comment from the source, so a field line with one counts
  * when the new section has a comment on the same field, or no longer has the field. When the
- * new section has the field without a comment, the comment is the page's own. `//` inside
- * quotes is part of a string type, not a comment. The section is replaced only when every line
+ * new section has the field without a comment, the comment is the page's own. The generator
+ * never writes block comments (`/*`), so a field line with one is always the page's own. `//`
+ * and `/*` inside quotes are part of a string type, not a comment. The section is replaced only when every line
  * is one of those (`isGeneratedLine`, asked for every table line). Any other line, such as a
  * comment written into a block by hand, is hand-written text, so the page is left alone and
  * the reason is returned. A page without the section is left as is.
@@ -148,6 +159,8 @@ export function refreshTypeDefinitions(
       if (!typeName) return { reason: `hand-written code in the Type Definitions section: ${line.trim().slice(0, 50)}` };
     } else if (inCode && line !== "}" && !field) {
       return { reason: `hand-written code in the Type Definitions section: ${line.trim().slice(0, 50)}` };
+    } else if (field && isBlockCommented(line)) {
+      return { reason: `a block comment the generator does not write in the Type Definitions section: ${line.trim().slice(0, 50)}` };
     } else if (field && commentStart(line) !== -1 && rendered.get(`${typeName}.${field}`) === false) {
       return { reason: `a comment the source does not have in the Type Definitions section: ${line.trim().slice(0, 50)}` };
     } else if (!inCode && line.trim() !== "" && !line.startsWith("### ") && !(line.startsWith("|") && isGeneratedLine(line))) {

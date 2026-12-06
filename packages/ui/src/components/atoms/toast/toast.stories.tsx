@@ -38,6 +38,15 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
+  parameters: {
+    a11y: {
+      hover: {
+        allow: ["hover-dismiss"],
+        reason:
+          "close button shows on hover and Escape does not hide it; fixed by #1078, remove this exception then",
+      },
+    },
+  },
   render: (arguments_) => (
     <Toast {...arguments_}>
       <div className="grid gap-1">
@@ -52,6 +61,15 @@ export const Default: Story = {
 export const Destructive: Story = {
   args: {
     variant: "destructive",
+  },
+  parameters: {
+    a11y: {
+      hover: {
+        allow: ["hover-dismiss"],
+        reason:
+          "close button shows on hover and Escape does not hide it; fixed by #1078, remove this exception then",
+      },
+    },
   },
   render: (arguments_) => (
     <Toast {...arguments_}>

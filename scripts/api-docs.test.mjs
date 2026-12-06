@@ -9,6 +9,8 @@ import {
   wrapApiTable,
 } from "../packages/ui/scripts/lib/api-region.ts";
 import { describeAccepted, parseMembers, readObjectType } from "../packages/ui/scripts/lib/component-source.ts";
+import { closestExport, docsImportProblems, docsRootImports, importBlockNames } from "../packages/ui/scripts/lib/docs-imports.ts";
+import { analyzeComponent, generateMdx } from "../packages/ui/scripts/generate-docs.ts";
 
 test("parseMembers reads members that span lines and skips comments", () => {
   const block = `
@@ -243,6 +245,22 @@ test("refreshTypeDefinitions reads // inside quotes as part of the type, not a c
   );
 });
 
+test("refreshTypeDefinitions keeps a page whose field has a /* */ comment, which the generator never writes", () => {
+  for (const [field, source] of [
+    ["a: string /* note */", "a: string"],
+    ["a: string /* note */", "a: string // per 1M tokens"],
+    ["a: string /* note */ // per 1M tokens", "a: string // per 1M tokens"],
+  ]) {
+    const result = refreshTypeDefinitions(TYPES(TYPE("Item", field)), render({ Item: source }), fieldRows);
+    assert.match(result.reason ?? "", /block comment the generator does not write/, field);
+  }
+  const quoted = `href: "a/*b" | 'c/*d'`;
+  assert.equal(refreshTypeDefinitions(TYPES(TYPE("Item", quoted)), render({ Item: quoted }), fieldRows).changed, false);
+  // A /* inside a // comment the generator copied is part of that comment.
+  const copied = "a: string // per /* 1M */ tokens";
+  assert.equal(refreshTypeDefinitions(TYPES(TYPE("Item", copied)), render({ Item: copied }), fieldRows).changed, false);
+});
+
 test("refreshTypeDefinitions writes and keeps the comments the generator copies from the source", () => {
   const fresh = render({ Item: "a: number // per 1M tokens" });
   const dropped = refreshTypeDefinitions(TYPES(TYPE("Item", "a: number")), fresh, fieldRows);
@@ -256,4 +274,100 @@ test("refreshTypeDefinitions leaves hand-written sections and pages without the 
   assert.match(refreshTypeDefinitions(TYPES("```ts\nconst item = {}\n```"), fresh, fieldRows).reason, /hand-written code/);
   assert.match(refreshTypeDefinitions(TYPES(`${TYPE("Item", "a: string")}\n| \`a\` | \`string\` | My words |`), fresh, (line) => !line.includes("My words") && fieldRows(line)).reason, /hand-written text/);
   assert.deepEqual(refreshTypeDefinitions("# Card\n", fresh, fieldRows), { changed: false, mdx: "# Card\n" });
+});
+
+const IMPORT_PAGE = (code) => `# Quiz\n\n## Import\n\n\`\`\`tsx\n${code}\n\`\`\`\n`;
+const EXPORTED = new Set(["MDXContent", "ProgressCard", "Quiz"]);
+
+test("docs import check reads the name before `as`, so an alias import passes", () => {
+  assert.deepEqual(docsRootImports(IMPORT_PAGE("import { Quiz as MyQuiz } from '@vllnt/ui'")), ["Quiz"]);
+  assert.deepEqual(docsImportProblems("quiz.mdx", IMPORT_PAGE("import { Quiz as MyQuiz } from '@vllnt/ui'"), EXPORTED), []);
+});
+
+test("docs import check reads double-quoted imports and skips type-only and subpath imports", () => {
+  const page = IMPORT_PAGE(
+    [
+      'import { Bogus } from "@vllnt/ui"',
+      "import type { TypeOnly } from '@vllnt/ui'",
+      "import { type AlsoType, Quiz } from '@vllnt/ui'",
+      'import { Subpath } from "@vllnt/ui/quiz"',
+    ].join("\n"),
+  );
+  assert.deepEqual(docsRootImports(page), ["Bogus", "Quiz"]);
+  const problems = docsImportProblems("quiz.mdx", page, EXPORTED);
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /quiz\.mdx: imports Bogus, which @vllnt\/ui does not export/);
+});
+
+test("docs import check suggests the export spelled the same apart from case", () => {
+  assert.equal(closestExport("MdxContent", EXPORTED), "MDXContent");
+  assert.equal(closestExport("Nothing", EXPORTED), undefined);
+  assert.deepEqual(docsImportProblems("mdx-content.mdx", IMPORT_PAGE("import { MdxContent } from '@vllnt/ui'"), EXPORTED), [
+    "mdx-content.mdx: imports MdxContent, which @vllnt/ui does not export. Write MDXContent in the ## Import block.",
+  ]);
+  assert.match(docsImportProblems("x.mdx", IMPORT_PAGE("import { Nothing } from '@vllnt/ui'"), EXPORTED)[0], /Remove it from the ## Import block/);
+  const renamed = docsImportProblems("progress-card.mdx", IMPORT_PAGE("import { ContentCard } from '@vllnt/ui'"), EXPORTED, new Map([["ContentCard", "ProgressCard"]]));
+  assert.match(renamed[0], /exports this module's ContentCard as ProgressCard/);
+});
+
+test("importBlockNames writes the names the root exports, once, and drops the rest", () => {
+  const rootNames = new Map([["ContentCard", "ProgressCard"], ["Helper", "Helper"]]);
+  assert.deepEqual(importBlockNames(["ContentCard", "Private", "Helper", "ContentCard"], rootNames), ["ProgressCard", "Helper"]);
+  assert.deepEqual(importBlockNames(["A", "A"], new Map()), ["A"]);
+});
+
+const COMPONENTS = new URL("../packages/ui/src/components/", import.meta.url);
+/**
+ * What `src/components/index.ts` exports for the components below, as the generator's barrel
+ * reader gives it. Written out because that reader loads `typescript`, which this job does not install.
+ */
+const barrel = (types, runtime) => ({ importable: new Set([...types, ...Object.values(runtime)]), rootNames: new Map(Object.entries(runtime)) });
+const IMPORTABLE = new Map([
+  ["blog-card", barrel(["ContentCardPost", "ContentCardProps"], { BlogCard: "BlogCard", ContentCard: "ContentCard" })],
+  ["era-comparison", barrel(["EraColor", "EraColumnProps", "EraComparisonProps", "EraDomainProps", "EraFigureProps", "EraHighlightProps"], { EraColumn: "EraColumn", EraComparison: "EraComparison", EraDomain: "EraDomain", EraFigure: "EraFigure", EraHighlight: "EraHighlight", useEraColumnColor: "useEraColumnColor" })],
+  ["checklist", barrel(["ChecklistItem", "ChecklistProps"], { Checklist: "Checklist", CHECKLIST_PROGRESS_EVENT: "CHECKLIST_PROGRESS_EVENT", parseChecklistStorageValue: "parseChecklistStorageValue" })],
+  ["progress-card", barrel(["ProgressCardProgress", "ProgressCardProps"], { ContentCard: "ProgressCard" })],
+  ["quiz", barrel(["QuizOption", "QuizProps"], { Quiz: "Quiz" })],
+  ["separator", barrel(["PlainSeparatorProps"], { PlainSeparator: "PlainSeparator", Separator: "Separator" })],
+]);
+const generatedPage = (dir) => {
+  const component = analyzeComponent(new URL(dir, COMPONENTS).pathname, [], IMPORTABLE);
+  assert.ok(component, `no component in ${dir}`);
+  return generateMdx(component);
+};
+
+test("generator writes the exported name in a page's Import block, which the docs import check accepts", () => {
+  const page = generatedPage("molecules/progress-card");
+  assert.match(page, /^import \{ ProgressCard \} from '@vllnt\/ui'$/m);
+  assert.doesNotMatch(page, /import \{[^}]*ContentCard/);
+  assert.deepEqual(docsImportProblems("progress-card.mdx", page, new Set(["ProgressCard"]), new Map([["ContentCard", "ProgressCard"]])), []);
+});
+
+test("generator leaves the props tables of private parts out", () => {
+  const checklist = generatedPage("atoms/checklist");
+  assert.match(checklist, /`items`/);
+  assert.doesNotMatch(checklist, /### Checklist(?:ItemRow|Header)\b/);
+  const quiz = generatedPage("atoms/quiz");
+  assert.match(quiz, /`options`/);
+  assert.doesNotMatch(quiz, /### Quiz(?:ResultIcon|OptionButton|Hint|Result|Header|Actions)\b/);
+});
+
+test("generator names an exported props type once above the props table and does not repeat it as a type", () => {
+  const blogCard = generatedPage("molecules/blog-card");
+  assert.equal(blogCard.match(/^Props: `ContentCardProps`$/gm)?.length, 1);
+  assert.ok(blogCard.indexOf("Props: `ContentCardProps`") < blogCard.indexOf("| Prop | Type |"));
+  assert.doesNotMatch(blogCard, /^### ContentCardProps$/m);
+  assert.match(blogCard, /^### ContentCardPost$/m);
+  // SeparatorProps is not exported, so the page does not name it.
+  assert.doesNotMatch(generatedPage("atoms/separator"), /^Props: /m);
+});
+
+test("generator names no props type when the component's function takes another type than the table's", () => {
+  // EraComparison takes `EraComparisonProps & …`; the table falls back to the file's first object
+  // `…Props` type, EraColumnProps, so naming that type above it would be wrong.
+  const page = generatedPage("atoms/era-comparison");
+  assert.doesNotMatch(page, /^Props: /m);
+  assert.match(page, /^### EraColumnProps$/m);
+  // BlogCard takes `props: ContentCardProps`, the type its table is read from.
+  assert.match(generatedPage("molecules/blog-card"), /^Props: `ContentCardProps`$/m);
 });
