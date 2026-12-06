@@ -6,6 +6,12 @@
     "title": "Accordion demo"
   },
   {
+    "component": "activity-log",
+    "durationMs": 5500,
+    "id": "analytics-activitylog--demo",
+    "title": "Activity Log demo"
+  },
+  {
     "component": "ai-chat-input",
     "durationMs": 8500,
     "id": "ai-chatinput--demo",
@@ -34,6 +40,18 @@
     "durationMs": 6500,
     "id": "ai-approvalrequest--demo",
     "title": "Approval Request demo"
+  },
+  {
+    "component": "auto-reload",
+    "durationMs": 5000,
+    "id": "billing-autoreload--demo",
+    "title": "Auto Reload demo"
+  },
+  {
+    "component": "banner",
+    "durationMs": 6000,
+    "id": "core-banner--demo",
+    "title": "Banner demo"
   },
   {
     "component": "calendar",
@@ -108,6 +126,18 @@
     "title": "Context Menu demo"
   },
   {
+    "component": "cookie-consent",
+    "durationMs": 6500,
+    "id": "utility-cookieconsent--demo",
+    "title": "Cookie Consent demo"
+  },
+  {
+    "component": "curriculum",
+    "durationMs": 6000,
+    "id": "learning-curriculum--demo",
+    "title": "Curriculum demo"
+  },
+  {
     "component": "data-table",
     "durationMs": 7000,
     "id": "data-datatable--demo",
@@ -144,6 +174,24 @@
     "title": "Dropdown Menu demo"
   },
   {
+    "component": "exercise",
+    "durationMs": 5000,
+    "id": "learning-exercise--demo",
+    "title": "Exercise demo"
+  },
+  {
+    "component": "expandable-cards",
+    "durationMs": 5000,
+    "id": "effects-expandablecards--demo",
+    "title": "Expandable Cards demo"
+  },
+  {
+    "component": "faq",
+    "durationMs": 6000,
+    "id": "content-faq--demo",
+    "title": "FAQ demo"
+  },
+  {
     "component": "flashcard",
     "durationMs": 7000,
     "id": "learning-flashcard--demo",
@@ -174,10 +222,22 @@
     "title": "Input OTP demo"
   },
   {
+    "component": "keyboard-shortcuts-help",
+    "durationMs": 6500,
+    "id": "learning-keyboardshortcutshelp--demo",
+    "title": "Keyboard Shortcuts Help demo"
+  },
+  {
     "component": "knowledge-check",
     "durationMs": 14000,
     "id": "educational-knowledgecheck--demo",
     "title": "Knowledge Check demo"
+  },
+  {
+    "component": "list-box",
+    "durationMs": 6000,
+    "id": "form-listbox--demo",
+    "title": "List Box demo"
   },
   {
     "component": "map-2d",
@@ -190,6 +250,12 @@
     "durationMs": 7000,
     "id": "navigation-menubar--demo",
     "title": "Menubar demo"
+  },
+  {
+    "component": "model-comparison",
+    "durationMs": 6000,
+    "id": "ai-modelcomparison--demo",
+    "title": "Model Comparison demo"
   },
   {
     "component": "multi-select",
@@ -240,6 +306,12 @@
     "title": "Pricing Table demo"
   },
   {
+    "component": "prompt-input",
+    "durationMs": 7500,
+    "id": "ai-promptinput--demo",
+    "title": "Prompt Input demo"
+  },
+  {
     "component": "quiz",
     "durationMs": 9500,
     "id": "learning-quiz--demo",
@@ -252,16 +324,40 @@
     "title": "Radio Group demo"
   },
   {
+    "component": "range-calendar",
+    "durationMs": 5000,
+    "id": "form-rangecalendar--demo",
+    "title": "Range Calendar demo"
+  },
+  {
     "component": "rating",
     "durationMs": 4500,
     "id": "learning-rating--demo",
     "title": "Rating demo"
   },
   {
+    "component": "reasoning",
+    "durationMs": 5500,
+    "id": "ai-reasoning--demo",
+    "title": "Reasoning demo"
+  },
+  {
     "component": "resizable",
     "durationMs": 6500,
     "id": "utility-resizable--demo",
     "title": "Resizable demo"
+  },
+  {
+    "component": "scope-selector",
+    "durationMs": 7000,
+    "id": "analytics-scopeselector--demo",
+    "title": "Scope Selector demo"
+  },
+  {
+    "component": "search-field",
+    "durationMs": 7000,
+    "id": "form-searchfield--demo",
+    "title": "Search Field demo"
   },
   {
     "component": "segmented-control",
@@ -306,10 +402,28 @@
     "title": "Slideshow demo"
   },
   {
+    "component": "step-navigation",
+    "durationMs": 6000,
+    "id": "navigation-stepnavigation--demo",
+    "title": "Step Navigation demo"
+  },
+  {
+    "component": "stepper",
+    "durationMs": 6000,
+    "id": "learning-stepper--demo",
+    "title": "Stepper demo"
+  },
+  {
     "component": "switch",
     "durationMs": 5500,
     "id": "utility-switch--demo",
     "title": "Switch demo"
+  },
+  {
+    "component": "table-of-contents-panel",
+    "durationMs": 7500,
+    "id": "utility-tableofcontentspanel--demo",
+    "title": "Table Of Contents Panel demo"
   },
   {
     "component": "tabs",
@@ -328,6 +442,12 @@
     "durationMs": 6000,
     "id": "form-tagsinput--demo",
     "title": "Tags Input demo"
+  },
+  {
+    "component": "thinking-block",
+    "durationMs": 5500,
+    "id": "learning-thinkingblock--demo",
+    "title": "Thinking Block demo"
   },
   {
     "component": "time-picker",
@@ -376,5 +496,11 @@
     "durationMs": 6000,
     "id": "navigation-workspaceswitcher--demo",
     "title": "Workspace Switcher demo"
+  },
+  {
+    "component": "zoom-hud",
+    "durationMs": 6000,
+    "id": "overlay-zoomhud--demo",
+    "title": "Zoom HUD demo"
   }
 ]
