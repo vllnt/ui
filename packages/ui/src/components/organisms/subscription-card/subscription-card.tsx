@@ -1,3 +1,5 @@
+"use client";
+
 import * as React from "react";
 
 import { named } from "../../../lib/named";
@@ -27,6 +29,10 @@ export type SubscriptionCardProps = React.ComponentPropsWithoutRef<
   typeof Card
 > & {
   note?: string;
+  /** Runs the primary action. Without it, the primary button does not render. */
+  onPrimaryAction?: () => void;
+  /** Runs the secondary action. Without it, the secondary button does not render. */
+  onSecondaryAction?: () => void;
   plan: PlanBadgeTier;
   priceLabel: string;
   primaryActionLabel?: string;
@@ -38,6 +44,8 @@ export type SubscriptionCardProps = React.ComponentPropsWithoutRef<
 };
 
 type SubscriptionActionsProps = {
+  onPrimaryAction?: () => void;
+  onSecondaryAction?: () => void;
   primaryActionLabel?: string;
   secondaryActionLabel?: string;
 };
@@ -131,22 +139,34 @@ function SubscriptionDetails({
 }
 
 function SubscriptionActions({
+  onPrimaryAction,
+  onSecondaryAction,
   primaryActionLabel,
   secondaryActionLabel,
 }: SubscriptionActionsProps) {
-  if (!primaryActionLabel && !secondaryActionLabel) {
+  // A button needs both its label and its handler to render, so no dead
+  // control sits in the tab order.
+  const showPrimary = Boolean(primaryActionLabel && onPrimaryAction);
+  const showSecondary = Boolean(secondaryActionLabel && onSecondaryAction);
+  if (!showPrimary && !showSecondary) {
     return null;
   }
 
   return (
     <CardFooter className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-      {secondaryActionLabel ? (
-        <Button className="w-full sm:w-auto" variant="outline">
+      {showSecondary ? (
+        <Button
+          className="w-full sm:w-auto"
+          onClick={onSecondaryAction}
+          variant="outline"
+        >
           {secondaryActionLabel}
         </Button>
       ) : null}
-      {primaryActionLabel ? (
-        <Button className="w-full sm:w-auto">{primaryActionLabel}</Button>
+      {showPrimary ? (
+        <Button className="w-full sm:w-auto" onClick={onPrimaryAction}>
+          {primaryActionLabel}
+        </Button>
       ) : null}
     </CardFooter>
   );
@@ -157,6 +177,8 @@ export const SubscriptionCard = /* @__PURE__ */ named(
   ({
     className,
     note,
+    onPrimaryAction,
+    onSecondaryAction,
     plan,
     priceLabel,
     primaryActionLabel,
@@ -211,6 +233,8 @@ export const SubscriptionCard = /* @__PURE__ */ named(
           usageLabel={usageLabel}
         />
         <SubscriptionActions
+          onPrimaryAction={onPrimaryAction}
+          onSecondaryAction={onSecondaryAction}
           primaryActionLabel={primaryActionLabel}
           secondaryActionLabel={secondaryActionLabel}
         />
