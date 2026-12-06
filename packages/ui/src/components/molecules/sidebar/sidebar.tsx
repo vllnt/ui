@@ -17,6 +17,7 @@ import { usePathname } from "next/navigation";
 
 import type { MaterialProps } from "../../../lib/material";
 import { keyByOccurrence } from "../../../lib/occurrence-keys";
+import { restoreFocus } from "../../../lib/ui-sdk-dismiss";
 import { containTab } from "../../../lib/use-focus-containment";
 import { useMounted } from "../../../lib/use-mounted";
 import { cn } from "../../../lib/utils";
@@ -506,7 +507,7 @@ function useMobileFocusReturn({
           : null;
       scrollContainerRef.current?.focus();
     } else if (wasMobileOpen && (!isMobile || !open)) {
-      returnFocusRef.current?.focus();
+      if (returnFocusRef.current) restoreFocus(returnFocusRef.current);
       returnFocusRef.current = null;
     }
 

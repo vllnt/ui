@@ -28,6 +28,7 @@ import {
   DismissContext,
   type DismissHandlers,
   keepOpenForCtrlClick,
+  restoreFocus,
   useDialogFocusMove,
   useDismissRoot,
   useEndPressAtOnce,
@@ -772,14 +773,17 @@ function canTakeFocus(element: HTMLElement | null | undefined): boolean {
   return !!element && element.isConnected && !element.closest("[inert]");
 }
 
-/** Moves focus to the first of the elements the refs hold that can take it. */
+/**
+ * Moves focus to the first of the elements the refs hold that can take it, as
+ * a closing popup gives it back, so a tooltip around that element stays closed.
+ */
 function returnFocusTo(
   ...references: (null | React.RefObject<HTMLElement | null | undefined>)[]
 ): void {
-  references
+  const target = references
     .map((reference) => reference?.current)
-    .find(canTakeFocus)
-    ?.focus();
+    .find(canTakeFocus);
+  if (target) restoreFocus(target);
 }
 
 /** The element with focus when the panel mounts, unless that is `body` or inside the panel. */
