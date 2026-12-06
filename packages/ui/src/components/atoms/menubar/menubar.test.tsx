@@ -221,6 +221,35 @@ describe("Menubar items", () => {
     );
   });
 
+  // #1025: Enter and Space click the item, as in Radix, so an asChild
+  // button's onClick runs once with onSelect.
+  it.each(["Enter", " "])(
+    "runs an asChild button's onClick and onSelect once on %j",
+    (key) => {
+      const onClick = vi.fn();
+      const onSelect = vi.fn();
+      render(
+        <Menubar defaultValue="file">
+          <MenubarMenu value="file">
+            <MenubarTrigger>File</MenubarTrigger>
+            <MenubarContent>
+              <MenubarItem asChild onSelect={onSelect}>
+                <button onClick={onClick} type="button">
+                  Save
+                </button>
+              </MenubarItem>
+            </MenubarContent>
+          </MenubarMenu>
+        </Menubar>,
+      );
+      const menu = screen.getByRole("menu");
+      fireEvent.keyDown(menu, { key: "Home" });
+      fireEvent.keyDown(menu, { key });
+      expect(onClick).toHaveBeenCalledTimes(1);
+      expect(onSelect).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it("runs onSelect and closes the menu, unless the item is disabled", () => {
     const onSelect = vi.fn();
     render(

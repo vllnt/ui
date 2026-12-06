@@ -61,3 +61,44 @@ export function VirtualFocusMenu(): React.ReactElement {
     </div>
   );
 }
+
+/**
+ * A menu whose item is a `<button>` given with `asChild`, and a line that
+ * counts the button's clicks and the item's selects. Playwright CT passes
+ * props as plain data, so the counts live here.
+ */
+export function AsChildButtonMenu({
+  focusModel,
+}: {
+  focusModel?: "roving" | "virtual";
+}): React.ReactElement {
+  const [counts, setCounts] = useState({ clicks: 0, selects: 0 });
+
+  return (
+    <div className="flex flex-col items-start gap-4 p-4">
+      <DropdownMenu>
+        <DropdownMenuTrigger>Actions</DropdownMenuTrigger>
+        <DropdownMenuContent align="start" focusModel={focusModel}>
+          <DropdownMenuItem
+            asChild
+            onSelect={() => {
+              setCounts((last) => ({ ...last, selects: last.selects + 1 }));
+            }}
+          >
+            <button
+              onClick={() => {
+                setCounts((last) => ({ ...last, clicks: last.clicks + 1 }));
+              }}
+              type="button"
+            >
+              Save
+            </button>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <p role="status">
+        clicks={counts.clicks} selects={counts.selects}
+      </p>
+    </div>
+  );
+}

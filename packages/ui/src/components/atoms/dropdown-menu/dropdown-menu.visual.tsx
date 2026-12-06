@@ -10,7 +10,10 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "./dropdown-menu";
-import { VirtualFocusMenu } from "./dropdown-menu.visual.fixture";
+import {
+  AsChildButtonMenu,
+  VirtualFocusMenu,
+} from "./dropdown-menu.visual.fixture";
 
 test.describe("DropdownMenu Visual", () => {
   test("default", async ({ mount, page }) => {
@@ -435,3 +438,32 @@ test("Tab and Shift+Tab from a roving menu with items move on from the trigger",
     await expect(page.getByRole("button", { name })).toBeFocused();
   }
 });
+
+// #1025: Enter or Space on an `asChild` button item clicks it, as in Radix,
+// so the button's `onClick` and the item's `onSelect` each run once.
+for (const focusModel of ["roving", "virtual"] as const) {
+  for (const press of ["Enter", "Space", "click"] as const) {
+    test(`${press} on an asChild button item in a ${focusModel} menu runs onClick and onSelect once`, async ({
+      mount,
+      page,
+    }) => {
+      const problems = collectProblems(page);
+      await mount(<AsChildButtonMenu focusModel={focusModel} />);
+      const trigger = page.getByRole("button", { name: "Actions" });
+      const menu = page.getByRole("menu");
+      await trigger.focus();
+      await page.keyboard.press("ArrowDown");
+      const item = menu.getByRole("menuitem", { name: "Save" });
+      await expect(item).toHaveAttribute("data-highlighted", "");
+      if (press === "click") {
+        await item.click();
+      } else {
+        await page.keyboard.press(press);
+      }
+      await expect(menu).toBeHidden();
+      await expect(trigger).toBeFocused();
+      await expect(page.getByRole("status")).toHaveText("clicks=1 selects=1");
+      expect(problems).toStrictEqual([]);
+    });
+  }
+}

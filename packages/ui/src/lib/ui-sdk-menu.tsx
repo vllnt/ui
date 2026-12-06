@@ -12,6 +12,7 @@ import {
   MenuSub as MenuSubRoot,
   MenuSubTrigger as MenuSubTriggerPart,
 } from "@ui-sdk/react/menu";
+import { withSource } from "@ui-sdk/react/observe";
 import {
   mergeProps,
   renderElement,
@@ -851,6 +852,51 @@ type MenuItemProps = AsChildProps &
     textValue?: string;
   };
 
+type ItemSelect = NonNullable<MenuItemProps["onSelect"]>;
+
+const SELECT_KEYS = new Set(["Enter", " "]);
+
+/**
+ * The `onSelect` and `ref` of an item. ui-sdk runs Enter and Space on an item
+ * without a click, so the `onClick` of an `asChild` child never ran. As Radix
+ * did, the key clicks the item instead: the click runs the child's `onClick`,
+ * then runs the item again, which calls `onSelect` and closes the menu. The
+ * key's own run stops itself, so `onSelect` runs once.
+ */
+function useClickOnKey(
+  onSelect: ItemSelect | undefined,
+  ref: React.Ref<HTMLDivElement> | undefined,
+) {
+  const element = React.useRef<HTMLDivElement>(null);
+  const itemRef = React.useCallback(
+    (item: HTMLDivElement | null) => {
+      element.current = item;
+      assignRef(ref, item);
+    },
+    [ref],
+  );
+  const handleSelect: ItemSelect = (event) =>
+    clickOnSelectKey(event, element.current) ? undefined : onSelect?.(event);
+
+  return { handleSelect, itemRef };
+}
+
+/**
+ * Clicks `item` when `event` is Enter or Space, and stops the key's own run of
+ * the item. Says whether it did.
+ */
+function clickOnSelectKey(event: Event, item: HTMLElement | null): boolean {
+  if (!(event instanceof KeyboardEvent && SELECT_KEYS.has(event.key) && item)) {
+    return false;
+  }
+  event.preventDefault();
+  withSource("keyboard", () => {
+    item.click();
+  });
+
+  return true;
+}
+
 const Item = ({
   asChild,
   children,
@@ -858,17 +904,22 @@ const Item = ({
   disabled,
   inset,
   look,
+  onSelect,
+  ref,
   textValue,
   ...props
 }: WithLook<MenuItemProps>) => {
   const slot = asChildProps({ asChild, children });
   const render = useItemRender(slot.render);
+  const { handleSelect, itemRef } = useClickOnKey(onSelect, ref);
 
   return (
     <MenuItemPart
       className={cn(look.item, inset && "pl-8", className)}
       disabled={disabled}
       label={typeaheadLabel(disabled, textValue)}
+      onSelect={handleSelect}
+      ref={itemRef}
       render={render}
       {...props}
     >
