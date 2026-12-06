@@ -4,6 +4,7 @@ import { AnchorPort } from "../../atoms/anchor-port/anchor-port";
 import { ObjectCard } from "./object-card";
 
 const meta = {
+  args: { title: "Orchestration agent" },
   component: ObjectCard,
   render: () => (
     <ObjectCard

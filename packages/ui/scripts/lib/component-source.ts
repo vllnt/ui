@@ -68,29 +68,6 @@ export function extractTypeBlock(source: string, startIndex: number): string {
   return "";
 }
 
-/** Parses one-line `name?: type;` members of a type/interface body. */
-export function parsePropsFromBlock(block: string): PropInfo[] {
-  const props: PropInfo[] = [];
-
-  for (const line of block.split("\n")) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("//") || trimmed.startsWith("/*")) continue;
-
-    const match = trimmed.match(/^(\w+)(\??)\s*:\s*(.+?)\s*;?\s*$/);
-    if (!match) continue;
-
-    const name = match[1] ?? "";
-    const required = match[2] !== "?";
-    const type = (match[3] ?? "").trim().replace(/[;,]$/, "");
-
-    if (name && type) {
-      props.push({ name, required, type });
-    }
-  }
-
-  return props;
-}
-
 const MEMBER = /^(?:readonly\s+)?(\w+|"[^"]+"|'[^']+')(\??)\s*:\s*([\s\S]+)$/;
 
 /**

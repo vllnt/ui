@@ -42,7 +42,7 @@ export type InfinitePlaneProps = {
   translate?: { x: number; y: number };
   /** Zoom factor — drives the pattern's effective spacing. Defaults to `1`. */
   zoom?: number;
-} & ComponentPropsWithoutRef<"div">;
+} & Omit<ComponentPropsWithoutRef<"div">, "translate">;
 
 const safeSpacing = (value: number): number => (value < 4 ? 4 : value);
 

@@ -5,6 +5,7 @@ import { CategoryFilter } from "./category-filter";
 const meta = {
   args: {
     categories: ["example"],
+    lang: "en",
   },
   component: CategoryFilter,
   title: "Form/CategoryFilter",

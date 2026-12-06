@@ -54,7 +54,7 @@ export type ViewportBookmarksProps = {
   onSelect?: (id: string) => void;
   /** Optional title rendered above the rows. Defaults to `"Saved views"`. */
   title?: ReactNode;
-} & ComponentPropsWithoutRef<"section">;
+} & Omit<ComponentPropsWithoutRef<"section">, "onSelect">;
 
 const Row = (props: {
   active: boolean;

@@ -16,7 +16,7 @@ import {
   type ComponentDirectory,
   extractTypeBlock,
   listComponentDirectories,
-  parsePropsFromBlock,
+  parseMembers,
   type PropInfo,
   toPascalCase,
 } from "./lib/component-source";
@@ -57,7 +57,7 @@ function extractRequiredProps(source: string, componentName: string): PropInfo[]
   for (const candidateName of candidateNames) {
     const block = extractNamedPropsBlock(source, candidateName);
     if (block) {
-      return parsePropsFromBlock(block).filter(
+      return parseMembers(block).filter(
         (prop) => !IGNORED_REQUIRED_PROP_NAMES.has(prop.name) && prop.required,
       );
     }
@@ -67,7 +67,7 @@ function extractRequiredProps(source: string, componentName: string): PropInfo[]
   if (fallbackMatch?.[1]) {
     const block = extractNamedPropsBlock(source, fallbackMatch[1]);
     if (block) {
-      return parsePropsFromBlock(block).filter(
+      return parseMembers(block).filter(
         (prop) => !IGNORED_REQUIRED_PROP_NAMES.has(prop.name) && prop.required,
       );
     }

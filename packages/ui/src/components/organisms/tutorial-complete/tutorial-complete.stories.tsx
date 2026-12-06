@@ -34,9 +34,6 @@ const meta = {
       { id: "advanced", title: "Advanced Concepts" },
     ],
     shareUrl: "https://example.com/tutorial",
-    socialLinks: [
-      { href: "https://twitter.com", label: "Twitter" },
-    ],
     title: "React Fundamentals",
   },
   argTypes: {

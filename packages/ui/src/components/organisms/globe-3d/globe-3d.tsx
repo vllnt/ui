@@ -207,7 +207,10 @@ export type GlobeArcProps = {
   strokeWidth?: number;
   /** Destination coordinate. */
   to: GlobeCoord;
-} & Omit<ComponentPropsWithoutRef<"path">, "d" | "id" | "stroke">;
+} & Omit<
+  ComponentPropsWithoutRef<"path">,
+  "d" | "from" | "id" | "stroke" | "to"
+>;
 
 function buildArc(arguments_: {
   from: GlobeCoord;

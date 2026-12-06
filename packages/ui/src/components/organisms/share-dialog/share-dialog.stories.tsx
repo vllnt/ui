@@ -5,7 +5,7 @@ import { ShareDialog } from "./share-dialog";
 const meta = {
   args: {
     platforms: [{
-        buildUrl: (pageUrl, pageTitle) => {},
+        buildUrl: (pageUrl) => `https://example.com/share?url=${encodeURIComponent(pageUrl)}`,
         key: "key",
         label: "Label",
       }],

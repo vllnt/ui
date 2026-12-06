@@ -1,7 +1,8 @@
 import { expect } from "storybook/test";
 
 import type { NetworkSwitcherItem } from "./network-list";
-import { SiteHeader, type SiteHeaderProps } from "./site-header";
+import type { SiteHeaderProps } from "./nav-parts";
+import { SiteHeader } from "./site-header";
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
