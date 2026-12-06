@@ -23,21 +23,6 @@ export type EditorPreset = {
   readonly theme: ThemeData;
 };
 
-/**
- * Status tokens a preset may set on top of the editable palette, e.g. a darker
- * light `--success` that keeps status text legible on the preset's own
- * background. The editor reads the `THEME_TOKENS` keys and ignores these, so
- * its preview keeps the base theme's status colors.
- */
-export const PRESET_STATUS_OVERRIDES: readonly string[] = [
-  "info",
-  "info-foreground",
-  "success",
-  "success-foreground",
-  "warning",
-  "warning-foreground",
-];
-
 const PRESETS_CSS_PATH = path.join(
   process.cwd(),
   "..",

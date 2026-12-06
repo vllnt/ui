@@ -1,11 +1,7 @@
 import { THEME_PRESETS } from "@vllnt/ui";
 import { describe, expect, it } from "vitest";
 
-import {
-  loadEditorPresets,
-  parsePresetPalettes,
-  PRESET_STATUS_OVERRIDES,
-} from "@/lib/editor-presets";
+import { loadEditorPresets, parsePresetPalettes } from "@/lib/editor-presets";
 import {
   DEFAULT_RADIUS,
   DEFAULT_THEME,
@@ -65,29 +61,24 @@ describe("loadEditorPresets", () => {
     ).toEqual(THEME_PRESETS);
     expect(presets[0]?.theme).toBe(DEFAULT_THEME);
     const tokens = THEME_TOKENS.map((token) => token.name).sort();
-    const editable = presets.flatMap(({ theme }) => [
-      Object.keys(theme.light)
-        .filter((key) => !PRESET_STATUS_OVERRIDES.includes(key))
-        .sort(),
-      Object.keys(theme.dark)
-        .filter((key) => !PRESET_STATUS_OVERRIDES.includes(key))
-        .sort(),
+    const tokenSets = presets.flatMap(({ theme }) => [
+      Object.keys(theme.light).sort(),
+      Object.keys(theme.dark).sort(),
     ]);
-    expect(editable).toEqual(editable.map(() => tokens));
+    expect(tokenSets).toEqual(tokenSets.map(() => tokens));
   });
 
-  it("lets a preset override status tokens beyond the editable palette", async () => {
+  it("keeps a preset's status token overrides out of the editable palette", async () => {
+    const css = `html[data-theme="dusk"] {
+  --foreground: 0.2 0.1 150;
+  --success: 0.48 0.11 155;
+}`;
+    expect(parsePresetPalettes(css).get("dusk")?.light).toEqual({
+      foreground: "0.2 0.1 150",
+    });
     const presets = await loadEditorPresets();
-    const overrides = presets.flatMap(({ name, theme }) =>
-      Object.keys({ ...theme.light, ...theme.dark })
-        .filter((key) => PRESET_STATUS_OVERRIDES.includes(key))
-        .map((key) => `${name}:${key}`),
-    );
-    expect(overrides).toContain("dusk:success");
-    expect(
-      THEME_TOKENS.filter((token) =>
-        PRESET_STATUS_OVERRIDES.includes(token.name),
-      ),
-    ).toEqual([]);
+    const dusk = presets.find(({ name }) => name === "dusk");
+    expect(dusk?.theme.light).not.toHaveProperty("success");
+    expect(THEME_TOKENS.map((token) => token.name)).not.toContain("success");
   });
 });
