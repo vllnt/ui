@@ -70,7 +70,12 @@ export function Annotation({
           </span>
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" asChild className="max-w-xs space-y-2">
+      {/* The note holds no control, so Tab from the trigger focuses the panel itself: ring it. */}
+      <PopoverContent
+        align="start"
+        asChild
+        className="max-w-xs space-y-2 focus-visible:ring-2 focus-visible:ring-ring"
+      >
         <span>
           <span className="block text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             {label}
