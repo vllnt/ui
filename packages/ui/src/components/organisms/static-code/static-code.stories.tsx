@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, spyOn, waitFor } from "storybook/test";
+import { expect, fn, spyOn, waitFor } from "storybook/test";
 
 import { StaticCode } from "./static-code";
 
@@ -26,10 +26,22 @@ export const Default: Story = {};
  * and the button's name turns to "Copied", then back to "Copy code" about two
  * seconds later. A spy stands in for `navigator.clipboard.writeText` during the
  * story, so the real clipboard stays untouched, and is removed afterwards.
+ * Over plain http on a non-loopback host, browsers hide `navigator.clipboard`,
+ * so the story defines a stub clipboard there instead and removes it after.
  */
 export const CopyCode: Story = {
   beforeEach: () => {
-    const writeText = spyOn(navigator.clipboard, "writeText");
+    const clipboard: Clipboard | undefined = navigator.clipboard;
+    if (clipboard === undefined) {
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: { writeText: fn().mockResolvedValue(undefined) },
+      });
+      return () => {
+        Reflect.deleteProperty(navigator, "clipboard");
+      };
+    }
+    const writeText = spyOn(clipboard, "writeText");
     writeText.mockResolvedValue();
     return () => {
       writeText.mockRestore();

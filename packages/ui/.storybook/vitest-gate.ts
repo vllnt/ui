@@ -11,7 +11,9 @@ import type {} from './vitest-gate-commands'
  *
  * Every story fails on console errors, React warnings and axe-core
  * violations (WCAG 2.0/2.1/2.2 A + AA), checked in the light and dark theme,
- * each with the glass and the solid material (`html[data-glass="off"]`).
+ * each with the glass (`html[data-glass="on"]`) and the solid material
+ * (`html[data-glass="off"]`); a finding names its pass, `[dark glass]`. The
+ * other checks run with the story's own `data-glass`.
  * Console output is read from the Playwright page, so errors the browser
  * writes itself (a resource that fails to load) count, not only
  * `console.error` calls.
@@ -261,10 +263,21 @@ async function setTheme(theme: string): Promise<void> {
   await nextFrame()
 }
 
-/** Turns the glass material off (solid) or back on, as apps do with `data-glass`. */
-async function setMaterial(material: string): Promise<void> {
-  if (material === 'solid') document.documentElement.dataset.glass = 'off'
-  else delete document.documentElement.dataset.glass
+/**
+ * Sets the material of an axe pass on <html>, as apps do: `data-glass="on"`
+ * opts the whole story into glass (glass is opt-in, so without it every
+ * `vllnt-glass` part that has no scope of its own draws solid), and
+ * `data-glass="off"` turns every glass scope solid.
+ */
+async function setMaterial(material: (typeof MATERIALS)[number]): Promise<void> {
+  document.documentElement.dataset.glass = material === 'glass' ? 'on' : 'off'
+  await nextFrame()
+}
+
+/** Puts back the `data-glass` value <html> had before the axe passes. */
+async function restoreMaterial(glass: string | undefined): Promise<void> {
+  if (glass === undefined) delete document.documentElement.dataset.glass
+  else document.documentElement.dataset.glass = glass
   await nextFrame()
 }
 
@@ -678,12 +691,13 @@ async function a11yFindings(
   if (skip) return { expected, findings: [] }
   const root = context.canvasElement
   const initialTheme = document.documentElement.classList.contains('dark') ? 'dark' : 'light'
+  const initialGlass = document.documentElement.dataset.glass
   const findings: Finding[] = []
   await imagesSettled(root)
   try {
     findings.push(...(await runAxe([...PAGE_LEVEL_RULES, ...disabledRules])).flat())
   } finally {
-    await setMaterial('glass')
+    await restoreMaterial(initialGlass)
     await setTheme(initialTheme)
   }
   if (!allowMotion) {
