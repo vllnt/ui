@@ -41,11 +41,11 @@ const items = [
 
 ## API Reference
 
-### Checklist
-
 <Controls />
 
 {/* api-table:start */}
+
+Props: `ChecklistProps`
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
@@ -54,24 +54,6 @@ const items = [
 | `onComplete` | `() => void` | No | Callback function |
 | `persistKey` | `string` | No | - |
 | `title` | `string` | No | - |
-
-### ChecklistItemRow
-
-| Prop | Type | Required | Description |
-| ---- | ---- | -------- | ----------- |
-| `isChecked` | `boolean` | Yes | `true` or `false` |
-| `item` | [`ChecklistItem`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/checklist/checklist.tsx) | Yes | `ChecklistItem` object |
-| `onToggle` | `() => void` | Yes | Callback function |
-
-### ChecklistHeader
-
-| Prop | Type | Required | Description |
-| ---- | ---- | -------- | ----------- |
-| `checked` | `number` | Yes | - |
-| `Heading` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | Yes | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
-| `progress` | `number` | Yes | - |
-| `title` | `string` | No | - |
-| `total` | `number` | Yes | - |
 
 {/* api-table:end */}
 

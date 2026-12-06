@@ -39,6 +39,8 @@ import { TLDRSection } from '@vllnt/ui'
 
 {/* api-table:start */}
 
+Props: `TLDRSectionProps`
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `children` | `React.ReactNode` | Yes | React content (JSX, string, number, etc.) |
@@ -48,26 +50,4 @@ import { TLDRSection } from '@vllnt/ui'
 | `open` | `boolean` | No | `true` or `false` |
 
 {/* api-table:end */}
-
-## Type Definitions
-
-### TLDRSectionProps
-
-```tsx
-type TLDRSectionProps = {
-  children: React.ReactNode
-  defaultOpen?: boolean
-  label: string
-  onOpenChange?: (open: boolean) => void
-  open?: boolean
-}
-```
-
-| Field | Type | Required | Description |
-| ----- | ---- | -------- | ----------- |
-| `children` | `React.ReactNode` | Yes | React content (JSX, string, number, etc.) |
-| `defaultOpen` | `boolean` | No | `true` or `false` |
-| `label` | `string` | Yes | - |
-| `onOpenChange` | `(open: boolean) => void` | No | Callback: `(open: boolean) => void` |
-| `open` | `boolean` | No | `true` or `false` |
 
