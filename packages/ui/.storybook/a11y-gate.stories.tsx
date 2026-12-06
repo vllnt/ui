@@ -267,6 +267,33 @@ export const HoverAllowIsNarrow: Story = {
   render: GroupHoverHint.render,
 }
 
+/** An empty `a11y.hover.allow` is refused, not read as "skip the check". */
+export const HoverAllowEmpty: Story = {
+  parameters: {
+    a11y: {
+      expect: ['invalid-exception'],
+      hover: { allow: [], reason: 'planted: empty allow list' },
+      reason: 'planted invalid exception',
+    },
+  },
+  render: GroupHoverHint.render,
+}
+
+/**
+ * An allowed hover finding the check no longer finds fails the story, so a
+ * fixed story drops its exception: plain text, nothing shows on hover.
+ */
+export const HoverAllowStale: Story = {
+  parameters: {
+    a11y: {
+      expect: ['stale-exception'],
+      hover: { allow: ['hover-dismiss'], reason: 'planted: nothing to allow' },
+      reason: 'planted stale exception',
+    },
+  },
+  render: () => <span className="group">Plan: Pro</span>,
+}
+
 /**
  * WCAG 1.4.13: a hint only CSS shows, on hover of the `peer` button before
  * it. Focusing the button does not show it and CSS hover ignores Escape.

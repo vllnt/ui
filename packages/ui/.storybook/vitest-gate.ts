@@ -59,7 +59,10 @@ import type {} from './vitest-gate-commands'
  * under reduced motion, `a11y.focus: { reason }` skips the focus check and
  * `a11y.hover: { reason }` the hover-content check. `a11y.hover: { allow:
  * ["hover-dismiss"], reason }` keeps the check and drops only the listed
- * finding ids (`hover-only`, `hover-dismiss`).
+ * finding ids (`hover-only`, `hover-dismiss`); an allowed id the check no
+ * longer finds fails the story (`stale-exception`), so a fixed story drops
+ * its exception. An exception without a reason, or an empty or unknown
+ * `allow`, fails the story too (`invalid-exception`).
  *
  * A planted story (`.storybook/a11y-gate.stories.tsx`) lists the findings it
  * must produce, `a11y.expect: ["target-size"]`, with an `a11y.reason`. It
@@ -163,42 +166,53 @@ async function waitFor<T>(probe: () => T | undefined, timeout: number): Promise<
   }
 }
 
-function exceptionsFor(id: string, parameters: StoryContext['parameters']) {
+/**
+ * Reads the story's a11y exceptions. `problems` lists the ones the gate
+ * refuses (no reason, an empty or unknown `hover.allow`).
+ */
+function exceptionsFor(parameters: StoryContext['parameters']) {
   const a11y: A11yParameters = parameters.a11y ?? {}
+  const problems: string[] = []
   const skip = a11y.disable === true || a11y.test === 'off'
   if (skip && !a11y.reason) {
-    throw new Error(`${id}: parameters.a11y disables axe without an a11y.reason`)
+    problems.push('parameters.a11y disables axe without an a11y.reason')
   }
   const disabled = (a11y.config?.rules ?? []).filter((rule) => rule.enabled === false)
   const unexplained = disabled.filter((rule) => !rule.reason)
   if (unexplained.length > 0) {
-    throw new Error(
-      `${id}: a11y.config.rules disables ${unexplained.map((rule) => rule.id).join(', ')} without a reason`,
+    problems.push(
+      `a11y.config.rules disables ${unexplained.map((rule) => rule.id).join(', ')} without a reason`,
     )
   }
   for (const key of ['motion', 'focus', 'hover'] as const) {
     if (a11y[key] !== undefined && !a11y[key]?.reason) {
-      throw new Error(`${id}: parameters.a11y.${key} needs a reason`)
+      problems.push(`parameters.a11y.${key} needs a reason`)
     }
   }
-  const allowedHover = a11y.hover?.allow ?? []
-  const unknownHover = allowedHover.filter((findingId) => !HOVER_FINDINGS.includes(findingId))
+  const allow = a11y.hover?.allow
+  if (allow?.length === 0) {
+    problems.push(
+      'parameters.a11y.hover.allow is empty: list the finding ids to allow, or drop allow to skip the hover check',
+    )
+  }
+  const unknownHover = (allow ?? []).filter((findingId) => !HOVER_FINDINGS.includes(findingId))
   if (unknownHover.length > 0) {
-    throw new Error(
-      `${id}: parameters.a11y.hover.allow lists ${unknownHover.join(', ')}; it takes ${HOVER_FINDINGS.join(', ')}`,
+    problems.push(
+      `parameters.a11y.hover.allow lists ${unknownHover.join(', ')}; it takes ${HOVER_FINDINGS.join(', ')}`,
     )
   }
   const expected = a11y.expect ?? []
   if (expected.length > 0 && !a11y.reason) {
-    throw new Error(`${id}: parameters.a11y.expect needs an a11y.reason`)
+    problems.push('parameters.a11y.expect needs an a11y.reason')
   }
   return {
     allowFocus: Boolean(a11y.focus),
-    allowHover: Boolean(a11y.hover) && allowedHover.length === 0,
-    allowedHover,
+    allowHover: a11y.hover !== undefined && allow === undefined,
+    allowedHover: allow ?? [],
     allowMotion: Boolean(a11y.motion),
     disabledRules: disabled.map((rule) => rule.id),
     expected,
+    problems,
     skip,
   }
 }
@@ -414,8 +428,8 @@ function hasTailwindMarker(element: Element, name: 'group' | 'peer'): boolean {
  * it (`.peer:hover ~ …`). Named variants (`group-hover/card:`) count too.
  */
 function cssHoverTrigger(element: Element): boolean {
-  if (hasTailwindMarker(element, 'group')) {
-    return element.querySelector('[class*="group-hover"]') !== null
+  if (hasTailwindMarker(element, 'group') && element.querySelector('[class*="group-hover"]')) {
+    return true
   }
   if (!hasTailwindMarker(element, 'peer')) return false
   for (let next = element.nextElementSibling; next; next = next.nextElementSibling) {
@@ -636,13 +650,31 @@ async function runAxe(disabled: string[]): Promise<Finding[][]> {
 
 /**
  * Runs the a11y checks and returns their findings, with the finding ids a
- * planted story expects. Throws when the story's exceptions lack a reason.
+ * planted story expects. Exceptions the gate refuses are the only findings
+ * then (`invalid-exception`): no check runs.
  */
 async function a11yFindings(
   context: StoryContext,
 ): Promise<{ expected: string[]; findings: Finding[] }> {
-  const { allowFocus, allowHover, allowMotion, allowedHover, disabledRules, expected, skip } =
-    exceptionsFor(context.id, context.parameters)
+  const {
+    allowFocus,
+    allowHover,
+    allowMotion,
+    allowedHover,
+    disabledRules,
+    expected,
+    problems,
+    skip,
+  } = exceptionsFor(context.parameters)
+  if (problems.length > 0) {
+    return {
+      expected,
+      findings: problems.map((problem) => ({
+        id: 'invalid-exception',
+        line: `  [exception] invalid-exception: ${problem}`,
+      })),
+    }
+  }
   if (skip) return { expected, findings: [] }
   const root = context.canvasElement
   const initialTheme = document.documentElement.classList.contains('dark') ? 'dark' : 'light'
@@ -673,6 +705,13 @@ async function a11yFindings(
   if (!allowHover) {
     const hover = await hoverContentFindings(root, context.id)
     findings.push(...hover.filter((finding) => !allowedHover.includes(finding.id)))
+    const stale = allowedHover.filter((allowed) => !hover.some((finding) => finding.id === allowed))
+    findings.push(
+      ...stale.map((allowed) => ({
+        id: 'stale-exception',
+        line: `  [exception] stale-exception: ${context.id} allows ${allowed} but the check no longer finds it; remove the exception`,
+      })),
+    )
   }
   return { expected, findings }
 }
