@@ -13,6 +13,7 @@ import {
 import {
   AsChildButtonMenu,
   AsChildCheckableMenu,
+  SubmenuKeepOpenRadioMenu,
   VirtualFocusMenu,
 } from "./dropdown-menu.visual.fixture";
 
@@ -518,6 +519,108 @@ for (const { item, keys, log, role } of CHECKABLE_PICKS) {
       await expect(menu).toBeHidden();
       await expect(trigger).toBeFocused();
       await expect(page.getByRole("status")).toHaveText(log);
+      expect(problems).toStrictEqual([]);
+    });
+  }
+}
+
+// #1059: with `closeOnSelect={false}`, Enter or Space on the radio item that
+// already holds the value clicks it once, as a pointer does. The value stays,
+// and the menu stays open. A new value still runs the click and the change.
+const KEEP_OPEN_RADIO_PICKS = [
+  { checked: "Alpha", item: "Alpha", keys: [], log: "click:Alpha" },
+  {
+    checked: "Beta",
+    item: "Beta",
+    keys: ["ArrowDown"],
+    log: "click:Beta,radio:b",
+  },
+] as const;
+
+for (const { checked, item, keys, log } of KEEP_OPEN_RADIO_PICKS) {
+  for (const press of ["Enter", "Space", "click"] as const) {
+    test(`${press} on the asChild radio ${item} with closeOnSelect false runs onClick once and stays open`, async ({
+      mount,
+      page,
+    }) => {
+      const problems = collectProblems(page);
+      await mount(<AsChildCheckableMenu closeOnSelect={false} />);
+      const trigger = page.getByRole("button", { name: "View" });
+      const menu = page.getByRole("menu");
+      await trigger.focus();
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("ArrowDown");
+      for (const key of keys) {
+        await page.keyboard.press(key);
+      }
+      const target = menu.getByRole("menuitemradio", { name: item });
+      await expect(target).toHaveAttribute("data-highlighted", "");
+      if (press === "click") {
+        await target.click();
+      } else {
+        await page.keyboard.press(press);
+      }
+      await expect(page.getByRole("status")).toHaveText(log);
+      await expect(menu).toBeVisible();
+      await expect(
+        menu.getByRole("menuitemradio", { name: checked }),
+      ).toHaveAttribute("aria-checked", "true");
+      expect(problems).toStrictEqual([]);
+    });
+  }
+}
+
+// #1059 review: a radio item that keeps the menu open, inside a submenu, also
+// keeps the submenu open, and its submenu reports no close. Pointer and keys
+// behave as before #1059. Enter and Space on the chosen item there still don't
+// click it (a known gap), so their log is empty.
+const SUBMENU_KEEP_OPEN_PICKS = [
+  {
+    item: "Alpha",
+    keys: [],
+    logs: { click: "click:Alpha", Enter: "", Space: "" },
+  },
+  {
+    item: "Beta",
+    keys: ["ArrowDown"],
+    logs: {
+      click: "click:Beta,radio:b",
+      Enter: "click:Beta,radio:b",
+      Space: "click:Beta,radio:b",
+    },
+  },
+] as const;
+
+for (const { item, keys, logs } of SUBMENU_KEEP_OPEN_PICKS) {
+  for (const press of ["Enter", "Space", "click"] as const) {
+    test(`${press} on the asChild radio ${item} with closeOnSelect false in a submenu keeps the submenu open`, async ({
+      mount,
+      page,
+    }) => {
+      const problems = collectProblems(page);
+      await mount(<SubmenuKeepOpenRadioMenu />);
+      await page.getByRole("button", { name: "View" }).focus();
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("ArrowRight");
+      const submenu = page.getByRole("menu").nth(1);
+      await expect(submenu).toBeVisible();
+      for (const key of keys) {
+        await page.keyboard.press(key);
+      }
+      const target = submenu.getByRole("menuitemradio", { name: item });
+      await expect(target).toHaveAttribute("data-highlighted", "");
+      if (press === "click") {
+        await target.click();
+      } else {
+        await page.keyboard.press(press);
+      }
+      const log = ["sub:true", logs[press]].filter(Boolean).join(",");
+      await expect(page.getByRole("status")).toHaveText(log);
+      await expect(submenu).toBeVisible();
+      await expect(
+        submenu.getByRole("menuitemradio", { name: item }),
+      ).toHaveAttribute("aria-checked", "true");
       expect(problems).toStrictEqual([]);
     });
   }
