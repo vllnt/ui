@@ -341,6 +341,13 @@ let restoredFocus: HTMLElement | undefined;
  * brings back later opens them as usual.
  *
  * @param element - Where focus goes back, like the popup's trigger.
+ * @example
+ * ```tsx
+ * function close() {
+ *   setOpen(false);
+ *   if (triggerRef.current) restoreFocus(triggerRef.current);
+ * }
+ * ```
  */
 function restoreFocus(element: HTMLElement): void {
   restoredFocus = element;
