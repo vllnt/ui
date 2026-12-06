@@ -37,15 +37,9 @@ const NEXT_IMPORT_MESSAGE =
 const nextImportPath = { name: 'next', message: NEXT_IMPORT_MESSAGE }
 const nextImportPattern = { group: ['next/*'], message: NEXT_IMPORT_MESSAGE }
 
-/**
- * The files allowed to import `next/*`: the Next.js adapter, and the
- * components that #737 has not moved to the adapter yet. The list only shrinks.
- */
+/** Only the Next.js adapter may import `next/*`. */
 const nextImportAllowlist = [
   'src/adapters/next.tsx',
-  'src/components/organisms/site-header/network-panel.tsx',
-  'src/components/organisms/site-header/network-switcher.tsx',
-  'src/components/organisms/site-header/site-header.tsx',
 ]
 
 export default [
@@ -124,8 +118,7 @@ export default [
     },
   },
   {
-    // Files that still import `next/*` (list only shrinks; #737 moves them to
-    // the adapter), plus the Next.js adapter itself.
+    // The Next.js adapter keeps the variant restrictions.
     files: nextImportAllowlist,
     ignores: variantOracleFiles,
     rules: { 'no-restricted-imports': ['error', { paths: variantImportPaths }] },
