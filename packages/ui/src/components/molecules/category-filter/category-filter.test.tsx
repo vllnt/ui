@@ -84,13 +84,17 @@ describe("CategoryFilter", () => {
     });
     try {
       await waitFor(() => {
-        expect(container.querySelector('a[href="/en/design-systems"]')).toBeNull();
+        expect(
+          container.querySelector('a[href="/en/design-systems"]'),
+        ).toBeNull();
       });
       expect(container.textContent).toContain("Design systems");
       expect(container.querySelector('a[href="/en/alpha"]')).not.toBeNull();
       expect(hydrationErrors).toEqual([]);
     } finally {
-      act(() => root.unmount());
+      act(() => {
+        root.unmount();
+      });
       container.remove();
       window.history.replaceState(null, "", "/");
     }

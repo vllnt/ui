@@ -60,7 +60,9 @@ describe("LangProvider", () => {
       });
       expect(hydrationErrors).toEqual([]);
     } finally {
-      act(() => root.unmount());
+      act(() => {
+        root.unmount();
+      });
       container.remove();
     }
   });

@@ -120,7 +120,9 @@ describe("NavbarSaas", () => {
       });
       expect(hydrationErrors).toEqual([]);
     } finally {
-      act(() => root.unmount());
+      act(() => {
+        root.unmount();
+      });
       container.remove();
       window.history.replaceState(null, "", "/");
     }
