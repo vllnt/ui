@@ -37,8 +37,11 @@
  * (`packages/ui/src/components/<level>/<name>/`).
  *
  * `registryDependencies` is set to `[]` for each component (no transitive registry
- * pulls — `@vllnt/ui` covers all internals). The npm `dependencies` field gets
- * `@vllnt/ui` so the shadcn CLI installs the package automatically.
+ * pulls — `@vllnt/ui` covers all internals). The npm `dependencies` field lists
+ * `@vllnt/ui` and every other package the item's files import, at the range
+ * packages/ui/package.json declares (see lib/item-dependencies.ts): with pnpm,
+ * a dependency of `@vllnt/ui` such as `@ui-sdk/react` does not resolve from the
+ * app, so the shadcn CLI must install it.
  *
  * Wire into the build: `pnpm registry:build` runs this before `shadcn build`.
  */
@@ -59,6 +62,11 @@ import {
 } from "../lib/component-directory";
 import { assertNoDynamicRelativeImports } from "../lib/dynamic-relative-imports";
 import { inlineRecipe } from "../lib/inline-recipe";
+import {
+  type DeclaredVersions,
+  itemDependencies,
+  itemTypesDependencies,
+} from "../lib/item-dependencies";
 import { readNativeOnlyNames } from "../lib/native-only";
 import { collectPublicExports } from "../lib/public-exports";
 import type {
@@ -76,6 +84,10 @@ const registryJsonPath = join(repoRoot, "apps/registry/registry.json");
 const nativeRegistryPath = join(repoRoot, "packages/ui-native/registry.json");
 const componentsRoot = join(repoRoot, "packages/ui/src/components");
 const shimsRoot = join(repoRoot, "apps/registry/registry/default");
+const registryRoot = join(repoRoot, "apps/registry");
+const declaredVersions = JSON.parse(
+  readFileSync(join(repoRoot, "packages/ui/package.json"), "utf8"),
+) as DeclaredVersions;
 
 const PACKAGE_NAME = "@vllnt/ui";
 const VARIANTS_PACKAGE = "class-variance-authority";
@@ -304,13 +316,9 @@ for (const item of registry.items) {
   if (!source) {
     // No canonical `<name>/<name>.tsx` to inline (e.g. bar/line/area-chart are
     // exported from a shared chart module with a hand-maintained shim). Still
-    // stamp the published-version range + version so the registry-integrity
-    // invariant — one uniform @vllnt/ui range across every item — survives a
-    // version bump; otherwise these frozen items drift behind the rest.
-    const skippedOtherDeps = (item.dependencies ?? []).filter(
-      (dep) => !dep.startsWith(`${PACKAGE_NAME}@`) && dep !== PACKAGE_NAME,
-    );
-    item.dependencies = [PACKAGE_DEP, ...skippedOtherDeps];
+    // stamp the version so the registry-integrity invariant — one uniform
+    // @vllnt/ui range across every item — survives a version bump; otherwise
+    // these frozen items drift behind the rest. Dependencies are set below.
     item.version = PUBLISHED_VERSION;
     skipped += 1;
     continue;
@@ -333,20 +341,6 @@ for (const item of registry.items) {
 
   // No transitive registry pulls — @vllnt/ui covers all internals
   item.registryDependencies = [];
-
-  // Ensure @vllnt/ui is in npm dependencies (preserve any other declared deps),
-  // and the variants package when the installed file imports it.
-  const otherDeps = (item.dependencies ?? []).filter(
-    (dep) => !dep.startsWith(`${PACKAGE_NAME}@`) && dep !== PACKAGE_NAME,
-  );
-  const needsVariants =
-    code.includes(`from "${VARIANTS_PACKAGE}"`) &&
-    !otherDeps.includes(VARIANTS_PACKAGE);
-  item.dependencies = [
-    PACKAGE_DEP,
-    ...otherDeps,
-    ...(needsVariants ? [VARIANTS_PACKAGE] : []),
-  ];
 
   // Stamp version + stability per the registry item schema (see #253).
   // Defaults to the published @vllnt/ui version + "stable"; per-component
@@ -395,6 +389,25 @@ for (const item of registry.items) {
   }
 
   processed += 1;
+}
+
+// npm dependencies come from the files each item installs, once every shim is
+// written: an item may install another item's file (jarvis-dock → command-dock).
+for (const item of registry.items) {
+  if (RESERVED_REGISTRY_NAMES.has(item.name)) continue;
+  const sources = item.files.map((file) =>
+    readFileSync(join(registryRoot, file.path), "utf8"),
+  );
+  item.dependencies = itemDependencies(sources, declaredVersions, PACKAGE_DEP);
+  const typesDependencies = itemTypesDependencies(
+    item.dependencies,
+    declaredVersions,
+  );
+  if (typesDependencies.length > 0) {
+    item.devDependencies = typesDependencies;
+  } else {
+    delete item.devDependencies;
+  }
 }
 
 // Drop reserved entries that any earlier sync run may have added
