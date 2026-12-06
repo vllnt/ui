@@ -122,6 +122,11 @@ size of the same check. Nobody edits the budget file to get a PR through.
   and is not compared: say why in the PR body.
 - **Free growth.** Each check may grow by `freeGrowthBytes` (512 B) with no
   file edit.
+- **Gzip gate.** gzip is the compression a server applies before it sends a
+  file. Checks marked `"gateGzip": true` in `size-budget.json` also fail when
+  the `gzip change` column is over the limit, even if `change` is under it.
+  For other checks that column is shown only. An allowance's `bytes` raises
+  the one limit both columns must fit; there is no separate gzip key.
 - **More growth.** First try to shrink it: esbuild `--metafile` shows what
   grew; load a heavy dependency with `import()`; never import the package
   barrel from inside `src`. If the growth is intended, add the file the error
