@@ -39,6 +39,25 @@ function Step({
   );
 }
 
+function StepCompletedIcon(): React.ReactNode {
+  return (
+    <svg
+      aria-hidden="true"
+      className="size-4"
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <path
+        d="M5 13l4 4L19 7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+      />
+    </svg>
+  );
+}
+
 type InteractiveStepProps = {
   children: ReactNode;
   isCompleted: boolean;
@@ -70,23 +89,13 @@ function InteractiveStep({
           type="button"
         >
           {isCompleted ? (
-            <svg
-              aria-hidden="true"
-              className="size-4"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                d="M5 13l4 4L19 7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-              />
-            </svg>
+            <StepCompletedIcon />
           ) : (
-            stepNumber
+            <span aria-hidden="true">{stepNumber}</span>
           )}
+          <span className="sr-only">
+            {`Step ${stepNumber}, ${title}${isCompleted ? ", completed" : ""}`}
+          </span>
         </button>
         {!isLast && (
           <div
