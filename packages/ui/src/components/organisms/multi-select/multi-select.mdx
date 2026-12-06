@@ -46,6 +46,8 @@ Enable `searchable` to add a command input for filtering larger option sets. Whe
 
 Space, Enter or Arrow Down on the trigger opens the list. With `searchable`, the search field keeps focus and the keys act on the list from there. Without it, the list takes focus itself and names the highlighted option in `aria-activedescendant`. In both cases Arrow Up and Arrow Down move the highlight, Home and End jump to the first and last option, Enter toggles the highlighted option (Space does too when there is no search field), and Escape closes the list and returns focus to the trigger.
 
+Without `searchable`, typing also moves the highlight: a letter jumps to the next option whose label starts with it, wrapping at the end, and the same letter again steps through the matches. Letters typed within 500 ms build one prefix, so "dr" finds "Dragon fruit". Keys held with Ctrl, Alt or Meta are left alone. Space toggles the highlighted option, unless it continues a prefix that still matches, like the space in "dragon f". Two options may share a label: the highlight follows each option's `value`, so the arrows reach both.
+
 ## Controlled selection
 
 Pass `value` and `onValueChange` when the selected values should be driven by parent state.

@@ -1,4 +1,9 @@
-import { expect, type Page, test } from "@playwright/experimental-ct-react";
+import {
+  expect,
+  type Locator,
+  type Page,
+  test,
+} from "@playwright/experimental-ct-react";
 
 import { MultiSelect } from "./multi-select";
 
@@ -212,5 +217,113 @@ test.describe("MultiSelect long list (#1013)", () => {
     await page.keyboard.press("Home");
     await expectActive(page, "Option 1");
     await expectRingClear(page);
+  });
+});
+
+const fruits = [
+  { label: "Alpha", value: "a1" },
+  { label: "Alpha", value: "a2" },
+  { label: "Beta", value: "beta" },
+  { label: "Blueberry", value: "blueberry" },
+  { label: "Dragon fruit", value: "dragon" },
+];
+
+/** Waits until the option is highlighted and the list names it as active. */
+async function expectActiveOption(page: Page, option: Locator) {
+  await expect(option).toHaveAttribute("data-selected", "true");
+  const id = await option.getAttribute("id");
+  expect(id).toBeTruthy();
+  await expect(page.getByRole("listbox")).toHaveAttribute(
+    "aria-activedescendant",
+    id ?? "",
+  );
+}
+
+test.describe("MultiSelect without search, follow-ups (#1010)", () => {
+  test("reaches both options that share a label, and jumps by typed letters", async ({
+    mount,
+    page,
+  }) => {
+    await mount(
+      <div className="w-80 p-6">
+        <MultiSelect aria-label="Fruits" options={fruits} />
+      </div>,
+    );
+    const list = page.getByRole("listbox");
+    const alphas = page.getByRole("option", { name: "Alpha" });
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    await expect(list).toBeFocused();
+    await expectActiveOption(page, alphas.first());
+
+    await page.keyboard.press("ArrowDown");
+    await expectActiveOption(page, alphas.nth(1));
+    await page.keyboard.press("End");
+    await expectActiveOption(
+      page,
+      page.getByRole("option", { name: "Dragon fruit" }),
+    );
+    await page.keyboard.press("Home");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await expectActiveOption(page, page.getByRole("option", { name: "Beta" }));
+
+    await page.keyboard.press("b");
+    await expectActiveOption(
+      page,
+      page.getByRole("option", { name: "Blueberry" }),
+    );
+    await page.keyboard.press("b");
+    await expectActiveOption(page, page.getByRole("option", { name: "Beta" }));
+    // Keys within 500 ms extend the prefix ("bbd" matches nothing), so wait
+    // for it to clear before typing a new one.
+    await page.waitForTimeout(600);
+    await page.keyboard.type("dr", { delay: 50 });
+    await expectActiveOption(
+      page,
+      page.getByRole("option", { name: "Dragon fruit" }),
+    );
+  });
+
+  test("updates aria-selected and aria-activedescendant on toggle", async ({
+    mount,
+    page,
+  }) => {
+    await mount(
+      <div className="w-80 p-6">
+        <MultiSelect aria-label="Fruits" options={fruits} />
+      </div>,
+    );
+    const list = page.getByRole("listbox");
+    const second = page.getByRole("option", { name: "Alpha" }).nth(1);
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("ArrowDown");
+    await expectActiveOption(page, second);
+    await expect(list).toMatchAriaSnapshot(`
+      - listbox "Fruits":
+        - group:
+          - option "Alpha" [selected=false]
+          - option "Alpha" [selected=false]
+          - option "Beta" [selected=false]
+          - option "Blueberry" [selected=false]
+          - option "Dragon fruit" [selected=false]
+    `);
+
+    await page.keyboard.press(" ");
+    await expect(list).toMatchAriaSnapshot(`
+      - listbox "Fruits":
+        - group:
+          - option "Alpha" [selected=false]
+          - option "Alpha" [selected]
+          - option "Beta" [selected=false]
+          - option "Blueberry" [selected=false]
+          - option "Dragon fruit" [selected=false]
+    `);
+    await expectActiveOption(page, second);
+
+    await page.keyboard.press("Enter");
+    await expect(second).toHaveAttribute("aria-selected", "false");
+    await expectActiveOption(page, second);
   });
 });
