@@ -103,7 +103,7 @@
     "*.css"
   ],
   "scripts": {
-    "build": "tsup && tsup --config tsup.preset-cjs.config.ts && tsx scripts/write-subpaths.ts",
+    "build": "tsup && tsup --config tsup.preset-cjs.config.ts && tsx scripts/write-subpaths.ts && node scripts/minify-dist.mjs",
     "prepack": "node ../../scripts/agent-docs.mjs write ui",
     "postpack": "node ../../scripts/agent-docs.mjs clean ui",
     "clean": "rm -rf dist .client-js node_modules coverage .snapshots .visual-diff playwright-report test-results storybook-static storybook-base",
@@ -170,6 +170,7 @@
     "@storybook/addon-themes": "^10.6.7",
     "@storybook/addon-vitest": "^10.6.7",
     "@storybook/react-vite": "^10.6.7",
+    "@swc/core": "1.16.22",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^22.20.5",
