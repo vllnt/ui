@@ -1,3 +1,8 @@
+import { expect, waitFor } from "storybook/test";
+import * as React from "react";
+
+import { demoPlay } from "../../../../.storybook/demo";
+
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import {
@@ -85,4 +90,45 @@ export const CustomLabels: Story = {
       variablesHeading: "Plug in your values",
     },
   },
+};
+
+function TemplatePicker(props: React.ComponentProps<typeof PromptTemplates>) {
+  const [inserted, setInserted] = React.useState("");
+  return (
+    <div className="flex w-full max-w-2xl flex-col gap-4">
+      <PromptTemplates
+        {...props}
+        onSelect={(resolved) => {
+          setInserted(resolved);
+        }}
+      />
+      <p className="whitespace-pre-wrap rounded-md border p-3 text-sm">
+        {inserted ? `Inserted: ${inserted}` : "No prompt inserted yet."}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * Filters to Writing, opens the polish template, fills its placeholder and
+ * inserts the prompt. It ends with the filled prompt shown below.
+ */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 8500 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const writing = canvas.getByRole("button", { name: "Writing" });
+    await demo.click(writing);
+    await expect(writing).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(canvas.queryByText("Code Review")).toBeNull());
+    await demo.click(canvas.getByRole("button", { name: "Use template" }));
+    await demo.type(canvas.getByRole("textbox", { name: "text" }), "Launch notes");
+    await demo.click(canvas.getByRole("button", { name: "Insert" }));
+    await expect(canvas.getByText(/^Inserted: Polish the following text/)).toHaveTextContent(
+      /Launch notes$/,
+    );
+  }),
+  render: (args) => <TemplatePicker {...args} />,
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
 };

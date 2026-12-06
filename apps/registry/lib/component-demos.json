@@ -1,5 +1,11 @@
 [
   {
+    "component": "access-matrix",
+    "durationMs": 6000,
+    "id": "data-accessmatrix--demo",
+    "title": "Access Matrix demo"
+  },
+  {
     "component": "accordion",
     "durationMs": 5000,
     "id": "content-accordion--demo",
@@ -12,10 +18,22 @@
     "title": "Activity Log demo"
   },
   {
+    "component": "agent-activity",
+    "durationMs": 6000,
+    "id": "ai-agentactivity--demo",
+    "title": "Agent Activity demo"
+  },
+  {
     "component": "ai-chat-input",
     "durationMs": 8500,
     "id": "ai-chatinput--demo",
     "title": "AI Chat Input demo"
+  },
+  {
+    "component": "ai-sidebar",
+    "durationMs": 6500,
+    "id": "ai-aisidebar--demo",
+    "title": "AI Sidebar demo"
   },
   {
     "component": "alert-dialog",
@@ -36,6 +54,12 @@
     "title": "Animated Testimonials demo"
   },
   {
+    "component": "animated-tooltip",
+    "durationMs": 6000,
+    "id": "effects-animatedtooltip--demo",
+    "title": "Animated Tooltip demo"
+  },
+  {
     "component": "approval-request",
     "durationMs": 6500,
     "id": "ai-approvalrequest--demo",
@@ -52,6 +76,12 @@
     "durationMs": 6000,
     "id": "core-banner--demo",
     "title": "Banner demo"
+  },
+  {
+    "component": "bottom-activity-strip",
+    "durationMs": 5000,
+    "id": "canvas-bottomactivitystrip--demo",
+    "title": "Bottom Activity Strip demo"
   },
   {
     "component": "calendar",
@@ -118,6 +148,12 @@
     "durationMs": 5000,
     "id": "overlay-command--demo",
     "title": "Command demo"
+  },
+  {
+    "component": "command-dock",
+    "durationMs": 6000,
+    "id": "canvas-commanddock--demo",
+    "title": "Command Dock demo"
   },
   {
     "component": "context-menu",
@@ -192,10 +228,22 @@
     "title": "FAQ demo"
   },
   {
+    "component": "filter-bar",
+    "durationMs": 7500,
+    "id": "form-filterbar--demo",
+    "title": "Filter Bar demo"
+  },
+  {
     "component": "flashcard",
     "durationMs": 7000,
     "id": "learning-flashcard--demo",
     "title": "Flashcard demo"
+  },
+  {
+    "component": "floating-toolbar",
+    "durationMs": 6000,
+    "id": "canvas-floatingtoolbar--demo",
+    "title": "Floating Toolbar demo"
   },
   {
     "component": "form",
@@ -208,6 +256,12 @@
     "durationMs": 5000,
     "id": "overlay-hovercard--demo",
     "title": "Hover Card demo"
+  },
+  {
+    "component": "inline-input",
+    "durationMs": 6500,
+    "id": "form-inlineinput--demo",
+    "title": "Inline Input demo"
   },
   {
     "component": "input",
@@ -282,6 +336,12 @@
     "title": "Number Input demo"
   },
   {
+    "component": "order-summary",
+    "durationMs": 7500,
+    "id": "account-billing-ordersummary--demo",
+    "title": "Order Summary demo"
+  },
+  {
     "component": "pagination",
     "durationMs": 4500,
     "id": "navigation-pagination--demo",
@@ -292,6 +352,12 @@
     "durationMs": 6500,
     "id": "form-passwordinput--demo",
     "title": "Password Input demo"
+  },
+  {
+    "component": "policy-delivery-panel",
+    "durationMs": 6000,
+    "id": "canvas-policydeliverypanel--demo",
+    "title": "Policy Delivery Panel demo"
   },
   {
     "component": "popover",
@@ -310,6 +376,12 @@
     "durationMs": 7500,
     "id": "ai-promptinput--demo",
     "title": "Prompt Input demo"
+  },
+  {
+    "component": "prompt-templates",
+    "durationMs": 8500,
+    "id": "ai-prompttemplates--demo",
+    "title": "Prompt Templates demo"
   },
   {
     "component": "quiz",
@@ -342,10 +414,22 @@
     "title": "Reasoning demo"
   },
   {
+    "component": "relationship-inspector",
+    "durationMs": 5000,
+    "id": "canvas-relationshipinspector--demo",
+    "title": "Relationship Inspector demo"
+  },
+  {
     "component": "resizable",
     "durationMs": 6500,
     "id": "utility-resizable--demo",
     "title": "Resizable demo"
+  },
+  {
+    "component": "routing-assignment-panel",
+    "durationMs": 5000,
+    "id": "canvas-routingassignmentpanel--demo",
+    "title": "Routing Assignment Panel demo"
   },
   {
     "component": "scope-selector",
@@ -376,6 +460,12 @@
     "durationMs": 6000,
     "id": "account-billing-settingslist--demo",
     "title": "Settings List demo"
+  },
+  {
+    "component": "share-dialog-people",
+    "durationMs": 10000,
+    "id": "utility-sharedialogpeople--demo",
+    "title": "Share Dialog People demo"
   },
   {
     "component": "sheet",
@@ -444,6 +534,18 @@
     "title": "Tags Input demo"
   },
   {
+    "component": "text-field",
+    "durationMs": 7000,
+    "id": "form-textfield--demo",
+    "title": "Text Field demo"
+  },
+  {
+    "component": "textarea",
+    "durationMs": 6500,
+    "id": "core-textarea--demo",
+    "title": "Textarea demo"
+  },
+  {
     "component": "thinking-block",
     "durationMs": 5500,
     "id": "learning-thinkingblock--demo",
@@ -492,10 +594,28 @@
     "title": "Tree View demo"
   },
   {
+    "component": "tutorial-filters",
+    "durationMs": 6500,
+    "id": "learning-tutorialfilters--demo",
+    "title": "Tutorial Filters demo"
+  },
+  {
+    "component": "viewport-bookmarks",
+    "durationMs": 5000,
+    "id": "canvas-viewportbookmarks--demo",
+    "title": "Viewport Bookmarks demo"
+  },
+  {
     "component": "workspace-switcher",
     "durationMs": 6000,
     "id": "navigation-workspaceswitcher--demo",
     "title": "Workspace Switcher demo"
+  },
+  {
+    "component": "world-breadcrumbs",
+    "durationMs": 5000,
+    "id": "canvas-worldbreadcrumbs--demo",
+    "title": "World Breadcrumbs demo"
   },
   {
     "component": "zoom-hud",
