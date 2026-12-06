@@ -1,9 +1,12 @@
+import * as React from "react";
+
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn } from "storybook/test";
 
 import { withWrapper } from "../../../../.storybook/decorators";
+import { demoPlay } from "../../../../.storybook/demo";
 
-import { RunTimeline } from "./run-timeline";
+import { RunTimeline, type RunTimelinePhase } from "./run-timeline";
 
 const noop = (): void => undefined;
 
@@ -140,4 +143,100 @@ export const ActivatePhase: Story = {
   // Its play function changes the story on load: the visual diff would
   // capture it mid-play.
   tags: ["visual-skip"],
+};
+
+const minutes = (value: number): string =>
+  `${Math.round(value / 60).toString()}m`;
+
+const SEEK_PHASES: Omit<RunTimelinePhase, "onActivate">[] = [
+  {
+    end: 600,
+    id: "load",
+    label: "load",
+    laneId: "ingest",
+    start: 0,
+    state: "complete",
+  },
+  {
+    end: 2200,
+    id: "score",
+    label: "score",
+    laneId: "rank",
+    start: 800,
+    state: "running",
+  },
+  {
+    end: 1500,
+    id: "filter",
+    label: "filter",
+    laneId: "rank",
+    start: 1200,
+    state: "failed",
+  },
+  {
+    end: 3600,
+    id: "publish",
+    label: "publish",
+    laneId: "emit",
+    start: 2300,
+    state: "queued",
+  },
+];
+
+/** Activating a phase moves the playback cursor to that phase's start. */
+function SeekingRunTimeline(): React.ReactElement {
+  const [cursor, setCursor] = React.useState(1800);
+  const phases = SEEK_PHASES.map((phase) => ({
+    ...phase,
+    onActivate: () => {
+      setCursor(phase.start);
+    },
+  }));
+  return (
+    <RunTimeline
+      cursor={cursor}
+      end={3600}
+      formatValue={minutes}
+      lanes={[
+        { id: "ingest", label: "Ingest" },
+        { id: "rank", label: "Rank" },
+        { id: "emit", label: "Emit" },
+      ]}
+      phases={phases}
+      start={0}
+    />
+  );
+}
+
+/**
+ * Seeks through a run: each phase pressed moves the playback cursor (the
+ * line and its readout) to where that phase started.
+ */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 6000 } },
+  play: demoPlay(async (demo, { canvas, canvasElement }) => {
+    const readout = canvasElement.querySelector(
+      "[data-run-timeline-cursor-label]",
+    );
+    const line = canvasElement.querySelector("[data-run-timeline-cursor]");
+    await expect(readout).toHaveTextContent(/^30m$/);
+    await expect(line?.getAttribute("style")).toContain("left: 50%");
+    await demo.click(
+      canvas.getByRole("button", { name: "Failed 1200 → 1500: filter" }),
+    );
+    await expect(readout).toHaveTextContent(/^20m$/);
+    await demo.click(
+      canvas.getByRole("button", { name: "Queued 2300 → 3600: publish" }),
+    );
+    await expect(readout).toHaveTextContent(/^38m$/);
+    await demo.click(
+      canvas.getByRole("button", { name: "Complete 0 → 600: load" }),
+    );
+    await expect(readout).toHaveTextContent(/^0m$/);
+    await expect(line?.getAttribute("style")).toContain("left: 0%");
+  }),
+  render: () => <SeekingRunTimeline />,
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
 };
