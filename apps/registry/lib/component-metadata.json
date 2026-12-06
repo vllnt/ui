@@ -4999,6 +4999,10 @@
         "name": "Custom Labels"
       },
       {
+        "id": "ai-prompttemplates--narrow",
+        "name": "Narrow"
+      },
+      {
         "id": "ai-prompttemplates--demo",
         "name": "Demo"
       }
