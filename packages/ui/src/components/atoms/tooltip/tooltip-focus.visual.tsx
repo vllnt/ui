@@ -27,6 +27,11 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "./tooltip";
+import {
+  MobileSidebar,
+  OpenedCompletionDialog,
+  ReturnFocusDialog,
+} from "./tooltip-focus.visual.fixture";
 
 /**
  * Wraps a control in a tooltip. The control renders its own trigger, so the
@@ -254,6 +259,77 @@ test.describe("Tooltip on a trigger that gets focus back", () => {
     await page.keyboard.press("Shift+Tab");
     await expect(trigger).toBeFocused();
     await expect(card).toBeVisible();
+    expect(problems).toEqual([]);
+  });
+});
+
+test.describe("Tooltip on an opener that a closing modal gives focus back", () => {
+  test("stays closed when Escape closes a dialog that useReturnFocus returns from", async ({
+    mount,
+    page,
+  }) => {
+    const problems = collectProblems(page);
+    await mount(<ReturnFocusDialog />);
+    const opener = page.getByRole("button", { name: "Open" });
+
+    await tabOntoTrigger(page, opener);
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("dialog", { name: "Details" })).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(opener).toBeFocused();
+    await expectNoTooltip(page);
+
+    // Focus the keyboard brings back later still opens it.
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "Next" })).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(opener).toBeFocused();
+    await expect(page.getByRole("tooltip")).toHaveText("About this control");
+    expect(problems).toEqual([]);
+  });
+
+  for (const modal of [true, false]) {
+    test(`stays closed when Escape closes a ${modal ? "modal" : "non-modal"} CompletionDialog`, async ({
+      mount,
+      page,
+    }) => {
+      const problems = collectProblems(page);
+      await mount(<OpenedCompletionDialog modal={modal} />);
+      const opener = page.getByRole("button", { name: "Open" });
+
+      await tabOntoTrigger(page, opener);
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("dialog", { name: "Done?" })).toBeVisible();
+      await page.keyboard.press("Escape");
+
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(opener).toBeFocused();
+      await expectNoTooltip(page);
+      expect(problems).toEqual([]);
+    });
+  }
+
+  test("stays closed when Escape closes the mobile Sidebar", async ({
+    mount,
+    page,
+  }) => {
+    const problems = collectProblems(page);
+    await page.setViewportSize({ height: 700, width: 800 });
+    await mount(<MobileSidebar />);
+    const toggle = page.getByRole("button", { name: "Open menu" });
+
+    await tabOntoTrigger(page, toggle);
+    await page.keyboard.press("Enter");
+    await expect(
+      page.getByRole("button", { name: "Close menu" }),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    // The toggle reads "Open menu" again once the sidebar has closed.
+    await expect(toggle).toBeFocused();
+    await expectNoTooltip(page);
     expect(problems).toEqual([]);
   });
 });
