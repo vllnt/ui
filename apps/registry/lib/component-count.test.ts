@@ -2,33 +2,30 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 
-import manifest from "@/app/manifest";
 import { readRenderedChangelog } from "@/lib/changelog-fragments";
-import { registry } from "@/lib/registry";
 
 /**
- * Regression guard for component-count drift.
+ * Regression guard for component-count drift in the changelog.
  *
- * `registry.items.length` is the single source of truth for the number of
- * shipped components. Three human-maintained surfaces restate it as prose: the
- * changelog snapshot and the localized home copy (en and fr). They drifted to a
- * stale 225 while the registry grew to 309 — the homepage read the live count,
- * the prose did not. These tests fail the moment a restated count diverges from
- * the registry, so adding a component also updates the copy.
- *
- * The code surfaces (app/manifest.ts and app/mcp/route.ts) now derive the count
- * from the registry and cannot drift; this test pins the manifest to lock it in.
+ * The non-deprecated items of `registry.json` are the single source of truth
+ * for the number of shipped components. The changelog restates it as prose, and it once drifted to a
+ * stale 225 while the registry grew to 309. This test fails the moment the
+ * newest changelog snapshot diverges from the registry, so adding a component
+ * also updates the changelog. `app/component-count.test.ts` checks the site's
+ * own count claims.
  */
 
-const liveCount = registry.items.length;
+/** Deprecated items stay in registry.json but are not counted as shipped. */
+const liveCount = z
+  .object({ items: z.array(z.object({ stability: z.string().optional() })) })
+  .parse(
+    JSON.parse(readFileSync(path.join(process.cwd(), "registry.json"), "utf8")),
+  )
+  .items.filter((item) => item.stability !== "deprecated").length;
 
 const repoRoot = path.join(process.cwd(), "..", "..");
-const homeDirectory = path.join(process.cwd(), "content", "pages", "home");
-
-function read(filePath: string): string {
-  return readFileSync(filePath, "utf8");
-}
 
 describe("component count stays consistent with the registry", () => {
   it("the newest CHANGELOG component-count snapshot matches the live count", () => {
@@ -43,27 +40,5 @@ describe("component count stays consistent with the registry", () => {
       "CHANGELOG.md is missing a 'Total component count' line",
     ).not.toBeNull();
     expect(Number(match?.[1])).toBe(liveCount);
-  });
-
-  it.each(["en", "fr"])(
-    "every count claim in home/%s.mdx matches the live count",
-    (locale) => {
-      const mdx = read(path.join(homeDirectory, `${locale}.mdx`));
-      const claims = [
-        ...mdx.matchAll(/(\d+)(?=[^\n]{0,30}(?:components|composants))/g),
-      ].map((entry) => Number(entry[1]));
-
-      expect(
-        claims.length,
-        `home/${locale}.mdx has no detectable component-count claim`,
-      ).toBeGreaterThan(0);
-      claims.forEach((claim) => {
-        expect(claim).toBe(liveCount);
-      });
-    },
-  );
-
-  it("the PWA manifest description states the live count", () => {
-    expect(manifest().description).toContain(String(liveCount));
   });
 });

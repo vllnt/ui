@@ -109,7 +109,7 @@ Adding files or manifest fields is not breaking and keeps the version. The conte
 The publish workflow attaches the assets in a separate job after the npm publish succeeds. A failure there never changes the npm publish.
 
 - **Stable:** the asset is added to the existing `v<version>` release and never replaced, except by a re-run that rebuilds the same bytes.
-- **Canary:** each canary publish moves the `canary` tag to its commit, uploads the new archive, then deletes the older `ui-site-content-*` assets. The canary only refreshes when `@vllnt/ui` publishes a canary (a push to `main` that touches the publish paths), so a docs-only change waits for the next one.
+- **Canary:** each canary publish moves the `canary` tag to its commit, uploads the new archive, then deletes the older `ui-site-content-*` assets. The canary only refreshes when `@vllnt/ui` publishes a canary (a push to `main` that touches the publish paths). Those paths include `apps/registry/content/**`, so a docs-only change publishes a canary and refreshes the archive.
 - **`canary` is a moving tag.** In a clone of this repository, `git fetch --tags` can report `would clobber existing tag` for it; use `git fetch --tags --force`, or ignore that tag.
 
 Pin a ref by choosing the release: production uses the latest stable `v<version>`, a preview uses `canary`. For example, with the GitHub CLI:
