@@ -3,14 +3,11 @@ import * as React from "react";
 import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 
-type Datum = {
-  label?: string;
-  value: number;
-};
+import type { ChartDatum } from "./area-chart";
 
 export type BarChartProps = {
   color?: string;
-  data: Datum[];
+  data: ChartDatum[];
   gap?: number;
   gradientId?: string;
   height?: number;

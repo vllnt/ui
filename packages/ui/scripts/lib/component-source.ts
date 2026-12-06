@@ -39,6 +39,8 @@ export interface PropInfo {
   name: string;
   type: string;
   required: boolean;
+  /** The `//` comments written on the member's own lines (`input?: number; // per 1M tokens`), joined with `; `. */
+  comment?: string;
 }
 
 export function toPascalCase(str: string): string {
@@ -97,15 +99,23 @@ const MEMBER = /^(?:readonly\s+)?(\w+|"[^"]+"|'[^']+')(\??)\s*:\s*([\s\S]+)$/;
  * Parses the members of a type/interface body, including members that span lines: a union
  * written one `| "x"` per line, a function type with its parameters on separate lines, a
  * type that starts on the line after the name. A member ends at `;` or `,` outside
- * brackets, or at a line end that leaves it complete. Comments are skipped.
+ * brackets, or at a line end that leaves it complete. Block comments and `//` comments on a
+ * line of their own are skipped. A `//` comment on a member's own lines is kept as its
+ * `comment`, so the docs show what the source says (`pricing` keeps "per 1M tokens").
  */
 export function parseMembers(block: string): PropInfo[] {
-  const members: string[] = [];
+  const members: { comments: string[]; text: string }[] = [];
   let current = "";
+  let comments: string[] = [];
   let depth = 0;
-  const flush = (): void => {
-    if (current.trim()) members.push(current.trim());
+  let lastFlush = -1;
+  const flush = (at: number): void => {
+    if (current.trim()) {
+      members.push({ comments, text: current.trim() });
+      lastFlush = at;
+    }
     current = "";
+    comments = [];
   };
 
   for (let i = 0; i < block.length; i++) {
@@ -115,6 +125,10 @@ export function parseMembers(block: string): PropInfo[] {
       i = close === -1 ? block.length : close + 1;
     } else if (char === "/" && block[i + 1] === "/") {
       const lineEnd = block.indexOf("\n", i);
+      const text = block.slice(i + 2, lineEnd === -1 ? undefined : lineEnd).trim();
+      const previous = members.at(-1);
+      if (text && current.trim()) comments.push(text);
+      else if (text && previous && !block.slice(lastFlush, i).includes("\n")) previous.comments.push(text);
       i = lineEnd === -1 ? block.length : lineEnd - 1;
     } else if (char === '"' || char === "'" || char === "`") {
       const close = block.indexOf(char, i + 1);
@@ -122,10 +136,10 @@ export function parseMembers(block: string): PropInfo[] {
       current += block.slice(i, stop + 1);
       i = stop;
     } else if ((char === ";" || char === ",") && depth <= 0) {
-      flush();
+      flush(i);
     } else if (char === "\n" && depth <= 0) {
       const continues = /^\s*[|&]/.test(block.slice(i + 1)) || /(?:[|&:]|=>)$/.test(current.trim());
-      if (current.includes(":") && !continues) flush();
+      if (current.includes(":") && !continues) flush(i);
       else current += " ";
     } else {
       current += char;
@@ -134,10 +148,10 @@ export function parseMembers(block: string): PropInfo[] {
       else depth += bracketStep(block, i);
     }
   }
-  flush();
+  flush(block.length);
 
   const props: PropInfo[] = [];
-  for (const member of members) {
+  for (const { comments: memberComments, text: member } of members) {
     const match = MEMBER.exec(member);
     if (!match) continue;
     const name = (match[1] ?? "").replace(/^["']|["']$/g, "");
@@ -147,7 +161,8 @@ export function parseMembers(block: string): PropInfo[] {
       .replace(/\(\s+/g, "(")
       .replace(/,\s*\)/g, ")")
       .trim();
-    if (name && type) props.push({ name, required: match[2] !== "?", type });
+    const comment = [...new Set(memberComments)].join("; ");
+    if (name && type) props.push({ name, required: match[2] !== "?", type, ...(comment ? { comment } : {}) });
   }
   return props;
 }

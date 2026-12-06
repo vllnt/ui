@@ -5,14 +5,11 @@ import * as React from "react";
 import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 
-type Datum = {
-  label?: string;
-  value: number;
-};
+import type { ChartDatum } from "./area-chart";
 
 export type LineChartProps = {
   color?: string;
-  data: Datum[];
+  data: ChartDatum[];
   gradientId?: string;
   height?: number;
   strokeWidth?: number;
@@ -25,7 +22,7 @@ const DEFAULT_STROKE_WIDTH = 2;
 
 type ChartDimensions = { height: number; strokeWidth: number; width: number };
 
-function buildCoordinates(data: Datum[], dimensions: ChartDimensions) {
+function buildCoordinates(data: ChartDatum[], dimensions: ChartDimensions) {
   if (data.length === 0) return [];
 
   const { height, strokeWidth, width } = dimensions;
