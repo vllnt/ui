@@ -1,18 +1,14 @@
 import { render, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { routerAt } from "../../../__tests__/router-adapter";
 
 import { LangProvider } from "./lang-provider";
-
-let mockPathname = "/en/docs";
-
-vi.mock("next/navigation", () => ({
-  usePathname: () => mockPathname,
-}));
 
 describe("LangProvider", () => {
   afterEach(() => {
     document.documentElement.removeAttribute("lang");
-    mockPathname = "/en/docs";
+    window.history.replaceState(null, "", "/");
   });
 
   it.each([
@@ -37,13 +33,20 @@ describe("LangProvider", () => {
       pathname: "/de/components/button",
     },
   ])(
-    "sets the document language $name",
+    "sets the document language $name, from the UIProvider pathname",
     async ({ element, lang, pathname }) => {
-      mockPathname = pathname;
-      render(element);
+      render(element, { wrapper: routerAt(pathname) });
       await waitFor(() => {
         expect(document.documentElement).toHaveAttribute("lang", lang);
       });
     },
   );
+
+  it("reads the browser URL with no provider", async () => {
+    window.history.replaceState(null, "", "/fr/docs");
+    render(<LangProvider />);
+    await waitFor(() => {
+      expect(document.documentElement).toHaveAttribute("lang", "fr");
+    });
+  });
 });

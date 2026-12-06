@@ -69,14 +69,7 @@ const EXCLUDED = new Set<string>([
  * drop each name here as its item stops importing `next` (the check fails until
  * you do), and never add one.
  */
-const NEXT_IMPORT_ALLOWLIST = new Set<string>([
-  "category-filter",
-  "lang-provider",
-  "navbar-saas",
-  "search-bar",
-  "sidebar",
-  "view-switcher",
-]);
+const NEXT_IMPORT_ALLOWLIST = new Set<string>(["search-bar", "view-switcher"]);
 
 type RegistryItem = {
   dependencies?: string[];

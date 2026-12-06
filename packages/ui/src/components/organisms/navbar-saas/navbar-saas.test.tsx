@@ -5,29 +5,16 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+import { routerAt } from "../../../__tests__/router-adapter";
 import { SidebarProvider } from "../../atoms/sidebar-provider/sidebar-provider";
 
 import { NavbarSaas, type NavbarSaasProps } from "./navbar-saas";
 
 let mockPathname = "/docs";
-
-vi.mock("next/navigation", () => ({
-  usePathname: () => mockPathname,
-}));
-
-vi.mock("next/link", () => ({
-  default: ({
-    children,
-    href,
-    ...props
-  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => (
-    <a href={href} {...props}>
-      {children}
-    </a>
-  ),
-}));
 
 vi.mock("../../molecules/theme-toggle/theme-toggle", () => ({
   ThemeToggle: () => (
@@ -64,6 +51,7 @@ function renderNavbar(props: Partial<NavbarSaasProps> = {}) {
         {...props}
       />
     </SidebarProvider>,
+    { wrapper: routerAt(mockPathname) },
   );
 }
 
@@ -95,6 +83,47 @@ describe("NavbarSaas", () => {
     );
     expect(screen.getByRole("link", { name: "Login" })).toBeInTheDocument();
     expect(screen.getByLabelText("Toggle theme")).toBeInTheDocument();
+  });
+
+  it("renders the brand and navigation links through the UIProvider router link", () => {
+    renderNavbar();
+    expect(
+      ["Vllnt", "Home", "Docs", "Blog"].map((name) =>
+        screen.getByRole("link", { name }).hasAttribute("data-router-link"),
+      ),
+    ).toEqual([true, true, true, true]);
+  });
+
+  it("hydrates with no provider, then marks the browser URL's link", async () => {
+    const tree = (
+      <SidebarProvider>
+        <NavbarSaas brand="Vllnt" navItems={navItems} />
+      </SidebarProvider>
+    );
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(tree);
+    document.body.append(container);
+    expect(container.querySelector("[aria-current]")).toBeNull();
+
+    window.history.replaceState(null, "", "/blog");
+    const hydrationErrors: unknown[] = [];
+    const root = hydrateRoot(container, tree, {
+      onRecoverableError: (error) => hydrationErrors.push(error),
+    });
+
+    await waitFor(() => {
+      expect(container.querySelector('a[href="/blog"]')).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
+    });
+    expect(hydrationErrors).toEqual([]);
+
+    act(() => {
+      root.unmount();
+    });
+    container.remove();
+    window.history.replaceState(null, "", "/");
   });
 
   it("matches active navigation when hrefs carry query state", () => {

@@ -1,15 +1,18 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { renderToString } from "react-dom/server";
+import { describe, expect, it } from "vitest";
 
-vi.mock("next/navigation", () => ({
-  usePathname: () => "/en/design-systems",
-}));
+import { routerAt } from "../../../__tests__/router-adapter";
 
 import { CategoryFilter } from "./category-filter";
 
+const wrapper = routerAt("/en/design-systems");
+
 describe("CategoryFilter", () => {
   it("renders nothing when there are no categories", () => {
-    const { container } = render(<CategoryFilter categories={[]} lang="en" />);
+    const { container } = render(<CategoryFilter categories={[]} lang="en" />, {
+      wrapper,
+    });
     expect(container).toBeEmptyDOMElement();
   });
 
@@ -19,6 +22,7 @@ describe("CategoryFilter", () => {
         categories={["zeta", "alpha", "zeta", "design systems"]}
         lang="en"
       />,
+      { wrapper },
     );
     expect(
       screen
@@ -35,6 +39,7 @@ describe("CategoryFilter", () => {
   it("slugifies category links with the active language", () => {
     render(
       <CategoryFilter categories={["Résumé Tips", "Data & AI"]} lang="fr" />,
+      { wrapper },
     );
     expect(screen.getByText("Résumé Tips").closest("a")).toHaveAttribute(
       "href",
@@ -44,5 +49,22 @@ describe("CategoryFilter", () => {
       "href",
       "/fr/data-ai",
     );
+  });
+
+  it("renders category links through the UIProvider router link", () => {
+    render(<CategoryFilter categories={["alpha"]} lang="en" />, { wrapper });
+    expect(screen.getByText("Alpha").closest("a")).toHaveAttribute(
+      "data-router-link",
+    );
+  });
+
+  it("selects nothing on the server with no provider", () => {
+    const html = document.createElement("div");
+    html.innerHTML = renderToString(
+      <CategoryFilter categories={["alpha", "design systems"]} lang="en" />,
+    );
+    expect(
+      [...html.querySelectorAll("a")].map((link) => link.getAttribute("href")),
+    ).toEqual(["/en/alpha", "/en/design-systems"]);
   });
 });
