@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
 
 import { Marquee } from "./marquee";
 
@@ -36,3 +37,31 @@ export const Slow: Story = { args: { speed: "slow" } };
 export const Fast: Story = { args: { speed: "fast" } };
 export const CustomDuration: Story = { args: { duration: 14 } };
 export const Reverse: Story = { args: { reverse: true } };
+
+/**
+ * Under reduced motion (the story gate's setting) the track does not move and
+ * the pause button is not shown. Otherwise the button pauses the scroll and
+ * reads "Play", and a second press resumes it.
+ */
+export const PauseAndPlay: Story = {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const track = canvasElement.querySelector<HTMLElement>(
+      "[data-marquee-track]",
+    );
+    await expect(track).not.toBeNull();
+    const trackStyle = () => (track ? getComputedStyle(track) : undefined);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      await expect(trackStyle()?.animationName).toBe("none");
+      await expect(canvas.queryByRole("button")).toBeNull();
+      return;
+    }
+    await userEvent.click(canvas.getByRole("button", { name: "Pause" }));
+    await expect(trackStyle()?.animationPlayState).toBe("paused");
+    await userEvent.click(canvas.getByRole("button", { name: "Play" }));
+    await expect(canvas.getByRole("button", { name: "Pause" })).toHaveFocus();
+    await expect(trackStyle()?.animationPlayState).toBe("running");
+  },
+  // Its play function changes the story on load: the visual diff would
+  // capture it mid-play.
+  tags: ["visual-skip"],
+};
