@@ -227,15 +227,23 @@ function findPropsType(componentName: string, allTypes: TypeDefinition[]): TypeD
   return allTypes.find((t) => t.name.toLowerCase() === wanted)
 }
 
-/** Index of the `)` that closes the `(` at `open`, skipping strings. */
+/**
+ * Index of the `)` that closes the `(` at `open`, skipping strings and `/* … *\/` and `// …`
+ * comments, so the apostrophe in `/* don't *\/` does not start a string.
+ */
 function closingParen(source: string, open: number): number {
   let depth = 0
   for (let index = open; index < source.length; index++) {
     const char = source[index]
+    const next = source[index + 1]
     if (char === '"' || char === "'" || char === '`') index = source.indexOf(char, index + 1)
-    if (index === -1) return source.length
-    if (char === '(') depth++
+    else if (char === '/' && next === '*') {
+      const end = source.indexOf('*/', index + 2)
+      index = end === -1 ? -1 : end + 1
+    } else if (char === '/' && next === '/') index = source.indexOf('\n', index)
+    else if (char === '(') depth++
     else if (char === ')' && --depth === 0) return index
+    if (index === -1) return source.length
   }
   return source.length
 }

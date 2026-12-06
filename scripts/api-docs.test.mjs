@@ -376,9 +376,10 @@ test("generator reads the props table from the type the component's function tak
   assert.match(generatedPage("molecules/blog-card"), /^Props: `ContentCardProps`$/m);
 });
 
-test("type resolver lists the values of a cva variant behind a /* @__PURE__ */ marker", () => {
+/** Resolves `ScrimLevel` in a file whose cva call has `prefix` before it. */
+const scrimLevel = (prefix) => {
   const source = [
-    'const scrimVariants = /* @__PURE__ */ cva("absolute", {',
+    `const scrimVariants = ${prefix}cva("absolute", {`,
     "  variants: {",
     '    level: { dim: "bg-black/50", strong: "bg-black/80" },',
     "  },",
@@ -387,10 +388,21 @@ test("type resolver lists the values of a cva variant behind a /* @__PURE__ */ m
     '  VariantProps<typeof scrimVariants>["level"]',
     ">;",
   ].join("\n");
-  const resolve = createTypeResolver("/c/scrim.tsx", (path) => (path === "/c/scrim.tsx" ? source : undefined));
-  assert.deepEqual(resolve("ScrimLevel"), { declared: {}, text: '"dim" | "strong"' });
+  return createTypeResolver("/c/scrim.tsx", (path) => (path === "/c/scrim.tsx" ? source : undefined))("ScrimLevel").text;
+};
+
+test("type resolver lists the values of a cva variant behind a /* @__PURE__ */ marker", () => {
+  assert.equal(scrimLevel("/* @__PURE__ */ "), '"dim" | "strong"');
+  assert.equal(scrimLevel("/* a */\n  /** b */ "), '"dim" | "strong"');
   assert.match(generatedPage("atoms/scrim"), /^\| `level` \| `"dim" \\\| "strong"` \|/m);
   assert.match(generatedPage("atoms/chain-of-thought"), /`"active" \\\| "complete" \\\| "error" \\\| "pending"`/);
+});
+
+test("type resolver keeps the name when a comment before the cva call never closes, in linear time", () => {
+  assert.equal(scrimLevel("/* @__PURE__ "), "ScrimLevel");
+  const started = performance.now();
+  assert.equal(scrimLevel(`/*${"*//*".repeat(3000)} `), "ScrimLevel");
+  assert.ok(performance.now() - started < 1000, "skipping the comments backtracks");
 });
 
 test("generator defines every array its usage example passes, including arrays of plain values", () => {
@@ -412,6 +424,9 @@ test("parameterType reads only the component's own parameter list", () => {
     "EraProps",
   );
   assert.equal(parameterType("const Dot = forwardRef<HTMLSpanElement, DotProps>(function Dot({ a }: DotProps, ref) {});", "Dot"), "DotProps");
+  // An apostrophe in a comment does not start a string.
+  assert.equal(parameterType("const X = ({ a, /* don't */ b }: XProps) => null;", "X"), "XProps");
+  assert.equal(parameterType("const Y = ({ a, // don't\n  b }: YProps) => null;", "Y"), "YProps");
   // No annotation on the component's own parameters: the later function's type is not the component's.
   const later = "\nfunction Other(props: OtherProps) {}\nconst Third = ({ b }: ThirdProps) => null;";
   assert.equal(parameterType(`export function Empty(): ReactNode {\n  return null;\n}${later}`, "Empty"), undefined);
