@@ -23,6 +23,10 @@
       {
         "id": "data-accessmatrix--custom-labels",
         "name": "Custom Labels"
+      },
+      {
+        "id": "data-accessmatrix--demo",
+        "name": "Demo"
       }
     ],
     "title": "Access Matrix"
@@ -122,6 +126,10 @@
       {
         "id": "ai-agentactivity--collapsed-details",
         "name": "Collapsed Details"
+      },
+      {
+        "id": "ai-agentactivity--demo",
+        "name": "Demo"
       }
     ],
     "title": "Agent Activity"
@@ -225,6 +233,10 @@
       {
         "id": "ai-aisidebar--closed",
         "name": "Closed"
+      },
+      {
+        "id": "ai-aisidebar--demo",
+        "name": "Demo"
       }
     ],
     "title": "AI Sidebar"
@@ -554,6 +566,10 @@
       {
         "id": "effects-animatedtooltip--bottom",
         "name": "Bottom"
+      },
+      {
+        "id": "effects-animatedtooltip--demo",
+        "name": "Demo"
       }
     ],
     "title": "Animated Tooltip"
@@ -974,6 +990,10 @@
       {
         "id": "canvas-bottomactivitystrip--non-interactive",
         "name": "Non Interactive"
+      },
+      {
+        "id": "canvas-bottomactivitystrip--demo",
+        "name": "Demo"
       }
     ],
     "title": "Bottom Activity Strip"
@@ -1700,6 +1720,10 @@
       {
         "id": "canvas-commanddock--with-badges",
         "name": "With Badges"
+      },
+      {
+        "id": "canvas-commanddock--demo",
+        "name": "Demo"
       }
     ],
     "title": "Command Dock"
@@ -2588,6 +2612,10 @@
       {
         "id": "form-filterbar--default",
         "name": "Default"
+      },
+      {
+        "id": "form-filterbar--demo",
+        "name": "Demo"
       }
     ],
     "title": "Filter Bar"
@@ -2667,6 +2695,10 @@
       {
         "id": "canvas-floatingtoolbar--compact",
         "name": "Compact"
+      },
+      {
+        "id": "canvas-floatingtoolbar--demo",
+        "name": "Demo"
       }
     ],
     "title": "Floating Toolbar"
@@ -3181,6 +3213,10 @@
       {
         "id": "form-inlineinput--default",
         "name": "Default"
+      },
+      {
+        "id": "form-inlineinput--demo",
+        "name": "Demo"
       }
     ],
     "title": "Inline Input"
@@ -4336,6 +4372,10 @@
       {
         "id": "account-billing-ordersummary--checkout-loading",
         "name": "Checkout Loading"
+      },
+      {
+        "id": "account-billing-ordersummary--demo",
+        "name": "Demo"
       }
     ],
     "title": "Order Summary"
@@ -4590,6 +4630,10 @@
       {
         "id": "canvas-policydeliverypanel--non-interactive",
         "name": "Non Interactive"
+      },
+      {
+        "id": "canvas-policydeliverypanel--demo",
+        "name": "Demo"
       }
     ],
     "title": "Policy Delivery Panel"
@@ -4949,6 +4993,10 @@
       {
         "id": "ai-prompttemplates--custom-labels",
         "name": "Custom Labels"
+      },
+      {
+        "id": "ai-prompttemplates--demo",
+        "name": "Demo"
       }
     ],
     "title": "Prompt Templates"
@@ -5222,6 +5270,10 @@
       {
         "id": "canvas-relationshipinspector--non-interactive",
         "name": "Non Interactive"
+      },
+      {
+        "id": "canvas-relationshipinspector--demo",
+        "name": "Demo"
       }
     ],
     "title": "Relationship Inspector"
@@ -5365,6 +5417,10 @@
       {
         "id": "canvas-routingassignmentpanel--non-interactive",
         "name": "Non Interactive"
+      },
+      {
+        "id": "canvas-routingassignmentpanel--demo",
+        "name": "Demo"
       }
     ],
     "title": "Routing Assignment Panel"
@@ -5871,6 +5927,10 @@
       {
         "id": "utility-sharedialogpeople--without-link",
         "name": "Without Link"
+      },
+      {
+        "id": "utility-sharedialogpeople--demo",
+        "name": "Demo"
       }
     ],
     "title": "Share Dialog People"
@@ -6833,6 +6893,10 @@
       {
         "id": "form-textfield--disabled",
         "name": "Disabled"
+      },
+      {
+        "id": "form-textfield--demo",
+        "name": "Demo"
       }
     ],
     "title": "Text Field"
@@ -6888,6 +6952,10 @@
       {
         "id": "core-textarea--default",
         "name": "Default"
+      },
+      {
+        "id": "core-textarea--demo",
+        "name": "Demo"
       }
     ],
     "title": "Textarea"
@@ -7504,6 +7572,10 @@
       {
         "id": "learning-tutorialfilters--default",
         "name": "Default"
+      },
+      {
+        "id": "learning-tutorialfilters--demo",
+        "name": "Demo"
       }
     ],
     "title": "Tutorial Filters"
@@ -7674,6 +7746,10 @@
       {
         "id": "canvas-viewportbookmarks--read-only",
         "name": "Read Only"
+      },
+      {
+        "id": "canvas-viewportbookmarks--demo",
+        "name": "Demo"
       }
     ],
     "title": "Viewport Bookmarks"
@@ -7799,6 +7875,10 @@
       {
         "id": "canvas-worldbreadcrumbs--read-only",
         "name": "Read Only"
+      },
+      {
+        "id": "canvas-worldbreadcrumbs--demo",
+        "name": "Demo"
       }
     ],
     "title": "World Breadcrumbs"

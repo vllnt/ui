@@ -76,16 +76,68 @@ describe("StepByStep", () => {
     expect(screen.getByText("Install")).not.toHaveClass("line-through");
   });
 
-  it("names every step button with its number, title and state", () => {
+  it("names every step button by number and title, state via aria-pressed", () => {
     renderSteps(true);
     const install = screen.getByRole("button", { name: "Step 1, Install" });
-    expect(
-      screen.getByRole("button", { name: "Step 2, Build" }),
-    ).toBeInTheDocument();
+    const build = screen.getByRole("button", { name: "Step 2, Build" });
+    expect(install).toHaveAttribute("aria-pressed", "false");
+    expect(build).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(install);
-    expect(install).toHaveAccessibleName("Step 1, Install, completed");
+    expect(install).toHaveAccessibleName("Step 1, Install");
+    expect(install).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { pressed: true })).toBe(install);
+    expect(build).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(install);
+    expect(install).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("uses custom labels for every step button and the counter", () => {
+    render(
+      <StepByStep
+        interactive
+        labels={{
+          progress: (completed, total) => `${completed} sur ${total} terminées`,
+          toggleStep: (title, stepNumber) => `Étape ${stepNumber} : ${title}`,
+        }}
+        title="Guide"
+      >
+        <Step title="Installer">
+          <p>Installer les dépendances.</p>
+        </Step>
+        <Step title="Construire">
+          <p>Construire le paquet.</p>
+        </Step>
+      </StepByStep>,
+    );
+    expect(screen.getByText("0 sur 2 terminées")).toBeInTheDocument();
+    const first = screen.getByRole("button", { name: "Étape 1 : Installer" });
     expect(
-      screen.getByRole("button", { name: "Step 2, Build" }),
+      screen.getByRole("button", { name: "Étape 2 : Construire" }),
+    ).toBeInTheDocument();
+    fireEvent.click(first);
+    expect(screen.getByText("1 sur 2 terminées")).toBeInTheDocument();
+    expect(first).toHaveAccessibleName("Étape 1 : Installer");
+    expect(screen.queryByText(/completed/)).not.toBeInTheDocument();
+  });
+
+  it("keeps defaults for labels the caller leaves out", () => {
+    render(
+      <StepByStep
+        interactive
+        labels={{
+          progress: undefined,
+          toggleStep: (title) => `Toggle ${title}`,
+        }}
+        title="Setup guide"
+      >
+        <Step title="Install">
+          <p>Install dependencies.</p>
+        </Step>
+      </StepByStep>,
+    );
+    expect(screen.getByText("0/1 completed")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Toggle Install" }),
     ).toBeInTheDocument();
   });
 });
