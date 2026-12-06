@@ -101,7 +101,8 @@ Set `defaultOpen={false}` per step to render the toggle in the collapsed positio
 
 - Root has `aria-live="polite"` while running — assistive tech announces new steps without focus-stealing
 - Each step exposes `data-status="<status>"` for analytics
-- Toggle uses `aria-expanded` + `aria-controls`
+- Each details toggle is named by `labels.expand` followed by its step's `AgentStepTitle`, for example "Show details Search the docs". The name stays the same when the details open: `aria-expanded` carries the state, and `aria-controls` points at the details
+- `labels.collapse` is deprecated and no longer read
 - `AgentStepProgress` is a `role="progressbar"` with `aria-valuenow/min/max`
 
 ## Notes

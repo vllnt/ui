@@ -109,7 +109,7 @@ describe("AgentActivity", () => {
   it("collapses details when defaultOpen is false, keeping aria-controls valid", () => {
     render(collapsedWithDetail());
     expect(screen.getByText("Hidden detail")).not.toBeVisible();
-    const toggle = screen.getByRole("button", { name: "Show details" });
+    const toggle = screen.getByRole("button", { name: "Show details Step" });
     const controlledId = toggle.getAttribute("aria-controls");
     expect(controlledId).toBeTruthy();
     expect(
@@ -130,7 +130,7 @@ describe("AgentActivity", () => {
     );
     expect(screen.getByText("First detail")).not.toBeVisible();
     expect(screen.getByText("Second detail")).not.toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Show details" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show details Step" }));
     expect(screen.getByText("First detail")).toBeVisible();
   });
 
@@ -143,10 +143,10 @@ describe("AgentActivity", () => {
       ),
     );
     expect(screen.getByText("Open detail")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Hide details" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show details Step" }));
     expect(onOpenChange).toHaveBeenLastCalledWith(false, expect.anything());
     expect(screen.getByText("Open detail")).not.toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Show details" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show details Step" }));
     expect(onOpenChange).toHaveBeenLastCalledWith(true, expect.anything());
   });
 
@@ -157,7 +157,7 @@ describe("AgentActivity", () => {
         <AgentStepDetail>Controlled detail</AgentStepDetail>,
       ),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Show details" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show details Step" }));
     expect(screen.getByText("Controlled detail")).not.toBeVisible();
     rerender(
       activity(
@@ -171,11 +171,67 @@ describe("AgentActivity", () => {
   it("propagates AgentActivity labels to the step toggle", () => {
     render(
       collapsedWithDetail({
-        labels: { collapse: "Masquer", expand: "Voir les détails" },
+        labels: { expand: "Voir les détails" },
       }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Voir les détails" }));
-    expect(screen.getByRole("button", { name: "Masquer" })).toBeInTheDocument();
+    const toggle = screen.getByRole("button", {
+      name: "Voir les détails Step",
+    });
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAccessibleName("Voir les détails Step");
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("names each details toggle by its step title, state via aria-expanded", () => {
+    render(
+      <AgentActivity>
+        <AgentStep defaultOpen={false} status="completed">
+          <AgentStepTitle>Search the docs</AgentStepTitle>
+          <AgentStepDetail>Found 3 pages.</AgentStepDetail>
+        </AgentStep>
+        <AgentStep status="running">
+          <AgentStepTitle>Write the answer</AgentStepTitle>
+          <AgentStepDetail>Drafting.</AgentStepDetail>
+        </AgentStep>
+      </AgentActivity>,
+    );
+    const search = screen.getByRole("button", {
+      name: "Show details Search the docs",
+    });
+    const write = screen.getByRole("button", {
+      name: "Show details Write the answer",
+    });
+    expect(search).toHaveAttribute("aria-expanded", "false");
+    expect(write).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(search);
+    expect(search).toHaveAttribute("aria-expanded", "true");
+    expect(search).toHaveAccessibleName("Show details Search the docs");
+    fireEvent.click(write);
+    expect(write).toHaveAttribute("aria-expanded", "false");
+    expect(write).toHaveAccessibleName("Show details Write the answer");
+  });
+
+  it("keeps the title id a caller sets and the default name without a title", () => {
+    render(
+      <AgentActivity labels={{ expand: undefined }}>
+        <AgentStep status="completed">
+          <AgentStepTitle id="custom-title">Search the docs</AgentStepTitle>
+          <AgentStepDetail>Found 3 pages.</AgentStepDetail>
+        </AgentStep>
+        <AgentStep status="completed">
+          <AgentStepDetail>No title here.</AgentStepDetail>
+        </AgentStep>
+      </AgentActivity>,
+    );
+    expect(
+      screen.getByRole("button", { name: "Show details Search the docs" }),
+    ).toHaveAttribute(
+      "aria-labelledby",
+      expect.stringContaining("custom-title"),
+    );
+    expect(
+      screen.getByRole("button", { name: "Show details" }),
+    ).not.toHaveAttribute("aria-labelledby");
   });
 
   it("AgentStepProgress emits aria-valuenow clamped to 0–100", () => {

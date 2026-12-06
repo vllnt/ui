@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
 
 import {
   AgentActivity,
@@ -103,6 +104,13 @@ export const CollapsedDetails: Story = {
     status: "completed",
   },
   name: "Collapsed details",
+  play: async ({ canvas }) => {
+    for (const title of ["Searching codebase", "Writing fix"]) {
+      await expect(
+        canvas.getByRole("button", { name: `Show details ${title}` }),
+      ).toHaveAttribute("aria-expanded", "false");
+    }
+  },
   render: (args) => (
     <AgentActivity {...args}>
       <AgentStep defaultOpen={false} status="completed">
