@@ -17,17 +17,21 @@ const ROOT_IMPORT_PATTERN = /import\s*\{([^}]*)\}\s*from\s*(["'])@vllnt\/ui\2/g;
  */
 export function docsRootImports(docsSource: string): string[] {
   const block = docsSource.match(DOCS_IMPORT_BLOCK_PATTERN)?.[1] ?? "";
-  return [...block.matchAll(ROOT_IMPORT_PATTERN)].flatMap(([, specifiers = ""]) =>
-    specifiers
-      .split(",")
-      .map((part) => part.trim())
-      .filter((part) => part && !part.startsWith("type "))
-      .map((part) => part.split(/\s+as\s+/)[0] ?? part),
+  return [...block.matchAll(ROOT_IMPORT_PATTERN)].flatMap(
+    ([, specifiers = ""]) =>
+      specifiers
+        .split(",")
+        .map((part) => part.trim())
+        .filter((part) => part && !part.startsWith("type "))
+        .map((part) => part.split(/\s+as\s+/)[0] ?? part),
   );
 }
 
 /** The root export spelled like `name` apart from letter case (`MdxContent` → `MDXContent`). */
-export function closestExport(name: string, exported: Set<string>): string | undefined {
+export function closestExport(
+  name: string,
+  exported: Set<string>,
+): string | undefined {
   const wanted = name.toLowerCase();
   return [...exported].find((candidate) => candidate.toLowerCase() === wanted);
 }
@@ -70,7 +74,12 @@ export function docsImportProblems(
  *
  * @param rootNames the module's local names -> the names the `@vllnt/ui` root exports them as
  */
-export function importBlockNames(localNames: string[], rootNames: ReadonlyMap<string, string>): string[] {
+export function importBlockNames(
+  localNames: string[],
+  rootNames: ReadonlyMap<string, string>,
+): string[] {
   if (rootNames.size === 0) return [...new Set(localNames)];
-  return [...new Set(localNames.flatMap((local) => rootNames.get(local) ?? []))];
+  return [
+    ...new Set(localNames.flatMap((local) => rootNames.get(local) ?? [])),
+  ];
 }

@@ -324,6 +324,7 @@ const COMPONENTS = new URL("../packages/ui/src/components/", import.meta.url);
 const barrel = (types, runtime) => ({ importable: new Set([...types, ...Object.values(runtime)]), rootNames: new Map(Object.entries(runtime)) });
 const IMPORTABLE = new Map([
   ["blog-card", barrel(["ContentCardPost", "ContentCardProps"], { BlogCard: "BlogCard", ContentCard: "ContentCard" })],
+  ["era-comparison", barrel(["EraColor", "EraColumnProps", "EraComparisonProps", "EraDomainProps", "EraFigureProps", "EraHighlightProps"], { EraColumn: "EraColumn", EraComparison: "EraComparison", EraDomain: "EraDomain", EraFigure: "EraFigure", EraHighlight: "EraHighlight", useEraColumnColor: "useEraColumnColor" })],
   ["checklist", barrel(["ChecklistItem", "ChecklistProps"], { Checklist: "Checklist", CHECKLIST_PROGRESS_EVENT: "CHECKLIST_PROGRESS_EVENT", parseChecklistStorageValue: "parseChecklistStorageValue" })],
   ["progress-card", barrel(["ProgressCardProgress", "ProgressCardProps"], { ContentCard: "ProgressCard" })],
   ["quiz", barrel(["QuizOption", "QuizProps"], { Quiz: "Quiz" })],
@@ -359,4 +360,14 @@ test("generator names an exported props type once above the props table and does
   assert.match(blogCard, /^### ContentCardPost$/m);
   // SeparatorProps is not exported, so the page does not name it.
   assert.doesNotMatch(generatedPage("atoms/separator"), /^Props: /m);
+});
+
+test("generator names no props type when the component's function takes another type than the table's", () => {
+  // EraComparison takes `EraComparisonProps & …`; the table falls back to the file's first object
+  // `…Props` type, EraColumnProps, so naming that type above it would be wrong.
+  const page = generatedPage("atoms/era-comparison");
+  assert.doesNotMatch(page, /^Props: /m);
+  assert.match(page, /^### EraColumnProps$/m);
+  // BlogCard takes `props: ContentCardProps`, the type its table is read from.
+  assert.match(generatedPage("molecules/blog-card"), /^Props: `ContentCardProps`$/m);
 });

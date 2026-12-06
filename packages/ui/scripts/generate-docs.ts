@@ -226,7 +226,34 @@ function findPropsType(componentName: string, allTypes: TypeDefinition[]): TypeD
   return allTypes.find((t) => t.name.toLowerCase() === wanted)
 }
 
-/** The component's props and the type they are read from: `<Name>Props`, else the file's first `…Props…` object type. */
+/**
+ * The type annotating the first parameter of the component's function, read from its declaration:
+ * `function BlogCard(props: ContentCardProps)` → `ContentCardProps`,
+ * `const EraComparison = named("EraComparison", ({ … }: EraComparisonProps & …) =>` → `EraComparisonProps`.
+ */
+function parameterType(source: string, componentName: string): string | undefined {
+  const declaration = new RegExp(`(?:function|const)\\s+${componentName}\\b`).exec(source)
+  if (!declaration) return undefined
+  const parameter = /\(\s*(?:(\{)|\w+\s*:\s*([A-Z]\w*))/g
+  parameter.lastIndex = declaration.index
+  const match = parameter.exec(source)
+  if (!match) return undefined
+  if (match[2]) return match[2]
+  let depth = 0
+  for (let index = match.index + match[0].length - 1; index < source.length; index++) {
+    if (source[index] === '{') depth++
+    else if (source[index] === '}' && --depth === 0) {
+      return /^\s*:\s*([A-Z]\w*)/.exec(source.slice(index + 1))?.[1]
+    }
+  }
+  return undefined
+}
+
+/**
+ * The component's props and the type they are read from: `<Name>Props`, else the file's first
+ * `…Props…` object type. That fallback is named only when the component's function takes it
+ * (`parameterType`): EraComparison takes `EraComparisonProps`, not the first one, `EraColumnProps`.
+ */
 function extractProps(
   source: string,
   componentName: string,
@@ -238,7 +265,10 @@ function extractProps(
   const match = source.match(/(?:type|interface)\s+(\w*Props\w*)\s*=?\s*\{/s)
   if (match?.index !== undefined) {
     const block = extractTypeBlock(source, match.index + match[0].length - 1)
-    if (block) return { fields: parsePropsFromBlock(block), typeName: match[1] }
+    if (block) {
+      const fields = parsePropsFromBlock(block)
+      return match[1] && match[1] === parameterType(source, componentName) ? { fields, typeName: match[1] } : { fields }
+    }
   }
 
   return { fields: [] }
