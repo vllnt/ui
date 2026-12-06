@@ -31,12 +31,20 @@ const POSTS = [
 
 function SearchablePosts() {
   const [query, setQuery] = React.useState("");
+  const [searches, setSearches] = React.useState(0);
   const matches = POSTS.filter((post) =>
     post.toLowerCase().includes(query.toLowerCase()),
   );
+  const search = (nextQuery: string): void => {
+    setQuery(nextQuery);
+    setSearches((count) => count + 1);
+  };
   return (
     <div className="flex w-96 flex-col gap-3">
-      <SearchBar onSearch={setQuery} />
+      <SearchBar onSearch={search} />
+      <p className="text-xs text-muted-foreground" role="status">
+        Searches run: {searches}
+      </p>
       <ul aria-label="Posts" className="space-y-1 text-sm">
         {matches.map((post) => (
           <li key={post}>{post}</li>
@@ -48,7 +56,8 @@ function SearchablePosts() {
 
 /**
  * Types "layouts": once typing pauses, the list narrows to the two layout
- * posts. Search then submits the same query. It ends on the filtered list.
+ * posts and one search has run. Search then runs the query again at once, so
+ * the count reaches two. It ends on the filtered list.
  */
 export const Demo: Story = {
   parameters: { demo: { durationMs: 5500 } },
@@ -60,7 +69,10 @@ export const Demo: Story = {
       "layouts",
     );
     await waitFor(() => expect(posts.getAllByRole("listitem")).toHaveLength(2));
+    const status = canvas.getByRole("status");
+    await expect(status).toHaveTextContent("Searches run: 1");
     await demo.click(canvas.getByRole("button", { name: "Search" }));
+    await expect(status).toHaveTextContent("Searches run: 2");
     await expect(posts.getByText("Grid layouts in practice")).toBeVisible();
     await expect(posts.getByText("Flex layouts for toolbars")).toBeVisible();
     await expect(posts.queryByText("Theming with tokens")).toBeNull();
