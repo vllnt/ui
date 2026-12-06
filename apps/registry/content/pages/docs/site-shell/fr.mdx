@@ -283,7 +283,19 @@ La coque n'a pas de props `storageKey`, `themes` ni `enableSystem` : `themeCooki
 
 ### Événements de liens et mesure d'audience
 
-Chaque lien que dessinent l'en-tête et le pied de page porte `data-shell-slot` : `bar`, `menu`, `cta`, `switcher` ou `footer`. Montez `ShellLinkEvents` une fois, dans un fichier `"use client"`, pour recevoir chaque clic avec son ancre et son emplacement :
+Chaque lien que dessinent l'en-tête et le pied de page porte `data-shell-slot`, qui indique où la coque le place. Ces valeurs font partie du contrat : vos scripts et vos tests peuvent s'en servir comme sélecteurs.
+
+| `data-shell-slot` | Emplacement                    | Le lien                                                                                                                                            | Signalé par `ShellLinkEvents` |
+| ----------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `bar`             | Barre de l'en-tête             | Le lien de la marque vers `homeHref` (seulement sans `network`), chaque lien de navigation affiché dans la barre et le lien `locale` court (`FR`). | Oui                           |
+| `menu`            | Menu de l'en-tête              | Chaque lien de navigation du menu et le lien `locale` avec le nom de la langue (`FR · Français`).                                                  | Oui                           |
+| `cta`             | Barre et menu de l'en-tête     | Le bouton `cta`, interne ou `external`.                                                                                                            | Oui                           |
+| `switcher`        | Sélecteur de sites (`network`) | Chaque ligne. La ligne `current` pointe vers `homeHref`.                                                                                           | Oui                           |
+| `footer`          | Colonnes du pied de page       | Chaque lien de colonne, interne ou `external`.                                                                                                     | Oui                           |
+
+Les liens que vous passez sous forme de nœuds, comme la ligne `bottom` du pied de page ou les `actions` de l'en-tête, ne portent aucun emplacement. La coque n'écrit aucune autre valeur : `ShellLinkEvents` signale donc chaque emplacement ci-dessus.
+
+Montez `ShellLinkEvents` une fois, dans un fichier `"use client"`, pour recevoir chaque clic avec son ancre et son emplacement :
 
 ```tsx
 "use client";
@@ -303,7 +315,19 @@ export function AcmeLinkTracking() {
 
 - Il ajoute un seul écouteur `click` sur le document et ne rend rien. Les clics du milieu et les clics droits ne sont pas signalés, et un `stopPropagation()` entre le lien et le document masque le clic.
 - `data` sur un lien de navigation, le `cta`, le lien `locale`, une ligne du sélecteur ou un lien du pied de page ajoute vos propres attributs `data-*`, par exemple `{ "data-to": "pricing" }`. Toute clé qui ne commence pas par `data-` est ignorée, et `data-shell-slot` ne peut pas être remplacé.
-- Une page sans React peut sélectionner `a[data-shell-slot]` dans son propre script.
+
+Une page sans React (HTML simple, site statique, autre framework) n'a rien à importer : un seul écouteur sur le document lit les mêmes attributs.
+
+```js
+document.addEventListener("click", (event) => {
+  const link = event.target.closest("a[data-shell-slot]");
+  if (!link) return;
+  const slot = link.dataset.shellSlot; // "bar", "menu", "cta", "switcher" ou "footer"
+  report("shell_link", { slot, href: link.href }); // votre appel de mesure d'audience
+});
+```
+
+Comme `ShellLinkEvents`, il reçoit un clic gauche ou la touche Entrée sur le lien, mais pas un clic du milieu (qui déclenche `auxclick`). `link.href` donne l'URL absolue.
 
 ### Langues : `hrefLang` et `mark`
 
