@@ -164,7 +164,7 @@ size of the same check. Nobody edits the budget file to get a PR through.
 pnpm -F @vllnt/ui exec tsx scripts/verify-stories.ts
 ```
 
-It checks story coverage and required story props, and also runs in CI (`storybook.yml`). Run it locally first.
+It checks story coverage, that each docs page's `## Import` block names real `@vllnt/ui` exports, and required story props, and also runs in CI (`storybook.yml`). Run it locally first.
 
 ## 6. Refresh PR body to match HEAD (R3)
 

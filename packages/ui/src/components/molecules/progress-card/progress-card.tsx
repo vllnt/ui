@@ -148,6 +148,6 @@ function ContentCardImpl({
 }
 
 export const ContentCard = /* @__PURE__ */ named(
-  "ContentCard",
+  "ProgressCard",
   /* @__PURE__ */ memo(ContentCardImpl),
 );

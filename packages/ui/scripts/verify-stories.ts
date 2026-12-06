@@ -2,14 +2,17 @@
  * Story Verification Script
  *
  * 1. Coverage: every component directory has a .stories.tsx file.
- * 2. Props: every story file provides the required props in its args.
- * Catches runtime crashes before they reach the browser. Exits 1 on either failure.
+ * 2. Docs imports: every name in a docs page's `## Import` block is a `@vllnt/ui` root
+ *    export of that name, and a page never names its own module's export by a local name
+ *    the root renames (ProgressCard's `ContentCard` is BlogCard's at the root).
+ * 3. Props: every story file provides the required props in its args.
+ * Catches runtime crashes before they reach the browser. Exits 1 on any failure.
  *
  * Usage: pnpm -F @vllnt/ui storybook:verify
  */
 
-import { readdirSync, readFileSync } from "fs";
-import { dirname, join } from "path";
+import { existsSync, readdirSync, readFileSync, statSync } from "fs";
+import { dirname, join, relative } from "path";
 import { fileURLToPath } from "url";
 
 import {
@@ -24,6 +27,10 @@ import {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const COMPONENTS_DIR = join(__dirname, "../src/components");
+const ROOT_INDEX_FILES = [join(COMPONENTS_DIR, "index.ts"), join(__dirname, "../src/index.ts")];
+const RE_EXPORT_PATTERN = /export\s*\{([^}]*)\}\s*from\s*["']([^"']+)["']/g;
+const DOCS_IMPORT_BLOCK_PATTERN = /## Import\s*\n+```tsx\n([\s\S]*?)```/;
+const ROOT_IMPORT_PATTERN = /import\s*\{([^}]*)\}\s*from\s*'@vllnt\/ui'/g;
 const IGNORED_REQUIRED_PROP_NAMES = new Set(["className", "key", "ref", "style"]);
 const DELIMITER_OPEN = new Set(["{", "[", "("]);
 const DELIMITER_CLOSE = new Set(["}", "]", ")"]);
@@ -186,12 +193,95 @@ function checkCoverage(componentDirs: ComponentDirectory[]): void {
   console.log(`All ${componentDirs.length} components have stories.`);
 }
 
+interface RootExports {
+  /** Every value name `@vllnt/ui` exports. */
+  names: Set<string>;
+  /** Per module folder: local export name -> the different name the root gives it. */
+  renames: Map<string, Map<string, string>>;
+}
+
+function moduleFolder(indexFile: string, fromPath: string): string {
+  const target = join(dirname(indexFile), fromPath);
+  return existsSync(target) && statSync(target).isDirectory() ? target : dirname(target);
+}
+
+function readRootExports(): RootExports {
+  const names = new Set<string>();
+  const renames = new Map<string, Map<string, string>>();
+
+  for (const indexFile of ROOT_INDEX_FILES) {
+    for (const [, specifiers = "", fromPath = ""] of readFileSync(indexFile, "utf-8").matchAll(
+      RE_EXPORT_PATTERN,
+    )) {
+      for (const specifier of specifiers.split(",").map((part) => part.trim())) {
+        if (!specifier || specifier.startsWith("type ")) continue;
+        const [local = "", exported = local] = specifier.split(/\s+as\s+/);
+        names.add(exported);
+        if (exported === local) continue;
+        const folder = moduleFolder(indexFile, fromPath);
+        const folderRenames = renames.get(folder) ?? new Map<string, string>();
+        folderRenames.set(local, exported);
+        renames.set(folder, folderRenames);
+      }
+    }
+  }
+
+  return { names, renames };
+}
+
+/** Names a docs page tells readers to import from the `@vllnt/ui` root. */
+function extractDocsRootImports(docsSource: string): string[] {
+  const block = docsSource.match(DOCS_IMPORT_BLOCK_PATTERN)?.[1] ?? "";
+  return [...block.matchAll(ROOT_IMPORT_PATTERN)].flatMap(([, specifiers = ""]) =>
+    specifiers
+      .split(",")
+      .map((part) => part.trim())
+      .filter((part) => part && !part.startsWith("type ")),
+  );
+}
+
+function checkDocsImports(componentDirs: ComponentDirectory[]): void {
+  const rootExports = readRootExports();
+  const problems: string[] = [];
+
+  for (const { name, path } of componentDirs) {
+    const docsFile = join(path, `${name}.mdx`);
+    if (!existsSync(docsFile)) continue;
+    const page = relative(COMPONENTS_DIR, docsFile);
+    const ownRenames = rootExports.renames.get(path);
+
+    for (const imported of extractDocsRootImports(readFileSync(docsFile, "utf-8"))) {
+      const rootName = ownRenames?.get(imported);
+      if (rootName) {
+        problems.push(
+          `${page}: imports ${imported}, but @vllnt/ui exports this module's ${imported} as ${rootName}. Write ${rootName} in the ## Import block.`,
+        );
+      } else if (!rootExports.names.has(imported)) {
+        problems.push(
+          `${page}: imports ${imported}, which @vllnt/ui does not export. Remove it from the ## Import block or use the name src/components/index.ts exports.`,
+        );
+      }
+    }
+  }
+
+  if (problems.length > 0) {
+    console.error(`Docs pages with a wrong import (${problems.length}):\n`);
+    for (const problem of problems) {
+      console.error(`  - ${problem}`);
+    }
+    process.exit(1);
+  }
+
+  console.log("All docs import blocks name @vllnt/ui root exports.");
+}
+
 function verify(): void {
   const violations: Violation[] = [];
   let checked = 0;
 
   const componentDirs = listComponentDirectories(COMPONENTS_DIR);
   checkCoverage(componentDirs);
+  checkDocsImports(componentDirs);
 
   for (const { name: dir, path: dirPath } of componentDirs) {
     const componentName = toPascalCase(dir);
