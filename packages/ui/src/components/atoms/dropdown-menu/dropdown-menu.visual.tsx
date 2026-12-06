@@ -368,3 +368,70 @@ test.describe("DropdownMenu focus model follow-ups", () => {
     expect(problems).toStrictEqual([]);
   });
 });
+
+// An empty menu has no item to take focus, so focus stays on the trigger or
+// the menu. Tab and Shift+Tab must still move on from the trigger.
+for (const focusModel of ["roving", "virtual"] as const) {
+  for (const opener of ["Enter", "ArrowDown"]) {
+    test(`Tab and Shift+Tab from an empty ${focusModel} menu opened with ${opener} move on from the trigger`, async ({
+      mount,
+      page,
+    }) => {
+      const problems = collectProblems(page);
+      await mount(
+        <div>
+          <button type="button">Before</button>
+          <DropdownMenu>
+            <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+            <DropdownMenuContent align="start" focusModel={focusModel} />
+          </DropdownMenu>
+          <button type="button">After</button>
+        </div>,
+      );
+      const trigger = page.getByRole("button", { name: "Menu" });
+      const menu = page.getByRole("menu");
+      for (const [key, name] of [
+        ["Tab", "After"],
+        ["Shift+Tab", "Before"],
+      ]) {
+        await trigger.focus();
+        await page.keyboard.press(opener);
+        await expect(menu).toBeVisible();
+        await page.keyboard.press(key);
+        await expect(menu).toBeHidden();
+        await expect(page.getByRole("button", { name })).toBeFocused();
+      }
+      expect(problems).toStrictEqual([]);
+    });
+  }
+}
+
+test("Tab and Shift+Tab from a roving menu with items move on from the trigger", async ({
+  mount,
+  page,
+}) => {
+  await mount(
+    <div>
+      <button type="button">Before</button>
+      <DropdownMenu>
+        <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+          <DropdownMenuItem>Cut</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <button type="button">After</button>
+    </div>,
+  );
+  const menu = page.getByRole("menu");
+  for (const [key, name] of [
+    ["Tab", "After"],
+    ["Shift+Tab", "Before"],
+  ]) {
+    await page.getByRole("button", { name: "Menu" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(menu.getByRole("menuitem", { name: "Cut" })).toBeFocused();
+    await page.keyboard.press(key);
+    await expect(menu).toBeHidden();
+    await expect(page.getByRole("button", { name })).toBeFocused();
+  }
+});
