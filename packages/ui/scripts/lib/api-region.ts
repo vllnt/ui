@@ -71,16 +71,21 @@ export function refreshApiTable(
 }
 
 const TYPE_DEFINITIONS = /^## Type Definitions[ \t]*$/m;
+/** A field line the generator writes inside a type block: `  name?: type`. */
+const FIELD_LINE = /^  [\w$-]+\??: /;
 
 /**
  * Rewrites the page's `## Type Definitions` section with `render(names)`: the generated
  * section (heading included) for the types the page already documents, so a refresh never
  * adds a type, or `""` when none of them is left, which removes the section.
  *
- * The section is generator output: `###` headings, a `tsx` code block per type
- * (`type Name = {` …) and field tables. It is replaced only when every line is one of those
- * (`isGeneratedLine`, asked for every table line). Any other line is hand-written text, so
- * the page is left alone and the reason is returned. A page without the section is left as is.
+ * The section is generator output: `###` headings, a `tsx` code block per type and field
+ * tables. A code block holds `type Name = {`, field lines (`  name?: type`) and `}`. A field
+ * line with a `//` comment counts only when the new section has the same line, since the
+ * generator copies comments from the source. The section is replaced only when every line is
+ * one of those (`isGeneratedLine`, asked for every table line). Any other line, such as a
+ * comment written into a block by hand, is hand-written text, so the page is left alone and
+ * the reason is returned. A page without the section is left as is.
  * The blank lines that ended the section stay, so a refresh changes only the section itself.
  */
 export function refreshTypeDefinitions(
@@ -95,19 +100,26 @@ export function refreshTypeDefinitions(
   const sectionEnd = nextHeading ? bodyStart + nextHeading.index : mdx.length;
 
   const lines = mdx.slice(bodyStart, sectionEnd).split("\n");
+  const block = render(lines.filter((line) => line.startsWith("### ")).map((line) => line.slice(4).trim()));
+  const rendered = new Set(block.split("\n"));
+  const generatedCode = (line: string, previous: string): boolean =>
+    previous === "```tsx"
+      ? /^type \w+ = \{$/.test(line)
+      : line === "}" || (FIELD_LINE.test(line) && (!line.includes("//") || rendered.has(line)));
   let inCode = false;
   for (const [index, line] of lines.entries()) {
     if (line.startsWith("```")) {
       inCode = !inCode;
-      if (inCode && !(line === "```tsx" && /^type \w+ = \{$/.test(lines[index + 1] ?? ""))) {
+      if (inCode && line !== "```tsx") {
         return { reason: `hand-written code in the Type Definitions section: ${line.trim().slice(0, 50)}` };
       }
+    } else if (inCode && !generatedCode(line, lines[index - 1] ?? "")) {
+      return { reason: `hand-written code in the Type Definitions section: ${line.trim().slice(0, 50)}` };
     } else if (!inCode && line.trim() !== "" && !line.startsWith("### ") && !(line.startsWith("|") && isGeneratedLine(line))) {
       return { reason: `hand-written text in the Type Definitions section: ${line.trim().slice(0, 50)}` };
     }
   }
 
-  const block = render(lines.filter((line) => line.startsWith("### ")).map((line) => line.slice(4).trim()));
   const after = mdx.slice(sectionEnd);
   const before = mdx.slice(0, heading.index);
   const gap = /\n*$/.exec(mdx.slice(bodyStart, sectionEnd))?.[0] || (after === "" ? "\n" : "\n\n");

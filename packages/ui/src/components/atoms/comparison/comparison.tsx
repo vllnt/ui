@@ -5,7 +5,7 @@ import { ArrowRight, Check, Minus, X } from "lucide-react";
 import type { HeadingTag } from "../../../lib/types";
 import { cn } from "../../../lib/utils";
 
-type ComparisonSide = {
+export type ComparisonSide = {
   items: string[];
   title: string;
   variant?: "bad" | "good" | "neutral";

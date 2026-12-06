@@ -119,14 +119,22 @@ export function mdxToMarkdown(source) {
   return `${kept.join("\n").replace(/\n{3,}/g, "\n\n").trim()}\n`;
 }
 
-/** Title (`# heading`) and the first paragraph after it. */
+/**
+ * Title (`# heading`) and the intro: the first paragraph between the title and the first
+ * `##` section. Blocks are split at blank lines outside code fences, so a fence with a blank
+ * line in it stays one code block and is never taken for the paragraph. No intro gives no
+ * summary, never text from a later section.
+ */
 export function describe(markdown) {
   const title = /^# (.+)$/m.exec(markdown)?.[1].trim();
   const afterTitle = title ? markdown.slice(markdown.indexOf(`# ${title}`) + title.length + 2) : markdown;
-  const paragraph = afterTitle
-    .split(/\n\s*\n/)
-    .map((block) => block.trim())
-    .find((block) => block && !/^[#`|<>-]/.test(block));
+  const blocks = [""];
+  for (const { inside, line } of fenced(afterTitle.split("\n"))) {
+    if (!inside && headingLevel(line) === 2) break;
+    if (!inside && line.trim() === "") blocks.push("");
+    else blocks[blocks.length - 1] += `${line}\n`;
+  }
+  const paragraph = blocks.map((block) => block.trim()).find((block) => block && !/^[#`|<>-]/.test(block));
   return { summary: paragraph?.replace(/\s+/g, " "), title };
 }
 
@@ -268,6 +276,7 @@ export function planComponentDocs(packageDirectory, config) {
   }
   const pages = [];
   const undocumented = [];
+  const withoutIntro = [];
   for (const [folder, exports] of barrelExports(readFileSync(join(packageDirectory, config.barrel), "utf8"))) {
     if (exports.values.length === 0) continue;
     const source = sources.get(folder);
@@ -277,12 +286,20 @@ export function planComponentDocs(packageDirectory, config) {
     }
     const [group, name] = folder.split("/");
     const markdown = componentPage(mdxToMarkdown(readFileSync(source, "utf8")), name, exports);
-    pages.push({ folder, group, markdown, path: join("docs", "components", `${name}.md`), ...describe(markdown) });
+    const page = { folder, group, markdown, path: join("docs", "components", `${name}.md`), ...describe(markdown) };
+    if (!page.summary) withoutIntro.push(relative(packageDirectory, source));
+    pages.push(page);
   }
   if (undocumented.length > 0) {
     throw new Error(
       `Exported components without a docs page: ${undocumented.join(", ")}. ` +
         "Add `<name>.mdx` next to each one (`pnpm -F @vllnt/ui storybook:generate-docs` writes a first draft; check its Usage example).",
+    );
+  }
+  if (withoutIntro.length > 0) {
+    throw new Error(
+      `Docs pages without an intro: ${withoutIntro.join(", ")}. ` +
+        "docs/llms.txt describes each component with the paragraph under the page's `# Title`; add one sentence on what the component is for there.",
     );
   }
   const paths = pages.map((entry) => entry.path);

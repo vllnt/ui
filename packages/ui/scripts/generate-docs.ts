@@ -42,6 +42,7 @@ import {
   type VariantInfo,
 } from './lib/component-source.ts'
 import { SHELL_PART_DIRS } from './lib/shell-parts.ts'
+import { collectSubpaths } from './subpaths.ts'
 import { createTypeResolver, splitReferences, splitUnion, type TypeResolution } from './lib/type-resolver.ts'
 
 const __filename = fileURLToPath(import.meta.url)
@@ -94,6 +95,8 @@ interface ComponentMeta {
   /** Resolves a type written in the component source to what the tables show. */
   resolveType: (type: string) => TypeResolution
   exports: string[]
+  /** Names the component's `@vllnt/ui/<dirName>` subpath exports, types included. */
+  importable: Set<string>
   hasStories: boolean
   storyExports: string[]
   subComponents: SubComponentInfo[]
@@ -550,7 +553,25 @@ function unlinkedInShellParts(
   return inShellPart ? (type) => ({ ...resolveType(type), declared: {} }) : resolveType
 }
 
-function analyzeComponent(dirPath: string, registryItems: RegistryItem[]): ComponentMeta | null {
+/** The names each component directory's subpath exports (`blog-card` → `BlogCard`, `ContentCard`, …). */
+function loadImportableNames(): Map<string, Set<string>> {
+  const subpaths = collectSubpaths(
+    readFileSync(join(COMPONENTS_DIR, 'index.ts'), 'utf-8'),
+    readFileSync(join(COMPONENTS_DIR, '../index.ts'), 'utf-8')
+  )
+  return new Map(
+    subpaths.map((subpath) => [
+      subpath.name,
+      new Set([...subpath.types, ...subpath.modules.flatMap((module) => module.names.map((entry) => entry.exported))]),
+    ])
+  )
+}
+
+function analyzeComponent(
+  dirPath: string,
+  registryItems: RegistryItem[],
+  importableNames: Map<string, Set<string>>
+): ComponentMeta | null {
   const dirName = basename(dirPath)
   const sources = readdirSync(dirPath).filter(
     (f) => /\.tsx?$/.test(f) && !f.includes('.test.') && !f.includes('.visual.') && !f.includes('.stories.')
@@ -622,6 +643,7 @@ function analyzeComponent(dirPath: string, registryItems: RegistryItem[]): Compo
       )
     ),
     exports,
+    importable: importableNames.get(dirName) ?? new Set(),
     hasStories,
     storyExports,
     subComponents,
@@ -717,18 +739,42 @@ function apiTableBlock({ accepts, props, resolveType, subComponents, typeDefinit
 }
 
 /**
- * The `## Type Definitions` section: each object type of the component file, or only those
- * in `names` when given, as code and as a field table. Empty when there is none.
+ * The object types of the component file a reader can use: those the component's subpath
+ * exports, and those a documented prop takes, directly or through the fields of another
+ * such type. Internal helpers (layout geometry, the props of private parts) are left out,
+ * since `import { type X } from "@vllnt/ui"` fails for them.
  */
-function typeDefinitionsBlock({ resolveType, typeDefinitions }: ComponentMeta, names?: string[]): string {
+function documentedTypes({ importable, props, subComponents, typeDefinitions }: ComponentMeta): TypeDefinition[] {
+  const byName = new Map(typeDefinitions.map((typeDef) => [typeDef.name, typeDef]))
+  const shown = new Set<string>()
+  const visit = (types: string[]): void => {
+    for (const name of types.flatMap((type) => type.match(/\b[A-Z]\w*\b/g) ?? [])) {
+      const typeDef = byName.get(name)
+      if (!typeDef || shown.has(name)) continue
+      shown.add(name)
+      visit(typeDef.fields.map((field) => field.type))
+    }
+  }
+  visit([...props, ...subComponents.flatMap((sub) => sub.props)].map((prop) => prop.type))
+  visit(typeDefinitions.filter((typeDef) => importable.has(typeDef.name)).map((typeDef) => typeDef.name))
+  return typeDefinitions.filter((typeDef) => shown.has(typeDef.name))
+}
+
+/**
+ * The `## Type Definitions` section: each documented object type of the component file
+ * (`documentedTypes`), or only those in `names` when given, as code and as a field table.
+ * Empty when there is none.
+ */
+function typeDefinitionsBlock(component: ComponentMeta, names?: string[]): string {
+  const { resolveType, typeDefinitions } = component
   const wanted = names ? new Set(names) : undefined
-  const shown = wanted ? typeDefinitions.filter((typeDef) => wanted.has(typeDef.name)) : typeDefinitions
+  const shown = documentedTypes(component).filter((typeDef) => !wanted || wanted.has(typeDef.name))
   if (shown.length === 0) return ''
   const lines = ['## Type Definitions', '']
   for (const typeDef of shown) {
     lines.push(`### ${typeDef.name}`, '', '```tsx', `type ${typeDef.name} = {`)
     for (const field of typeDef.fields) {
-      lines.push(`  ${field.name}${field.required ? '' : '?'}: ${field.type}`)
+      lines.push(`  ${field.name}${field.required ? '' : '?'}: ${field.type}${field.comment ? ` // ${field.comment}` : ''}`)
     }
     lines.push('}', '```', '')
     if (typeDef.fields.length > 0) {
@@ -929,9 +975,10 @@ function isManualDoc(filePath: string): boolean {
 /** `--api-only`: refreshes the props tables and type definitions of the docs that exist, and nothing else in them. */
 function refreshApiDocs(componentDirs: ComponentDirectory[], registryItems: RegistryItem[], dryRun: boolean): void {
   const counts = { skipped: 0, unchanged: 0, updated: 0 }
+  const importableNames = loadImportableNames()
 
   for (const { name: dir, path: dirPath } of componentDirs) {
-    const component = analyzeComponent(dirPath, registryItems)
+    const component = analyzeComponent(dirPath, registryItems, importableNames)
     const docPath = component ? join(dirPath, `${component.fileName}.mdx`) : undefined
     const skip = (reason: string): void => {
       console.log(`  SKIP ${dir}: ${reason}`)
@@ -992,10 +1039,11 @@ async function main(): Promise<void> {
 
   let generated = 0
   let skipped = 0
+  const importableNames = loadImportableNames()
   const stats = { withTypes: 0, withSubComponents: 0, withVariants: 0, withArrayProps: 0 }
 
   for (const { name: dir, path: dirPath } of componentDirs) {
-    const component = analyzeComponent(dirPath, registryItems)
+    const component = analyzeComponent(dirPath, registryItems, importableNames)
 
     if (!component) {
       console.log(`  SKIP ${dir}: no component file found`)

@@ -71,38 +71,6 @@ type RadarDatum = {
 | `label` | `string` | Yes | - |
 | `value` | `number` | Yes | - |
 
-### Point
-
-```tsx
-type Point = {
-  x: number
-  y: number
-}
-```
-
-| Field | Type | Required | Description |
-| ----- | ---- | -------- | ----------- |
-| `x` | `number` | Yes | - |
-| `y` | `number` | Yes | - |
-
-### Spoke
-
-```tsx
-type Spoke = {
-  center: Point
-  count: number
-  index: number
-  radius: number
-}
-```
-
-| Field | Type | Required | Description |
-| ----- | ---- | -------- | ----------- |
-| `center` | [`Point`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/radar-chart/radar-chart.tsx) | Yes | `Point` object |
-| `count` | `number` | Yes | - |
-| `index` | `number` | Yes | - |
-| `radius` | `number` | Yes | - |
-
 ## Examples
 
 ### Triangle

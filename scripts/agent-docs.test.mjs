@@ -15,6 +15,7 @@ import {
   planComponentDocs,
   renderDocsIndex,
   renderLlms,
+  splitSections,
   write,
 } from "./agent-docs.mjs";
 
@@ -126,6 +127,57 @@ test("describe returns the title and the first paragraph", () => {
     title: "Button",
   });
   assert.deepEqual(describe("# Label\n\n## Installation\n"), { summary: undefined, title: "Label" });
+});
+
+test("describe takes the intro only, never code or text from a later section", () => {
+  const importOnly = '# Label\n\n## Import\n\n```tsx\nimport { Label } from "@vllnt/ui/label"\n\n// Root entry: the same names\nimport { Label } from "@vllnt/ui"\n```\n\n## API Reference\n\nAlso accepts the props of `Label`.\n';
+  assert.deepEqual(describe(importOnly), { summary: undefined, title: "Label" });
+  assert.equal(describe(`# Label\n\nAccessible form label.\n\n${importOnly.slice(9)}`).summary, "Accessible form label.");
+});
+
+test("planComponentDocs fails on a page without an intro, naming the page and the fix", () => {
+  const directory = fixturePackage(
+    { "atoms/button/button.mdx": "# Button\n\n## Usage\n\n```tsx\n<Button />\n```\n" },
+    'export { Button } from "./atoms/button/button";\n',
+  );
+  try {
+    assert.throws(
+      () => planComponentDocs(directory, PACKAGES.ui),
+      /Docs pages without an intro: src\/components\/atoms\/button\/button\.mdx\. .*add one sentence on what the component is for/,
+    );
+  } finally {
+    rmSync(directory, { force: true, recursive: true });
+  }
+});
+
+/** The `### Name` entries of a page's `## Type Definitions` section. */
+function documentedTypeNames(markdown) {
+  const section = splitSections(markdown).find((entry) => entry.heading === "Type Definitions");
+  return (section?.lines ?? []).filter((line) => line.startsWith("### ")).map((line) => line.slice(4).trim());
+}
+
+const uiPages = planComponentDocs(join(root, PACKAGES.ui.directory), PACKAGES.ui);
+const uiExports = barrelExports(readFileSync(join(root, PACKAGES.ui.directory, PACKAGES.ui.barrel), "utf8"));
+
+test("packed ui pages document only types an agent can import from the page's subpath", () => {
+  const notImportable = uiPages.flatMap((page) => {
+    const { types, values } = uiExports.get(page.folder);
+    return documentedTypeNames(page.markdown)
+      .filter((name) => !types.includes(name) && !values.includes(name))
+      .map((name) => `${page.folder}: ${name}`);
+  });
+  assert.deepEqual(
+    notImportable,
+    [],
+    "Export each type from src/components/index.ts if a prop takes it, or run `pnpm -F @vllnt/ui storybook:generate-docs --api-only` to drop internal ones",
+  );
+});
+
+test("every docs/llms.txt description of a ui component is prose, not code", () => {
+  const code = uiPages
+    .filter((page) => !page.summary || /^(\/\/|import |export )|```/.test(page.summary))
+    .map((page) => `${page.folder}: ${page.summary}`);
+  assert.deepEqual(code, []);
 });
 
 test("componentPage gives subpath and root imports and drops site, repo and design-tool content", () => {
