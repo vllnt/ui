@@ -31,6 +31,8 @@ export const Activate: Story = {
     await userEvent.click(button);
     await expect(args.onClick).toHaveBeenCalledTimes(3);
     const sheen = button.querySelector<HTMLElement>('[aria-hidden="true"]');
+    // The story gate runs with reduced motion, so it checks only the "none"
+    // path; the "shimmer" branch runs when motion is on.
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     await expect(sheen ? getComputedStyle(sheen).animationName : "").toBe(
       reduced ? "none" : "shimmer",

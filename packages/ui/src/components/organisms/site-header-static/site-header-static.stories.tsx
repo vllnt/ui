@@ -107,7 +107,7 @@ export const LinkOptions: Story = {
  * key press.
  */
 export const OpenLists: Story = {
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { isRotated: false, value: "mobile1" } },
   play: async ({ canvas, userEvent }) => {
     const title = canvas.getByRole("button", { name: /Acme network/ });
     const menuButton = canvas.getByRole("button", { name: "Open menu" });

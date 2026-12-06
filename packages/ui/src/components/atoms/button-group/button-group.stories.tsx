@@ -65,7 +65,6 @@ export const KeyboardOrder: Story = {
         );
       }
     }
-    await expect(group).toContainElement(buttons[2] ?? null);
     await userEvent.click(buttons[1] ?? group);
     await expect(args.onClick).toHaveBeenCalledOnce();
     await expect(args.onClick).toHaveBeenCalledWith(

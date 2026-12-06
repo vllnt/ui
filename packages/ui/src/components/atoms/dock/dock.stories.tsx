@@ -23,10 +23,9 @@ export const Default: Story = {
 };
 
 /**
- * Moves the pointer onto the first icon, then off the dock. With reduced
- * motion (the story gate's setting) every icon stays at rest size; otherwise
- * the icon under the pointer grows most, the far one least, and all return
- * to rest when the pointer leaves.
+ * Moves the pointer onto the first icon. With reduced motion every icon stays
+ * at rest size. Otherwise the icon under the pointer grows most, the far one
+ * not at all, and all return to rest when the pointer leaves the dock.
  */
 export const PointerMagnify: Story = {
   play: async ({ canvas, userEvent }) => {
@@ -40,14 +39,16 @@ export const PointerMagnify: Story = {
     });
     // The transform is written on the next animation frame.
     await new Promise(requestAnimationFrame);
+    // The story gate runs with reduced motion, so it checks only the
+    // scale(1) path; the grow and leave checks run when motion is on.
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) {
       for (const icon of icons)
         await expect(icon.style.transform).toBe("scale(1)");
-    } else {
-      await expect(first.style.transform).toBe("scale(1.5)");
-      await expect(last.style.transform).toBe("scale(1)");
+      return;
     }
+    await expect(first.style.transform).toBe("scale(1.5)");
+    await expect(last.style.transform).toBe("scale(1)");
     await userEvent.unhover(first);
     await new Promise(requestAnimationFrame);
     for (const icon of icons)
