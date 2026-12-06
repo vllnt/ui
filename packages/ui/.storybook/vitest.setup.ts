@@ -1,6 +1,8 @@
 import { setProjectAnnotations } from '@storybook/react-vite'
+import { commands } from 'vitest/browser'
 
 import preview from './preview'
+import { setRealKeyPress } from './real-key'
 import { gateAfterEach, gateBeforeEach } from './vitest-gate'
 
 /**
@@ -12,3 +14,5 @@ setProjectAnnotations([
   preview.composed,
   { afterEach: gateAfterEach, beforeEach: gateBeforeEach },
 ])
+
+setRealKeyPress(commands.gatePress)
