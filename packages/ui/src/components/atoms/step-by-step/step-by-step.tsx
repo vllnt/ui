@@ -15,12 +15,23 @@ export type StepProps = {
   title: string;
 };
 
-function Step({
+/** Step headings sit one level below the title, capped at `h6`. */
+const STEP_HEADING = {
+  h1: "h2",
+  h2: "h3",
+  h3: "h4",
+  h4: "h5",
+  h5: "h6",
+  h6: "h6",
+} as const satisfies Record<HeadingTag, HeadingTag>;
+
+function StaticStep({
   children,
   className,
+  heading: StepHeading,
   number,
   title,
-}: StepProps): React.ReactNode {
+}: StepProps & { heading: HeadingTag }): React.ReactNode {
   return (
     <div className={cn("flex gap-4", className)}>
       <div className="flex flex-col items-center">
@@ -30,13 +41,19 @@ function Step({
         <div className="w-px flex-1 bg-border mt-2" />
       </div>
       <div className="flex-1 pb-8 last:pb-0">
-        <h4 className="font-semibold text-foreground mb-2">{title}</h4>
+        <StepHeading className="font-semibold text-foreground mb-2">
+          {title}
+        </StepHeading>
         <div className="text-sm text-muted-foreground [&>p]:mb-2 [&>pre]:my-2">
           {children}
         </div>
       </div>
     </div>
   );
+}
+
+function Step(props: StepProps): React.ReactNode {
+  return <StaticStep heading="h4" {...props} />;
 }
 
 function StepCompletedIcon(): React.ReactNode {
@@ -69,8 +86,13 @@ export type StepByStepLabels = {
    * hear the state. Defaults to `", completed"`.
    */
   completed?: string;
-  /** Progress counter text. Defaults to `"N/M completed"`. */
+  /** Visible progress counter text. Defaults to `"N/M completed"`. */
   progress?: (completed: number, total: number) => string;
+  /**
+   * Progress text screen readers hear, in full words. Defaults to
+   * `"N of M steps completed"`. Also announced when there is no `title`.
+   */
+  progressAnnouncement?: (completed: number, total: number) => string;
   /**
    * Accessible name of a step toggle button. Defaults to `"Step N, Title"`.
    * `aria-pressed` carries the completed state.
@@ -81,12 +103,15 @@ export type StepByStepLabels = {
 const DEFAULT_LABELS = {
   completed: ", completed",
   progress: (completed, total) => `${completed}/${total} completed`,
+  progressAnnouncement: (completed, total) =>
+    `${completed} of ${total} steps completed`,
   toggleStep: (title, stepNumber) => `Step ${stepNumber}, ${title}`,
 } as const satisfies Required<StepByStepLabels>;
 
 type InteractiveStepProps = {
   children: ReactNode;
   completedLabel: string;
+  heading: HeadingTag;
   isCompleted: boolean;
   isLast: boolean;
   label: string;
@@ -98,6 +123,7 @@ type InteractiveStepProps = {
 function InteractiveStep({
   children,
   completedLabel,
+  heading: StepHeading,
   isCompleted,
   isLast,
   label,
@@ -136,7 +162,7 @@ function InteractiveStep({
         )}
       </div>
       <div className="flex-1 pb-8">
-        <h4
+        <StepHeading
           className={cn(
             "font-semibold mb-2",
             isCompleted
@@ -148,7 +174,7 @@ function InteractiveStep({
           {isCompleted ? (
             <span className="sr-only">{completedLabel}</span>
           ) : null}
-        </h4>
+        </StepHeading>
         <div className="text-sm text-muted-foreground [&>p]:mb-2 [&>pre]:my-2">
           {children}
         </div>
@@ -176,29 +202,83 @@ function StepByStepTitleIcon(): React.ReactNode {
   );
 }
 
+function StepByStepTitle({
+  children,
+  heading: Heading,
+  title,
+}: {
+  children?: ReactNode;
+  heading: HeadingTag;
+  title: string;
+}): React.ReactNode {
+  return (
+    <div className="flex items-center gap-2 mb-4">
+      <StepByStepTitleIcon />
+      <Heading className="font-semibold text-lg">{title}</Heading>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Polite live region for progress. Screen readers hear `announcement` and skip
+ * the visible `counter`. With no `counter` (no title), nothing shows on screen.
+ */
+function ProgressStatus({
+  announcement,
+  counter,
+}: {
+  announcement: string;
+  counter?: string;
+}): React.ReactNode {
+  if (counter === undefined) {
+    return (
+      <span className="sr-only" role="status">
+        {announcement}
+      </span>
+    );
+  }
+  return (
+    <span className="text-xs text-muted-foreground ml-auto" role="status">
+      <span aria-hidden="true">{counter}</span>
+      <span className="sr-only">{announcement}</span>
+    </span>
+  );
+}
+
 /** The `Step` elements among `children`; empty, boolean and text nodes drop out. */
 function collectSteps(children: ReactNode): ReactElement<StepProps>[] {
   return Children.toArray(children).filter(isValidElement<StepProps>);
 }
 
 function StaticStepList({
+  heading,
   steps,
 }: {
+  heading: HeadingTag;
   steps: ReactElement<StepProps>[];
 }): React.ReactNode {
   return (
     <div className="space-y-0">
       {steps.map((step, index) => (
-        <Step key={step.key} number={index + 1} title={step.props.title}>
+        <StaticStep
+          heading={heading}
+          key={step.key}
+          number={index + 1}
+          title={step.props.title}
+        >
           {step.props.children}
-        </Step>
+        </StaticStep>
       ))}
     </div>
   );
 }
 
 export type StepByStepProps = {
-  /** Heading tag for the main title. Defaults to `h3`. */
+  /**
+   * Heading tag for the main title. Defaults to `h3`. Step headings use the
+   * next level down (`h4` by default), capped at `h6`.
+   */
   as?: HeadingTag;
   children: ReactNode;
   className?: string;
@@ -226,6 +306,8 @@ const StepByStep = /* @__PURE__ */ named(
     const steps = collectSteps(children);
     const completedLabel = labels?.completed ?? DEFAULT_LABELS.completed;
     const progress = labels?.progress ?? DEFAULT_LABELS.progress;
+    const progressAnnouncement =
+      labels?.progressAnnouncement ?? DEFAULT_LABELS.progressAnnouncement;
     const toggleStepLabel = labels?.toggleStep ?? DEFAULT_LABELS.toggleStep;
 
     const toggleStep = (index: number): void => {
@@ -235,16 +317,20 @@ const StepByStep = /* @__PURE__ */ named(
       setCompletedSteps(newCompleted);
     };
 
+    const status = (
+      <ProgressStatus
+        announcement={progressAnnouncement(completedSteps.size, steps.length)}
+        counter={
+          title ? progress(completedSteps.size, steps.length) : undefined
+        }
+      />
+    );
+
     if (!interactive) {
       return (
         <div className={cn("my-6", className)}>
-          {title ? (
-            <div className="flex items-center gap-2 mb-4">
-              <StepByStepTitleIcon />
-              <Heading className="font-semibold text-lg">{title}</Heading>
-            </div>
-          ) : null}
-          <StaticStepList steps={steps} />
+          {title ? <StepByStepTitle heading={Heading} title={title} /> : null}
+          <StaticStepList heading={STEP_HEADING[Heading]} steps={steps} />
         </div>
       );
     }
@@ -252,21 +338,17 @@ const StepByStep = /* @__PURE__ */ named(
     return (
       <div className={cn("my-6", className)}>
         {title ? (
-          <div className="flex items-center gap-2 mb-4">
-            <StepByStepTitleIcon />
-            <Heading className="font-semibold text-lg">{title}</Heading>
-            <span
-              className="text-xs text-muted-foreground ml-auto"
-              role="status"
-            >
-              {progress(completedSteps.size, steps.length)}
-            </span>
-          </div>
-        ) : null}
+          <StepByStepTitle heading={Heading} title={title}>
+            {status}
+          </StepByStepTitle>
+        ) : (
+          status
+        )}
         <div className="space-y-0">
           {steps.map((step, index) => (
             <InteractiveStep
               completedLabel={completedLabel}
+              heading={STEP_HEADING[Heading]}
               isCompleted={completedSteps.has(index)}
               isLast={index === steps.length - 1}
               key={step.key}

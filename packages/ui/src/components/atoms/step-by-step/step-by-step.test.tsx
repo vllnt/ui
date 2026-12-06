@@ -8,6 +8,15 @@ function hasOpacityClass(className: string): boolean {
   return /(^|[\s:!])opacity-/.test(className);
 }
 
+/** Text a screen reader reads from `node`: `aria-hidden` subtrees drop out. */
+function spokenText(node: Node): string {
+  if (node instanceof Element && node.getAttribute("aria-hidden") === "true") {
+    return "";
+  }
+  if (node.nodeType === Node.TEXT_NODE) return node.textContent ?? "";
+  return [...node.childNodes].map((child) => spokenText(child)).join("");
+}
+
 function renderSteps(interactive = false) {
   return render(
     <StepByStep interactive={interactive} title="Setup guide">
@@ -103,6 +112,8 @@ describe("StepByStep", () => {
         labels={{
           completed: ", terminée",
           progress: (completed, total) => `${completed} sur ${total} terminées`,
+          progressAnnouncement: (completed, total) =>
+            `${completed} étape sur ${total} terminée`,
           toggleStep: (title, stepNumber) => `Étape ${stepNumber} : ${title}`,
         }}
         title="Guide"
@@ -122,6 +133,9 @@ describe("StepByStep", () => {
     ).toBeInTheDocument();
     fireEvent.click(first);
     expect(screen.getByText("1 sur 2 terminées")).toBeInTheDocument();
+    expect(spokenText(screen.getByRole("status"))).toBe(
+      "1 étape sur 2 terminée",
+    );
     expect(first).toHaveAccessibleName("Étape 1 : Installer");
     expect(
       screen.getByRole("heading", { level: 4, name: "Installer, terminée" }),
@@ -185,10 +199,75 @@ describe("StepByStep", () => {
         screen.getByRole("heading", { level: 2, name: "Setup guide" }),
       ).toBeInTheDocument();
       expect(
-        screen.queryByRole("heading", { level: 3 }),
+        screen.queryByRole("heading", { level: 3, name: "Setup guide" }),
       ).not.toBeInTheDocument();
     },
   );
+
+  it.each([
+    [false, "h2", 3],
+    [true, "h2", 3],
+    [false, "h3", 4],
+    [true, "h3", 4],
+    [false, "h5", 6],
+    [true, "h6", 6],
+  ] as const)(
+    "puts step headings one level below the title (interactive: %s, as: %s)",
+    (interactive, as, stepLevel) => {
+      render(
+        <StepByStep as={as} interactive={interactive} title="Setup guide">
+          <Step title="Install">
+            <p>Install dependencies.</p>
+          </Step>
+          <Step title="Build">
+            <p>Build the package.</p>
+          </Step>
+        </StepByStep>,
+      );
+      expect(
+        screen
+          .getAllByRole("heading", { level: stepLevel })
+          .map((heading) => heading.textContent),
+      ).toEqual(
+        as === "h6"
+          ? ["Setup guide", "Install", "Build"]
+          : ["Install", "Build"],
+      );
+    },
+  );
+
+  it("announces progress without a title, visually hidden", () => {
+    render(
+      <StepByStep interactive>
+        <Step title="Install">
+          <p>Install dependencies.</p>
+        </Step>
+        <Step title="Build">
+          <p>Build the package.</p>
+        </Step>
+      </StepByStep>,
+    );
+    expect(screen.queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
+    const counter = screen.getByRole("status");
+    expect(counter).toHaveClass("sr-only");
+    expect(spokenText(counter)).toBe("0 of 2 steps completed");
+    fireEvent.click(screen.getByRole("button", { name: "Step 1, Install" }));
+    expect(screen.getByRole("status")).toBe(counter);
+    expect(spokenText(counter)).toBe("1 of 2 steps completed");
+  });
+
+  it("reads the counter in full words and keeps the visible N/M text", () => {
+    renderSteps(true);
+    const counter = screen.getByRole("status");
+    expect(spokenText(counter)).toBe("0 of 2 steps completed");
+    expect(screen.getByText("0/2 completed")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Step 2, Build" }));
+    expect(spokenText(counter)).toBe("1 of 2 steps completed");
+    expect(screen.getByText("1/2 completed")).toBeVisible();
+  });
 
   it.each([
     ["opacity-60", true],
