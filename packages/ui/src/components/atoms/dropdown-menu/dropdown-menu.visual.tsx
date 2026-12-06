@@ -245,3 +245,126 @@ for (const viewport of [
     });
   });
 }
+
+// Follow-ups to the virtual model (#910), and a guard that the default roving
+// model keeps its behaviour. No screenshots, so no baselines.
+test.describe("DropdownMenu focus model follow-ups", () => {
+  test("a click on a filter input in a virtual menu focuses the input", async ({
+    mount,
+    page,
+  }) => {
+    const problems = collectProblems(page);
+    await mount(
+      <DropdownMenu>
+        <DropdownMenuTrigger>Filter</DropdownMenuTrigger>
+        <DropdownMenuContent align="start" focusModel="virtual">
+          <input aria-label="Filter actions" />
+          <DropdownMenuItem>Cut</DropdownMenuItem>
+          <DropdownMenuItem>Copy</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    await page.getByRole("button", { name: "Filter" }).focus();
+    await page.keyboard.press("ArrowDown");
+    const menu = page.getByRole("menu");
+    await expectHighlighted(menu, "Cut");
+
+    await page.getByRole("textbox", { name: "Filter actions" }).click();
+    await expect(
+      page.getByRole("textbox", { name: "Filter actions" }),
+    ).toBeFocused();
+    await expect(menu).toBeVisible();
+
+    await menu.getByRole("menuitem", { name: "Copy" }).hover();
+    await page.mouse.down();
+    await expect(menu).toBeFocused();
+    await page.mouse.up();
+    expect(problems).toStrictEqual([]);
+  });
+
+  test("switching a virtual menu to roving at runtime lets items take focus again", async ({
+    mount,
+    page,
+  }) => {
+    const problems = collectProblems(page);
+    const menuWith = (focusModel: "roving" | "virtual") => (
+      <DropdownMenu>
+        <DropdownMenuTrigger>Switch</DropdownMenuTrigger>
+        <DropdownMenuContent align="start" focusModel={focusModel} forceMount>
+          <DropdownMenuItem>Cut</DropdownMenuItem>
+          <DropdownMenuItem>Copy</DropdownMenuItem>
+          <DropdownMenuItem>Paste</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+    const component = await mount(menuWith("virtual"));
+    await page.getByRole("button", { name: "Switch" }).focus();
+    await page.keyboard.press("ArrowDown");
+    const menu = page.getByRole("menu");
+    await expectHighlighted(menu, "Cut");
+
+    await component.update(menuWith("roving"));
+    await page.keyboard.press("ArrowDown");
+    await expect(menu.getByRole("menuitem", { name: "Copy" })).toBeFocused();
+    await expect(menu).not.toHaveAttribute("aria-activedescendant");
+    expect(problems).toStrictEqual([]);
+  });
+
+  test("Tab in a virtual menu closes it and moves focus on from the trigger", async ({
+    mount,
+    page,
+  }) => {
+    await mount(
+      <div>
+        <DropdownMenu>
+          <DropdownMenuTrigger>Menu</DropdownMenuTrigger>
+          <DropdownMenuContent align="start" focusModel="virtual">
+            <DropdownMenuItem>Cut</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <button type="button">After</button>
+      </div>,
+    );
+    await page.getByRole("button", { name: "Menu" }).focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(page.getByRole("menu")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("menu")).toBeHidden();
+    await expect(page.getByRole("button", { name: "After" })).toBeFocused();
+  });
+
+  test("a roving menu focuses each item and any control a click hits", async ({
+    mount,
+    page,
+  }) => {
+    const problems = collectProblems(page);
+    await mount(
+      <DropdownMenu>
+        <DropdownMenuTrigger>Roving</DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+          <input aria-label="Filter actions" />
+          <DropdownMenuItem>Cut</DropdownMenuItem>
+          <DropdownMenuItem>Copy</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    const trigger = page.getByRole("button", { name: "Roving" });
+    await trigger.focus();
+    await page.keyboard.press("ArrowDown");
+    const menu = page.getByRole("menu");
+    await expect(menu.getByRole("menuitem", { name: "Cut" })).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(menu.getByRole("menuitem", { name: "Copy" })).toBeFocused();
+    await expect(menu).not.toHaveAttribute("aria-activedescendant");
+
+    await page.getByRole("textbox", { name: "Filter actions" }).click();
+    await expect(
+      page.getByRole("textbox", { name: "Filter actions" }),
+    ).toBeFocused();
+
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await expect(trigger).toBeFocused();
+    expect(problems).toStrictEqual([]);
+  });
+});
