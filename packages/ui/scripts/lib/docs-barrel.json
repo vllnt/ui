@@ -1,0 +1,44 @@
+{
+  "blog-card": {
+    "types": ["ContentCardPost", "ContentCardProps"],
+    "runtime": { "BlogCard": "BlogCard", "ContentCard": "ContentCard" }
+  },
+  "checklist": {
+    "types": ["ChecklistItem", "ChecklistProps"],
+    "runtime": {
+      "CHECKLIST_PROGRESS_EVENT": "CHECKLIST_PROGRESS_EVENT",
+      "Checklist": "Checklist",
+      "parseChecklistStorageValue": "parseChecklistStorageValue"
+    }
+  },
+  "era-comparison": {
+    "types": [
+      "EraColor",
+      "EraColumnProps",
+      "EraComparisonProps",
+      "EraDomainProps",
+      "EraFigureProps",
+      "EraHighlightProps"
+    ],
+    "runtime": {
+      "EraColumn": "EraColumn",
+      "EraComparison": "EraComparison",
+      "EraDomain": "EraDomain",
+      "EraFigure": "EraFigure",
+      "EraHighlight": "EraHighlight",
+      "useEraColumnColor": "useEraColumnColor"
+    }
+  },
+  "progress-card": {
+    "types": ["ProgressCardProgress", "ProgressCardProps"],
+    "runtime": { "ContentCard": "ProgressCard" }
+  },
+  "quiz": {
+    "types": ["QuizOption", "QuizProps"],
+    "runtime": { "Quiz": "Quiz" }
+  },
+  "separator": {
+    "types": ["PlainSeparatorProps"],
+    "runtime": { "PlainSeparator": "PlainSeparator", "Separator": "Separator" }
+  }
+}

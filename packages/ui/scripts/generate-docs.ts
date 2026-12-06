@@ -31,6 +31,7 @@ import { GENERATED_MARK } from './lib/definition-generator.ts'
 import { importBlockNames } from './lib/docs-imports.ts'
 import {
   type ComponentDirectory,
+  declarationEnd,
   describeAccepted,
   extractExports,
   extractTypeBlock,
@@ -226,49 +227,73 @@ function findPropsType(componentName: string, allTypes: TypeDefinition[]): TypeD
   return allTypes.find((t) => t.name.toLowerCase() === wanted)
 }
 
+/** Index of the `)` that closes the `(` at `open`, skipping strings. */
+function closingParen(source: string, open: number): number {
+  let depth = 0
+  for (let index = open; index < source.length; index++) {
+    const char = source[index]
+    if (char === '"' || char === "'" || char === '`') index = source.indexOf(char, index + 1)
+    if (index === -1) return source.length
+    if (char === '(') depth++
+    else if (char === ')' && --depth === 0) return index
+  }
+  return source.length
+}
+
 /**
  * The type annotating the first parameter of the component's function, read from its declaration:
  * `function BlogCard(props: ContentCardProps)` → `ContentCardProps`,
  * `const EraComparison = named("EraComparison", ({ … }: EraComparisonProps & …) =>` → `EraComparisonProps`.
+ * Only the component's own parameter list is read (the first `(…)` followed by `=>` or a body),
+ * so an unannotated one, `function Foo()` or `forwardRef<…, {…}>((props, ref) => …)`, gives
+ * undefined, not the type of a later function in the file.
  */
-function parameterType(source: string, componentName: string): string | undefined {
-  const declaration = new RegExp(`(?:function|const)\\s+${componentName}\\b`).exec(source)
+export function parameterType(source: string, componentName: string): string | undefined {
+  const declaration = new RegExp(`\\b(function|const)\\s+${componentName}\\b`).exec(source)
   if (!declaration) return undefined
-  const parameter = /\(\s*(?:(\{)|\w+\s*:\s*([A-Z]\w*))/g
-  parameter.lastIndex = declaration.index
-  const match = parameter.exec(source)
-  if (!match) return undefined
-  if (match[2]) return match[2]
-  let depth = 0
-  for (let index = match.index + match[0].length - 1; index < source.length; index++) {
-    if (source[index] === '{') depth++
-    else if (source[index] === '}' && --depth === 0) {
-      return /^\s*:\s*([A-Z]\w*)/.exec(source.slice(index + 1))?.[1]
-    }
+  const start = declaration.index + declaration[0].length
+  const end = declaration[1] === 'function' ? source.indexOf('(', start) + 1 : declarationEnd(source, start)
+  for (let open = source.indexOf('(', start); open !== -1 && open < end; open = source.indexOf('(', open + 1)) {
+    const close = closingParen(source, open)
+    if (!/^\s*(?::[^=;{]+)?(?:=>|\{)/.test(source.slice(close + 1))) continue
+    const list = source.slice(open + 1, close)
+    const typed = /^\s*(?:(\{)|\w+\s*:\s*([A-Z]\w*))/.exec(list)
+    if (typed?.[2] || !typed?.[1]) return typed?.[2]
+    const brace = typed.index + typed[0].length - 1
+    return /^\s*:\s*([A-Z]\w*)/.exec(list.slice(brace + extractTypeBlock(list, brace).length + 2))?.[1]
   }
   return undefined
 }
 
+/** The text after `=` of `type <name> = …`, or undefined when the file declares no such alias. */
+function aliasText(source: string, name: string): string | undefined {
+  const match = new RegExp(`\\btype\\s+${name}\\s*(?:<[^=]*?>)?\\s*=`).exec(source)
+  if (!match) return undefined
+  const start = match.index + match[0].length
+  return source.slice(start, declarationEnd(source, start))
+}
+
 /**
- * The component's props and the type they are read from: `<Name>Props`, else the file's first
- * `…Props…` object type. That fallback is named only when the component's function takes it
- * (`parameterType`): EraComparison takes `EraComparisonProps`, not the first one, `EraColumnProps`.
+ * The component's props, the type they are read from, and what that type accepts besides them:
+ * `<Name>Props`, else the type the component's function takes (`parameterType`), else the file's
+ * first `…Props…` object type, which is then not named. A taken type without its own fields
+ * (`type EraComparisonProps = ComponentPropsWithoutRef<"section">`) gives no rows, only what it accepts.
  */
 function extractProps(
   source: string,
   componentName: string,
   allTypes: TypeDefinition[]
-): { fields: PropInfo[]; typeName?: string } {
-  const typeDef = findPropsType(componentName, allTypes)
-  if (typeDef) return { fields: typeDef.fields, typeName: typeDef.name }
+): { accepts?: string; fields: PropInfo[]; typeName?: string } {
+  const taken = parameterType(source, componentName)
+  const typeDef = findPropsType(componentName, allTypes) ?? allTypes.find((t) => t.name === taken)
+  if (typeDef) return { accepts: typeDef.accepts, fields: typeDef.fields, typeName: typeDef.name }
+  const alias = taken ? aliasText(source, taken) : undefined
+  if (taken && alias !== undefined) return { accepts: describeAccepted(alias), fields: [], typeName: taken }
 
   const match = source.match(/(?:type|interface)\s+(\w*Props\w*)\s*=?\s*\{/s)
   if (match?.index !== undefined) {
     const block = extractTypeBlock(source, match.index + match[0].length - 1)
-    if (block) {
-      const fields = parsePropsFromBlock(block)
-      return match[1] && match[1] === parameterType(source, componentName) ? { fields, typeName: match[1] } : { fields }
-    }
+    if (block) return { fields: parsePropsFromBlock(block) }
   }
 
   return { fields: [] }
@@ -506,6 +531,8 @@ function generateArrayPropsExample(component: ComponentMeta): string {
     lines.push(`  },`)
     lines.push(`]`)
     lines.push(``)
+  } else {
+    lines.push(`const ${arrayProp.name} = [${examplePlainItem(itemType)}]`, ``)
   }
 
   lines.push(`<${name}`)
@@ -524,6 +551,20 @@ function generateArrayPropsExample(component: ComponentMeta): string {
   lines.push(`/>`)
 
   return lines.join('\n')
+}
+
+/**
+ * One item for an array of plain values: `"value"` for `string[]`, the first member for
+ * `("a" | "b")[]`. Empty for any other item type, whose shape the example cannot know.
+ */
+function examplePlainItem(itemType: string): string {
+  const type = itemType.replace(/^\((.*)\)$/s, '$1').trim()
+  const first = splitUnion(type)[0] ?? ''
+  if (/^(?:"[^"]*"|'[^']*'|-?\d+(?:\.\d+)?|true|false)$/.test(first)) return first
+  if (['string', 'number', 'boolean', 'ReactNode', 'React.ReactNode'].includes(type)) {
+    return exampleFieldValue({ description: '', name: '', required: true, type })
+  }
+  return ''
 }
 
 function exampleValue(prop: PropInfo): string {
@@ -645,7 +686,7 @@ export function analyzeComponent(
 
   const allTypes = extractAllTypes(source)
   const exports = extractExports(source)
-  const { fields: props, typeName: propsType } = extractProps(source, name, allTypes)
+  const { accepts, fields: props, typeName: propsType } = extractProps(source, name, allTypes)
   const { importable, rootNames } = importableNames.get(dirName) ?? { importable: new Set<string>(), rootNames: new Map<string, string>() }
   const subComponents = extractSubComponents(source, name, allTypes, rootNames)
 
@@ -687,7 +728,7 @@ export function analyzeComponent(
     variants: extractVariants(source),
     props,
     propsType,
-    accepts: findPropsType(name, allTypes)?.accepts,
+    accepts,
     resolveType: unlinkedInShellParts(
       dirPath,
       createTypeResolver(
@@ -795,8 +836,10 @@ function apiTableBlock({
   typeDefinitions,
 }: ComponentMeta): string {
   const lines = propsTable(props, typeDefinitions, resolveType)
-  if (lines.length > 0 && propsType && importable.has(propsType)) lines.unshift(`Props: \`${propsType}\``, '')
-  if (lines.length > 0 && accepts) lines.push(accepts, '')
+  if (lines.length > 0 || accepts) {
+    if (propsType && importable.has(propsType)) lines.unshift(`Props: \`${propsType}\``, '')
+    if (accepts) lines.push(accepts, '')
+  }
   for (const sub of subComponents) {
     lines.push(`### ${sub.name}`, '', ...propsTable(sub.props, typeDefinitions, resolveType))
   }

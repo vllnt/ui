@@ -260,10 +260,13 @@ export function createTypeResolver(
     return { file: path, text: source.slice(start, declarationEnd(source, start)).trim() };
   };
 
-  /** The values of one variant of the cva call stored in `constantName`, as a union. */
+  /**
+   * The values of one variant of the cva call stored in `constantName`, as a union. Block
+   * comments may sit before the call: `/* @__PURE__ *\/ cva(…)`.
+   */
   function variantValues(constantName: string, variant: string, from: string): string | undefined {
     const expression = lookup(constantName, from, constantIn)?.text ?? "";
-    const call = /^cva\s*\(/.exec(expression);
+    const call = /^(?:\/\*[\s\S]*?\*\/\s*)*cva\s*\(/.exec(expression);
     if (!call) return undefined;
     const config = splitTopLevel(enclosed(expression, call[0].length - 1), ",").find((argument) => argument.startsWith("{"));
     const variants = config ? objectEntries(config).find((entry) => entry.key === "variants") : undefined;
