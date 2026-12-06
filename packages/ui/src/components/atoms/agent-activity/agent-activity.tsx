@@ -4,8 +4,10 @@ import {
   Children,
   type ComponentPropsWithoutRef,
   createContext,
+  isValidElement,
   type ReactNode,
   use,
+  useId,
   useMemo,
 } from "react";
 
@@ -92,6 +94,7 @@ const DEFAULT_STATUS_ICON: Record<AgentStepStatus, ReactNode> = {
 
 type StepContextValue = {
   status: AgentStepStatus;
+  titleId?: string;
 };
 
 const StepContext = /* @__PURE__ */ createContext<StepContextValue>({
@@ -106,23 +109,32 @@ const StepContext = /* @__PURE__ */ createContext<StepContextValue>({
 export type AgentActivityLabels = {
   /** Caption above the steps list. Defaults to `"Activity"`. */
   activity?: string;
-  /** Caption for the collapse-details toggle. Defaults to `"Hide details"`. */
+  /**
+   * No longer read: the toggle keeps the `expand` name and `aria-expanded`
+   * carries the open state.
+   *
+   * @deprecated Delete it. Leaves no earlier than the next major.
+   */
   collapse?: string;
   /** Aria-label for the elapsed-time region. Defaults to `"Elapsed"`. */
   elapsed?: string;
-  /** Caption for the expand-details toggle. Defaults to `"Show details"`. */
+  /**
+   * Start of each details toggle's accessible name; the step's
+   * {@link AgentStepTitle} follows it. Defaults to `"Show details"`.
+   */
   expand?: string;
 };
 
+type ResolvedLabels = Required<Omit<AgentActivityLabels, "collapse">>;
+
 const DEFAULT_LABELS = {
   activity: "Activity",
-  collapse: "Hide details",
   elapsed: "Elapsed",
   expand: "Show details",
-} as const satisfies Required<AgentActivityLabels>;
+} as const satisfies ResolvedLabels;
 
 const AgentActivityLabelsContext =
-  /* @__PURE__ */ createContext<Required<AgentActivityLabels>>(DEFAULT_LABELS);
+  /* @__PURE__ */ createContext<ResolvedLabels>(DEFAULT_LABELS);
 
 /**
  * Props for {@link AgentActivity}.
@@ -183,9 +195,16 @@ export const AgentActivity = /* @__PURE__ */ named(
       status = "idle",
       ...rest
     } = props;
+    const activityLabel = labels?.activity ?? DEFAULT_LABELS.activity;
+    const elapsedLabel = labels?.elapsed ?? DEFAULT_LABELS.elapsed;
+    const expandLabel = labels?.expand ?? DEFAULT_LABELS.expand;
     const resolvedLabels = useMemo(
-      () => ({ ...DEFAULT_LABELS, ...labels }),
-      [labels],
+      () => ({
+        activity: activityLabel,
+        elapsed: elapsedLabel,
+        expand: expandLabel,
+      }),
+      [activityLabel, elapsedLabel, expandLabel],
     );
     return (
       <AgentActivityLabelsContext.Provider value={resolvedLabels}>
@@ -241,6 +260,8 @@ export type AgentStepProps = {
 type ContentSplit = {
   body: ReactNode[];
   header: ReactNode[];
+  /** Id of the first {@link AgentStepTitle}, which names the toggle. */
+  titleId?: string;
 };
 
 function getDisplayName(value: unknown): string | undefined {
@@ -255,21 +276,21 @@ function getDisplayName(value: unknown): string | undefined {
   return undefined;
 }
 
-function isAgentStepDetailElement(child: ReactNode): boolean {
-  if (child === null || typeof child !== "object") return false;
-  if (!("type" in child)) return false;
-  return getDisplayName(child.type) === "AgentStepDetail";
-}
-
-function splitChildren(children: ReactNode): ContentSplit {
+function splitChildren(children: ReactNode, baseId: string): ContentSplit {
   // Flattens nested arrays, so `items.map(...)` children land in a slot.
   return Children.toArray(children).reduce<ContentSplit>(
     (split, child) => {
-      if (isAgentStepDetailElement(child)) {
+      const element = isValidElement<{ id?: unknown }>(child) ? child : null;
+      const name = getDisplayName(element?.type);
+      if (name === "AgentStepDetail") {
         split.body.push(child);
-      } else {
-        split.header.push(child);
+        return split;
       }
+      if (name === "AgentStepTitle") {
+        const id = element?.props.id;
+        split.titleId ??= typeof id === "string" ? id : `${baseId}-title`;
+      }
+      split.header.push(child);
       return split;
     },
     { body: [], header: [] },
@@ -288,8 +309,10 @@ type StepRowProps = {
   header: ReactNode;
   icon: ReactNode;
   iconClass: string;
-  labels: Required<AgentActivityLabels>;
+  label: string;
   open: boolean;
+  titleId?: string;
+  toggleId: string;
 };
 
 function StepRow({
@@ -297,8 +320,10 @@ function StepRow({
   header,
   icon,
   iconClass,
-  labels,
+  label,
   open,
+  titleId,
+  toggleId,
 }: StepRowProps): ReactNode {
   return (
     <div className="flex items-start gap-3 px-3 py-2">
@@ -314,8 +339,10 @@ function StepRow({
       <div className="flex min-w-0 flex-1 flex-col gap-1">{header}</div>
       {hasDetails ? (
         <CollapsibleTrigger
-          aria-label={open ? labels.collapse : labels.expand}
+          aria-label={label}
+          aria-labelledby={titleId ? `${toggleId} ${titleId}` : undefined}
           className="ml-auto inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          id={toggleId}
         >
           <ChevronDown
             aria-hidden="true"
@@ -343,14 +370,18 @@ export const AgentStep = /* @__PURE__ */ named(
       status,
       ...rest
     } = props;
-    const split = useMemo(() => splitChildren(children), [children]);
+    const baseId = useId();
+    const { body, header, titleId } = useMemo(
+      () => splitChildren(children, baseId),
+      [children, baseId],
+    );
     const palette = STATUS_CLASSES[status];
-    const hasDetails = split.body.length > 0;
+    const hasDetails = body.length > 0;
     const labels = use(AgentActivityLabelsContext);
 
     const contextValue = useMemo<StepContextValue>(
-      () => ({ status }),
-      [status],
+      () => ({ status, titleId }),
+      [status, titleId],
     );
     const resolvedIcon = icon ?? DEFAULT_STATUS_ICON[status];
 
@@ -377,18 +408,20 @@ export const AgentStep = /* @__PURE__ */ named(
               <>
                 <StepRow
                   hasDetails={hasDetails}
-                  header={split.header}
+                  header={header}
                   icon={resolvedIcon}
                   iconClass={palette.iconClass}
-                  labels={labels}
+                  label={labels.expand}
                   open={open}
+                  titleId={titleId}
+                  toggleId={`${baseId}-toggle`}
                 />
                 {hasDetails ? (
                   <CollapsiblePanel
                     className="border-t border-border/60 px-3 py-2 text-xs"
                     keepMounted
                   >
-                    <div className="flex flex-col gap-2 pl-8">{split.body}</div>
+                    <div className="flex flex-col gap-2 pl-8">{body}</div>
                   </CollapsiblePanel>
                 ) : null}
               </>
@@ -416,18 +449,23 @@ export const AgentStepTitle = /* @__PURE__ */ named(
   "AgentStepTitle",
   ({
     className,
+    id,
     ref,
     ...rest
-  }: AgentStepTitleProps & { ref?: React.Ref<HTMLParagraphElement> }) => (
-    <p
-      className={cn(
-        "text-sm font-medium leading-tight text-foreground",
-        className,
-      )}
-      ref={ref}
-      {...rest}
-    />
-  ),
+  }: AgentStepTitleProps & { ref?: React.Ref<HTMLParagraphElement> }) => {
+    const { titleId } = use(StepContext);
+    return (
+      <p
+        className={cn(
+          "text-sm font-medium leading-tight text-foreground",
+          className,
+        )}
+        id={id ?? titleId}
+        ref={ref}
+        {...rest}
+      />
+    );
+  },
 );
 
 /**
