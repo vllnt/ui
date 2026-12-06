@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Children,
   type ComponentPropsWithoutRef,
   createContext,
   type ReactNode,
@@ -261,10 +262,8 @@ function isAgentStepDetailElement(child: ReactNode): boolean {
 }
 
 function splitChildren(children: ReactNode): ContentSplit {
-  const items = Array.isArray(children)
-    ? (children as ReactNode[])
-    : [children];
-  return items.reduce<ContentSplit>(
+  // Flattens nested arrays, so `items.map(...)` children land in a slot.
+  return Children.toArray(children).reduce<ContentSplit>(
     (split, child) => {
       if (isAgentStepDetailElement(child)) {
         split.body.push(child);

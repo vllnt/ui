@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Children,
   type ComponentPropsWithoutRef,
   createContext,
   type ReactNode,
@@ -608,8 +609,8 @@ const SLOT_KEY_BY_NAME: Record<string, SlotKey> = {
 };
 
 function bucketChildren(children: ReactNode): ChildBuckets {
-  const list: ReactNode[] = Array.isArray(children) ? children : [children];
-  return list.reduce<ChildBuckets>(
+  // Flattens nested arrays, so `items.map(...)` children land in a bucket.
+  return Children.toArray(children).reduce<ChildBuckets>(
     (accumulator, child) => {
       const name = displayName(child);
       if (!name) return accumulator;

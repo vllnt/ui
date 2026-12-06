@@ -109,3 +109,4 @@ Skip `MapControls` for a static map.
 - Out of scope for the MVP: live map tiles (no Mapbox / MapLibre runtime), marker clustering, fullscreen + scale + compass controls, fit-bounds, lines / multi-polygon GeoJSON, custom basemap styles. Wire those externally — you can already swap the backdrop to change the basemap.
 - The SVG canvas emits `data-zoom`, `data-pan-x`, `data-pan-y` for analytics / CSS hooks. Markers emit `data-marker-id`; polygons emit `data-shape-id`.
 - The component throws if you render a sub-component (e.g. `MapZoomIn`) outside the root.
+- Children can be listed one by one or mapped from an array. A fragment (`<>…</>`) does not work as a slot wrapper: pass markers, layers, controls and popups as direct children or in an array.

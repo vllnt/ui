@@ -130,6 +130,29 @@ describe("MapTimeline", () => {
     expect(pause).toHaveAttribute("data-playing", "true");
   });
 
+  it("puts mapped controls next to other children in the footer, not the stage", () => {
+    const { container } = render(
+      <MapTimeline endYear={500} initialYear={0} startYear={0}>
+        <MapTimelineLayer
+          endYear={476}
+          geometry={{ polygon: ROMAN_RING, type: "polygon" }}
+          id="rome"
+          startYear={-27}
+        />
+        {["controls"].map((key) => (
+          <MapTimelineControls key={key}>
+            <MapTimelinePlayButton />
+          </MapTimelineControls>
+        ))}
+      </MapTimeline>,
+    );
+    const button = screen.getByRole("button", { name: "Play" });
+    expect(button).toBeInTheDocument();
+    expect(
+      container.querySelector("[data-current-year]")?.contains(button),
+    ).toBe(false);
+  });
+
   it("throws when subcomponents render outside the root", () => {
     expect(() => render(<MapTimelineSlider />)).toThrow(
       /MapTimeline subcomponent/,
