@@ -17,6 +17,11 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
+const sleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
 const POSTS = [
   "Grid layouts in practice",
   "Theming with tokens",
@@ -80,6 +85,12 @@ export const TypeAndSubmit: Story = {
     await userEvent.clear(field);
     await userEvent.type(field, "react{Enter}");
     await expect(args.onSearch).toHaveBeenLastCalledWith("react");
+    // Wait past the 300 ms debounce: Enter already searched, so the debounce
+    // must not emit "react" a second time (#1097).
+    await sleep(600);
+    await expect(args.onSearch).toHaveBeenCalledTimes(2);
+    await expect(args.onSearch).toHaveBeenNthCalledWith(1, "hooks");
+    await expect(args.onSearch).toHaveBeenNthCalledWith(2, "react");
     await expect(field).toHaveValue("react");
   },
   // Its play function changes the story on load: the visual diff would

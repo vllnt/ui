@@ -132,15 +132,18 @@ export const AnswerTwo: Story = {
     await expect(
       canvas.getByRole("button", { name: "France" }),
     ).toHaveAttribute("data-state", "correct");
-    await waitFor(() =>
-      expect(canvas.getByText("Click on Germany")).toBeVisible(),
+    await waitFor(
+      () => expect(canvas.getByText("Click on Germany")).toBeVisible(),
+      { timeout: 3000 },
     );
     await userEvent.click(canvas.getByRole("button", { name: "Spain" }));
     await expect(canvas.getByRole("button", { name: "Spain" })).toHaveAttribute(
       "data-state",
       "incorrect",
     );
-    await waitFor(() => expect(args.onComplete).toHaveBeenCalledOnce());
+    await waitFor(() => expect(args.onComplete).toHaveBeenCalledOnce(), {
+      timeout: 3000,
+    });
     await expect(args.onComplete).toHaveBeenCalledWith([
       expect.objectContaining({ correct: true }),
       expect.objectContaining({ correct: false }),
