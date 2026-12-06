@@ -655,6 +655,57 @@ function useRankedList(
   }, [items, list, query, registered, score]);
 }
 
+/**
+ * Scrolls the list so its highlighted item shows whole, keeping the list's
+ * scroll padding clear, as ui-sdk does. ui-sdk measures the item with
+ * `getBoundingClientRect`, which a scale on an ancestor shrinks, such as a
+ * popover or dialog opening with `zoom-in-95`, yet scrolls in the list's own
+ * pixels: End right after opening stops short and the last item stays
+ * hidden. Dividing by the list's scale measures in the list's own pixels.
+ */
+function revealHighlighted(list: HTMLElement): void {
+  const item = list.querySelector<HTMLElement>(
+    "[cmdk-item][data-selected='true']",
+  );
+  if (!item) {
+    return;
+  }
+  const box = list.getBoundingClientRect();
+  const scale = box.height / list.offsetHeight || 1;
+  const style = getComputedStyle(list);
+  const before = Number.parseFloat(style.scrollPaddingTop) || 0;
+  const after = Number.parseFloat(style.scrollPaddingBottom) || 0;
+  const top =
+    (item.getBoundingClientRect().top - box.top) / scale -
+    list.clientTop +
+    list.scrollTop;
+  const bottom = top + item.offsetHeight;
+  if (top - before < list.scrollTop) {
+    list.scrollTop = top - before;
+  } else if (bottom + after > list.scrollTop + list.clientHeight) {
+    list.scrollTop = bottom + after - list.clientHeight;
+  }
+}
+
+/** Corrects the scroll each time the highlight moves, after ui-sdk's own. */
+function useRevealHighlighted(list: HTMLElement | null): void {
+  React.useEffect(() => {
+    if (!list) {
+      return;
+    }
+    const observer = new MutationObserver(() => {
+      revealHighlighted(list);
+    });
+    observer.observe(list, {
+      attributeFilter: ["data-selected"],
+      subtree: true,
+    });
+    return () => {
+      observer.disconnect();
+    };
+  }, [list]);
+}
+
 const CommandList = /* @__PURE__ */ named(
   "CommandList",
   ({
@@ -673,6 +724,7 @@ const CommandList = /* @__PURE__ */ named(
       query: search?.query ?? "",
       score: search?.score,
     });
+    useRevealHighlighted(list);
 
     return (
       <InListContext value>

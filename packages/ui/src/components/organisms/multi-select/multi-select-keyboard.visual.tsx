@@ -10,7 +10,7 @@ const options = [
 ];
 
 async function expectActive(page: Page, name: string) {
-  const option = page.getByRole("option", { name });
+  const option = page.getByRole("option", { exact: true, name });
   await expect(option).toHaveAttribute("data-selected", "true");
   const id = await option.getAttribute("id");
   await expect(page.getByRole("listbox")).toHaveAttribute(
@@ -101,5 +101,116 @@ test.describe("MultiSelect keyboard without search (#960)", () => {
     );
     await expect(page.getByRole("listbox")).not.toHaveAttribute("tabindex");
     await expect(search).toBeFocused();
+  });
+});
+
+const many = Array.from({ length: 30 }, (_, index) => ({
+  label: `Option ${index + 1}`,
+  value: `option-${index + 1}`,
+}));
+
+/** Width of the list's focus ring, `ring-2`. */
+const RING = 2;
+
+/**
+ * Reads the list's box and the highlighted option's box once the popover's
+ * enter animation has settled.
+ *
+ * @param page - The page under test.
+ * @returns Both boxes, in the page.
+ */
+async function settledBoxes(page: Page) {
+  const read = () =>
+    page.evaluate(() => {
+      const list = document.querySelector("[cmdk-list]");
+      const row = list?.querySelector("[cmdk-item][data-selected='true']");
+      const box = (element?: Element | null) => {
+        const rect = element?.getBoundingClientRect();
+        return rect
+          ? [rect.top, rect.right, rect.bottom, rect.left].map(Math.round)
+          : [];
+      };
+      return { list: box(list), row: box(row) };
+    });
+  let last = await read();
+  await expect(async () => {
+    const now = await read();
+    const same = JSON.stringify(now) === JSON.stringify(last);
+    last = now;
+    expect(same).toBe(true);
+  }).toPass({ intervals: [100] });
+  return last;
+}
+
+/**
+ * Checks that the highlighted option leaves the inset ring clear on all four sides.
+ *
+ * @param page - The page under test.
+ */
+async function expectRingClear(page: Page) {
+  const { list, row } = await settledBoxes(page);
+  const [top, right, bottom, left] = list;
+  const [rowTop, rowRight, rowBottom, rowLeft] = row;
+  expect(rowTop).toBeGreaterThanOrEqual(top + RING);
+  expect(rowRight).toBeLessThanOrEqual(right - RING);
+  expect(rowBottom).toBeLessThanOrEqual(bottom - RING);
+  expect(rowLeft).toBeGreaterThanOrEqual(left + RING);
+}
+
+test.describe("MultiSelect long list (#1013)", () => {
+  for (const searchable of [false, true]) {
+    test(`End right after opening shows the last option whole (searchable: ${searchable})`, async ({
+      mount,
+      page,
+    }) => {
+      await mount(
+        <div className="w-80 p-6">
+          <MultiSelect
+            aria-label="Options"
+            options={many}
+            searchable={searchable}
+          />
+        </div>,
+      );
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Enter");
+      await expect(
+        searchable
+          ? page.getByRole("combobox", { name: "Search options" })
+          : page.getByRole("listbox"),
+      ).toBeFocused();
+      await page.keyboard.press("End");
+      const option = page.getByRole("option", {
+        exact: true,
+        name: "Option 30",
+      });
+      await expect(option).toHaveAttribute("data-selected", "true");
+      const { list, row } = await settledBoxes(page);
+      expect(row[0]).toBeGreaterThanOrEqual(list[0]);
+      expect(row[2]).toBeLessThanOrEqual(list[2]);
+    });
+  }
+
+  test("keeps the list's focus ring clear at Home and End", async ({
+    mount,
+    page,
+  }) => {
+    await mount(
+      <div className="w-80 p-6">
+        <MultiSelect aria-label="Options" options={many} />
+      </div>,
+    );
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("listbox")).toHaveCSS(
+      "box-shadow",
+      /rgb.* 0px 0px 0px 2px inset/,
+    );
+    await page.keyboard.press("End");
+    await expectActive(page, "Option 30");
+    await expectRingClear(page);
+    await page.keyboard.press("Home");
+    await expectActive(page, "Option 1");
+    await expectRingClear(page);
   });
 });

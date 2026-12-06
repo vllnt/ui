@@ -317,14 +317,21 @@ const FocusModelContext =
  * Gives focus to the item's menu whenever something focuses the item. ui-sdk
  * focuses the item it highlights (on open from the keyboard, on each key, on
  * hover, and on the submenu trigger when a submenu closes); in the virtual
- * model the menu that holds the item takes that focus instead.
+ * model the menu that holds the item takes that focus instead. Returns what
+ * gives the item back its own `focus()`, so a menu switched to the roving
+ * model focuses its items again.
  */
-function focusMenuInstead(item: HTMLElement | null): void {
-  if (item) {
-    item.focus = (options) => {
-      item.closest<HTMLElement>(MENU)?.focus(options);
-    };
+function focusMenuInstead(item: HTMLElement | null): (() => void) | undefined {
+  if (!item) {
+    return undefined;
   }
+  item.focus = (options) => {
+    item.closest<HTMLElement>(MENU)?.focus(options);
+  };
+
+  return () => {
+    Reflect.deleteProperty(item, "focus");
+  };
 }
 
 /**
@@ -354,20 +361,24 @@ function useItemRender<State>(
 /**
  * A press on an item of the menu leaves focus on the menu: without it, the
  * press would focus the item, as a link or a button rendered with `asChild`
- * does. The click still runs the item.
+ * does. The click still runs the item. A press on anything else in the menu,
+ * such as a filter input, focuses it as usual.
  */
 function keepFocusOnPress(event: MouseEvent): void {
   const { currentTarget: menu, target } = event;
-  if (target instanceof Element && target.closest(MENU) === menu) {
+  if (
+    target instanceof Element &&
+    target.closest(MENU_ITEM)?.closest(MENU) === menu
+  ) {
     event.preventDefault();
   }
 }
 
 /**
  * Keeps a virtual-focus menu's `aria-activedescendant` on its highlighted
- * item, and clears it when the item loses the highlight or leaves the page.
- * It never moves focus: the items do that (see `focusMenuInstead`). Returns
- * what stops it.
+ * item, and clears it when the item loses the highlight or leaves the page,
+ * or the menu stops following. It never moves focus: the items do that (see
+ * `focusMenuInstead`). Returns what stops it.
  */
 function followHighlight(menu: HTMLElement): () => void {
   const sync = () => {
@@ -392,6 +403,7 @@ function followHighlight(menu: HTMLElement): () => void {
   return () => {
     observer.disconnect();
     menu.removeEventListener("mousedown", keepFocusOnPress);
+    menu.removeAttribute("aria-activedescendant");
   };
 }
 
