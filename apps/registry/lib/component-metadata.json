@@ -4801,6 +4801,10 @@
         "name": "Default"
       },
       {
+        "id": "overlay-popover--text-only",
+        "name": "Text Only"
+      },
+      {
         "id": "overlay-popover--demo",
         "name": "Demo"
       }
