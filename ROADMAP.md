@@ -119,7 +119,7 @@ Builds on 0.4.0: a flat default theme with opt-in glass (#768), glass tokens, au
 - [x] v050-foundations-shell.7 (shell) Rich switcher rows: description, status, mark, `hrefLang` and a `renderNetworkLabel` render prop — #770, #857, #862, #884
 - [x] v050-foundations-shell.8 (shell) Link options on nav, footer and CTA: `hrefLang`, mark, and an external CTA — #770, #855
 - [x] v050-foundations-shell.9 (shell) Export the theme cookie script and writer, so a page without React can seed the theme — #770, #869
-- [ ] v050-foundations-shell.10 (shell) Site-shell docs page (en, fr): examples, slot table, server-component rule, no-React click recipe — #770
+- [x] v050-foundations-shell.10 (shell) Site-shell docs page (en, fr): examples, slot table, server-component rule, no-React click recipe — #770
 - [x] v050-foundations-shell.11 (contracts) Per-component contract schema in `@vllnt/ui-core`, Button first, checked on web and native — #727, #879
 - [x] v050-foundations-shell.12 (contracts) Define-once: a Badge pilot from one definition file and a generator, then framework-neutral style recipes (after `.11`) — #738, #739, #885, #887
 - [ ] v050-foundations-shell.13 (adapter) Framework adapter for links, images and navigation: no component imports `next/*`; plain anchors by default, a Next app adds one provider (breaking, with a migration step) — #737
