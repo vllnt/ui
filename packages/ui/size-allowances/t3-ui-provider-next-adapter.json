@@ -1,0 +1,6 @@
+{
+  "reason": "Adds the framework adapter to the root entry (#737): UIProvider, AdapterLink, AdapterImage and the usePathname, useSearchParams and useNavigate hooks, a new module that imports only react; +1,447 B raw, +553 B gzip.",
+  "bytes": {
+    "* (every export, up front)": 1500
+  }
+}

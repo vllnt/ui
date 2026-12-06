@@ -159,8 +159,12 @@ function SearchBarInner({
 
     // Clear typing timeout
     clearTimeout(typingTimeoutReference.current);
+    // Submitting commits the query now: drop the pending debounce and record
+    // the query so the debounce does not emit it a second time.
+    clearTimeout(commitTimeoutReference.current);
 
     const trimmedQuery = query.trim();
+    lastDebouncedQueryReference.current = trimmedQuery;
     if (onSearch) {
       onSearch(trimmedQuery);
     } else {

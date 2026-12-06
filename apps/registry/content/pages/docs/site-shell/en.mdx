@@ -283,7 +283,19 @@ Only when the shell is the only theme provider of the page (no `SiteThemeProvide
 
 ### Link events and analytics
 
-Every link the header and the footer draw carries `data-shell-slot`: `bar`, `menu`, `cta`, `switcher` or `footer`. Mount `ShellLinkEvents` once, in a `"use client"` file, to get each click with its anchor and slot:
+Every link the header and the footer draw carries `data-shell-slot`, which names where the shell draws it. The values are a contract: your scripts and tests can select on them.
+
+| `data-shell-slot` | Where                     | The link                                                                                                                  | Reported by `ShellLinkEvents` |
+| ----------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `bar`             | Header bar                | The brand link to `homeHref` (only without `network`), each nav item shown in the bar and the short `locale` link (`FR`). | Yes                           |
+| `menu`            | Header menu               | Each nav item in the menu and the `locale` link with the language name (`FR · Français`).                                 | Yes                           |
+| `cta`             | Header bar and menu       | The `cta` button, internal or `external`.                                                                                 | Yes                           |
+| `switcher`        | Site switcher (`network`) | Each row. The `current` row links to `homeHref`.                                                                          | Yes                           |
+| `footer`          | Footer columns            | Each column link, internal or `external`.                                                                                 | Yes                           |
+
+Links you pass in as nodes, such as the footer's `bottom` row or the header's `actions`, carry no slot. The shell writes no other value, so `ShellLinkEvents` reports every slot above.
+
+Mount `ShellLinkEvents` once, in a `"use client"` file, to get each click with its anchor and slot:
 
 ```tsx
 "use client";
@@ -303,7 +315,19 @@ export function AcmeLinkTracking() {
 
 - It adds one `click` listener on the document and renders nothing. Middle-clicks and right-clicks are not reported, and a `stopPropagation()` between the link and the document hides the click.
 - `data` on a nav item, the `cta`, the `locale` link, a network row or a footer link adds your own `data-*` attributes, e.g. `{ "data-to": "pricing" }`. Any key that does not start with `data-` is dropped, and `data-shell-slot` cannot be replaced.
-- A page with no React can select on `a[data-shell-slot]` in its own script.
+
+A page with no React (plain HTML, a static site, another framework) needs no import: one listener on the document reads the same attributes.
+
+```js
+document.addEventListener("click", (event) => {
+  const link = event.target.closest("a[data-shell-slot]");
+  if (!link) return;
+  const slot = link.dataset.shellSlot; // "bar", "menu", "cta", "switcher" or "footer"
+  report("shell_link", { slot, href: link.href }); // your analytics call
+});
+```
+
+Like `ShellLinkEvents`, it gets a left click or Enter on the link, not a middle-click (that fires `auxclick`). `link.href` is the absolute URL.
 
 ### Languages: `hrefLang` and `mark`
 

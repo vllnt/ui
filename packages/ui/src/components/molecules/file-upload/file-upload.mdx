@@ -39,6 +39,8 @@ import { FileUpload } from '@vllnt/ui'
 
 {/* api-table:start */}
 
+Props: `FileUploadProps`
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `browseLabel` | `string` | No | - |
@@ -48,19 +50,6 @@ import { FileUpload } from '@vllnt/ui'
 | `onFilesChange` | `(files: File[]) => void` | No | Callback: `(files: File[]) => void` |
 
 Also accepts the other native `<input>` element props.
-
-### FileUploadDropzone
-
-| Prop | Type | Required | Description |
-| ---- | ---- | -------- | ----------- |
-| `browseLabel` | `string` | Yes | - |
-| `children` | `React.ReactNode` | Yes | React content (JSX, string, number, etc.) |
-| `disabled` | `boolean` | No | `true` or `false` |
-| `dropzoneText` | `string` | Yes | - |
-| `helperText` | `string` | Yes | - |
-| `isDragging` | `boolean` | Yes | `true` or `false` |
-| `onDragStateChange` | `(dragging: boolean) => void` | Yes | Callback: `(dragging: boolean) => void` |
-| `onFilesDrop` | `(files: FileList) => void` | Yes | Callback: `(files: FileList) => void` |
 
 {/* api-table:end */}
 

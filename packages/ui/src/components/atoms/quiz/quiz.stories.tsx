@@ -46,11 +46,11 @@ export const Demo: Story = {
   },
   parameters: { demo: { durationMs: 9500 } },
   play: demoPlay(async (demo, { canvas }) => {
-    await demo.click(canvas.getByRole("button", { name: "London" }));
+    await demo.click(canvas.getByRole("radio", { name: "London" }));
     await demo.click(canvas.getByRole("button", { name: "Check Answer" }));
     await expect(canvas.getByText("Not quite right.")).toBeVisible();
     await demo.click(canvas.getByRole("button", { name: "Try Again" }));
-    await demo.click(canvas.getByRole("button", { name: "Paris" }));
+    await demo.click(canvas.getByRole("radio", { name: "Paris" }));
     await demo.click(canvas.getByRole("button", { name: "Check Answer" }));
     await expect(canvas.getByText("Correct!")).toBeVisible();
   }),

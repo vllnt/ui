@@ -1,0 +1,106 @@
+{
+  "blog-card": {
+    "types": ["ContentCardPost", "ContentCardProps"],
+    "runtime": { "BlogCard": "BlogCard", "ContentCard": "ContentCard" }
+  },
+  "breadcrumb": {
+    "types": ["BreadcrumbItem", "BreadcrumbLabels", "BreadcrumbProps"],
+    "runtime": {
+      "Breadcrumb": "Breadcrumb"
+    }
+  },
+  "button-group": {
+    "types": ["ButtonGroupProps"],
+    "runtime": {
+      "ButtonGroup": "ButtonGroup",
+      "buttonGroupVariants": "buttonGroupVariants"
+    }
+  },
+  "chain-of-thought": {
+    "types": [
+      "ChainOfThoughtProps",
+      "ChainOfThoughtStatus",
+      "ChainOfThoughtStep"
+    ],
+    "runtime": {
+      "ChainOfThought": "ChainOfThought"
+    }
+  },
+  "checklist": {
+    "types": ["ChecklistItem", "ChecklistProps"],
+    "runtime": {
+      "CHECKLIST_PROGRESS_EVENT": "CHECKLIST_PROGRESS_EVENT",
+      "Checklist": "Checklist",
+      "parseChecklistStorageValue": "parseChecklistStorageValue"
+    }
+  },
+  "era-comparison": {
+    "types": [
+      "EraColor",
+      "EraColumnProps",
+      "EraComparisonProps",
+      "EraDomainProps",
+      "EraFigureProps",
+      "EraHighlightProps"
+    ],
+    "runtime": {
+      "EraColumn": "EraColumn",
+      "EraComparison": "EraComparison",
+      "EraDomain": "EraDomain",
+      "EraFigure": "EraFigure",
+      "EraHighlight": "EraHighlight",
+      "useEraColumnColor": "useEraColumnColor"
+    }
+  },
+  "item": {
+    "types": [
+      "ItemActionsProps",
+      "ItemContentProps",
+      "ItemDescriptionProps",
+      "ItemMediaProps",
+      "ItemProps",
+      "ItemTitleProps"
+    ],
+    "runtime": {
+      "Item": "Item",
+      "ItemActions": "ItemActions",
+      "ItemContent": "ItemContent",
+      "ItemDescription": "ItemDescription",
+      "ItemMedia": "ItemMedia",
+      "ItemTitle": "ItemTitle",
+      "itemVariants": "itemVariants"
+    }
+  },
+  "kbd": {
+    "types": ["KbdProps"],
+    "runtime": {
+      "Kbd": "Kbd",
+      "kbdVariants": "kbdVariants"
+    }
+  },
+  "progress-card": {
+    "types": ["ProgressCardProgress", "ProgressCardProps"],
+    "runtime": { "ContentCard": "ProgressCard" }
+  },
+  "quiz": {
+    "types": ["QuizOption", "QuizProps"],
+    "runtime": { "Quiz": "Quiz" }
+  },
+  "scrim": {
+    "types": ["ScrimProps"],
+    "runtime": {
+      "Scrim": "Scrim"
+    }
+  },
+  "separator": {
+    "types": ["PlainSeparatorProps"],
+    "runtime": { "PlainSeparator": "PlainSeparator", "Separator": "Separator" }
+  },
+  "severity-badge": {
+    "types": ["SeverityBadgeLevel", "SeverityBadgeProps"],
+    "runtime": {
+      "SeverityBadge": "SeverityBadge",
+      "severityBadgeVariants": "severityBadgeVariants"
+    }
+  }
+}

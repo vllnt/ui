@@ -82,6 +82,8 @@ import {
 
 {/* api-table:start */}
 
+Props: `TransactionListProps`
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `currency` | `string` | No | - |
@@ -91,15 +93,6 @@ import {
 | `transactions` | [`Transaction`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/transaction-list/transaction-list.tsx)`[]` | Yes | Array of `Transaction` objects |
 
 Also accepts all native `<div>` element props.
-
-### TransactionListItem
-
-| Prop | Type | Required | Description |
-| ---- | ---- | -------- | ----------- |
-| `currency` | `string` | No | - |
-| `labels` | [`TransactionListLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/transaction-list/transaction-list.tsx) | No | `TransactionListLabels` object |
-| `locale` | `string` | No | - |
-| `transaction` | [`Transaction`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/transaction-list/transaction-list.tsx) | Yes | `Transaction` object |
 
 {/* api-table:end */}
 

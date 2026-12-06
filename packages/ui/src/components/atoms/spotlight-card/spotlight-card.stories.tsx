@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
 
 import { withWrapper } from "../../../../.storybook/decorators";
 
@@ -17,3 +18,32 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+/**
+ * Moves the pointer onto the card: the spotlight shows, centred where the
+ * pointer is. Leaving the card hides it again.
+ */
+export const PointerSpotlight: Story = {
+  play: async ({ canvas, userEvent }) => {
+    const content = canvas.getByText("Move your pointer across me");
+    const card = content.parentElement;
+    const spotlight = card?.querySelector<HTMLElement>('[aria-hidden="true"]');
+    if (!card || !spotlight) throw new Error("SpotlightCard parts missing");
+    await expect(spotlight.style.opacity).toBe("0");
+    const { left, top } = card.getBoundingClientRect();
+    await userEvent.pointer({
+      coords: { clientX: left + 40, clientY: top + 30 },
+      target: card,
+    });
+    // The spotlight is drawn on the next animation frame.
+    await new Promise(requestAnimationFrame);
+    await expect(spotlight.style.opacity).toBe("1");
+    await expect(spotlight.style.background).toContain("at 40px 30px");
+    await userEvent.unhover(card);
+    await expect(spotlight.style.opacity).toBe("0");
+    await expect(spotlight.style.background).toBe("");
+  },
+  // Its play function changes the story on load: the visual diff would
+  // capture it mid-play.
+  tags: ["visual-skip"],
+};

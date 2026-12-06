@@ -303,6 +303,10 @@ async function assertNodeResolution(manifest, packedDirectory) {
       'if (required.plugins?.length !== preset.default.plugins.length) throw new Error("require(\\"@vllnt/ui/tailwind-preset\\") returns a preset with different plugins.");',
       'const { default: manifest } = await import("@vllnt/ui/package.json", { with: { type: "json" } });',
       'if (manifest.name !== "@vllnt/ui") throw new Error(`Invalid package.json export: ${manifest.name}`);',
+      // The Next.js adapter has its own entry, not the `./*` component pattern.
+      'const { NextAdapter } = await import("@vllnt/ui/adapters/next");',
+      'if (typeof NextAdapter !== "function") throw new Error("@vllnt/ui/adapters/next does not export NextAdapter.");',
+      'if (!import.meta.resolve("@vllnt/ui/adapters/next").endsWith("/dist/adapters/next.js")) throw new Error("@vllnt/ui/adapters/next resolves outside dist/adapters.");',
       // The stylesheets resolve through `exports` to their own files. Without
       // its entry, `./flow-diagram.css` would fall to the `./*` JS pattern.
       'for (const stylesheet of ["styles.css", "flow-diagram.css"]) {',

@@ -1,3 +1,5 @@
+"use client";
+
 import { Activity, Bot, Compass, Layers3, Sparkles } from "lucide-react";
 
 import { BottomBar } from "../../atoms/bottom-bar/bottom-bar";
@@ -11,6 +13,11 @@ import { ChatDockSection } from "../../molecules/chat-dock-section/chat-dock-sec
 import { CanvasView } from "../../organisms/canvas-view/canvas-view";
 
 import { CanvasShell } from "./canvas-shell";
+
+/** Demo handler: keeps the action buttons rendered without wiring a real action. */
+function noop(): void {
+  return;
+}
 
 function DemoLeftBar() {
   return (
@@ -107,6 +114,7 @@ function DemoRightBar() {
                 speaker: "Operator",
               },
             ]}
+            onOpenThread={noop}
           />
           <GlassPanel className="p-4">
             <div className="text-[11px] font-medium uppercase tracking-[0.24em] text-muted-foreground">

@@ -112,25 +112,25 @@ Builds on 0.4.0: a flat default theme with opt-in glass (#768), glass tokens, au
 
 - [ ] v050-foundations-shell.1 (A) Opt-in glass: keep the flat default; every glass surface inside `data-glass="on"` keeps its automatic solid fallback, and the `backdrop-filter` budget (max stacked layers, blur radius, per-viewport cost) is checked in CI: the static test from 0.4.0 plus a runtime count of blurred layers on key pages — #684
 - [~] v050-foundations-shell.2 (B) Spatial-ready foundations: the RFC is merged ([`docs/foundations/SPATIAL.md`](./docs/foundations/SPATIAL.md), #632); build it: depth roles, target sizes and press and raise motion in `tokens.json` (#846), `@vllnt/ui-core` asserts them (#847), affordance, exit-class, reduced-motion and elevation guards (#848), `data-input` target sizes with a hit-area check (#849), axe gate for WCAG 2.2 AA incl. 2.5.8 and 1.4.13 (#850), native 44 pt targets, focus and long-press paths (#851) — #631, #632
-- [ ] v050-foundations-shell.3 (cross-cutting) Accessibility under opt-in glass: WCAG 2.2 AA contrast on the flat default and on translucent surfaces inside every glass scope; glass turns solid under `prefers-reduced-transparency`, `prefers-contrast: more` and `forced-colors`, and `prefers-reduced-motion` stops glass animation — #681, #714
-- [ ] v050-foundations-shell.4 (shell) Theme cookie: a cookie-backed theme store for the shell, the cookie name always set by the app — #770, #843
+- [ ] v050-foundations-shell.3 (cross-cutting) Accessibility under opt-in glass: WCAG 2.2 AA contrast on the flat default and on translucent surfaces inside every glass scope; glass turns solid under `prefers-reduced-transparency`, `prefers-contrast: more` and `forced-colors`, and `prefers-reduced-motion` stops glass animation — #681, #714; open: #1121 (glass text contrast in stories)
+- [x] v050-foundations-shell.4 (shell) Theme cookie: a cookie-backed theme store for the shell, the cookie name always set by the app — #770, #843
 - [x] v050-foundations-shell.5 (shell) Data attributes and slots on every shell link (`data-shell-slot`, `data-*` passthrough) — #770, #844
-- [ ] v050-foundations-shell.6 (shell) Click events: `ShellLinkEvents` reports clicks on shell links with their slot — #770, #845
-- [ ] v050-foundations-shell.7 (shell) Rich switcher rows: description, status, mark, `hrefLang` and a `renderNetworkLabel` render prop — #770
-- [ ] v050-foundations-shell.8 (shell) Link options on nav, footer and CTA: `hrefLang`, mark, and an external CTA — #770
-- [ ] v050-foundations-shell.9 (shell) Export the theme cookie script and writer, so a page without React can seed the theme — #770
-- [ ] v050-foundations-shell.10 (shell) Site-shell docs page (en, fr): examples, slot table, server-component rule, no-React click recipe — #770
-- [ ] v050-foundations-shell.11 (contracts) Per-component contract schema in `@vllnt/ui-core`, Button first, checked on web and native — #727
-- [ ] v050-foundations-shell.12 (contracts) Define-once: a Badge pilot from one definition file and a generator, then framework-neutral style recipes (after `.11`) — #738, #739
+- [x] v050-foundations-shell.6 (shell) Click events: `ShellLinkEvents` reports clicks on shell links with their slot — #770, #845
+- [x] v050-foundations-shell.7 (shell) Rich switcher rows: description, status, mark, `hrefLang` and a `renderNetworkLabel` render prop — #770, #857, #862, #884
+- [x] v050-foundations-shell.8 (shell) Link options on nav, footer and CTA: `hrefLang`, mark, and an external CTA — #770, #855
+- [x] v050-foundations-shell.9 (shell) Export the theme cookie script and writer, so a page without React can seed the theme — #770, #869
+- [x] v050-foundations-shell.10 (shell) Site-shell docs page (en, fr): examples, slot table, server-component rule, no-React click recipe — #770, #1127
+- [x] v050-foundations-shell.11 (contracts) Per-component contract schema in `@vllnt/ui-core`, Button first, checked on web and native — #727, #879
+- [x] v050-foundations-shell.12 (contracts) Define-once: a Badge pilot from one definition file and a generator, then framework-neutral style recipes (after `.11`) — #738, #739, #885, #887
 - [ ] v050-foundations-shell.13 (adapter) Framework adapter for links, images and navigation: no component imports `next/*`; plain anchors by default, a Next app adds one provider (breaking, with a migration step) — #737
-- [ ] v050-foundations-shell.14 (agents) AGENTS.md prompts: a setup prompt that adds an AGENTS.md note to the consumer app, and a copy-prompt box on docs and component pages — #724, #725
-- [ ] v050-foundations-shell.15 (gate) Visual gate that fails on an unaccepted change; retire the old job that rewrites snapshots — #736
-- [ ] v050-foundations-shell.16 (components) Unstyled Toggle and ToggleGroup, TooltipArrow with `closeDelay` and toggleable Tooltip, Slider part classes and thumb props — #755, #756, #757
+- [x] v050-foundations-shell.14 (agents) AGENTS.md prompts: a setup prompt that adds an AGENTS.md note to the consumer app, and a copy-prompt box on docs and component pages — #724, #725, #905, #890
+- [x] v050-foundations-shell.15 (gate) Visual gate that fails on an unaccepted change; retire the old job that rewrites snapshots — #736, #854, #856
+- [x] v050-foundations-shell.16 (components) Unstyled Toggle and ToggleGroup, TooltipArrow with `closeDelay` and toggleable Tooltip, Slider part classes and thumb props — #755, #756, #757, #858, #861, #864
 - [ ] v050-foundations-shell.17 (components) External links: an ↗ mark and a hidden "(opens in a new tab)" text, with an `externalLabel` prop — #813
 - [ ] v050-foundations-shell.18 (deps) Bump ui-sdk to the newest beta once it is at least 7 days old, with visual parity and size checks — #735
 - [ ] v050-foundations-shell.19 (docs) Version-matched docs inside the npm packages: `@vllnt/ui` is done; the native part is left (`@vllnt/ui-native` pages plus a check) — #722
-- [ ] v050-foundations-shell.20 (site) An indexable `/components/native` route for the native catalogue (en, fr), with `?platform=native` canonical to it — #853
-- [ ] v050-foundations-shell.21 (components) DropdownMenu virtual focus (`aria-activedescendant`) — #750
+- [x] v050-foundations-shell.20 (site) An indexable `/components/native` route for the native catalogue (en, fr), with `?platform=native` canonical to it — #853, #902, #907
+- [x] v050-foundations-shell.21 (components) DropdownMenu virtual focus (`aria-activedescendant`) — #750, #906
 - [ ] v050-foundations-shell.22 Validate v050-foundations-shell.1–21: CT + axe with and without `data-glass="on"` under reduced transparency, more contrast, forced colors and reduced motion, the CI blurred-layer budget, web + native target-size checks, shell click and cookie tests, a Vite consumer build without `next`, Visual Diff blocking; plus the prompt e2e (`.14`), a story and a test per component change (`.16`, `.17`, `.21`), visual parity and `size` after the ui-sdk bump (`.18`), the Badge generator and style-recipe diff (`.12`), the native docs check (`.19`) and the route's canonical and sitemap (`.20`) (E2E)
 
 ## v060-genui-spatial [PLANNED — 0.6.0, after 0.5.0 stable]

@@ -16,7 +16,9 @@
  *   --api-only  refresh only the generated API parts of existing docs: the props tables (the
  *               text between the api-table markers, or, in a page without markers, the tables
  *               after `<Controls />`) and the `## Type Definitions` section, each only when
- *               nothing hand-written sits there. Other text is never touched.
+ *               nothing hand-written sits there. A page whose props table is hand-written
+ *               gets only its `Props:` line, between the api-props markers. Other text is
+ *               never touched.
  *   --dry-run   with --api-only, print what would change and write nothing.
  *
  * The relative imports end in `.ts` so the script also runs under plain Node (type stripping).
@@ -24,12 +26,15 @@
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'fs'
 import { basename, dirname, join, relative, sep } from 'path'
-import { fileURLToPath } from 'url'
+import { fileURLToPath, pathToFileURL } from 'url'
 
-import { type ApiRefresh, refreshApiTable, refreshTypeDefinitions, wrapApiTable } from './lib/api-region.ts'
+import { type ApiRefresh, refreshApiTable, refreshPropsLine, refreshTypeDefinitions, wrapApiTable } from './lib/api-region.ts'
 import { GENERATED_MARK } from './lib/definition-generator.ts'
+import { importBlockNames } from './lib/docs-imports.ts'
 import {
   type ComponentDirectory,
+  cvaVariantNames,
+  declarationEnd,
   describeAccepted,
   extractExports,
   extractTypeBlock,
@@ -38,11 +43,11 @@ import {
   parseMembers,
   type PropInfo as SourcePropInfo,
   readObjectType,
+  skipCommentOrString,
   toPascalCase,
   type VariantInfo,
 } from './lib/component-source.ts'
 import { SHELL_PART_DIRS } from './lib/shell-parts.ts'
-import { collectSubpaths } from './subpaths.ts'
 import { createTypeResolver, splitReferences, splitUnion, type TypeResolution } from './lib/type-resolver.ts'
 
 const __filename = fileURLToPath(import.meta.url)
@@ -90,6 +95,8 @@ interface ComponentMeta {
   registryDependencies: string[]
   variants: VariantInfo[]
   props: PropInfo[]
+  /** The type the component's function takes, which `props` are read from (`ContentCardProps` for BlogCard). */
+  propsType?: string
   /** What the props type takes besides `props`, as one sentence. */
   accepts?: string
   /** Resolves a type written in the component source to what the tables show. */
@@ -97,6 +104,8 @@ interface ComponentMeta {
   exports: string[]
   /** Names the component's `@vllnt/ui/<dirName>` subpath exports, types included. */
   importable: Set<string>
+  /** The runtime names the subpath exports: local name in the source -> exported name. */
+  rootNames: Map<string, string>
   hasStories: boolean
   storyExports: string[]
   subComponents: SubComponentInfo[]
@@ -197,7 +206,10 @@ function extractAllTypes(source: string): TypeDefinition[] {
     const declaration = readObjectType(source, match.index + match[0].length)
     if (declaration) {
       const fields = parsePropsFromBlock(declaration.body)
-      const accepted = describeAccepted(`${declaration.head} ${declaration.tail}`)
+      /** The cva variants the type does not declare itself; `level` on SeverityBadgeProps already has its own row. */
+      const variantNames = (constant: string): string[] =>
+        cvaVariantNames(source, constant).filter((variant) => !fields.some((field) => field.name === variant))
+      const accepted = describeAccepted(`${declaration.head} ${declaration.tail}`, variantNames)
       types.push({ name, fields, source: declaration.body, ...(accepted ? { accepts: accepted } : {}) })
     }
   }
@@ -222,25 +234,80 @@ function findPropsType(componentName: string, allTypes: TypeDefinition[]): TypeD
   return allTypes.find((t) => t.name.toLowerCase() === wanted)
 }
 
-function extractProps(source: string, componentName: string, allTypes: TypeDefinition[]): PropInfo[] {
-  const propsTypeName = `${componentName}Props`
-  const typeDef = findPropsType(componentName, allTypes)
-  if (typeDef) return typeDef.fields
+/**
+ * Index of the `)` that closes the `(` at `open`, skipping strings and `/* … *\/` and `// …`
+ * comments, so the apostrophe in `/* don't *\/` does not start a string.
+ */
+function closingParen(source: string, open: number): number {
+  let depth = 0
+  for (let index = open; index < source.length; index++) {
+    const skipped = skipCommentOrString(source, index)
+    if (skipped !== index) index = skipped
+    else if (source[index] === '(') depth++
+    else if (source[index] === ')' && --depth === 0) return index
+  }
+  return source.length
+}
 
-  const typePatterns = [
-    new RegExp(`(?:type|interface)\\s+${propsTypeName}\\s*=?\\s*\\{`, 's'),
-    /(?:type|interface)\s+\w*Props\w*\s*=?\s*\{/s,
-  ]
+/**
+ * The type annotating the first parameter of the component's function, read from its declaration:
+ * `function BlogCard(props: ContentCardProps)` → `ContentCardProps`,
+ * `const EraComparison = named("EraComparison", ({ … }: EraComparisonProps & …) =>` → `EraComparisonProps`.
+ * Only the component's own parameter list is read (the first `(…)` followed by `=>` or a body),
+ * so an unannotated one, `function Foo()` or `forwardRef<…, {…}>((props, ref) => …)`, gives
+ * undefined, not the type of a later function in the file.
+ */
+export function parameterType(source: string, componentName: string): string | undefined {
+  const declaration = new RegExp(`\\b(function|const)\\s+${componentName}\\b`).exec(source)
+  if (!declaration) return undefined
+  const start = declaration.index + declaration[0].length
+  const end = declaration[1] === 'function' ? source.indexOf('(', start) + 1 : declarationEnd(source, start)
+  for (let open = source.indexOf('(', start); open !== -1 && open < end; open = source.indexOf('(', open + 1)) {
+    const close = closingParen(source, open)
+    if (!/^\s*(?::[^=;{]+)?(?:=>|\{)/.test(source.slice(close + 1))) continue
+    const list = source.slice(open + 1, close)
+    const typed = /^\s*(?:(\{)|\w+\s*:\s*([A-Z]\w*))/.exec(list)
+    if (typed?.[2] || !typed?.[1]) return typed?.[2]
+    const brace = typed.index + typed[0].length - 1
+    return /^\s*:\s*([A-Z]\w*)/.exec(list.slice(brace + extractTypeBlock(list, brace).length + 2))?.[1]
+  }
+  return undefined
+}
 
-  for (const pattern of typePatterns) {
-    const match = source.match(pattern)
-    if (match?.index !== undefined) {
-      const block = extractTypeBlock(source, match.index + match[0].length - 1)
-      if (block) return parsePropsFromBlock(block)
-    }
+/** The text after `=` of `type <name> = …`, or undefined when the file declares no such alias. */
+function aliasText(source: string, name: string): string | undefined {
+  const match = new RegExp(`\\btype\\s+${name}\\s*(?:<[^=]*?>)?\\s*=`).exec(source)
+  if (!match) return undefined
+  const start = match.index + match[0].length
+  return source.slice(start, declarationEnd(source, start))
+}
+
+/**
+ * The component's props, the type they are read from, and what that type accepts besides them:
+ * `<Name>Props`, else the type the component's function takes (`parameterType`), else the file's
+ * first `…Props…` object type, which is then not named. A taken type without its own fields
+ * (`type EraComparisonProps = ComponentPropsWithoutRef<"section">`) gives no rows, only what it accepts.
+ */
+function extractProps(
+  source: string,
+  componentName: string,
+  allTypes: TypeDefinition[]
+): { accepts?: string; fields: PropInfo[]; typeName?: string } {
+  const taken = parameterType(source, componentName)
+  const typeDef = findPropsType(componentName, allTypes) ?? allTypes.find((t) => t.name === taken)
+  if (typeDef) return { accepts: typeDef.accepts, fields: typeDef.fields, typeName: typeDef.name }
+  const alias = taken ? aliasText(source, taken) : undefined
+  if (taken && alias !== undefined) {
+    return { accepts: describeAccepted(alias, (constant) => cvaVariantNames(source, constant)), fields: [], typeName: taken }
   }
 
-  return []
+  const match = source.match(/(?:type|interface)\s+(\w*Props\w*)\s*=?\s*\{/s)
+  if (match?.index !== undefined) {
+    const block = extractTypeBlock(source, match.index + match[0].length - 1)
+    if (block) return { fields: parsePropsFromBlock(block) }
+  }
+
+  return { fields: [] }
 }
 
 function extractStoryExports(storySource: string): string[] {
@@ -256,7 +323,17 @@ function extractStoryExports(storySource: string): string[] {
   return exports
 }
 
-function extractSubComponents(source: string, mainName: string, allTypes: TypeDefinition[]): SubComponentInfo[] {
+/**
+ * The parts a reader uses with the component: those attached to it (`Accordion.Item`), and
+ * the functions named after it that the package exports (`rootNames`, local names). Private
+ * parts are left out, since `@vllnt/ui` does not export them.
+ */
+function extractSubComponents(
+  source: string,
+  mainName: string,
+  allTypes: TypeDefinition[],
+  rootNames: Map<string, string>
+): SubComponentInfo[] {
   const subComponents: SubComponentInfo[] = []
   const attachedImplNames = new Set<string>()
   const typesByName = new Map<string, TypeDefinition>()
@@ -283,7 +360,7 @@ function extractSubComponents(source: string, mainName: string, allTypes: TypeDe
   while ((match = subCompRegex.exec(source)) !== null) {
     const name = match[1]
     if (!name || name.toLowerCase() === mainName.toLowerCase()) continue
-    if (attachedImplNames.has(name)) continue
+    if (attachedImplNames.has(name) || !rootNames.has(name)) continue
 
     if (name.toLowerCase().startsWith(mainName.toLowerCase())) {
       const propsTypeName = `${name}Props`
@@ -465,6 +542,8 @@ function generateArrayPropsExample(component: ComponentMeta): string {
     lines.push(`  },`)
     lines.push(`]`)
     lines.push(``)
+  } else {
+    lines.push(`const ${arrayProp.name} = [${examplePlainItem(itemType)}]`, ``)
   }
 
   lines.push(`<${name}`)
@@ -483,6 +562,20 @@ function generateArrayPropsExample(component: ComponentMeta): string {
   lines.push(`/>`)
 
   return lines.join('\n')
+}
+
+/**
+ * One item for an array of plain values: `"value"` for `string[]`, the first member for
+ * `("a" | "b")[]`. Empty for any other item type, whose shape the example cannot know.
+ */
+function examplePlainItem(itemType: string): string {
+  const type = itemType.replace(/^\((.*)\)$/s, '$1').trim()
+  const first = splitUnion(type)[0] ?? ''
+  if (/^(?:"[^"]*"|'[^']*'|-?\d+(?:\.\d+)?|true|false)$/.test(first)) return first
+  if (['string', 'number', 'boolean', 'ReactNode', 'React.ReactNode'].includes(type)) {
+    return exampleFieldValue({ description: '', name: '', required: true, type })
+  }
+  return ''
 }
 
 function exampleValue(prop: PropInfo): string {
@@ -553,24 +646,35 @@ function unlinkedInShellParts(
   return inShellPart ? (type) => ({ ...resolveType(type), declared: {} }) : resolveType
 }
 
-/** The names each component directory's subpath exports (`blog-card` → `BlogCard`, `ContentCard`, …). */
-function loadImportableNames(): Map<string, Set<string>> {
+/** What each component directory's subpath exports. */
+export type ImportableNames = Map<string, { importable: Set<string>; rootNames: Map<string, string> }>
+
+/**
+ * The names each component directory's subpath exports (`blog-card` → `BlogCard`, `ContentCard`, …),
+ * and for the runtime ones the local name each comes from (`progress-card`: `ContentCard` → `ProgressCard`).
+ *
+ * `subpaths.ts` loads the `typescript` package, so it is imported here and not at the top: the
+ * tests import this file in the Repo Checks job, which installs no packages.
+ */
+async function loadImportableNames(): Promise<ImportableNames> {
+  const { collectSubpaths } = await import('./subpaths.ts')
   const subpaths = collectSubpaths(
     readFileSync(join(COMPONENTS_DIR, 'index.ts'), 'utf-8'),
     readFileSync(join(COMPONENTS_DIR, '../index.ts'), 'utf-8')
   )
   return new Map(
-    subpaths.map((subpath) => [
-      subpath.name,
-      new Set([...subpath.types, ...subpath.modules.flatMap((module) => module.names.map((entry) => entry.exported))]),
-    ])
+    subpaths.map((subpath) => {
+      const entries = subpath.modules.flatMap((module) => module.names)
+      const rootNames = new Map(entries.map((entry) => [entry.local, entry.exported]))
+      return [subpath.name, { importable: new Set([...subpath.types, ...rootNames.values()]), rootNames }]
+    })
   )
 }
 
-function analyzeComponent(
+export function analyzeComponent(
   dirPath: string,
   registryItems: RegistryItem[],
-  importableNames: Map<string, Set<string>>
+  importableNames: ImportableNames
 ): ComponentMeta | null {
   const dirName = basename(dirPath)
   const sources = readdirSync(dirPath).filter(
@@ -593,10 +697,11 @@ function analyzeComponent(
 
   const allTypes = extractAllTypes(source)
   const exports = extractExports(source)
-  const props = extractProps(source, name, allTypes)
-  const subComponents = extractSubComponents(source, name, allTypes)
+  const { accepts, fields: props, typeName: propsType } = extractProps(source, name, allTypes)
+  const { importable, rootNames } = importableNames.get(dirName) ?? { importable: new Set<string>(), rootNames: new Map<string, string>() }
+  const subComponents = extractSubComponents(source, name, allTypes, rootNames)
 
-  const propsTypeNames = new Set<string>([`${name}Props`])
+  const propsTypeNames = new Set<string>([`${name}Props`, ...(propsType ? [propsType] : [])])
   for (const sc of subComponents) {
     const parts = sc.name.split('.')
     const scName = parts.length > 1 ? parts[parts.length - 1] ?? '' : sc.name
@@ -633,7 +738,8 @@ function analyzeComponent(
     registryDependencies: registryItem?.registryDependencies ?? [],
     variants: extractVariants(source),
     props,
-    accepts: findPropsType(name, allTypes)?.accepts,
+    propsType,
+    accepts,
     resolveType: unlinkedInShellParts(
       dirPath,
       createTypeResolver(
@@ -643,7 +749,8 @@ function analyzeComponent(
       )
     ),
     exports,
-    importable: importableNames.get(dirName) ?? new Set(),
+    importable,
+    rootNames,
     hasStories,
     storyExports,
     subComponents,
@@ -726,12 +833,24 @@ function propsTable(
 }
 
 /**
- * The generated part of `## API Reference`: the props table, one line on what else the
- * props type accepts, then one table per sub-component. Empty when there is nothing to show.
+ * The generated part of `## API Reference`: the name of the props type when the package exports
+ * it (`Props: \`ContentCardProps\``, so readers can import it), the props table, one line on what
+ * else the props type accepts, then one table per sub-component. Empty when there is nothing to show.
  */
-function apiTableBlock({ accepts, props, resolveType, subComponents, typeDefinitions }: ComponentMeta): string {
+function apiTableBlock({
+  accepts,
+  importable,
+  props,
+  propsType,
+  resolveType,
+  subComponents,
+  typeDefinitions,
+}: ComponentMeta): string {
   const lines = propsTable(props, typeDefinitions, resolveType)
-  if (lines.length > 0 && accepts) lines.push(accepts, '')
+  if (lines.length > 0 || accepts) {
+    if (propsType && importable.has(propsType)) lines.unshift(`Props: \`${propsType}\``, '')
+    if (accepts) lines.push(accepts, '')
+  }
   for (const sub of subComponents) {
     lines.push(`### ${sub.name}`, '', ...propsTable(sub.props, typeDefinitions, resolveType))
   }
@@ -790,7 +909,7 @@ function typeDefinitionsBlock(component: ComponentMeta, names?: string[]): strin
   return lines.join('\n').trimEnd()
 }
 
-function generateMdx(component: ComponentMeta): string {
+export function generateMdx(component: ComponentMeta): string {
   const {
     name,
     fileName,
@@ -804,6 +923,7 @@ function generateMdx(component: ComponentMeta): string {
     storyExports,
     dirName,
     subComponents,
+    rootNames,
   } = component
 
   const lines: string[] = []
@@ -834,16 +954,10 @@ function generateMdx(component: ComponentMeta): string {
   lines.push(`## Import`)
   lines.push('')
   lines.push('```tsx')
-  const allExports = [...exports]
-  const allExportNames = new Set(allExports)
-  for (const sub of subComponents) {
-    const parts = sub.name.split('.')
-    const subExportName = parts.length > 1 ? '' : sub.name
-    if (subExportName && !allExportNames.has(subExportName)) {
-      allExports.push(subExportName)
-      allExportNames.add(subExportName)
-    }
-  }
+  const allExports = importBlockNames(
+    [...exports, ...subComponents.map((sub) => sub.name).filter((subName) => !subName.includes('.'))],
+    rootNames
+  )
   if (allExports.length > 3) {
     lines.push(`import {`)
     for (const exp of allExports) {
@@ -972,10 +1086,36 @@ function isManualDoc(filePath: string): boolean {
   return firstLine.includes('{/* manual */}') || firstLine.includes(GENERATED_MARK)
 }
 
+/**
+ * `--api-only` for one page: the page with its props table (or only its `Props:` line, when the
+ * table is hand-written) and its type definitions refreshed, and why any part was kept.
+ */
+export function refreshDocPage(component: ComponentMeta, original: string): { mdx: string; reasons: string[] } {
+  const isGenerated = (line: string): boolean => isGeneratedTableLine(line, component.typeDefinitions)
+  const block = apiTableBlock(component)
+  const propsLine = block.startsWith('Props: ') ? (block.split('\n')[0] ?? '') : ''
+  const refreshes: ((mdx: string) => ApiRefresh)[] = [
+    (mdx) => (block ? refreshApiTable(mdx, block, isGenerated) : { reason: 'no props table to generate' }),
+    (mdx) => refreshPropsLine(mdx, propsLine),
+    (mdx) => refreshTypeDefinitions(mdx, (names) => typeDefinitionsBlock(component, names), isGenerated),
+  ]
+  const reasons: string[] = []
+  const mdx = refreshes.reduce((current, refresh) => {
+    const result = refresh(current)
+    if ('reason' in result) reasons.push(result.reason)
+    return 'reason' in result ? current : result.mdx
+  }, original)
+  return { mdx, reasons }
+}
+
 /** `--api-only`: refreshes the props tables and type definitions of the docs that exist, and nothing else in them. */
-function refreshApiDocs(componentDirs: ComponentDirectory[], registryItems: RegistryItem[], dryRun: boolean): void {
+function refreshApiDocs(
+  componentDirs: ComponentDirectory[],
+  registryItems: RegistryItem[],
+  importableNames: ImportableNames,
+  dryRun: boolean
+): void {
   const counts = { skipped: 0, unchanged: 0, updated: 0 }
-  const importableNames = loadImportableNames()
 
   for (const { name: dir, path: dirPath } of componentDirs) {
     const component = analyzeComponent(dirPath, registryItems, importableNames)
@@ -991,18 +1131,7 @@ function refreshApiDocs(componentDirs: ComponentDirectory[], registryItems: Regi
       skip('manual or generated doc')
     } else {
       const original = readFileSync(docPath, 'utf-8')
-      const isGenerated = (line: string): boolean => isGeneratedTableLine(line, component.typeDefinitions)
-      const block = apiTableBlock(component)
-      const refreshes: ((mdx: string) => ApiRefresh)[] = [
-        (mdx) => (block ? refreshApiTable(mdx, block, isGenerated) : { reason: 'no props table to generate' }),
-        (mdx) => refreshTypeDefinitions(mdx, (names) => typeDefinitionsBlock(component, names), isGenerated),
-      ]
-      const reasons: string[] = []
-      const mdx = refreshes.reduce((current, refresh) => {
-        const result = refresh(current)
-        if ('reason' in result) reasons.push(result.reason)
-        return 'reason' in result ? current : result.mdx
-      }, original)
+      const { mdx, reasons } = refreshDocPage(component, original)
       if (mdx !== original) {
         if (!dryRun) writeFileSync(docPath, mdx)
         console.log(`  ${dryRun ? 'WOULD UPDATE' : 'UPDATE'} ${dir}${reasons.length > 0 ? ` (kept: ${reasons.join('; ')})` : ''}`)
@@ -1025,10 +1154,11 @@ async function main(): Promise<void> {
   const forceRegenerate = process.argv.includes('--force')
   const registryItems = loadRegistry()
   const componentDirs = listComponentDirectories(COMPONENTS_DIR)
+  const importableNames = await loadImportableNames()
 
   if (process.argv.includes('--api-only')) {
     console.log('Refreshing API tables...\n')
-    refreshApiDocs(componentDirs, registryItems, process.argv.includes('--dry-run'))
+    refreshApiDocs(componentDirs, registryItems, importableNames, process.argv.includes('--dry-run'))
     return
   }
 
@@ -1039,7 +1169,6 @@ async function main(): Promise<void> {
 
   let generated = 0
   let skipped = 0
-  const importableNames = loadImportableNames()
   const stats = { withTypes: 0, withSubComponents: 0, withVariants: 0, withArrayProps: 0 }
 
   for (const { name: dir, path: dirPath } of componentDirs) {
@@ -1103,4 +1232,6 @@ async function main(): Promise<void> {
   console.log(`  With array props:      ${stats.withArrayProps}`)
 }
 
-main().catch(console.error)
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch(console.error)
+}
