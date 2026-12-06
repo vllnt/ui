@@ -522,3 +522,49 @@ for (const { item, keys, log, role } of CHECKABLE_PICKS) {
     });
   }
 }
+
+// #1059: with `closeOnSelect={false}`, Enter or Space on the radio item that
+// already holds the value clicks it once, as a pointer does. The value stays,
+// and the menu stays open. A new value still runs the click and the change.
+const KEEP_OPEN_RADIO_PICKS = [
+  { checked: "Alpha", item: "Alpha", keys: [], log: "click:Alpha" },
+  {
+    checked: "Beta",
+    item: "Beta",
+    keys: ["ArrowDown"],
+    log: "click:Beta,radio:b",
+  },
+] as const;
+
+for (const { checked, item, keys, log } of KEEP_OPEN_RADIO_PICKS) {
+  for (const press of ["Enter", "Space", "click"] as const) {
+    test(`${press} on the asChild radio ${item} with closeOnSelect false runs onClick once and stays open`, async ({
+      mount,
+      page,
+    }) => {
+      const problems = collectProblems(page);
+      await mount(<AsChildCheckableMenu closeOnSelect={false} />);
+      const trigger = page.getByRole("button", { name: "View" });
+      const menu = page.getByRole("menu");
+      await trigger.focus();
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("ArrowDown");
+      for (const key of keys) {
+        await page.keyboard.press(key);
+      }
+      const target = menu.getByRole("menuitemradio", { name: item });
+      await expect(target).toHaveAttribute("data-highlighted", "");
+      if (press === "click") {
+        await target.click();
+      } else {
+        await page.keyboard.press(press);
+      }
+      await expect(page.getByRole("status")).toHaveText(log);
+      await expect(menu).toBeVisible();
+      await expect(
+        menu.getByRole("menuitemradio", { name: checked }),
+      ).toHaveAttribute("aria-checked", "true");
+      expect(problems).toStrictEqual([]);
+    });
+  }
+}

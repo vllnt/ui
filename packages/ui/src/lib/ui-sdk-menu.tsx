@@ -62,6 +62,8 @@ type ValueChange = NonNullable<
 type RadioPick = {
   /** Reports the item's value to its group, as Radix did on every pick. */
   choose: (press: Event) => void;
+  /** Whether a pick leaves the menu open (`closeOnSelect={false}`). */
+  keepsOpen: boolean;
   select?: SelectHandler;
 };
 
@@ -161,9 +163,11 @@ function rechooseRadio(press: Event): void {
 
 /**
  * Keeps the menu open when the `onSelect` of the item that closes it called
- * `preventDefault()`. A pick on the chosen radio item reaches here without
- * running anything yet, so it runs here, after Enter or Space clicks the item
- * as a pointer pick does.
+ * `preventDefault()`, or when the picked radio item keeps it open. A pick on
+ * the chosen radio item reaches here without running anything yet, so it runs
+ * here, after Enter or Space clicks the item as a pointer pick does. On a
+ * radio item that keeps the menu open, that pick runs the click and nothing
+ * more, as a pointer pick there runs no `onSelect` and no change.
  */
 function keepOpenAfterSelect({
   cancel,
@@ -173,15 +177,17 @@ function keepOpenAfterSelect({
   if (reason !== "item-press" || !event) {
     return;
   }
+  const radio = pickedRadio(event);
+  const keepsOpen = radio ? selections.picks.get(radio)?.keepsOpen : false;
   if (!selections.handled.has(event)) {
-    if (keyClickPrevented(event)) {
+    if (keyClickPrevented(event) || keepsOpen) {
       cancel();
 
       return;
     }
     rechooseRadio(event);
   }
-  if (selections.kept.has(event)) {
+  if (keepsOpen || selections.kept.has(event)) {
     cancel();
   }
 }
@@ -1201,6 +1207,12 @@ type MenuRadioItemProps = AsChildProps &
 /**
  * The `ref` of a radio item. It keeps the item's element and what a pick does
  * where a press on the item can find them, and still passes the element on.
+ *
+ * ui-sdk closes the menu after a pick when `closeOnSelect` is true, and on the
+ * item that holds the value it reports nothing else. So the item always asks
+ * ui-sdk to close, and `keepOpenAfterSelect` cancels the close of an item that
+ * keeps the menu open: Enter and Space on the chosen item still reach a
+ * callback that clicks it.
  */
 function usePickRef(
   pick: RadioPick,
@@ -1217,6 +1229,9 @@ function usePickRef(
         selections.picks.set(element, {
           choose: (press) => {
             latest.current.choose(press);
+          },
+          get keepsOpen() {
+            return latest.current.keepsOpen;
           },
           select: (event) => {
             latest.current.select?.(event);
@@ -1257,6 +1272,7 @@ const RadioItem = ({
       choose: (press) => {
         group?.current?.(value, rechosenDetails(press));
       },
+      keepsOpen: !closeOnSelect,
       select: onSelect,
     },
     ref,
@@ -1268,7 +1284,7 @@ const RadioItem = ({
   return (
     <MenuRadioItemPart
       className={cn(look.checkable, className)}
-      closeOnSelect={closeOnSelect}
+      closeOnSelect
       disabled={disabled}
       label={typeaheadLabel(disabled, textValue)}
       ref={selectRef}

@@ -110,8 +110,13 @@ export function AsChildButtonMenu({
  * A menu of an `asChild` checkbox item and two `asChild` radio items, all
  * `<button>`s, and a line that logs each button click and value change in
  * order. Playwright CT passes props as plain data, so the log lives here.
+ * `closeOnSelect` goes to the radio items.
  */
-export function AsChildCheckableMenu(): React.ReactElement {
+export function AsChildCheckableMenu({
+  closeOnSelect = true,
+}: {
+  closeOnSelect?: boolean;
+}): React.ReactElement {
   const [log, setLog] = useState<string[]>([]);
   const [checked, setChecked] = useState(false);
   const [value, setValue] = useState("a");
@@ -151,6 +156,7 @@ export function AsChildCheckableMenu(): React.ReactElement {
             {["Alpha", "Beta"].map((name) => (
               <DropdownMenuRadioItem
                 asChild
+                closeOnSelect={closeOnSelect}
                 key={name}
                 value={name.charAt(0).toLowerCase()}
               >
