@@ -3,6 +3,17 @@ import { describe, expect, it, vi } from "vitest";
 
 import { Quiz, type QuizOption } from "./quiz";
 
+const FOCUS_RING = [
+  "focus-visible:outline-none",
+  "focus-visible:ring-2",
+  "focus-visible:ring-ring",
+  "focus-visible:ring-offset-2",
+];
+
+function lacksRing(element: HTMLElement): boolean {
+  return !FOCUS_RING.every((name) => element.classList.contains(name));
+}
+
 const options: QuizOption[] = [
   {
     correct: true,
@@ -119,6 +130,21 @@ describe("Quiz", () => {
     expect(
       screen.getByText("London is the capital of the United Kingdom."),
     ).toBeInTheDocument();
+  });
+
+  it("shows the --ring focus ring on every button, before and after submit", () => {
+    renderQuiz();
+    expect(
+      [
+        ...screen.getAllByRole("button"),
+        ...screen.getAllByRole("radio"),
+      ].filter(lacksRing),
+    ).toEqual([]);
+    fireEvent.click(screen.getByRole("radio", { name: "Paris" }));
+    fireEvent.click(screen.getByRole("button", { name: "Check Answer" }));
+    expect(screen.getByRole("button", { name: "Try Again" })).toHaveClass(
+      ...FOCUS_RING,
+    );
   });
 
   it("exposes the options as a radio group named by the question", () => {

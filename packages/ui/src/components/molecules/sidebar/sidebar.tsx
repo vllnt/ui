@@ -15,6 +15,7 @@ import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import type { MaterialProps } from "../../../lib/material";
 import { keyByOccurrence } from "../../../lib/occurrence-keys";
 import { restoreFocus } from "../../../lib/ui-sdk-dismiss";
@@ -191,7 +192,10 @@ function CollapsibleSection({
       <button
         aria-controls={panelId}
         aria-expanded={isOpen}
-        className="flex w-full items-center justify-between px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors"
+        className={cn(
+          "flex w-full items-center justify-between rounded-md px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors",
+          FOCUS_RING,
+        )}
         onClick={() => {
           setIsOpen(!isOpen);
         }}
@@ -215,7 +219,8 @@ function CollapsibleSection({
         id={panelId}
         inert={!isOpen}
       >
-        <div className="overflow-hidden">{children}</div>
+        {/* 4 px of room, so the clip box shows a focused link's whole ring. */}
+        <div className="-m-1 overflow-hidden p-1">{children}</div>
       </div>
     </>
   );
@@ -228,8 +233,20 @@ type FamilyNavProps = {
   sections: SidebarSection[];
 };
 
-const FAMILY_ROW_CLASS =
-  "flex w-full items-center justify-between px-3 py-1.5 rounded-md text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors";
+const FAMILY_ROW_CLASS = cn(
+  "flex w-full items-center justify-between px-3 py-1.5 rounded-md text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors",
+  FOCUS_RING,
+);
+
+const BACK_BUTTON_CLASS = cn(
+  "flex w-full items-center gap-1.5 rounded-md px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors",
+  FOCUS_RING,
+);
+
+const FAMILY_TITLE_LINK_CLASS = cn(
+  "inline-flex min-h-6 min-w-6 items-center rounded-sm text-sm font-semibold hover:underline",
+  FOCUS_RING,
+);
 
 function FamilyRowLabel({ section }: { section: SidebarSection }) {
   return (
@@ -329,18 +346,14 @@ function FamilyItems({
 }) {
   return (
     <div className="space-y-1">
-      <button
-        className="flex w-full items-center gap-1.5 px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors"
-        onClick={onBack}
-        type="button"
-      >
+      <button className={BACK_BUTTON_CLASS} onClick={onBack} type="button">
         <ChevronLeft className="size-3" />
         <span>All families</span>
       </button>
       <div className="flex items-center justify-between px-3 pb-1">
         {section.href ? (
           <SidebarLink
-            className="inline-flex min-h-6 min-w-6 items-center text-sm font-semibold hover:underline"
+            className={FAMILY_TITLE_LINK_CLASS}
             href={section.href}
             onClick={() => {
               if (isMobile) {
@@ -363,6 +376,7 @@ function FamilyItems({
             aria-current={getAriaCurrent(item, pathname)}
             className={cn(
               "block px-3 py-1.5 rounded-md text-sm transition-colors",
+              FOCUS_RING,
               isCurrentItem(item, pathname)
                 ? "bg-accent text-accent-foreground font-medium"
                 : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
@@ -537,6 +551,7 @@ function SectionLinks({
             section.title
               ? "block px-3 py-1.5 rounded-md text-sm transition-colors"
               : "flex items-center px-3 py-2 rounded-md text-sm font-medium transition-colors",
+            FOCUS_RING,
             isCurrentItem(item, pathname)
               ? "bg-accent text-accent-foreground"
               : section.title
@@ -705,7 +720,7 @@ function MobileOverlay({ closeLabel, setOpen }: MobileOverlayProps) {
   return (
     <button
       aria-label={closeLabel}
-      className="fixed inset-0 z-40 bg-foreground/30 lg:hidden"
+      className="fixed inset-0 z-40 bg-foreground/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring lg:hidden"
       data-testid="sidebar-overlay"
       onClick={() => {
         setOpen(false);
