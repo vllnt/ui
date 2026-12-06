@@ -298,7 +298,12 @@ const RENDERS_INTERACTIVE =
   /<(?:button|a|select|textarea|summary)[\s/>]|<input(?![^>]*type=["']hidden["'])[\s/>]|\brole=\{?\s*["'](?:button|link|tab|menuitem\w*|option|checkbox|radio|switch|slider|treeitem|gridcell|spinbutton|combobox|textbox)["']|\btabIndex=\{\s*0\s*\}/;
 
 const FOCUS_FIX =
-  "Give each interactive element the --ring focus ring: focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 (DESIGN.md, Focus rings visible; SPATIAL.md §4.2).";
+  "Give each interactive element the --ring focus ring: FOCUS_RING from src/lib/focus-ring.ts, or focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 (DESIGN.md, Focus rings visible; SPATIAL.md §4.2).";
+
+/** The file styles keyboard focus: a `focus-visible` class or the shared ring. */
+function stylesFocus(source: string): boolean {
+  return source.includes("focus-visible") || /\bFOCUS_RING\b/.test(source);
+}
 
 /** Files with no focus ring of their own on purpose. */
 const FOCUS_ALLOWED: Readonly<Record<string, string>> = {
@@ -313,18 +318,9 @@ const FOCUS_ALLOWED: Readonly<Record<string, string>> = {
  * new file joining it.
  */
 const FOCUS_PENDING: readonly string[] = [
-  "atoms/animated-tabs/animated-tabs.tsx",
-  "atoms/animated-testimonials/animated-testimonials.tsx",
-  "atoms/card-flip/card-flip.tsx",
-  "atoms/checklist/checklist.tsx",
-  "atoms/era-comparison/era-comparison.tsx",
   "atoms/floating-action-button/floating-action-button.tsx",
-  "atoms/magnetic-button/magnetic-button.tsx",
-  "atoms/object-handle/object-handle.tsx",
   "atoms/prompt-input/prompt-input.tsx",
-  "atoms/property-section/property-section.tsx",
   "atoms/quiz/quiz.tsx",
-  "atoms/share-section/share-section.tsx",
   "atoms/skip-link/skip-link.tsx",
   "atoms/social-fab/social-fab.tsx",
   "atoms/step-by-step/step-by-step.tsx",
@@ -373,14 +369,14 @@ const FOCUS_PENDING: readonly string[] = [
  * The most files FOCUS_PENDING may hold: 55 when the guard landed. Each A3
  * follow-up that fixes files lowers it to the new length.
  */
-const FOCUS_PENDING_CEILING = 54;
+const FOCUS_PENDING_CEILING = 45;
 
 function missingFocusStyle(): string[] {
   return FILES.filter(
     ({ code: source, file }) =>
       file.endsWith(".tsx") &&
       RENDERS_INTERACTIVE.test(source) &&
-      !source.includes("focus-visible") &&
+      !stylesFocus(source) &&
       !(file in FOCUS_ALLOWED),
   ).map(({ file }) => file);
 }
@@ -394,6 +390,13 @@ describe("A3: focus is always visible", () => {
     expect(RENDERS_INTERACTIVE.test("<input/>")).toBe(true);
     expect(RENDERS_INTERACTIVE.test('<input type="hidden" />')).toBe(false);
     expect(RENDERS_INTERACTIVE.test("<Button>")).toBe(false);
+  });
+
+  it("counts a focus-visible class or the shared FOCUS_RING as a focus style", () => {
+    expect(stylesFocus('"focus-visible:ring-2"')).toBe(true);
+    expect(stylesFocus("cn(base, FOCUS_RING)")).toBe(true);
+    expect(stylesFocus('"focus:ring-2"')).toBe(false);
+    expect(stylesFocus("MY_FOCUS_RINGS")).toBe(false);
   });
 
   it("styles focus-visible wherever an interactive element is rendered", () => {

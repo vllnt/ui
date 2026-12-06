@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 
@@ -23,6 +24,7 @@ const ObjectHandle = /* @__PURE__ */ named(
     <button
       className={cn(
         "inline-flex items-center gap-2 rounded-full border border-border/60 bg-background/85 px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-sm transition-colors hover:border-border hover:text-foreground",
+        FOCUS_RING,
         className,
       )}
       ref={ref}

@@ -1,4 +1,6 @@
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import type { HeadingTag } from "../../../lib/types";
+import { cn } from "../../../lib/utils";
 
 export type SharePlatform =
   | "bluesky"
@@ -72,7 +74,10 @@ export function ShareSection({
       <div className="flex flex-wrap gap-3">
         {platforms.map((platform) => (
           <a
-            className="text-sm text-muted-foreground hover:text-foreground transition-colors border border-border px-3 py-1.5 hover:bg-accent rounded-md"
+            className={cn(
+              "text-sm text-muted-foreground hover:text-foreground transition-colors border border-border px-3 py-1.5 hover:bg-accent rounded-md",
+              FOCUS_RING,
+            )}
             href={buildUrlFunction(platform.key, url, title)}
             key={platform.key}
             rel="noopener noreferrer"

@@ -8,6 +8,13 @@ import {
   type Testimonial,
 } from "./animated-testimonials";
 
+const FOCUS_RING_CLASSES = [
+  "focus-visible:outline-none",
+  "focus-visible:ring-2",
+  "focus-visible:ring-ring",
+  "focus-visible:ring-offset-2",
+];
+
 const testimonials: Testimonial[] = [
   { name: "Ada", quote: "First quote", title: "Engineer" },
   { name: "Grace", quote: "Second quote", title: "Admiral" },
@@ -56,5 +63,15 @@ describe("AnimatedTestimonials autoplay", () => {
       vi.advanceTimersByTime(15_000);
     });
     expect(screen.getByText("First quote")).toBeInTheDocument();
+  });
+});
+
+it("AnimatedTestimonials shows the --ring focus ring on Previous and Next", () => {
+  stubMatchMedia();
+  render(<AnimatedTestimonials testimonials={testimonials} />);
+  ["Previous", "Next"].forEach((name) => {
+    expect(screen.getByRole("button", { name })).toHaveClass(
+      ...FOCUS_RING_CLASSES,
+    );
   });
 });

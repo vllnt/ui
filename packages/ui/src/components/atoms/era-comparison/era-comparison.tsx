@@ -9,6 +9,7 @@ import {
   useMemo,
 } from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { named } from "../../../lib/named";
 import { assignRef } from "../../../lib/ui-sdk";
 import { cn } from "../../../lib/utils";
@@ -352,7 +353,11 @@ export const EraFigure = /* @__PURE__ */ named(
     if (href) {
       return (
         <a
-          className={cn(baseClass, "underline-offset-4 hover:underline")}
+          className={cn(
+            baseClass,
+            "underline-offset-4 hover:underline",
+            FOCUS_RING,
+          )}
           href={href}
           ref={(node) => {
             assignRef(ref, node);

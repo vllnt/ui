@@ -3,6 +3,13 @@ import { describe, expect, it, vi } from "vitest";
 
 import { Checklist, type ChecklistItem } from "./checklist";
 
+const FOCUS_RING_CLASSES = [
+  "focus-visible:outline-none",
+  "focus-visible:ring-2",
+  "focus-visible:ring-ring",
+  "focus-visible:ring-offset-2",
+];
+
 const items: ChecklistItem[] = [
   { id: "a", label: "Step A" },
   { description: "explain", id: "b", label: "Step B" },
@@ -34,5 +41,14 @@ describe("Checklist", () => {
     fireEvent.click(screen.getByText("Step C"));
     expect(onComplete).toHaveBeenCalledTimes(1);
     expect(screen.getByText("All items completed!")).toBeInTheDocument();
+  });
+});
+
+it("Checklist shows the --ring focus ring on every item row", () => {
+  render(<Checklist items={items} />);
+  const rows = screen.getAllByRole("button");
+  expect(rows).toHaveLength(items.length);
+  rows.forEach((row) => {
+    expect(row).toHaveClass(...FOCUS_RING_CLASSES);
   });
 });
