@@ -48,3 +48,17 @@ test("component usage examples are real: no `Name content` stand-in and no `.dis
     [],
   );
 });
+
+const REGISTRY = fileURLToPath(new URL("../apps/registry", import.meta.url));
+const PAGES = "content/components";
+
+test("component pages never say they have no runtime dependency: every registry item installs @vllnt/ui", () => {
+  const claim = /no runtime dependency|sans dependance d'execution/i;
+  const pages = readdirSync(join(REGISTRY, PAGES), { recursive: true })
+    .filter((entry) => entry.endsWith(".mdx"))
+    .map((entry) => join(PAGES, entry));
+  const found = [...pages, "scripts/generate-component-mdx.ts"].filter((file) =>
+    claim.test(readFileSync(join(REGISTRY, file), "utf8")),
+  );
+  assert.deepEqual(found, []);
+});
