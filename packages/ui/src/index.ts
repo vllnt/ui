@@ -101,6 +101,7 @@ export {
   type DismissHandlers,
   type FocusOutsideEvent,
   type PointerDownOutsideEvent,
+  restoreFocus,
   runDismissHandlers,
   useDismissRoot,
   useRegisterDismissHandlers,

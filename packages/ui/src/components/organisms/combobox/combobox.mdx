@@ -69,5 +69,5 @@ import { Combobox } from '@vllnt/ui'
 ## Notes
 
 - Pair with \`MultiSelect\` for multi-value selection or \`ScopeSelector\` for nested-scope pickers.
-- Picking an option returns focus to the trigger, even when a controlled `open` stays true.
+- Picking an option returns focus to the trigger, even when a controlled `open` stays true. A `Tooltip` or `HoverCard` around the trigger stays closed for that focus, as after any popup closes.
 - When you translate `searchPlaceholder`, set `searchAriaLabel` as well. The placeholder is only a hint; the search field's accessible name comes from `searchAriaLabel` and defaults to "Search options".
