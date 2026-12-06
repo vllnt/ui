@@ -96,3 +96,4 @@ The component renders a hidden `<table>` summarising every region + value alongs
 - Coordinates use the same equirectangular projection as `Map2D`. Coordinates outside `[-180, 180] / [-90, 90]` are clipped by the viewBox.
 - Out of scope for the MVP: zoom-to-region animations, multi-data-set toggle, animated transitions, polygon holes, lines, points, bundled GeoJSON for common geographies. Hosting projects can wire those externally.
 - Each region path emits `data-region-id`, `data-value`, and (when selected) `data-selected="true"`. The legend wrapper emits `data-legend`. The tooltip wrapper emits `data-tooltip-region-id`.
+- `ChoroplethLegend` and `ChoroplethTooltip` can be listed one by one or mapped from an array. A fragment (`<>…</>`) does not work as a slot wrapper: pass them as direct children or in an array.

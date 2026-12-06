@@ -119,6 +119,21 @@ describe("AgentActivity", () => {
     expect(screen.getByText("Hidden detail")).toBeVisible();
   });
 
+  it("puts details passed as a mapped array in the collapsible body", () => {
+    render(
+      activity(
+        { defaultOpen: false, status: "completed" },
+        ["First detail", "Second detail"].map((text) => (
+          <AgentStepDetail key={text}>{text}</AgentStepDetail>
+        )),
+      ),
+    );
+    expect(screen.getByText("First detail")).not.toBeVisible();
+    expect(screen.getByText("Second detail")).not.toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Show details" }));
+    expect(screen.getByText("First detail")).toBeVisible();
+  });
+
   it("reports each toggle and closes the details again", () => {
     const onOpenChange = vi.fn();
     render(

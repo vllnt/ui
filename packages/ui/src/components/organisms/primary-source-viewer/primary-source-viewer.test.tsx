@@ -129,6 +129,26 @@ describe("PrimarySourceViewer", () => {
     ).toBeInTheDocument();
   });
 
+  it("renders slots passed as a mapped array", () => {
+    const pages = ["John, by the grace of God"];
+    render(
+      <PrimarySourceViewer source={SOURCE} title="Doc">
+        {pages.map((page) => (
+          <PrimarySourceTranscription key={page}>
+            <p>{page}</p>
+          </PrimarySourceTranscription>
+        ))}
+        {[<PrimarySourceZoomIn key="in" />].map((button) => (
+          <PrimarySourceToolbar key="toolbar">{button}</PrimarySourceToolbar>
+        ))}
+      </PrimarySourceViewer>,
+    );
+    expect(
+      screen.getByRole("region", { name: "Transcription" }),
+    ).toHaveTextContent("John, by the grace of God");
+    expect(screen.getByLabelText("Zoom in")).toBeInTheDocument();
+  });
+
   it("throws when subcomponents render outside the root", () => {
     expect(() => render(<PrimarySourceZoomIn />)).toThrow(
       /PrimarySourceViewer subcomponent/,

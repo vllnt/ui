@@ -2,6 +2,7 @@
 
 import {
   type ChangeEvent,
+  Children,
   type ComponentPropsWithoutRef,
   createContext,
   type ReactNode,
@@ -637,8 +638,8 @@ type ChildBuckets = {
 };
 
 function bucketChildren(children: ReactNode): ChildBuckets {
-  const list: ReactNode[] = Array.isArray(children) ? children : [children];
-  return list.reduce<ChildBuckets>(
+  // Flattens nested arrays, so `items.map(...)` children land in a bucket.
+  return Children.toArray(children).reduce<ChildBuckets>(
     (accumulator, child) => {
       const name = displayName(child);
       if (name === MapTimelineControls.displayName)

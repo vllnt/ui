@@ -135,6 +135,19 @@ describe("ChoroplethMap", () => {
     expect(screen.getAllByText("4,082").length).toBeGreaterThan(0);
     expect(container.querySelector("[data-legend]")).toBeInTheDocument();
   });
+
+  it("renders a legend passed as a mapped array next to other children", () => {
+    const { container } = render(
+      <ChoroplethMap data={DATA} regions={REGIONS}>
+        <ChoroplethTooltip />
+        {["GDP"].map((title) => (
+          <ChoroplethLegend key={title} title={title} />
+        ))}
+      </ChoroplethMap>,
+    );
+    expect(screen.getByText("GDP")).toBeInTheDocument();
+    expect(container.querySelector("[data-legend]")).toBeInTheDocument();
+  });
 });
 
 describe("ChoroplethMap keyboard access", () => {

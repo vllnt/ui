@@ -118,3 +118,4 @@ Drop the controls slot for embeds that drive the year externally.
 - Coordinates use the same equirectangular projection as `Map2D`, `ChoroplethMap`, `RouteMap`, `HeatMapOverlay`, and `GeographyQuizMap`. Coordinates outside `[-180, 180] / [-90, 90]` are clipped by the viewBox.
 - Out of scope for the MVP: era selector buttons, info-panel slot beyond children, multi-page narrative, Globe3D composition.
 - Layer wrappers emit `data-layer-id` and `data-state="visible"` while in window. Event wrappers emit `data-event-id` and `data-event-year`. The slider exposes `data-current-year`. The play button exposes `data-playing="true"` while playing.
+- Children can be listed one by one or mapped from an array; `MapTimelineControls` always lands in the footer. A fragment (`<>…</>`) does not work as a slot wrapper: pass controls as a direct child or in an array.
