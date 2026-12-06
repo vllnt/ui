@@ -2,6 +2,7 @@
 
 import * as React from "react";
 
+import { createTypeahead, isTypeaheadKey } from "@ui-sdk/core";
 import { Check, ChevronDown } from "lucide-react";
 
 import { named } from "../../../lib/named";
@@ -160,42 +161,69 @@ const LIST_STEPS: Readonly<
 const optionId = (listId: string, index: number) => `${listId}-${index}`;
 
 /**
+ * The command item's value. A searchable list matches on the label, so the
+ * label names the item there. Without search the option's value names it:
+ * values stay unique when two labels match, so the highlight tells those
+ * options apart.
+ */
+const itemValue = (option: MultiSelectOption, searchable: boolean) =>
+  (searchable ? option.label : option.value).trim();
+
+/**
  * Keyboard of the list when there is no search field, and the list takes
  * focus itself: the arrows, Home and End move the highlight, Enter and Space
- * toggle the highlighted option, and `aria-activedescendant` names it. The
- * search field gets these keys from the command itself, so a searchable list
- * gets nothing from here.
+ * toggle the highlighted option, and `aria-activedescendant` names it.
+ * Typing moves the highlight to the next option whose label starts with the
+ * typed text (keys within 500 ms build one prefix; the same letter again
+ * steps through its matches). Space toggles, unless it continues a prefix
+ * that still matches, like "dragon f". The search field gets these keys from
+ * the command itself, so a searchable list gets nothing from here.
  */
 function useListKeys(
   { disabled, label, onSelect, options, searchable }: OptionListProps,
   listId: string,
 ) {
   const [highlight, setHighlight] = React.useState<string>();
+  const [typeahead] = React.useState(createTypeahead);
   if (searchable) {
     return { command: undefined, list: undefined };
   }
   const enabled = options.filter((option) => !disabled && !option.disabled);
   const index = Math.max(
-    enabled.findIndex((option) => option.label.trim() === highlight),
+    enabled.findIndex((option) => itemValue(option, false) === highlight),
     0,
   );
   const active = enabled[index];
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     const step = LIST_STEPS[event.key];
-    if (!step && event.key !== "Enter" && event.key !== " ") {
-      return;
-    }
-    event.preventDefault();
-    const option = step ? enabled[step(index, enabled.length)] : active;
-    if (option && step) {
-      setHighlight(option.label.trim());
-    } else if (option) {
-      onSelect(option.value);
+    const typed =
+      step || !isTypeaheadKey(event.nativeEvent)
+        ? -1
+        : typeahead(
+            event.key,
+            enabled.map((option) => option.label),
+            index,
+          );
+    const next = step ? enabled[step(index, enabled.length)] : enabled[typed];
+    if (step || next) {
+      event.preventDefault();
+      if (next) {
+        setHighlight(itemValue(next, false));
+      }
+    } else if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      typeahead.reset();
+      if (active) {
+        onSelect(active.value);
+      }
     }
   };
 
   return {
-    command: { onValueChange: setHighlight, value: active?.label.trim() },
+    command: {
+      onValueChange: setHighlight,
+      value: active && itemValue(active, false),
+    },
     list: {
       "aria-activedescendant":
         active && optionId(listId, options.indexOf(active)),
@@ -249,7 +277,7 @@ function OptionList(props: OptionListProps) {
                     onSelect(option.value);
                   }}
                   role="option"
-                  value={option.label}
+                  value={itemValue(option, searchable)}
                 >
                   <span
                     className={cn(

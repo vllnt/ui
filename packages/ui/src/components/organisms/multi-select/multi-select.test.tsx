@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type * as React from "react";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { MultiSelect } from "./multi-select";
 
@@ -404,6 +404,49 @@ describe("MultiSelect without search, from the keyboard (#960)", () => {
     expect(onValueChange).not.toHaveBeenCalled();
   });
 
+  it("reaches each option when two share a label (#1010)", async () => {
+    const onValueChange = vi.fn();
+    const list = await openWithoutSearch({
+      onValueChange,
+      options: [
+        { label: "Alpha", value: "a1" },
+        { label: "Alpha", value: "a2" },
+        { label: "Beta", value: "b" },
+      ],
+    });
+    const [first, second] = screen.getAllByRole("option", { name: "Alpha" });
+    const beta = screen.getByRole("option", { name: "Beta" });
+    expect(first?.id).not.toBe(second?.id);
+    expect(list).toHaveAttribute("aria-activedescendant", first?.id);
+
+    fireEvent.keyDown(list, { key: "ArrowDown" });
+    await waitFor(() => {
+      expect(list).toHaveAttribute("aria-activedescendant", second?.id);
+    });
+    expect(second).toHaveAttribute("data-selected", "true");
+    expect(first).not.toHaveAttribute("data-selected", "true");
+    fireEvent.keyDown(list, { key: "Enter" });
+    expect(onValueChange).toHaveBeenLastCalledWith(["a2"]);
+
+    fireEvent.keyDown(list, { key: "ArrowDown" });
+    await waitFor(() => {
+      expect(list).toHaveAttribute("aria-activedescendant", beta.id);
+    });
+    fireEvent.keyDown(list, { key: "ArrowUp" });
+    await waitFor(() => {
+      expect(list).toHaveAttribute("aria-activedescendant", second?.id);
+    });
+    fireEvent.keyDown(list, { key: "Home" });
+    fireEvent.keyDown(list, { key: "ArrowDown" });
+    await waitFor(() => {
+      expect(list).toHaveAttribute("aria-activedescendant", second?.id);
+    });
+    fireEvent.keyDown(list, { key: "End" });
+    await waitFor(() => {
+      expect(list).toHaveAttribute("aria-activedescendant", beta.id);
+    });
+  });
+
   it("leaves the searchable list to its search field", async () => {
     render(<MultiSelect defaultOpen options={KEY_OPTIONS} searchable />);
     const list = screen.getByRole("listbox");
@@ -418,5 +461,95 @@ describe("MultiSelect without search, from the keyboard (#960)", () => {
     await waitFor(() => {
       expect(search).toHaveAttribute("aria-activedescendant", solid.id);
     });
+  });
+});
+
+const TYPE_OPTIONS = [
+  { label: "Apple", value: "apple" },
+  { label: "Banana", value: "banana" },
+  { label: "Blueberry", value: "blueberry" },
+  { disabled: true, label: "Cherry", value: "cherry" },
+  { label: "Avocado", value: "avocado" },
+  { label: "Dragon fruit", value: "dragon" },
+  { label: "Date", value: "date" },
+];
+
+describe("MultiSelect without search, typeahead (#1010)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("jumps to the next option starting with a typed letter, wrapping and cycling", async () => {
+    const list = await openWithoutSearch({ options: TYPE_OPTIONS });
+
+    expect(fireEvent.keyDown(list, { key: "b" })).toBe(false);
+    await expectActive(list, "Banana");
+    fireEvent.keyDown(list, { key: "b" });
+    await expectActive(list, "Blueberry");
+    fireEvent.keyDown(list, { key: "b" });
+    await expectActive(list, "Banana");
+  });
+
+  it("wraps around past the end of the list, and skips disabled options", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const list = await openWithoutSearch({ options: TYPE_OPTIONS });
+
+    fireEvent.keyDown(list, { key: "End" });
+    await expectActive(list, "Date");
+    fireEvent.keyDown(list, { key: "A" });
+    await expectActive(list, "Apple");
+    vi.advanceTimersByTime(600);
+    fireEvent.keyDown(list, { key: "c" });
+    await expectActive(list, "Apple");
+  });
+
+  it("builds a prefix from keys typed within 500 ms, and starts over after", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const list = await openWithoutSearch({ options: TYPE_OPTIONS });
+
+    fireEvent.keyDown(list, { key: "d" });
+    await expectActive(list, "Dragon fruit");
+    fireEvent.keyDown(list, { key: "a" });
+    await expectActive(list, "Date");
+
+    vi.advanceTimersByTime(600);
+    fireEvent.keyDown(list, { key: "a" });
+    await expectActive(list, "Apple");
+  });
+
+  it("ignores letters typed with Ctrl, Alt or Meta", async () => {
+    const list = await openWithoutSearch({ options: TYPE_OPTIONS });
+
+    const passed = ["ctrlKey", "altKey", "metaKey"].map((modifier) =>
+      fireEvent.keyDown(list, { key: "b", [modifier]: true }),
+    );
+    expect(passed).toEqual([true, true, true]);
+    await expectActive(list, "Apple");
+  });
+
+  it("keeps Space as a toggle, unless it continues a typed prefix", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const onValueChange = vi.fn();
+    const list = await openWithoutSearch({
+      onValueChange,
+      options: TYPE_OPTIONS,
+    });
+
+    fireEvent.keyDown(list, { key: " " });
+    expect(onValueChange).toHaveBeenLastCalledWith(["apple"]);
+
+    expect(
+      ["d", "r", "a", "g", "o", "n", " ", "f"].map((key) =>
+        fireEvent.keyDown(list, { key }),
+      ),
+    ).not.toContain(true);
+    await expectActive(list, "Dragon fruit");
+    expect(onValueChange).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(600);
+    fireEvent.keyDown(list, { key: "b" });
+    await expectActive(list, "Banana");
+    fireEvent.keyDown(list, { key: " " });
+    expect(onValueChange).toHaveBeenLastCalledWith(["apple", "banana"]);
   });
 });
