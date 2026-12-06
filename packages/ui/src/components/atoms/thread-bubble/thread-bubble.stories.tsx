@@ -151,7 +151,7 @@ function ReplyAndResolve({ messages }: { messages: ThreadMessage[] }) {
  * on the four messages and "Thread resolved".
  */
 export const Demo: Story = {
-  parameters: { demo: { durationMs: 6000 } },
+  parameters: { demo: { durationMs: 8000 } },
   play: demoPlay(async (demo, { canvas }) => {
     const thread = canvas.getByRole("region", { name: "Comment thread" });
     await expect(within(thread).getAllByRole("listitem")).toHaveLength(3);

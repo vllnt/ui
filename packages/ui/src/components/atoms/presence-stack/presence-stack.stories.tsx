@@ -138,7 +138,7 @@ function StackWithOverflowList(
  * it again. It ends with the popover closed and the stack shown.
  */
 export const Demo: Story = {
-  parameters: { demo: { durationMs: 5000 } },
+  parameters: { demo: { durationMs: 5500 } },
   play: demoPlay(async (demo, { canvas, canvasElement }) => {
     const page = within(canvasElement.ownerDocument.body);
     const group = canvas.getByRole("group", { name: "Live presence" });

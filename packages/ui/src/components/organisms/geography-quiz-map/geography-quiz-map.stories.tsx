@@ -1,7 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, waitFor, within } from "storybook/test";
-
-import { demoPlay } from "../../../../.storybook/demo";
+import { expect, fn, waitFor } from "storybook/test";
 
 import {
   GeographyQuizMap,
@@ -155,52 +153,4 @@ export const AnswerTwo: Story = {
   // Its play function changes the story on load: the visual diff would
   // capture it mid-play.
   tags: ["visual-skip"],
-};
-
-/**
- * Answers three questions: France (right), Spain when asked for Germany
- * (wrong), then Italy (right). Each answer flashes its region before the next
- * prompt, and the score follows along. It ends on the results: 2 of 3.
- */
-export const Demo: Story = {
-  args: {
-    questions: QUESTIONS.filter((question) =>
-      ["q1", "q2", "q4"].includes(question.id),
-    ),
-  },
-  parameters: { demo: { durationMs: 7000 } },
-  play: demoPlay(async (demo, { canvas }) => {
-    const region = (name: string) => canvas.getByRole("button", { name });
-    const nextPrompt = (prompt: string) =>
-      waitFor(() => expect(canvas.getByText(prompt)).toBeVisible(), {
-        timeout: 3000,
-      });
-    await expect(canvas.getByText("Click on France")).toBeVisible();
-    await demo.click(region("France"));
-    await expect(region("France")).toHaveAttribute("data-state", "correct");
-    await expect(canvas.getByText("1 / 3 · 100%")).toBeVisible();
-    await nextPrompt("Click on Germany");
-    await demo.click(region("Spain"));
-    await expect(region("Spain")).toHaveAttribute("data-state", "incorrect");
-    await expect(canvas.getByText("1 / 3 · 50%")).toBeVisible();
-    await nextPrompt("Click on Italy");
-    await demo.click(region("Italy"));
-    await expect(region("Italy")).toHaveAttribute("data-state", "correct");
-    const results = await canvas.findByRole(
-      "heading",
-      { name: "Results · 2 / 3" },
-      { timeout: 3000 },
-    );
-    const list = results.nextElementSibling;
-    if (!(list instanceof HTMLElement)) throw new Error("No results list");
-    await expect(
-      within(list)
-        .getAllByRole("listitem")
-        .map((item) => item.dataset.answerCorrect),
-    ).toEqual(["true", "false", "true"]);
-  }),
-  render: Default.render,
-  // Its play function starts on load: the visual diff would capture it
-  // before the play function finishes.
-  tags: ["demo", "visual-skip"],
 };

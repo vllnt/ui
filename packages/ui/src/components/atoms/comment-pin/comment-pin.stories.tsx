@@ -121,7 +121,7 @@ function PinWithThread() {
  * its resolved look. It ends on the resolved pin.
  */
 export const Demo: Story = {
-  parameters: { demo: { durationMs: 5000 } },
+  parameters: { demo: { durationMs: 5500 } },
   play: demoPlay(async (demo, { canvas, canvasElement }) => {
     const pin = canvas.getByRole("button", { name: "Comment, 3 unread" });
     const root = canvasElement.querySelector("[data-comment-pin]");
