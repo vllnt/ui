@@ -1,3 +1,5 @@
+"use client";
+
 import { ArrowUpRight, MessageSquareText } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -17,6 +19,8 @@ export type ChatDockSectionProps = MaterialProps &
     composerPlaceholder?: string;
     contextLabel?: ReactNode;
     messages: ChatDockMessage[];
+    /** Opens the full thread. Without it, no "Open thread" button renders. */
+    onOpenThread?: () => void;
     title?: ReactNode;
   };
 
@@ -28,6 +32,7 @@ const ChatDockSection = /* @__PURE__ */ named(
     contextLabel,
     material = "glass",
     messages,
+    onOpenThread,
     ref,
     title = "Assistant",
     ...props
@@ -53,10 +58,17 @@ const ChatDockSection = /* @__PURE__ */ named(
             </div>
           ) : null}
         </div>
-        <Button size="sm" type="button" variant="ghost">
-          Open thread
-          <ArrowUpRight className="size-4" />
-        </Button>
+        {onOpenThread ? (
+          <Button
+            onClick={onOpenThread}
+            size="sm"
+            type="button"
+            variant="ghost"
+          >
+            Open thread
+            <ArrowUpRight className="size-4" />
+          </Button>
+        ) : null}
       </div>
       <div className="space-y-3">
         {messages.map((message) => (
