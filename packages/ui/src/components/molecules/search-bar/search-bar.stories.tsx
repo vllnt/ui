@@ -1,4 +1,9 @@
+import * as React from "react";
+
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, waitFor, within } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { SearchBar } from "./search-bar";
 
@@ -11,3 +16,52 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+const POSTS = [
+  "Grid layouts in practice",
+  "Theming with tokens",
+  "Flex layouts for toolbars",
+  "Writing accessible forms",
+];
+
+function SearchablePosts() {
+  const [query, setQuery] = React.useState("");
+  const matches = POSTS.filter((post) =>
+    post.toLowerCase().includes(query.toLowerCase()),
+  );
+  return (
+    <div className="flex w-96 flex-col gap-3">
+      <SearchBar onSearch={setQuery} />
+      <ul aria-label="Posts" className="space-y-1 text-sm">
+        {matches.map((post) => (
+          <li key={post}>{post}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/**
+ * Types "layouts": once typing pauses, the list narrows to the two layout
+ * posts. Search then submits the same query. It ends on the filtered list.
+ */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 5500 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const posts = within(canvas.getByRole("list", { name: "Posts" }));
+    await expect(posts.getAllByRole("listitem")).toHaveLength(4);
+    await demo.type(
+      canvas.getByRole("textbox", { name: "Search posts..." }),
+      "layouts",
+    );
+    await waitFor(() => expect(posts.getAllByRole("listitem")).toHaveLength(2));
+    await demo.click(canvas.getByRole("button", { name: "Search" }));
+    await expect(posts.getByText("Grid layouts in practice")).toBeVisible();
+    await expect(posts.getByText("Flex layouts for toolbars")).toBeVisible();
+    await expect(posts.queryByText("Theming with tokens")).toBeNull();
+  }),
+  render: () => <SearchablePosts />,
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
+};

@@ -24,6 +24,12 @@
     "title": "Agent Activity demo"
   },
   {
+    "component": "ai-artifact",
+    "durationMs": 6000,
+    "id": "ai-aiartifact--demo",
+    "title": "AI Artifact demo"
+  },
+  {
     "component": "ai-chat-input",
     "durationMs": 8500,
     "id": "ai-chatinput--demo",
@@ -228,6 +234,12 @@
     "title": "FAQ demo"
   },
   {
+    "component": "file-upload",
+    "durationMs": 5000,
+    "id": "form-fileupload--demo",
+    "title": "File Upload demo"
+  },
+  {
     "component": "filter-bar",
     "durationMs": 7500,
     "id": "form-filterbar--demo",
@@ -316,6 +328,12 @@
     "durationMs": 7000,
     "id": "form-multiselect--demo",
     "title": "Multi Select demo"
+  },
+  {
+    "component": "navbar-saas",
+    "durationMs": 5500,
+    "id": "navigation-navbarsaas--demo",
+    "title": "Navbar SaaS demo"
   },
   {
     "component": "navigation-menu",
@@ -436,6 +454,18 @@
     "durationMs": 7000,
     "id": "analytics-scopeselector--demo",
     "title": "Scope Selector demo"
+  },
+  {
+    "component": "search-bar",
+    "durationMs": 5500,
+    "id": "form-searchbar--demo",
+    "title": "Search Bar demo"
+  },
+  {
+    "component": "search-dialog",
+    "durationMs": 8000,
+    "id": "learning-searchdialog--demo",
+    "title": "Search Dialog demo"
   },
   {
     "component": "search-field",
