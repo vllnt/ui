@@ -8,5 +8,6 @@ type: Added
   `useNavigate` hooks read it. With no provider, links are plain anchors,
   images are lazy `<img>` elements and the hooks read the History API. A
   Next.js app wraps its root layout in `NextAdapter` from
-  `@vllnt/ui/adapters/next`. Components still import `next/*`; follow-up
-  changes move them to the adapter. No behaviour change yet.
+  `@vllnt/ui/adapters/next`. Components move from `next/*` to the adapter
+  step by step; "Five link components go through the adapter" lists the first
+  ones and what changes for them.
