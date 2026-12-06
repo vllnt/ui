@@ -216,7 +216,8 @@ const StepByStep = /* @__PURE__ */ named(
       new Set(),
     );
     const steps = collectSteps(children);
-    const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
+    const progress = labels?.progress ?? DEFAULT_LABELS.progress;
+    const toggleStepLabel = labels?.toggleStep ?? DEFAULT_LABELS.toggleStep;
 
     const toggleStep = (index: number): void => {
       const newCompleted = new Set(completedSteps);
@@ -246,7 +247,7 @@ const StepByStep = /* @__PURE__ */ named(
             <StepByStepTitleIcon />
             <h3 className="font-semibold text-lg">{title}</h3>
             <span className="text-xs text-muted-foreground ml-auto">
-              {resolvedLabels.progress(completedSteps.size, steps.length)}
+              {progress(completedSteps.size, steps.length)}
             </span>
           </div>
         ) : null}
@@ -256,7 +257,7 @@ const StepByStep = /* @__PURE__ */ named(
               isCompleted={completedSteps.has(index)}
               isLast={index === steps.length - 1}
               key={step.key}
-              label={resolvedLabels.toggleStep(step.props.title, index + 1)}
+              label={toggleStepLabel(step.props.title, index + 1)}
               onToggle={() => {
                 toggleStep(index);
               }}

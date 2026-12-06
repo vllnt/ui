@@ -124,7 +124,10 @@ describe("StepByStep", () => {
     render(
       <StepByStep
         interactive
-        labels={{ toggleStep: (title) => `Toggle ${title}` }}
+        labels={{
+          progress: undefined,
+          toggleStep: (title) => `Toggle ${title}`,
+        }}
         title="Setup guide"
       >
         <Step title="Install">
