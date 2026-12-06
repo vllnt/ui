@@ -10,6 +10,7 @@ import {
 } from "react";
 
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { useControllableState } from "../../../lib/use-controllable-state";
 import { cn } from "../../../lib/utils";
 import { Button } from "../../atoms/button/button";
@@ -538,7 +539,7 @@ function useAutoReloadInternals(
     thresholdCents: controlledThreshold,
   } = props;
   const resolvedLabels = useMemo(
-    () => ({ ...DEFAULT_LABELS, ...labels }),
+    () => resolveLabels(DEFAULT_LABELS, labels),
     [labels],
   );
   const toggleId = useId();

@@ -2,6 +2,7 @@ import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
 import type { MaterialProps } from "../../../lib/material";
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { cn } from "../../../lib/utils";
 
 /**
@@ -158,7 +159,7 @@ export const MetricCluster = /* @__PURE__ */ named(
       y,
       ...rest
     } = props;
-    const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
+    const resolvedLabels = resolveLabels(DEFAULT_LABELS, labels);
     return (
       <div
         aria-label={resolvedLabels.region}

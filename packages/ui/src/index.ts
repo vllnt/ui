@@ -54,6 +54,7 @@ export {
   createMountedContent,
   type MountedContent,
 } from "./lib/mounted-content";
+export { resolveLabels } from "./lib/resolve-labels";
 export {
   encodeQrMatrix,
   type QrErrorLevel,

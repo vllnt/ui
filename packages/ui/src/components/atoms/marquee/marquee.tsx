@@ -5,6 +5,7 @@ import * as React from "react";
 import { Pause, Play } from "lucide-react";
 
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { cn } from "../../../lib/utils";
 
 export type MarqueeSpeed = "fast" | "normal" | "slow";
@@ -197,7 +198,7 @@ export const Marquee = /* @__PURE__ */ named(
       >
         {pauseControl ? (
           <PauseToggle
-            labels={{ pause: "Pause", play: "Play", ...labels }}
+            labels={resolveLabels({ pause: "Pause", play: "Play" }, labels)}
             onToggle={() => {
               setPaused((value) => !value);
             }}

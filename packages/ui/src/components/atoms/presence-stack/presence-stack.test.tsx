@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { PresenceStack, type PresenceUser } from "./presence-stack";
 
 const sample: PresenceUser[] = [
@@ -50,4 +52,11 @@ describe("PresenceStack default colour", () => {
     expect(avatar).toHaveClass("bg-foreground", "text-background");
     expect(avatar).not.toHaveAttribute("style");
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => <PresenceStack labels={labels} max={1} users={sample} />,
+    { overflowSuffix: undefined, region: undefined },
+  );
 });

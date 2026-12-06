@@ -9,6 +9,7 @@ import {
 
 import type { MaterialProps } from "../../../lib/material";
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { moveRovingFocus } from "../../../lib/roving-focus";
 import { cn } from "../../../lib/utils";
 
@@ -123,7 +124,7 @@ export const FloatingToolbar = /* @__PURE__ */ named(
   }: FloatingToolbarProps & { ref?: React.Ref<HTMLDivElement> }) => {
     const { actions, className, labels, onKeyDown, x, y, ...rest } = props;
     const [focusedId, setFocusedId] = useState<string | undefined>();
-    const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
+    const resolvedLabels = resolveLabels(DEFAULT_LABELS, labels);
     const tabStopId = resolveTabStopId(actions, focusedId);
     const handleKeyDownToolbar = (
       event: KeyboardEvent<HTMLDivElement>,

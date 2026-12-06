@@ -13,6 +13,7 @@ import {
 import { CheckCircle2, Loader2, XCircle } from "lucide-react";
 
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { cn } from "../../../lib/utils";
 import { Button } from "../../atoms/button/button";
 import { Input } from "../../atoms/input/input";
@@ -337,7 +338,7 @@ export const NewsletterSignup = /* @__PURE__ */ named(
       variant = "inline",
       ...rest
     } = props;
-    const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
+    const resolvedLabels = resolveLabels(DEFAULT_LABELS, labels);
     const inputId = useId();
     const errorId = useId();
     const controller = useNewsletterSignupController({

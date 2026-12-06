@@ -3,6 +3,8 @@ import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import {
   InteractiveTimeline,
   type InteractiveTimelineEvent,
@@ -487,4 +489,24 @@ describe("InteractiveTimeline today marker clock", () => {
     expect(readMarker(container)?.style.left).not.toBe(before);
     unmount();
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => (
+      <InteractiveTimeline
+        endDate={new Date("2024-12-31")}
+        events={[]}
+        labels={labels}
+        startDate={new Date("2024-01-01")}
+        tracks={TRACKS}
+      />
+    ),
+    {
+      region: undefined,
+      today: undefined,
+      zoomIn: undefined,
+      zoomOut: undefined,
+    },
+  );
 });

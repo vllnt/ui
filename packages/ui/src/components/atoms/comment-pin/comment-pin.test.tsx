@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { CommentPin } from "./comment-pin";
 
 describe("CommentPin", () => {
@@ -81,4 +83,20 @@ describe("CommentPin trigger name", () => {
     const trigger = screen.getByRole("button", { name: "Comment, 2 unread" });
     expect(trigger).not.toHaveAttribute("aria-label");
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => (
+      <CommentPin
+        authorInitial="B"
+        labels={labels}
+        state="resolved"
+        unread={3}
+        x={120}
+        y={80}
+      />
+    ),
+    { region: undefined, unreadSuffix: undefined },
+  );
 });

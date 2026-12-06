@@ -12,6 +12,7 @@ import {
 import { Bot, MessageSquarePlus, X } from "lucide-react";
 
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { useControllableState } from "../../../lib/use-controllable-state";
 import { useEscapeKey } from "../../../lib/use-escape-key";
 import { cn } from "../../../lib/utils";
@@ -129,7 +130,7 @@ export function AISidebarProvider({
   open: controlledOpen,
 }: AISidebarProviderProps): ReactNode {
   const resolvedLabels = useMemo(
-    () => ({ ...DEFAULT_LABELS, ...labels }),
+    () => resolveLabels(DEFAULT_LABELS, labels),
     [labels],
   );
   const [openState, setOpen] = useControllableState({

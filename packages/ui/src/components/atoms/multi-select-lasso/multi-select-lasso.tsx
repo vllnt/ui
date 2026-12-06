@@ -1,6 +1,7 @@
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { cn } from "../../../lib/utils";
 
 /**
@@ -90,7 +91,7 @@ export const MultiSelectLasso = /* @__PURE__ */ named(
     if (!rect) {
       return null;
     }
-    const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
+    const resolvedLabels = resolveLabels(DEFAULT_LABELS, labels);
     const normalized = normalizeRect(rect);
     if (normalized.width === 0 || normalized.height === 0) {
       return null;

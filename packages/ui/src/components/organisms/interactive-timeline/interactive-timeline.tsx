@@ -17,6 +17,7 @@ import {
 
 import { clamp } from "../../../lib/clamp";
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { useHoverDismiss } from "../../../lib/use-hover-dismiss";
 import { useMounted } from "../../../lib/use-mounted";
 import { cn } from "../../../lib/utils";
@@ -1014,7 +1015,7 @@ function useTimelineFrame(arguments_: {
       ? trackProperty
       : [FALLBACK_TRACK];
   const resolvedLabels = useMemo(
-    () => ({ ...DEFAULT_LABELS, ...labels }),
+    () => resolveLabels(DEFAULT_LABELS, labels),
     [labels],
   );
   return {
