@@ -288,6 +288,12 @@
     "title": "Form demo"
   },
   {
+    "component": "geography-quiz-map",
+    "durationMs": 6000,
+    "id": "educational-geographyquizmap--demo",
+    "title": "Geography Quiz Map demo"
+  },
+  {
     "component": "historical-figure-card",
     "durationMs": 5500,
     "id": "educational-historicalfigurecard--demo",
