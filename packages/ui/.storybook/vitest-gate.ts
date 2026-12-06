@@ -33,10 +33,12 @@ import type {} from './vitest-gate-commands'
  * which owns what showed (a map hovered over one of its markers), else the
  * trigger or what it holds. A hover trigger is an element with a React
  * pointer or mouse enter/over/move handler, a Tooltip or HoverCard trigger,
- * or an element a `role="tooltip"` names or describes. Content revealed by a
- * CSS `:hover` rule alone, on an element with none of those, is not found.
- * The gate visits the first 6 triggers per story (`MAX_HOVER_TRIGGERS`) and
- * waits up to 1.2 s for content to open (`REVEAL_TIMEOUT`). Before any
+ * an element a `role="tooltip"` names or describes, a Tailwind `group` with a
+ * `group-hover:` descendant, or a `peer` with a `peer-hover:` sibling after
+ * it. Content revealed by any other CSS `:hover` rule alone is not found.
+ * The gate visits the first 6 triggers per story (`MAX_HOVER_TRIGGERS`; a
+ * story with more gets a note in the run output) and waits up to 1.2 s for
+ * content to open (`REVEAL_TIMEOUT`). Before any
  * check it waits up to 5 s for the story's images (`IMAGE_TIMEOUT`), so an
  * image landing mid-check does not read as hover content. Pointer and
  * keyboard go through the real Playwright page (`vitest-gate-commands.ts`).
@@ -384,27 +386,51 @@ function namedByTooltip(element: Element): boolean {
   )
 }
 
+/** Whether one of `element`'s classes is Tailwind's `name` or `name/<label>`. */
+function hasTailwindMarker(element: Element, name: 'group' | 'peer'): boolean {
+  return [...element.classList].some((value) => value === name || value.startsWith(`${name}/`))
+}
+
+/**
+ * A trigger whose hover content only CSS shows: a Tailwind `group` with a
+ * `group-hover:` descendant, or a `peer` with a `peer-hover:` sibling after
+ * it (`.peer:hover ~ …`). Named variants (`group-hover/card:`) count too.
+ */
+function cssHoverTrigger(element: Element): boolean {
+  if (hasTailwindMarker(element, 'group')) {
+    return element.querySelector('[class*="group-hover"]') !== null
+  }
+  if (!hasTailwindMarker(element, 'peer')) return false
+  for (let next = element.nextElementSibling; next; next = next.nextElementSibling) {
+    if (next.matches('[class*="peer-hover"]')) return true
+  }
+  return false
+}
+
 /**
  * Hover probe state: what showed before a hover (`baseline`) and the
  * innermost element under the pointer while hovering (`pointed`).
  */
 const probe = { baseline: new Set<Element>(), pointed: null as Element | null }
 
-/** Marks up to `max` triggers `data-a11y-hover="<n>"` and returns how many. */
-function markTriggers(root: Element, max: number): number {
-  const triggers = [...root.querySelectorAll('*')]
-    .filter(
-      (element) =>
-        isVisible(element) &&
-        (hasHoverProp(element) ||
-          element.matches('[data-slot="tooltip-trigger"], [data-slot="hover-card-trigger"]') ||
-          namedByTooltip(element)),
-    )
-    .slice(0, max)
-  triggers.forEach((element, index) => {
+/**
+ * Marks the first `max` hover triggers `data-a11y-hover="<n>"`. Returns how
+ * many it marked and how many the story has.
+ */
+function markTriggers(root: Element, max: number): { found: number; marked: number } {
+  const triggers = [...root.querySelectorAll('*')].filter(
+    (element) =>
+      isVisible(element) &&
+      (hasHoverProp(element) ||
+        element.matches('[data-slot="tooltip-trigger"], [data-slot="hover-card-trigger"]') ||
+        namedByTooltip(element) ||
+        cssHoverTrigger(element)),
+  )
+  const marked = triggers.slice(0, max)
+  marked.forEach((element, index) => {
     element.setAttribute('data-a11y-hover', String(index))
   })
-  return triggers.length
+  return { found: triggers.length, marked: marked.length }
 }
 
 function unmarkTriggers(): void {
@@ -505,9 +531,15 @@ async function resetHover(): Promise<void> {
 /**
  * WCAG 1.4.13: hovers each trigger; content it shows must close on Escape and
  * must also show by keyboard: on focus, or on Enter for a disclosure trigger.
+ * Prints a note when the story has more triggers than the gate visits.
  */
-async function hoverContentFindings(root: Element): Promise<Finding[]> {
-  const count = markTriggers(root, MAX_HOVER_TRIGGERS)
+async function hoverContentFindings(root: Element, id: string): Promise<Finding[]> {
+  const { found, marked: count } = markTriggers(root, MAX_HOVER_TRIGGERS)
+  if (found > count) {
+    console.log(
+      `Hover check note for ${id}: ${found} hover triggers, only the first ${count} checked (MAX_HOVER_TRIGGERS)`,
+    )
+  }
   const findings: Finding[] = []
   takeBaseline()
   try {
@@ -624,7 +656,7 @@ async function a11yFindings(
     )
   }
   if (!allowHover) {
-    findings.push(...(await hoverContentFindings(root)))
+    findings.push(...(await hoverContentFindings(root, context.id)))
   }
   return { expected, findings }
 }
