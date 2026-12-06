@@ -4,7 +4,15 @@ import { CompletionDialog } from "./completion-dialog";
 
 test.describe("CompletionDialog Visual", () => {
   test("default", async ({ mount, page }) => {
-    await mount(<CompletionDialog />);
+    await mount(
+      <CompletionDialog
+        isOpen={false}
+        onCancel={() => undefined}
+        onClose={() => undefined}
+        onConfirm={() => undefined}
+        title="Done?"
+      />,
+    );
     await expect(page).toHaveScreenshot("completion-dialog-default.png");
   });
 

@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "declaration": false,
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": [
+    "src/types",
+    "src/**/*.visual.tsx",
+    "src/**/*.visual.fixture.tsx"
+  ],
+  "exclude": ["node_modules"]
+}

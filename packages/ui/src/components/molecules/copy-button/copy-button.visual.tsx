@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/experimental-ct-react";
-import type { Page } from "@playwright/test";
+import type { Page } from "playwright/test";
 
 import {
   Dialog,
@@ -89,7 +89,11 @@ test.describe("CopyButton Visual", () => {
 
   test("variant-button", async ({ mount }) => {
     const component = await mount(
-      <CopyButton label="Copy link" value="https://ui.vllnt.com" variant="button" />,
+      <CopyButton
+        label="Copy link"
+        value="https://ui.vllnt.com"
+        variant="button"
+      />,
     );
     await expect(component).toHaveScreenshot("copy-button-variant-button.png");
   });
