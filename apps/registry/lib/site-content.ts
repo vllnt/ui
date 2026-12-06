@@ -12,12 +12,15 @@ import { gzipSync } from "node:zlib";
 
 import { z } from "zod";
 
+// The token file itself, not lib/design-guide.ts: that module also parses
+// DESIGN.md for the site, and the emit reads the tokens and nothing else.
+import designTokens from "../../../packages/design/tokens.json";
+
 import { readRenderedChangelog } from "./changelog-fragments";
 import {
   findComponentSourceFile,
   listComponentDirectories,
 } from "./component-directory";
-import { designTokens } from "./design-guide";
 import { nativeRegistry } from "./native-registry";
 import { collectPublicExports } from "./public-exports";
 

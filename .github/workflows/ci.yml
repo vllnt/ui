@@ -112,6 +112,11 @@ jobs:
       - name: Check registry integrity
         run: pnpm -F @vllnt/ui-registry registry:integrity
 
+      # Every component has a page in every locale with the required blocks. A library gate:
+      # it reads registry.json and content/components only, so it needs no site build.
+      - name: Check component pages
+        run: pnpm -F @vllnt/ui-registry components:verify-mdx
+
       - name: Typecheck
         run: pnpm -F @vllnt/ui exec tsc --noEmit --project tsconfig.build.json
 
@@ -238,6 +243,8 @@ jobs:
         working-directory: packages/ui
         run: pnpm build-storybook
 
+      # Reads storybook-static/index.json and content/components only, not the site build, so
+      # it stays in this job when the site's Build step leaves (#915).
       - name: Verify component previews resolve to real stories
         run: pnpm -F @vllnt/ui-registry registry:verify-previews
 

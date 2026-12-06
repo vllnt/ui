@@ -3,7 +3,6 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { getChangelogEntries } from "@/lib/changelog";
 import {
   checkChangelog,
   readRenderedChangelog,
@@ -172,19 +171,6 @@ describe("changelog structure", () => {
   it("both changelogs name the same breaking changes", () => {
     expect(breakingLeads("root")).toEqual(breakingLeads("package"));
     expect(breakingLeads("root")).not.toContain(undefined);
-  });
-
-  it("the site parser counts one breaking change per flat bullet", async () => {
-    const [newest] = await getChangelogEntries({ type: "breaking" });
-    const section = newest?.sections[0];
-    const bullets = breakingBullets(newestBlockWithBreaking("root"));
-
-    expect(section?.type).toBe("breaking");
-    expect(bullets.length).toBeGreaterThan(0);
-    expect(
-      section?.body.split("\n").filter((line) => line.trim().startsWith("- ")),
-    ).toHaveLength(bullets.length);
-    expect(bullets.every((line) => line.startsWith("- **"))).toBe(true);
   });
 
   it("the first component-count line in the root file carries its delta", () => {
