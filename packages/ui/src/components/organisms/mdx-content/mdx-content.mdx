@@ -35,6 +35,8 @@ import { MDXContent } from '@vllnt/ui'
 
 {/* api-table:start */}
 
+Props: `MDXContentProps`
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `components` | `Record<string, `[`MDXComponent`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/mdx-content/mdx-content.tsx)`>` | No | - |
@@ -42,22 +44,4 @@ import { MDXContent } from '@vllnt/ui'
 | `enableMDX` | `boolean` | No | `true` or `false` |
 
 {/* api-table:end */}
-
-## Type Definitions
-
-### MDXContentProps
-
-```tsx
-type MDXContentProps = {
-  components?: Record<string, MDXComponent>
-  content: string
-  enableMDX?: boolean
-}
-```
-
-| Field | Type | Required | Description |
-| ----- | ---- | -------- | ----------- |
-| `components` | `Record<string, `[`MDXComponent`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/mdx-content/mdx-content.tsx)`>` | No | - |
-| `content` | `string` | Yes | - |
-| `enableMDX` | `boolean` | No | `true` or `false` |
 

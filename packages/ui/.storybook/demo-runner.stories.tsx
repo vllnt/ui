@@ -35,11 +35,12 @@ import { type Demo, entered, runDemo, stayOnPage, typeCharacter } from './demo'
  * with the mode set rather than reading it from the browser.
  *
  * `!dev` keeps them out of the sidebar and search of the published
- * Storybook, `!autodocs` out of the docs, and `visual-skip` out of the visual
- * diff: their play functions start on load.
+ * Storybook, `!autodocs` out of the docs, `!manifest` out of the component
+ * manifest that `@storybook/addon-mcp` serves to agents, and `visual-skip`
+ * out of the visual diff: their play functions start on load.
  */
 const meta = {
-  tags: ['!dev', '!autodocs', 'visual-skip'],
+  tags: ['!dev', '!autodocs', '!manifest', 'visual-skip'],
   title: 'Demo Runner/Checks',
 } satisfies Meta
 
