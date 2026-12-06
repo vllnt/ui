@@ -30,6 +30,26 @@ const tutorial: TutorialCardMeta = {
 };
 
 describe("TutorialCard", () => {
+  it("gives the card link a keyboard focus ring matching the card radius", () => {
+    render(
+      <TutorialCard
+        href="/tutorials/canvas-basics"
+        labels={labels}
+        tutorial={tutorial}
+      />,
+    );
+    expect(screen.getByRole("link")).toHaveClass(
+      "block",
+      "h-full",
+      "rounded-lg",
+      "ring-offset-background",
+      "focus-visible:outline-none",
+      "focus-visible:ring-2",
+      "focus-visible:ring-ring",
+      "focus-visible:ring-offset-2",
+    );
+  });
+
   it("renders title, description, meta, and tags inside an anchor pointing at href", () => {
     render(
       <TutorialCard

@@ -94,7 +94,7 @@ export function ContentCard({
   updatedLabel,
 }: ContentCardProps) {
   return (
-    <AdapterLink className="block h-full" href={href}>
+    <AdapterLink className="block h-full rounded-lg ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2" href={href}>
       <Card className="h-full flex flex-col hover:shadow-lg transition-shadow cursor-pointer">
         <CardHeader>
           <ContentCardMeta

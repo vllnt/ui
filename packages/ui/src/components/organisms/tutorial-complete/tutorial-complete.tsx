@@ -203,7 +203,7 @@ function RelatedContentList({
       <div className="space-y-2">
         {relatedContent.map((item) => (
           <LinkComponent
-            className="flex items-center gap-3 p-3 rounded-lg border border-border hover:bg-secondary/50 transition-colors"
+            className="flex items-center gap-3 p-3 rounded-lg border border-border hover:bg-secondary/50 transition-colors ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             href={item.href}
             key={item.href}
           >

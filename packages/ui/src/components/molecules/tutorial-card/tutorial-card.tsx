@@ -104,7 +104,7 @@ function TutorialCardImpl({
   const showProgress = isHydrated && safeCompletedCount > 0;
 
   return (
-    <LinkComponent className="block h-full" href={href}>
+    <LinkComponent className="block h-full rounded-lg ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2" href={href}>
       <Card className="h-full flex flex-col hover:shadow-lg transition-shadow cursor-pointer">
         <CardHeader>
           <div className="flex items-center gap-2 mb-2">
