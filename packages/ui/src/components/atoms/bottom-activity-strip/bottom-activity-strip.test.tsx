@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import {
   type ActivityEvent,
   BottomActivityStrip,
@@ -60,4 +62,11 @@ describe("BottomActivityStrip keyboard access", () => {
     render(<BottomActivityStrip events={[]} />);
     expect(screen.getByRole("region")).toHaveAttribute("tabindex", "0");
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => <BottomActivityStrip events={[]} labels={labels} />,
+    { empty: undefined, region: undefined },
+  );
 });

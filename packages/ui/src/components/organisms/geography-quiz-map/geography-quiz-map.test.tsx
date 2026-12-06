@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import {
   GeographyQuizMap,
   GeographyQuizMapPrompt,
@@ -183,4 +185,15 @@ describe("GeographyQuizMap feedback timer", () => {
     flushAdvance();
     expect(onComplete).not.toHaveBeenCalled();
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => (
+      <GeographyQuizMap labels={labels} questions={QUESTIONS} regions={REGIONS}>
+        <GeographyQuizMapPrompt />
+      </GeographyQuizMap>
+    ),
+    { region: undefined },
+  );
 });

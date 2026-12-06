@@ -10,7 +10,11 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "./dropdown-menu";
-import { VirtualFocusMenu } from "./dropdown-menu.visual.fixture";
+import {
+  AsChildButtonMenu,
+  AsChildCheckableMenu,
+  VirtualFocusMenu,
+} from "./dropdown-menu.visual.fixture";
 
 test.describe("DropdownMenu Visual", () => {
   test("default", async ({ mount, page }) => {
@@ -435,3 +439,86 @@ test("Tab and Shift+Tab from a roving menu with items move on from the trigger",
     await expect(page.getByRole("button", { name })).toBeFocused();
   }
 });
+
+// #1025: Enter or Space on an `asChild` button item clicks it, as in Radix,
+// so the button's `onClick` and the item's `onSelect` each run once.
+for (const focusModel of ["roving", "virtual"] as const) {
+  for (const press of ["Enter", "Space", "click"] as const) {
+    test(`${press} on an asChild button item in a ${focusModel} menu runs onClick and onSelect once`, async ({
+      mount,
+      page,
+    }) => {
+      const problems = collectProblems(page);
+      await mount(<AsChildButtonMenu focusModel={focusModel} />);
+      const trigger = page.getByRole("button", { name: "Actions" });
+      const menu = page.getByRole("menu");
+      await trigger.focus();
+      await page.keyboard.press("ArrowDown");
+      const item = menu.getByRole("menuitem", { name: "Save" });
+      await expect(item).toHaveAttribute("data-highlighted", "");
+      if (press === "click") {
+        await item.click();
+      } else {
+        await page.keyboard.press(press);
+      }
+      await expect(menu).toBeHidden();
+      await expect(trigger).toBeFocused();
+      await expect(page.getByRole("status")).toHaveText("clicks=1 selects=1");
+      expect(problems).toStrictEqual([]);
+    });
+  }
+}
+
+// #1046: Enter or Space on an `asChild` checkbox or radio item clicks it, as a
+// pointer does, so the button's `onClick` and the value change each run once,
+// and the menu closes as after a click.
+const CHECKABLE_PICKS = [
+  {
+    item: "Grid",
+    keys: [],
+    log: "click,checked:true",
+    role: "menuitemcheckbox",
+  },
+  {
+    item: "Beta",
+    keys: ["End"],
+    log: "click:Beta,radio:b",
+    role: "menuitemradio",
+  },
+  {
+    item: "Alpha",
+    keys: ["ArrowDown"],
+    log: "click:Alpha,radio:a",
+    role: "menuitemradio",
+  },
+] as const;
+
+for (const { item, keys, log, role } of CHECKABLE_PICKS) {
+  for (const press of ["Enter", "Space", "click"] as const) {
+    test(`${press} on the asChild ${role} ${item} runs onClick and the change once`, async ({
+      mount,
+      page,
+    }) => {
+      const problems = collectProblems(page);
+      await mount(<AsChildCheckableMenu />);
+      const trigger = page.getByRole("button", { name: "View" });
+      const menu = page.getByRole("menu");
+      await trigger.focus();
+      await page.keyboard.press("ArrowDown");
+      for (const key of keys) {
+        await page.keyboard.press(key);
+      }
+      const target = menu.getByRole(role, { name: item });
+      await expect(target).toHaveAttribute("data-highlighted", "");
+      if (press === "click") {
+        await target.click();
+      } else {
+        await page.keyboard.press(press);
+      }
+      await expect(menu).toBeHidden();
+      await expect(trigger).toBeFocused();
+      await expect(page.getByRole("status")).toHaveText(log);
+      expect(problems).toStrictEqual([]);
+    });
+  }
+}

@@ -4,6 +4,7 @@ import { type ComponentPropsWithoutRef, type ReactNode, useMemo } from "react";
 
 import { clamp } from "../../../lib/clamp";
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { cn } from "../../../lib/utils";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -546,7 +547,7 @@ export const GanttChart = /* @__PURE__ */ named(
       ...rest
     } = props;
     const resolvedLabels = useMemo(
-      () => ({ ...DEFAULT_LABELS, ...labels }),
+      () => resolveLabels(DEFAULT_LABELS, labels),
       [labels],
     );
     const geometry = useChartGeometry({ endDate, locale, scale, startDate });

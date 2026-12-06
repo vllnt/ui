@@ -3,6 +3,7 @@
 import { type ComponentPropsWithoutRef, useId } from "react";
 
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { cn } from "../../../lib/utils";
 
 /**
@@ -91,7 +92,7 @@ export const ContextLens = /* @__PURE__ */ named(
     if (!focus) {
       return null;
     }
-    const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
+    const resolvedLabels = resolveLabels(DEFAULT_LABELS, labels);
     const inner = safeRadius(focus.inner);
     const outer = safeRadius(Math.max(focus.outer, inner));
     const fillOpacity = clamp01(opacity);

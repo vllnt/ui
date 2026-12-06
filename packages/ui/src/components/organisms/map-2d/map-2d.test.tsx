@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import {
   type GeoJSONPolygon,
   Map2D,
@@ -171,4 +173,18 @@ describe("Map2D", () => {
   it("throws when subcomponents render outside the root", () => {
     expect(() => render(<MapZoomIn />)).toThrow(/Map2D subcomponent/);
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => (
+      <Map2D
+        backdrop="/world.svg"
+        backdropAlt="World map"
+        center={[0, 0]}
+        labels={labels}
+      />
+    ),
+    { region: undefined, zoomIn: undefined, zoomOut: undefined },
+  );
 });

@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import {
   MapTimeline,
   MapTimelineControls,
@@ -158,4 +160,20 @@ describe("MapTimeline", () => {
       /MapTimeline subcomponent/,
     );
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => (
+      <MapTimeline
+        endYear={500}
+        initialYear={79}
+        labels={labels}
+        startYear={-100}
+      >
+        <MapTimelineControls />
+      </MapTimeline>
+    ),
+    { pause: undefined, play: undefined, region: undefined, slider: undefined },
+  );
 });

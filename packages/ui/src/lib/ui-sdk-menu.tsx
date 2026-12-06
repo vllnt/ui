@@ -12,6 +12,7 @@ import {
   MenuSub as MenuSubRoot,
   MenuSubTrigger as MenuSubTriggerPart,
 } from "@ui-sdk/react/menu";
+import { withSource } from "@ui-sdk/react/observe";
 import {
   mergeProps,
   renderElement,
@@ -161,7 +162,8 @@ function rechooseRadio(press: Event): void {
 /**
  * Keeps the menu open when the `onSelect` of the item that closes it called
  * `preventDefault()`. A pick on the chosen radio item reaches here without
- * running anything yet, so it runs here.
+ * running anything yet, so it runs here, after Enter or Space clicks the item
+ * as a pointer pick does.
  */
 function keepOpenAfterSelect({
   cancel,
@@ -172,6 +174,11 @@ function keepOpenAfterSelect({
     return;
   }
   if (!selections.handled.has(event)) {
+    if (keyClickPrevented(event)) {
+      cancel();
+
+      return;
+    }
     rechooseRadio(event);
   }
   if (selections.kept.has(event)) {
@@ -182,6 +189,30 @@ function keepOpenAfterSelect({
 /** The `cancel` of a pick that has no menu close left to cancel. */
 function cancelNothing(): void {
   /* the menu close is already decided */
+}
+
+/**
+ * Clicks the chosen radio item that Enter or Space picked, as a pointer pick
+ * does. The click's own close does nothing inside the key's close, so the
+ * key's close goes on. Says whether a handler prevented the click, so nothing
+ * more runs.
+ *
+ * This relies on ui-sdk ignoring a second change to the same open state while
+ * the first is still running (`@ui-sdk/core` foundation/kernel/change.js, the
+ * `changing.has(key) && sameValue(...)` guard), which is internal, not public
+ * API: recheck it, and the chosen-radio tests, on every ui-sdk upgrade.
+ */
+function keyClickPrevented(press: Event): boolean {
+  const radio = pickedRadio(press);
+  let click: Event | undefined;
+  const keep = (event: Event) => {
+    click = event;
+  };
+  radio?.addEventListener("click", keep);
+  const clicked = clickOnSelectKey(press, radio, cancelNothing);
+  radio?.removeEventListener("click", keep);
+
+  return clicked && click?.defaultPrevented !== false;
 }
 
 /** What ui-sdk would report for a pick it saw no change in. */
@@ -851,6 +882,62 @@ type MenuItemProps = AsChildProps &
     textValue?: string;
   };
 
+type ItemSelect = NonNullable<MenuItemProps["onSelect"]>;
+
+const SELECT_KEYS = new Set(["Enter", " "]);
+
+/**
+ * The `ref` of an item, and what clicks the item on Enter and Space. ui-sdk
+ * runs the keys on an item without a click, so the `onClick` of an `asChild`
+ * child never ran. As Radix did, the key clicks the item instead: the click
+ * runs the child's `onClick`, then runs the item again, which selects or
+ * changes it and closes the menu. `clickOnKey` stops the key's own run, so
+ * each runs once.
+ */
+function useClickOnKey(ref: React.Ref<HTMLDivElement> | undefined) {
+  const element = React.useRef<HTMLDivElement>(null);
+  const itemRef = React.useCallback(
+    (item: HTMLDivElement | null) => {
+      element.current = item;
+      assignRef(ref, item);
+    },
+    [ref],
+  );
+  const clickOnKey = (event: Event | undefined, stop?: () => void) =>
+    clickOnSelectKey(event, element.current, stop);
+
+  return { clickOnKey, itemRef };
+}
+
+/**
+ * Clicks `item` when `event` is Enter or Space, after `stop` ends the key's
+ * own run of the item. An item's run ends on `preventDefault()` on the key, a
+ * change's or a menu close's on its `cancel`. Says whether it clicked.
+ */
+function clickOnSelectKey(
+  event: Event | undefined,
+  item: Element | null,
+  stop = () => {
+    event?.preventDefault();
+  },
+): boolean {
+  if (
+    !(
+      event instanceof KeyboardEvent &&
+      SELECT_KEYS.has(event.key) &&
+      item instanceof HTMLElement
+    )
+  ) {
+    return false;
+  }
+  stop();
+  withSource("keyboard", () => {
+    item.click();
+  });
+
+  return true;
+}
+
 const Item = ({
   asChild,
   children,
@@ -858,17 +945,24 @@ const Item = ({
   disabled,
   inset,
   look,
+  onSelect,
+  ref,
   textValue,
   ...props
 }: WithLook<MenuItemProps>) => {
   const slot = asChildProps({ asChild, children });
   const render = useItemRender(slot.render);
+  const { clickOnKey, itemRef } = useClickOnKey(ref);
+  const handleSelect: ItemSelect = (event) =>
+    clickOnKey(event) ? undefined : onSelect?.(event);
 
   return (
     <MenuItemPart
       className={cn(look.item, inset && "pl-8", className)}
       disabled={disabled}
       label={typeaheadLabel(disabled, textValue)}
+      onSelect={handleSelect}
+      ref={itemRef}
       render={render}
       {...props}
     >
@@ -966,6 +1060,7 @@ const CheckboxItem = ({
   look,
   onCheckedChange,
   onSelect,
+  ref,
   textValue,
   ...props
 }: WithLook<MenuCheckboxItemProps>) => {
@@ -985,7 +1080,11 @@ const CheckboxItem = ({
       </MenuItemIndicator>
     </span>,
   );
+  const { clickOnKey, itemRef } = useClickOnKey(ref);
   const handleCheckedChange: CheckedChange = (next, details) => {
+    if (clickOnKey(details.event, details.cancel)) {
+      return;
+    }
     selectChecked(details, onSelect);
     onCheckedChange?.(next, details);
   };
@@ -1008,6 +1107,7 @@ const CheckboxItem = ({
       disabled={disabled}
       label={typeaheadLabel(disabled, textValue)}
       onCheckedChange={handleCheckedChange}
+      ref={itemRef}
       render={render}
       value={value}
       {...props}
@@ -1050,6 +1150,15 @@ const RadioGroup = ({
     latest.current = onValueChange;
   });
   const handleValueChange: ValueChange = (value, details) => {
+    if (
+      clickOnSelectKey(
+        details.event,
+        pickedRadio(details.event),
+        details.cancel,
+      )
+    ) {
+      return;
+    }
     selectRadio(details.event);
     onValueChange?.(value, details);
   };

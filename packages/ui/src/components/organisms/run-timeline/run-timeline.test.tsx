@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { RunTimeline, type RunTimelinePhase } from "./run-timeline";
 
 const sample: RunTimelinePhase[] = [
@@ -163,4 +165,11 @@ describe("RunTimeline phase names", () => {
     expect(passive).not.toHaveAttribute("aria-label");
     expect(passive).toHaveTextContent("Queued 40 → 90: Train");
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => <RunTimeline end={100} labels={labels} phases={[]} start={0} />,
+    { empty: undefined, region: undefined },
+  );
 });

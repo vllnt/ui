@@ -1,4 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, waitFor, within } from "storybook/test";
+
+import { demoPlay, entered } from "../../../../.storybook/demo";
 
 import {
   AISidebar,
@@ -105,4 +108,30 @@ export const Closed: Story = {
       </Frame>
     </AISidebarProvider>
   ),
+};
+
+/**
+ * Opens the assistant from its trigger, closes it and opens it again. It
+ * ends with the assistant open.
+ */
+export const Demo: Story = {
+  args: { defaultOpen: false },
+  parameters: { demo: { durationMs: 6500 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const trigger = canvas.getByRole("button", { name: "Open AI assistant" });
+    await demo.click(trigger);
+    const panel = await entered(canvas.getByRole("complementary", { name: "AI Assistant" }));
+    await expect(panel).toHaveAttribute("data-state", "open");
+    await demo.click(within(panel).getByRole("button", { name: "Close assistant" }));
+    await waitFor(() => expect(canvas.queryByRole("complementary")).toBeNull());
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await demo.click(trigger);
+    await expect(
+      await entered(canvas.getByRole("complementary", { name: "AI Assistant" })),
+    ).toHaveAttribute("data-state", "open");
+  }),
+  render: Closed.render,
+  // Its play function starts on load: the visual diff would capture it
+  // before the play function finishes.
+  tags: ["demo", "visual-skip"],
 };

@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { PresenceSyncIndicator } from "./presence-sync-indicator";
 
 describe("PresenceSyncIndicator", () => {
@@ -52,4 +54,11 @@ describe("PresenceSyncIndicator", () => {
       );
     });
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => <PresenceSyncIndicator labels={labels} state="live" />,
+    { region: undefined },
+  );
 });

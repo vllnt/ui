@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { RouteMap, type RouteWaypoint } from "./route-map";
 
 const SILK_ROAD: RouteWaypoint[] = [
@@ -74,4 +76,11 @@ describe("RouteMap", () => {
     const { container } = render(<RouteMap animated waypoints={SILK_ROAD} />);
     expect(container.querySelector("animate")).toBeInTheDocument();
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => <RouteMap labels={labels} waypoints={SILK_ROAD} />,
+    { region: undefined },
+  );
 });

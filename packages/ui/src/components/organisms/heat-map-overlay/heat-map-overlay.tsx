@@ -11,6 +11,7 @@ import { clamp } from "../../../lib/clamp";
 import type { MaterialProps } from "../../../lib/material";
 import { named } from "../../../lib/named";
 import { projectEquirectangular } from "../../../lib/project-equirectangular";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { cn } from "../../../lib/utils";
 
 const VIEWBOX_WIDTH = 1000;
@@ -310,7 +311,7 @@ export const HeatMapOverlay = /* @__PURE__ */ named(
     const blurId = useId();
 
     const resolvedLabels = useMemo(
-      () => ({ ...DEFAULT_LABELS, ...labels }),
+      () => resolveLabels(DEFAULT_LABELS, labels),
       [labels],
     );
     const projected = useMemo(() => projectPoints(data), [data]);

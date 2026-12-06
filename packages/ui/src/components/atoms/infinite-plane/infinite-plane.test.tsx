@@ -2,6 +2,8 @@ import { render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { InfinitePlane } from "./infinite-plane";
 
 function plane(element: ReactElement) {
@@ -43,4 +45,11 @@ describe("InfinitePlane", () => {
   ])("%s", (_name, element, style) => {
     expect(plane(element)).toHaveStyle(style);
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => <InfinitePlane labels={labels} pattern="grid" />,
+    { region: undefined },
+  );
 });

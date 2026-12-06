@@ -3,6 +3,7 @@
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { cn } from "../../../lib/utils";
 
 /**
@@ -118,7 +119,7 @@ export const ThreadBubble = /* @__PURE__ */ named(
   ({ ref, ...props }: ThreadBubbleProps & { ref?: React.Ref<HTMLElement> }) => {
     const { className, footer, labels, messages, onResolve, title, ...rest } =
       props;
-    const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
+    const resolvedLabels = resolveLabels(DEFAULT_LABELS, labels);
     const handleResolve = (): void => {
       onResolve?.();
     };

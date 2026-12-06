@@ -39,10 +39,50 @@ function Step({
   );
 }
 
+function StepCompletedIcon(): React.ReactNode {
+  return (
+    <svg
+      aria-hidden="true"
+      className="size-4"
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <path
+        d="M5 13l4 4L19 7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+      />
+    </svg>
+  );
+}
+
+/**
+ * Localizable strings for interactive mode.
+ *
+ * @public
+ */
+export type StepByStepLabels = {
+  /** Progress counter text. Defaults to `"N/M completed"`. */
+  progress?: (completed: number, total: number) => string;
+  /**
+   * Accessible name of a step toggle button. Defaults to `"Step N, Title"`.
+   * `aria-pressed` carries the completed state.
+   */
+  toggleStep?: (title: string, stepNumber: number) => string;
+};
+
+const DEFAULT_LABELS = {
+  progress: (completed, total) => `${completed}/${total} completed`,
+  toggleStep: (title, stepNumber) => `Step ${stepNumber}, ${title}`,
+} as const satisfies Required<StepByStepLabels>;
+
 type InteractiveStepProps = {
   children: ReactNode;
   isCompleted: boolean;
   isLast: boolean;
+  label: string;
   onToggle: () => void;
   stepNumber: number;
   title: string;
@@ -52,6 +92,7 @@ function InteractiveStep({
   children,
   isCompleted,
   isLast,
+  label,
   onToggle,
   stepNumber,
   title,
@@ -60,6 +101,7 @@ function InteractiveStep({
     <div className="flex gap-4">
       <div className="flex flex-col items-center">
         <button
+          aria-pressed={isCompleted}
           className={cn(
             "flex size-8 items-center justify-center rounded-full text-sm font-bold transition-colors",
             isCompleted
@@ -70,23 +112,11 @@ function InteractiveStep({
           type="button"
         >
           {isCompleted ? (
-            <svg
-              aria-hidden="true"
-              className="size-4"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                d="M5 13l4 4L19 7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-              />
-            </svg>
+            <StepCompletedIcon />
           ) : (
-            stepNumber
+            <span aria-hidden="true">{stepNumber}</span>
           )}
+          <span className="sr-only">{label}</span>
         </button>
         {!isLast && (
           <div
@@ -165,6 +195,8 @@ export type StepByStepProps = {
   children: ReactNode;
   className?: string;
   interactive?: boolean;
+  /** Localizable strings for interactive mode. */
+  labels?: StepByStepLabels;
   title?: string;
 };
 
@@ -177,12 +209,15 @@ const StepByStep = /* @__PURE__ */ named(
     children,
     className,
     interactive = false,
+    labels,
     title,
   }: StepByStepProps): React.ReactNode {
     const [completedSteps, setCompletedSteps] = useState<Set<number>>(
       new Set(),
     );
     const steps = collectSteps(children);
+    const progress = labels?.progress ?? DEFAULT_LABELS.progress;
+    const toggleStepLabel = labels?.toggleStep ?? DEFAULT_LABELS.toggleStep;
 
     const toggleStep = (index: number): void => {
       const newCompleted = new Set(completedSteps);
@@ -212,7 +247,7 @@ const StepByStep = /* @__PURE__ */ named(
             <StepByStepTitleIcon />
             <h3 className="font-semibold text-lg">{title}</h3>
             <span className="text-xs text-muted-foreground ml-auto">
-              {completedSteps.size}/{steps.length} completed
+              {progress(completedSteps.size, steps.length)}
             </span>
           </div>
         ) : null}
@@ -222,6 +257,7 @@ const StepByStep = /* @__PURE__ */ named(
               isCompleted={completedSteps.has(index)}
               isLast={index === steps.length - 1}
               key={step.key}
+              label={toggleStepLabel(step.props.title, index + 1)}
               onToggle={() => {
                 toggleStep(index);
               }}

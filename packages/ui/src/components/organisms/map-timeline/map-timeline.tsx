@@ -18,6 +18,7 @@ import {
 import { clamp } from "../../../lib/clamp";
 import { named } from "../../../lib/named";
 import { projectEquirectangular } from "../../../lib/project-equirectangular";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { formatEraYear } from "../../../lib/timeline-year";
 import { cn } from "../../../lib/utils";
 
@@ -753,7 +754,7 @@ export const MapTimeline = /* @__PURE__ */ named(
     } = props;
     const titleId = useId();
     const resolvedLabels = useMemo(
-      () => ({ ...DEFAULT_LABELS, ...labels }),
+      () => resolveLabels(DEFAULT_LABELS, labels),
       [labels],
     );
 

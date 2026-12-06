@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { NewsletterSignup } from "./newsletter-signup";
 
 const noopResolver = (): void => undefined;
@@ -149,4 +151,20 @@ describe("NewsletterSignup", () => {
       ).toBeInTheDocument();
     });
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => <NewsletterSignup labels={labels} onSubmit={vi.fn()} />,
+    {
+      emailInvalid: undefined,
+      emailLabel: undefined,
+      errorFallback: undefined,
+      placeholder: undefined,
+      sending: undefined,
+      submit: undefined,
+      success: undefined,
+      tryAgain: undefined,
+    },
+  );
 });

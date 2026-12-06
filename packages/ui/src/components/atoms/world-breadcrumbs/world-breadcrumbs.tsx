@@ -3,6 +3,7 @@
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { cn } from "../../../lib/utils";
 
 /**
@@ -151,7 +152,7 @@ export const WorldBreadcrumbs = /* @__PURE__ */ named(
     ...props
   }: WorldBreadcrumbsProps & { ref?: React.Ref<HTMLElement> }) => {
     const { className, crumbs, labels, onSelect, ...rest } = props;
-    const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
+    const resolvedLabels = resolveLabels(DEFAULT_LABELS, labels);
     if (crumbs.length === 0) {
       return (
         <nav

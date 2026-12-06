@@ -23,6 +23,10 @@
       {
         "id": "data-accessmatrix--custom-labels",
         "name": "Custom Labels"
+      },
+      {
+        "id": "data-accessmatrix--demo",
+        "name": "Demo"
       }
     ],
     "title": "Access Matrix"
@@ -89,6 +93,10 @@
       {
         "id": "analytics-activitylog--empty",
         "name": "Empty"
+      },
+      {
+        "id": "analytics-activitylog--demo",
+        "name": "Demo"
       }
     ],
     "title": "Activity Log"
@@ -118,6 +126,10 @@
       {
         "id": "ai-agentactivity--collapsed-details",
         "name": "Collapsed Details"
+      },
+      {
+        "id": "ai-agentactivity--demo",
+        "name": "Demo"
       }
     ],
     "title": "Agent Activity"
@@ -221,6 +233,10 @@
       {
         "id": "ai-aisidebar--closed",
         "name": "Closed"
+      },
+      {
+        "id": "ai-aisidebar--demo",
+        "name": "Demo"
       }
     ],
     "title": "AI Sidebar"
@@ -550,6 +566,10 @@
       {
         "id": "effects-animatedtooltip--bottom",
         "name": "Bottom"
+      },
+      {
+        "id": "effects-animatedtooltip--demo",
+        "name": "Demo"
       }
     ],
     "title": "Animated Tooltip"
@@ -686,6 +706,10 @@
       {
         "id": "billing-autoreload--disabled-for-unsubscribed",
         "name": "Disabled For Unsubscribed"
+      },
+      {
+        "id": "billing-autoreload--demo",
+        "name": "Demo"
       }
     ],
     "title": "Auto Reload"
@@ -850,6 +874,10 @@
       {
         "id": "core-banner--with-action",
         "name": "With Action"
+      },
+      {
+        "id": "core-banner--demo",
+        "name": "Demo"
       }
     ],
     "title": "Banner"
@@ -962,6 +990,10 @@
       {
         "id": "canvas-bottomactivitystrip--non-interactive",
         "name": "Non Interactive"
+      },
+      {
+        "id": "canvas-bottomactivitystrip--demo",
+        "name": "Demo"
       }
     ],
     "title": "Bottom Activity Strip"
@@ -1688,6 +1720,10 @@
       {
         "id": "canvas-commanddock--with-badges",
         "name": "With Badges"
+      },
+      {
+        "id": "canvas-commanddock--demo",
+        "name": "Demo"
       }
     ],
     "title": "Command Dock"
@@ -1924,6 +1960,10 @@
       {
         "id": "utility-cookieconsent--bar-with-title-and-equal-actions",
         "name": "Bar With Title And Equal Actions"
+      },
+      {
+        "id": "utility-cookieconsent--demo",
+        "name": "Demo"
       }
     ],
     "title": "Cookie Consent"
@@ -2047,6 +2087,10 @@
       {
         "id": "learning-curriculum--expanded",
         "name": "Expanded"
+      },
+      {
+        "id": "learning-curriculum--demo",
+        "name": "Demo"
       }
     ],
     "title": "Curriculum"
@@ -2438,6 +2482,10 @@
       {
         "id": "learning-exercise--heading-override",
         "name": "Heading Override"
+      },
+      {
+        "id": "learning-exercise--demo",
+        "name": "Demo"
       }
     ],
     "title": "Exercise"
@@ -2455,6 +2503,10 @@
       {
         "id": "effects-expandablecards--default",
         "name": "Default"
+      },
+      {
+        "id": "effects-expandablecards--demo",
+        "name": "Demo"
       }
     ],
     "title": "Expandable Cards"
@@ -2476,6 +2528,10 @@
       {
         "id": "content-faq--heading-override",
         "name": "Heading Override"
+      },
+      {
+        "id": "content-faq--demo",
+        "name": "Demo"
       }
     ],
     "title": "FAQ"
@@ -2556,6 +2612,10 @@
       {
         "id": "form-filterbar--default",
         "name": "Default"
+      },
+      {
+        "id": "form-filterbar--demo",
+        "name": "Demo"
       }
     ],
     "title": "Filter Bar"
@@ -2635,6 +2695,10 @@
       {
         "id": "canvas-floatingtoolbar--compact",
         "name": "Compact"
+      },
+      {
+        "id": "canvas-floatingtoolbar--demo",
+        "name": "Demo"
       }
     ],
     "title": "Floating Toolbar"
@@ -3149,6 +3213,10 @@
       {
         "id": "form-inlineinput--default",
         "name": "Default"
+      },
+      {
+        "id": "form-inlineinput--demo",
+        "name": "Demo"
       }
     ],
     "title": "Inline Input"
@@ -3367,6 +3435,10 @@
       {
         "id": "learning-keyboardshortcutshelp--heading-override",
         "name": "Heading Override"
+      },
+      {
+        "id": "learning-keyboardshortcutshelp--demo",
+        "name": "Demo"
       }
     ],
     "title": "Keyboard Shortcuts Help"
@@ -3585,6 +3657,10 @@
       {
         "id": "form-listbox--multi-select",
         "name": "Multi Select"
+      },
+      {
+        "id": "form-listbox--demo",
+        "name": "Demo"
       }
     ],
     "title": "List Box"
@@ -3958,6 +4034,10 @@
       {
         "id": "ai-modelcomparison--three-columns",
         "name": "Three Columns"
+      },
+      {
+        "id": "ai-modelcomparison--demo",
+        "name": "Demo"
       }
     ],
     "title": "Model Comparison"
@@ -4292,6 +4372,10 @@
       {
         "id": "account-billing-ordersummary--checkout-loading",
         "name": "Checkout Loading"
+      },
+      {
+        "id": "account-billing-ordersummary--demo",
+        "name": "Demo"
       }
     ],
     "title": "Order Summary"
@@ -4546,6 +4630,10 @@
       {
         "id": "canvas-policydeliverypanel--non-interactive",
         "name": "Non Interactive"
+      },
+      {
+        "id": "canvas-policydeliverypanel--demo",
+        "name": "Demo"
       }
     ],
     "title": "Policy Delivery Panel"
@@ -4873,6 +4961,10 @@
       {
         "id": "ai-promptinput--disabled",
         "name": "Disabled"
+      },
+      {
+        "id": "ai-promptinput--demo",
+        "name": "Demo"
       }
     ],
     "title": "Prompt Input"
@@ -4901,6 +4993,10 @@
       {
         "id": "ai-prompttemplates--custom-labels",
         "name": "Custom Labels"
+      },
+      {
+        "id": "ai-prompttemplates--demo",
+        "name": "Demo"
       }
     ],
     "title": "Prompt Templates"
@@ -5088,6 +5184,10 @@
       {
         "id": "form-rangecalendar--preselected",
         "name": "Preselected"
+      },
+      {
+        "id": "form-rangecalendar--demo",
+        "name": "Demo"
       }
     ],
     "title": "Range Calendar"
@@ -5138,6 +5238,10 @@
       {
         "id": "ai-reasoning--free-form",
         "name": "Free Form"
+      },
+      {
+        "id": "ai-reasoning--demo",
+        "name": "Demo"
       }
     ],
     "title": "Reasoning"
@@ -5166,6 +5270,10 @@
       {
         "id": "canvas-relationshipinspector--non-interactive",
         "name": "Non Interactive"
+      },
+      {
+        "id": "canvas-relationshipinspector--demo",
+        "name": "Demo"
       }
     ],
     "title": "Relationship Inspector"
@@ -5309,6 +5417,10 @@
       {
         "id": "canvas-routingassignmentpanel--non-interactive",
         "name": "Non Interactive"
+      },
+      {
+        "id": "canvas-routingassignmentpanel--demo",
+        "name": "Demo"
       }
     ],
     "title": "Routing Assignment Panel"
@@ -5401,6 +5513,10 @@
       {
         "id": "analytics-scopeselector--with-default-selection",
         "name": "With Default Selection"
+      },
+      {
+        "id": "analytics-scopeselector--demo",
+        "name": "Demo"
       }
     ],
     "title": "Scope Selector"
@@ -5538,6 +5654,10 @@
       {
         "id": "form-searchfield--with-value",
         "name": "With Value"
+      },
+      {
+        "id": "form-searchfield--demo",
+        "name": "Demo"
       }
     ],
     "title": "Search Field"
@@ -5807,6 +5927,10 @@
       {
         "id": "utility-sharedialogpeople--without-link",
         "name": "Without Link"
+      },
+      {
+        "id": "utility-sharedialogpeople--demo",
+        "name": "Demo"
       }
     ],
     "title": "Share Dialog People"
@@ -6391,6 +6515,10 @@
       {
         "id": "navigation-stepnavigation--default",
         "name": "Default"
+      },
+      {
+        "id": "navigation-stepnavigation--demo",
+        "name": "Demo"
       }
     ],
     "title": "Step Navigation"
@@ -6412,6 +6540,10 @@
       {
         "id": "learning-stepper--vertical",
         "name": "Vertical"
+      },
+      {
+        "id": "learning-stepper--demo",
+        "name": "Demo"
       }
     ],
     "title": "Stepper"
@@ -6562,6 +6694,10 @@
       {
         "id": "utility-tableofcontentspanel--heading-override",
         "name": "Heading Override"
+      },
+      {
+        "id": "utility-tableofcontentspanel--demo",
+        "name": "Demo"
       }
     ],
     "title": "Table Of Contents Panel"
@@ -6757,6 +6893,10 @@
       {
         "id": "form-textfield--disabled",
         "name": "Disabled"
+      },
+      {
+        "id": "form-textfield--demo",
+        "name": "Demo"
       }
     ],
     "title": "Text Field"
@@ -6812,6 +6952,10 @@
       {
         "id": "core-textarea--default",
         "name": "Default"
+      },
+      {
+        "id": "core-textarea--demo",
+        "name": "Demo"
       }
     ],
     "title": "Textarea"
@@ -6893,6 +7037,10 @@
       {
         "id": "learning-thinkingblock--default",
         "name": "Default"
+      },
+      {
+        "id": "learning-thinkingblock--demo",
+        "name": "Demo"
       }
     ],
     "title": "Thinking Block"
@@ -7424,6 +7572,10 @@
       {
         "id": "learning-tutorialfilters--default",
         "name": "Default"
+      },
+      {
+        "id": "learning-tutorialfilters--demo",
+        "name": "Demo"
       }
     ],
     "title": "Tutorial Filters"
@@ -7594,6 +7746,10 @@
       {
         "id": "canvas-viewportbookmarks--read-only",
         "name": "Read Only"
+      },
+      {
+        "id": "canvas-viewportbookmarks--demo",
+        "name": "Demo"
       }
     ],
     "title": "Viewport Bookmarks"
@@ -7719,6 +7875,10 @@
       {
         "id": "canvas-worldbreadcrumbs--read-only",
         "name": "Read Only"
+      },
+      {
+        "id": "canvas-worldbreadcrumbs--demo",
+        "name": "Demo"
       }
     ],
     "title": "World Breadcrumbs"
@@ -7760,6 +7920,10 @@
       {
         "id": "overlay-zoomhud--default",
         "name": "Default"
+      },
+      {
+        "id": "overlay-zoomhud--demo",
+        "name": "Demo"
       }
     ],
     "title": "Zoom HUD"

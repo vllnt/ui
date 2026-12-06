@@ -5,6 +5,7 @@ import * as React from "react";
 import { X } from "lucide-react";
 
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { cn } from "../../../lib/utils";
 import { cva } from "../../../lib/variants";
 import { Avatar, AvatarFallback, AvatarImage } from "../../atoms/avatar/avatar";
@@ -526,7 +527,7 @@ export const ShareDialogPeople = /* @__PURE__ */ named(
     ref?: React.Ref<HTMLElement>;
   }): React.JSX.Element => {
     const titleId = React.useId();
-    const labels = { ...DEFAULT_LABELS, ...labelOverrides };
+    const labels = resolveLabels(DEFAULT_LABELS, labelOverrides);
 
     return (
       <section

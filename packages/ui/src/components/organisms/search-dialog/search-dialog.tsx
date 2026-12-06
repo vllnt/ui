@@ -12,6 +12,7 @@ import { useAsyncOptions } from "@ui-sdk/react/async-options";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { Search } from "lucide-react";
 
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { moveRovingFocus } from "../../../lib/roving-focus";
 import { cn } from "../../../lib/utils";
 import { Button } from "../../atoms/button/button";
@@ -682,7 +683,7 @@ export function SearchDialog({
     onSelect,
     runDocumentationSearch: documentationSearch.runDocumentationSearch,
   });
-  const labels = { ...DEFAULT_SCOPE_LABELS, ...scopeLabels };
+  const labels = resolveLabels(DEFAULT_SCOPE_LABELS, scopeLabels);
   const trimmedQuery = handlers.query.trim();
   const sortedItems = useMemo(
     () => [...items].sort((a, b) => a.title.localeCompare(b.title)),
