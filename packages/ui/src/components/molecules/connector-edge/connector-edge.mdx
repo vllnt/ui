@@ -5,7 +5,7 @@ import * as Stories from './connector-edge.stories'
 
 # ConnectorEdge
 
-Edge connecting two canvas objects — a curved or straight SVG path between two points, with optional directionality and tone. Pure presentation; the host computes the from / to coordinates from the connected objects' anchor ports.
+Edge connecting two canvas objects — a curved or straight SVG path between two points, with optional directionality and tone. Pure presentation; the host computes the start / end coordinates from the connected objects' anchor ports.
 
 Distinct from \`FlowDiagram\` (generic node-edge graph primitive): this edge is the canvas's first-class relationship between durable runtime objects. Pair with \`AnchorPort\` for connection points and \`EdgeLabel\` for inline metadata.
 
@@ -27,10 +27,10 @@ import { ConnectorEdge } from '@vllnt/ui'
 
 ```tsx
 <ConnectorEdge
-  from={{ x: 120, y: 80 }}
-  to={{ x: 320, y: 220 }}
-  tone="primary"
-  directional
+  start={{ x: 120, y: 80 }}
+  end={{ x: 320, y: 220 }}
+  label="emits"
+  state="active"
 />
 ```
 

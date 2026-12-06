@@ -25,9 +25,9 @@ import { ScopeSelector } from '@vllnt/ui'
 
 ```tsx
 <ScopeSelector
-  tree={tree}
-  path={selectedPath}
-  onPathChange={setPath}
+  nodes={nodes}
+  value={selectedId}
+  onValueChange={(selection) => setSelectedId(selection.node.id)}
 />
 ```
 
