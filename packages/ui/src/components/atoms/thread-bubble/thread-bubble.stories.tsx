@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, fn } from "storybook/test";
 
 import { withWrapper } from "../../../../.storybook/decorators";
 
@@ -58,3 +59,24 @@ export const WithFooter: Story = {
 };
 
 export const ReadOnly: Story = { args: { onResolve: undefined } };
+
+/**
+ * The Resolve button is the first tab stop; Enter calls `onResolve`, and Tab
+ * then moves on to the reply field in the footer.
+ */
+export const ResolveThread: Story = {
+  args: { ...WithFooter.args, onResolve: fn() },
+  play: async ({ args, canvas, userEvent }) => {
+    const thread = canvas.getByRole("region", { name: "Comment thread" });
+    await expect(thread.querySelectorAll("li")).toHaveLength(3);
+    await userEvent.tab();
+    await expect(canvas.getByRole("button", { name: "Resolve" })).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await expect(args.onResolve).toHaveBeenCalledTimes(1);
+    await userEvent.tab();
+    await expect(canvas.getByPlaceholderText("Reply…")).toHaveFocus();
+  },
+  // Its play function changes the story on load: the visual diff would
+  // capture it mid-play.
+  tags: ["visual-skip"],
+};
