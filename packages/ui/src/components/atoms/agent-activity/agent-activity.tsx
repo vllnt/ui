@@ -449,19 +449,23 @@ export const AgentStepTitle = /* @__PURE__ */ named(
   "AgentStepTitle",
   ({
     className,
+    id,
     ref,
     ...rest
-  }: AgentStepTitleProps & { ref?: React.Ref<HTMLParagraphElement> }) => (
-    <p
-      className={cn(
-        "text-sm font-medium leading-tight text-foreground",
-        className,
-      )}
-      id={use(StepContext).titleId}
-      ref={ref}
-      {...rest}
-    />
-  ),
+  }: AgentStepTitleProps & { ref?: React.Ref<HTMLParagraphElement> }) => {
+    const { titleId } = use(StepContext);
+    return (
+      <p
+        className={cn(
+          "text-sm font-medium leading-tight text-foreground",
+          className,
+        )}
+        id={id ?? titleId}
+        ref={ref}
+        {...rest}
+      />
+    );
+  },
 );
 
 /**

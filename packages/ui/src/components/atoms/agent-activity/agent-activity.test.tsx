@@ -234,6 +234,20 @@ describe("AgentActivity", () => {
     ).not.toHaveAttribute("aria-labelledby");
   });
 
+  it("keeps the toggle named when a caller passes id={undefined} to the title", () => {
+    render(
+      <AgentActivity>
+        <AgentStep status="completed">
+          <AgentStepTitle id={undefined}>Search the docs</AgentStepTitle>
+          <AgentStepDetail>Found 3 pages.</AgentStepDetail>
+        </AgentStep>
+      </AgentActivity>,
+    );
+    expect(
+      screen.getByRole("button", { name: "Show details Search the docs" }),
+    ).toBeInTheDocument();
+  });
+
   it("AgentStepProgress emits aria-valuenow clamped to 0–100", () => {
     const { rerender } = render(
       activity({ status: "running" }, <AgentStepProgress value={150} />),
