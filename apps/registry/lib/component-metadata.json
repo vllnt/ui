@@ -1768,6 +1768,10 @@
       {
         "id": "canvas-commentpin--non-interactive",
         "name": "Non Interactive"
+      },
+      {
+        "id": "canvas-commentpin--activate",
+        "name": "Activate"
       }
     ],
     "title": "Comment Pin"
@@ -1940,6 +1944,14 @@
       {
         "id": "ai-conversationthread--streaming",
         "name": "Streaming"
+      },
+      {
+        "id": "ai-conversationthread--send-suggestion",
+        "name": "Send Suggestion"
+      },
+      {
+        "id": "ai-conversationthread--scroll-and-message-actions",
+        "name": "Scroll And Message Actions"
       }
     ],
     "title": "Conversation Thread"
@@ -2767,6 +2779,10 @@
       {
         "id": "canvas-followmode--no-stop",
         "name": "No Stop"
+      },
+      {
+        "id": "canvas-followmode--stop-following",
+        "name": "Stop Following"
       }
     ],
     "title": "Follow Mode"
@@ -3184,6 +3200,10 @@
       {
         "id": "navigation-horizontalscrollrow--heading-override",
         "name": "Heading Override"
+      },
+      {
+        "id": "navigation-horizontalscrollrow--scroll-buttons",
+        "name": "Scroll Buttons"
       }
     ],
     "title": "Horizontal Scroll Row"
@@ -3520,6 +3540,10 @@
       {
         "id": "utility-label--default",
         "name": "Default"
+      },
+      {
+        "id": "utility-label--focuses-its-control",
+        "name": "Focuses Its Control"
       }
     ],
     "title": "Label"
@@ -3907,6 +3931,10 @@
       {
         "id": "utility-marquee--reverse",
         "name": "Reverse"
+      },
+      {
+        "id": "utility-marquee--pause-and-play",
+        "name": "Pause And Play"
       }
     ],
     "title": "Marquee"
@@ -4449,6 +4477,10 @@
       {
         "id": "layout-overviewboard--default",
         "name": "Default"
+      },
+      {
+        "id": "layout-overviewboard--open-queue",
+        "name": "Open Queue"
       }
     ],
     "title": "Overview Board"
@@ -4744,6 +4776,10 @@
       {
         "id": "canvas-presencestack--all-away",
         "name": "All Away"
+      },
+      {
+        "id": "canvas-presencestack--open-overflow",
+        "name": "Open Overflow"
       }
     ],
     "title": "Presence Stack"
@@ -5509,6 +5545,10 @@
       {
         "id": "canvas-runtimeline--empty",
         "name": "Empty"
+      },
+      {
+        "id": "canvas-runtimeline--activate-phase",
+        "name": "Activate Phase"
       }
     ],
     "title": "Run Timeline"
@@ -6077,6 +6117,10 @@
       {
         "id": "effects-shimmerbutton--slow",
         "name": "Slow"
+      },
+      {
+        "id": "effects-shimmerbutton--activate",
+        "name": "Activate"
       }
     ],
     "title": "Shimmer Button"
@@ -7149,6 +7193,10 @@
       {
         "id": "canvas-threadbubble--read-only",
         "name": "Read Only"
+      },
+      {
+        "id": "canvas-threadbubble--resolve-thread",
+        "name": "Resolve Thread"
       }
     ],
     "title": "Thread Bubble"
@@ -7197,6 +7245,10 @@
       {
         "id": "data-tickertape--fast",
         "name": "Fast"
+      },
+      {
+        "id": "data-tickertape--pause-and-play",
+        "name": "Pause And Play"
       }
     ],
     "title": "Ticker Tape"

@@ -3,6 +3,11 @@ import { describe, expect, it } from "vitest";
 
 import { Step, StepByStep } from "./step-by-step";
 
+/** Any opacity utility, bare or behind variants such as `dark:` or `aria-[pressed]:`. */
+function hasOpacityClass(className: string): boolean {
+  return /(^|[\s:!])opacity-/.test(className);
+}
+
 function renderSteps(interactive = false) {
   return render(
     <StepByStep interactive={interactive} title="Setup guide">
@@ -96,6 +101,7 @@ describe("StepByStep", () => {
       <StepByStep
         interactive
         labels={{
+          completed: ", terminée",
           progress: (completed, total) => `${completed} sur ${total} terminées`,
           toggleStep: (title, stepNumber) => `Étape ${stepNumber} : ${title}`,
         }}
@@ -117,6 +123,9 @@ describe("StepByStep", () => {
     fireEvent.click(first);
     expect(screen.getByText("1 sur 2 terminées")).toBeInTheDocument();
     expect(first).toHaveAccessibleName("Étape 1 : Installer");
+    expect(
+      screen.getByRole("heading", { level: 4, name: "Installer, terminée" }),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/completed/)).not.toBeInTheDocument();
   });
 
@@ -141,6 +150,59 @@ describe("StepByStep", () => {
     ).toBeInTheDocument();
   });
 
+  it("tells screen readers a step heading is completed", () => {
+    renderSteps(true);
+    const install = screen.getByRole("heading", { level: 4, name: "Install" });
+    fireEvent.click(screen.getByRole("button", { name: "Step 1, Install" }));
+    expect(install).toHaveAccessibleName("Install, completed");
+    expect(
+      screen.getByRole("heading", { level: 4, name: "Build" }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Step 1, Install" }));
+    expect(install).toHaveAccessibleName("Install");
+  });
+
+  it("announces progress through a polite live region", () => {
+    renderSteps(true);
+    const counter = screen.getByRole("status");
+    expect(counter).toHaveTextContent("0/2 completed");
+    fireEvent.click(screen.getByRole("button", { name: "Step 2, Build" }));
+    expect(screen.getByRole("status")).toBe(counter);
+    expect(counter).toHaveTextContent("1/2 completed");
+  });
+
+  it.each([false, true])(
+    "renders the title with the as element (interactive: %s)",
+    (interactive) => {
+      render(
+        <StepByStep as="h2" interactive={interactive} title="Setup guide">
+          <Step title="Install">
+            <p>Install dependencies.</p>
+          </Step>
+        </StepByStep>,
+      );
+      expect(
+        screen.getByRole("heading", { level: 2, name: "Setup guide" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("heading", { level: 3 }),
+      ).not.toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    ["opacity-60", true],
+    ["dark:opacity-60", true],
+    ["aria-[pressed]:opacity-60", true],
+    ["group-hover:opacity-50 text-sm", true],
+    ["!opacity-60", true],
+    ["opacity-[.6]", true],
+    ["text-muted-foreground line-through", false],
+    ["bg-opacity-50", false],
+  ])("opacity guard on %j matches: %s", (className, matches) => {
+    expect(hasOpacityClass(className)).toBe(matches);
+  });
+
   it("keeps completed step text at full opacity", () => {
     const { container } = renderSteps(true);
     fireEvent.click(screen.getByRole("button", { name: "Step 1, Install" }));
@@ -152,7 +214,7 @@ describe("StepByStep", () => {
       .filter((element) => element.contains(title) || content.contains(element))
       .map((element) => element.getAttribute("class") ?? "");
     expect(
-      textAndAncestorClasses.filter((name) => /(^|\s)opacity-\d+/.test(name)),
+      textAndAncestorClasses.filter((name) => hasOpacityClass(name)),
     ).toEqual([]);
   });
 });
