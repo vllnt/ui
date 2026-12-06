@@ -13,7 +13,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {};
+// `thinking` is required. Empty text keeps the story's existing visual baseline.
+export const Default: Story = { args: { thinking: "" } };
 
 /**
  * Opens the model's thinking, folds it and opens it again. It ends with the
