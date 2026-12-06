@@ -3,6 +3,7 @@
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { cn } from "../../../lib/utils";
 
 /**
@@ -72,7 +73,7 @@ export const SelectionPresence = /* @__PURE__ */ named(
   }: SelectionPresenceProps & { ref?: React.Ref<HTMLDivElement> }) => {
     const { className, color, height, labels, name, width, x, y, ...rest } =
       props;
-    const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
+    const resolvedLabels = resolveLabels(DEFAULT_LABELS, labels);
     const accent = color ?? "var(--foreground)";
     const ariaLabel =
       typeof name === "string"

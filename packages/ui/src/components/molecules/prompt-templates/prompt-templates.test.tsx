@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { type PromptTemplate, PromptTemplates } from "./prompt-templates";
 
 const TEMPLATES: PromptTemplate[] = [
@@ -134,4 +136,19 @@ describe("PromptTemplates", () => {
       TEMPLATES[0],
     );
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => <PromptTemplates labels={labels} templates={TEMPLATES} />,
+    {
+      allCategory: undefined,
+      cancel: undefined,
+      empty: undefined,
+      insert: undefined,
+      searchPlaceholder: undefined,
+      use: undefined,
+      variablesHeading: undefined,
+    },
+  );
 });

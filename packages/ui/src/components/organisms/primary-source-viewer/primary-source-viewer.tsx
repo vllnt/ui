@@ -14,6 +14,7 @@ import {
 
 import { clamp } from "../../../lib/clamp";
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { useHoverDismiss } from "../../../lib/use-hover-dismiss";
 import { cn } from "../../../lib/utils";
 
@@ -733,7 +734,7 @@ export const PrimarySourceViewer = /* @__PURE__ */ named(
     const titleId = useId();
 
     const resolvedLabels = useMemo(
-      () => ({ ...DEFAULT_LABELS, ...labels }),
+      () => resolveLabels(DEFAULT_LABELS, labels),
       [labels],
     );
 

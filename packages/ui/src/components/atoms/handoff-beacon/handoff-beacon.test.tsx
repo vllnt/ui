@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { HandoffBeacon } from "./handoff-beacon";
 
 describe("HandoffBeacon", () => {
@@ -49,4 +51,11 @@ describe("HandoffBeacon", () => {
       );
     });
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => <HandoffBeacon labels={labels} level="urgent" x={120} y={80} />,
+    { region: undefined },
+  );
 });

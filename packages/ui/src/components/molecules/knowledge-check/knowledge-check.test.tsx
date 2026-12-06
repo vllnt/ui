@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { KnowledgeCheck, type KnowledgeCheckQuestion } from "./knowledge-check";
 
 const QUESTIONS: KnowledgeCheckQuestion[] = [
@@ -126,4 +128,28 @@ describe("KnowledgeCheck", () => {
     click("Back");
     expect(screen.getByText("What is React?")).toBeInTheDocument();
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => (
+      <KnowledgeCheck
+        labels={labels}
+        questions={QUESTIONS}
+        title="Check yourself"
+      />
+    ),
+    {
+      back: undefined,
+      check: undefined,
+      correct: undefined,
+      falseOption: undefined,
+      incorrect: undefined,
+      next: undefined,
+      outOf: undefined,
+      retry: undefined,
+      scored: undefined,
+      trueOption: undefined,
+    },
+  );
 });

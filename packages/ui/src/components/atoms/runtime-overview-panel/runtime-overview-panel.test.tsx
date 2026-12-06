@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import {
   type RuntimeMetric,
   RuntimeOverviewPanel,
@@ -38,4 +40,11 @@ describe("RuntimeOverviewPanel", () => {
     expect(screen.getByText("stable")).toBeInTheDocument();
     expect(screen.getByText("Live")).toBeInTheDocument();
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => <RuntimeOverviewPanel labels={labels} metrics={[]} />,
+    { empty: undefined, region: undefined },
+  );
 });

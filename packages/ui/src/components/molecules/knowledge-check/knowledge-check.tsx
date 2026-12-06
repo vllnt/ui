@@ -13,6 +13,7 @@ import {
 import { CheckCircle2, RotateCcw, XCircle } from "lucide-react";
 
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { cn } from "../../../lib/utils";
 import { Button } from "../../atoms/button/button";
 import { Input } from "../../atoms/input/input";
@@ -746,7 +747,7 @@ export const KnowledgeCheck = /* @__PURE__ */ named(
       ...rest
     } = props;
     const resolvedLabels = useMemo(
-      () => ({ ...DEFAULT_LABELS, ...labels }),
+      () => resolveLabels(DEFAULT_LABELS, labels),
       [labels],
     );
     const groupName = useId();

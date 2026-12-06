@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import type { HeadingTag } from "../../../lib/types";
 import { useBodyScrollLock } from "../../../lib/use-body-scroll-lock";
 import { useEventCallback } from "../../../lib/use-event-callback";
@@ -386,7 +387,7 @@ function SlideshowImpl({
   sections,
   title,
 }: SlideshowProps): React.ReactNode {
-  const mergedLabels = { ...DEFAULT_LABELS, ...labels };
+  const mergedLabels = resolveLabels(DEFAULT_LABELS, labels);
   const [animationDirection, setAnimationDirection] = useState<
     "left" | "right" | null
   >(null);
