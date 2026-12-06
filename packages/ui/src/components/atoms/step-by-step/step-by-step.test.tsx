@@ -65,12 +65,27 @@ describe("StepByStep", () => {
   it("tracks completed steps in interactive mode", () => {
     renderSteps(true);
     expect(screen.getByText("0/2 completed")).toBeInTheDocument();
-    const firstStepButton = screen.getByRole("button", { name: "1" });
+    const firstStepButton = screen.getByRole("button", {
+      name: "Step 1, Install",
+    });
     fireEvent.click(firstStepButton);
     expect(screen.getByText("1/2 completed")).toBeInTheDocument();
     expect(screen.getByText("Install")).toHaveClass("line-through");
     fireEvent.click(firstStepButton);
     expect(screen.getByText("0/2 completed")).toBeInTheDocument();
     expect(screen.getByText("Install")).not.toHaveClass("line-through");
+  });
+
+  it("names every step button with its number, title and state", () => {
+    renderSteps(true);
+    const install = screen.getByRole("button", { name: "Step 1, Install" });
+    expect(
+      screen.getByRole("button", { name: "Step 2, Build" }),
+    ).toBeInTheDocument();
+    fireEvent.click(install);
+    expect(install).toHaveAccessibleName("Step 1, Install, completed");
+    expect(
+      screen.getByRole("button", { name: "Step 2, Build" }),
+    ).toBeInTheDocument();
   });
 });
