@@ -1825,6 +1825,10 @@
       {
         "id": "learning-completiondialog--heading-override",
         "name": "Heading Override"
+      },
+      {
+        "id": "learning-completiondialog--demo",
+        "name": "Demo"
       }
     ],
     "title": "Completion Dialog"
@@ -4151,6 +4155,10 @@
       {
         "id": "form-modelselector--default",
         "name": "Default"
+      },
+      {
+        "id": "form-modelselector--demo",
+        "name": "Demo"
       }
     ],
     "title": "Model Selector"
@@ -5141,6 +5149,10 @@
       {
         "id": "canvas-propertysection--untitled",
         "name": "Untitled"
+      },
+      {
+        "id": "canvas-propertysection--demo",
+        "name": "Demo"
       }
     ],
     "title": "Property Section"
@@ -6646,6 +6658,10 @@
       {
         "id": "learning-stepbystep--completed",
         "name": "Completed"
+      },
+      {
+        "id": "learning-stepbystep--demo",
+        "name": "Demo"
       }
     ],
     "title": "Step By Step"

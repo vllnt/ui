@@ -168,6 +168,12 @@
     "title": "Command Dock demo"
   },
   {
+    "component": "completion-dialog",
+    "durationMs": 7000,
+    "id": "learning-completiondialog--demo",
+    "title": "Completion Dialog demo"
+  },
+  {
     "component": "context-menu",
     "durationMs": 5500,
     "id": "overlay-contextmenu--demo",
@@ -342,6 +348,12 @@
     "title": "Model Comparison demo"
   },
   {
+    "component": "model-selector",
+    "durationMs": 10000,
+    "id": "form-modelselector--demo",
+    "title": "Model Selector demo"
+  },
+  {
     "component": "multi-select",
     "durationMs": 7000,
     "id": "form-multiselect--demo",
@@ -418,6 +430,12 @@
     "durationMs": 8500,
     "id": "ai-prompttemplates--demo",
     "title": "Prompt Templates demo"
+  },
+  {
+    "component": "property-section",
+    "durationMs": 5500,
+    "id": "canvas-propertysection--demo",
+    "title": "Property Section demo"
   },
   {
     "component": "quiz",
@@ -538,6 +556,12 @@
     "durationMs": 8000,
     "id": "content-slideshow--demo",
     "title": "Slideshow demo"
+  },
+  {
+    "component": "step-by-step",
+    "durationMs": 7500,
+    "id": "learning-stepbystep--demo",
+    "title": "Step By Step demo"
   },
   {
     "component": "step-navigation",
