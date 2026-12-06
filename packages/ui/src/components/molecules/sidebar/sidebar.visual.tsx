@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/experimental-ct-react";
+import type { Page } from "@playwright/test";
 
 import { SidebarProvider } from "../../atoms/sidebar-provider/sidebar-provider";
 import { Sidebar } from "./sidebar";
+import { SidebarHydrated, SidebarServerHtml } from "./sidebar.visual.fixture";
 
 const sampleSections = [
   {
@@ -120,5 +122,101 @@ test.describe("Sidebar folded sections", () => {
     await expect(guides).toHaveAttribute("aria-expanded", "true");
     await guides.click();
     await expect(guides).toHaveAttribute("aria-expanded", "false");
+  });
+});
+
+/** Presses Tab from the page start and names each control it lands on. */
+async function tabOrder(page: Page, stops: number): Promise<string[]> {
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+  });
+  const names: string[] = [];
+  for (let stop = 0; stop < stops; stop += 1) {
+    await page.keyboard.press("Tab");
+    names.push(
+      await page.evaluate(() => {
+        const active = document.activeElement;
+        return (
+          active?.getAttribute("aria-label") ?? active?.textContent?.trim() ?? ""
+        );
+      }),
+    );
+  }
+  return names;
+}
+
+function collectErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  page.on("pageerror", (error) => errors.push(String(error)));
+  return errors;
+}
+
+const DESKTOP_ORDER = [
+  "Menu",
+  "Introduction",
+  "Getting Started",
+  "Guides",
+  "After",
+];
+
+test.describe("Sidebar Tab order", () => {
+  test("at phone width the server HTML keeps the drawer out of the Tab order", async ({
+    mount,
+    page,
+  }) => {
+    await page.setViewportSize({ height: 667, width: 375 });
+    await mount(<SidebarServerHtml />);
+    await expect(page.getByRole("link", { name: "After" })).toBeVisible();
+
+    expect(await tabOrder(page, 2)).toEqual(["Menu", "After"]);
+  });
+
+  test("at phone width the drawer joins the Tab order only while open", async ({
+    mount,
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    await page.setViewportSize({ height: 667, width: 375 });
+    await mount(<SidebarHydrated />);
+    const menu = page.getByRole("button", { name: "Menu" });
+    await expect(page.locator("aside")).toHaveAttribute("inert");
+
+    expect(await tabOrder(page, 2)).toEqual(["Menu", "After"]);
+
+    await menu.click();
+    await expect(page.getByRole("navigation")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: "Introduction" })).toBeFocused();
+
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeFocused();
+    await expect(page.locator("aside")).toHaveAttribute("inert");
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: "After" })).toBeFocused();
+
+    expect(errors).toEqual([]);
+  });
+
+  test("at desktop width the Tab order is the same before and after hydration", async ({
+    mount,
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    await page.setViewportSize({ height: 720, width: 1280 });
+    const server = await mount(<SidebarServerHtml />);
+    await expect(page.getByRole("link", { name: "After" })).toBeVisible();
+    expect(await tabOrder(page, DESKTOP_ORDER.length)).toEqual(DESKTOP_ORDER);
+    await server.unmount();
+
+    await mount(<SidebarHydrated />);
+    await expect(page.locator("aside")).not.toHaveAttribute("inert");
+    expect(await tabOrder(page, DESKTOP_ORDER.length)).toEqual(DESKTOP_ORDER);
+
+    expect(errors).toEqual([]);
   });
 });

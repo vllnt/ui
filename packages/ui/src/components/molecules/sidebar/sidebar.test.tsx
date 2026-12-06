@@ -5,6 +5,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -353,6 +354,38 @@ describe("Sidebar", () => {
       expect(container.querySelector("aside")).toHaveClass("w-64");
       expect(container.querySelector("aside")).not.toHaveAttribute("inert");
     });
+  });
+});
+
+describe("Sidebar server output", () => {
+  it("keeps the narrow-screen drawer and folded sections out of the Tab order before hydration", () => {
+    const html = document.createElement("div");
+    html.innerHTML = renderToString(
+      <SidebarProvider>
+        <Sidebar
+          sections={[
+            ...sections,
+            {
+              collapsible: true,
+              defaultOpen: false,
+              items: [{ href: "/docs/theming", title: "Theming" }],
+              title: "Advanced",
+            },
+          ]}
+        />
+      </SidebarProvider>,
+    );
+
+    expect(html.querySelector("aside")).toHaveClass(
+      "max-lg:invisible",
+      "lg:translate-x-0",
+    );
+    expect(
+      html.querySelector('a[href="/docs/theming"]')?.closest("[inert]"),
+    ).not.toBeNull();
+    expect(
+      html.querySelector('a[href="/docs/forms"]')?.closest("[inert]"),
+    ).toBeNull();
   });
 });
 
