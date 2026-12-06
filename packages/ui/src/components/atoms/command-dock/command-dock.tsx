@@ -4,6 +4,7 @@ import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
 import type { MaterialProps } from "../../../lib/material";
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { cn } from "../../../lib/utils";
 
 /**
@@ -142,7 +143,7 @@ export const CommandDock = /* @__PURE__ */ named(
       onOpenPalette,
       ...rest
     } = props;
-    const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
+    const resolvedLabels = resolveLabels(DEFAULT_LABELS, labels);
     const handlePalette = (): void => {
       onOpenPalette?.();
     };

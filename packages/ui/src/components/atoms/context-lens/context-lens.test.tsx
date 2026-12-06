@@ -1,6 +1,8 @@
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { ContextLens } from "./context-lens";
 
 describe("ContextLens", () => {
@@ -50,4 +52,16 @@ describe("ContextLens", () => {
       "1",
     );
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => (
+      <ContextLens
+        focus={{ cx: 100, cy: 100, inner: 30, outer: 80 }}
+        labels={labels}
+      />
+    ),
+    { region: undefined },
+  );
 });

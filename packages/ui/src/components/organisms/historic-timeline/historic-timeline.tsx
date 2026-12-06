@@ -3,6 +3,7 @@
 import { type ComponentPropsWithoutRef, type ReactNode, useMemo } from "react";
 
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { formatEraYear, yearToPercent } from "../../../lib/timeline-year";
 import { cn } from "../../../lib/utils";
 
@@ -503,7 +504,7 @@ export const HistoricTimeline = /* @__PURE__ */ named(
       ...rest
     } = props;
     const resolvedLabels = useMemo(
-      () => ({ ...DEFAULT_LABELS, ...labels }),
+      () => resolveLabels(DEFAULT_LABELS, labels),
       [labels],
     );
     const ticks = useMemo(

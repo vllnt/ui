@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import { WorldBreadcrumbs, type WorldCrumb } from "./world-breadcrumbs";
 
 const sample: WorldCrumb[] = [
@@ -39,4 +41,11 @@ describe("WorldBreadcrumbs", () => {
       container.querySelector("[data-world-breadcrumbs-state='empty']"),
     ).toBeInTheDocument();
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => <WorldBreadcrumbs crumbs={[]} labels={labels} />,
+    { empty: undefined, region: undefined },
+  );
 });

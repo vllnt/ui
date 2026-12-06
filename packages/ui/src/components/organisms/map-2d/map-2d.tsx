@@ -18,6 +18,7 @@ import { clamp } from "../../../lib/clamp";
 import type { MaterialProps } from "../../../lib/material";
 import { named } from "../../../lib/named";
 import { projectEquirectangular } from "../../../lib/project-equirectangular";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { useHoverDismiss } from "../../../lib/use-hover-dismiss";
 import { cn } from "../../../lib/utils";
 
@@ -733,7 +734,7 @@ export const Map2D = /* @__PURE__ */ named(
     } = props;
 
     const resolvedLabels = useMemo(
-      () => ({ ...DEFAULT_LABELS, ...labels }),
+      () => resolveLabels(DEFAULT_LABELS, labels),
       [labels],
     );
 

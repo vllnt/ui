@@ -3,6 +3,7 @@
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { statusDotVariants, type StatusTone } from "../../../lib/status-dot";
 import { cn } from "../../../lib/utils";
 
@@ -159,7 +160,7 @@ export const PolicyDeliveryPanel = /* @__PURE__ */ named(
     ...props
   }: PolicyDeliveryPanelProps & { ref?: React.Ref<HTMLElement> }) => {
     const { className, labels, policies, title = "Policies", ...rest } = props;
-    const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
+    const resolvedLabels = resolveLabels(DEFAULT_LABELS, labels);
     return (
       <section
         aria-label={resolvedLabels.region}

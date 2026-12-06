@@ -2,6 +2,8 @@ import { render } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import {
   HeatOverlay,
   type HeatOverlayLabels,
@@ -80,4 +82,11 @@ describe("HeatOverlay", () => {
       radius,
     );
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => <HeatOverlay labels={labels} points={sample} />,
+    { region: undefined },
+  );
 });

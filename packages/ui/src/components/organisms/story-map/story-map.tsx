@@ -18,6 +18,7 @@ import {
 
 import { named } from "../../../lib/named";
 import { projectEquirectangular } from "../../../lib/project-equirectangular";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { assignRef } from "../../../lib/ui-sdk";
 import { cn } from "../../../lib/utils";
 
@@ -561,7 +562,7 @@ export const StoryMap = /* @__PURE__ */ named(
       props;
     const titleId = useId();
     const resolvedLabels = useMemo(
-      () => ({ ...DEFAULT_LABELS, ...labels }),
+      () => resolveLabels(DEFAULT_LABELS, labels),
       [labels],
     );
 

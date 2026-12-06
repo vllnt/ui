@@ -3,6 +3,7 @@ import { Children, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { Globe } from "lucide-react";
 
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { formatEraYear } from "../../../lib/timeline-year";
 import { cn } from "../../../lib/utils";
 import { Badge } from "../../atoms/badge/badge";
@@ -403,7 +404,7 @@ export const CivilizationCard = /* @__PURE__ */ named(
       ...rest
     } = props;
 
-    const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
+    const resolvedLabels = resolveLabels(DEFAULT_LABELS, labels);
     const palette = CIVILIZATION_COLOR_VARIANTS[color];
     const altName = typeof name === "string" ? name : undefined;
 

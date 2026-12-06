@@ -1,6 +1,7 @@
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { cn } from "../../../lib/utils";
 
 /**
@@ -120,7 +121,7 @@ export const PlaybackGhost = /* @__PURE__ */ named(
       y,
       ...rest
     } = props;
-    const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
+    const resolvedLabels = resolveLabels(DEFAULT_LABELS, labels);
     const safeOpacity = clamp01(opacity);
     const safeSize = size < 16 ? 16 : size;
     const ariaLabel = kind

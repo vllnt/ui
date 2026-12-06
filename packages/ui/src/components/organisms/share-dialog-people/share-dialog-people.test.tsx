@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+
 import {
   ShareDialogPeople,
   type ShareDialogPeoplePerson,
@@ -431,4 +433,29 @@ describe("ShareDialogPeople root", () => {
     expect(panel.tagName).toBe("SECTION");
     expect(ref.current).toBe(panel);
   });
+});
+
+it("keeps the default labels when a label is undefined (#1055)", () => {
+  expectUndefinedLabelsKeepDefaults(
+    (labels) => (
+      <ShareDialogPeople labels={labels} people={people} roles={roles} />
+    ),
+    {
+      back: undefined,
+      close: undefined,
+      copyLink: undefined,
+      done: undefined,
+      emailInput: undefined,
+      emailPlaceholder: undefined,
+      empty: undefined,
+      invite: undefined,
+      inviteRole: undefined,
+      linkInput: undefined,
+      note: undefined,
+      peopleList: undefined,
+      personRole: undefined,
+      remove: undefined,
+      send: undefined,
+    },
+  );
 });

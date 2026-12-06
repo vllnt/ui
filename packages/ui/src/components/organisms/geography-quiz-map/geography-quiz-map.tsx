@@ -16,6 +16,7 @@ import {
 import type { MaterialProps } from "../../../lib/material";
 import { named } from "../../../lib/named";
 import { projectEquirectangular } from "../../../lib/project-equirectangular";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { cn } from "../../../lib/utils";
 
 const VIEWBOX_WIDTH = 1000;
@@ -541,7 +542,7 @@ export const GeographyQuizMap = /* @__PURE__ */ named(
     } = props;
     const titleId = useId();
     const resolvedLabels = useMemo(
-      () => ({ ...DEFAULT_LABELS, ...labels }),
+      () => resolveLabels(DEFAULT_LABELS, labels),
       [labels],
     );
     const { handleSelect, state } = useQuizState({ onComplete, questions });

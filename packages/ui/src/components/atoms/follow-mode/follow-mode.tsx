@@ -3,6 +3,7 @@
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { cn } from "../../../lib/utils";
 
 /**
@@ -91,7 +92,7 @@ export const FollowMode = /* @__PURE__ */ named(
       ...rest
     } = props;
     const palette = PALETTE[color];
-    const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
+    const resolvedLabels = resolveLabels(DEFAULT_LABELS, labels);
     return (
       <div
         aria-label={resolvedLabels.region}

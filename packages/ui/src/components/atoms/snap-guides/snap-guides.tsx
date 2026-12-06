@@ -1,6 +1,7 @@
 import type { ComponentPropsWithoutRef } from "react";
 
 import { named } from "../../../lib/named";
+import { resolveLabels } from "../../../lib/resolve-labels";
 import { cn } from "../../../lib/utils";
 
 /**
@@ -75,7 +76,7 @@ export const SnapGuides = /* @__PURE__ */ named(
     ...props
   }: SnapGuidesProps & { ref?: React.Ref<HTMLDivElement> }) => {
     const { className, guides, labels, ...rest } = props;
-    const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
+    const resolvedLabels = resolveLabels(DEFAULT_LABELS, labels);
     return (
       <div
         aria-label={resolvedLabels.region}
