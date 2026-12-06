@@ -1,7 +1,7 @@
 ---
 type: Fixed
 ---
-- **Compound components keep mapped slot children in their slot** (#PR) -
+- **Compound components keep mapped slot children in their slot** (#1016) -
   `PrimarySourceViewer`, `ChoroplethMap`, `MapTimeline` and `AgentActivity`
   now place children passed as a mapped array (`items.map(...)`) next to
   other children in the right slot. Before, `PrimarySourceViewer` and
