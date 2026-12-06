@@ -1,4 +1,4 @@
-import { expect, waitFor } from "storybook/test";
+import { expect, fn, userEvent, waitFor } from "storybook/test";
 import * as React from "react";
 
 import { demoPlay } from "../../../../.storybook/demo";
@@ -82,4 +82,42 @@ export const Demo: Story = {
   // Its play function starts on load: the visual diff would capture it
   // before the play function finishes.
   tags: ["demo", "visual-skip"],
+};
+
+/**
+ * Beginner and two tags are selected: each shows a check mark and reports
+ * `aria-pressed`. The play function tabs from Advanced to the first tag and
+ * toggles it with Space and the next tag with Enter.
+ */
+export const Selected: Story = {
+  args: {
+    currentDifficulty: "beginner",
+    currentTags: ["Forms", "Motion"],
+    difficultyOptions: DIFFICULTIES,
+    onFiltersChange: fn(),
+    searchQuery: "",
+    tags: ["Forms", "Layout", "Motion", "Tokens"],
+  },
+  play: async ({ args, canvas }) => {
+    await expect(
+      canvas.getByRole("button", { name: "Beginner", pressed: true }),
+    ).toBeVisible();
+    canvas.getByRole("button", { name: "Advanced" }).focus();
+    await userEvent.tab();
+    await userEvent.tab();
+    const forms = canvas.getByRole("button", { name: "Forms", pressed: true });
+    await expect(forms).toHaveFocus();
+    await userEvent.keyboard(" ");
+    await expect(args.onFiltersChange).toHaveBeenLastCalledWith({
+      tags: ["Motion"],
+    });
+    await userEvent.tab();
+    const layout = canvas.getByRole("button", { name: "Layout", pressed: false });
+    await expect(layout).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await expect(args.onFiltersChange).toHaveBeenLastCalledWith({
+      tags: ["Forms", "Motion", "Layout"],
+    });
+    layout.blur();
+  },
 };

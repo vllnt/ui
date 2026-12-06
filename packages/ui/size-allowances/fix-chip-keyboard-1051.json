@@ -1,0 +1,4 @@
+{
+  "reason": "FilterBar and TutorialFilters chips become keyboard toggle buttons with aria-pressed, a check mark for the selected state and the focus ring (#1051). The two components are near-duplicates and the issue keeps them separate, so each carries the same few classes (+869 B raw, +88 B gzip).",
+  "bytes": { "* (every export, up front)": 900 }
+}
