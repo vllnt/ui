@@ -70,6 +70,12 @@ const isBlank = (search: string): boolean => search === "";
 /** True inside a `CommandGroup` with `forceMount`: its items stay in the list. */
 const ForceContext = /* @__PURE__ */ React.createContext(false);
 
+/**
+ * True inside a `CommandItem` whose `aria-keyshortcuts` names its keys, so a
+ * `CommandShortcut` there hides from screen readers instead of reading them twice.
+ */
+const AnnouncedShortcutContext = /* @__PURE__ */ React.createContext(false);
+
 type CommandController = ReturnType<typeof createCommandController>;
 
 type CommandProps = Omit<React.ComponentProps<"div">, "defaultValue"> & {
@@ -941,6 +947,13 @@ type CommandItemProps = Omit<
   "label" | "onChange" | "onSelect" | "value"
 > & {
   /**
+   * The keys that run the item, for screen readers, in WAI-ARIA form such as
+   * `"Meta+P"` or `"Control+Shift+S"`. The item announces them and binds no
+   * key: bind the keys yourself. A `CommandShortcut` inside then shows the
+   * keys, and screen readers skip it, so they hear the keys once.
+   */
+  "aria-keyshortcuts"?: React.AriaAttributes["aria-keyshortcuts"];
+  /**
    * Whether the user picked the item, in a list with `aria-multiselectable`.
    * Without it, `aria-selected` follows the highlight, as in cmdk. With it,
    * the item keeps this value while the highlight moves, and the highlight
@@ -984,6 +997,22 @@ const matchesSearch = (
   name === undefined ||
   isBlank(search.query) ||
   search.score(name, search.query, keywords) > 0;
+
+/**
+ * Runs the caller's `onPointerMove`, then stops ui-sdk from moving the
+ * highlight when the command sets `disablePointerSelection`.
+ */
+const itemPointerMove =
+  (
+    search: null | SearchBinding,
+    onPointerMove: CommandItemProps["onPointerMove"],
+  ) =>
+  (event: React.PointerEvent<HTMLDivElement>) => {
+    onPointerMove?.(event);
+    if (search?.disablePointerSelection) {
+      event.preventDefault();
+    }
+  };
 
 /** Tells the command about an item, and what a search makes of it. */
 function useRegisterItem(
@@ -1053,6 +1082,7 @@ const CommandItem = /* @__PURE__ */ named(
     const name = trimmed ?? text;
     const forced = forceMount ?? inForcedGroup;
     const matches = matchesSearch(search, name, keywords);
+    const announced = Boolean(props["aria-keyshortcuts"]?.trim());
 
     React.useLayoutEffect(() => {
       const shown = textOf(item);
@@ -1073,43 +1103,47 @@ const CommandItem = /* @__PURE__ */ named(
     }
 
     return (
-      <CommandItemPart
-        className={cn(
-          "relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground data-[disabled=true]:opacity-50",
-          disabled && "pointer-events-none",
-          className,
-        )}
-        cmdk-item=""
-        data-keywords={keywords?.join(keywordSeparator)}
-        data-value={name}
-        disabled={disabled}
-        keywords={keywords}
-        label={name}
-        onPointerMove={(event: React.PointerEvent<HTMLDivElement>) => {
-          onPointerMove?.(event);
-          if (search?.disablePointerSelection) {
-            event.preventDefault();
-          }
-        }}
-        onSelect={() => {
-          onSelect?.(trimmed ?? textOf(item) ?? "");
-        }}
-        ref={itemReference}
-        render={withDataAttributes("div", itemAttributes, slot.render)}
-        value={key}
-        {...props}
-      >
-        {slot.children}
-      </CommandItemPart>
+      <AnnouncedShortcutContext value={announced}>
+        <CommandItemPart
+          className={cn(
+            "relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground data-[disabled=true]:opacity-50",
+            disabled && "pointer-events-none",
+            className,
+          )}
+          cmdk-item=""
+          data-keywords={keywords?.join(keywordSeparator)}
+          data-value={name}
+          disabled={disabled}
+          keywords={keywords}
+          label={name}
+          onPointerMove={itemPointerMove(search, onPointerMove)}
+          onSelect={() => {
+            onSelect?.(trimmed ?? textOf(item) ?? "");
+          }}
+          ref={itemReference}
+          render={withDataAttributes("div", itemAttributes, slot.render)}
+          value={key}
+          {...props}
+        >
+          {slot.children}
+        </CommandItemPart>
+      </AnnouncedShortcutContext>
     );
   },
 );
 
+/**
+ * The keys of an item's shortcut, as text such as `⌘P`. Inside a `CommandItem`
+ * with `aria-keyshortcuts`, it gets `aria-hidden`, since the item announces
+ * the keys. Elsewhere screen readers read it as text.
+ */
 const CommandShortcut = /* @__PURE__ */ named(
   "CommandShortcut",
   ({ className, ...props }: React.HTMLAttributes<HTMLSpanElement>) => {
+    const announced = React.use(AnnouncedShortcutContext);
     return (
       <span
+        aria-hidden={announced || undefined}
         className={cn(
           "ml-auto text-xs tracking-widest text-muted-foreground",
           className,
