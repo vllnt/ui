@@ -1317,6 +1317,7 @@ export { Rating, type RatingProps } from "./atoms/rating/rating";
 export {
   Step,
   StepByStep,
+  type StepByStepLabels,
   type StepByStepProps,
   type StepProps,
 } from "./atoms/step-by-step/step-by-step";
