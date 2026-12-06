@@ -81,6 +81,11 @@ describe("NavbarSaas", () => {
     expect(screen.getByRole("link", { name: "Home" })).toHaveClass(
       "text-foreground/60",
     );
+    // Muted links need the dense tint to keep 4.5:1 on glass.
+    expect(screen.getByRole("banner")).toHaveClass(
+      "vllnt-glass",
+      "vllnt-glass-dense",
+    );
     expect(screen.getByRole("link", { name: "Vllnt" })).toHaveAttribute(
       "href",
       "/",

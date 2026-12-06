@@ -53,7 +53,7 @@ export function NavbarSaas({
 
   return (
     <header
-      className="vllnt-glass sticky top-0 z-50 w-full border-b shrink-0"
+      className="vllnt-glass vllnt-glass-dense sticky top-0 z-50 w-full border-b shrink-0"
       data-material={material}
       data-slot="navbar-saas"
     >

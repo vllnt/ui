@@ -40,7 +40,7 @@ const VARIANT_CLASSES: Record<
   string
 > = {
   destructive:
-    "border-red-300 bg-red-500/10 text-red-700 hover:bg-red-500/20 dark:text-red-300",
+    "border-red-300 bg-red-500/10 text-red-800 hover:bg-red-500/20 dark:text-red-300",
   ghost: "border-border bg-background text-foreground hover:bg-accent",
   primary:
     "border-primary bg-primary text-primary-foreground hover:bg-primary/90",
@@ -136,7 +136,7 @@ export const FloatingToolbar = /* @__PURE__ */ named(
       <div
         aria-label={resolvedLabels.region}
         className={cn(
-          "vllnt-glass-floating absolute z-30 flex -translate-y-full items-center gap-1 rounded-md border p-1",
+          "vllnt-glass-floating vllnt-glass-dense absolute z-30 flex -translate-y-full items-center gap-1 rounded-md border p-1",
           className,
         )}
         data-floating-toolbar
