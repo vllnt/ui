@@ -1437,6 +1437,10 @@
         "name": "Heading Override"
       },
       {
+        "id": "learning-checklist--ticked",
+        "name": "Ticked"
+      },
+      {
         "id": "learning-checklist--demo",
         "name": "Demo"
       }
