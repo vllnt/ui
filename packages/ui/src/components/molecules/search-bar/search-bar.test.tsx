@@ -138,6 +138,59 @@ describe("SearchBar", () => {
     // No second emission — the effect must not loop on identity churn.
     expect(onSearch).toHaveBeenCalledTimes(1);
   });
+
+  // Regression (#1097): Enter submitted the query and the pending debounce
+  // then emitted it a second time.
+  it("calls onSearch once when Enter submits before the debounce fires", () => {
+    vi.useFakeTimers();
+    const onSearch = vi.fn();
+    render(<SearchBar onSearch={onSearch} />);
+    const field = screen.getByLabelText("Search posts...");
+
+    fireEvent.change(field, { target: { value: "react" } });
+    fireEvent.submit(field);
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+
+    expect(onSearch).toHaveBeenCalledExactlyOnceWith("react");
+  });
+
+  // An explicit submit always searches, like the Search button: pressing
+  // Enter after the debounce already emitted the same query runs it again.
+  it("calls onSearch again when Enter submits a query the debounce already emitted", () => {
+    vi.useFakeTimers();
+    const onSearch = vi.fn();
+    render(<SearchBar onSearch={onSearch} />);
+    const field = screen.getByLabelText("Search posts...");
+
+    fireEvent.change(field, { target: { value: "react" } });
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(onSearch).toHaveBeenCalledExactlyOnceWith("react");
+
+    fireEvent.submit(field);
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+
+    expect(onSearch.mock.calls).toEqual([["react"], ["react"]]);
+  });
+
+  it("updates the URL once when Enter submits before the debounce fires", () => {
+    vi.useFakeTimers();
+    render(<SearchBar />);
+    const field = screen.getByLabelText("Search posts...");
+
+    fireEvent.change(field, { target: { value: "forms" } });
+    fireEvent.submit(field);
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+
+    expect(mockReplace).toHaveBeenCalledExactlyOnceWith("?search=forms");
+  });
 });
 
 describe("SearchBar URL sync", () => {
