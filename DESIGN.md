@@ -509,6 +509,7 @@ The dark default foreground is the tightest figure (white backdrop, top of the p
 - Form inputs always labelled (`<label>` or `aria-label`).
 - Live regions for async state changes (`aria-live="polite"` for toasts, `assertive` for errors).
 - Color is **never** the only signal — pair with icon, text, or pattern.
+- Depth never carries meaning alone. Depth, elevation, blur or translucency may reinforce meaning, but any state or status shown by depth must also be conveyed by text, an icon or an accessible name. Reduced transparency, `prefers-contrast: more` and forced colors flatten depth, so a state shown only by depth disappears there. For example, `SegmentedControl` raises the selected segment with `shadow-sm`, and its fill and `aria-checked` carry the selection too.
 - Animations respect `prefers-reduced-motion`.
 - Glass is opt-in. It turns solid under `prefers-reduced-transparency`, `prefers-contrast: more` and `forced-colors: active`, and text on glass meets AA in both tints (see "Glass material").
 - Components shipping a defined ARIA pattern (combobox, dialog, menu, tabs) declare their full keyboard map in `meta.json` per #255.
