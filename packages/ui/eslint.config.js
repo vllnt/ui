@@ -170,6 +170,7 @@ const uiRules = [
       '**/code-block/code-block.tsx',
       '**/conversation-thread/conversation-thread.tsx',
       '**/gantt-chart/gantt-chart.tsx',
+      '**/horizontal-scroll-row/horizontal-scroll-row.tsx',
       '**/parallel-timeline/parallel-timeline.tsx',
       '**/right-dock/right-dock.tsx',
     ],

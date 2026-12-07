@@ -1487,6 +1487,7 @@ export { useSocialFab } from "./atoms/social-fab/use-social-fab";
 // Scroll/View components
 export {
   HorizontalScrollRow,
+  type HorizontalScrollRowLabels,
   type HorizontalScrollRowProps,
 } from "./molecules/horizontal-scroll-row/horizontal-scroll-row";
 export {
