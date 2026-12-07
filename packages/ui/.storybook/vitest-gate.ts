@@ -1,5 +1,6 @@
 import type { StoryContext } from '@storybook/react-vite'
 import axe from 'axe-core'
+import { onTestFinished } from 'vitest'
 import { commands } from 'vitest/browser'
 
 import {
@@ -28,7 +29,9 @@ import type {} from './vitest-gate-commands'
  *
  * The browser context defaults to `prefers-reduced-motion: reduce`. A story
  * can set `parameters.storyGate.motion: true` to mount and play with motion
- * enabled. The gate restores reduced motion before the accessibility checks.
+ * enabled, or set it to `'both'` and use `playWithMotionPreferences` to mount
+ * and play under both preferences. The gate restores reduced motion before
+ * the accessibility checks and after a failed test.
  * Under reduced motion a story may not run an endless
  * animation (WCAG 2.2.2, 2.3.3) except a loader marked
  * `data-motion="essential"`, and every element reached with Tab must look
@@ -878,16 +881,19 @@ async function restoreReducedMotion(): Promise<void> {
   await nextFrame()
 }
 
-/** Starts console capture and applies the story's motion preference before mount. */
-export async function gateBeforeEach(
-  context: StoryContext,
-): Promise<(() => Promise<void>) | undefined> {
+/** Starts console capture and configures the story's motion preferences. */
+export async function gateBeforeEach(context: StoryContext): Promise<void> {
   await commands.gateConsoleStart()
-  if (context.parameters.storyGate?.motion === true) {
+  const motion = context.parameters.storyGate?.motion
+  if (motion !== true && motion !== 'both') return
+
+  // Storybook can discard its cleanups when a later setup hook throws.
+  onTestFinished(restoreReducedMotion)
+  if (motion === 'both') {
+    context.loaded.storyGateEnableMotion = () => commands.gateSetReducedMotion('no-preference')
+  } else {
     await commands.gateSetReducedMotion('no-preference')
-    return restoreReducedMotion
   }
-  return undefined
 }
 
 /** ui-sdk logs its dev diagnostics 300 ms after a part mounts. */
@@ -904,7 +910,7 @@ const DIAGNOSTIC_DELAY = 350
  * trip a React warning, which is printed with its report instead.
  */
 export async function gateAfterEach(context: StoryContext): Promise<void> {
-  if (context.parameters.storyGate?.motion === true) await restoreReducedMotion()
+  if (context.parameters.storyGate?.motion) await restoreReducedMotion()
   const started = performance.now()
   const a11y = await a11yFindings(context).then(
     (result) => ({ error: undefined, ...result }),

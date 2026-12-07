@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor } from "storybook/test";
 
 import { withWrapper } from "../../../../.storybook/decorators";
+import { playWithMotionPreferences } from "../../../../.storybook/motion-play";
 
 import { TextReveal } from "./text-reveal";
 
@@ -32,22 +33,26 @@ function tokenColor(word: HTMLElement, token: "--foreground" | "--muted-foregrou
 /** Early words brighten first as the sentence scrolls through the viewport. */
 export const RevealWordsOnScroll: Story = {
   globals: { viewport: { isRotated: false, value: "mobile2" } },
-  parameters: { storyGate: { motion: true } },
-  play: async ({ canvas }) => {
+  parameters: { storyGate: { motion: "both" } },
+  play: playWithMotionPreferences(async ({ canvas }) => {
     const first = canvas.getByText("Scroll", { exact: true });
     const last = canvas.getByText("brightens.", { exact: true });
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const foreground = tokenColor(first, "--foreground");
-    const muted = tokenColor(first, "--muted-foreground");
-    const startingColor = reduced ? foreground : muted;
     const colorOf = (word: HTMLElement) => getComputedStyle(word).color;
+    await expect(first.getBoundingClientRect().top).toBeGreaterThanOrEqual(window.innerHeight);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      await expect(colorOf(first)).toBe(foreground);
+      await expect(colorOf(last)).toBe(foreground);
+      return;
+    }
 
+    const muted = tokenColor(first, "--muted-foreground");
     try {
-      await expect(colorOf(first)).toBe(startingColor);
-      await expect(colorOf(last)).toBe(startingColor);
+      await expect(colorOf(first)).toBe(muted);
+      await expect(colorOf(last)).toBe(muted);
       first.scrollIntoView({ behavior: "instant", block: "center" });
       await waitFor(() => expect(colorOf(first)).toBe(foreground));
-      await expect(colorOf(last)).toBe(startingColor);
+      await expect(colorOf(last)).toBe(muted);
 
       window.scrollTo({ behavior: "instant", top: document.documentElement.scrollHeight });
       await waitFor(() => expect(colorOf(last)).toBe(foreground));
@@ -55,7 +60,7 @@ export const RevealWordsOnScroll: Story = {
     } finally {
       window.scrollTo({ behavior: "instant", top: 0 });
     }
-  },
+  }),
   render: (args) => (
     <>
       <div aria-hidden="true" className="min-h-screen" />
