@@ -1,4 +1,9 @@
+/// <reference types="vite/client" />
+
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, waitFor } from "storybook/test";
+
+import type {} from "../../../../.storybook/vitest-gate-commands";
 
 import {
   ParallelTimeline,
@@ -72,3 +77,33 @@ export const WithEra: Story = {
 
 export const TwoTracks: Story = { args: { tracks: TRACKS.slice(0, 2) } };
 export const TightWindow: Story = { args: { endYear: 500, startYear: -300 } };
+
+export const ScrollWithKeyboard: Story = {
+  globals: { viewport: { isRotated: false, value: "mobile2" } },
+  play: async ({ canvas }) => {
+    // The story gate can send trusted keys that trigger native scrolling.
+    if (import.meta.env.MODE !== "test") return;
+
+    const { commands } = await import("vitest/browser");
+    const timeline = canvas.getByRole("region", { name: "Parallel timeline" });
+    await expect(window.innerWidth).toBe(414);
+    await expect(window.innerHeight).toBe(896);
+    await expect(timeline.scrollWidth).toBeGreaterThan(timeline.clientWidth);
+    await expect(timeline.scrollLeft).toBe(0);
+    await expect(timeline).not.toHaveFocus();
+
+    try {
+      await commands.gatePress("Tab");
+      await expect(timeline).toHaveFocus();
+      await expect(timeline.scrollLeft).toBe(0);
+
+      await commands.gatePress("ArrowRight");
+      await waitFor(() => expect(timeline.scrollLeft).toBeGreaterThan(0));
+      await expect(timeline).toHaveFocus();
+    } finally {
+      timeline.blur();
+      timeline.scrollTo({ behavior: "instant", left: 0 });
+    }
+  },
+  tags: ["visual-skip"],
+};
