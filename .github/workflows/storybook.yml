@@ -354,8 +354,8 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      comment: ${{ steps.report.outputs.comment || steps.skip.outputs.comment }}
-      comment-mode: ${{ steps.report.outputs.comment-mode || steps.skip.outputs.comment-mode }}
+      comment: ${{ steps.browser-tests.outputs.comment || steps.report.outputs.comment || steps.skip.outputs.comment }}
+      comment-mode: ${{ steps.browser-tests.outputs.comment-mode || steps.report.outputs.comment-mode || steps.skip.outputs.comment-mode }}
     steps:
       # With nothing visual changed, an earlier run's comment is updated (never
       # created), so it cannot keep listing changes the PR no longer has.
@@ -464,23 +464,39 @@ jobs:
           STATUS: ${{ steps.report.outputs.status }}
         run: test "$STATUS" = 0
 
-      # Keep the visual report and comment independent of browser test results.
+      # Preserve the pixel verdict and report browser failures even on a clean diff.
       - name: Require Storybook tests and Playwright CT
+        id: browser-tests
         if: always()
         env:
           STORYBOOK: ${{ needs.test-storybook-vitest.result }}
           COMPONENT_TESTS: ${{ needs.component-tests.result }}
+          COMMENT: ${{ steps.report.outputs.comment || steps.skip.outputs.comment }}
         run: |
           status=0
+          failures=
           for check in "test-storybook-vitest:$STORYBOOK" "component-tests:$COMPONENT_TESTS"; do
             job=${check%:*}
             result=${check#*:}
             if [ "$result" = failure ] || [ "$result" = cancelled ]; then
               echo "::error::Required browser test job $job ended with $result."
               echo "Required browser test job \`$job\` ended with **$result**; this is separate from the visual diff result above." >> "$GITHUB_STEP_SUMMARY"
+              if [ "$job" = test-storybook-vitest ]; then name="Storybook Vitest"; else name="Playwright CT"; fi
+              failures="$failures"$'\n'"- **$name** (\`$job\`): **$result**."
               status=1
             fi
           done
+          if [ "$status" -ne 0 ]; then
+            delimiter="EOF_BROWSER_TESTS_$RANDOM$RANDOM"
+            {
+              echo "comment-mode=create"
+              echo "comment<<$delimiter"
+              printf '%s\n' "${COMMENT:-<!-- visual-diff-report -->}"
+              printf '\n## Required browser tests\n%s\n' "$failures"
+              echo "These browser test results are separate from the pixel verdict; the visual-change-approved label cannot approve them."
+              echo "$delimiter"
+            } >> "$GITHUB_OUTPUT"
+          fi
           exit "$status"
 
   # Writes the Visual Diff result as one PR comment, edited in place on every
