@@ -4647,6 +4647,10 @@
       {
         "id": "educational-paralleltimeline--tight-window",
         "name": "Tight Window"
+      },
+      {
+        "id": "educational-paralleltimeline--scroll-with-keyboard",
+        "name": "Scroll With Keyboard"
       }
     ],
     "title": "Parallel Timeline"
@@ -5116,6 +5120,10 @@
       {
         "id": "learning-progresstracker--compact-dashboard",
         "name": "Compact Dashboard"
+      },
+      {
+        "id": "learning-progresstracker--update-from-checklist",
+        "name": "Update From Checklist"
       }
     ],
     "title": "Progress Tracker"
