@@ -1,8 +1,10 @@
 import { createElement } from "react";
 
 import { render, screen } from "@testing-library/react";
+import tailwindColors from "tailwindcss/colors";
 
 import { FloatingToolbar } from "../components/atoms/floating-toolbar/floating-toolbar";
+import { Terminal } from "../components/organisms/terminal/terminal";
 
 import {
   blend,
@@ -11,6 +13,7 @@ import {
   type GlassTint,
   gradientStack,
   type Rgb,
+  type Rgba,
   shippedStacks,
   SPECULAR_BREAK,
   SPECULAR_END,
@@ -129,6 +132,73 @@ function surface(colors: Palette): Surface {
 function role(colors: Palette, name: string): number[] {
   return oklchToRgb(token(colors, name));
 }
+
+const terminalPalette: Readonly<Record<string, string | undefined>> = {
+  "zinc-600": tailwindColors.zinc[600],
+  "zinc-900": tailwindColors.zinc[900],
+  "zinc-950": tailwindColors.zinc[950],
+};
+
+function terminalColor(
+  classes: DOMTokenList,
+  property: "bg" | "text",
+  { colors, mode }: { colors: Palette; mode: Mode },
+): Rgba {
+  const prefix = `${property}-`;
+  const darkPrefix = `dark:${prefix}`;
+  const utilities = [...classes];
+  const dark =
+    mode === "dark"
+      ? utilities.find((utility) => utility.startsWith(darkPrefix))
+      : undefined;
+  const base = utilities.find((utility) => utility.startsWith(prefix));
+  const [name = "", opacity = "100"] = (
+    dark?.slice(darkPrefix.length) ??
+    base?.slice(prefix.length) ??
+    ""
+  ).split("/");
+  const hex = terminalPalette[name];
+  return {
+    alpha: Number(opacity) / 100,
+    rgb: hex ? hexAlpha(hex).rgb : role(colors, name),
+  };
+}
+
+describe.each(MODES)("Terminal comments in %s mode", (mode) => {
+  it.each(["glass", "solid"] as const)("keep 4.5:1 with %s", (material) => {
+    const { container } = render(
+      createElement(Terminal, {
+        lines: [{ content: "Install dependencies", type: "comment" }],
+      }),
+    );
+    const terminal = container.firstElementChild;
+    if (!terminal) throw new Error("Missing Terminal surface");
+
+    const colors =
+      material === "glass"
+        ? glassPalette(DEFAULT_THEME, mode)
+        : palette(DEFAULT_THEME, mode);
+    const comment = screen.getByText("# Install dependencies");
+    const theme = { colors, mode };
+    const foreground = terminalColor(comment.classList, "text", theme);
+    const fill = terminalColor(terminal.classList, "bg", theme);
+    const glass = material === "glass" ? surface(colors) : undefined;
+    const solid = role(colors, "background");
+    const underlay = glass
+      ? shippedStacks(glass.dense, glass.sheen)
+      : [() => solid];
+
+    // The Terminal fill is opaque, including inside a glass surface.
+    const ratio = worstOver(underlay, (backdrop) => {
+      const background = blend(backdrop, fill.rgb, fill.alpha);
+      return contrast(
+        blend(background, foreground.rgb, foreground.alpha),
+        background,
+      );
+    });
+    expect(ratio, `${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(TEXT_MINIMUM);
+  });
+});
 
 function destructiveHoverAlpha(): number {
   render(

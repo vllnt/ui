@@ -67,7 +67,9 @@ export function Terminal({
                   <span className="text-zinc-400">{line.content}</span>
                 )}
                 {line.type === "comment" && (
-                  <span className="text-zinc-600 italic"># {line.content}</span>
+                  <span className="text-background/60 dark:text-foreground/60 italic">
+                    # {line.content}
+                  </span>
                 )}
               </div>
             ),
