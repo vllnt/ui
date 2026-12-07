@@ -42,7 +42,6 @@ export const LiquidGlass = /* @__PURE__ */ named(
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 [animation:vllnt-liquid-shift_8s_ease-in-out_infinite] motion-reduce:animate-none"
           style={{
-            // The backdrop gate removes the sheen image in solid scopes too.
             background:
               "var(--vllnt-glass-backdrop, linear-gradient(120deg, transparent, oklch(var(--primary) / 0.18), transparent, oklch(var(--accent) / 0.18), transparent))",
             backgroundSize: "200% 200%",
