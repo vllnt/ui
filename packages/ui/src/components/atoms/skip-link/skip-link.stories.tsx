@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, fn } from "storybook/test";
+import { pressStoryKey } from "../../../../.storybook/story-keyboard";
 
 import { SkipLink } from "./skip-link";
 
@@ -28,4 +30,30 @@ export const CustomTarget: Story = {
     children: "Skip to the results",
     href: "#results",
   },
+};
+
+/** The custom skip link reveals itself on Tab and activates with Enter. */
+export const SkipToResults: Story = {
+  args: { ...CustomTarget.args },
+  globals: { viewport: { isRotated: false, value: "mobile2" } },
+  play: async ({ canvas, userEvent }) => {
+    const link = canvas.getByRole("link", { name: "Skip to the results" });
+    await expect(link.getBoundingClientRect().width).toBeLessThanOrEqual(1);
+    await pressStoryKey(userEvent, "Tab");
+    await expect(link).toHaveFocus();
+    await expect(link.getBoundingClientRect().width).toBeGreaterThan(1);
+    await expect(link).toHaveAttribute("href", "#results");
+
+    // Fragment navigation would disconnect the Vitest browser transport.
+    const activate = fn((event: Event) => event.preventDefault());
+    link.addEventListener("click", activate, { once: true });
+    try {
+      await pressStoryKey(userEvent, "Enter");
+      await expect(activate).toHaveBeenCalledOnce();
+    } finally {
+      link.removeEventListener("click", activate);
+    }
+  },
+  // The play reveals the skip link while Visual Diff would capture it.
+  tags: ["visual-skip"],
 };

@@ -1,3 +1,6 @@
+import { expect, spyOn } from "storybook/test";
+import { pressStoryKey } from "../../../../.storybook/story-keyboard";
+
 import { SiteThemeProvider } from "../site-frame/site-frame";
 
 import { ThemeBar } from "./theme-bar";
@@ -30,4 +33,35 @@ export const OtherLanguage: Story = {
     label: "Apparence",
     options: { dark: "Sombre", light: "Clair", system: "Système" },
   },
+};
+
+/** Select a different theme by keyboard, then request system mode by pointer. */
+export const ChooseTheme: Story = {
+  globals: { viewport: { isRotated: false, value: "mobile2" } },
+  play: async ({ canvas, userEvent }) => {
+    const dark = await canvas.findByRole("radio", { name: "Dark" });
+    // Storybook's next-themes adapter reports requests through the console.
+    const report = spyOn(console, "log");
+    try {
+      await pressStoryKey(userEvent, "Tab");
+      await expect(canvas.getByRole("radio", { name: "Light" })).toHaveFocus();
+      await pressStoryKey(userEvent, "ArrowRight");
+      await expect(dark).toHaveFocus();
+      await pressStoryKey(userEvent, "Space");
+      await expect(report).toHaveBeenCalledWith(
+        "[storybook] setTheme:",
+        "dark",
+      );
+
+      await userEvent.click(canvas.getByRole("radio", { name: "System" }));
+      await expect(report).toHaveBeenCalledWith(
+        "[storybook] setTheme:",
+        "system",
+      );
+    } finally {
+      report.mockRestore();
+    }
+  },
+  // The play changes focus while Visual Diff would capture it.
+  tags: ["visual-skip"],
 };
