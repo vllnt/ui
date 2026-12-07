@@ -1,3 +1,9 @@
+import { createElement } from "react";
+
+import { render, screen } from "@testing-library/react";
+
+import { FloatingToolbar } from "../components/atoms/floating-toolbar/floating-toolbar";
+
 import {
   blend,
   contrast,
@@ -123,6 +129,63 @@ function surface(colors: Palette): Surface {
 function role(colors: Palette, name: string): number[] {
   return oklchToRgb(token(colors, name));
 }
+
+function destructiveHoverAlpha(): number {
+  render(
+    createElement(FloatingToolbar, {
+      actions: [
+        {
+          id: "delete",
+          label: "Delete",
+          onActivate: vi.fn(),
+          variant: "destructive",
+        },
+      ],
+      x: 0,
+      y: 0,
+    }),
+  );
+  const classes = screen.getByRole("button", { name: "Delete" }).className;
+  const dark = /(?:^|\s)dark:hover:bg-red-500\/(\d+)(?:\s|$)/.exec(classes);
+  const hover = /(?:^|\s)hover:bg-red-500\/(\d+)(?:\s|$)/.exec(classes);
+  const opacity = dark?.[1] ?? hover?.[1];
+  expect(opacity).toBeDefined();
+  return Number(opacity) / 100;
+}
+
+describe("FloatingToolbar destructive hover", () => {
+  const red500: Rgb = [239, 68, 68];
+  const red300: Rgb = [252, 165, 165];
+
+  it("keeps dark-glass hover at 4.5:1 with a distinct fill from rest", () => {
+    const { dense, sheen } = surface(glassPalette(DEFAULT_THEME, "dark"));
+    const alpha = destructiveHoverAlpha();
+    const ratio = worst(
+      shippedStacks(dense, sheen).map(
+        (stack): Stack =>
+          (backdrop, step) =>
+            blend(stack(backdrop, step), red500, alpha),
+      ),
+      red300,
+    );
+    expect(ratio).toBeGreaterThanOrEqual(TEXT_MINIMUM);
+    expect(ratio).toBeCloseTo(4.72, 2);
+    expect(Math.abs(alpha - 0.1)).toBeGreaterThanOrEqual(0.05);
+  });
+
+  it("improves solid-dark hover contrast over the former 20% fill", () => {
+    const background = role(palette(DEFAULT_THEME, "dark"), "card");
+    const ratio = contrast(
+      red300,
+      blend(background, red500, destructiveHoverAlpha()),
+    );
+    expect(ratio).toBeGreaterThanOrEqual(
+      contrast(red300, blend(background, red500, 0.2)),
+    );
+    expect(ratio).toBeGreaterThanOrEqual(TEXT_MINIMUM);
+    expect(ratio).toBeCloseTo(10.72, 2);
+  });
+});
 
 describe("the recipe's AA method, with the recipe's foreground", () => {
   /*
