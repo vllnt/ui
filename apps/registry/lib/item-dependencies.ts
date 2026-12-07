@@ -134,36 +134,19 @@ export function itemTypesDependencies(
 }
 
 /**
- * Errors for items whose `next` imports disagree with `allowed`: an item
- * outside the list that imports `next` or `next/*`, and a listed item that no
- * longer does (drop it from the list).
+ * Errors for registry items that import Next.js instead of the framework adapter.
  *
  * @param importsByItem - each item's name and the packages its files import
- * @param allowed - the items allowed to import `next`
- * @returns one message per disagreement, empty when they agree
+ * @returns one message per Next.js importer
  */
 export function nextImportErrors(
   importsByItem: ReadonlyMap<string, readonly string[]>,
-  allowed: ReadonlySet<string>,
 ): string[] {
-  const importers = new Set(
-    [...importsByItem]
-      .filter(([, packages]) => packages.includes(NEXT_PACKAGE))
-      .map(([name]) => name),
-  );
-  const unlisted = [...importers]
-    .filter((name) => !allowed.has(name))
+  return [...importsByItem]
+    .filter(([, packages]) => packages.includes(NEXT_PACKAGE))
     .map(
-      (name) =>
+      ([name]) =>
         `Item "${name}" imports "next", which an app without Next.js does ` +
-        `not have. Import a framework-free API instead (see #737).`,
+        `not have. Use the adapter from src/lib/ui-adapter.tsx instead (see #737).`,
     );
-  const stale = [...allowed]
-    .filter((name) => !importers.has(name))
-    .map(
-      (name) =>
-        `Item "${name}" no longer imports "next": remove it from ` +
-        `NEXT_IMPORT_ALLOWLIST in scripts/check-registry-integrity.ts.`,
-    );
-  return [...unlisted, ...stale];
 }

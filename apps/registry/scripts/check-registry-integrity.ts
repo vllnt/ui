@@ -20,8 +20,8 @@
  *      (other than React, React DOM and Next.js) must be in its item's
  *      "dependencies". With pnpm, a dependency of "@vllnt/ui" such as
  *      "@ui-sdk/react" does not resolve from the app (#1133).
- *   7. Next.js imports are listed — the items in NEXT_IMPORT_ALLOWLIST, and
- *      no others, import "next" or "next/*".
+ *   7. No registry item imports "next" or "next/*"; components use the
+ *      framework adapter instead.
  *
  * Usage: pnpm -F @vllnt/ui-registry registry:integrity
  */
@@ -61,21 +61,6 @@ const EXCLUDED = new Set<string>([
   "social-fab", // multi-file (imports ./use-social-fab) — single-file shim cannot inline it yet
   "static-code", // multi-file (imports ./static-code-copy) — single-file shim cannot inline it yet
   "theme-bar", // imports the shell layout constants, which the package does not export
-]);
-
-/**
- * The items whose files import `next` or `next/*` today. A Next.js app has it;
- * any other app fails to build them. #737 moves them to framework-free APIs:
- * drop each name here as its item stops importing `next` (the check fails until
- * you do), and never add one.
- */
-const NEXT_IMPORT_ALLOWLIST = new Set<string>([
-  "category-filter",
-  "lang-provider",
-  "navbar-saas",
-  "search-bar",
-  "sidebar",
-  "view-switcher",
 ]);
 
 type RegistryItem = {
@@ -228,7 +213,7 @@ for (const item of registry.items) {
   }
 }
 
-errors.push(...nextImportErrors(importsByItem, NEXT_IMPORT_ALLOWLIST));
+errors.push(...nextImportErrors(importsByItem));
 
 const nativeManifest = new Map(
   nativeRegistry.components.map((component) => [component.name, component]),

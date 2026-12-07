@@ -9,10 +9,10 @@ import {
 } from "react";
 
 import { portalTarget } from "@ui-sdk/core/renderer";
-import Link from "next/link";
 import { createPortal } from "react-dom";
 
 import type { ShellMaterial } from "../../../lib/shell-material";
+import { AdapterLink } from "../../../lib/ui-adapter";
 import { useFocusContainment } from "../../../lib/use-focus-containment";
 import { Button } from "../../atoms/button/button";
 import { Input } from "../../atoms/input/input";
@@ -232,7 +232,7 @@ function PanelElement({
             <NetworkGroups
               groups={groups}
               homeHref={homeHref}
-              HomeLink={Link}
+              HomeLink={AdapterLink}
               onNavigate={onClose}
               renderLabel={renderLabel}
             />

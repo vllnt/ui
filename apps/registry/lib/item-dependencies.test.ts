@@ -139,33 +139,23 @@ describe("dependencyName", () => {
 });
 
 describe("nextImportErrors", () => {
-  const ALLOWED = new Set(["breadcrumb"]);
-
-  it("passes when exactly the listed items import next", () => {
+  it("passes when every item uses framework-free imports", () => {
     const imports = new Map([
-      ["breadcrumb", ["@vllnt/ui", "next"]],
-      ["button", ["@vllnt/ui"]],
+      ["breadcrumb", ["@vllnt/ui"]],
+      ["button", ["@vllnt/ui", "next-themes"]],
     ]);
-
-    expect(nextImportErrors(imports, ALLOWED)).toEqual([]);
+    expect(nextImportErrors(imports)).toEqual([]);
   });
 
-  it("fails when an unlisted item imports next or next/*", () => {
-    const imports = new Map([
-      ["breadcrumb", ["next"]],
-      ["button", importedPackages('import Link from "next/link";')],
-    ]);
-
-    expect(nextImportErrors(imports, ALLOWED)).toEqual([
-      expect.stringContaining('Item "button" imports "next"'),
-    ]);
-  });
-
-  it("fails when a listed item no longer imports next", () => {
-    const imports = new Map([["breadcrumb", ["@vllnt/ui"]]]);
-
-    expect(nextImportErrors(imports, ALLOWED)).toEqual([
-      expect.stringContaining('Item "breadcrumb" no longer imports "next"'),
-    ]);
-  });
+  it.each(["next", "next/link", "next/navigation"])(
+    "rejects a registry item that imports %s",
+    (specifier) => {
+      const imports = new Map([
+        ["button", importedPackages(`import "${specifier}";`)],
+      ]);
+      expect(nextImportErrors(imports)).toEqual([
+        expect.stringContaining('Item "button" imports "next"'),
+      ]);
+    },
+  );
 });

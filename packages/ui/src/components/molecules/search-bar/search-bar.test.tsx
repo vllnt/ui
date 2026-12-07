@@ -1,36 +1,95 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { stubAnimationFrame } from "../../../__tests__/stub-animation-frame";
+import { type UIAdapter, UIProvider } from "../../../lib/ui-adapter";
 
 import { SearchBar } from "./search-bar";
 
-const mockReplace = vi.fn();
+const mockNavigate = vi.fn();
 let mockSearchParameters = new URLSearchParams();
-
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: mockReplace }),
+const adapter: UIAdapter = {
+  useNavigate: () => mockNavigate,
+  usePathname: () => "/tutorials",
   useSearchParams: () => mockSearchParameters,
-}));
+};
+
+function WithAdapter({ children }: { children?: React.ReactNode }) {
+  return <UIProvider adapter={adapter}>{children}</UIProvider>;
+}
 
 describe("SearchBar", () => {
   afterEach(() => {
     vi.useRealTimers();
-    mockReplace.mockClear();
+    mockNavigate.mockClear();
     mockSearchParameters = new URLSearchParams();
+  });
+
+  it("copies read-only params and encodes a submitted query without losing other params", () => {
+    mockSearchParameters = new URLSearchParams("category=docs&tag=a&tag=b");
+    (["set", "append", "delete", "sort"] as const).forEach((method) => {
+      vi.spyOn(mockSearchParameters, method).mockImplementation(() => {
+        throw new Error("Search params are read-only");
+      });
+    });
+    render(<SearchBar />, { wrapper: WithAdapter });
+    fireEvent.change(screen.getByLabelText("Search posts..."), {
+      target: { value: "  cafe & C++/日本?  " },
+    });
+    fireEvent.submit(screen.getByLabelText("Search posts..."));
+    expect(mockNavigate).toHaveBeenCalledExactlyOnceWith(
+      "?category=docs&tag=a&tag=b&search=cafe+%26+C%2B%2B%2F%E6%97%A5%E6%9C%AC%3F",
+      { replace: true },
+    );
+    expect(mockSearchParameters.toString()).toBe("category=docs&tag=a&tag=b");
+  });
+
+  it("keeps the bare question mark when clearing the only search param", () => {
+    mockSearchParameters = new URLSearchParams("search=forms");
+    render(<SearchBar />, { wrapper: WithAdapter });
+    fireEvent.change(screen.getByLabelText("Search posts..."), {
+      target: { value: "" },
+    });
+    fireEvent.submit(screen.getByLabelText("Search posts..."));
+    expect(mockNavigate).toHaveBeenCalledExactlyOnceWith("?", {
+      replace: true,
+    });
+  });
+
+  it("debounces URL replacement through the adapter", () => {
+    vi.useFakeTimers();
+    render(<SearchBar />, { wrapper: WithAdapter });
+    fireEvent.change(screen.getByLabelText("Search posts..."), {
+      target: { value: "  alerts  " },
+    });
+    expect(mockNavigate).not.toHaveBeenCalled();
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(mockNavigate).toHaveBeenCalledExactlyOnceWith("?search=alerts", {
+      replace: true,
+    });
   });
 
   it("initializes the input from the search URL parameter", () => {
     mockSearchParameters = new URLSearchParams("search=buttons");
 
-    render(<SearchBar />);
+    render(<SearchBar />, { wrapper: WithAdapter });
 
     expect(screen.getByLabelText("Search posts...")).toHaveValue("buttons");
   });
 
   it("submits a trimmed query through the onSearch callback", () => {
     const onSearch = vi.fn();
-    render(<SearchBar onSearch={onSearch} />);
+    render(<SearchBar onSearch={onSearch} />, { wrapper: WithAdapter });
 
     fireEvent.change(screen.getByLabelText("Search posts..."), {
       target: { value: "  cards  " },
@@ -38,37 +97,41 @@ describe("SearchBar", () => {
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
 
     expect(onSearch).toHaveBeenCalledWith("cards");
-    expect(mockReplace).not.toHaveBeenCalled();
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it("updates the URL search parameter when no callback is provided", () => {
     mockSearchParameters = new URLSearchParams("category=docs");
-    render(<SearchBar />);
+    render(<SearchBar />, { wrapper: WithAdapter });
 
     fireEvent.change(screen.getByLabelText("Search posts..."), {
       target: { value: "forms" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
 
-    expect(mockReplace).toHaveBeenCalledWith("?category=docs&search=forms");
+    expect(mockNavigate).toHaveBeenCalledWith("?category=docs&search=forms", {
+      replace: true,
+    });
   });
 
   it("removes the URL search parameter when submitting an empty query", () => {
     mockSearchParameters = new URLSearchParams("category=docs&search=forms");
-    render(<SearchBar />);
+    render(<SearchBar />, { wrapper: WithAdapter });
 
     fireEvent.change(screen.getByLabelText("Search posts..."), {
       target: { value: "  " },
     });
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
 
-    expect(mockReplace).toHaveBeenCalledWith("?category=docs");
+    expect(mockNavigate).toHaveBeenCalledWith("?category=docs", {
+      replace: true,
+    });
   });
 
   it("debounces typed changes before calling onSearch", () => {
     vi.useFakeTimers();
     const onSearch = vi.fn();
-    render(<SearchBar onSearch={onSearch} />);
+    render(<SearchBar onSearch={onSearch} />, { wrapper: WithAdapter });
 
     fireEvent.change(screen.getByLabelText("Search posts..."), {
       target: { value: "alerts" },
@@ -92,7 +155,9 @@ describe("SearchBar", () => {
     vi.useFakeTimers();
     const first = vi.fn();
     const second = vi.fn();
-    const { rerender } = render(<SearchBar onSearch={first} />);
+    const { rerender } = render(<SearchBar onSearch={first} />, {
+      wrapper: WithAdapter,
+    });
 
     fireEvent.change(screen.getByLabelText("Search posts..."), {
       target: { value: "first" },
@@ -119,7 +184,9 @@ describe("SearchBar", () => {
   it("does not re-invoke onSearch when only the callback identity changes", () => {
     vi.useFakeTimers();
     const onSearch = vi.fn();
-    const { rerender } = render(<SearchBar onSearch={onSearch} />);
+    const { rerender } = render(<SearchBar onSearch={onSearch} />, {
+      wrapper: WithAdapter,
+    });
 
     fireEvent.change(screen.getByLabelText("Search posts..."), {
       target: { value: "stable" },
@@ -144,7 +211,7 @@ describe("SearchBar", () => {
   it("calls onSearch once when Enter submits before the debounce fires", () => {
     vi.useFakeTimers();
     const onSearch = vi.fn();
-    render(<SearchBar onSearch={onSearch} />);
+    render(<SearchBar onSearch={onSearch} />, { wrapper: WithAdapter });
     const field = screen.getByLabelText("Search posts...");
 
     fireEvent.change(field, { target: { value: "react" } });
@@ -161,7 +228,7 @@ describe("SearchBar", () => {
   it("calls onSearch again when Enter submits a query the debounce already emitted", () => {
     vi.useFakeTimers();
     const onSearch = vi.fn();
-    render(<SearchBar onSearch={onSearch} />);
+    render(<SearchBar onSearch={onSearch} />, { wrapper: WithAdapter });
     const field = screen.getByLabelText("Search posts...");
 
     fireEvent.change(field, { target: { value: "react" } });
@@ -180,7 +247,7 @@ describe("SearchBar", () => {
 
   it("updates the URL once when Enter submits before the debounce fires", () => {
     vi.useFakeTimers();
-    render(<SearchBar />);
+    render(<SearchBar />, { wrapper: WithAdapter });
     const field = screen.getByLabelText("Search posts...");
 
     fireEvent.change(field, { target: { value: "forms" } });
@@ -189,7 +256,9 @@ describe("SearchBar", () => {
       vi.advanceTimersByTime(1000);
     });
 
-    expect(mockReplace).toHaveBeenCalledExactlyOnceWith("?search=forms");
+    expect(mockNavigate).toHaveBeenCalledExactlyOnceWith("?search=forms", {
+      replace: true,
+    });
   });
 });
 
@@ -202,7 +271,9 @@ describe("SearchBar URL sync", () => {
   it("syncs an external URL change on the next frame and cancels it on unmount", () => {
     const frames = stubAnimationFrame();
     mockSearchParameters = new URLSearchParams("search=buttons");
-    const { rerender, unmount } = render(<SearchBar />);
+    const { rerender, unmount } = render(<SearchBar />, {
+      wrapper: WithAdapter,
+    });
 
     mockSearchParameters = new URLSearchParams("search=cards");
     rerender(<SearchBar />);
@@ -215,5 +286,62 @@ describe("SearchBar URL sync", () => {
     expect(frames.pending()).toBe(1);
     unmount();
     expect(frames.pending()).toBe(0);
+  });
+});
+
+describe("SearchBar without a provider", () => {
+  afterEach(() => {
+    window.history.replaceState(null, "", "/");
+    vi.restoreAllMocks();
+  });
+
+  it("hydrates the empty server URL before reading the browser URL", async () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/tutorials?search=buttons&view=series",
+    );
+    const tree = <SearchBar />;
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(tree);
+    document.body.append(container);
+    expect(container.querySelector("input")).toHaveValue("");
+    const hydrationErrors: unknown[] = [];
+    const root = hydrateRoot(container, tree, {
+      onRecoverableError: (error) => {
+        hydrationErrors.push(error);
+      },
+    });
+    try {
+      await waitFor(() => {
+        expect(container.querySelector("input")).toHaveValue("buttons");
+      });
+      expect(hydrationErrors).toEqual([]);
+    } finally {
+      act(() => {
+        root.unmount();
+      });
+      container.remove();
+    }
+  });
+
+  it("navigates with the browser history when no adapter is set", () => {
+    window.history.replaceState(null, "", "/tutorials?category=docs");
+    const scroll = vi.spyOn(window, "scrollTo").mockImplementation(vi.fn());
+    const push = vi.spyOn(window.history, "pushState");
+    const replace = vi.spyOn(window.history, "replaceState");
+    render(<SearchBar />);
+    fireEvent.change(screen.getByLabelText("Search posts..."), {
+      target: { value: "forms" },
+    });
+    fireEvent.submit(screen.getByLabelText("Search posts..."));
+    expect(replace).toHaveBeenCalledExactlyOnceWith(
+      null,
+      "",
+      "?category=docs&search=forms",
+    );
+    expect(push).not.toHaveBeenCalled();
+    expect(window.location.search).toBe("?category=docs&search=forms");
+    expect(scroll).toHaveBeenCalledExactlyOnceWith(0, 0);
   });
 });

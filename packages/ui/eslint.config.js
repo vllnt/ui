@@ -37,22 +37,8 @@ const NEXT_IMPORT_MESSAGE =
 const nextImportPath = { name: 'next', message: NEXT_IMPORT_MESSAGE }
 const nextImportPattern = { group: ['next/*'], message: NEXT_IMPORT_MESSAGE }
 
-/**
- * The files allowed to import `next/*`: the Next.js adapter, and the
- * components that #737 has not moved to the adapter yet. The list only shrinks.
- */
-const nextImportAllowlist = [
-  'src/adapters/next.tsx',
-  'src/components/atoms/lang-provider/lang-provider.tsx',
-  'src/components/atoms/view-switcher/view-switcher.tsx',
-  'src/components/molecules/category-filter/category-filter.tsx',
-  'src/components/molecules/search-bar/search-bar.tsx',
-  'src/components/molecules/sidebar/sidebar.tsx',
-  'src/components/organisms/navbar-saas/navbar-saas.tsx',
-  'src/components/organisms/site-header/network-panel.tsx',
-  'src/components/organisms/site-header/network-switcher.tsx',
-  'src/components/organisms/site-header/site-header.tsx',
-]
+/** Only the Next.js adapter may import `next/*`. */
+const nextAdapterFiles = ['src/adapters/next.tsx']
 
 export default [
   {
@@ -121,7 +107,7 @@ export default [
     // Components reach links, images and navigation through the framework
     // adapter (lib/ui-adapter, issue #737), never through `next/*`.
     files: ['src/**/*.{ts,tsx}'],
-    ignores: [...variantOracleFiles, ...nextImportAllowlist],
+    ignores: [...variantOracleFiles, ...nextAdapterFiles],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -130,9 +116,8 @@ export default [
     },
   },
   {
-    // Files that still import `next/*` (list only shrinks; #737 moves them to
-    // the adapter), plus the Next.js adapter itself.
-    files: nextImportAllowlist,
+    // The Next.js adapter keeps the variant restrictions.
+    files: nextAdapterFiles,
     ignores: variantOracleFiles,
     rules: { 'no-restricted-imports': ['error', { paths: variantImportPaths }] },
   },

@@ -97,6 +97,7 @@ export function extractTypeBlock(source: string, startIndex: number): string {
 
 /** Parses one-line `name?: type;` members of a type/interface body. */
 export function parsePropsFromBlock(block: string): PropInfo[] {
+  const topLevelNames = new Set(parseMembers(block).map(({ name }) => name));
   const props: PropInfo[] = [];
 
   for (const line of block.split("\n")) {
@@ -110,7 +111,7 @@ export function parsePropsFromBlock(block: string): PropInfo[] {
     const required = match[2] !== "?";
     const type = (match[3] ?? "").trim().replace(/[;,]$/, "");
 
-    if (name && type) {
+    if (name && type && topLevelNames.has(name)) {
       props.push({ name, required, type });
     }
   }
