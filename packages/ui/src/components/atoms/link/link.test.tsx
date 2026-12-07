@@ -48,6 +48,59 @@ describe("Link", () => {
     expect(container.querySelector("svg")).toBeNull();
   });
 
+  it("marks an external link with an arrow-up-right icon of 16 px", () => {
+    const { container } = render(
+      <Link external href="https://example.com">
+        Example
+      </Link>,
+    );
+    const icon = container.querySelector("svg");
+    expect(icon).toHaveClass("lucide-arrow-up-right", "size-4");
+    expect(icon).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("names the new tab for assistive tech on an external link", () => {
+    render(
+      <Link external href="https://example.com">
+        Example
+      </Link>,
+    );
+    expect(
+      screen.getByRole("link", { name: "Example (opens in a new tab)" }),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the new-tab note when the icon is hidden, and takes a translation", () => {
+    render(
+      <Link
+        external
+        externalLabel="s'ouvre dans un nouvel onglet"
+        href="https://example.com"
+        showExternalIcon={false}
+      >
+        Exemple
+      </Link>,
+    );
+    expect(
+      screen.getByRole("link", {
+        name: "Exemple (s'ouvre dans un nouvel onglet)",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("leaves the note out for an empty externalLabel and for internal links", () => {
+    render(
+      <>
+        <Link external externalLabel="" href="https://example.com">
+          Out
+        </Link>
+        <Link href="/docs">In</Link>
+      </>,
+    );
+    expect(screen.getByRole("link", { name: "Out" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "In" })).toBeInTheDocument();
+  });
+
   it("asChild renders the slotted child element", () => {
     render(
       <Link asChild>
