@@ -45,6 +45,7 @@ export const LiquidGlass = /* @__PURE__ */ named(
             background:
               "linear-gradient(120deg, transparent, oklch(var(--primary) / 0.18), transparent, oklch(var(--accent) / 0.18), transparent)",
             backgroundSize: "200% 200%",
+            opacity: "var(--material-glass-sheen-opacity)",
           }}
         />
         <div className="relative z-10">{children}</div>
