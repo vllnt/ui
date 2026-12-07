@@ -1,39 +1,121 @@
 import { expect, test } from "@playwright/experimental-ct-react";
+import type { Locator } from "playwright";
 
+import { contrast } from "../../../lib/__tests__/contrast";
 import { VideoEmbed } from "./video-embed";
 
-test("shows a focus ring when Tab reaches the activated player", async ({
-  mount,
-  page,
-}) => {
-  await mount(
-    <>
-      <button type="button">Before player</button>
-      <VideoEmbed
-        src="data:text/html,%3Ctitle%3EBlank%20player%3C%2Ftitle%3E#"
-        title="Demo video"
-        type="custom"
-      />
-      <button type="button">After player</button>
-    </>,
-  );
+// A blank cross-origin document. The fragment absorbs the autoplay suffix.
+const blankPlayer = "data:text/html,%3Ctitle%3EBlank%20player%3C%2Ftitle%3E#";
 
-  await page.getByRole("button", { name: "Play video: Demo video" }).click();
-  const player = page.getByTitle("Demo video");
-  const wrapper = player.locator("..");
-  await expect(player.contentFrame().locator("title")).toHaveCount(1);
-  await expect(wrapper).toHaveCSS("box-shadow", "none");
+async function expectVisibleRing(wrapper: Locator) {
+  await expect
+    .poll(async () => {
+      const { ring, surface } = await wrapper.evaluate((element) => {
+        const shadow = getComputedStyle(element).boxShadow;
+        const ringColor = /(\w+\([^()]*\)) 0px 0px 0px 2px(?:,|$)/.exec(
+          shadow,
+        )?.[1];
+        const surfaceColor = getComputedStyle(document.body).backgroundColor;
 
-  await page.getByRole("button", { name: "Before player" }).click();
-  await page.keyboard.press("Tab");
-  await expect(player).toBeFocused();
-  await expect(wrapper).toHaveCSS("box-shadow", /0px 0px 0px 2px/);
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 1;
+        const context = canvas.getContext("2d")!;
+        const pixel = () => Array.from(context.getImageData(0, 0, 1, 1).data);
+        context.fillStyle = surfaceColor;
+        context.fillRect(0, 0, 1, 1);
+        const surface = pixel();
+        if (ringColor) {
+          // Paint over the surrounding surface so a transparent ring measures 1:1.
+          context.fillStyle = ringColor;
+          context.fillRect(0, 0, 1, 1);
+        }
+        return { ring: pixel(), surface };
+      });
+      return contrast(ring, surface);
+    }, { message: "Focus ring contrast against the surrounding surface" })
+    .toBeGreaterThanOrEqual(3);
+}
 
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "After player" })).toBeFocused();
-  await expect(wrapper).toHaveCSS("box-shadow", "none");
+for (const theme of ["light", "dark"]) {
+  test.describe(theme, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.evaluate((mode) => {
+        document.documentElement.classList.toggle("dark", mode === "dark");
+      }, theme);
+    });
 
-  await player.click();
-  await expect(player).toBeFocused();
-  await expect(wrapper).toHaveCSS("box-shadow", "none");
-});
+    test("shows a visible ring when Tab reaches the play button", async ({
+      mount,
+      page,
+    }) => {
+      await mount(
+        <>
+          <button type="button">Before player</button>
+          <VideoEmbed src={blankPlayer} title="Demo video" type="custom" />
+        </>,
+      );
+
+      const play = page.getByRole("button", { name: "Play video: Demo video" });
+      const wrapper = play.locator("..");
+      await expect(wrapper).toHaveCSS("box-shadow", "none");
+
+      await page.getByRole("button", { name: "Before player" }).click();
+      await page.keyboard.press("Tab");
+      await expect(play).toBeFocused();
+      await expectVisibleRing(wrapper);
+    });
+
+    test("moves the visible ring on Tab and Shift+Tab between players", async ({
+      mount,
+      page,
+    }) => {
+      await mount(
+        <>
+          <button type="button">Before players</button>
+          <VideoEmbed src={blankPlayer} title="First video" type="custom" />
+          <VideoEmbed src={blankPlayer} title="Second video" type="custom" />
+          <button type="button">After players</button>
+        </>,
+      );
+
+      const first = page.getByTitle("First video");
+      const second = page.getByTitle("Second video");
+      const firstWrapper = first.locator("..");
+      const secondWrapper = second.locator("..");
+      const before = page.getByRole("button", { name: "Before players" });
+      const after = page.getByRole("button", { name: "After players" });
+
+      await page.getByRole("button", { name: "Play video: First video" }).click();
+      await page.getByRole("button", { name: "Play video: Second video" }).click();
+      await expect(first.contentFrame().locator("title")).toHaveCount(1);
+      await expect(second.contentFrame().locator("title")).toHaveCount(1);
+      await expect(firstWrapper).toHaveCSS("box-shadow", "none");
+      await expect(secondWrapper).toHaveCSS("box-shadow", "none");
+
+      await before.click();
+      await page.keyboard.press("Tab");
+      await expect(first).toBeFocused();
+      await expectVisibleRing(firstWrapper);
+      await expect(secondWrapper).toHaveCSS("box-shadow", "none");
+
+      await page.keyboard.press("Tab");
+      await expect(second).toBeFocused();
+      await expectVisibleRing(secondWrapper);
+      await expect(firstWrapper).toHaveCSS("box-shadow", "none");
+
+      await page.keyboard.press("Shift+Tab");
+      await expect(first).toBeFocused();
+      await expectVisibleRing(firstWrapper);
+      await expect(secondWrapper).toHaveCSS("box-shadow", "none");
+
+      await page.keyboard.press("Shift+Tab");
+      await expect(before).toBeFocused();
+      await expect(firstWrapper).toHaveCSS("box-shadow", "none");
+
+      await after.click();
+      await first.click();
+      await expect(first).toBeFocused();
+      await expect(firstWrapper).toHaveCSS("box-shadow", "none");
+    });
+  });
+}

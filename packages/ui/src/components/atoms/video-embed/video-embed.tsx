@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useState } from "react";
 
 import { Play, Video } from "lucide-react";
 
@@ -31,40 +31,36 @@ function getEmbedUrl(source: string, type: string): string {
   return source;
 }
 
-/** Tabbing into the frame blurs its parent window without an iframe focus event. */
-function observePlayerKeyboardFocus(
-  player: HTMLIFrameElement | null,
-  onChange: (focused: boolean) => void,
-) {
+function observePlayerFocus(player: HTMLIFrameElement | null) {
   if (!player) return;
   const { ownerDocument } = player;
   const view = ownerDocument.defaultView;
   if (!view) return;
 
-  const listeners = new view.AbortController();
-  const { signal } = listeners;
-  let isTabbing = false;
+  let frameRequest = 0;
 
-  function trackTab(event: KeyboardEvent) {
-    if (event.key === "Tab") isTabbing = event.type === "keydown";
-  }
-
-  function updatePlayerFocus(event: FocusEvent) {
-    onChange(
-      event.type === "blur" &&
-        isTabbing &&
-        ownerDocument.activeElement === player,
+  // Cross-origin frame-to-frame Tab moves activeElement without a parent focus event.
+  const checkFocus = () => {
+    const { activeElement } = ownerDocument;
+    const withinFrame =
+      activeElement?.localName === "iframe" && ownerDocument.hasFocus();
+    player.toggleAttribute(
+      "data-focused",
+      withinFrame && activeElement === player,
     );
-    isTabbing = false;
-  }
+    frameRequest = withinFrame ? view.requestAnimationFrame(checkFocus) : 0;
+  };
 
-  view.addEventListener("keydown", trackTab, { capture: true, signal });
-  view.addEventListener("keyup", trackTab, { capture: true, signal });
-  view.addEventListener("blur", updatePlayerFocus, { signal });
-  view.addEventListener("focus", updatePlayerFocus, { signal });
+  const onTab = (event: KeyboardEvent) => {
+    if (event.key === "Tab" && !frameRequest) {
+      frameRequest = view.requestAnimationFrame(checkFocus);
+    }
+  };
 
+  view.addEventListener("keydown", onTab, true);
   return () => {
-    listeners.abort();
+    view.removeEventListener("keydown", onTab, true);
+    view.cancelAnimationFrame(frameRequest);
   };
 }
 
@@ -77,12 +73,6 @@ export function VideoEmbed({
   type = "youtube",
 }: VideoEmbedProps) {
   const [isPlaying, setIsPlaying] = useState(false);
-  const [playerHasKeyboardFocus, setPlayerHasKeyboardFocus] = useState(false);
-  const playerRef = useCallback(
-    (player: HTMLIFrameElement | null) =>
-      observePlayerKeyboardFocus(player, setPlayerHasKeyboardFocus),
-    [],
-  );
 
   const aspectClass =
     aspectRatio === "16/9"
@@ -95,9 +85,8 @@ export function VideoEmbed({
     <div className="my-6">
       <div
         className={cn(
-          "relative rounded-lg overflow-hidden bg-muted border",
+          "relative rounded-lg overflow-hidden bg-muted border ring-ring has-[>button:focus-visible,>[data-focused]]:ring-2",
           aspectClass,
-          playerHasKeyboardFocus && "outline-none ring-2 ring-ring",
         )}
       >
         {isPlaying ? (
@@ -105,7 +94,7 @@ export function VideoEmbed({
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             allowFullScreen
             className="absolute inset-0 w-full h-full"
-            ref={playerRef}
+            ref={observePlayerFocus}
             src={`${getEmbedUrl(src, type)}?autoplay=1`}
             title={title}
           />
