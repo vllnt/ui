@@ -4,8 +4,6 @@ import { useState } from "react";
 
 import { Play, Video } from "lucide-react";
 
-import { cn } from "../../../lib/utils";
-
 export type VideoEmbedProps = {
   aspectRatio?: "1/1" | "4/3" | "16/9";
   /** Accessible name of the play button. Defaults to `"Play video: <title>"`. */
@@ -38,28 +36,39 @@ function observePlayerFocus(player: HTMLIFrameElement | null) {
   if (!view) return;
 
   let frameRequest = 0;
+  let previousFocus: Element | null | true = null;
 
-  // Cross-origin frame-to-frame Tab moves activeElement without a parent focus event.
   const checkFocus = () => {
-    const { activeElement } = ownerDocument;
-    const withinFrame =
-      activeElement?.localName === "iframe" && ownerDocument.hasFocus();
-    player.toggleAttribute(
-      "data-focused",
-      withinFrame && activeElement === player,
-    );
-    frameRequest = withinFrame ? view.requestAnimationFrame(checkFocus) : 0;
-  };
+    const frame = ownerDocument.activeElement?.closest("iframe") ?? null;
 
-  const onTab = (event: KeyboardEvent) => {
-    if (event.key === "Tab" && !frameRequest) {
-      frameRequest = view.requestAnimationFrame(checkFocus);
+    // Chromium sends the parent no pointerdown, blur, or focus event for a
+    // direct cross-origin transfer. A click may inherit the keyboard ring by design.
+    if (frame !== previousFocus) {
+      player.toggleAttribute(
+        "data-focus",
+        frame === player && Boolean(previousFocus),
+      );
+      previousFocus = frame;
     }
+    frameRequest = frame ? view.requestAnimationFrame(checkFocus) : 0;
   };
 
-  view.addEventListener("keydown", onTab, true);
+  const start = (event: Event) => {
+    if ("key" in event) {
+      if (event.key !== "Tab") return;
+      // Mark keyboard entry so the first frame can show a ring.
+      previousFocus = true;
+    }
+    if (!frameRequest) frameRequest = view.requestAnimationFrame(checkFocus);
+  };
+
+  const listen = (method: "addEventListener" | "removeEventListener") => {
+    view[method]("keydown", start, true);
+    view[method]("blur", start);
+  };
+  listen("addEventListener");
   return () => {
-    view.removeEventListener("keydown", onTab, true);
+    listen("removeEventListener");
     view.cancelAnimationFrame(frameRequest);
   };
 }
@@ -84,16 +93,13 @@ export function VideoEmbed({
   return (
     <div className="my-6">
       <div
-        className={cn(
-          "relative rounded-lg overflow-hidden bg-muted border ring-ring has-[>button:focus-visible,>[data-focused]]:ring-2",
-          aspectClass,
-        )}
+        className={`relative rounded-lg overflow-hidden bg-muted border ring-ring has-[>button:focus-visible,>[data-focus]]:ring-2 ${aspectClass}`}
       >
         {isPlaying ? (
           <iframe
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             allowFullScreen
-            className="absolute inset-0 w-full h-full"
+            className="absolute inset-0 size-full"
             ref={observePlayerFocus}
             src={`${getEmbedUrl(src, type)}?autoplay=1`}
             title={title}
@@ -101,7 +107,7 @@ export function VideoEmbed({
         ) : (
           <button
             aria-label={playLabel ?? `Play video: ${title}`}
-            className="absolute inset-0 w-full h-full flex items-center justify-center group"
+            className="absolute inset-0 size-full flex items-center justify-center group"
             onClick={() => {
               setIsPlaying(true);
             }}
@@ -110,7 +116,7 @@ export function VideoEmbed({
             {thumbnail ? (
               <img
                 alt={title}
-                className="absolute inset-0 w-full h-full object-cover"
+                className="absolute inset-0 size-full object-cover"
                 src={thumbnail}
               />
             ) : (

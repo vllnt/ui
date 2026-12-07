@@ -65,57 +65,80 @@ for (const theme of ["light", "dark"]) {
       await expectVisibleRing(wrapper);
     });
 
-    test("moves the visible ring on Tab and Shift+Tab between players", async ({
-      mount,
-      page,
-    }) => {
-      await mount(
-        <>
-          <button type="button">Before players</button>
-          <VideoEmbed src={blankPlayer} title="First video" type="custom" />
-          <VideoEmbed src={blankPlayer} title="Second video" type="custom" />
-          <button type="button">After players</button>
-        </>,
-      );
+    test.describe("two activated players", () => {
+      test.beforeEach(async ({ mount, page }) => {
+        await mount(
+          <>
+            <button type="button">Before players</button>
+            <VideoEmbed src={blankPlayer} title="First video" type="custom" />
+            <VideoEmbed src={blankPlayer} title="Second video" type="custom" />
+            <button type="button">After players</button>
+          </>,
+        );
 
-      const first = page.getByTitle("First video");
-      const second = page.getByTitle("Second video");
-      const firstWrapper = first.locator("..");
-      const secondWrapper = second.locator("..");
-      const before = page.getByRole("button", { name: "Before players" });
-      const after = page.getByRole("button", { name: "After players" });
+        const first = page.getByTitle("First video");
+        const second = page.getByTitle("Second video");
+        const firstWrapper = first.locator("..");
+        const secondWrapper = second.locator("..");
 
-      await page.getByRole("button", { name: "Play video: First video" }).click();
-      await page.getByRole("button", { name: "Play video: Second video" }).click();
-      await expect(first.contentFrame().locator("title")).toHaveCount(1);
-      await expect(second.contentFrame().locator("title")).toHaveCount(1);
-      await expect(firstWrapper).toHaveCSS("box-shadow", "none");
-      await expect(secondWrapper).toHaveCSS("box-shadow", "none");
+        await page.getByRole("button", { name: "Play video: First video" }).click();
+        await page.getByRole("button", { name: "Play video: Second video" }).click();
+        await expect(first.contentFrame().locator("title")).toHaveCount(1);
+        await expect(second.contentFrame().locator("title")).toHaveCount(1);
+        await expect(firstWrapper).toHaveCSS("box-shadow", "none");
+        await expect(secondWrapper).toHaveCSS("box-shadow", "none");
+      });
 
-      await before.click();
-      await page.keyboard.press("Tab");
-      await expect(first).toBeFocused();
-      await expectVisibleRing(firstWrapper);
-      await expect(secondWrapper).toHaveCSS("box-shadow", "none");
+      test("moves the visible ring on Tab and Shift+Tab between players", async ({
+        page,
+      }) => {
+        const first = page.getByTitle("First video");
+        const second = page.getByTitle("Second video");
+        const firstWrapper = first.locator("..");
+        const secondWrapper = second.locator("..");
+        const before = page.getByRole("button", { name: "Before players" });
 
-      await page.keyboard.press("Tab");
-      await expect(second).toBeFocused();
-      await expectVisibleRing(secondWrapper);
-      await expect(firstWrapper).toHaveCSS("box-shadow", "none");
+        await before.click();
+        await page.keyboard.press("Tab");
+        await expect(first).toBeFocused();
+        await expectVisibleRing(firstWrapper);
+        await expect(secondWrapper).toHaveCSS("box-shadow", "none");
 
-      await page.keyboard.press("Shift+Tab");
-      await expect(first).toBeFocused();
-      await expectVisibleRing(firstWrapper);
-      await expect(secondWrapper).toHaveCSS("box-shadow", "none");
+        await page.keyboard.press("Tab");
+        await expect(second).toBeFocused();
+        await expectVisibleRing(secondWrapper);
+        await expect(firstWrapper).toHaveCSS("box-shadow", "none");
 
-      await page.keyboard.press("Shift+Tab");
-      await expect(before).toBeFocused();
-      await expect(firstWrapper).toHaveCSS("box-shadow", "none");
+        await page.keyboard.press("Shift+Tab");
+        await expect(first).toBeFocused();
+        await expectVisibleRing(firstWrapper);
+        await expect(secondWrapper).toHaveCSS("box-shadow", "none");
 
-      await after.click();
-      await first.click();
-      await expect(first).toBeFocused();
-      await expect(firstWrapper).toHaveCSS("box-shadow", "none");
+        await page.keyboard.press("Shift+Tab");
+        await expect(before).toBeFocused();
+        await expect(firstWrapper).toHaveCSS("box-shadow", "none");
+      });
+
+      for (const [key, from, to] of [
+        ["Tab", "First video", "Second video"],
+        ["Shift+Tab", "Second video", "First video"],
+      ]) {
+        test(`shows the ring on ${key} after entering by pointer`, async ({
+          page,
+        }) => {
+          const start = page.getByTitle(from);
+          const destination = page.getByTitle(to);
+          await page.getByRole("button", { name: "Before players" }).click();
+          await start.click();
+          await expect(start).toBeFocused();
+          await expect(start.locator("..")).toHaveCSS("box-shadow", "none");
+
+          await page.keyboard.press(key);
+          await expect(destination).toBeFocused();
+          await expectVisibleRing(destination.locator(".."));
+          await expect(start.locator("..")).toHaveCSS("box-shadow", "none");
+        });
+      }
     });
   });
 }
