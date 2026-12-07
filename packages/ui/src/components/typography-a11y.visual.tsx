@@ -8,17 +8,6 @@ import { Heading } from "./atoms/heading/heading";
 import { Prose } from "./atoms/prose/prose";
 import { Text } from "./atoms/text/text";
 
-declare global {
-  interface Window {
-    axe: {
-      run: (
-        context: Document | Element,
-        options: object,
-      ) => Promise<{ violations: { help: string; id: string }[] }>;
-    };
-  }
-}
-
 // axe-core is an explicit devDependency; resolve its bundle location
 // hoist/version-agnostically and inject it into the mounted page.
 const axeScriptPath = createRequire(import.meta.url).resolve(

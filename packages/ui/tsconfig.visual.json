@@ -6,6 +6,7 @@
     "types": ["node"]
   },
   "include": [
+    "playwright/axe.d.ts",
     "src/types",
     "src/**/*.visual.tsx",
     "src/**/*.visual.fixture.tsx"

@@ -1,7 +1,6 @@
 import { createRequire } from "node:module";
 
 import { expect, test } from "@playwright/experimental-ct-react";
-import type { AxeResults } from "axe-core";
 import type { Locator, Page } from "playwright";
 
 import { GlassA11yFixture } from "./glass-a11y.visual.fixture";
@@ -133,10 +132,7 @@ async function glassFailures(locator: Locator) {
 async function axeViolations(page: Page) {
   await page.addScriptTag({ path: axePath });
   return page.evaluate(async () => {
-    const axe: {
-      run: (context: Element, options: object) => Promise<AxeResults>;
-    } = Reflect.get(window, "axe");
-    const results = await axe.run(document.body, {
+    const results = await window.axe.run(document.body, {
       runOnly: {
         type: "tag",
         values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
