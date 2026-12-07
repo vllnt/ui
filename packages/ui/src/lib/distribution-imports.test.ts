@@ -210,24 +210,91 @@ describe("the published dist Next.js boundary", () => {
     },
   );
 
-  it("prefers a declaration file over a shadowed directory index", () => {
+  it("fails closed on a declaration directory index beside a matching file", () => {
     const result = checkFixture({
       "dist/choice.d.ts": "export declare const Choice: unknown;",
       "dist/choice/index.d.ts":
         'export type { NextPage as Choice } from "next";',
       "dist/index.d.ts": 'export { Choice } from "./choice";',
     });
-    expect(result.status).toBe(0);
+    expect(result.status).toBe(1);
+    expect(result.output).toContain('dist/choice/index.d.ts: "next"');
   });
 
-  it("does not append a declaration extension to an explicit JavaScript path", () => {
+  it("fails closed on an appended declaration extension for an explicit JavaScript path", () => {
     const result = checkFixture({
       "dist/choice.d.ts": "export declare const Choice: unknown;",
       "dist/choice.js.d.ts": 'export type { NextPage as Choice } from "next";',
       "dist/index.d.ts": 'export { Choice } from "./choice.js";',
     });
-    expect(result.status).toBe(0);
+    expect(result.status).toBe(1);
+    expect(result.output).toContain('dist/choice.js.d.ts: "next"');
   });
+
+  it.each([
+    [".js", ".d.ts"],
+    [".mjs", ".d.mts"],
+    [".cjs", ".d.cts"],
+  ])(
+    "checks %s declaration mappings to %s beside a runtime file",
+    (runtime, declaration) => {
+      const file = `dist/choice${declaration}`;
+      const result = checkFixture({
+        [`dist/choice${runtime}`]: "export const Choice = undefined;",
+        "dist/index.d.ts": `export { Choice } from "./choice${runtime}";`,
+        [file]: 'export type { NextPage as Choice } from "next";',
+      });
+      expect(result.status).toBe(1);
+      expect(result.output).toContain(`${file}: "next"`);
+    },
+  );
+
+  it("checks a CommonJS directory index beside a safe mjs file", () => {
+    const result = checkFixture({
+      "dist/choice.mjs": "export const Choice = undefined;",
+      "dist/choice/index.js": 'require("next");',
+      "dist/tailwind-preset.cjs": 'require("./choice");',
+    });
+    expect(result.status).toBe(1);
+    expect(result.output).toContain('dist/choice/index.js: "next"');
+  });
+
+  it("checks a declaration directory index beside a safe d.mts file", () => {
+    const result = checkFixture({
+      "dist/choice.d.mts": "export declare const Choice: unknown;",
+      "dist/choice/index.d.ts":
+        'export type { NextPage as Choice } from "next";',
+      "dist/index.d.ts": 'export { Choice } from "./choice";',
+    });
+    expect(result.status).toBe(1);
+    expect(result.output).toContain('dist/choice/index.d.ts: "next"');
+  });
+
+  it.each([".d.ts", ".d.mts", ".d.cts", ".js", ".mjs", ".cjs"])(
+    "expands a dotted stem to a file with extension %s",
+    (extension) => {
+      const file = `dist/choice.types${extension}`;
+      const result = checkFixture({
+        "dist/index.d.ts": 'export { Choice } from "./choice.types";',
+        [file]: 'export { NextPage as Choice } from "next";',
+      });
+      expect(result.status).toBe(1);
+      expect(result.output).toContain(`${file}: "next"`);
+    },
+  );
+
+  it.each([".d.ts", ".d.mts", ".d.cts", ".js", ".mjs", ".cjs"])(
+    "expands a dotted stem to a directory index with extension %s",
+    (extension) => {
+      const file = `dist/choice.types/index${extension}`;
+      const result = checkFixture({
+        "dist/index.d.ts": 'export { Choice } from "./choice.types";',
+        [file]: 'export { NextPage as Choice } from "next";',
+      });
+      expect(result.status).toBe(1);
+      expect(result.output).toContain(`${file}: "next"`);
+    },
+  );
 
   it("follows package self-references to the adapter", () => {
     expect(

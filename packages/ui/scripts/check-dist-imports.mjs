@@ -36,7 +36,7 @@
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { builtinModules } from "node:module";
-import { dirname, extname, join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import ts from "typescript";
@@ -207,19 +207,15 @@ function nextImportFailures(files) {
           ".cjs",
         ];
         const candidates = [
+          ...(isDeclaration ? [target.replace(/\.([cm]?)js$/, ".d.$1ts")] : []),
           target,
-          ...(isDeclaration && /\.([cm]?)js$/.test(target)
-            ? [target.replace(/\.([cm]?)js$/, ".d.$1ts")]
-            : []),
-          ...(extname(target)
-            ? []
-            : extensions.map((extension) => `${target}${extension}`)),
-          ...extensions.map((extension) => join(target, `index${extension}`)),
+          ...extensions.flatMap((extension) => [
+            `${target}${extension}`,
+            join(target, `index${extension}`),
+          ]),
         ];
-        const resolvedTarget = candidates.find((candidate) =>
-          files.has(candidate),
-        );
-        if (resolvedTarget) pending.push(resolvedTarget);
+        // Fail closed: visit every candidate, including dotted stems and shadowed files.
+        pending.push(...candidates.filter((candidate) => files.has(candidate)));
       } else if (specifier.startsWith(`${manifest.name}/`)) {
         pending.push(
           ...exportFiles(
