@@ -3,6 +3,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor } from "storybook/test";
 
+import { playWithMotionPreferences } from "../../../../.storybook/motion-play";
 import type {} from "../../../../.storybook/vitest-gate-commands";
 
 import {
@@ -80,14 +81,14 @@ export const TightWindow: Story = { args: { endYear: 500, startYear: -300 } };
 
 export const ScrollWithKeyboard: Story = {
   globals: { viewport: { isRotated: false, value: "mobile2" } },
-  play: async ({ canvas }) => {
+  parameters: { storyGate: { motion: "both" } },
+  play: playWithMotionPreferences(async ({ canvas }) => {
     // The story gate can send trusted keys that trigger native scrolling.
     if (import.meta.env.MODE !== "test") return;
 
     const { commands } = await import("vitest/browser");
     const timeline = canvas.getByRole("region", { name: "Parallel timeline" });
-    const originalMotion = matchMedia("(prefers-reduced-motion: reduce)")
-      .matches
+    const motion = matchMedia("(prefers-reduced-motion: reduce)").matches
       ? "reduce"
       : "no-preference";
     await expect(window.innerWidth).toBe(414);
@@ -105,32 +106,22 @@ export const ScrollWithKeyboard: Story = {
     try {
       await commands.gatePress("Tab");
       await expect(timeline).toHaveFocus();
-      for (const motion of ["reduce", "no-preference"] as const) {
-        await commands.gateSetReducedMotion(motion);
-        await expect(
-          matchMedia(`(prefers-reduced-motion: ${motion})`).matches,
-        ).toBe(true);
-        await expect(timeline.scrollLeft, `Before ArrowRight with ${motion}`).toBe(
-          0,
-        );
-        keyboardScrollEnded = false;
-        await commands.gatePress("ArrowRight");
-        await waitFor(() => {
-          expect(
-            timeline.scrollLeft,
-            `ArrowRight with ${motion}`,
-          ).toBeGreaterThan(0);
-          expect(keyboardScrollEnded, "Keyboard scrolling ended").toBe(true);
-        });
-        await expect(timeline).toHaveFocus();
-        timeline.scrollTo({ behavior: "instant", left: 0 });
-      }
+      await expect(timeline.scrollLeft).toBe(0);
+
+      await commands.gatePress("ArrowRight");
+      await waitFor(() => {
+        expect(
+          timeline.scrollLeft,
+          `ArrowRight with ${motion}`,
+        ).toBeGreaterThan(0);
+        expect(keyboardScrollEnded, "Keyboard scrolling ended").toBe(true);
+      });
+      await expect(timeline).toHaveFocus();
     } finally {
       timeline.removeEventListener("scrollend", onScrollEnd);
       timeline.blur();
       timeline.scrollTo({ behavior: "instant", left: 0 });
-      await commands.gateSetReducedMotion(originalMotion);
     }
-  },
+  }),
   tags: ["visual-skip"],
 };
