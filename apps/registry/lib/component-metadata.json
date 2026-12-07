@@ -2171,6 +2171,10 @@
       {
         "id": "effects-cursor--large",
         "name": "Large"
+      },
+      {
+        "id": "effects-cursor--follow-pointer",
+        "name": "Follow Pointer"
       }
     ],
     "title": "Cursor"
@@ -2646,6 +2650,10 @@
       {
         "id": "form-fieldset--disabled",
         "name": "Disabled"
+      },
+      {
+        "id": "form-fieldset--disabled-controls",
+        "name": "Disabled Controls"
       }
     ],
     "title": "Fieldset"
@@ -2746,6 +2754,10 @@
       {
         "id": "effects-floatingnavbar--default",
         "name": "Default"
+      },
+      {
+        "id": "effects-floatingnavbar--scroll-visibility",
+        "name": "Scroll Visibility"
       }
     ],
     "title": "Floating Navbar"
@@ -3736,6 +3748,10 @@
       {
         "id": "core-link--external",
         "name": "External"
+      },
+      {
+        "id": "core-link--activate",
+        "name": "Activate"
       }
     ],
     "title": "Link"
@@ -3870,6 +3886,10 @@
       {
         "id": "effects-magneticbutton--strong",
         "name": "Strong"
+      },
+      {
+        "id": "effects-magneticbutton--pointer-and-activation",
+        "name": "Pointer And Activation"
       }
     ],
     "title": "Magnetic Button"
@@ -5771,6 +5791,10 @@
       {
         "id": "effects-scrollprogress--default",
         "name": "Default"
+      },
+      {
+        "id": "effects-scrollprogress--track-reading-progress",
+        "name": "Track Reading Progress"
       }
     ],
     "title": "Scroll Progress"
@@ -6333,6 +6357,10 @@
       {
         "id": "layout-siteframe--default",
         "name": "Default"
+      },
+      {
+        "id": "layout-siteframe--skip-header",
+        "name": "Skip Header"
       }
     ],
     "title": "Site Frame"
@@ -6373,6 +6401,10 @@
       {
         "id": "layout-siteshell--with-theme-control",
         "name": "With Theme Control"
+      },
+      {
+        "id": "layout-siteshell--reach-theme-from-footer",
+        "name": "Reach Theme From Footer"
       }
     ],
     "title": "Site Shell"
@@ -6389,6 +6421,10 @@
       {
         "id": "layout-siteshellstatic--default",
         "name": "Default"
+      },
+      {
+        "id": "layout-siteshellstatic--use-mobile-menu",
+        "name": "Use Mobile Menu"
       }
     ],
     "title": "Site Shell Static"
@@ -7966,6 +8002,10 @@
       {
         "id": "navigation-viewswitcher--default",
         "name": "Default"
+      },
+      {
+        "id": "navigation-viewswitcher--select-view-with-keyboard",
+        "name": "Select View With Keyboard"
       }
     ],
     "title": "View Switcher"

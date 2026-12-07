@@ -1,3 +1,6 @@
+import { expect, within } from "storybook/test";
+import { pressStoryKey } from "../../../../.storybook/story-keyboard";
+
 import { SiteFooter } from "../../molecules/site-footer/site-footer";
 import { SiteHeader } from "../../organisms/site-header/site-header";
 
@@ -104,4 +107,25 @@ export const WithThemeControl: Story = {
       },
     },
   },
+};
+
+/** The shell puts its optional theme control after the footer links. */
+export const ReachThemeFromFooter: Story = {
+  args: { ...WithThemeControl.args },
+  globals: { viewport: { isRotated: false, value: "mobile2" } },
+  play: async ({ canvas, userEvent }) => {
+    const footer = canvas.getByRole("navigation", { name: "Footer" });
+    const docs = within(footer).getByRole("link", {
+      name: "Docs (other site)",
+    });
+    const theme = await canvas.findByRole("radiogroup", { name: "Theme" });
+    docs.focus();
+    await expect(docs).toHaveFocus();
+    await pressStoryKey(userEvent, "Tab");
+    await expect(
+      within(theme).getByRole("radio", { name: "Light" }),
+    ).toHaveFocus();
+  },
+  // The play moves focus while Visual Diff would capture it.
+  tags: ["visual-skip"],
 };
