@@ -115,6 +115,37 @@ describe("the published dist Next.js boundary", () => {
     expect(result.output).toContain('dist/adapters/next.js: "next/link.js"');
   });
 
+  it.each([
+    "./adapters/next.js?x=1",
+    "./adapters/next.js#x",
+    "./adapters/%6eext.js",
+  ])("fails closed on the unsupported relative specifier %s", (specifier) => {
+    const result = checkFixture({
+      "dist/index.js": `export * from "${specifier}";`,
+    });
+    expect(result.status).toBe(1);
+    expect(result.output).toContain(`dist/index.js: "${specifier}"`);
+    expect(result.output).toContain("unsupported specifier form, fails closed");
+  });
+
+  it("checks declarations reached through triple-slash path references", () => {
+    const result = checkFixture({
+      "dist/index.d.ts": '/// <reference path="leaf.d.ts" />',
+      "dist/leaf.d.ts": 'export type { NextPage } from "next";',
+    });
+    expect(result.status).toBe(1);
+    expect(result.output).toContain('dist/leaf.d.ts: "next"');
+    expect(result.output).toContain("src/lib/ui-adapter.tsx");
+  });
+
+  it("allows clean declarations reached through triple-slash path references", () => {
+    const result = checkFixture({
+      "dist/index.d.ts": '/// <reference path="leaf.d.ts" />',
+      "dist/leaf.d.ts": "export declare const Leaf: unknown;",
+    });
+    expect(result.status).toBe(0);
+  });
+
   it("follows shared chunks and cycles", () => {
     const result = checkFixture({
       "dist/adapters/next.js": 'export * from "../chunk.js";',

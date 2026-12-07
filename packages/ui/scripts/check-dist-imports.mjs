@@ -36,7 +36,7 @@
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { builtinModules } from "node:module";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import ts from "typescript";
@@ -118,14 +118,18 @@ function problemInStyles(specifier) {
   return resolvesToFile(specifier) ? undefined : "does not resolve to a file.";
 }
 
-/** Module imports, excluding comments and strings that only describe imports. */
+/** Module imports and path references, excluding comments that only describe imports. */
 function moduleSpecifiers(file) {
   const source = ts.createSourceFile(
     file,
     readFileSync(file, "utf8"),
     ts.ScriptTarget.Latest,
   );
-  const specifiers = new Set();
+  const specifiers = new Set(
+    source.referencedFiles.map(({ fileName }) =>
+      isAbsolute(fileName) ? fileName : `./${fileName}`,
+    ),
+  );
   function visit(node) {
     if (
       (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
@@ -197,7 +201,17 @@ function nextImportFailures(files) {
             "is reachable from a package export other than ./adapters/next. Use the adapter from src/lib/ui-adapter.tsx instead.",
           specifier,
         });
-      } else if (specifier.startsWith(".")) {
+      } else if (specifier.startsWith(".") || isAbsolute(specifier)) {
+        if (/[?#%]/.test(specifier)) {
+          failures.push({
+            file: relative(packageDirectory, file),
+            label: specifier,
+            problem:
+              "unsupported specifier form, fails closed. Use the adapter from src/lib/ui-adapter.tsx instead.",
+            specifier,
+          });
+          continue;
+        }
         const target = resolve(dirname(file), specifier);
         const isDeclaration = /\.d\.[cm]?ts$/.test(file);
         const extensions = [
