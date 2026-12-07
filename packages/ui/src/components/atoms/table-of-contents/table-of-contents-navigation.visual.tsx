@@ -17,19 +17,16 @@ test("scrolls smoothly to a heading and tracks the section reached by scrolling"
     ),
   ).toBe(true);
   await mount(<TableOfContentsPage />);
-  const active = /\bfont-medium\b/;
-  const overview = page.getByRole("button", { name: "Overview" });
-  const setup = page.getByRole("button", { name: "Setup" });
-  const examples = page.getByRole("button", { name: "Examples" });
+  const navigation = page.getByRole("navigation");
+  const activeButtons = navigation.locator("button.font-medium");
+  const setup = navigation.getByRole("button", { name: "Setup" });
   const setupHeading = page.getByRole("heading", { name: "Setup" });
   const examplesHeading = page.getByRole("heading", { name: "Examples" });
   const start = await page.evaluate(() => window.scrollY);
 
   expect(start).toBe(0);
-  await expect(overview).toHaveClass(active);
-  await expect(setup).not.toHaveClass(active);
+  await expect(activeButtons).toHaveText(["Overview"]);
   await expect(setupHeading).not.toBeInViewport();
-  await expect(examples).not.toHaveClass(active);
 
   const headingTop = (element: Element): number =>
     element.getBoundingClientRect().top;
@@ -66,8 +63,7 @@ test("scrolls smoothly to a heading and tracks the section reached by scrolling"
       ).size,
     ).toBeGreaterThan(1);
     await expect(setupHeading).toBeInViewport();
-    await expect(setup).toHaveClass(active);
-    await expect(overview).not.toHaveClass(active);
+    await expect(activeButtons).toHaveText(["Setup"]);
   } finally {
     await scroll.evaluate(({ stop }) => stop());
     await scroll.dispose();
@@ -77,6 +73,5 @@ test("scrolls smoothly to a heading and tracks the section reached by scrolling"
   await page.mouse.move(100, 300);
   await page.mouse.wheel(0, examplesTop - setupTop);
   await expect(examplesHeading).toBeInViewport();
-  await expect(examples).toHaveClass(active);
-  await expect(setup).not.toHaveClass(active);
+  await expect(activeButtons).toHaveText(["Examples"]);
 });

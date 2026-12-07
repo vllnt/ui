@@ -86,23 +86,50 @@ export const ScrollWithKeyboard: Story = {
 
     const { commands } = await import("vitest/browser");
     const timeline = canvas.getByRole("region", { name: "Parallel timeline" });
+    const originalMotion = matchMedia("(prefers-reduced-motion: reduce)")
+      .matches
+      ? "reduce"
+      : "no-preference";
     await expect(window.innerWidth).toBe(414);
     await expect(window.innerHeight).toBe(896);
     await expect(timeline.scrollWidth).toBeGreaterThan(timeline.clientWidth);
     await expect(timeline.scrollLeft).toBe(0);
     await expect(timeline).not.toHaveFocus();
 
+    let keyboardScrollEnded = false;
+    const onScrollEnd = (): void => {
+      keyboardScrollEnded = timeline.scrollLeft > 0;
+    };
+    timeline.addEventListener("scrollend", onScrollEnd);
+
     try {
       await commands.gatePress("Tab");
       await expect(timeline).toHaveFocus();
-      await expect(timeline.scrollLeft).toBe(0);
-
-      await commands.gatePress("ArrowRight");
-      await waitFor(() => expect(timeline.scrollLeft).toBeGreaterThan(0));
-      await expect(timeline).toHaveFocus();
+      for (const motion of ["reduce", "no-preference"] as const) {
+        await commands.gateSetReducedMotion(motion);
+        await expect(
+          matchMedia(`(prefers-reduced-motion: ${motion})`).matches,
+        ).toBe(true);
+        await expect(timeline.scrollLeft, `Before ArrowRight with ${motion}`).toBe(
+          0,
+        );
+        keyboardScrollEnded = false;
+        await commands.gatePress("ArrowRight");
+        await waitFor(() => {
+          expect(
+            timeline.scrollLeft,
+            `ArrowRight with ${motion}`,
+          ).toBeGreaterThan(0);
+          expect(keyboardScrollEnded, "Keyboard scrolling ended").toBe(true);
+        });
+        await expect(timeline).toHaveFocus();
+        timeline.scrollTo({ behavior: "instant", left: 0 });
+      }
     } finally {
+      timeline.removeEventListener("scrollend", onScrollEnd);
       timeline.blur();
       timeline.scrollTo({ behavior: "instant", left: 0 });
+      await commands.gateSetReducedMotion(originalMotion);
     }
   },
   tags: ["visual-skip"],

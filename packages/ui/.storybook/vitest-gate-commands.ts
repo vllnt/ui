@@ -81,12 +81,20 @@ const gatePointerAway: BrowserCommand<[]> = async (context) => {
   await context.page.mouse.move(-1000, -1000)
 }
 
+type ReducedMotion = 'no-preference' | 'reduce'
+
+/** Sets the browser's motion preference for both CSS and matchMedia. */
+const gateSetReducedMotion: BrowserCommand<[ReducedMotion]> = async ({ page }, reducedMotion) => {
+  await page.emulateMedia({ reducedMotion })
+}
+
 export const gateCommands = {
   gateConsoleStart,
   gateConsoleTake,
   gateHover,
   gatePointerAway,
   gatePress,
+  gateSetReducedMotion,
 }
 
 declare module 'vitest/browser' {
@@ -96,5 +104,6 @@ declare module 'vitest/browser' {
     gateHover: (selector: string) => Promise<boolean>
     gatePointerAway: () => Promise<void>
     gatePress: (key: string) => Promise<void>
+    gateSetReducedMotion: (preference: ReducedMotion) => Promise<void>
   }
 }
