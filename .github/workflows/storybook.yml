@@ -347,7 +347,7 @@ jobs:
   # It reads the PR only; the job after it writes the comment.
   visual-diff:
     name: Visual Diff
-    needs: [changes, visual-diff-shard]
+    needs: [changes, visual-diff-shard, test-storybook-vitest, component-tests]
     if: always() && github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
@@ -463,6 +463,25 @@ jobs:
         env:
           STATUS: ${{ steps.report.outputs.status }}
         run: test "$STATUS" = 0
+
+      # Keep the visual report and comment independent of browser test results.
+      - name: Require Storybook tests and Playwright CT
+        if: always()
+        env:
+          STORYBOOK: ${{ needs.test-storybook-vitest.result }}
+          COMPONENT_TESTS: ${{ needs.component-tests.result }}
+        run: |
+          status=0
+          for check in "test-storybook-vitest:$STORYBOOK" "component-tests:$COMPONENT_TESTS"; do
+            job=${check%:*}
+            result=${check#*:}
+            if [ "$result" = failure ] || [ "$result" = cancelled ]; then
+              echo "::error::Required browser test job $job ended with $result."
+              echo "Required browser test job \`$job\` ended with **$result**; this is separate from the visual diff result above." >> "$GITHUB_STEP_SUMMARY"
+              status=1
+            fi
+          done
+          exit "$status"
 
   # Writes the Visual Diff result as one PR comment, edited in place on every
   # run. The only job that can write to the PR; it checks out no code. Fork PRs
