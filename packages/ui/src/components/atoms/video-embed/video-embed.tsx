@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { Play, Video } from "lucide-react";
 
@@ -31,6 +31,43 @@ function getEmbedUrl(source: string, type: string): string {
   return source;
 }
 
+/** Tabbing into the frame blurs its parent window without an iframe focus event. */
+function observePlayerKeyboardFocus(
+  player: HTMLIFrameElement | null,
+  onChange: (focused: boolean) => void,
+) {
+  if (!player) return;
+  const { ownerDocument } = player;
+  const view = ownerDocument.defaultView;
+  if (!view) return;
+
+  const listeners = new view.AbortController();
+  const { signal } = listeners;
+  let isTabbing = false;
+
+  function trackTab(event: KeyboardEvent) {
+    if (event.key === "Tab") isTabbing = event.type === "keydown";
+  }
+
+  function updatePlayerFocus(event: FocusEvent) {
+    onChange(
+      event.type === "blur" &&
+        isTabbing &&
+        ownerDocument.activeElement === player,
+    );
+    isTabbing = false;
+  }
+
+  view.addEventListener("keydown", trackTab, { capture: true, signal });
+  view.addEventListener("keyup", trackTab, { capture: true, signal });
+  view.addEventListener("blur", updatePlayerFocus, { signal });
+  view.addEventListener("focus", updatePlayerFocus, { signal });
+
+  return () => {
+    listeners.abort();
+  };
+}
+
 export function VideoEmbed({
   aspectRatio = "16/9",
   playLabel,
@@ -40,8 +77,13 @@ export function VideoEmbed({
   type = "youtube",
 }: VideoEmbedProps) {
   const [isPlaying, setIsPlaying] = useState(false);
+  const [playerHasKeyboardFocus, setPlayerHasKeyboardFocus] = useState(false);
+  const playerRef = useCallback(
+    (player: HTMLIFrameElement | null) =>
+      observePlayerKeyboardFocus(player, setPlayerHasKeyboardFocus),
+    [],
+  );
 
-  const embedUrl = getEmbedUrl(src, type);
   const aspectClass =
     aspectRatio === "16/9"
       ? "aspect-video"
@@ -55,6 +97,7 @@ export function VideoEmbed({
         className={cn(
           "relative rounded-lg overflow-hidden bg-muted border",
           aspectClass,
+          playerHasKeyboardFocus && "outline-none ring-2 ring-ring",
         )}
       >
         {isPlaying ? (
@@ -62,7 +105,8 @@ export function VideoEmbed({
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             allowFullScreen
             className="absolute inset-0 w-full h-full"
-            src={`${embedUrl}?autoplay=1`}
+            ref={playerRef}
+            src={`${getEmbedUrl(src, type)}?autoplay=1`}
             title={title}
           />
         ) : (
