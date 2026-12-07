@@ -171,6 +171,7 @@ const uiRules = [
       '**/conversation-thread/conversation-thread.tsx',
       '**/gantt-chart/gantt-chart.tsx',
       '**/parallel-timeline/parallel-timeline.tsx',
+      '**/right-dock/right-dock.tsx',
     ],
     rules: {
       'jsx-a11y/no-noninteractive-tabindex': [

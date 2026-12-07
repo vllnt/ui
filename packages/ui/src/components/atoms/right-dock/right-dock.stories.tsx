@@ -25,3 +25,22 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+/**
+ * A dock whose body overflows with static text and nothing focusable. The
+ * scroll area is a named, focusable region, so keyboard users can still
+ * reach and scroll it.
+ */
+export const StaticOverflow: Story = {
+  render: () => (
+    <div className="h-[320px] w-[320px]">
+      <RightDock title="Run notes">
+        <div className="space-y-3 text-sm text-muted-foreground">
+          {Array.from({ length: 12 }, (_, index) => (
+            <p key={index}>Step {index + 1} finished without warnings.</p>
+          ))}
+        </div>
+      </RightDock>
+    </div>
+  ),
+};
