@@ -2,11 +2,15 @@
 
 import { memo, Suspense } from "react";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { KeyboardEvent } from "react";
 
 import { named } from "../../../lib/named";
 import { moveRovingFocus } from "../../../lib/roving-focus";
+import {
+  useNavigate,
+  usePathname,
+  useSearchParams as useSearchParameters,
+} from "../../../lib/ui-adapter";
 import { cn } from "../../../lib/utils";
 
 type ViewOption = {
@@ -93,9 +97,9 @@ function ViewSwitcherInner({
   options,
   paramName: parameterName = "view",
 }: ViewSwitcherProps) {
-  const router = useRouter();
+  const navigate = useNavigate();
   const pathname = usePathname();
-  const searchParameters = useSearchParams();
+  const searchParameters = useSearchParameters();
 
   const resolvedDefault = defaultKey ?? options[0]?.key ?? "";
   const currentKey = searchParameters.get(parameterName) ?? resolvedDefault;
@@ -108,7 +112,7 @@ function ViewSwitcherInner({
       parameters.set(parameterName, key);
     }
     const query = parameters.toString();
-    router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    navigate(query ? `${pathname}?${query}` : pathname, { scroll: false });
   }
 
   return (

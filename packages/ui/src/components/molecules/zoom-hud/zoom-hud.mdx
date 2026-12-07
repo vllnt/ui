@@ -28,7 +28,7 @@ import { ZoomHUD } from '@vllnt/ui'
   zoom={zoom}
   onZoomIn={() => view.zoomTo(zoom * 1.2)}
   onZoomOut={() => view.zoomTo(zoom / 1.2)}
-  onFit={() => view.fit()}
+  onReset={() => view.zoomTo(1)}
 />
 ```
 

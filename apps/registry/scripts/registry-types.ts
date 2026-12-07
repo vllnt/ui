@@ -69,6 +69,7 @@ export type RegistryItem = {
   category?: string;
   dependencies?: string[];
   description?: string;
+  devDependencies?: string[];
   examples?: UsageExample[];
   files: RegistryFile[];
   name: string;

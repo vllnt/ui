@@ -22,6 +22,10 @@
  * and on an `@import` in those files that names a package outside
  * `dependencies` or a file that does not resolve.
  *
+ * Every published export except `./adapters/next` must stay free of `next`
+ * and `next/*` throughout its import graph, including shared chunks and
+ * declarations. The adapter is exempt only while no other entry reaches it.
+ *
  * Every bare import in dist must also name a package an app gets with @vllnt/ui: one in
  * `dependencies` or `peerDependencies`, or a Node builtin. A devDependency (for example
  * `@vllnt/ui-core`, which only type tests and component definitions use) is not installed
@@ -32,14 +36,17 @@
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { builtinModules } from "node:module";
-import { join, relative, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import ts from "typescript";
 
 const packageDirectory = resolve(import.meta.dirname, "..");
 const distributionDirectory = join(packageDirectory, "dist");
-const { dependencies = {}, peerDependencies = {} } = JSON.parse(
+const manifest = JSON.parse(
   readFileSync(join(packageDirectory, "package.json"), "utf8"),
 );
+const { dependencies = {}, peerDependencies = {} } = manifest;
 const installedWithPackage = new Set([
   ...Object.keys(dependencies),
   ...Object.keys(peerDependencies),
@@ -64,13 +71,14 @@ function deepDependencyImport(specifier) {
 function uninstalledPackage(specifier) {
   // The specifier pattern also matches `from "…"` inside string literals in dist, so only
   // a specifier shaped like an npm package name (optionally with a subpath) counts.
-  if (!/^(?:@[a-z\d][\w.-]*\/)?[a-z\d][\w.-]*(?:\/\S*)?$/.test(specifier)) return undefined;
+  if (!/^(?:@[a-z\d][\w.-]*\/)?[a-z\d][\w.-]*(?:\/\S*)?$/.test(specifier))
+    return undefined;
   const packageName = packageNameOf(specifier);
   return installedWithPackage.has(packageName) ? undefined : packageName;
 }
 
 function isNextImport(specifier) {
-  return specifier.startsWith("next/");
+  return specifier === "next" || specifier.startsWith("next/");
 }
 
 function isStylesheet(specifier) {
@@ -92,6 +100,7 @@ function problemInDist(specifier) {
     return "is a stylesheet, which Node ESM cannot load. Add it with @import to styles.css or flow-diagram.css (a new CSS file goes in the lists in tsup.config.ts and this check); the build then drops it from dist.";
   }
   if (isNextImport(specifier)) {
+    if (specifier === "next") return undefined;
     return /\.[cm]?js$/.test(specifier)
       ? undefined
       : "has no .js extension, which Node ESM needs for next (it has no exports map). Add the path with .js to dependencyDeepSpecifiers in tsup.config.ts.";
@@ -109,12 +118,144 @@ function problemInStyles(specifier) {
   return resolvesToFile(specifier) ? undefined : "does not resolve to a file.";
 }
 
+/** Module imports and path references, excluding comments that only describe imports. */
+function moduleSpecifiers(file) {
+  const source = ts.createSourceFile(
+    file,
+    readFileSync(file, "utf8"),
+    ts.ScriptTarget.Latest,
+  );
+  const specifiers = new Set(
+    source.referencedFiles.map(({ fileName }) =>
+      isAbsolute(fileName) ? fileName : `./${fileName}`,
+    ),
+  );
+  function visit(node) {
+    if (
+      (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
+      node.moduleSpecifier &&
+      ts.isStringLiteral(node.moduleSpecifier)
+    ) {
+      specifiers.add(node.moduleSpecifier.text);
+    } else if (
+      ts.isCallExpression(node) &&
+      (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
+        (ts.isIdentifier(node.expression) &&
+          node.expression.text === "require")) &&
+      node.arguments[0] &&
+      ts.isStringLiteralLike(node.arguments[0])
+    ) {
+      specifiers.add(node.arguments[0].text);
+    } else if (
+      ts.isExternalModuleReference(node) &&
+      node.expression &&
+      ts.isStringLiteral(node.expression)
+    ) {
+      specifiers.add(node.expression.text);
+    } else if (
+      ts.isImportTypeNode(node) &&
+      ts.isLiteralTypeNode(node.argument) &&
+      ts.isStringLiteral(node.argument.literal)
+    ) {
+      specifiers.add(node.argument.literal.text);
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(source);
+  return [...specifiers];
+}
+
+/** Every condition of a published export, including wildcard component entries. */
+function exportFiles(value, files) {
+  if (typeof value !== "string") {
+    return Object.values(value ?? {}).flatMap((target) =>
+      exportFiles(target, files),
+    );
+  }
+  const target = resolve(packageDirectory, value);
+  if (!target.includes("*")) return files.has(target) ? [target] : [];
+  const [prefix, suffix] = target.split("*");
+  return [...files.keys()].filter(
+    (file) => file.startsWith(prefix) && file.endsWith(suffix),
+  );
+}
+
+/** Next.js is allowed only in the graph exclusive to ./adapters/next. */
+function nextImportFailures(files) {
+  const exports = manifest.publishConfig?.exports ?? manifest.exports;
+  const pending = Object.entries(exports)
+    .filter(([name]) => name !== "./adapters/next")
+    .flatMap(([, value]) => exportFiles(value, files));
+  const visited = new Set();
+  const failures = [];
+  while (pending.length > 0) {
+    const file = pending.pop();
+    if (visited.has(file)) continue;
+    visited.add(file);
+    for (const specifier of files.get(file) ?? []) {
+      if (isNextImport(specifier)) {
+        failures.push({
+          file: relative(packageDirectory, file),
+          label: specifier,
+          problem:
+            "is reachable from a package export other than ./adapters/next. Use the adapter from src/lib/ui-adapter.tsx instead.",
+          specifier,
+        });
+      } else if (specifier.startsWith(".") || isAbsolute(specifier)) {
+        if (/[?#%]/.test(specifier)) {
+          failures.push({
+            file: relative(packageDirectory, file),
+            label: specifier,
+            problem:
+              "unsupported specifier form, fails closed. Use the adapter from src/lib/ui-adapter.tsx instead.",
+            specifier,
+          });
+          continue;
+        }
+        const target = resolve(dirname(file), specifier);
+        const isDeclaration = /\.d\.[cm]?ts$/.test(file);
+        const extensions = [
+          ...(isDeclaration ? [".d.ts", ".d.mts", ".d.cts"] : []),
+          ".js",
+          ".mjs",
+          ".cjs",
+        ];
+        const candidates = [
+          ...(isDeclaration ? [target.replace(/\.([cm]?)js$/, ".d.$1ts")] : []),
+          target,
+          ...extensions.flatMap((extension) => [
+            `${target}${extension}`,
+            join(target, `index${extension}`),
+          ]),
+        ];
+        // Fail closed: visit every candidate, including dotted stems and shadowed files.
+        pending.push(...candidates.filter((candidate) => files.has(candidate)));
+      } else if (specifier.startsWith(`${manifest.name}/`)) {
+        pending.push(
+          ...exportFiles(
+            exports[`./${specifier.slice(manifest.name.length + 1)}`],
+            files,
+          ),
+        );
+      }
+    }
+  }
+  return failures;
+}
+
 if (!existsSync(distributionDirectory)) {
   console.error(
     `Missing ${distributionDirectory}. Run \`pnpm -F @vllnt/ui build\` first.`,
   );
   process.exit(1);
 }
+
+const builtModules = new Map(
+  readdirSync(distributionDirectory, { recursive: true })
+    .map((entry) => join(distributionDirectory, String(entry)))
+    .filter((file) => /\.(?:[cm]?js|d\.[cm]?ts)$/.test(file))
+    .map((file) => [file, moduleSpecifiers(file)]),
+);
 
 const importers = new Map();
 const uninstalled = new Map();
@@ -148,6 +289,7 @@ const stylesheets = ["styles.css", "flow-diagram.css"].flatMap((file) =>
 );
 
 const results = [
+  ...nextImportFailures(builtModules),
   ...[...importers].map(([specifier, file]) => ({
     file,
     label: specifier,
@@ -182,5 +324,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  `All ${importers.size} deep dependency imports resolve, every bare import is a dependency, peer or Node builtin, no .css import is left in dist, and all ${stylesheets.length} @import(s) in the shipped CSS files resolve.`,
+  `All ${importers.size} deep dependency imports resolve, every bare import is a dependency, peer or Node builtin, Next.js is isolated to ./adapters/next, no .css import is left in dist, and all ${stylesheets.length} @import(s) in the shipped CSS files resolve.`,
 );

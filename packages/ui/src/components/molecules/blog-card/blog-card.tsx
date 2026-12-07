@@ -1,5 +1,4 @@
-import Link from "next/link";
-
+import { AdapterLink } from "../../../lib/ui-adapter";
 import { Badge } from "../../atoms/badge/badge";
 import {
   Card,
@@ -95,7 +94,7 @@ export function ContentCard({
   updatedLabel,
 }: ContentCardProps) {
   return (
-    <Link className="block h-full" href={href}>
+    <AdapterLink className="block h-full" href={href}>
       <Card className="h-full flex flex-col hover:shadow-lg transition-shadow cursor-pointer">
         <CardHeader>
           <ContentCardMeta
@@ -119,7 +118,7 @@ export function ContentCard({
           </CardContent>
         ) : null}
       </Card>
-    </Link>
+    </AdapterLink>
   );
 }
 

@@ -24,9 +24,7 @@ import { AIStreamingText } from '@vllnt/ui'
 ## Usage
 
 ```tsx
-<AIStreamingText streaming={isStreaming}>
-  {currentBuffer}
-</AIStreamingText>
+<AIStreamingText text={currentBuffer} isStreaming={isStreaming} />
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />

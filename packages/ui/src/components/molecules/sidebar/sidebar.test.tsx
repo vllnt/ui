@@ -4,10 +4,13 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
+import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
+import { routerAt } from "../../../__tests__/router-adapter";
 import {
   SidebarProvider,
   useSidebar,
@@ -16,35 +19,6 @@ import {
 import { Sidebar, type SidebarSection } from "./sidebar";
 
 let mockPathname = "/docs/components";
-
-vi.mock("next/navigation", () => ({
-  usePathname: () => mockPathname,
-}));
-
-vi.mock("next/link", () => ({
-  default: ({
-    children,
-    href,
-    onClick,
-    prefetch,
-    ...props
-  }: React.AnchorHTMLAttributes<HTMLAnchorElement> & {
-    href: string;
-    prefetch?: boolean;
-  }) => (
-    <a
-      data-prefetch={prefetch === undefined ? undefined : String(prefetch)}
-      href={href}
-      {...props}
-      onClick={(event) => {
-        event.preventDefault();
-        onClick?.(event);
-      }}
-    >
-      {children}
-    </a>
-  ),
-}));
 
 const sections: SidebarSection[] = [
   {
@@ -105,6 +79,7 @@ function renderSidebar(sidebarSections: SidebarSection[] = sections) {
       <Sidebar sections={sidebarSections} />
       <SidebarStateProbe />
     </SidebarProvider>,
+    { wrapper: routerAt(mockPathname) },
   );
 }
 
@@ -144,6 +119,7 @@ describe("Sidebar", () => {
         <Sidebar pathname="/docs/forms" sections={sections} />
         <SidebarStateProbe />
       </SidebarProvider>,
+      { wrapper: routerAt(mockPathname) },
     );
     await expectState("open");
 
@@ -205,6 +181,7 @@ describe("Sidebar", () => {
           />
           <SidebarStateProbe />
         </SidebarProvider>,
+        { wrapper: routerAt(mockPathname) },
       );
       await expectState("open");
 
@@ -386,6 +363,48 @@ describe("Sidebar server output", () => {
     expect(
       html.querySelector('a[href="/docs/forms"]')?.closest("[inert]"),
     ).toBeNull();
+  });
+
+  it("hydrates with no provider, then marks the browser URL's page and opens its family", async () => {
+    const familySections: SidebarSection[] = [
+      ...sections,
+      {
+        family: true,
+        href: "/families/core",
+        items: [{ href: "/components/button", title: "Button" }],
+        title: "Core",
+      },
+    ];
+    const tree = (
+      <SidebarProvider>
+        <Sidebar sections={familySections} />
+      </SidebarProvider>
+    );
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(tree);
+    document.body.append(container);
+    expect(container.querySelector("[aria-current]")).toBeNull();
+
+    window.history.replaceState(null, "", "/components/button");
+    const hydrationErrors: unknown[] = [];
+    const root = hydrateRoot(container, tree, {
+      onRecoverableError: (error) => hydrationErrors.push(error),
+    });
+
+    try {
+      await waitFor(() => {
+        expect(
+          within(container).getByRole("link", { name: "Button" }),
+        ).toHaveAttribute("aria-current", "page");
+      });
+      expect(hydrationErrors).toEqual([]);
+    } finally {
+      act(() => {
+        root.unmount();
+      });
+      container.remove();
+      window.history.replaceState(null, "", "/");
+    }
   });
 });
 

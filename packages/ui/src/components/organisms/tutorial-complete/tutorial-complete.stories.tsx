@@ -57,4 +57,6 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-export const HeadingOverride: Story = { args: { sectionLabelAs: "h2", titleAs: "h1" } };
+export const HeadingOverride: Story = {
+  args: { sectionLabelAs: "h2", titleAs: "h1" },
+};
