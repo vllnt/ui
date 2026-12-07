@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { contrast } from "./__tests__/contrast";
 import {
-  contrast,
   type Mode,
   oklchToRgb,
   type Palette,
