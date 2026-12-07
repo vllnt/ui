@@ -1,3 +1,5 @@
+import { expect, fn, within } from "storybook/test";
+import { type AdapterLinkProps, UIProvider } from "../../../lib/ui-adapter";
 import { SiteFooter } from "./site-footer";
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -163,4 +165,51 @@ export const LinkHealth: Story = {
       },
     ],
   },
+};
+
+const navigateFromFooter = fn<(href: string) => void>();
+const footerAdapter = {
+  Link: ({ href, onClick, ...props }: AdapterLinkProps) => (
+    <a
+      {...props}
+      href={href}
+      onClick={(event) => {
+        onClick?.(event);
+        if (event.defaultPrevented) return;
+        event.preventDefault();
+        navigateFromFooter(href);
+      }}
+    />
+  ),
+};
+
+/** The links follow column order and the app router receives internal links. */
+export const NavigateFooter: Story = {
+  globals: { viewport: { isRotated: false, value: "mobile2" } },
+  play: async ({ canvas, userEvent }) => {
+    const footer = canvas.getByRole("navigation", { name: "Footer" });
+    const links = within(footer);
+    const roadmap = links.getByRole("link", { name: "Roadmap" });
+    const about = links.getByRole("link", { name: "About" });
+    const careers = links.getByRole("link", { name: "Careers" });
+    const docs = links.getByRole("link", { name: "Docs (other site)" });
+
+    navigateFromFooter.mockClear();
+    roadmap.focus();
+    await userEvent.tab();
+    await expect(about).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await expect(navigateFromFooter).toHaveBeenCalledTimes(1);
+    await expect(navigateFromFooter).toHaveBeenCalledWith("/about");
+    await userEvent.tab();
+    await expect(careers).toHaveFocus();
+    await userEvent.tab();
+    await expect(docs).toHaveFocus();
+  },
+  render: (args) => (
+    <UIProvider adapter={footerAdapter}>
+      <SiteFooter {...args} />
+    </UIProvider>
+  ),
+  tags: ["visual-skip"],
 };

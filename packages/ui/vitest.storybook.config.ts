@@ -12,6 +12,7 @@ import { gateCommands } from "./.storybook/vitest-gate-commands";
  * Run: `pnpm test:storybook:vitest` (add `--shard=1/3` to split it).
  */
 export default defineConfig({
+  define: { vllntStoryGateEnabled: true },
   plugins: [storybookTest({ configDir: ".storybook" })],
   test: {
     browser: {
