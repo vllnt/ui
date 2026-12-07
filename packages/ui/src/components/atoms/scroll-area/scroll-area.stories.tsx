@@ -1,8 +1,8 @@
-/// <reference types="vite/client" />
-
-import { expect, waitFor } from "storybook/test";
-import type {} from "../../../../.storybook/vitest-gate-commands";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, waitFor } from "storybook/test";
+
+import { isStoryGate } from "../../../../.storybook/motion-play";
+import type {} from "../../../../.storybook/vitest-gate-commands";
 
 import { ScrollArea } from "./scroll-area";
 
@@ -30,7 +30,7 @@ export const ScrollWithKeyboard: Story = {
 
     const maxScroll = viewport.scrollHeight - viewport.clientHeight;
     await expect(maxScroll).toBeGreaterThan(0);
-    if (import.meta.env.MODE === "test") {
+    if (isStoryGate()) {
       const { commands } = await import("vitest/browser");
       await commands.gatePress("End");
     } else {

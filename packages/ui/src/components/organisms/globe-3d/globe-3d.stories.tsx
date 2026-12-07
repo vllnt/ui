@@ -1,8 +1,8 @@
-/// <reference types="vite/client" />
-
-import { expect } from "storybook/test";
-import type {} from "@vitest/browser-playwright";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import type {} from "@vitest/browser-playwright";
+import { expect } from "storybook/test";
+
+import { isStoryGate } from "../../../../.storybook/motion-play";
 
 import { Globe3D, GlobeArc, GlobeMarker } from "./globe-3d";
 
@@ -79,7 +79,7 @@ export const DragGlobe: Story = {
   globals: { viewport: { isRotated: false, value: "mobile2" } },
   play: async ({ canvasElement }) => {
     // Pointer capture requires a real pointer; the Vitest browser drives it.
-    if (import.meta.env.MODE !== "test") return;
+    if (!isStoryGate()) return;
 
     const { page } = await import("vitest/browser");
     const globe = page.getByRole("region", { exact: true, name: "Globe" });

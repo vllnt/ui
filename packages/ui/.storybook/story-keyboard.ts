@@ -1,7 +1,6 @@
-/// <reference types="vite/client" />
-
 import type { StoryContext } from '@storybook/react-vite'
 
+import { isStoryGate } from './motion-play'
 import type {} from './vitest-gate-commands'
 
 /** Drive native keyboard behavior in the gate, with a preview fallback. */
@@ -9,7 +8,7 @@ export async function pressStoryKey(
   userEvent: StoryContext['userEvent'],
   key: 'ArrowRight' | 'Enter' | 'Escape' | 'Space' | 'Tab',
 ): Promise<boolean> {
-  if (import.meta.env.MODE === 'test') {
+  if (isStoryGate()) {
     const { commands } = await import('vitest/browser')
     await commands.gatePress(key)
     return true
