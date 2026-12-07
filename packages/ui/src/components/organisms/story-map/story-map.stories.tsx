@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, waitFor } from "storybook/test";
 
 import { StoryMap, StoryMapChapter } from "./story-map";
 
@@ -102,4 +103,26 @@ export const SingleChapter: Story = {
       </StoryMapChapter>
     </StoryMap>
   ),
+};
+
+/** Story progress tracks the active chapter as the reader scrolls. */
+export const FollowChaptersOnScroll: Story = {
+  globals: { viewport: { isRotated: false, value: "mobile2" } },
+  play: async ({ canvas }) => {
+    const progress = canvas.getByRole("progressbar", { name: "Story progress" });
+    const middle = canvas.getByRole("heading", { name: "Constantinople Endures" });
+    const last = canvas.getByRole("heading", { name: "The Crusades" });
+
+    try {
+      await waitFor(() => expect(progress).toHaveAttribute("aria-valuenow", "33"));
+      middle.scrollIntoView({ behavior: "instant", block: "center" });
+      await waitFor(() => expect(progress).toHaveAttribute("aria-valuenow", "67"));
+      last.scrollIntoView({ behavior: "instant", block: "center" });
+      await waitFor(() => expect(progress).toHaveAttribute("aria-valuenow", "100"));
+    } finally {
+      window.scrollTo({ behavior: "instant", top: 0 });
+    }
+  },
+  render: Default.render,
+  tags: ["visual-skip"],
 };
