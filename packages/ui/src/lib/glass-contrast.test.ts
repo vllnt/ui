@@ -169,20 +169,8 @@ async function terminalStyles(): Promise<TerminalStyles> {
   };
 }
 
-function terminalColor(
-  classes: DOMTokenList,
-  property: "background-color" | "color",
-  { colors, css, mode }: { colors: Palette; css: Root; mode: Mode },
-): Rgba {
-  const prefix = property === "color" ? "text-" : "bg-";
-  const variants = [...classes];
-  const utility =
-    (mode === "dark"
-      ? variants.find((name) => name.startsWith(`dark:${prefix}`))
-      : undefined) ?? variants.find((name) => name.startsWith(prefix));
-  if (!utility) throw new Error(`Missing Terminal ${property} class`);
-
-  const selector = `.${utility.replaceAll(/[:/]/g, "\\$&")}${
+function terminalUtilityDeclarations(css: Root, utility: string) {
+  const selector = `.${CSS.escape(utility)}${
     utility.startsWith("dark:") ? ":is(.dark *)" : ""
   }`;
   const declarations = new Map<string, string>();
@@ -191,13 +179,59 @@ function terminalColor(
       declarations.set(prop, value);
     });
   });
-  const value = declarations.get(property);
-  if (!value) throw new Error(`Tailwind emits no ${property} for ${utility}`);
+  return declarations;
+}
+
+function terminalColorDeclarations(
+  css: Root,
+  utilities: string[],
+  property: "background-color" | "color",
+) {
+  const matches = utilities.flatMap((utility) => {
+    const declarations = terminalUtilityDeclarations(css, utility);
+    if (declarations.size === 0) {
+      throw new Error(`Tailwind emits no ${property} for ${utility}`);
+    }
+    return declarations.has(property) ? [{ declarations, utility }] : [];
+  });
+  if (matches.length > 1) {
+    const names = matches.map(({ utility }) => utility).join(", ");
+    throw new Error(`Competing Terminal ${property} classes: ${names}`);
+  }
+  return matches[0]?.declarations;
+}
+
+function terminalColor(
+  classes: DOMTokenList,
+  property: "background-color" | "color",
+  { colors, css, mode }: { colors: Palette; css: Root; mode: Mode },
+): Rgba {
+  const prefix = property === "color" ? "text-" : "bg-";
+  const variants = [...classes];
+  // The dark variant overrides the base rule. Two color utilities in the
+  // same group would make the measured color depend on CSS rule order.
+  const dark =
+    mode === "dark"
+      ? terminalColorDeclarations(
+          css,
+          variants.filter((utility) => utility.startsWith(`dark:${prefix}`)),
+          property,
+        )
+      : undefined;
+  const declarations =
+    dark ??
+    terminalColorDeclarations(
+      css,
+      variants.filter((utility) => utility.startsWith(prefix)),
+      property,
+    );
+  const value = declarations?.get(property);
+  if (!value) throw new Error(`Missing Terminal ${property} class`);
 
   const resolved = value.replaceAll(
     /var\((--tw-[\w-]+)(?:,\s*([\d.]+))?\)/g,
     (match, name: string, fallback?: string) =>
-      declarations.get(name) ?? fallback ?? match,
+      declarations?.get(name) ?? fallback ?? match,
   );
   const [, tokenName, tokenAlpha] =
     /^oklch\(var\(--([\w-]+)\) \/ ([\d.]+)\)$/.exec(resolved) ?? [];
