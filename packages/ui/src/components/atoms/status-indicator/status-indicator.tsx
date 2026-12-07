@@ -24,71 +24,62 @@ const statusIndicatorVariants = /* @__PURE__ */ cva(
         variant: "solid",
       },
       {
-        className:
-          "border-emerald-200 text-emerald-700 dark:border-emerald-900 dark:text-emerald-300",
+        className: "border-success/40 text-success",
         tone: "success",
         variant: "outline",
       },
       {
-        className:
-          "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300",
+        className: "bg-success/10 text-success",
         tone: "success",
         variant: "soft",
       },
       {
-        className: "bg-emerald-600 text-white dark:bg-emerald-500",
+        className: "bg-success text-success-foreground",
         tone: "success",
         variant: "solid",
       },
       {
-        className:
-          "border-amber-200 text-amber-700 dark:border-amber-900 dark:text-amber-300",
+        className: "border-warning/40 text-warning",
         tone: "warning",
         variant: "outline",
       },
       {
-        className:
-          "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300",
+        className: "bg-warning/10 text-warning",
         tone: "warning",
         variant: "soft",
       },
       {
-        className:
-          "bg-amber-500 text-amber-950 dark:bg-amber-400 dark:text-amber-950",
+        className: "bg-warning text-warning-foreground",
         tone: "warning",
         variant: "solid",
       },
       {
-        className:
-          "border-red-200 text-red-700 dark:border-red-900 dark:text-red-300",
+        className: "border-destructive/40 text-destructive",
         tone: "danger",
         variant: "outline",
       },
       {
-        className:
-          "bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300",
+        className: "bg-destructive/10 text-destructive",
         tone: "danger",
         variant: "soft",
       },
       {
-        className: "bg-red-600 text-white dark:bg-red-500",
+        className: "bg-destructive text-destructive-foreground",
         tone: "danger",
         variant: "solid",
       },
       {
-        className:
-          "border-sky-200 text-sky-700 dark:border-sky-900 dark:text-sky-300",
+        className: "border-info/40 text-info",
         tone: "info",
         variant: "outline",
       },
       {
-        className:
-          "bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300",
+        className: "bg-info/10 text-info",
         tone: "info",
         variant: "soft",
       },
       {
-        className: "bg-sky-600 text-white dark:bg-sky-500",
+        className: "bg-info text-info-foreground",
         tone: "info",
         variant: "solid",
       },
@@ -132,11 +123,11 @@ const dotVariants = /* @__PURE__ */ cva("rounded-full", {
       sm: "size-1.5",
     },
     tone: {
-      danger: "bg-red-500",
-      info: "bg-sky-500",
+      danger: "bg-destructive",
+      info: "bg-info",
       neutral: "bg-muted-foreground",
-      success: "bg-emerald-500",
-      warning: "bg-amber-500",
+      success: "bg-success",
+      warning: "bg-warning",
     },
   },
 });
@@ -155,11 +146,11 @@ const iconVariants = /* @__PURE__ */ cva(
         sm: "size-3",
       },
       tone: {
-        danger: "text-red-500",
-        info: "text-sky-500",
+        danger: "text-destructive",
+        info: "text-info",
         neutral: "text-muted-foreground",
-        success: "text-emerald-500",
-        warning: "text-amber-500",
+        success: "text-success",
+        warning: "text-warning",
       },
     },
   },
@@ -229,7 +220,11 @@ const StatusIndicator = /* @__PURE__ */ named(
         ) : showDot ? (
           <span
             aria-hidden="true"
-            className={cn(dotVariants({ size, tone }), pulseClass)}
+            className={cn(
+              dotVariants({ size, tone }),
+              variant === "solid" && "bg-current",
+              pulseClass,
+            )}
           />
         ) : null}
         {content}

@@ -62,3 +62,28 @@ export const IconOnGlass: Story = {
     </div>
   ),
 };
+
+const MATRIX_TONES = [
+  ["success", "Operational"],
+  ["warning", "Degraded"],
+  ["danger", "Outage"],
+  ["info", "Maintenance"],
+  ["neutral", "Unknown"],
+] as const;
+
+/** Every tone in every variant. The colours come from the theme tokens, so they switch with light and dark. */
+export const ToneMatrix: Story = {
+  render: () => (
+    <div className="grid gap-3">
+      {(["outline", "soft", "solid"] as const).map((variant) => (
+        <div className="flex flex-wrap gap-3" key={variant}>
+          {MATRIX_TONES.map(([tone, text]) => (
+            <StatusIndicator key={tone} tone={tone} variant={variant}>
+              {text}
+            </StatusIndicator>
+          ))}
+        </div>
+      ))}
+    </div>
+  ),
+};

@@ -90,17 +90,15 @@ function tenPercentTint(color: string, surface: string): number[] {
 }
 
 /**
- * Presets inherit the success, warning and info roles from the core theme. These
- * five miss 4.5:1 on one of their own surfaces in the listed modes. Tracked in
+ * Presets inherit the warning and info roles from the core theme, and success
+ * too unless they set a darker light one for its 10% tint (#870). These two
+ * still miss 4.5:1 on one of their own surfaces in dark mode. Tracked in
  * https://github.com/vllnt/ui/issues/579. Each gap runs under `it.fails`, so a
  * preset that passes again has to leave this list.
  */
 const KNOWN_STATUS_GAPS: Readonly<Record<string, readonly Mode[]>> = {
-  claude: ["light"],
-  dracula: ["dark", "light"],
-  dusk: ["light"],
-  nord: ["dark", "light"],
-  synthwave: ["light"],
+  dracula: ["dark"],
+  nord: ["dark"],
 };
 
 function illegibleOnTint(colors: Palette, roles: readonly string[]): string[] {
