@@ -117,6 +117,19 @@ async function fallbackFailures(locator: Locator, forced: boolean) {
   return failures;
 }
 
+/** Shared by active glass cases and the missing-background negative control. */
+async function glassFailures(locator: Locator) {
+  const actual = await surface(locator);
+  const failures: string[] = [];
+  if (!actual.backdrop.includes("blur(20px)")) failures.push("backdrop-filter");
+  if (actual.gradientAlphas.length !== 5) failures.push("gradient stops");
+  if (!actual.gradientAlphas.slice(-2).every((alpha) => alpha < 1)) {
+    failures.push("translucent tint");
+  }
+  if (actual.sheen <= 0) failures.push("sheen");
+  return failures;
+}
+
 async function axeViolations(page: Page) {
   await page.addScriptTag({ path: axePath });
   return page.evaluate(async () => {
@@ -189,20 +202,17 @@ for (const dark of [false, true]) {
                 id,
               ).toEqual([]);
             } else {
-              const actual = await surface(locator);
-              expect(actual.backdrop, id).toContain("blur(20px)");
-              expect(
-                actual.gradientAlphas.slice(-2).every((alpha) => alpha < 1),
-                id,
-              ).toBe(true);
-              expect(actual.sheen, id).toBeGreaterThan(0);
+              expect(await glassFailures(locator), id).toEqual([]);
             }
           }
           const sheen = page
             .getByTestId("liquid")
             .locator(':scope > [aria-hidden="true"]');
           if (fallback || glass === "off")
-            await expect(sheen).toHaveCSS("opacity", "0");
+            await expect(sheen).toHaveCSS("background-image", "none");
+          else
+            await expect(sheen).toHaveCSS("background-image", /linear-gradient/);
+          await expect(sheen).toHaveCSS("opacity", "1");
           await expect(sheen).toHaveCSS(
             "animation-name",
             mode === "prefers-reduced-motion" ? "none" : "vllnt-liquid-shift",
@@ -232,4 +242,15 @@ test("planted broken fallback is rejected by the same computed-style check", asy
   const failures = await fallbackFailures(page.getByTestId("inherited"), false);
   expect(failures).toContain("backdrop-filter");
   expect(failures).toContain("opaque tint");
+});
+
+test("planted missing glass background is rejected by the same computed-style check", async ({
+  mount,
+  page,
+}) => {
+  await emulate(page, "default", false);
+  await mount(<GlassA11yFixture missingBackground />);
+  const local = page.getByTestId("local");
+  expect((await surface(local)).gradientAlphas).toEqual([]);
+  expect(await glassFailures(local)).toContain("gradient stops");
 });

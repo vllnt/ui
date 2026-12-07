@@ -12,7 +12,13 @@ import {
 /** Shipped surfaces, including local opt-in, a solid subtree and a body portal. */
 export const GlassA11yFixture = /* @__PURE__ */ named(
   "GlassA11yFixture",
-  ({ broken = false }: { broken?: boolean }) => (
+  ({
+    broken = false,
+    missingBackground = false,
+  }: {
+    broken?: boolean;
+    missingBackground?: boolean;
+  }) => (
     <main className="space-y-6 p-8" data-testid="glass-fixture">
       <h1>Glass accessibility</h1>
       <GlassPanel
@@ -30,7 +36,10 @@ export const GlassA11yFixture = /* @__PURE__ */ named(
         }
       >
         <p>Inherited material</p>
-        <GlassCard data-testid="local">
+        <GlassCard
+          data-testid="local"
+          style={missingBackground ? { backgroundImage: "none" } : undefined}
+        >
           <p>Local glass scope</p>
         </GlassCard>
       </GlassPanel>
