@@ -1,9 +1,10 @@
-/// <reference types="vite/client" />
-
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor } from "storybook/test";
 
-import { playWithMotionPreferences } from "../../../../.storybook/motion-play";
+import {
+  isStoryGate,
+  playWithMotionPreferences,
+} from "../../../../.storybook/motion-play";
 import type {} from "../../../../.storybook/vitest-gate-commands";
 
 import {
@@ -84,7 +85,7 @@ export const ScrollWithKeyboard: Story = {
   parameters: { storyGate: { motion: "both" } },
   play: playWithMotionPreferences(async ({ canvas }) => {
     // The story gate can send trusted keys that trigger native scrolling.
-    if (import.meta.env.MODE !== "test") return;
+    if (!isStoryGate()) return;
 
     const { commands } = await import("vitest/browser");
     const timeline = canvas.getByRole("region", { name: "Parallel timeline" });
