@@ -7,7 +7,7 @@ afterEach(() => {
 });
 
 describe("Storybook motion play", () => {
-  it.each(["development", "production"])(
+  it.each(["development", "production", "test"])(
     "keeps the preview in charge of rendering in %s mode",
     (mode) => {
       vi.stubEnv("MODE", mode);
