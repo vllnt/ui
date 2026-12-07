@@ -50,6 +50,22 @@ export function toPascalCase(str: string): string {
     .join("");
 }
 
+/** Reads template text and whole interpolations, including their nested literals and braces. */
+function templateLiteralEnd(source: string, index: number): number {
+  const segment = /(?:\\[\s\S]|[^`\\$]|\$(?!\{))*(`|\$\{|$)/y;
+  segment.lastIndex = index + 1;
+  const match = segment.exec(source);
+  if (!match) return source.length;
+  const end = segment.lastIndex - 1;
+  if (match[1] === "`") return end;
+  if (match[1] !== "${") return source.length;
+  const body = extractTypeBlock(source, end);
+  const close = end + body.length + 1;
+  return source[close] === "}"
+    ? templateLiteralEnd(source, close)
+    : source.length;
+}
+
 /**
  * When a string or a `/* … *\/` or `// …` comment starts at `index`, the index of its last
  * character (`source.length` when it never ends); otherwise `index`. A scan takes linear time,
@@ -59,7 +75,8 @@ export function skipCommentOrString(source: string, index: number): number {
   const char = source[index];
   const next = source[index + 1];
   let end = index;
-  if (char === '"' || char === "'" || char === "`") {
+  if (char === "`") return templateLiteralEnd(source, index);
+  if (char === '"' || char === "'") {
     const literal = new RegExp(
       String.raw`^(?:\\[\s\S]|[^${char}\\])*${char}`,
     ).exec(source.slice(index + 1));
