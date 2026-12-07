@@ -5,7 +5,9 @@ import { test } from "node:test";
 import {
   extractTypeBlock,
   parsePropsFromBlock,
+  skipCommentOrString,
 } from "../packages/ui/scripts/lib/component-source.ts";
+import { parameterType } from "../packages/ui/scripts/generate-docs.ts";
 
 test("parsePropsFromBlock keeps only the members of TutorialCompleteProps", () => {
   const source = readFileSync(
@@ -98,4 +100,25 @@ test("parsePropsFromBlock skips escaped quotes before counting delimiters", () =
     { name: "label", required: false, type: String.raw`"escaped \"{<(["` },
     { name: "title", required: true, type: "string" },
   ]);
+});
+
+test("escaped quotes stay inside a string type for the scanner and props parser", () => {
+  const source = String.raw`label: "a \"b\" {c}";`;
+  assert.equal(
+    skipCommentOrString(source, source.indexOf('"')),
+    source.lastIndexOf('"'),
+  );
+  assert.deepEqual(parsePropsFromBlock(source), [
+    { name: "label", required: true, type: String.raw`"a \"b\" {c}"` },
+  ]);
+});
+
+test("extractTypeBlock ignores braces between escaped quotes", () => {
+  const block = String.raw`label: "a \"} b\" {c}"; title: string;`;
+  assert.equal(extractTypeBlock(`type Props = {${block}};`, 0), block);
+});
+
+test("parameterType ignores parentheses between escaped quotes", () => {
+  const source = String.raw`function Example({ label = "a \")\" (c)" }: ExampleProps) {}`;
+  assert.equal(parameterType(source, "Example"), "ExampleProps");
 });

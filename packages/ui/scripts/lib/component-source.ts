@@ -7,12 +7,7 @@ import { existsSync, readdirSync, statSync } from "fs";
 import { join } from "path";
 
 /** Atomic Design level folders under `src/components`, lowest level first. */
-export const COMPONENT_LEVELS = [
-  "atoms",
-  "molecules",
-  "organisms",
-  "templates",
-] as const;
+export const COMPONENT_LEVELS = ["atoms", "molecules", "organisms", "templates"] as const;
 
 export interface ComponentDirectory {
   name: string;
@@ -20,23 +15,16 @@ export interface ComponentDirectory {
 }
 
 const listDirectories = (directory: string): string[] =>
-  readdirSync(directory).filter((entry) =>
-    statSync(join(directory, entry)).isDirectory(),
-  );
+  readdirSync(directory).filter((entry) => statSync(join(directory, entry)).isDirectory());
 
 /**
  * Every component folder (`<componentsDir>/<level>/<name>/`), sorted by name.
  */
-export function listComponentDirectories(
-  componentsDir: string,
-): ComponentDirectory[] {
+export function listComponentDirectories(componentsDir: string): ComponentDirectory[] {
   return COMPONENT_LEVELS.map((level) => join(componentsDir, level))
     .filter((levelDirectory) => existsSync(levelDirectory))
     .flatMap((levelDirectory) =>
-      listDirectories(levelDirectory).map((name) => ({
-        name,
-        path: join(levelDirectory, name),
-      })),
+      listDirectories(levelDirectory).map((name) => ({ name, path: join(levelDirectory, name) })),
     )
     .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 }
@@ -64,19 +52,18 @@ export function toPascalCase(str: string): string {
 
 /**
  * When a string or a `/* … *\/` or `// …` comment starts at `index`, the index of its last
- * character (`source.length` when it never ends); otherwise `index`. Found with `indexOf`, not a
- * regex, so a long unclosed comment costs linear time.
+ * character (`source.length` when it never ends); otherwise `index`. A scan takes linear time,
+ * even for a long unclosed comment or string.
  */
 export function skipCommentOrString(source: string, index: number): number {
   const char = source[index];
   const next = source[index + 1];
   let end = index;
   if (char === '"' || char === "'" || char === "`") {
-    for (let cursor = index + 1; cursor < source.length; cursor++) {
-      if (source[cursor] === "\\") cursor++;
-      else if (source[cursor] === char) return cursor;
-    }
-    return source.length;
+    const literal = new RegExp(
+      String.raw`^(?:\\[\s\S]|[^${char}\\])*${char}`,
+    ).exec(source.slice(index + 1));
+    end = literal ? index + literal[0].length : -1;
   } else if (char === "/" && next === "*") {
     const close = source.indexOf("*/", index + 2);
     end = close === -1 ? -1 : close + 1;
@@ -112,38 +99,37 @@ export function extractTypeBlock(source: string, startIndex: number): string {
   return "";
 }
 
-/** Parses one-line `name?: type;` members at depth zero of a type/interface body. */
-export function parsePropsFromBlock(block: string): PropInfo[] {
-  const props: PropInfo[] = [];
+/** Lines that start outside brackets, comments and string literals. */
+function topLevelPropertyLines(block: string): string[] {
   let depth = 0;
   let cursor = 0;
   let lineStart = 0;
-
-  for (const line of block.split("\n")) {
+  return block.split("\n").filter((line) => {
     const topLevel = depth === 0 && cursor <= lineStart;
-    const lineEnd = lineStart + line.length;
-    while (cursor < lineEnd) {
-      const skipped = skipCommentOrString(block, cursor);
-      if (skipped !== cursor) {
-        cursor = skipped + 1;
-        continue;
-      }
-      const char = block[cursor];
-      if (char === "{") depth++;
-      else if (char === "}") depth--;
-      else depth += bracketStep(block, cursor);
-      cursor++;
-    }
-    lineStart = lineEnd + 1;
+    const offsets = Array.from({ length: line.length }, (_, offset) => offset);
+    depth = offsets.reduce((currentDepth, offset) => {
+      const index = lineStart + offset;
+      const char = block[index];
+      if (index < cursor) return currentDepth;
+      const skipped = skipCommentOrString(block, index);
+      cursor = skipped + 1;
+      if (skipped !== index) return currentDepth;
+      if (char === "{") return currentDepth + 1;
+      if (char === "}") return currentDepth - 1;
+      return currentDepth + bracketStep(block, index);
+    }, depth);
+    lineStart += line.length + 1;
+    return topLevel;
+  });
+}
 
+/** Parses one-line `name?: type;` members at depth zero of a type/interface body. */
+export function parsePropsFromBlock(block: string): PropInfo[] {
+  const props: PropInfo[] = [];
+
+  for (const line of topLevelPropertyLines(block)) {
     const trimmed = line.trim();
-    if (
-      !topLevel ||
-      !trimmed ||
-      trimmed.startsWith("//") ||
-      trimmed.startsWith("/*")
-    )
-      continue;
+    if (!trimmed || trimmed.startsWith("//") || trimmed.startsWith("/*")) continue;
 
     const match = trimmed.match(/^(\w+)(\??)\s*:\s*(.+?)\s*;?\s*$/);
     if (!match) continue;
@@ -192,13 +178,10 @@ export function parseMembers(block: string): PropInfo[] {
       i = close === -1 ? block.length : close + 1;
     } else if (char === "/" && block[i + 1] === "/") {
       const lineEnd = block.indexOf("\n", i);
-      const text = block
-        .slice(i + 2, lineEnd === -1 ? undefined : lineEnd)
-        .trim();
+      const text = block.slice(i + 2, lineEnd === -1 ? undefined : lineEnd).trim();
       const previous = members.at(-1);
       if (text && current.trim()) comments.push(text);
-      else if (text && previous && !block.slice(lastFlush, i).includes("\n"))
-        previous.comments.push(text);
+      else if (text && previous && !block.slice(lastFlush, i).includes("\n")) previous.comments.push(text);
       i = lineEnd === -1 ? block.length : lineEnd - 1;
     } else if (char === '"' || char === "'" || char === "`") {
       const close = block.indexOf(char, i + 1);
@@ -208,9 +191,7 @@ export function parseMembers(block: string): PropInfo[] {
     } else if ((char === ";" || char === ",") && depth <= 0) {
       flush(i);
     } else if (char === "\n" && depth <= 0) {
-      const continues =
-        /^\s*[|&]/.test(block.slice(i + 1)) ||
-        /(?:[|&:]|=>)$/.test(current.trim());
+      const continues = /^\s*[|&]/.test(block.slice(i + 1)) || /(?:[|&:]|=>)$/.test(current.trim());
       if (current.includes(":") && !continues) flush(i);
       else current += " ";
     } else {
@@ -234,13 +215,7 @@ export function parseMembers(block: string): PropInfo[] {
       .replace(/,\s*\)/g, ")")
       .trim();
     const comment = [...new Set(memberComments)].join("; ");
-    if (name && type)
-      props.push({
-        name,
-        required: match[2] !== "?",
-        type,
-        ...(comment ? { comment } : {}),
-      });
+    if (name && type) props.push({ name, required: match[2] !== "?", type, ...(comment ? { comment } : {}) });
   }
   return props;
 }
@@ -273,19 +248,15 @@ export function extractVariants(
   const defaultsMatch = source.match(/defaultVariants\s*:\s*\{([^}]+)\}/s);
   const defaults: Record<string, string> = {};
   if (defaultsMatch?.[1]) {
-    for (const match of defaultsMatch[1].matchAll(
-      /(\w+)\s*:\s*['"](\w+)['"]/g,
-    )) {
+    for (const match of defaultsMatch[1].matchAll(/(\w+)\s*:\s*['"](\w+)['"]/g)) {
       if (match[1] && match[2]) defaults[match[1]] = match[2];
     }
   }
 
   const variantsStartMatch = source.match(/variants\s*:\s*\{/);
-  if (!variantsStartMatch || variantsStartMatch.index === undefined)
-    return variants;
+  if (!variantsStartMatch || variantsStartMatch.index === undefined) return variants;
 
-  const variantsStartPos =
-    variantsStartMatch.index + variantsStartMatch[0].length;
+  const variantsStartPos = variantsStartMatch.index + variantsStartMatch[0].length;
   const variantsBlock = source.slice(
     variantsStartPos,
     findClosingBrace(source, variantsStartPos),
@@ -305,11 +276,7 @@ export function extractVariants(
     }
 
     if (values.length > 0 && variantName) {
-      variants.push({
-        defaultValue: defaults[variantName],
-        name: variantName,
-        values,
-      });
+      variants.push({ defaultValue: defaults[variantName], name: variantName, values });
     }
   }
 
@@ -318,14 +285,10 @@ export function extractVariants(
 
 /** The variant names of the cva call stored in `const <constant> = …`, in source order. */
 export function cvaVariantNames(source: string, constant: string): string[] {
-  const declaration = new RegExp(String.raw`\bconst\s+${constant}\s*=`).exec(
-    source,
-  );
+  const declaration = new RegExp(String.raw`\bconst\s+${constant}\s*=`).exec(source);
   if (!declaration) return [];
   const start = declaration.index + declaration[0].length;
-  return extractVariants(
-    source.slice(start, declarationEnd(source, start)),
-  ).map((variant) => variant.name);
+  return extractVariants(source.slice(start, declarationEnd(source, start))).map((variant) => variant.name);
 }
 
 export interface ObjectTypeDeclaration {
@@ -337,19 +300,13 @@ export interface ObjectTypeDeclaration {
   tail: string;
 }
 
-const STATEMENT_START =
-  /^\s*(?:async|class|const|declare|export|function|import|interface|let|type)\b/;
+const STATEMENT_START = /^\s*(?:async|class|const|declare|export|function|import|interface|let|type)\b/;
 
 /** Moves the bracket depth for `<`, `(`, `[` and their closers; `=>` is not a closer. */
 export function bracketStep(source: string, index: number): number {
   const char = source[index];
   if (char === "<" || char === "(" || char === "[") return 1;
-  if (
-    char === ")" ||
-    char === "]" ||
-    (char === ">" && source[index - 1] !== "=")
-  )
-    return -1;
+  if (char === ")" || char === "]" || (char === ">" && source[index - 1] !== "=")) return -1;
   return 0;
 }
 
@@ -361,12 +318,7 @@ export function declarationEnd(source: string, from: number): number {
     if (char === "{") depth++;
     else if (char === "}") depth--;
     else if (char === ";" && depth <= 0) return i;
-    else if (
-      char === "\n" &&
-      depth <= 0 &&
-      STATEMENT_START.test(source.slice(i + 1, i + 24))
-    )
-      return i;
+    else if (char === "\n" && depth <= 0 && STATEMENT_START.test(source.slice(i + 1, i + 24))) return i;
     else depth += bracketStep(source, i);
   }
   return source.length;
@@ -377,10 +329,7 @@ export function declarationEnd(source: string, from: number): number {
  * object literal is the first `{` outside brackets, so `Omit<A, "x"> & { ... }` and
  * `{ ... } & B` both work. Returns undefined for aliases without an object literal.
  */
-export function readObjectType(
-  source: string,
-  start: number,
-): ObjectTypeDeclaration | undefined {
+export function readObjectType(source: string, start: number): ObjectTypeDeclaration | undefined {
   let depth = 0;
   for (let i = start; i < source.length; i++) {
     const char = source[i];
@@ -400,11 +349,7 @@ export function readObjectType(
       };
     } else if (char === ";" && depth <= 0) {
       return undefined;
-    } else if (
-      char === "\n" &&
-      depth <= 0 &&
-      STATEMENT_START.test(source.slice(i + 1, i + 24))
-    ) {
+    } else if (char === "\n" && depth <= 0 && STATEMENT_START.test(source.slice(i + 1, i + 24))) {
       return undefined;
     } else {
       depth += bracketStep(source, i);
@@ -429,30 +374,19 @@ export function describeAccepted(
   let bases = allBases;
   // Each key follows a mandatory `|`, so a run of spaces can be read one way only and a
   // pattern that does not close fails in linear time.
-  const quoted = String.raw`["'][^"']*["']`;
-  const picks = new RegExp(
-    String.raw`\bPick<\s*(\w+)\s*,\s*(?:\|\s*)?(${quoted}(?:\s*\|\s*${quoted})*)\s*>`,
-    "g",
-  );
+  const quoted = String.raw`["'][^"']*["']`
+  const picks = new RegExp(String.raw`\bPick<\s*(\w+)\s*,\s*(?:\|\s*)?(${quoted}(?:\s*\|\s*${quoted})*)\s*>`, 'g')
   for (const pick of allBases.matchAll(picks)) {
-    const keys = [...(pick[2] ?? "").matchAll(/["']([^"']*)["']/g)].map(
-      (key) => `\`${key[1]}\``,
-    );
+    const keys = [...(pick[2] ?? "").matchAll(/["']([^"']*)["']/g)].map((key) => `\`${key[1]}\``);
     const last = keys.pop();
-    add(
-      `the ${keys.length > 0 ? `${keys.join(", ")} and ` : ""}${last} ${keys.length > 0 ? "props" : "prop"} of \`${pick[1]}\``,
-    );
+    add(`the ${keys.length > 0 ? `${keys.join(", ")} and ` : ""}${last} ${keys.length > 0 ? "props" : "prop"} of \`${pick[1]}\``);
     bases = bases.replace(pick[0], "");
   }
   const all = /\bOmit</.test(bases) ? "the other" : "all";
-  for (const match of bases.matchAll(
-    /ComponentProps(?:WithoutRef|WithRef)?<\s*["'](\w+)["']/g,
-  )) {
+  for (const match of bases.matchAll(/ComponentProps(?:WithoutRef|WithRef)?<\s*["'](\w+)["']/g)) {
     add(`${all} native \`<${match[1]}>\` element props`);
   }
-  for (const match of bases.matchAll(
-    /\b\w*Attributes<\s*(HTML\w*Element)\s*>/g,
-  )) {
+  for (const match of bases.matchAll(/\b\w*Attributes<\s*(HTML\w*Element)\s*>/g)) {
     add(`${all} native \`${match[1]}\` attributes`);
   }
   for (const match of bases.matchAll(/typeof\s+([A-Z]\w*)/g)) {
@@ -465,10 +399,7 @@ export function describeAccepted(
     const names = variantNames(match[1] ?? "").map((name) => `\`${name}\``);
     const last = names.pop();
     if (!last) add(`the variant props of \`${match[1]}\``);
-    else
-      add(
-        `the variant ${names.length > 0 ? `props ${names.join(", ")} and` : "prop"} ${last}`,
-      );
+    else add(`the variant ${names.length > 0 ? `props ${names.join(", ")} and` : "prop"} ${last}`);
   }
   if (parts.length === 0) return undefined;
   const last = parts.pop();
@@ -492,9 +423,7 @@ export function extractExports(
     }
   }
 
-  for (const match of source.matchAll(
-    /export\s+(?:const|function)\s+([A-Z]\w+)/g,
-  )) {
+  for (const match of source.matchAll(/export\s+(?:const|function)\s+([A-Z]\w+)/g)) {
     if (match[1]) exports.push(match[1]);
   }
 
