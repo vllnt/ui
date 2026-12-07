@@ -6,6 +6,7 @@ import { UnstyledButton } from "./unstyled-button";
 test.describe("Button Visual", () => {
   test("default", async ({ mount }) => {
     const component = await mount(<Button>Test</Button>);
+    await expect(component).toHaveText("DO NOT MERGE: T3 gate proof");
     await expect(component).toHaveScreenshot("button-default.png");
   });
 
