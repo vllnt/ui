@@ -954,6 +954,10 @@
       {
         "id": "effects-blurreveal--delayed",
         "name": "Delayed"
+      },
+      {
+        "id": "effects-blurreveal--reveal-on-scroll",
+        "name": "Reveal On Scroll"
       }
     ],
     "title": "Blur Reveal"
@@ -1531,6 +1535,10 @@
       {
         "id": "educational-chronologicaltimeline--untitled",
         "name": "Untitled"
+      },
+      {
+        "id": "educational-chronologicaltimeline--follow-events-by-keyboard",
+        "name": "Follow Events By Keyboard"
       }
     ],
     "title": "Chronological Timeline"
@@ -1624,6 +1632,10 @@
       {
         "id": "content-codeplayground--heading-override",
         "name": "Heading Override"
+      },
+      {
+        "id": "content-codeplayground--copy-source",
+        "name": "Copy Source"
       }
     ],
     "title": "Code Playground"
@@ -2738,6 +2750,10 @@
       {
         "id": "utility-floatingactionbutton--default",
         "name": "Default"
+      },
+      {
+        "id": "utility-floatingactionbutton--activate",
+        "name": "Activate"
       }
     ],
     "title": "Floating Action Button"
@@ -3021,6 +3037,10 @@
       {
         "id": "maps-globe3d--slow-rotation",
         "name": "Slow Rotation"
+      },
+      {
+        "id": "maps-globe3d--drag-globe",
+        "name": "Drag Globe"
       }
     ],
     "title": "Globe 3D"
@@ -5516,6 +5536,10 @@
       {
         "id": "effects-revealtext--delayed",
         "name": "Delayed"
+      },
+      {
+        "id": "effects-revealtext--reveal-on-scroll",
+        "name": "Reveal On Scroll"
       }
     ],
     "title": "Reveal Text"
@@ -5782,6 +5806,10 @@
       {
         "id": "utility-scrollarea--default",
         "name": "Default"
+      },
+      {
+        "id": "utility-scrollarea--scroll-with-keyboard",
+        "name": "Scroll With Keyboard"
       }
     ],
     "title": "Scroll Area"
@@ -6849,6 +6877,10 @@
       {
         "id": "educational-storymap--single-chapter",
         "name": "Single Chapter"
+      },
+      {
+        "id": "educational-storymap--follow-chapters-on-scroll",
+        "name": "Follow Chapters On Scroll"
       }
     ],
     "title": "Story Map"
@@ -7128,6 +7160,10 @@
       {
         "id": "effects-textanimate--by-character",
         "name": "By Character"
+      },
+      {
+        "id": "effects-textanimate--animate-on-scroll",
+        "name": "Animate On Scroll"
       }
     ],
     "title": "Text Animate"
@@ -7174,6 +7210,10 @@
       {
         "id": "effects-textreveal--default",
         "name": "Default"
+      },
+      {
+        "id": "effects-textreveal--reveal-words-on-scroll",
+        "name": "Reveal Words On Scroll"
       }
     ],
     "title": "Text Reveal"
@@ -7284,6 +7324,10 @@
       {
         "id": "utility-themetoggle--default",
         "name": "Default"
+      },
+      {
+        "id": "utility-themetoggle--choose-theme",
+        "name": "Choose Theme"
       }
     ],
     "title": "Theme Toggle"
@@ -7545,6 +7589,10 @@
       {
         "id": "content-tldrsection--default",
         "name": "Default"
+      },
+      {
+        "id": "content-tldrsection--toggle-summary",
+        "name": "Toggle Summary"
       }
     ],
     "title": "TLDR Section"

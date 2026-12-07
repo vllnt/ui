@@ -1,4 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, waitFor } from "storybook/test";
+
+import { Button } from "../../atoms/button/button";
 
 import {
   ChronoEvent,
@@ -106,4 +109,34 @@ export const Untitled: Story = {
       </ChronoEvent>
     </ChronologicalTimeline>
   ),
+};
+
+/** Tab follows the events and updates progress as each event receives focus. */
+export const FollowEventsByKeyboard: Story = {
+  globals: { viewport: { isRotated: false, value: "mobile2" } },
+  play: async ({ canvas, userEvent }) => {
+    const progress = canvas.getByRole("progressbar", { name: "Timeline progress" });
+
+    // Let the scroll observer select an event before testing the focus updates.
+    await waitFor(() => expect(progress).not.toHaveAttribute("aria-valuenow", "0"));
+
+    await userEvent.tab();
+    await expect(canvas.getByRole("button", { name: "Sputnik 1 details" })).toHaveFocus();
+    await expect(progress).toHaveAttribute("aria-valuenow", "50");
+
+    await userEvent.tab();
+    await expect(canvas.getByRole("button", { name: "Vostok 1 details" })).toHaveFocus();
+    await expect(progress).toHaveAttribute("aria-valuenow", "100");
+  },
+  render: (args) => (
+    <ChronologicalTimeline {...args}>
+      <ChronoEvent date="1957" id="sputnik" title="Sputnik 1">
+        <Button type="button">Sputnik 1 details</Button>
+      </ChronoEvent>
+      <ChronoEvent date="1961" id="vostok" title="Vostok 1">
+        <Button type="button">Vostok 1 details</Button>
+      </ChronoEvent>
+    </ChronologicalTimeline>
+  ),
+  tags: ["visual-skip"],
 };

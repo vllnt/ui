@@ -1,5 +1,6 @@
 // manual
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, spyOn } from "storybook/test";
 
 import { CodePlayground } from "./code-playground";
 
@@ -29,3 +30,21 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 export const HeadingOverride: Story = { args: { as: "h2" } };
+
+/** The copy button sends the source text and confirms that it was copied. */
+export const CopySource: Story = {
+  globals: { viewport: { isRotated: false, value: "mobile2" } },
+  play: async ({ args, canvas, userEvent }) => {
+    const writeText = spyOn(navigator.clipboard, "writeText");
+    writeText.mockResolvedValue(undefined);
+    try {
+      await userEvent.click(canvas.getByRole("button", { name: "Copy code" }));
+      await expect(await canvas.findByRole("button", { name: "Copied" })).toBeVisible();
+      await expect(writeText).toHaveBeenCalledTimes(1);
+      await expect(writeText).toHaveBeenCalledWith(args.children);
+    } finally {
+      writeText.mockRestore();
+    }
+  },
+  tags: ["visual-skip"],
+};

@@ -99,7 +99,8 @@ overrides:
   # Pulled by glob, typescript-estree, @expo/fingerprint and @ts-morph/common. Callers only use minimatch() and Minimatch#match;
   # minimatch 11 dropped makeRe, which none of them call. Drop with the glob override once the parents move to glob 14 / minimatch 11.
   # GHSA-cf2h-pxjq-68xw (high, 11.0.0-11.0.6) and GHSA-c859-jr93-m5j4 (medium, 7.4.0-11.0.7): fixed in 11.0.8.
-  "minimatch@>=7.0.0 <11.0.8": "11.0.8"
+  # GHSA-3924-r96c-gp9w (low, 11.0.6-11.0.9, Dependabot 371): fixed in 11.0.10.
+  "minimatch@>=7.0.0 <11.0.10": "11.0.10"
 
 # Dependency install scripts: deny by default. With strictDepBuilds, a package
 # whose script is not listed here fails the install. Every entry is blocked:

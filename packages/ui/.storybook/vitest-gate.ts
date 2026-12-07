@@ -1,5 +1,6 @@
 import type { StoryContext } from '@storybook/react-vite'
 import axe from 'axe-core'
+import { onTestFinished } from 'vitest'
 import { commands } from 'vitest/browser'
 
 import {
@@ -26,8 +27,12 @@ import type {} from './vitest-gate-commands'
  * writes itself (a resource that fails to load) count, not only
  * `console.error` calls.
  *
- * Stories render with `prefers-reduced-motion: reduce` (set on the browser
- * context in the Vitest config). Under it a story may not run an endless
+ * The browser context defaults to `prefers-reduced-motion: reduce`. A story
+ * can set `parameters.storyGate.motion: true` to mount and play with motion
+ * enabled, or set it to `'both'` and use `playWithMotionPreferences` to mount
+ * and play under both preferences. The gate restores reduced motion before
+ * the accessibility checks and after a failed test.
+ * Under reduced motion a story may not run an endless
  * animation (WCAG 2.2.2, 2.3.3) except a loader marked
  * `data-motion="essential"`, and every element reached with Tab must look
  * different when focused (WCAG 2.4.7). A transparent outline (Tailwind 3's
@@ -868,12 +873,27 @@ function judgePlanted(id: string, expected: string[], findings: Finding[]): void
   console.log(`Planted story ${id} fails the gate as expected:\n${report}`)
 }
 
-/**
- * Storybook `beforeEach`: starts collecting the page's console errors and
- * warnings while the story renders.
- */
-export async function gateBeforeEach(): Promise<void> {
+async function restoreReducedMotion(): Promise<void> {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  await commands.gateSetReducedMotion('reduce')
+  // Let media-query listeners and their React updates settle before the audit.
+  await nextFrame()
+  await nextFrame()
+}
+
+/** Starts console capture and configures the story's motion preferences. */
+export async function gateBeforeEach(context: StoryContext): Promise<void> {
   await commands.gateConsoleStart()
+  const motion = context.parameters.storyGate?.motion
+  if (motion !== true && motion !== 'both') return
+
+  // Storybook can discard its cleanups when a later setup hook throws.
+  onTestFinished(restoreReducedMotion)
+  if (motion === 'both') {
+    context.loaded.storyGateEnableMotion = () => commands.gateSetReducedMotion('no-preference')
+  } else {
+    await commands.gateSetReducedMotion('no-preference')
+  }
 }
 
 /** ui-sdk logs its dev diagnostics 300 ms after a part mounts. */
@@ -890,6 +910,7 @@ const DIAGNOSTIC_DELAY = 350
  * trip a React warning, which is printed with its report instead.
  */
 export async function gateAfterEach(context: StoryContext): Promise<void> {
+  if (context.parameters.storyGate?.motion) await restoreReducedMotion()
   const started = performance.now()
   const a11y = await a11yFindings(context).then(
     (result) => ({ error: undefined, ...result }),

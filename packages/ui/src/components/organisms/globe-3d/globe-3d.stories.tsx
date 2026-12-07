@@ -1,3 +1,7 @@
+/// <reference types="vite/client" />
+
+import { expect } from "storybook/test";
+import type {} from "@vitest/browser-playwright";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { Globe3D, GlobeArc, GlobeMarker } from "./globe-3d";
@@ -67,4 +71,28 @@ export const SlowRotation: Story = {
       <GlobeMarker color="rose" id="seoul" label="Seoul" lat={37.57} lng={126.98} />
     </Globe3D>
   ),
+};
+
+/** A real pointer drag rotates the globe, including with reduced motion. */
+export const DragGlobe: Story = {
+  args: { ...Static.args },
+  globals: { viewport: { isRotated: false, value: "mobile2" } },
+  play: async ({ canvasElement }) => {
+    // Pointer capture requires a real pointer; the Vitest browser drives it.
+    if (import.meta.env.MODE !== "test") return;
+
+    const { page } = await import("vitest/browser");
+    const globe = page.getByRole("region", { exact: true, name: "Globe" });
+    const sphere = canvasElement.querySelector("svg[data-rotation-lng]");
+    await expect(sphere).toHaveAttribute("data-rotation-lng", "30");
+    await expect(sphere).toHaveAttribute("data-rotation-lat", "30");
+    await globe.dropTo(globe, {
+      sourcePosition: { x: 120, y: 120 },
+      targetPosition: { x: 170, y: 145 },
+    });
+    await expect(sphere).toHaveAttribute("data-rotation-lng", "50");
+    await expect(sphere).toHaveAttribute("data-rotation-lat", "20");
+  },
+  render: Static.render,
+  tags: ["visual-skip"],
 };
