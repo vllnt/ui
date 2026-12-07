@@ -122,7 +122,7 @@ Builds on 0.4.0: a flat default theme with opt-in glass (#768), glass tokens, au
 - [x] v050-foundations-shell.10 (shell) Site-shell docs page (en, fr): examples, slot table, server-component rule, no-React click recipe — #770, #1127
 - [x] v050-foundations-shell.11 (contracts) Per-component contract schema in `@vllnt/ui-core`, Button first, checked on web and native — #727, #879
 - [x] v050-foundations-shell.12 (contracts) Define-once: a Badge pilot from one definition file and a generator, then framework-neutral style recipes (after `.11`) — #738, #739, #885, #887
-- [ ] v050-foundations-shell.13 (adapter) Framework adapter for links, images and navigation: no component imports `next/*`; plain anchors by default, a Next app adds one provider (breaking, with a migration step) — #737
+- [x] v050-foundations-shell.13 (adapter) Framework adapter for links, images and navigation: no component imports `next/*`; plain anchors by default, a Next app adds one provider (breaking, with a migration step) — #737, #1132, #1145, #1149, #1151, #1152, #1153
 - [x] v050-foundations-shell.14 (agents) AGENTS.md prompts: a setup prompt that adds an AGENTS.md note to the consumer app, and a copy-prompt box on docs and component pages — #724, #725, #905, #890
 - [x] v050-foundations-shell.15 (gate) Visual gate that fails on an unaccepted change; retire the old job that rewrites snapshots — #736, #854, #856
 - [x] v050-foundations-shell.16 (components) Unstyled Toggle and ToggleGroup, TooltipArrow with `closeDelay` and toggleable Tooltip, Slider part classes and thumb props — #755, #756, #757, #858, #861, #864
