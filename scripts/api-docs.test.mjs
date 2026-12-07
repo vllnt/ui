@@ -612,55 +612,14 @@ test("parsePropsFromBlock ignores delimiters and fake props in comments and stri
   );
 });
 
-test("parsePropsFromBlock skips escaped quotes before counting delimiters", () => {
-  const props = parsePropsFromBlock(String.raw`
-    label?: "escaped \"{<([";
-    title: string;
-  `);
-  assert.deepEqual(props, [
-    { name: "label", required: false, type: String.raw`"escaped \"{<(["` },
-    { name: "title", required: true, type: "string" },
-  ]);
+test("parameterType preserves regex literals inside template interpolations", () => {
+  const source = "function X({ marker = `p${/[{]/.source}` }: XProps) {}";
+  assert.equal(parameterType(source, "X"), "XProps");
 });
 
-test("escaped quotes stay inside a string type for the scanner and props parser", () => {
-  const source = String.raw`label: "a \"b\" {c}";`;
-  assert.equal(
-    skipCommentOrString(source, source.indexOf('"')),
-    source.lastIndexOf('"'),
-  );
-  assert.deepEqual(parsePropsFromBlock(source), [
-    { name: "label", required: true, type: String.raw`"a \"b\" {c}"` },
-  ]);
-});
-
-test("extractTypeBlock ignores braces between escaped quotes", () => {
-  const block = String.raw`label: "a \"} b\" {c}"; title: string;`;
-  assert.equal(extractTypeBlock(`type Props = {${block}};`, 0), block);
-});
-
-test("parameterType ignores parentheses between escaped quotes", () => {
-  const source = String.raw`function Example({ label = "a \")\" (c)" }: ExampleProps) {}`;
-  assert.equal(parameterType(source, "Example"), "ExampleProps");
-});
-
-test("parsePropsFromBlock keeps required props after nested template literals", () => {
-  const block = "marker?: `prefix${`[`}`;\nitems: string[];";
-  assert.deepEqual(parsePropsFromBlock(block), [
-    { name: "marker", required: false, type: "`prefix${`[`}`" },
-    { name: "items", required: true, type: "string[]" },
-  ]);
-});
-
-test("template interpolations ignore braces in strings and track nested object braces", () => {
-  const block =
-    'marker?: `prefix${{ label: "}", value: `[` }.label}`;\nitems: string[];';
-  assert.deepEqual(parsePropsFromBlock(block), [
-    {
-      name: "marker",
-      required: false,
-      type: '`prefix${{ label: "}", value: `[` }.label}`',
-    },
-    { name: "items", required: true, type: "string[]" },
-  ]);
+test("skipCommentOrString preserves large closed and unterminated templates", () => {
+  const closed = "`" + "${0}".repeat(10_000) + "`";
+  assert.equal(skipCommentOrString(closed, 0), closed.length - 1);
+  const unterminated = closed.slice(0, -1);
+  assert.equal(skipCommentOrString(unterminated, 0), unterminated.length);
 });

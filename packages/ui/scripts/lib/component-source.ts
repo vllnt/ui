@@ -50,38 +50,17 @@ export function toPascalCase(str: string): string {
     .join("");
 }
 
-/** Reads template text and whole interpolations, including their nested literals and braces. */
-function templateLiteralEnd(source: string, index: number): number {
-  const segment = /(?:\\[\s\S]|[^`\\$]|\$(?!\{))*(`|\$\{|$)/y;
-  segment.lastIndex = index + 1;
-  const match = segment.exec(source);
-  if (!match) return source.length;
-  const end = segment.lastIndex - 1;
-  if (match[1] === "`") return end;
-  if (match[1] !== "${") return source.length;
-  const body = extractTypeBlock(source, end);
-  const close = end + body.length + 1;
-  return source[close] === "}"
-    ? templateLiteralEnd(source, close)
-    : source.length;
-}
-
 /**
  * When a string or a `/* … *\/` or `// …` comment starts at `index`, the index of its last
- * character (`source.length` when it never ends); otherwise `index`. A scan takes linear time,
- * even for a long unclosed comment or string.
+ * character (`source.length` when it never ends); otherwise `index`. Found with `indexOf`, not a
+ * regex, so a long unclosed comment costs linear time.
  */
 export function skipCommentOrString(source: string, index: number): number {
   const char = source[index];
   const next = source[index + 1];
   let end = index;
-  if (char === "`") return templateLiteralEnd(source, index);
-  if (char === '"' || char === "'") {
-    const literal = new RegExp(
-      String.raw`^(?:\\[\s\S]|[^${char}\\])*${char}`,
-    ).exec(source.slice(index + 1));
-    end = literal ? index + literal[0].length : -1;
-  } else if (char === "/" && next === "*") {
+  if (char === '"' || char === "'" || char === "`") end = source.indexOf(char, index + 1);
+  else if (char === "/" && next === "*") {
     const close = source.indexOf("*/", index + 2);
     end = close === -1 ? -1 : close + 1;
   } else if (char === "/" && next === "/") end = source.indexOf("\n", index);
@@ -116,35 +95,12 @@ export function extractTypeBlock(source: string, startIndex: number): string {
   return "";
 }
 
-/** Lines that start outside brackets, comments and string literals. */
-function topLevelPropertyLines(block: string): string[] {
-  let depth = 0;
-  let cursor = 0;
-  let lineStart = 0;
-  return block.split("\n").filter((line) => {
-    const topLevel = depth === 0 && cursor <= lineStart;
-    const offsets = Array.from({ length: line.length }, (_, offset) => offset);
-    depth = offsets.reduce((currentDepth, offset) => {
-      const index = lineStart + offset;
-      const char = block[index];
-      if (index < cursor) return currentDepth;
-      const skipped = skipCommentOrString(block, index);
-      cursor = skipped + 1;
-      if (skipped !== index) return currentDepth;
-      if (char === "{") return currentDepth + 1;
-      if (char === "}") return currentDepth - 1;
-      return currentDepth + bracketStep(block, index);
-    }, depth);
-    lineStart += line.length + 1;
-    return topLevel;
-  });
-}
-
-/** Parses one-line `name?: type;` members at depth zero of a type/interface body. */
+/** Parses one-line `name?: type;` members of a type/interface body. */
 export function parsePropsFromBlock(block: string): PropInfo[] {
+  const topLevelNames = new Set(parseMembers(block).map(({ name }) => name));
   const props: PropInfo[] = [];
 
-  for (const line of topLevelPropertyLines(block)) {
+  for (const line of block.split("\n")) {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith("//") || trimmed.startsWith("/*")) continue;
 
@@ -155,7 +111,7 @@ export function parsePropsFromBlock(block: string): PropInfo[] {
     const required = match[2] !== "?";
     const type = (match[3] ?? "").trim().replace(/[;,]$/, "");
 
-    if (name && type) {
+    if (name && type && topLevelNames.has(name)) {
       props.push({ name, required, type });
     }
   }
