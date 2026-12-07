@@ -169,11 +169,13 @@ export const LinkHealth: Story = {
 
 const navigateFromFooter = fn<(href: string) => void>();
 const footerAdapter = {
-  Link: ({ href, ...props }: AdapterLinkProps) => (
+  Link: ({ href, onClick, ...props }: AdapterLinkProps) => (
     <a
       {...props}
       href={href}
       onClick={(event) => {
+        onClick?.(event);
+        if (event.defaultPrevented) return;
         event.preventDefault();
         navigateFromFooter(href);
       }}

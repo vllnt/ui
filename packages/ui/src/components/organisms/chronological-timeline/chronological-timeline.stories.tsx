@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
 import { Button } from "../../atoms/button/button";
 
@@ -116,6 +116,9 @@ export const FollowEventsByKeyboard: Story = {
   globals: { viewport: { isRotated: false, value: "mobile2" } },
   play: async ({ canvas, userEvent }) => {
     const progress = canvas.getByRole("progressbar", { name: "Timeline progress" });
+
+    // Let the scroll observer select an event before testing the focus updates.
+    await waitFor(() => expect(progress).not.toHaveAttribute("aria-valuenow", "0"));
 
     await userEvent.tab();
     await expect(canvas.getByRole("button", { name: "Sputnik 1 details" })).toHaveFocus();

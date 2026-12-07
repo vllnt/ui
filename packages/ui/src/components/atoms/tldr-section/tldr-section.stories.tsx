@@ -26,17 +26,21 @@ export const ToggleSummary: Story = {
   play: async ({ args, canvas, userEvent }) => {
     const trigger = canvas.getByRole("button", { name: args.label });
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    const initialSummary = canvas.queryByText(meta.args.children);
+    if (initialSummary) await expect(initialSummary).not.toBeVisible();
     await userEvent.tab();
     await expect(trigger).toHaveFocus();
     await userEvent.keyboard("{Enter}");
+    await expect(args.onOpenChange).toHaveBeenCalledTimes(1);
+    await expect(args.onOpenChange).toHaveBeenNthCalledWith(1, true);
     await expect(trigger).toHaveAttribute("aria-expanded", "true");
     await waitFor(() => expect(canvas.getByText(meta.args.children)).toBeVisible());
 
     await userEvent.click(trigger);
+    await expect(args.onOpenChange).toHaveBeenCalledTimes(2);
+    await expect(args.onOpenChange).toHaveBeenNthCalledWith(2, false);
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
     await expect(canvas.queryByText(meta.args.children)).not.toBeInTheDocument();
-    await expect(args.onOpenChange).toHaveBeenNthCalledWith(1, true);
-    await expect(args.onOpenChange).toHaveBeenNthCalledWith(2, false);
   },
   tags: ["visual-skip"],
 };

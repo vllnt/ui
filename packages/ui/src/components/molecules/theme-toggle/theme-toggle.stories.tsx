@@ -38,7 +38,9 @@ export const ChooseTheme: Story = {
       await userEvent.keyboard("{Enter}");
       const menu = await body.findByRole("menu");
       await expect(trigger).toHaveAttribute("aria-expanded", "true");
+      report.mockClear();
       await userEvent.click(within(menu).getByRole("menuitem", { name: /Dark/ }));
+      await expect(report).toHaveBeenCalledTimes(1);
       await expect(report).toHaveBeenCalledWith("[storybook] setTheme:", "dark");
       await userEvent.keyboard("{Escape}");
       await expect(trigger).toHaveAttribute("aria-expanded", "false");

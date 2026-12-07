@@ -24,6 +24,7 @@ export const Delayed: Story = { args: { delay: 300 } };
 /** The content reveals as it enters the viewport and starts visible with reduced motion. */
 export const RevealOnScroll: Story = {
   globals: { viewport: { isRotated: false, value: "mobile2" } },
+  parameters: { storyGate: { motion: true } },
   play: async ({ canvas }) => {
     const content = canvas.getByText("I sharpen into view", { exact: true });
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;

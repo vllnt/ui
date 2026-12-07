@@ -27,14 +27,18 @@ export const ByCharacter: Story = { args: { by: "character", delay: 30 } };
 export const AnimateOnScroll: Story = {
   args: { ...Blur.args },
   globals: { viewport: { isRotated: false, value: "mobile2" } },
-  play: async ({ canvas }) => {
-    const content = canvas.getByText("Welcome", { exact: true });
+  parameters: { storyGate: { motion: true } },
+  play: async ({ args, canvas }) => {
+    const text = args.children.trim().split(/\s+/);
+    const words = text.map((word) => canvas.getByText(word, { exact: true }));
+    const first = words[0]!;
+    const opacities = () => words.map((word) => getComputedStyle(word).opacity);
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     try {
-      await expect(content.getBoundingClientRect().top).toBeGreaterThanOrEqual(window.innerHeight);
-      await waitFor(() => expect(getComputedStyle(content).opacity).toBe(reduced ? "1" : "0"));
-      content.scrollIntoView({ behavior: "instant", block: "center" });
-      await waitFor(() => expect(getComputedStyle(content).opacity).toBe("1"));
+      await expect(first.getBoundingClientRect().top).toBeGreaterThanOrEqual(window.innerHeight);
+      await waitFor(() => expect(opacities()).toEqual(text.map(() => reduced ? "1" : "0")));
+      first.scrollIntoView({ behavior: "instant", block: "center" });
+      await waitFor(() => expect(opacities()).toEqual(text.map(() => "1")));
     } finally {
       window.scrollTo({ behavior: "instant", top: 0 });
     }

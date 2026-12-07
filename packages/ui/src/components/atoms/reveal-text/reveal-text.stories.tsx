@@ -26,6 +26,7 @@ export const Delayed: Story = { args: { delay: 300 } };
 export const RevealOnScroll: Story = {
   args: { ...FromLeft.args },
   globals: { viewport: { isRotated: false, value: "mobile2" } },
+  parameters: { storyGate: { motion: true } },
   play: async ({ canvas }) => {
     const content = canvas.getByText("Reveal headline", { exact: true });
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
