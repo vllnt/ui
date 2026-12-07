@@ -435,7 +435,7 @@ The dark default foreground is the tightest figure (white backdrop, top of the p
 |------|-------|-------------|
 | Largest blur radius | `blur.glass.lg`, 24px | `glass-budget.test.ts`, `tokens:check` |
 | Blur source | A `--blur-glass-*` token, never `backdrop-blur-*` or a literal radius | `glass-budget.test.ts` |
-| Blurred layers on screen at once | 5 at most, the scrim counts, a `ProgressiveBlur` counts as its `layers` | Design rule |
+| Blurred layers on screen at once | 5 at most, the scrim counts, a `ProgressiveBlur` counts as its `layers` | `apps/registry/e2e/glass-budget.spec.ts` (key pages, overlays open, light and dark, desktop and phone) |
 | Glass inside glass | Allowed; each nested part adds a layer | Design rule |
 | Every glass part switchable to solid | `data-material` on every glass component | `glass-budget.test.ts` |
 | Solid is the base, glass is opt-in | `:root` and `.dark` hold the solid values and no blur; `[data-glass="on"]` holds the glass values | `glass-tokens.test.mjs`, `glass-budget.test.ts` |

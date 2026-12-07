@@ -1,7 +1,5 @@
-import Image from "next/image";
-import Link from "next/link";
-
 import type { HeadingTag } from "../../../lib/types";
+import { AdapterImage, AdapterLink } from "../../../lib/ui-adapter";
 import { Button } from "../../atoms/button/button";
 
 export type ProfileDict = {
@@ -43,7 +41,7 @@ export function ProfileSection({
     <div className="text-center space-y-4">
       {showImage ? (
         <div className="relative size-24 mx-auto overflow-hidden rounded-md">
-          <Image
+          <AdapterImage
             alt={displayImageAlt}
             className="w-full h-full object-cover rounded-md"
             height={96}
@@ -66,7 +64,7 @@ export function ProfileSection({
       {showSocialLinks ? (
         <div className="flex flex-wrap justify-center items-center gap-2">
           {socialLinks?.map((link) => (
-            <Link
+            <AdapterLink
               href={link.href}
               key={link.href}
               rel="noopener noreferrer"
@@ -75,7 +73,7 @@ export function ProfileSection({
               <Button className="w-32" size="sm" variant="outline">
                 {link.label}
               </Button>
-            </Link>
+            </AdapterLink>
           ))}
         </div>
       ) : null}

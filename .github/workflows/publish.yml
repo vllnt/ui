@@ -15,6 +15,8 @@ on:
     # Not evaluated for tag pushes.
     paths:
       - "packages/ui/**"
+      # The component pages ship in the site content archive, so a docs-only edit refreshes it.
+      - "apps/registry/content/**"
       - "scripts/release-guard*"
       - "CHANGELOG.md"
       - "changelog.d/**"

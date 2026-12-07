@@ -107,8 +107,13 @@ export function UIProvider({
 export function AdapterLink(props: AdapterLinkProps): ReactElement {
   const { Link } = useContext(AdapterContext);
   if (Link) return <Link {...props} />;
-  const { children, prefetch: _prefetch, ...anchor } = props;
-  return <a {...anchor}>{children}</a>;
+  const { children, href, prefetch: _prefetch, ...anchor } = props;
+  /* `href` last, as `next/link` writes it, so server markup keeps its order. */
+  return (
+    <a {...anchor} href={href}>
+      {children}
+    </a>
+  );
 }
 
 /** An image through the adapter's `Image`, or a lazy `<img>`. */

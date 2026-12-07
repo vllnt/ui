@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { HIT_AREA_DENSE } from "../../../lib/hit-area";
@@ -15,6 +14,7 @@ import {
   shellLinkProps,
 } from "../../../lib/shell-link";
 import type { ShellMaterial } from "../../../lib/shell-material";
+import { AdapterLink } from "../../../lib/ui-adapter";
 import { cn } from "../../../lib/utils";
 import { Link as UiLink } from "../../atoms/link/link";
 import { Separator } from "../../atoms/separator/separator";
@@ -134,11 +134,11 @@ function FooterLinkItem({
   }
   return (
     <UiLink asChild className={LINK_CLASS} size="lg" variant="muted">
-      <Link href={link.href} {...props}>
+      <AdapterLink href={link.href} {...props}>
         {link.label}
         {linkMark(link.mark)}
         {health}
-      </Link>
+      </AdapterLink>
     </UiLink>
   );
 }
@@ -151,7 +151,7 @@ function FooterLinkItem({
  * It renders a `<footer>` landmark, so keep it outside `<main>`. The column
  * headings are `<h2>`, and each heading labels the list of its column. A
  * link marked `external` is a plain anchor with a ↗ and the `otherSite` text for
- * screen readers; the others go through `next/link`. A link with `health` shows
+ * screen readers; the others go through `AdapterLink`. A link with `health` shows
  * a dot and the health label after its text and reads the label as its
  * description.
  *

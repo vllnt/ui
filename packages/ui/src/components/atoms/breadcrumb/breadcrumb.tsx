@@ -1,7 +1,7 @@
-import Link from "next/link";
 import type * as React from "react";
 
 import { named } from "../../../lib/named";
+import { AdapterLink } from "../../../lib/ui-adapter";
 import { cn } from "../../../lib/utils";
 import { cva } from "../../../lib/variants";
 
@@ -39,7 +39,10 @@ export type BreadcrumbProps = {
   items: BreadcrumbItem[];
   /** Localizable strings. */
   labels?: BreadcrumbLabels;
-  /** Link component (e.g., Next.js Link). Defaults to `next/link`. */
+  /**
+   * Link component. Defaults to `AdapterLink`: the app's router link through
+   * `UIProvider`, or a plain anchor.
+   */
   linkComponent?: React.ComponentType<{
     children: React.ReactNode;
     className?: string;
@@ -186,7 +189,7 @@ const Breadcrumb = /* @__PURE__ */ named(
     className,
     items,
     labels,
-    linkComponent = Link,
+    linkComponent = AdapterLink,
     overflow = "none",
     ref,
     separator = "chevron",
