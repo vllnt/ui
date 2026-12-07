@@ -9,11 +9,7 @@ const meta = {
     after: {
       items: ["example"],
       title: "Example Title",
-    before: {
-      items: ["example"],
-      title: "Example Title",
     },
-  },
     before: {
       items: ["example"],
       title: "Example Title",

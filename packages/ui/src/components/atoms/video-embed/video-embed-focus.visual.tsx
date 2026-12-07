@@ -1,0 +1,276 @@
+import { expect, test } from "@playwright/experimental-ct-react";
+import type { Locator } from "playwright";
+
+import { contrast } from "../../../lib/__tests__/contrast";
+import { VideoEmbed } from "./video-embed";
+
+// A blank cross-origin document. The fragment absorbs the autoplay suffix.
+const blankPlayer = "data:text/html,%3Ctitle%3EBlank%20player%3C%2Ftitle%3E#";
+
+const frameTransfers = [
+  ["Tab", "First video", "Second video"],
+  ["Shift+Tab", "Second video", "First video"],
+] as const;
+
+async function expectVisibleRing(wrapper: Locator) {
+  await expect
+    .poll(async () => {
+      const { ring, surface } = await wrapper.evaluate((element) => {
+        const shadow = getComputedStyle(element).boxShadow;
+        const ringColor = /(\w+\([^()]*\)) 0px 0px 0px 2px(?:,|$)/.exec(
+          shadow,
+        )?.[1];
+        const surfaceColor = getComputedStyle(document.body).backgroundColor;
+
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 1;
+        const context = canvas.getContext("2d")!;
+        const pixel = () => Array.from(context.getImageData(0, 0, 1, 1).data);
+        context.fillStyle = surfaceColor;
+        context.fillRect(0, 0, 1, 1);
+        const surface = pixel();
+        if (ringColor) {
+          // Paint over the surrounding surface so a transparent ring measures 1:1.
+          context.fillStyle = ringColor;
+          context.fillRect(0, 0, 1, 1);
+        }
+        return { ring: pixel(), surface };
+      });
+      return contrast(ring, surface);
+    }, {
+      message: "Focus ring contrast against the surrounding surface",
+      timeout: 500,
+      intervals: [25, 50, 100],
+    })
+    .toBeGreaterThanOrEqual(3);
+}
+
+for (const theme of ["light", "dark"]) {
+  test.describe(theme, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.evaluate((mode) => {
+        document.documentElement.classList.toggle("dark", mode === "dark");
+      }, theme);
+    });
+
+    test("shows a visible ring when Tab reaches the play button", async ({
+      mount,
+      page,
+    }) => {
+      await mount(
+        <>
+          <button type="button">Before player</button>
+          <VideoEmbed src={blankPlayer} title="Demo video" type="custom" />
+        </>,
+      );
+
+      const play = page.getByRole("button", { name: "Play video: Demo video" });
+      const wrapper = play.locator("..");
+      await expect(wrapper).toHaveCSS("box-shadow", "none");
+
+      await page.getByRole("button", { name: "Before player" }).click();
+      await page.keyboard.press("Tab");
+      await expect(play).toBeFocused();
+      await expectVisibleRing(wrapper);
+    });
+
+    test.describe("two activated players", () => {
+      let unmountPlayers: () => Promise<void>;
+
+      test.beforeEach(async ({ mount, page }) => {
+        const component = await mount(
+          <>
+            <button type="button">Before players</button>
+            <VideoEmbed src={blankPlayer} title="First video" type="custom" />
+            <VideoEmbed src={blankPlayer} title="Second video" type="custom" />
+            <button type="button">After players</button>
+            <iframe src="data:text/html,%3Cinput%3E" title="Unrelated form" />
+          </>,
+        );
+
+        unmountPlayers = () => component.unmount();
+
+        const first = page.getByTitle("First video");
+        const second = page.getByTitle("Second video");
+        const firstWrapper = first.locator("..");
+        const secondWrapper = second.locator("..");
+
+        await page.getByRole("button", { name: "Play video: First video" }).click();
+        await page.getByRole("button", { name: "Play video: Second video" }).click();
+        await expect(first.contentFrame().locator("title")).toHaveCount(1);
+        await expect(second.contentFrame().locator("title")).toHaveCount(1);
+        await expect(firstWrapper).toHaveCSS("box-shadow", "none");
+        await expect(secondWrapper).toHaveCSS("box-shadow", "none");
+      });
+
+      test("moves the visible ring on Tab and Shift+Tab between players", async ({
+        page,
+      }) => {
+        const first = page.getByTitle("First video");
+        const second = page.getByTitle("Second video");
+        const firstWrapper = first.locator("..");
+        const secondWrapper = second.locator("..");
+        const before = page.getByRole("button", { name: "Before players" });
+
+        await before.click();
+        await page.keyboard.press("Tab");
+        await expect(first).toBeFocused();
+        await expectVisibleRing(firstWrapper);
+        await expect(secondWrapper).toHaveCSS("box-shadow", "none");
+
+        await page.keyboard.press("Tab");
+        await expect(second).toBeFocused();
+        await expectVisibleRing(secondWrapper);
+        await expect(firstWrapper).toHaveCSS("box-shadow", "none");
+
+        await page.keyboard.press("Shift+Tab");
+        await expect(first).toBeFocused();
+        await expectVisibleRing(firstWrapper);
+        await expect(secondWrapper).toHaveCSS("box-shadow", "none");
+
+        await page.keyboard.press("Shift+Tab");
+        await expect(before).toBeFocused();
+        await expect(firstWrapper).toHaveCSS("box-shadow", "none");
+      });
+
+      for (const [key, from, to] of frameTransfers) {
+        test(`shows the ring on ${key} after entering by pointer`, async ({
+          page,
+        }) => {
+          const start = page.getByTitle(from);
+          const destination = page.getByTitle(to);
+          await page.getByRole("button", { name: "Before players" }).click();
+          await start.click();
+          await expect(start).toBeFocused();
+          await expect(start.locator("..")).toHaveCSS("box-shadow", "none");
+
+          await page.keyboard.press(key);
+          await expect(destination).toBeFocused();
+          await expectVisibleRing(destination.locator(".."));
+          await expect(start.locator("..")).toHaveCSS("box-shadow", "none");
+        });
+      }
+
+      for (const [key, from, to] of frameTransfers) {
+        test(`shows the ring on ${key} before the first focus sample`, async ({
+          page,
+        }) => {
+          const start = page.getByTitle(from);
+          const destination = page.getByTitle(to);
+          await page.getByRole("button", { name: "Before players" }).click();
+          await start.scrollIntoViewIfNeeded();
+          const bounds = await start.boundingBox();
+          if (!bounds) throw new Error("Player is outside the viewport");
+
+          // Pin time across the pointer and keyboard events, then run the timers.
+          const time = new Date("2020-01-01");
+          await page.clock.install({ time });
+          await page.clock.pauseAt(time.getTime() + 1000);
+          try {
+            await page.mouse.click(
+              bounds.x + bounds.width / 2,
+              bounds.y + bounds.height / 2,
+            );
+            await expect(start).toBeFocused();
+            await expect(start.locator("..")).toHaveCSS("box-shadow", "none");
+            await page.keyboard.press(key);
+            await expect(destination).toBeFocused();
+            await page.clock.runFor(200);
+          } finally {
+            await page.clock.resume();
+          }
+          await expectVisibleRing(destination.locator(".."));
+          await expect(start.locator("..")).toHaveCSS("box-shadow", "none");
+        });
+      }
+
+      test("limits focus polling to frames and stops it when unmounted", async ({
+        page,
+      }) => {
+        const count = await page.evaluateHandle(() => {
+          let callbacks = 0;
+          const setInterval = window.setInterval;
+          Object.defineProperty(window, "setInterval", {
+            value: (handler: TimerHandler, delay?: number, ...args: unknown[]) => {
+              if (typeof handler !== "function") {
+                return setInterval(handler, delay, ...args);
+              }
+              return setInterval(() => {
+                callbacks += 1;
+                handler(...args);
+              }, delay);
+            },
+          });
+          return {
+            read: () => callbacks,
+            restore: () => {
+              window.setInterval = setInterval;
+            },
+          };
+        });
+        try {
+          const foreign = page.getByTitle("Unrelated form");
+          await foreign.contentFrame().locator("input").click();
+          await expect(foreign).toBeFocused();
+          const callbacks = () =>
+            count.evaluate(async (counter) => {
+              const start = counter.read();
+              await new Promise((resolve) => window.setTimeout(resolve, 500));
+              return counter.read() - start;
+            });
+          const whileForeign = await callbacks();
+          expect(whileForeign).toBeGreaterThan(0);
+          expect(whileForeign).toBeLessThanOrEqual(5);
+
+          await page.getByRole("button", { name: "After players" }).click();
+          expect(await callbacks()).toBe(0);
+
+          await foreign.contentFrame().locator("input").click();
+          await expect(foreign).toBeFocused();
+          // React unmount must stop the timer without waiting for another focus event.
+          await unmountPlayers();
+          expect(await callbacks()).toBe(0);
+        } finally {
+          await count.evaluate((counter) => counter.restore());
+          await count.dispose();
+        }
+      });
+    });
+  });
+}
+
+for (const [kind, src] of [
+  ["blank", blankPlayer],
+  ["button", "data:text/html,%3Ctitle%3EPlayer%3C/title%3E%3Cbutton%3EControls%3C/button%3E#"],
+] as const) {
+  for (const [key, , to] of frameTransfers) {
+    test(`moves focus from an unrelated iframe to a ${kind} player on ${key}`, async ({
+      mount,
+      page,
+    }) => {
+      await mount(
+        <>
+          <button type="button">Before players</button>
+          <VideoEmbed src={src} title="First video" type="custom" />
+          <iframe src="data:text/html,%3Cinput%3E" title="Unrelated form" />
+          <VideoEmbed src={src} title="Second video" type="custom" />
+        </>,
+      );
+      for (const title of ["First video", "Second video"]) {
+        await page.getByRole("button", { name: `Play video: ${title}` }).click();
+        await expect(page.getByTitle(title).contentFrame().locator("title")).toHaveCount(1);
+      }
+
+      const foreign = page.getByTitle("Unrelated form");
+      await foreign.contentFrame().locator("input").click();
+      await expect(foreign).toBeFocused();
+      const destination = page.getByTitle(to);
+      await page.keyboard.press(key);
+      await expect(destination).toBeFocused();
+      if (kind === "button") {
+        await expect(destination.contentFrame().getByRole("button")).toBeFocused();
+      }
+      await expectVisibleRing(destination.locator(".."));
+    });
+  }
+}

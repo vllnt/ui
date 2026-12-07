@@ -33,6 +33,14 @@ import { HorizontalScrollRow } from '@vllnt/ui'
 
 <Canvas of={Stories.Default} sourceState="shown" />
 
+## Accessibility
+
+- The scroll area is a focusable `role="region"`, so keyboard users can reach it and scroll it with the arrow keys even when its cards are not focusable. It shows a focus ring on keyboard focus.
+- The region is named by `labels.region`, which takes the row title. The default name is "Lessons, scrollable" for a row titled "Lessons".
+- `labels.scrollLeft` and `labels.scrollRight` name the chevron buttons ("Scroll left" and "Scroll right" by default).
+
+<Canvas of={Stories.Overflowing} />
+
 ## API Reference
 
 <Controls />
@@ -45,6 +53,7 @@ Props: `HorizontalScrollRowProps`
 | ---- | ---- | -------- | ----------- |
 | `as` | `"h1" \| "h2" \| "h3" \| "h4" \| "h5" \| "h6"` | No | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` |
 | `description` | `string` | No | - |
+| `labels` | [`HorizontalScrollRowLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/horizontal-scroll-row/horizontal-scroll-row.tsx) | No | `HorizontalScrollRowLabels` object |
 | `title` | `string` | Yes | - |
 
 {/* api-table:end */}

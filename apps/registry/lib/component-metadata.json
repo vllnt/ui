@@ -954,6 +954,10 @@
       {
         "id": "effects-blurreveal--delayed",
         "name": "Delayed"
+      },
+      {
+        "id": "effects-blurreveal--reveal-on-scroll",
+        "name": "Reveal On Scroll"
       }
     ],
     "title": "Blur Reveal"
@@ -1531,6 +1535,10 @@
       {
         "id": "educational-chronologicaltimeline--untitled",
         "name": "Untitled"
+      },
+      {
+        "id": "educational-chronologicaltimeline--follow-events-by-keyboard",
+        "name": "Follow Events By Keyboard"
       }
     ],
     "title": "Chronological Timeline"
@@ -1624,6 +1632,10 @@
       {
         "id": "content-codeplayground--heading-override",
         "name": "Heading Override"
+      },
+      {
+        "id": "content-codeplayground--copy-source",
+        "name": "Copy Source"
       }
     ],
     "title": "Code Playground"
@@ -2171,6 +2183,10 @@
       {
         "id": "effects-cursor--large",
         "name": "Large"
+      },
+      {
+        "id": "effects-cursor--follow-pointer",
+        "name": "Follow Pointer"
       }
     ],
     "title": "Cursor"
@@ -2646,6 +2662,10 @@
       {
         "id": "form-fieldset--disabled",
         "name": "Disabled"
+      },
+      {
+        "id": "form-fieldset--disabled-controls",
+        "name": "Disabled Controls"
       }
     ],
     "title": "Fieldset"
@@ -2730,6 +2750,10 @@
       {
         "id": "utility-floatingactionbutton--default",
         "name": "Default"
+      },
+      {
+        "id": "utility-floatingactionbutton--activate",
+        "name": "Activate"
       }
     ],
     "title": "Floating Action Button"
@@ -2746,6 +2770,10 @@
       {
         "id": "effects-floatingnavbar--default",
         "name": "Default"
+      },
+      {
+        "id": "effects-floatingnavbar--scroll-visibility",
+        "name": "Scroll Visibility"
       }
     ],
     "title": "Floating Navbar"
@@ -3009,6 +3037,10 @@
       {
         "id": "maps-globe3d--slow-rotation",
         "name": "Slow Rotation"
+      },
+      {
+        "id": "maps-globe3d--drag-globe",
+        "name": "Drag Globe"
       }
     ],
     "title": "Globe 3D"
@@ -3248,6 +3280,14 @@
       {
         "id": "navigation-horizontalscrollrow--scroll-buttons",
         "name": "Scroll Buttons"
+      },
+      {
+        "id": "navigation-horizontalscrollrow--overflowing",
+        "name": "Overflowing"
+      },
+      {
+        "id": "navigation-horizontalscrollrow--keyboard-scroll",
+        "name": "Keyboard Scroll"
       }
     ],
     "title": "Horizontal Scroll Row"
@@ -3736,6 +3776,10 @@
       {
         "id": "core-link--external",
         "name": "External"
+      },
+      {
+        "id": "core-link--activate",
+        "name": "Activate"
       }
     ],
     "title": "Link"
@@ -3870,6 +3914,10 @@
       {
         "id": "effects-magneticbutton--strong",
         "name": "Strong"
+      },
+      {
+        "id": "effects-magneticbutton--pointer-and-activation",
+        "name": "Pointer And Activation"
       }
     ],
     "title": "Magnetic Button"
@@ -4607,6 +4655,10 @@
       {
         "id": "educational-paralleltimeline--tight-window",
         "name": "Tight Window"
+      },
+      {
+        "id": "educational-paralleltimeline--scroll-with-keyboard",
+        "name": "Scroll With Keyboard"
       }
     ],
     "title": "Parallel Timeline"
@@ -5076,6 +5128,10 @@
       {
         "id": "learning-progresstracker--compact-dashboard",
         "name": "Compact Dashboard"
+      },
+      {
+        "id": "learning-progresstracker--update-from-checklist",
+        "name": "Update From Checklist"
       }
     ],
     "title": "Progress Tracker"
@@ -5488,6 +5544,10 @@
       {
         "id": "effects-revealtext--delayed",
         "name": "Delayed"
+      },
+      {
+        "id": "effects-revealtext--reveal-on-scroll",
+        "name": "Reveal On Scroll"
       }
     ],
     "title": "Reveal Text"
@@ -5504,6 +5564,10 @@
       {
         "id": "layout-rightdock--default",
         "name": "Default"
+      },
+      {
+        "id": "layout-rightdock--static-overflow",
+        "name": "Static Overflow"
       }
     ],
     "title": "Right Dock"
@@ -5754,6 +5818,10 @@
       {
         "id": "utility-scrollarea--default",
         "name": "Default"
+      },
+      {
+        "id": "utility-scrollarea--scroll-with-keyboard",
+        "name": "Scroll With Keyboard"
       }
     ],
     "title": "Scroll Area"
@@ -5771,6 +5839,10 @@
       {
         "id": "effects-scrollprogress--default",
         "name": "Default"
+      },
+      {
+        "id": "effects-scrollprogress--track-reading-progress",
+        "name": "Track Reading Progress"
       }
     ],
     "title": "Scroll Progress"
@@ -6333,6 +6405,10 @@
       {
         "id": "layout-siteframe--default",
         "name": "Default"
+      },
+      {
+        "id": "layout-siteframe--skip-header",
+        "name": "Skip Header"
       }
     ],
     "title": "Site Frame"
@@ -6373,6 +6449,10 @@
       {
         "id": "layout-siteshell--with-theme-control",
         "name": "With Theme Control"
+      },
+      {
+        "id": "layout-siteshell--reach-theme-from-footer",
+        "name": "Reach Theme From Footer"
       }
     ],
     "title": "Site Shell"
@@ -6389,6 +6469,10 @@
       {
         "id": "layout-siteshellstatic--default",
         "name": "Default"
+      },
+      {
+        "id": "layout-siteshellstatic--use-mobile-menu",
+        "name": "Use Mobile Menu"
       }
     ],
     "title": "Site Shell Static"
@@ -6805,6 +6889,10 @@
       {
         "id": "educational-storymap--single-chapter",
         "name": "Single Chapter"
+      },
+      {
+        "id": "educational-storymap--follow-chapters-on-scroll",
+        "name": "Follow Chapters On Scroll"
       }
     ],
     "title": "Story Map"
@@ -7084,6 +7172,10 @@
       {
         "id": "effects-textanimate--by-character",
         "name": "By Character"
+      },
+      {
+        "id": "effects-textanimate--animate-on-scroll",
+        "name": "Animate On Scroll"
       }
     ],
     "title": "Text Animate"
@@ -7130,6 +7222,10 @@
       {
         "id": "effects-textreveal--default",
         "name": "Default"
+      },
+      {
+        "id": "effects-textreveal--reveal-words-on-scroll",
+        "name": "Reveal Words On Scroll"
       }
     ],
     "title": "Text Reveal"
@@ -7240,6 +7336,10 @@
       {
         "id": "utility-themetoggle--default",
         "name": "Default"
+      },
+      {
+        "id": "utility-themetoggle--choose-theme",
+        "name": "Choose Theme"
       }
     ],
     "title": "Theme Toggle"
@@ -7501,6 +7601,10 @@
       {
         "id": "content-tldrsection--default",
         "name": "Default"
+      },
+      {
+        "id": "content-tldrsection--toggle-summary",
+        "name": "Toggle Summary"
       }
     ],
     "title": "TLDR Section"
@@ -7966,6 +8070,10 @@
       {
         "id": "navigation-viewswitcher--default",
         "name": "Default"
+      },
+      {
+        "id": "navigation-viewswitcher--select-view-with-keyboard",
+        "name": "Select View With Keyboard"
       }
     ],
     "title": "View Switcher"

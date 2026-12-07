@@ -39,6 +39,7 @@ export const Demo: Story = {
   parameters: { demo: { durationMs: 5000 } },
   play: demoPlay(async (demo, { canvas }) => {
     const [input, output] = canvas.getAllByRole("group");
+    if (!input || !output) throw new Error("Expected input and output groups");
     await expect(input).not.toHaveAttribute("open");
     await expect(output).not.toHaveAttribute("open");
     await demo.click(within(input).getByText("Tool input"));

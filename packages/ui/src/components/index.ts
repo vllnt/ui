@@ -889,7 +889,11 @@ export {
   type NavItem,
 } from "./organisms/navbar-saas/navbar-saas";
 export { useMobile } from "./organisms/navbar-saas/use-mobile";
-export { RightDock, type RightDockProps } from "./atoms/right-dock/right-dock";
+export {
+  RightDock,
+  type RightDockLabels,
+  type RightDockProps,
+} from "./atoms/right-dock/right-dock";
 export { Sidebar } from "./molecules/sidebar/sidebar";
 export type { SidebarItem, SidebarSection } from "./molecules/sidebar/sidebar";
 export {
@@ -1483,6 +1487,7 @@ export { useSocialFab } from "./atoms/social-fab/use-social-fab";
 // Scroll/View components
 export {
   HorizontalScrollRow,
+  type HorizontalScrollRowLabels,
   type HorizontalScrollRowProps,
 } from "./molecules/horizontal-scroll-row/horizontal-scroll-row";
 export {

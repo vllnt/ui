@@ -1,5 +1,30 @@
+import { createElement } from "react";
+
+import { render, screen } from "@testing-library/react";
+import postcss, { type Root } from "postcss";
+import tailwindcss from "tailwindcss";
+
+import { FloatingToolbar } from "../components/atoms/floating-toolbar/floating-toolbar";
+import { Terminal } from "../components/organisms/terminal/terminal";
+import preset from "../tailwind-preset";
+
 import {
+  blend,
   contrast,
+  flatStack,
+  type GlassTint,
+  gradientStack,
+  type Rgb,
+  type Rgba,
+  shippedStacks,
+  SPECULAR_BREAK,
+  SPECULAR_END,
+  SPECULAR_START,
+  type Stack,
+  worst,
+  worstOver,
+} from "./__tests__/contrast";
+import {
   glassPalette,
   type Mode,
   oklchToRgb,
@@ -14,10 +39,9 @@ import { THEME_PRESETS } from "./theme-presets";
 /*
  * WCAG 2.2 AA on the glass material, from the shipped theme CSS (the
  * `data-glass="on"` scope: the base theme is solid), by the method
- * of the glass-default r8 recipe: relative luminance, an sRGB alpha blend with
- * each alpha taken as its stored byte over 255, every point from the top to
- * the bottom of the part (0 to 1 in 0.01 steps), over a white, a mid-grey
- * (#808080) and a black backdrop. Text needs 4.5:1 (WCAG 1.4.3), a control
+ * of the glass-default r8 recipe (`__tests__/contrast.ts`, which the
+ * Storybook gate shares), with each alpha taken as its stored byte over 255.
+ * Text needs 4.5:1 (WCAG 1.4.3), a control
  * boundary 3:1 (WCAG 1.4.11). The hairline edge is decorative and not tested.
  *
  * Two stacks per class, and a part has to pass both:
@@ -27,26 +51,10 @@ import { THEME_PRESETS } from "./theme-presets";
  *   the Penpot libraries draw it (a token cannot bind a gradient there).
  */
 
-type Rgb = readonly number[];
-
 type Tint = { readonly bottom: string; readonly top: string };
-
-const WHITE: Rgb = [255, 255, 255];
-
-const BACKDROPS: readonly Rgb[] = [WHITE, [128, 128, 128], [0, 0, 0]];
-
-const STEPS: readonly number[] = Array.from(
-  { length: 101 },
-  (_, index) => index / 100,
-);
 
 const TEXT_MINIMUM = 4.5;
 const BOUNDARY_MINIMUM = 3;
-
-/** The CSS specular gradient: alpha 0.70 at 0, 0 at 0.45 and 0.12 at 1, times sheen-opacity. */
-const SPECULAR_START = 0.7;
-const SPECULAR_END = 0.12;
-const SPECULAR_BREAK = 0.45;
 
 /** The recipe's gradient stack uses these specular stops per tone, the dark ones as in the recipe scripts. */
 const RECIPE_SPECULAR: Readonly<Record<Mode, readonly [number, number]>> = {
@@ -78,75 +86,17 @@ function hexAlpha(value: string): { alpha: number; rgb: number[] } {
   };
 }
 
-/** `color` at `alpha` over `backdrop`, unrounded like the recipe scripts. */
-function blend(backdrop: Rgb, color: Rgb, alpha: number): number[] {
-  return backdrop.map(
-    (channel, index) => channel * (1 - alpha) + (color[index] ?? 0) * alpha,
-  );
-}
-
-function specular(step: number, start: number, end: number): number {
-  return step <= SPECULAR_BREAK
-    ? start * (1 - step / SPECULAR_BREAK)
-    : (end * (step - SPECULAR_BREAK)) / (1 - SPECULAR_BREAK);
-}
-
-type Stack = (backdrop: Rgb, step: number) => number[];
-
-function gradientStack(
-  tint: Tint,
-  [specularStart, specularEnd]: readonly [number, number],
-): Stack {
-  const top = hexAlpha(tint.top);
-  const bottom = hexAlpha(tint.bottom);
-  return (backdrop, step) => {
-    const alpha = top.alpha + (bottom.alpha - top.alpha) * step;
-    const rgb = top.rgb.map(
-      (channel, index) => channel + ((bottom.rgb[index] ?? 0) - channel) * step,
-    );
-    return blend(
-      blend(backdrop, rgb, alpha),
-      WHITE,
-      specular(step, specularStart, specularEnd),
-    );
-  };
-}
-
-function flatStack(tint: Tint, sheen: number): Stack {
-  const top = hexAlpha(tint.top);
-  return (backdrop, step) =>
-    blend(
-      blend(backdrop, top.rgb, top.alpha),
-      WHITE,
-      sheen * specular(step, SPECULAR_START, SPECULAR_END),
-    );
+/** A `#RRGGBB[AA]` tint pair as channels. */
+function parseTint(tint: Tint): GlassTint {
+  return { bottom: hexAlpha(tint.bottom), top: hexAlpha(tint.top) };
 }
 
 /** The two stacks of the recipe scripts. */
-function recipeStacks(tone: Mode, tint: Tint): readonly Stack[] {
+function recipeStacks(tone: Mode, tint: GlassTint): readonly Stack[] {
   return [
     gradientStack(tint, RECIPE_SPECULAR[tone]),
     flatStack(tint, RECIPE_SHEEN[tone]),
   ];
-}
-
-/** The two stacks of the shipped CSS, with the specular stops scaled by the shipped sheen-opacity. */
-function shippedStacks(tint: Tint, sheen: number): readonly Stack[] {
-  return [
-    gradientStack(tint, [SPECULAR_START * sheen, SPECULAR_END * sheen]),
-    flatStack(tint, sheen),
-  ];
-}
-
-/** Lowest contrast of `foreground` over every stack, backdrop and step. */
-function worst(stacks: readonly Stack[], foreground: Rgb): number {
-  return Math.min(
-    ...stacks.flatMap((stack) =>
-      BACKDROPS.flatMap((backdrop) =>
-        STEPS.map((step) => contrast(foreground, stack(backdrop, step))),
-      ),
-    ),
-  );
 }
 
 /** The Kbd glass chip: a 9 % ink wash over the glass, with 75 % ink text on it. */
@@ -155,30 +105,28 @@ const CHIP_TEXT = 0.75;
 
 /** Lowest contrast of the Kbd glass chip text over every stack, backdrop and step. */
 function worstChip(stacks: readonly Stack[], ink: Rgb): number {
-  return Math.min(
-    ...stacks.flatMap((stack) =>
-      BACKDROPS.flatMap((backdrop) =>
-        STEPS.map((step) => {
-          const wash = blend(stack(backdrop, step), ink, CHIP_WASH);
-          return contrast(blend(wash, ink, CHIP_TEXT), wash);
-        }),
-      ),
-    ),
-  );
+  return worstOver(stacks, (background) => {
+    const wash = blend(background, ink, CHIP_WASH);
+    return contrast(blend(wash, ink, CHIP_TEXT), wash);
+  });
 }
 
-type Surface = { readonly default: Tint; readonly dense: Tint; sheen: number };
+type Surface = {
+  readonly default: GlassTint;
+  readonly dense: GlassTint;
+  sheen: number;
+};
 
 function surface(colors: Palette): Surface {
   return {
-    default: {
+    default: parseTint({
       bottom: token(colors, "material-glass-tint-bottom"),
       top: token(colors, "material-glass-tint-top"),
-    },
-    dense: {
+    }),
+    dense: parseTint({
       bottom: token(colors, "material-glass-tint-dense-bottom"),
       top: token(colors, "material-glass-tint-dense-top"),
-    },
+    }),
     sheen: Number(token(colors, "material-glass-sheen-opacity")),
   };
 }
@@ -186,6 +134,232 @@ function surface(colors: Palette): Surface {
 function role(colors: Palette, name: string): number[] {
   return oklchToRgb(token(colors, name));
 }
+
+type TerminalStyles = {
+  comment: DOMTokenList;
+  css: Root;
+  fill: DOMTokenList;
+  output: DOMTokenList;
+};
+
+async function terminalStyles(): Promise<TerminalStyles> {
+  const { container } = render(
+    createElement(Terminal, {
+      lines: [
+        { content: "Install dependencies", type: "comment" },
+        { content: "Dependencies installed", type: "output" },
+      ],
+    }),
+  );
+  const terminal = container.firstElementChild;
+  if (!terminal) throw new Error("Missing Terminal surface");
+
+  const result = await postcss([
+    tailwindcss({
+      ...preset,
+      content: [{ extension: "html", raw: terminal.outerHTML }],
+    }),
+  ]).process("@tailwind utilities;", { from: undefined });
+
+  return {
+    comment: screen.getByText("# Install dependencies").classList,
+    css: result.root,
+    fill: terminal.classList,
+    output: screen.getByText("Dependencies installed").classList,
+  };
+}
+
+function terminalUtilityDeclarations(css: Root, utility: string) {
+  const selector = `.${CSS.escape(utility)}${
+    utility.startsWith("dark:") ? ":is(.dark *)" : ""
+  }`;
+  const declarations = new Map<string, string>();
+  css.walkRules(selector, (rule) => {
+    rule.walkDecls(({ prop, value }) => {
+      declarations.set(prop, value);
+    });
+  });
+  return declarations;
+}
+
+function terminalColorDeclarations(
+  css: Root,
+  utilities: string[],
+  property: "background-color" | "color",
+) {
+  const matches = utilities.flatMap((utility) => {
+    const declarations = terminalUtilityDeclarations(css, utility);
+    if (declarations.size === 0) {
+      throw new Error(`Tailwind emits no ${property} for ${utility}`);
+    }
+    return declarations.has(property) ? [{ declarations, utility }] : [];
+  });
+  if (matches.length > 1) {
+    const names = matches.map(({ utility }) => utility).join(", ");
+    throw new Error(`Competing Terminal ${property} classes: ${names}`);
+  }
+  return matches[0]?.declarations;
+}
+
+function terminalColor(
+  classes: DOMTokenList,
+  property: "background-color" | "color",
+  { colors, css, mode }: { colors: Palette; css: Root; mode: Mode },
+): Rgba {
+  const prefix = property === "color" ? "text-" : "bg-";
+  const variants = [...classes];
+  // The dark variant overrides the base rule. Two color utilities in the
+  // same group would make the measured color depend on CSS rule order.
+  const dark =
+    mode === "dark"
+      ? terminalColorDeclarations(
+          css,
+          variants.filter((utility) => utility.startsWith(`dark:${prefix}`)),
+          property,
+        )
+      : undefined;
+  const declarations =
+    dark ??
+    terminalColorDeclarations(
+      css,
+      variants.filter((utility) => utility.startsWith(prefix)),
+      property,
+    );
+  const value = declarations?.get(property);
+  if (!value) throw new Error(`Missing Terminal ${property} class`);
+
+  const resolved = value.replaceAll(
+    /var\((--tw-[\w-]+)(?:,\s*([\d.]+))?\)/g,
+    (match, name: string, fallback?: string) =>
+      declarations?.get(name) ?? fallback ?? match,
+  );
+  const [, tokenName, tokenAlpha] =
+    /^oklch\(var\(--([\w-]+)\) \/ ([\d.]+)\)$/.exec(resolved) ?? [];
+  if (tokenName) {
+    return { alpha: Number(tokenAlpha), rgb: role(colors, tokenName) };
+  }
+  const [, channels, rgbAlpha] =
+    /^rgb\(([\d ]+) \/ ([\d.]+)\)$/.exec(resolved) ?? [];
+  if (channels) {
+    return { alpha: Number(rgbAlpha), rgb: channels.split(" ").map(Number) };
+  }
+  throw new Error(`Unsupported Terminal ${property}: ${value}`);
+}
+
+function textContrast(background: Rgb, ink: Rgba): number {
+  return contrast(blend(background, ink.rgb, ink.alpha), background);
+}
+
+describe("Terminal comments", () => {
+  let styles: TerminalStyles;
+  beforeAll(async () => {
+    styles = await terminalStyles();
+  });
+
+  it.each(
+    THEME_NAMES.flatMap((theme) =>
+      MODES.flatMap((mode) =>
+        (["glass", "solid"] as const).map((material) => ({
+          material,
+          mode,
+          theme,
+        })),
+      ),
+    ),
+  )(
+    "keep 4.5:1 and stay below output in $theme ($mode, $material)",
+    ({ material, mode, theme }) => {
+      const colors =
+        material === "glass" ? glassPalette(theme, mode) : palette(theme, mode);
+      const context = { colors, css: styles.css, mode };
+      const comment = terminalColor(styles.comment, "color", context);
+      const output = terminalColor(styles.output, "color", context);
+      const fill = terminalColor(styles.fill, "background-color", context);
+      const glass = material === "glass" ? surface(colors) : undefined;
+      const underlay = glass
+        ? [glass.default, glass.dense].flatMap((tint) =>
+            shippedStacks(tint, glass.sheen),
+          )
+        : [() => role(colors, "background")];
+
+      // The Terminal fill is opaque, including inside a glass surface.
+      const backgrounds = underlay.map(
+        (stack): Stack =>
+          (backdrop, step) =>
+            blend(stack(backdrop, step), fill.rgb, fill.alpha),
+      );
+      const ratio = worstOver(backgrounds, (background) =>
+        textContrast(background, comment),
+      );
+      const gap = worstOver(
+        backgrounds,
+        (background) =>
+          textContrast(background, output) - textContrast(background, comment),
+      );
+      expect(ratio, `${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(
+        TEXT_MINIMUM,
+      );
+      expect(gap, "Output contrast minus comment contrast").toBeGreaterThan(0);
+    },
+  );
+});
+
+function destructiveHoverAlpha(): number {
+  render(
+    createElement(FloatingToolbar, {
+      actions: [
+        {
+          id: "delete",
+          label: "Delete",
+          onActivate: vi.fn(),
+          variant: "destructive",
+        },
+      ],
+      x: 0,
+      y: 0,
+    }),
+  );
+  const classes = screen.getByRole("button", { name: "Delete" }).className;
+  const dark = /(?:^|\s)dark:hover:bg-red-500\/(\d+)(?:\s|$)/.exec(classes);
+  const hover = /(?:^|\s)hover:bg-red-500\/(\d+)(?:\s|$)/.exec(classes);
+  const opacity = dark?.[1] ?? hover?.[1];
+  expect(opacity).toBeDefined();
+  return Number(opacity) / 100;
+}
+
+describe("FloatingToolbar destructive hover", () => {
+  const red500: Rgb = [239, 68, 68];
+  const red300: Rgb = [252, 165, 165];
+
+  it("keeps dark-glass hover at 4.5:1 with a distinct fill from rest", () => {
+    const { dense, sheen } = surface(glassPalette(DEFAULT_THEME, "dark"));
+    const alpha = destructiveHoverAlpha();
+    const ratio = worst(
+      shippedStacks(dense, sheen).map(
+        (stack): Stack =>
+          (backdrop, step) =>
+            blend(stack(backdrop, step), red500, alpha),
+      ),
+      red300,
+    );
+    expect(ratio).toBeGreaterThanOrEqual(TEXT_MINIMUM);
+    expect(ratio).toBeCloseTo(4.72, 2);
+    expect(Math.abs(alpha - 0.1)).toBeGreaterThanOrEqual(0.05);
+  });
+
+  it("improves solid-dark hover contrast over the former 20% fill", () => {
+    const background = role(palette(DEFAULT_THEME, "dark"), "card");
+    const ratio = contrast(
+      red300,
+      blend(background, red500, destructiveHoverAlpha()),
+    );
+    expect(ratio).toBeGreaterThanOrEqual(
+      contrast(red300, blend(background, red500, 0.2)),
+    );
+    expect(ratio).toBeGreaterThanOrEqual(TEXT_MINIMUM);
+    expect(ratio).toBeCloseTo(10.72, 2);
+  });
+});
 
 describe("the recipe's AA method, with the recipe's foreground", () => {
   /*
@@ -258,17 +432,26 @@ describe("the recipe's AA method, with the recipe's foreground", () => {
 
   it.each(fixtures)("$name measures $expected:1 worst", (fixture) => {
     expect(
-      worst(recipeStacks(fixture.mode, fixture.tint), foreground[fixture.mode]),
+      worst(
+        recipeStacks(fixture.mode, parseTint(fixture.tint)),
+        foreground[fixture.mode],
+      ),
     ).toBeCloseTo(fixture.expected, 2);
   });
 
   it("fails the first recipe draft's dark default tint and passes the settled one", () => {
     const recipe = worst(
-      recipeStacks("dark", { bottom: "#14141499", top: "#1C1C1CAF" }),
+      recipeStacks(
+        "dark",
+        parseTint({ bottom: "#14141499", top: "#1C1C1CAF" }),
+      ),
       foreground.dark,
     );
     const raised = worst(
-      recipeStacks("dark", { bottom: "#1414149C", top: "#1C1C1CB2" }),
+      recipeStacks(
+        "dark",
+        parseTint({ bottom: "#1414149C", top: "#1C1C1CB2" }),
+      ),
       foreground.dark,
     );
     expect(recipe).toBeLessThan(TEXT_MINIMUM);
@@ -312,7 +495,7 @@ describe.each(
     ? ownDefault
     : dense;
   const foreground = role(colors, "foreground");
-  const both = (tint: Tint): readonly Stack[] => [
+  const both = (tint: GlassTint): readonly Stack[] => [
     ...recipeStacks(mode, tint),
     ...shippedStacks(tint, sheen),
   ];
