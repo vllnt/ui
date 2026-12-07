@@ -5,8 +5,6 @@ import { demoPlay } from "../../../../.storybook/demo";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs";
 
-import type { TabsProps } from "./tabs";
-
 const meta = {
   args: {
     children: null,
@@ -26,7 +24,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-function renderAccountTabs(args: TabsProps): React.ReactNode {
+function renderAccountTabs(args: React.ComponentProps<typeof Tabs>): React.ReactElement {
   return (
     <Tabs {...args} className="w-full max-w-md">
       <TabsList aria-label="Account settings">

@@ -4,19 +4,10 @@ import { TutorialCard } from "./tutorial-card";
 
 const meta = {
   args: {
+    href: "#",
     labels: {
       completed: "completed",
-      difficulty: {
-    tutorial: {
-      description: "A description",
-      difficulty: "advanced",
-      estimatedTime: "estimatedTime",
-      id: "1",
-      sectionCount: 0,
-      tags: ["example"],
-      title: "Example Title",
-    },
-  } as Record<string, string>,
+      difficulty: {},
       sectionsCount: "sectionsCount",
     },
     tutorial: {

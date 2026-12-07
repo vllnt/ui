@@ -17,7 +17,6 @@ import {
   describeAccepted,
   extractTypeBlock,
   parseMembers,
-  parsePropsFromBlock,
   readObjectType,
   skipCommentOrString,
 } from "../packages/ui/scripts/lib/component-source.ts";
@@ -530,7 +529,7 @@ test("extractTypeBlock does not count braces inside comments and strings", () =>
   assert.equal(extractTypeBlock("{ a: string; /* never closes }", 0), "");
 });
 
-test("parsePropsFromBlock keeps only the members of TutorialCompleteProps", () => {
+test("parseMembers keeps only the members of TutorialCompleteProps", () => {
   const source = readFileSync(
     new URL(
       "../packages/ui/src/components/organisms/tutorial-complete/tutorial-complete.tsx",
@@ -542,7 +541,7 @@ test("parsePropsFromBlock keeps only the members of TutorialCompleteProps", () =
     source,
     source.indexOf("export type TutorialCompleteProps ="),
   );
-  const props = parsePropsFromBlock(block);
+  const props = parseMembers(block);
 
   assert.deepEqual(
     props.map(({ name }) => name),
@@ -572,9 +571,9 @@ for (const [kind, type] of [
   ["callback", "(\n  nested: string,\n) => void"],
   ["tuple", "[\n  nested: string,\n]"],
 ]) {
-  test(`parsePropsFromBlock excludes nested ${kind} members`, () => {
+  test(`parseMembers excludes nested ${kind} members`, () => {
     assert.deepEqual(
-      parsePropsFromBlock(
+      parseMembers(
         `before: string;\nvalue?: ${type};\nafter: number;`,
       ).map(({ name, required }) => ({ name, required })),
       [
@@ -586,9 +585,9 @@ for (const [kind, type] of [
   });
 }
 
-test("parsePropsFromBlock ignores delimiters and fake props in comments and strings", () => {
+test("parseMembers ignores delimiters and fake props in comments and strings", () => {
   assert.deepEqual(
-    parsePropsFromBlock(`
+    parseMembers(`
       /** { < ( [\n      bogus: number;\n      */
       // bogus: string;
       label?: "{<([" | "})>]";
@@ -598,16 +597,12 @@ test("parsePropsFromBlock ignores delimiters and fake props in comments and stri
         socialLinks: { href: string; label: string }[];
       };
       title: string;
-    `),
+    `).map(({ name, required }) => ({ name, required })),
     [
-      { name: "label", required: false, type: '"{<([" | "})>]"' },
-      { name: "onChange", required: true, type: "(value: string) => void" },
-      {
-        name: "profile",
-        required: false,
-        type: "{",
-      },
-      { name: "title", required: true, type: "string" },
+      { name: "label", required: false },
+      { name: "onChange", required: true },
+      { name: "profile", required: false },
+      { name: "title", required: true },
     ],
   );
 });

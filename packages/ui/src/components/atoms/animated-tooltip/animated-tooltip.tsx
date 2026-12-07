@@ -10,7 +10,10 @@ import { cn } from "../../../lib/utils";
 export type TooltipSide = "bottom" | "top";
 
 /** Props for {@link AnimatedTooltip}. */
-export type AnimatedTooltipProps = React.ComponentPropsWithoutRef<"div"> & {
+export type AnimatedTooltipProps = Omit<
+  React.ComponentPropsWithoutRef<"div">,
+  "content"
+> & {
   /** Trigger element that reveals the tooltip on hover or focus. */
   children: React.ReactNode;
   /** Content shown inside the tooltip bubble. */

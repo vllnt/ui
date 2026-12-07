@@ -1,8 +1,15 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
+    "declaration": false,
     "noEmit": true
   },
-  "include": [".storybook/demo.ts", ".storybook/demo-runner.stories.tsx"],
+  "include": [
+    "src/types",
+    "src/**/*.stories.tsx",
+    ".storybook/*.stories.tsx",
+    ".storybook/decorators.tsx",
+    ".storybook/demo.ts"
+  ],
   "exclude": ["node_modules"]
 }

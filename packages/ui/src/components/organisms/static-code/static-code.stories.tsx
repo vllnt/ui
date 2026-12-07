@@ -49,9 +49,8 @@ export const CopyCode: Story = {
   },
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Copy code" }));
-    await expect(navigator.clipboard.writeText).toHaveBeenCalledExactlyOnceWith(
-      args.code,
-    );
+    await expect(navigator.clipboard.writeText).toHaveBeenCalledTimes(1);
+    await expect(navigator.clipboard.writeText).toHaveBeenCalledWith(args.code);
     await expect(
       await canvas.findByRole("button", { name: "Copied" }),
     ).toBeVisible();
