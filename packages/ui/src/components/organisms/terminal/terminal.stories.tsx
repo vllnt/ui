@@ -4,10 +4,16 @@ import { Terminal } from "./terminal";
 
 const meta = {
   args: {
-    lines: [{
+    lines: [
+      {
+        content: "Run the command",
+        type: "comment",
+      },
+      {
         content: "content",
         type: "command",
-      }],
+      },
+    ],
   },
   component: Terminal,
   title: "Content/Terminal",
