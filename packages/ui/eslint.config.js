@@ -38,9 +38,7 @@ const nextImportPath = { name: 'next', message: NEXT_IMPORT_MESSAGE }
 const nextImportPattern = { group: ['next/*'], message: NEXT_IMPORT_MESSAGE }
 
 /** Only the Next.js adapter may import `next/*`. */
-const nextImportAllowlist = [
-  'src/adapters/next.tsx',
-]
+const nextAdapterFiles = ['src/adapters/next.tsx']
 
 export default [
   {
@@ -109,7 +107,7 @@ export default [
     // Components reach links, images and navigation through the framework
     // adapter (lib/ui-adapter, issue #737), never through `next/*`.
     files: ['src/**/*.{ts,tsx}'],
-    ignores: [...variantOracleFiles, ...nextImportAllowlist],
+    ignores: [...variantOracleFiles, ...nextAdapterFiles],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -119,7 +117,7 @@ export default [
   },
   {
     // The Next.js adapter keeps the variant restrictions.
-    files: nextImportAllowlist,
+    files: nextAdapterFiles,
     ignores: variantOracleFiles,
     rules: { 'no-restricted-imports': ['error', { paths: variantImportPaths }] },
   },
