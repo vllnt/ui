@@ -210,6 +210,25 @@ describe("the published dist Next.js boundary", () => {
     },
   );
 
+  it("prefers a declaration file over a shadowed directory index", () => {
+    const result = checkFixture({
+      "dist/choice.d.ts": "export declare const Choice: unknown;",
+      "dist/choice/index.d.ts":
+        'export type { NextPage as Choice } from "next";',
+      "dist/index.d.ts": 'export { Choice } from "./choice";',
+    });
+    expect(result.status).toBe(0);
+  });
+
+  it("does not append a declaration extension to an explicit JavaScript path", () => {
+    const result = checkFixture({
+      "dist/choice.d.ts": "export declare const Choice: unknown;",
+      "dist/choice.js.d.ts": 'export type { NextPage as Choice } from "next";',
+      "dist/index.d.ts": 'export { Choice } from "./choice.js";',
+    });
+    expect(result.status).toBe(0);
+  });
+
   it("follows package self-references to the adapter", () => {
     expect(
       checkFixture({
