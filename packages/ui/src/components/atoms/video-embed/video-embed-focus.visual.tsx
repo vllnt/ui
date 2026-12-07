@@ -190,15 +190,17 @@ for (const theme of ["light", "dark"]) {
         const count = await page.evaluateHandle(() => {
           let callbacks = 0;
           const setInterval = window.setInterval;
-          window.setInterval = (handler, delay, ...args) => {
-            if (typeof handler !== "function") {
-              return setInterval(handler, delay, ...args);
-            }
-            return setInterval(() => {
-              callbacks += 1;
-              handler(...args);
-            }, delay);
-          };
+          Object.defineProperty(window, "setInterval", {
+            value: (handler: TimerHandler, delay?: number, ...args: unknown[]) => {
+              if (typeof handler !== "function") {
+                return setInterval(handler, delay, ...args);
+              }
+              return setInterval(() => {
+                callbacks += 1;
+                handler(...args);
+              }, delay);
+            },
+          });
           return {
             read: () => callbacks,
             restore: () => {
