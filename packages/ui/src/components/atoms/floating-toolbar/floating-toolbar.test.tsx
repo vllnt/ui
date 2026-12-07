@@ -39,7 +39,13 @@ describe("FloatingToolbar", () => {
       "vllnt-glass-floating",
       "vllnt-glass-dense",
     );
-    expect(action("delete")).toHaveClass("text-red-800", "dark:text-red-300");
+    expect(action("delete")).toHaveClass(
+      "bg-red-500/10",
+      "text-red-800",
+      "hover:bg-red-500/20",
+      "dark:text-red-300",
+      "dark:hover:bg-red-500/5",
+    );
   });
 
   it("fires onActivate when an action is clicked, but not for disabled actions", () => {
