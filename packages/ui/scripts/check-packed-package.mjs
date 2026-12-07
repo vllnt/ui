@@ -10,14 +10,17 @@ import {
   symlink,
   writeFile,
 } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
 import { PACKAGES, planComponentDocs } from "../../../scripts/agent-docs.mjs";
 import { collectSubpaths, LIBRARY_SUBPATHS } from "./subpaths.ts";
+import { checkViteConsumer } from "./check-vite-consumer.mjs";
 
 const packageDirectory = resolve(import.meta.dirname, "..");
-const temporaryDirectory = await mkdtemp(join(tmpdir(), "vllnt-ui-pack-"));
+const cacheDirectory = join(homedir(), ".cache", "ui");
+await mkdir(cacheDirectory, { recursive: true });
+const temporaryDirectory = await mkdtemp(join(cacheDirectory, "vllnt-ui-pack-"));
 const relativeSpecifierPattern =
   /(\b(?:from|import)\s*(?:\(\s*)?)(["'])(\.\.?\/[^"'?#]+)\2/g;
 
@@ -672,6 +675,7 @@ try {
   }
 
   await assertResolvableRelativeSpecifiers(packedDirectory);
+  await checkViteConsumer(tarballPath, manifest);
   await assertNodeResolution(manifest, packedDirectory);
   await assertTailwindMergeFree();
   await assertSubpathTypes(packedDirectory);
