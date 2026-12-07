@@ -67,4 +67,18 @@ describe("loadEditorPresets", () => {
     ]);
     expect(tokenSets).toEqual(tokenSets.map(() => tokens));
   });
+
+  it("keeps a preset's status token overrides out of the editable palette", async () => {
+    const css = `html[data-theme="dusk"] {
+  --foreground: 0.2 0.1 150;
+  --success: 0.48 0.11 155;
+}`;
+    expect(parsePresetPalettes(css).get("dusk")?.light).toEqual({
+      foreground: "0.2 0.1 150",
+    });
+    const presets = await loadEditorPresets();
+    const dusk = presets.find(({ name }) => name === "dusk");
+    expect(dusk?.theme.light).not.toHaveProperty("success");
+    expect(THEME_TOKENS.map((token) => token.name)).not.toContain("success");
+  });
 });

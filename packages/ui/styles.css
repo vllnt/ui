@@ -501,6 +501,14 @@
     --vllnt-glass-shadow: var(--shadow-glass-floating);
   }
 
+  /* Forced colors remove gradients, so the solid surface needs a system fill. */
+  @media (forced-colors: active) {
+    .vllnt-glass,
+    .vllnt-glass-floating {
+      background-color: Canvas;
+    }
+  }
+
   .vllnt-glass-dense {
     --vllnt-glass-tint-top: var(--material-glass-tint-dense-top);
     --vllnt-glass-tint-bottom: var(--material-glass-tint-dense-bottom);

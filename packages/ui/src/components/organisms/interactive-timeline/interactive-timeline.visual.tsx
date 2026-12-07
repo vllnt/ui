@@ -80,3 +80,57 @@ test.describe("InteractiveTimeline Visual", () => {
     );
   });
 });
+
+const AXIS_LABEL_CASES = [
+  { locale: "en-US", width: 800 },
+  { locale: "pt-BR", width: 800 },
+  { locale: "ru-RU", width: 1280 },
+  { locale: "vi-VN", width: 1280 },
+  { locale: "ko-KR", width: 1280 },
+];
+
+for (const { locale, width } of AXIS_LABEL_CASES) {
+  test.describe(`InteractiveTimeline axis labels in ${locale} at ${String(width)} px`, () => {
+    test.use({ locale, viewport: { height: 600, width } });
+
+    test("keeps the first and last labels whole inside the axis", async ({
+      mount,
+    }) => {
+      const component = await mount(
+        <InteractiveTimeline
+          categories={CATEGORIES}
+          endDate={TIMELINE_END}
+          events={EVENTS}
+          startDate={TIMELINE_START}
+          tracks={TRACKS}
+        >
+          <InteractiveTimelineToolbar>
+            <InteractiveTimelineZoomIn />
+            <InteractiveTimelineZoomOut />
+            <InteractiveTimelineToday />
+            <InteractiveTimelineFilter categories={CATEGORIES} />
+          </InteractiveTimelineToolbar>
+        </InteractiveTimeline>,
+      );
+      const axis = await component.locator("[data-start]").boundingBox();
+      const labels = await component
+        .locator("[data-start] > span")
+        .evaluateAll((spans) =>
+          spans.map((span) => {
+            const box = span.getBoundingClientRect();
+            return { left: box.left, right: box.right };
+          }),
+        );
+      expect(axis).not.toBeNull();
+      expect(labels.length).toBeGreaterThan(1);
+      const left = axis?.x ?? 0;
+      const right = left + (axis?.width ?? 0);
+      expect(labels[0]?.left).toBeGreaterThanOrEqual(left);
+      expect(labels.at(-1)?.right).toBeLessThanOrEqual(right);
+      const overlaps = labels
+        .slice(1)
+        .filter((label, index) => label.left < (labels[index]?.right ?? 0));
+      expect(overlaps).toEqual([]);
+    });
+  });
+}

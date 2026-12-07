@@ -1,4 +1,5 @@
 import { react } from '@vllnt/eslint-config'
+import { defineConfig, globalIgnores } from 'eslint/config'
 
 import a12Allowlist from './eslint-rules/a12-allowlist.js'
 import a12StatusTextColour from './eslint-rules/a12-status-text-colour.js'
@@ -40,12 +41,14 @@ const nextImportPattern = { group: ['next/*'], message: NEXT_IMPORT_MESSAGE }
 /** Only the Next.js adapter may import `next/*`. */
 const nextAdapterFiles = ['src/adapters/next.tsx']
 
-export default [
-  {
-    // Build-tool configs outside the typed component surface are not linted
-    // (postcss.config.mjs, tailwind.config.ts, tsup/playwright configs).
-    ignores: ['node_modules/**', 'dist/**', 'storybook-static/**', 'storybook-base/**', '.visual-diff/**', '.client-js/**', '.storybook/**', 'eslint.config.js', 'eslint-rules/**', 'scripts/**', 'playwright-ct.config.ts', 'playwright-ct.next-themes.config.ts', 'playwright/**', 'postcss.config.mjs', 'tailwind.config.ts', 'tsup.config.ts', 'tsup.preset-cjs.config.ts', 'src/**/*.visual.tsx', 'src/**/*.stories.tsx', 'src/**/*.stories.ts'],
-  },
+const storyFiles = [
+  '.storybook/**/*.{js,cjs,mjs,jsx,ts,cts,mts,tsx}',
+  '**/*.stories.{ts,tsx}',
+]
+const storyParser = react.find(({ languageOptions }) => languageOptions?.parser)
+  .languageOptions.parser
+
+const uiRules = [
   ...react,
   {
     // `__tests__` holds shared test helpers; tsup and check:atomic key on that
@@ -167,7 +170,9 @@ export default [
       '**/code-block/code-block.tsx',
       '**/conversation-thread/conversation-thread.tsx',
       '**/gantt-chart/gantt-chart.tsx',
+      '**/horizontal-scroll-row/horizontal-scroll-row.tsx',
       '**/parallel-timeline/parallel-timeline.tsx',
+      '**/right-dock/right-dock.tsx',
     ],
     rules: {
       'jsx-a11y/no-noninteractive-tabindex': [
@@ -251,12 +256,6 @@ export default [
     rules: {
       'max-lines-per-function': 'off',
       'unicorn/no-null': 'off',
-    },
-  },
-  {
-    files: ['**/*.stories.{ts,tsx}'],
-    rules: {
-      'max-lines-per-function': 'off',
     },
   },
   {
@@ -363,3 +362,45 @@ export default [
     },
   },
 ]
+
+export default defineConfig(
+  // Build-tool configs outside the typed component surface are not linted.
+  globalIgnores([
+    'node_modules/**',
+    'dist/**',
+    'storybook-static/**',
+    'storybook-base/**',
+    '.visual-diff/**',
+    '.client-js/**',
+    'eslint.config.js',
+    'eslint-rules/**',
+    'scripts/**',
+    'playwright-ct.config.ts',
+    'playwright-ct.next-themes.config.ts',
+    'playwright/**',
+    'postcss.config.mjs',
+    'tailwind.config.ts',
+    'tsup.config.ts',
+    'tsup.preset-cjs.config.ts',
+    'src/**/*.visual.tsx',
+  ]),
+  { files: ['**/*'], ignores: storyFiles, extends: uiRules },
+  {
+    // Stories only need a syntax check here, so reuse the parser without type checking.
+    files: storyFiles,
+    languageOptions: { parser: storyParser },
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'MemberExpression[object.type="MemberExpression"][object.object.type="MetaProperty"][object.object.meta.name="import"]' +
+            ':matches([object.property.name="env"], [object.property.value="env"])' +
+            ':matches([property.name="MODE"], [property.value="MODE"])',
+          message:
+            'Use isStoryGate() from .storybook/motion-play to check whether the Storybook Vitest gate is running.',
+        },
+      ],
+    },
+  },
+)

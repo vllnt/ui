@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor } from "storybook/test";
 
 import { withWrapper } from "../../../../.storybook/decorators";
+import { pressRealKey } from "../../../../.storybook/real-key";
 
 import { HorizontalScrollRow } from "./horizontal-scroll-row";
 
@@ -80,5 +81,34 @@ export const ScrollButtons: Story = {
   },
   // Its play function changes the story on load: the visual diff would
   // capture it mid-play.
+  tags: ["visual-skip"],
+};
+
+/**
+ * A row narrower than its cards, where the cards are plain `<div>`s with no
+ * keyboard access of their own. The scroll area is a named, focusable region,
+ * so keyboard users can still reach every card.
+ */
+export const Overflowing: Story = {
+  decorators: [withWrapper("w-80")],
+};
+
+/**
+ * Focus the scroll area and press the right arrow key: the browser scrolls
+ * the row. The scroll check needs a real key press, so it runs in the story
+ * gate only; a script cannot press one in the published Storybook.
+ */
+export const KeyboardScroll: Story = {
+  decorators: [withWrapper("w-80")],
+  play: async ({ canvas }) => {
+    const region = canvas.getByRole("region", { name: "Lessons, scrollable" });
+    region.focus();
+    await expect(region).toHaveFocus();
+    await expect(region.scrollLeft).toBe(0);
+    if (!(await pressRealKey("ArrowRight"))) return;
+    await waitFor(() => expect(region.scrollLeft).toBeGreaterThan(0));
+  },
+  // Its play function scrolls the row on load: the visual diff would capture
+  // it mid-play. `Overflowing` covers the same layout at rest.
   tags: ["visual-skip"],
 };

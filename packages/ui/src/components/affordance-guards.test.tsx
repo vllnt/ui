@@ -333,7 +333,6 @@ const FOCUS_PENDING: readonly string[] = [
   "atoms/table-of-contents-panel/table-of-contents-panel.tsx",
   "atoms/toast/toast.tsx",
   "atoms/tutorial-intro-content/tutorial-intro-content.tsx",
-  "atoms/video-embed/video-embed.tsx",
   "atoms/view-switcher/view-switcher.tsx",
   "atoms/workspace-switcher/workspace-switcher.tsx",
   "molecules/ai-tool-call-display/ai-tool-call-display.tsx",
@@ -343,14 +342,12 @@ const FOCUS_PENDING: readonly string[] = [
   "molecules/content-intro/content-intro.tsx",
   "molecules/cookie-consent/cookie-consent.tsx",
   "molecules/exercise/exercise.tsx",
-  "molecules/filter-bar/filter-bar.tsx",
   "molecules/knowledge-check/knowledge-check.tsx",
   "molecules/number-input/number-input.tsx",
   "molecules/pricing-table/pricing-table.tsx",
   "molecules/scope-selector/scope-selector.tsx",
   "molecules/sidebar/sidebar.tsx",
   "molecules/site-footer/site-footer.tsx",
-  "molecules/tutorial-filters/tutorial-filters.tsx",
   "organisms/combobox/combobox.tsx",
   "organisms/flow-diagram/flow-controls.tsx",
   "organisms/flow-diagram/flow-error-boundary.tsx",
@@ -370,7 +367,7 @@ const FOCUS_PENDING: readonly string[] = [
  * The most files FOCUS_PENDING may hold: 55 when the guard landed. Each A3
  * follow-up that fixes files lowers it to the new length.
  */
-const FOCUS_PENDING_CEILING = 51;
+const FOCUS_PENDING_CEILING = 48;
 
 /** A component draws the ring inline or through the shared card-link classes. */
 function stylesFocus(source: string): boolean {

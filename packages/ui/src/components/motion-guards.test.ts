@@ -83,6 +83,8 @@ const USER_DRIVEN: Readonly<Record<string, string>> = {
   "atoms/tldr-section/tldr-section.tsx":
     "shows a skeleton for 800 ms after the user expands the section",
   "atoms/toast/toast-hidden.ts": "a dismiss timer; it moves nothing",
+  "atoms/video-embed/video-embed.tsx":
+    "checks which player owns keyboard focus after Tab",
   "molecules/ai-artifact/ai-artifact.tsx":
     "resets the copied state after a copy",
   "molecules/calendar/calendar.tsx": "a frame moves focus to today",
