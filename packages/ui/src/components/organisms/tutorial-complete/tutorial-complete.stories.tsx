@@ -34,9 +34,6 @@ const meta = {
       { id: "advanced", title: "Advanced Concepts" },
     ],
     shareUrl: "https://example.com/tutorial",
-    socialLinks: [
-      { href: "https://twitter.com", label: "Twitter" },
-    ],
     title: "React Fundamentals",
   },
   argTypes: {
@@ -60,4 +57,6 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-export const HeadingOverride: Story = { args: { sectionLabelAs: "h2", titleAs: "h1" } };
+export const HeadingOverride: Story = {
+  args: { sectionLabelAs: "h2", titleAs: "h1" },
+};
