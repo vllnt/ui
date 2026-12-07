@@ -33,6 +33,7 @@ export const FollowPointer: Story = {
     const x = Math.round(bounds.left + bounds.width / 2);
     const y = Math.round(bounds.top + bounds.height / 2);
 
+    await expect(follower).not.toBeVisible();
     await userEvent.pointer({
       coords: { clientX: x, clientY: y },
       target: area,

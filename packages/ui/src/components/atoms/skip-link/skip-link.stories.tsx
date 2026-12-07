@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn } from "storybook/test";
+import { expect } from "storybook/test";
 import { pressStoryKey } from "../../../../.storybook/story-keyboard";
 
 import { SkipLink } from "./skip-link";
@@ -44,14 +44,20 @@ export const SkipToResults: Story = {
     await expect(link.getBoundingClientRect().width).toBeGreaterThan(1);
     await expect(link).toHaveAttribute("href", "#results");
 
-    // Fragment navigation would disconnect the Vitest browser transport.
-    const activate = fn((event: Event) => event.preventDefault());
-    link.addEventListener("click", activate, { once: true });
+    // Observe cancellation after React handles the click, then stop fragment
+    // navigation from disconnecting the Vitest browser transport.
+    let defaultPrevented: boolean | undefined;
+    const interceptClick = (event: MouseEvent) => {
+      if (event.target !== link) return;
+      defaultPrevented = event.defaultPrevented;
+      event.preventDefault();
+    };
+    document.addEventListener("click", interceptClick);
     try {
       await pressStoryKey(userEvent, "Enter");
-      await expect(activate).toHaveBeenCalledOnce();
+      await expect(defaultPrevented).toBe(false);
     } finally {
-      link.removeEventListener("click", activate);
+      document.removeEventListener("click", interceptClick);
     }
   },
   // The play reveals the skip link while Visual Diff would capture it.

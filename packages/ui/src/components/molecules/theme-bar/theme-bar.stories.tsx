@@ -45,16 +45,24 @@ export const ChooseTheme: Story = {
     try {
       await pressStoryKey(userEvent, "Tab");
       await expect(canvas.getByRole("radio", { name: "Light" })).toHaveFocus();
+      report.mockClear();
       await pressStoryKey(userEvent, "ArrowRight");
       await expect(dark).toHaveFocus();
-      await pressStoryKey(userEvent, "Space");
-      await expect(report).toHaveBeenCalledWith(
+      await expect(report).toHaveBeenLastCalledWith(
         "[storybook] setTheme:",
         "dark",
       );
 
+      report.mockClear();
+      await pressStoryKey(userEvent, "Space");
+      await expect(report).toHaveBeenLastCalledWith(
+        "[storybook] setTheme:",
+        "dark",
+      );
+
+      report.mockClear();
       await userEvent.click(canvas.getByRole("radio", { name: "System" }));
-      await expect(report).toHaveBeenCalledWith(
+      await expect(report).toHaveBeenLastCalledWith(
         "[storybook] setTheme:",
         "system",
       );

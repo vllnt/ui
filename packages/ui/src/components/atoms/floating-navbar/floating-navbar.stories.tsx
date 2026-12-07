@@ -43,7 +43,8 @@ export const ScrollVisibility: Story = {
           expect(nav.getBoundingClientRect().bottom).toBeLessThan(0),
         );
       }
-      window.scrollTo({ behavior: "instant", top: 0 });
+      window.scrollTo({ behavior: "instant", top: 100 });
+      await waitFor(() => expect(window.scrollY).toBe(100));
       await waitFor(() =>
         expect(nav.getBoundingClientRect().top).toBeGreaterThanOrEqual(0),
       );

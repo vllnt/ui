@@ -23,8 +23,13 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-// Use the browser history adapter so the selected view follows the URL.
-const browserAdapter: UIAdapter = {};
+// Keep query updates in the current entry so the play leaves no Back stops.
+const browserAdapter: UIAdapter = {
+  useNavigate: () => (href) => {
+    history.replaceState(history.state, "", href);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  },
+};
 
 /** Arrow keys move the tab stop. Enter selects the view and updates the URL. */
 export const SelectViewWithKeyboard: Story = {
@@ -35,6 +40,7 @@ export const SelectViewWithKeyboard: Story = {
     const grid = canvas.getByRole("tab", { name: "Grid View" });
     const url = location.href;
     const state: unknown = history.state;
+    const initialHistoryLength = history.length;
     try {
       await pressStoryKey(userEvent, "Tab");
       await expect(list).toHaveFocus();
@@ -63,6 +69,7 @@ export const SelectViewWithKeyboard: Story = {
       history.replaceState(state, "", url);
       window.dispatchEvent(new PopStateEvent("popstate"));
     }
+    await expect(history.length).toBe(initialHistoryLength);
   },
   render: (args) => (
     <UIProvider adapter={browserAdapter}>
