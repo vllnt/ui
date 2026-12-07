@@ -29,28 +29,31 @@ function getEmbedUrl(source: string, type: string): string {
   return source;
 }
 
+const activatedPlayers = new Set<Element | null>();
+
 function observePlayerFocus(player: HTMLIFrameElement | null) {
   if (!player) return;
   const { ownerDocument } = player;
   const view = ownerDocument.defaultView;
   if (!view) return;
+  activatedPlayers.add(player);
 
   let frameRequest = 0;
-  let previousFocus: Element | null | true = null;
+  let previousFocus: boolean | Element | null | undefined;
 
   const checkFocus = () => {
-    const frame = ownerDocument.activeElement?.closest("iframe") ?? null;
+    const frame = ownerDocument.activeElement;
 
     // Chromium sends the parent no pointerdown, blur, or focus event for a
     // direct cross-origin transfer. A click may inherit the keyboard ring by design.
     if (frame !== previousFocus) {
       player.toggleAttribute(
-        "data-focus",
+        "data-kbd",
         frame === player && Boolean(previousFocus),
       );
-      previousFocus = frame;
+      previousFocus = activatedPlayers.has(frame) && frame;
     }
-    frameRequest = frame ? view.requestAnimationFrame(checkFocus) : 0;
+    frameRequest = previousFocus ? view.requestAnimationFrame(checkFocus) : 0;
   };
 
   const start = (event: Event) => {
@@ -68,6 +71,7 @@ function observePlayerFocus(player: HTMLIFrameElement | null) {
   };
   listen("addEventListener");
   return () => {
+    activatedPlayers.delete(player);
     listen("removeEventListener");
     view.cancelAnimationFrame(frameRequest);
   };
@@ -93,11 +97,11 @@ export function VideoEmbed({
   return (
     <div className="my-6">
       <div
-        className={`relative rounded-lg overflow-hidden bg-muted border ring-ring has-[>button:focus-visible,>[data-focus]]:ring-2 ${aspectClass}`}
+        className={`relative rounded-lg overflow-hidden bg-muted border ring-ring has-[:focus-visible,[data-kbd]]:ring-2 ${aspectClass}`}
       >
         {isPlaying ? (
           <iframe
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture"
             allowFullScreen
             className="absolute inset-0 size-full"
             ref={observePlayerFocus}

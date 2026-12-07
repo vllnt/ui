@@ -73,6 +73,7 @@ for (const theme of ["light", "dark"]) {
             <VideoEmbed src={blankPlayer} title="First video" type="custom" />
             <VideoEmbed src={blankPlayer} title="Second video" type="custom" />
             <button type="button">After players</button>
+            <iframe src="data:text/html,%3Cinput%3E" title="Unrelated form" />
           </>,
         );
 
@@ -122,7 +123,7 @@ for (const theme of ["light", "dark"]) {
       for (const [key, from, to] of [
         ["Tab", "First video", "Second video"],
         ["Shift+Tab", "Second video", "First video"],
-      ]) {
+      ] as const) {
         test(`shows the ring on ${key} after entering by pointer`, async ({
           page,
         }) => {
@@ -139,6 +140,43 @@ for (const theme of ["light", "dark"]) {
           await expect(start.locator("..")).toHaveCSS("box-shadow", "none");
         });
       }
+
+      test("stops scheduling animation frames when an unrelated iframe has focus", async ({
+        page,
+      }) => {
+        const player = page.getByTitle("First video");
+        await player.click();
+        await expect(player).toBeFocused();
+
+        const form = page.getByTitle("Unrelated form");
+        await form.contentFrame().locator("input").click();
+        await expect(form).toBeFocused();
+
+        const scheduled = await page.evaluate(async () => {
+          const requestFrame = window.requestAnimationFrame.bind(window);
+          const nextFrame = () => new Promise<void>((resolve) => {
+            requestFrame(() => resolve());
+          });
+          // Let the observer process the transfer before sampling subsequent frames.
+          await nextFrame();
+
+          const original = window.requestAnimationFrame;
+          let count = 0;
+          window.requestAnimationFrame = (callback) => {
+            count += 1;
+            return requestFrame(callback);
+          };
+          try {
+            await nextFrame();
+            await nextFrame();
+            await nextFrame();
+            return count;
+          } finally {
+            window.requestAnimationFrame = original;
+          }
+        });
+        expect(scheduled).toBe(0);
+      });
     });
   });
 }
