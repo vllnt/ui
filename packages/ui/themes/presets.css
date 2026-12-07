@@ -70,8 +70,9 @@ html[data-theme="dracula"] {
   --muted-foreground: 0.5 0.05 285;
   --accent: 0.88 0.06 350;
   --accent-foreground: 0.32 0.06 350;
-  --destructive: 0.525 0.21 25;
+  --destructive: 0.52 0.21 25;
   --destructive-foreground: 0.98 0.01 25;
+  --success: 0.49 0.11 155;
   --border: 0.86 0.02 285;
   --color-border-strong: 0.86 0.02 285;
   --input: 0.617 0.02 285;
@@ -96,6 +97,7 @@ html[data-theme="dracula"].dark {
   --accent-foreground: 0.2 0.04 350;
   --destructive: 0.77 0.135 22;
   --destructive-foreground: 0.2 0.02 22;
+  --success: 0.78 0.16 155;
   --border: 0.42 0.03 285;
   --color-border-strong: 0.5 0.03 285;
   --input: 0.643 0.03 285;
@@ -119,6 +121,7 @@ html[data-theme="synthwave"] {
   --accent-foreground: 0.3 0.1 240;
   --destructive: 0.52 0.205 22;
   --destructive-foreground: 0.98 0.02 22;
+  --success: 0.485 0.11 155;
   --border: 0.86 0.06 320;
   --color-border-strong: 0.86 0.06 320;
   --input: 0.622 0.06 320;
@@ -143,6 +146,7 @@ html[data-theme="synthwave"].dark {
   --accent-foreground: 0.16 0.05 240;
   --destructive: 0.67 0.215 20;
   --destructive-foreground: 0.2 0.02 20;
+  --success: 0.78 0.16 155;
   --border: 0.4 0.12 320;
   --color-border-strong: 0.48 0.12 320;
   --input: 0.558 0.12 320;
@@ -211,7 +215,7 @@ html[data-theme="cyberpunk"] {
   --muted-foreground: 0.5 0.06 240;
   --accent: 0.85 0.1 195;
   --accent-foreground: 0.28 0.06 230;
-  --destructive: 0.535 0.21 18;
+  --destructive: 0.525 0.21 18;
   --destructive-foreground: 0.98 0.02 18;
   --border: 0.87 0.04 100;
   --color-border-strong: 0.87 0.04 100;
@@ -260,6 +264,7 @@ html[data-theme="nord"] {
   --accent-foreground: 0.36 0.03 220;
   --destructive: 0.525 0.16 25;
   --destructive-foreground: 0.97 0.01 25;
+  --success: 0.49 0.11 155;
   --border: 0.87 0.008 250;
   --color-border-strong: 0.87 0.008 250;
   --input: 0.616 0.008 250;
@@ -284,6 +289,7 @@ html[data-theme="nord"].dark {
   --accent-foreground: 0.32 0.02 260;
   --destructive: 0.79 0.12 25;
   --destructive-foreground: 0.2 0.02 25;
+  --success: 0.78 0.16 155;
   --border: 0.45 0.02 258;
   --color-border-strong: 0.53 0.02 258;
   --input: 0.663 0.02 258;
@@ -307,6 +313,7 @@ html[data-theme="claude"] {
   --accent-foreground: 0.3 0.04 50;
   --destructive: 0.525 0.21 25;
   --destructive-foreground: 0.98 0.02 25;
+  --success: 0.49 0.11 155;
   --border: 0.86 0.018 75;
   --color-border-strong: 0.86 0.018 75;
   --input: 0.616 0.018 75;
@@ -331,6 +338,7 @@ html[data-theme="claude"].dark {
   --accent-foreground: 0.92 0.012 70;
   --destructive: 0.695 0.195 25;
   --destructive-foreground: 0.2 0.02 25;
+  --success: 0.78 0.16 155;
   --border: 0.34 0.012 60;
   --color-border-strong: 0.42 0.012 60;
   --input: 0.566 0.012 60;
@@ -448,6 +456,7 @@ html[data-theme="dusk"] {
   --accent-foreground: 0.3 0.08 255;
   --destructive: 0.515 0.205 25;
   --destructive-foreground: 0.98 0.02 25;
+  --success: 0.48 0.11 155;
   --border: 0.85 0.03 285;
   --color-border-strong: 0.85 0.03 285;
   --input: 0.611 0.03 285;
@@ -472,6 +481,7 @@ html[data-theme="dusk"].dark {
   --accent-foreground: 0.92 0.03 290;
   --destructive: 0.69 0.195 25;
   --destructive-foreground: 0.2 0.02 25;
+  --success: 0.78 0.16 155;
   --border: 0.36 0.05 285;
   --color-border-strong: 0.44 0.05 285;
   --input: 0.566 0.05 285;
@@ -542,6 +552,7 @@ html[data-theme="aura"] {
   --accent-foreground: 0.3 0.1 300;
   --destructive: 0.525 0.21 25;
   --destructive-foreground: 0.98 0.02 25;
+  --success: 0.49 0.11 155;
   --border: 0.88 0.04 335;
   --color-border-strong: 0.88 0.04 335;
   --input: 0.626 0.04 335;
@@ -566,6 +577,7 @@ html[data-theme="aura"].dark {
   --accent-foreground: 0.16 0.05 300;
   --destructive: 0.67 0.21 25;
   --destructive-foreground: 0.2 0.02 25;
+  --success: 0.78 0.16 155;
   --border: 0.36 0.07 338;
   --color-border-strong: 0.44 0.07 338;
   --input: 0.554 0.07 338;

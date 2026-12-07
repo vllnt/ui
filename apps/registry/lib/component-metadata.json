@@ -6773,6 +6773,10 @@
       {
         "id": "data-statusindicator--icon-on-glass",
         "name": "Icon On Glass"
+      },
+      {
+        "id": "data-statusindicator--tone-matrix",
+        "name": "Tone Matrix"
       }
     ],
     "title": "Status Indicator"
