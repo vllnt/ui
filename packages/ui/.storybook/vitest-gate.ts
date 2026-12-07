@@ -2,6 +2,14 @@ import type { StoryContext } from '@storybook/react-vite'
 import axe from 'axe-core'
 import { commands } from 'vitest/browser'
 
+import {
+  blend,
+  contrast,
+  type Rgba,
+  shippedStacks,
+  type Stack,
+  worstOver,
+} from '../src/lib/__tests__/contrast'
 import type {} from './vitest-gate-commands'
 
 /**
@@ -24,6 +32,16 @@ import type {} from './vitest-gate-commands'
  * `data-motion="essential"`, and every element reached with Tab must look
  * different when focused (WCAG 2.4.7). A transparent outline (Tailwind 3's
  * `outline-none`) or one 0 px wide counts as no outline.
+ *
+ * Axe cannot read a background under a gradient, and every glass part
+ * (`.vllnt-glass`, `.vllnt-glass-floating`) paints its tint as one, so axe
+ * leaves the contrast of text on glass `incomplete` (reason `bgGradient`).
+ * The gate measures that text itself (`glass-text-contrast`): the glass
+ * tint and sheen as `src/lib/glass-contrast.test.ts` stacks them, over a
+ * white, a mid-grey and a black backdrop, with any translucent fill between
+ * the glass and the text over it. The text fails below axe's own threshold
+ * for it (4.5:1, or 3:1 for large text). Text under another gradient or image
+ * stays unmeasured.
  *
  * Axe runs `target-size` (WCAG 2.5.8) through the `wcag22aa` tag. Axe has no
  * rule for WCAG 1.4.13 (content on hover or focus), so the gate checks it:
@@ -632,6 +650,102 @@ async function hoverContentFindings(root: Element, id: string): Promise<Finding[
   })
 }
 
+/** Glass parts, which paint their tint as a gradient. */
+const GLASS_SURFACE = '.vllnt-glass, .vllnt-glass-floating'
+
+let colorCanvas: CanvasRenderingContext2D | null = null
+
+/**
+ * Any CSS colour (`oklch(…)`, `#rgba`, `rgb(…)`) as 8-bit sRGB and an alpha,
+ * read back from a 1 px canvas. A value the canvas cannot parse reads as
+ * transparent.
+ */
+function cssColor(value: string): Rgba {
+  colorCanvas ??= Object.assign(document.createElement('canvas'), {
+    height: 1,
+    width: 1,
+  }).getContext('2d', { willReadFrequently: true })
+  if (!colorCanvas) throw new Error('The gate needs a 2D canvas to read colours')
+  colorCanvas.clearRect(0, 0, 1, 1)
+  colorCanvas.fillStyle = 'transparent'
+  colorCanvas.fillStyle = value
+  colorCanvas.fillRect(0, 0, 1, 1)
+  const [red = 0, green = 0, blue = 0, alpha = 0] = colorCanvas.getImageData(0, 0, 1, 1).data
+  return { alpha: alpha / 255, rgb: [red, green, blue] }
+}
+
+/**
+ * Lowest contrast of `text` on `glass` over every backdrop and point of the
+ * tint, with the glass part's own fill under the tint and the translucent
+ * fills between the part and the text. `undefined` when one of
+ * those draws a gradient or image of its own.
+ */
+function worstOnGlass(text: Element, glass: Element): number | undefined {
+  const fills: Rgba[] = []
+  for (let node: Element | null = text; node && node !== glass; node = node.parentElement) {
+    const style = getComputedStyle(node)
+    if (style.backgroundImage !== 'none') return undefined
+    fills.unshift(cssColor(style.backgroundColor))
+  }
+  const surface = getComputedStyle(glass)
+  const tint = {
+    bottom: cssColor(surface.getPropertyValue('--vllnt-glass-tint-bottom')),
+    top: cssColor(surface.getPropertyValue('--vllnt-glass-tint-top')),
+  }
+  const sheen = Number(surface.getPropertyValue('--material-glass-sheen-opacity'))
+  const base = cssColor(surface.backgroundColor)
+  const stacks = shippedStacks(tint, sheen).map(
+    (stack): Stack =>
+      (backdrop, step) =>
+        stack(blend(backdrop, base.rgb, base.alpha), step),
+  )
+  const ink = cssColor(getComputedStyle(text).color)
+  return worstOver(stacks, (backdrop) => {
+    const under = fills.reduce((color, fill) => blend(color, fill.rgb, fill.alpha), backdrop)
+    return contrast(blend(under, ink.rgb, ink.alpha), under)
+  })
+}
+
+/** Axe's `color-contrast` data for a node, when it is a background gradient. */
+function gradientThreshold(node: axe.NodeResult): number | undefined {
+  const data: unknown = node.any.find((check) => check.id === 'color-contrast')?.data
+  if (typeof data !== 'object' || data === null) return undefined
+  if (!('messageKey' in data) || data.messageKey !== 'bgGradient') return undefined
+  if (!('expectedContrastRatio' in data) || typeof data.expectedContrastRatio !== 'string') {
+    return undefined
+  }
+  return Number.parseFloat(data.expectedContrastRatio)
+}
+
+/**
+ * Text on glass that axe left `incomplete` for its gradient, measured by
+ * `worstOnGlass` against axe's own threshold (4.5:1, large text 3:1).
+ */
+function glassTextFindings(incomplete: axe.Result[], pass: string): Finding[] {
+  const failing: string[] = []
+  for (const node of incomplete.find((result) => result.id === 'color-contrast')?.nodes ?? []) {
+    const expected = gradientThreshold(node)
+    const glass = node.element?.closest(GLASS_SURFACE)
+    if (expected === undefined || !node.element || !glass) continue
+    const ratio = worstOnGlass(node.element, glass)
+    if (ratio === undefined || ratio >= expected) continue
+    const shown = Math.floor(ratio * 100) / 100
+    failing.push(
+      `    ${node.target.join(' ')} — ${shown}:1 at worst over a white, mid-grey or black backdrop (text ${getComputedStyle(node.element).color}); expected ${expected}:1`,
+    )
+  }
+  if (failing.length === 0) return []
+  return [
+    {
+      id: 'glass-text-contrast',
+      line: [
+        `  [${pass}] glass-text-contrast: Text on a glass surface must keep its contrast over any backdrop`,
+        ...failing.slice(0, 5),
+      ].join('\n'),
+    },
+  ]
+}
+
 async function runAxe(disabled: string[]): Promise<Finding[][]> {
   const findings: Finding[][] = []
   for (const theme of THEMES) {
@@ -640,7 +754,8 @@ async function runAxe(disabled: string[]): Promise<Finding[][]> {
       await setMaterial(material)
       await settle()
       const result = await axe.run(document, {
-        resultTypes: ['violations'],
+        elementRef: true,
+        resultTypes: ['violations', 'incomplete'],
         rules: Object.fromEntries(disabled.map((id) => [id, { enabled: false }])),
         runOnly: { type: 'tag', values: AXE_TAGS },
       })
@@ -655,6 +770,7 @@ async function runAxe(disabled: string[]): Promise<Finding[][]> {
             }),
           ].join('\n'),
         })),
+        glassTextFindings(result.incomplete, `${theme} ${material}`),
       )
     }
   }

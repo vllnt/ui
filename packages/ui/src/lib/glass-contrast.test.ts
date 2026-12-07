@@ -1,5 +1,19 @@
 import {
+  blend,
   contrast,
+  flatStack,
+  type GlassTint,
+  gradientStack,
+  type Rgb,
+  shippedStacks,
+  SPECULAR_BREAK,
+  SPECULAR_END,
+  SPECULAR_START,
+  type Stack,
+  worst,
+  worstOver,
+} from "./__tests__/contrast";
+import {
   glassPalette,
   type Mode,
   oklchToRgb,
@@ -14,10 +28,9 @@ import { THEME_PRESETS } from "./theme-presets";
 /*
  * WCAG 2.2 AA on the glass material, from the shipped theme CSS (the
  * `data-glass="on"` scope: the base theme is solid), by the method
- * of the glass-default r8 recipe: relative luminance, an sRGB alpha blend with
- * each alpha taken as its stored byte over 255, every point from the top to
- * the bottom of the part (0 to 1 in 0.01 steps), over a white, a mid-grey
- * (#808080) and a black backdrop. Text needs 4.5:1 (WCAG 1.4.3), a control
+ * of the glass-default r8 recipe (`__tests__/contrast.ts`, which the
+ * Storybook gate shares), with each alpha taken as its stored byte over 255.
+ * Text needs 4.5:1 (WCAG 1.4.3), a control
  * boundary 3:1 (WCAG 1.4.11). The hairline edge is decorative and not tested.
  *
  * Two stacks per class, and a part has to pass both:
@@ -27,26 +40,10 @@ import { THEME_PRESETS } from "./theme-presets";
  *   the Penpot libraries draw it (a token cannot bind a gradient there).
  */
 
-type Rgb = readonly number[];
-
 type Tint = { readonly bottom: string; readonly top: string };
-
-const WHITE: Rgb = [255, 255, 255];
-
-const BACKDROPS: readonly Rgb[] = [WHITE, [128, 128, 128], [0, 0, 0]];
-
-const STEPS: readonly number[] = Array.from(
-  { length: 101 },
-  (_, index) => index / 100,
-);
 
 const TEXT_MINIMUM = 4.5;
 const BOUNDARY_MINIMUM = 3;
-
-/** The CSS specular gradient: alpha 0.70 at 0, 0 at 0.45 and 0.12 at 1, times sheen-opacity. */
-const SPECULAR_START = 0.7;
-const SPECULAR_END = 0.12;
-const SPECULAR_BREAK = 0.45;
 
 /** The recipe's gradient stack uses these specular stops per tone, the dark ones as in the recipe scripts. */
 const RECIPE_SPECULAR: Readonly<Record<Mode, readonly [number, number]>> = {
@@ -78,75 +75,17 @@ function hexAlpha(value: string): { alpha: number; rgb: number[] } {
   };
 }
 
-/** `color` at `alpha` over `backdrop`, unrounded like the recipe scripts. */
-function blend(backdrop: Rgb, color: Rgb, alpha: number): number[] {
-  return backdrop.map(
-    (channel, index) => channel * (1 - alpha) + (color[index] ?? 0) * alpha,
-  );
-}
-
-function specular(step: number, start: number, end: number): number {
-  return step <= SPECULAR_BREAK
-    ? start * (1 - step / SPECULAR_BREAK)
-    : (end * (step - SPECULAR_BREAK)) / (1 - SPECULAR_BREAK);
-}
-
-type Stack = (backdrop: Rgb, step: number) => number[];
-
-function gradientStack(
-  tint: Tint,
-  [specularStart, specularEnd]: readonly [number, number],
-): Stack {
-  const top = hexAlpha(tint.top);
-  const bottom = hexAlpha(tint.bottom);
-  return (backdrop, step) => {
-    const alpha = top.alpha + (bottom.alpha - top.alpha) * step;
-    const rgb = top.rgb.map(
-      (channel, index) => channel + ((bottom.rgb[index] ?? 0) - channel) * step,
-    );
-    return blend(
-      blend(backdrop, rgb, alpha),
-      WHITE,
-      specular(step, specularStart, specularEnd),
-    );
-  };
-}
-
-function flatStack(tint: Tint, sheen: number): Stack {
-  const top = hexAlpha(tint.top);
-  return (backdrop, step) =>
-    blend(
-      blend(backdrop, top.rgb, top.alpha),
-      WHITE,
-      sheen * specular(step, SPECULAR_START, SPECULAR_END),
-    );
+/** A `#RRGGBB[AA]` tint pair as channels. */
+function parseTint(tint: Tint): GlassTint {
+  return { bottom: hexAlpha(tint.bottom), top: hexAlpha(tint.top) };
 }
 
 /** The two stacks of the recipe scripts. */
-function recipeStacks(tone: Mode, tint: Tint): readonly Stack[] {
+function recipeStacks(tone: Mode, tint: GlassTint): readonly Stack[] {
   return [
     gradientStack(tint, RECIPE_SPECULAR[tone]),
     flatStack(tint, RECIPE_SHEEN[tone]),
   ];
-}
-
-/** The two stacks of the shipped CSS, with the specular stops scaled by the shipped sheen-opacity. */
-function shippedStacks(tint: Tint, sheen: number): readonly Stack[] {
-  return [
-    gradientStack(tint, [SPECULAR_START * sheen, SPECULAR_END * sheen]),
-    flatStack(tint, sheen),
-  ];
-}
-
-/** Lowest contrast of `foreground` over every stack, backdrop and step. */
-function worst(stacks: readonly Stack[], foreground: Rgb): number {
-  return Math.min(
-    ...stacks.flatMap((stack) =>
-      BACKDROPS.flatMap((backdrop) =>
-        STEPS.map((step) => contrast(foreground, stack(backdrop, step))),
-      ),
-    ),
-  );
 }
 
 /** The Kbd glass chip: a 9 % ink wash over the glass, with 75 % ink text on it. */
@@ -155,30 +94,28 @@ const CHIP_TEXT = 0.75;
 
 /** Lowest contrast of the Kbd glass chip text over every stack, backdrop and step. */
 function worstChip(stacks: readonly Stack[], ink: Rgb): number {
-  return Math.min(
-    ...stacks.flatMap((stack) =>
-      BACKDROPS.flatMap((backdrop) =>
-        STEPS.map((step) => {
-          const wash = blend(stack(backdrop, step), ink, CHIP_WASH);
-          return contrast(blend(wash, ink, CHIP_TEXT), wash);
-        }),
-      ),
-    ),
-  );
+  return worstOver(stacks, (background) => {
+    const wash = blend(background, ink, CHIP_WASH);
+    return contrast(blend(wash, ink, CHIP_TEXT), wash);
+  });
 }
 
-type Surface = { readonly default: Tint; readonly dense: Tint; sheen: number };
+type Surface = {
+  readonly default: GlassTint;
+  readonly dense: GlassTint;
+  sheen: number;
+};
 
 function surface(colors: Palette): Surface {
   return {
-    default: {
+    default: parseTint({
       bottom: token(colors, "material-glass-tint-bottom"),
       top: token(colors, "material-glass-tint-top"),
-    },
-    dense: {
+    }),
+    dense: parseTint({
       bottom: token(colors, "material-glass-tint-dense-bottom"),
       top: token(colors, "material-glass-tint-dense-top"),
-    },
+    }),
     sheen: Number(token(colors, "material-glass-sheen-opacity")),
   };
 }
@@ -258,17 +195,26 @@ describe("the recipe's AA method, with the recipe's foreground", () => {
 
   it.each(fixtures)("$name measures $expected:1 worst", (fixture) => {
     expect(
-      worst(recipeStacks(fixture.mode, fixture.tint), foreground[fixture.mode]),
+      worst(
+        recipeStacks(fixture.mode, parseTint(fixture.tint)),
+        foreground[fixture.mode],
+      ),
     ).toBeCloseTo(fixture.expected, 2);
   });
 
   it("fails the first recipe draft's dark default tint and passes the settled one", () => {
     const recipe = worst(
-      recipeStacks("dark", { bottom: "#14141499", top: "#1C1C1CAF" }),
+      recipeStacks(
+        "dark",
+        parseTint({ bottom: "#14141499", top: "#1C1C1CAF" }),
+      ),
       foreground.dark,
     );
     const raised = worst(
-      recipeStacks("dark", { bottom: "#1414149C", top: "#1C1C1CB2" }),
+      recipeStacks(
+        "dark",
+        parseTint({ bottom: "#1414149C", top: "#1C1C1CB2" }),
+      ),
       foreground.dark,
     );
     expect(recipe).toBeLessThan(TEXT_MINIMUM);
@@ -312,7 +258,7 @@ describe.each(
     ? ownDefault
     : dense;
   const foreground = role(colors, "foreground");
-  const both = (tint: Tint): readonly Stack[] => [
+  const both = (tint: GlassTint): readonly Stack[] => [
     ...recipeStacks(mode, tint),
     ...shippedStacks(tint, sheen),
   ];
