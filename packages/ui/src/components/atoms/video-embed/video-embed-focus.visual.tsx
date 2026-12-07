@@ -7,6 +7,11 @@ import { VideoEmbed } from "./video-embed";
 // A blank cross-origin document. The fragment absorbs the autoplay suffix.
 const blankPlayer = "data:text/html,%3Ctitle%3EBlank%20player%3C%2Ftitle%3E#";
 
+const frameTransfers = [
+  ["Tab", "First video", "Second video"],
+  ["Shift+Tab", "Second video", "First video"],
+] as const;
+
 async function expectVisibleRing(wrapper: Locator) {
   await expect
     .poll(async () => {
@@ -32,7 +37,11 @@ async function expectVisibleRing(wrapper: Locator) {
         return { ring: pixel(), surface };
       });
       return contrast(ring, surface);
-    }, { message: "Focus ring contrast against the surrounding surface" })
+    }, {
+      message: "Focus ring contrast against the surrounding surface",
+      timeout: 500,
+      intervals: [25, 50, 100],
+    })
     .toBeGreaterThanOrEqual(3);
 }
 
@@ -66,8 +75,10 @@ for (const theme of ["light", "dark"]) {
     });
 
     test.describe("two activated players", () => {
+      let unmountPlayers: () => Promise<void>;
+
       test.beforeEach(async ({ mount, page }) => {
-        await mount(
+        const component = await mount(
           <>
             <button type="button">Before players</button>
             <VideoEmbed src={blankPlayer} title="First video" type="custom" />
@@ -76,6 +87,8 @@ for (const theme of ["light", "dark"]) {
             <iframe src="data:text/html,%3Cinput%3E" title="Unrelated form" />
           </>,
         );
+
+        unmountPlayers = () => component.unmount();
 
         const first = page.getByTitle("First video");
         const second = page.getByTitle("Second video");
@@ -120,10 +133,7 @@ for (const theme of ["light", "dark"]) {
         await expect(firstWrapper).toHaveCSS("box-shadow", "none");
       });
 
-      for (const [key, from, to] of [
-        ["Tab", "First video", "Second video"],
-        ["Shift+Tab", "Second video", "First video"],
-      ] as const) {
+      for (const [key, from, to] of frameTransfers) {
         test(`shows the ring on ${key} after entering by pointer`, async ({
           page,
         }) => {
@@ -141,42 +151,124 @@ for (const theme of ["light", "dark"]) {
         });
       }
 
-      test("stops scheduling animation frames when an unrelated iframe has focus", async ({
+      for (const [key, from, to] of frameTransfers) {
+        test(`shows the ring on ${key} before the first focus sample`, async ({
+          page,
+        }) => {
+          const start = page.getByTitle(from);
+          const destination = page.getByTitle(to);
+          await page.getByRole("button", { name: "Before players" }).click();
+          await start.scrollIntoViewIfNeeded();
+          const bounds = await start.boundingBox();
+          if (!bounds) throw new Error("Player is outside the viewport");
+
+          // Pin time across the pointer and keyboard events, then run the timers.
+          const time = new Date("2020-01-01");
+          await page.clock.install({ time });
+          await page.clock.pauseAt(time.getTime() + 1000);
+          try {
+            await page.mouse.click(
+              bounds.x + bounds.width / 2,
+              bounds.y + bounds.height / 2,
+            );
+            await expect(start).toBeFocused();
+            await expect(start.locator("..")).toHaveCSS("box-shadow", "none");
+            await page.keyboard.press(key);
+            await expect(destination).toBeFocused();
+            await page.clock.runFor(200);
+          } finally {
+            await page.clock.resume();
+          }
+          await expectVisibleRing(destination.locator(".."));
+          await expect(start.locator("..")).toHaveCSS("box-shadow", "none");
+        });
+      }
+
+      test("limits focus polling to frames and stops it when unmounted", async ({
         page,
       }) => {
-        const player = page.getByTitle("First video");
-        await player.click();
-        await expect(player).toBeFocused();
-
-        const form = page.getByTitle("Unrelated form");
-        await form.contentFrame().locator("input").click();
-        await expect(form).toBeFocused();
-
-        const scheduled = await page.evaluate(async () => {
-          const requestFrame = window.requestAnimationFrame.bind(window);
-          const nextFrame = () => new Promise<void>((resolve) => {
-            requestFrame(() => resolve());
-          });
-          // Let the observer process the transfer before sampling subsequent frames.
-          await nextFrame();
-
-          const original = window.requestAnimationFrame;
-          let count = 0;
-          window.requestAnimationFrame = (callback) => {
-            count += 1;
-            return requestFrame(callback);
+        const count = await page.evaluateHandle(() => {
+          let callbacks = 0;
+          const setInterval = window.setInterval;
+          window.setInterval = (handler, delay, ...args) => {
+            if (typeof handler !== "function") {
+              return setInterval(handler, delay, ...args);
+            }
+            return setInterval(() => {
+              callbacks += 1;
+              handler(...args);
+            }, delay);
           };
-          try {
-            await nextFrame();
-            await nextFrame();
-            await nextFrame();
-            return count;
-          } finally {
-            window.requestAnimationFrame = original;
-          }
+          return {
+            read: () => callbacks,
+            restore: () => {
+              window.setInterval = setInterval;
+            },
+          };
         });
-        expect(scheduled).toBe(0);
+        try {
+          const foreign = page.getByTitle("Unrelated form");
+          await foreign.contentFrame().locator("input").click();
+          await expect(foreign).toBeFocused();
+          const callbacks = () =>
+            count.evaluate(async (counter) => {
+              const start = counter.read();
+              await new Promise((resolve) => window.setTimeout(resolve, 500));
+              return counter.read() - start;
+            });
+          const whileForeign = await callbacks();
+          expect(whileForeign).toBeGreaterThan(0);
+          expect(whileForeign).toBeLessThanOrEqual(5);
+
+          await page.getByRole("button", { name: "After players" }).click();
+          expect(await callbacks()).toBe(0);
+
+          await foreign.contentFrame().locator("input").click();
+          await expect(foreign).toBeFocused();
+          // React unmount must stop the timer without waiting for another focus event.
+          await unmountPlayers();
+          expect(await callbacks()).toBe(0);
+        } finally {
+          await count.evaluate((counter) => counter.restore());
+          await count.dispose();
+        }
       });
     });
   });
+}
+
+for (const [kind, src] of [
+  ["blank", blankPlayer],
+  ["button", "data:text/html,%3Ctitle%3EPlayer%3C/title%3E%3Cbutton%3EControls%3C/button%3E#"],
+] as const) {
+  for (const [key, , to] of frameTransfers) {
+    test(`moves focus from an unrelated iframe to a ${kind} player on ${key}`, async ({
+      mount,
+      page,
+    }) => {
+      await mount(
+        <>
+          <button type="button">Before players</button>
+          <VideoEmbed src={src} title="First video" type="custom" />
+          <iframe src="data:text/html,%3Cinput%3E" title="Unrelated form" />
+          <VideoEmbed src={src} title="Second video" type="custom" />
+        </>,
+      );
+      for (const title of ["First video", "Second video"]) {
+        await page.getByRole("button", { name: `Play video: ${title}` }).click();
+        await expect(page.getByTitle(title).contentFrame().locator("title")).toHaveCount(1);
+      }
+
+      const foreign = page.getByTitle("Unrelated form");
+      await foreign.contentFrame().locator("input").click();
+      await expect(foreign).toBeFocused();
+      const destination = page.getByTitle(to);
+      await page.keyboard.press(key);
+      await expect(destination).toBeFocused();
+      if (kind === "button") {
+        await expect(destination.contentFrame().getByRole("button")).toBeFocused();
+      }
+      await expectVisibleRing(destination.locator(".."));
+    });
+  }
 }
