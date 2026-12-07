@@ -121,11 +121,11 @@ glass tokens, so a part with `material="glass"` draws solid. To get glass, set
 itself under `prefers-reduced-transparency`, `prefers-contrast: more`,
 `forced-colors: active` and in browsers without `backdrop-filter`.
 
-For your own surfaces, use the classes `vllnt-glass` (bars and panels),
-`vllnt-glass-floating` (floating docks), `vllnt-glass-dense` (surfaces with body
-text, muted text or control borders) or `vllnt-glass-scrim` (veils). Apps that
-tried a 0.4.0 canary replace `vllnt-glass-md` and `vllnt-glass-sm` with these,
-and can drop a `data-glass="off"` they set only to get solid.
+For your own surfaces, use the glass utilities shipped in
+`@vllnt/ui/styles.css`: the base surface for bars and panels, floating for
+docks, dense for body text and control borders, and scrim for veils. Apps that
+tried a 0.4.0 canary should replace its size-based glass utilities with these
+surface variants, and can drop a `data-glass="off"` set only to get solid.
 
 ## 4. Packages no longer installed
 
@@ -829,3 +829,24 @@ on every page. The stylesheet ships as its own export.
 - If you do not render `FlowDiagram`, nothing changes.
 - Apps that copy the component source with the shadcn registry are not
   affected: the copied `flow-diagram-content.tsx` still imports the stylesheet.
+
+# Upgrading from 0.5.0 to the next release
+
+## Set up the framework adapter
+
+Next.js apps: wrap the root layout in `NextAdapter` from
+`@vllnt/ui/adapters/next`, or links do full page reloads, active states read the
+browser path, and images skip `/_next/image`.
+
+The components moved to the adapter are:
+
+- **B1:** `Breadcrumb`, `ContentCard` (`BlogCard`), `Pagination`,
+  `ProfileSection` and `SiteFooter`.
+- **B2:** `LangProvider`, `CategoryFilter`, `Sidebar` and `NavbarSaas`.
+- **B3:** `SearchBar` and `ViewSwitcher`.
+- **B4:** `SiteHeader`, including its network panel and switcher.
+
+With no provider, the server and the first hydration render have no pathname;
+active navigation follows the browser URL after hydration. `SiteHeader` still
+honours an explicit `currentHref`, and network rows still honour `current`.
+The `next` peer dependency and its optional metadata are unchanged.

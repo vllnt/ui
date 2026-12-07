@@ -25,10 +25,12 @@ import { SubscriptionCard } from '@vllnt/ui'
 
 ```tsx
 <SubscriptionCard
-  plan="Pro"
+  plan="growth"
   status="active"
-  renewsAt="2026-06-01"
-  onManage={openBilling}
+  priceLabel="$49 / month"
+  renewalLabel="Renews on 1 June 2026"
+  primaryActionLabel="Manage billing"
+  onPrimaryAction={openBilling}
 />
 ```
 

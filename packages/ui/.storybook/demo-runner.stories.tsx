@@ -150,6 +150,43 @@ export const PausedStepTakesNoFocus: Story = {
   render: () => <PausesOnPress />,
 }
 
+/** A focusable SVG shape, as GeographyQuizMap's regions are. */
+function SvgTarget() {
+  return (
+    <svg aria-label="Map" height="80" role="group" viewBox="0 0 120 80" width="120">
+      <rect aria-label="Region" fill="currentColor" height="60" role="button" tabIndex={0} width="100" x="10" y="10" />
+    </svg>
+  )
+}
+
+/**
+ * A step that clicks a focusable SVG shape moves focus itself, as with an
+ * HTML element, so the demo keeps playing: `SVGElement` has its own `focus`.
+ */
+export const SvgFocusKeepsPlaying: Story = {
+  play: async (context) => {
+    startUnpaused(context)
+    const page = within(context.canvasElement.ownerDocument.body)
+    const region = context.canvas.getByRole('button', { name: 'Region' })
+    let clicked = false
+    await expect(document.hasFocus()).toBe(true)
+    await runDemo(
+      async (demo) => {
+        await demo.click(region)
+        clicked = true
+        await expect(region).toHaveFocus()
+        document.querySelector<HTMLButtonElement>('[data-demo-control]')?.click()
+        await demo.wait()
+      },
+      context,
+      { animate: true, reducedMotion: false },
+    )
+    await expect(clicked).toBe(true)
+    await expect(page.getByRole('button', { name: 'Play demo' })).toBeVisible()
+  },
+  render: () => <SvgTarget />,
+}
+
 /** Reduced motion: the end state at once, with no cursor, control or loop. */
 export const ReducedMotionShowsTheEndState: Story = {
   play: async (context) => {

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { HOSTILE_LINK_DATA } from "../../../__tests__/hostile-link-data";
 import { requireElement } from "../../../__tests__/require-element";
+import { WithRouterAdapter } from "../../../__tests__/router-adapter";
 import type { ShellLinkData } from "../../../lib/shell-link";
 
 import { SiteFooter, type SiteFooterColumn } from "./site-footer";
@@ -382,5 +383,34 @@ describe("SiteFooter link health", () => {
     expect(
       links.filter((link) => link.hasAttribute("aria-describedby")),
     ).toEqual([]);
+  });
+});
+
+describe("SiteFooter links through the adapter", () => {
+  it("renders a plain anchor for an internal link with no provider", () => {
+    renderFooter();
+    const link = screen.getByRole("link", { name: "Pricing" });
+    expect(link).toHaveAttribute("href", "/pricing");
+    expect(link).not.toHaveAttribute("prefetch");
+    expect(link).not.toHaveAttribute("data-router-link");
+  });
+
+  it("renders the provider's router link for internal links only", () => {
+    render(
+      <SiteFooter
+        brand="Acme"
+        columns={COLUMNS}
+        navLabel="Footer"
+        otherSite="other site"
+        tagline="Tools for builders."
+      />,
+      { wrapper: WithRouterAdapter },
+    );
+    expect(screen.getByRole("link", { name: "Pricing" })).toHaveAttribute(
+      "data-router-link",
+    );
+    expect(screen.getByRole("link", { name: /Docs/ })).not.toHaveAttribute(
+      "data-router-link",
+    );
   });
 });

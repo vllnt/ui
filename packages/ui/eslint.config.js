@@ -14,6 +14,32 @@ const vllnt = {
   },
 }
 
+/** The variants tests: the only files that import class-variance-authority and clsx. */
+const variantOracleFiles = [
+  'src/lib/__tests__/variant-props.ts',
+  'src/lib/variants-definitions.test.ts',
+  'src/lib/variants.test.ts',
+]
+
+const variantImportPaths = [
+  {
+    name: 'class-variance-authority',
+    message: 'Import cva and VariantProps from lib/variants.',
+  },
+  {
+    name: 'clsx',
+    message: 'Use cn from lib/utils, or cx from lib/variants.',
+  },
+]
+
+const NEXT_IMPORT_MESSAGE =
+  'Components do not import Next.js: use AdapterLink, AdapterImage or the adapter hooks from lib/ui-adapter.'
+const nextImportPath = { name: 'next', message: NEXT_IMPORT_MESSAGE }
+const nextImportPattern = { group: ['next/*'], message: NEXT_IMPORT_MESSAGE }
+
+/** Only the Next.js adapter may import `next/*`. */
+const nextAdapterFiles = ['src/adapters/next.tsx']
+
 export default [
   {
     // Build-tool configs outside the typed component surface are not linted
@@ -78,29 +104,22 @@ export default [
     // cva, cx and VariantProps come from lib/variants, so the package ships
     // without class-variance-authority and clsx. They stay devDependencies as
     // the oracle of the variants tests, which are the only files to import them.
+    // Components reach links, images and navigation through the framework
+    // adapter (lib/ui-adapter, issue #737), never through `next/*`.
     files: ['src/**/*.{ts,tsx}'],
-    ignores: [
-      'src/lib/__tests__/variant-props.ts',
-      'src/lib/variants-definitions.test.ts',
-      'src/lib/variants.test.ts',
-    ],
+    ignores: [...variantOracleFiles, ...nextAdapterFiles],
     rules: {
       'no-restricted-imports': [
         'error',
-        {
-          paths: [
-            {
-              name: 'class-variance-authority',
-              message: 'Import cva and VariantProps from lib/variants.',
-            },
-            {
-              name: 'clsx',
-              message: 'Use cn from lib/utils, or cx from lib/variants.',
-            },
-          ],
-        },
+        { paths: [...variantImportPaths, nextImportPath], patterns: [nextImportPattern] },
       ],
     },
+  },
+  {
+    // The Next.js adapter keeps the variant restrictions.
+    files: nextAdapterFiles,
+    ignores: variantOracleFiles,
+    rules: { 'no-restricted-imports': ['error', { paths: variantImportPaths }] },
   },
   {
     // A12 (signature v1.3): status colour goes on a glyph, a dot or a border,

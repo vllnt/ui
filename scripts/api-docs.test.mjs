@@ -17,7 +17,9 @@ import {
   describeAccepted,
   extractTypeBlock,
   parseMembers,
+  parsePropsFromBlock,
   readObjectType,
+  skipCommentOrString,
 } from "../packages/ui/scripts/lib/component-source.ts";
 import { closestExport, docsImportProblems, docsRootImports, importBlockNames } from "../packages/ui/scripts/lib/docs-imports.ts";
 import { createTypeResolver } from "../packages/ui/scripts/lib/type-resolver.ts";
@@ -526,4 +528,98 @@ test("extractTypeBlock does not count braces inside comments and strings", () =>
   assert.equal(parameterType("const Y = ({ a, // }: Wrong\n  b }: YProps) => null;", "Y"), "YProps");
   assert.equal(parameterType('const Z = ({ a = "}: Wrong" }: ZProps) => null;', "Z"), "ZProps");
   assert.equal(extractTypeBlock("{ a: string; /* never closes }", 0), "");
+});
+
+test("parsePropsFromBlock keeps only the members of TutorialCompleteProps", () => {
+  const source = readFileSync(
+    new URL(
+      "../packages/ui/src/components/organisms/tutorial-complete/tutorial-complete.tsx",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const block = extractTypeBlock(
+    source,
+    source.indexOf("export type TutorialCompleteProps ="),
+  );
+  const props = parsePropsFromBlock(block);
+
+  assert.deepEqual(
+    props.map(({ name }) => name),
+    [
+      "backHref",
+      "completedSections",
+      "completionPercent",
+      "labels",
+      "linkComponent",
+      "onGoToSection",
+      "onRestart",
+      "profile",
+      "relatedContent",
+      "sectionLabelAs",
+      "sections",
+      "shareUrl",
+      "title",
+      "titleAs",
+    ],
+  );
+  assert.equal(props.find(({ name }) => name === "profile").required, false);
+});
+
+for (const [kind, type] of [
+  ["object", "{\n  nested: string;\n}"],
+  ["generic", "Wrapper<{\n  nested: string;\n}>"],
+  ["callback", "(\n  nested: string,\n) => void"],
+  ["tuple", "[\n  nested: string,\n]"],
+]) {
+  test(`parsePropsFromBlock excludes nested ${kind} members`, () => {
+    assert.deepEqual(
+      parsePropsFromBlock(
+        `before: string;\nvalue?: ${type};\nafter: number;`,
+      ).map(({ name, required }) => ({ name, required })),
+      [
+        { name: "before", required: true },
+        { name: "value", required: false },
+        { name: "after", required: true },
+      ],
+    );
+  });
+}
+
+test("parsePropsFromBlock ignores delimiters and fake props in comments and strings", () => {
+  assert.deepEqual(
+    parsePropsFromBlock(`
+      /** { < ( [\n      bogus: number;\n      */
+      // bogus: string;
+      label?: "{<([" | "})>]";
+      onChange: (value: string) => void;
+      profile?: {
+        // bogus: number;
+        socialLinks: { href: string; label: string }[];
+      };
+      title: string;
+    `),
+    [
+      { name: "label", required: false, type: '"{<([" | "})>]"' },
+      { name: "onChange", required: true, type: "(value: string) => void" },
+      {
+        name: "profile",
+        required: false,
+        type: "{",
+      },
+      { name: "title", required: true, type: "string" },
+    ],
+  );
+});
+
+test("parameterType preserves regex literals inside template interpolations", () => {
+  const source = "function X({ marker = `p${/[{]/.source}` }: XProps) {}";
+  assert.equal(parameterType(source, "X"), "XProps");
+});
+
+test("skipCommentOrString preserves large closed and unterminated templates", () => {
+  const closed = "`" + "${0}".repeat(10_000) + "`";
+  assert.equal(skipCommentOrString(closed, 0), closed.length - 1);
+  const unterminated = closed.slice(0, -1);
+  assert.equal(skipCommentOrString(unterminated, 0), unterminated.length);
 });

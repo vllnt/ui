@@ -11,11 +11,11 @@ import {
   useState,
 } from "react";
 
-import Link from "next/link";
 import { flushSync } from "react-dom";
 
 import { moveRovingFocus } from "../../../lib/roving-focus";
 import type { ShellMaterial } from "../../../lib/shell-material";
+import { AdapterLink } from "../../../lib/ui-adapter";
 import { useBodyScrollLock } from "../../../lib/use-body-scroll-lock";
 import { useEscapeKey } from "../../../lib/use-escape-key";
 import { Link as UiLink } from "../../atoms/link/link";
@@ -315,7 +315,7 @@ function NetworkNav({
         <NetworkGroups
           groups={groups}
           homeHref={homeHref}
-          HomeLink={Link}
+          HomeLink={AdapterLink}
           onNavigate={onNavigate}
           renderLabel={renderLabel}
         />

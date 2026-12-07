@@ -25,10 +25,11 @@ import { WalletCard } from '@vllnt/ui'
 
 ```tsx
 <WalletCard
-  available={1240}
-  pending={80}
-  refreshedAt="3m ago"
-  onTopUp={openTopUp}
+  status="healthy"
+  balanceLabel="1,240 credits"
+  pendingLabel="80 pending"
+  primaryActionLabel="Top up"
+  onPrimaryAction={openTopUp}
 />
 ```
 

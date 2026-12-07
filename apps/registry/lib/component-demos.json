@@ -72,6 +72,12 @@
     "title": "Animated Tooltip demo"
   },
   {
+    "component": "annotation",
+    "durationMs": 5000,
+    "id": "learning-annotation--demo",
+    "title": "Annotation demo"
+  },
+  {
     "component": "approval-request",
     "durationMs": 6500,
     "id": "ai-approvalrequest--demo",
@@ -180,6 +186,12 @@
     "title": "Completion Dialog demo"
   },
   {
+    "component": "content-intro",
+    "durationMs": 6000,
+    "id": "content-contentintro--demo",
+    "title": "Content Intro demo"
+  },
+  {
     "component": "context-menu",
     "durationMs": 5500,
     "id": "overlay-contextmenu--demo",
@@ -282,10 +294,22 @@
     "title": "Floating Toolbar demo"
   },
   {
+    "component": "flow-diagram",
+    "durationMs": 10000,
+    "id": "data-flowdiagram--demo",
+    "title": "Flow Diagram demo"
+  },
+  {
     "component": "form",
     "durationMs": 9500,
     "id": "core-form--demo",
     "title": "Form demo"
+  },
+  {
+    "component": "geography-quiz-map",
+    "durationMs": 6000,
+    "id": "educational-geographyquizmap--demo",
+    "title": "Geography Quiz Map demo"
   },
   {
     "component": "historical-figure-card",
@@ -316,6 +340,12 @@
     "durationMs": 4500,
     "id": "form-inputotp--demo",
     "title": "Input OTP demo"
+  },
+  {
+    "component": "interactive-timeline",
+    "durationMs": 9000,
+    "id": "timeline-interactivetimeline--demo",
+    "title": "Interactive Timeline demo"
   },
   {
     "component": "keyboard-shortcuts-help",
@@ -438,6 +468,12 @@
     "title": "Pricing Table demo"
   },
   {
+    "component": "primary-source-viewer",
+    "durationMs": 7500,
+    "id": "educational-primarysourceviewer--demo",
+    "title": "Primary Source Viewer demo"
+  },
+  {
     "component": "prompt-input",
     "durationMs": 7500,
     "id": "ai-promptinput--demo",
@@ -502,6 +538,12 @@
     "durationMs": 5000,
     "id": "canvas-routingassignmentpanel--demo",
     "title": "Routing Assignment Panel demo"
+  },
+  {
+    "component": "run-timeline",
+    "durationMs": 6000,
+    "id": "canvas-runtimeline--demo",
+    "title": "Run Timeline demo"
   },
   {
     "component": "scope-selector",

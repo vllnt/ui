@@ -24,7 +24,12 @@ import { TickerTape } from '@vllnt/ui'
 ## Usage
 
 ```tsx
-<TickerTape symbols={symbols} />
+<TickerTape
+  items={[
+    { symbol: "ACME", price: "182.40", change: 1.2 },
+    { symbol: "GLBX", price: "44.10", change: -0.8 },
+  ]}
+/>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />

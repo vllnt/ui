@@ -598,6 +598,10 @@
       {
         "id": "learning-annotation--highlight-only",
         "name": "Highlight Only"
+      },
+      {
+        "id": "learning-annotation--demo",
+        "name": "Demo"
       }
     ],
     "title": "Annotation"
@@ -1870,6 +1874,10 @@
       {
         "id": "content-contentintro--heading-override",
         "name": "Heading Override"
+      },
+      {
+        "id": "content-contentintro--demo",
+        "name": "Demo"
       }
     ],
     "title": "Content Intro"
@@ -2783,6 +2791,10 @@
       {
         "id": "data-flowdiagram--default",
         "name": "Default"
+      },
+      {
+        "id": "data-flowdiagram--demo",
+        "name": "Demo"
       }
     ],
     "title": "Flow Diagram"
@@ -2916,6 +2928,10 @@
       {
         "id": "educational-geographyquizmap--answer-two",
         "name": "Answer Two"
+      },
+      {
+        "id": "educational-geographyquizmap--demo",
+        "name": "Demo"
       }
     ],
     "title": "Geography Quiz Map"
@@ -3401,6 +3417,10 @@
       {
         "id": "timeline-interactivetimeline--tight-window",
         "name": "Tight Window"
+      },
+      {
+        "id": "timeline-interactivetimeline--demo",
+        "name": "Demo"
       }
     ],
     "title": "Interactive Timeline"
@@ -4781,6 +4801,10 @@
         "name": "Default"
       },
       {
+        "id": "overlay-popover--text-only",
+        "name": "Text Only"
+      },
+      {
         "id": "overlay-popover--demo",
         "name": "Demo"
       }
@@ -4901,6 +4925,10 @@
       {
         "id": "educational-primarysourceviewer--no-transcription",
         "name": "No Transcription"
+      },
+      {
+        "id": "educational-primarysourceviewer--demo",
+        "name": "Demo"
       }
     ],
     "title": "Primary Source Viewer"
@@ -5593,6 +5621,10 @@
       {
         "id": "canvas-runtimeline--activate-phase",
         "name": "Activate Phase"
+      },
+      {
+        "id": "canvas-runtimeline--demo",
+        "name": "Demo"
       }
     ],
     "title": "Run Timeline"

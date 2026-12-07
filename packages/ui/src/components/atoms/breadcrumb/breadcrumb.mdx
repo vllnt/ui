@@ -53,7 +53,7 @@ Props: `BreadcrumbProps`
 | ---- | ---- | -------- | ----------- |
 | `items` | `BreadcrumbItem[]` | Yes | Array of `BreadcrumbItem` objects |
 | `labels` | `BreadcrumbLabels` | No | Localizable strings: `region` (default `"Breadcrumb"`), `more` (default `"More"`) |
-| `linkComponent` | `React.ComponentType<{ children: React.ReactNode; className?: string; href: string }>` | No | Link component for crumbs with an `href`. Defaults to `next/link` |
+| `linkComponent` | `React.ComponentType<{ children: React.ReactNode; className?: string; href: string }>` | No | Link component for crumbs with an `href`. Defaults to `AdapterLink` |
 | `overflow` | `"collapsed" \| "none"` | No | `none` (default) shows every crumb; `collapsed` keeps the first and the last two crumbs of a trail longer than three |
 | `separator` | `"arrow" \| "chevron" \| "slash"` | No | `arrow`, `chevron` (default), `slash` |
 | `showHomeIcon` | `boolean` | No | `true` or `false` |
@@ -71,7 +71,7 @@ Colour follows the same split: the current crumb uses `text-foreground` with `fo
 
 ## Link component
 
-Crumbs with an `href` render through `linkComponent`, which receives `href`, `className` and `children`. The default is `next/link`, so existing usage does not change. Pass a router-aware or locale-aware link to keep navigation client-side or locale-prefixed:
+Crumbs with an `href` render through `linkComponent`, which receives `href`, `className` and `children`. The default is `AdapterLink`: the app's router link through `UIProvider` (in Next.js, `NextAdapter`), or a plain anchor. Pass a router-aware or locale-aware link to keep navigation client-side or locale-prefixed:
 
 ```tsx
 import { Link } from "@/i18n/routing"

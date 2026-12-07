@@ -25,11 +25,10 @@ import { AIToolCallDisplay } from '@vllnt/ui'
 
 ```tsx
 <AIToolCallDisplay
-  name="run_query"
+  toolName="run_query"
   status="running"
->
-  {{ sql: "SELECT * FROM runs WHERE status = 'failed'" }}
-</AIToolCallDisplay>
+  input={JSON.stringify({ sql: "SELECT * FROM runs WHERE status = 'failed'" })}
+/>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
