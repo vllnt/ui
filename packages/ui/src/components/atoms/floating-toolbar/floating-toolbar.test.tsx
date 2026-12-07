@@ -34,6 +34,12 @@ describe("FloatingToolbar", () => {
     expect(action("rename")).toHaveAttribute("data-variant", "primary");
     expect(action("duplicate")).toHaveAttribute("data-variant", "ghost");
     expect(action("delete")).toHaveAttribute("data-variant", "destructive");
+    // The red action needs the dense tint and red-800 to keep 4.5:1 on glass.
+    expect(container.querySelector("[data-floating-toolbar]")).toHaveClass(
+      "vllnt-glass-floating",
+      "vllnt-glass-dense",
+    );
+    expect(action("delete")).toHaveClass("text-red-800", "dark:text-red-300");
   });
 
   it("fires onActivate when an action is clicked, but not for disabled actions", () => {
