@@ -11,6 +11,13 @@ import {
   EraHighlight,
 } from "./era-comparison";
 
+const FOCUS_RING_CLASSES = [
+  "focus-visible:outline-none",
+  "focus-visible:ring-2",
+  "focus-visible:ring-ring",
+  "focus-visible:ring-offset-2",
+];
+
 function renderEra(children: ReactNode) {
   return render(
     <EraComparison>
@@ -94,4 +101,11 @@ describe("EraComparison", () => {
     expect(link).toHaveAttribute("rel", "noopener");
     expect(ref.current?.tagName).toBe("A");
   });
+});
+
+it("EraFigure shows the --ring focus ring when it renders a link", () => {
+  renderEra(<EraFigure href="/figures/leonardo" name="Leonardo" />);
+  expect(screen.getByRole("link", { name: "Leonardo" })).toHaveClass(
+    ...FOCUS_RING_CLASSES,
+  );
 });

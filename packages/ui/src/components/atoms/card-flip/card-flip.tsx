@@ -2,6 +2,7 @@
 
 import * as React from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 
@@ -86,7 +87,7 @@ export const CardFlip = /* @__PURE__ */ named(
 
     return (
       <div
-        className={base}
+        className={cn(base, FOCUS_RING)}
         onClick={() => {
           setFlipped((current) => !current);
         }}

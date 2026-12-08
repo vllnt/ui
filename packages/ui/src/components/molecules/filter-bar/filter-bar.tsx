@@ -5,14 +5,11 @@ import { memo, useCallback, useTransition } from "react";
 import { Check } from "lucide-react";
 import type { TransitionStartFunction } from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { named } from "../../../lib/named";
 import { keyByOccurrence } from "../../../lib/occurrence-keys";
 import { cn } from "../../../lib/utils";
 import { Badge } from "../../atoms/badge/badge";
-
-// Same classes as the shared focus ring (FOCUS_RING, #901).
-const CHIP_FOCUS_RING =
-  "ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
 
 // Selected chips show a check mark, so the state does not rely on colour.
 const SELECTED_MARK = <Check aria-hidden="true" className="size-3" />;
@@ -77,7 +74,7 @@ function SearchInput({
         className={cn(
           "w-full px-4 py-2 border border-input rounded-lg",
           "bg-background text-foreground placeholder:text-muted-foreground",
-          "focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+          FOCUS_RING,
         )}
         defaultValue={value}
         disabled={disabled}
@@ -119,7 +116,7 @@ function DifficultyFilter({
               aria-pressed={isActive}
               className={cn(
                 "inline-flex items-center gap-1 px-3 py-1 text-sm rounded-lg border transition-colors",
-                CHIP_FOCUS_RING,
+                FOCUS_RING,
                 isActive
                   ? "bg-primary text-primary-foreground border-transparent"
                   : "bg-background text-foreground border-border hover:bg-secondary",
@@ -167,7 +164,10 @@ function TagFilter({
         <span className="text-sm font-medium">{label}</span>
         {currentTags.length > 0 ? (
           <button
-            className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+            className={cn(
+              "rounded-sm text-xs text-muted-foreground hover:text-foreground transition-colors",
+              FOCUS_RING,
+            )}
             onClick={onClearTags}
             type="button"
           >
@@ -181,7 +181,7 @@ function TagFilter({
           return (
             <button
               aria-pressed={isActive}
-              className={cn("inline-flex rounded-full", CHIP_FOCUS_RING)}
+              className={cn("inline-flex rounded-full", FOCUS_RING)}
               key={key}
               onClick={() => {
                 onTagToggle(tag);
@@ -254,7 +254,7 @@ function ActiveFiltersSummary({
         </Badge>
       ) : null}
       <button
-        className="text-xs hover:underline"
+        className={cn("rounded-sm text-xs hover:underline", FOCUS_RING)}
         onClick={onClearAll}
         type="button"
       >

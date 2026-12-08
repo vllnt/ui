@@ -154,7 +154,7 @@ const NumberInputComponent = /* @__PURE__ */ named(
     return (
       <div
         className={cn(
-          "flex h-10 w-full items-center rounded-md border border-input bg-background ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
+          "flex h-10 w-full items-center rounded-md border border-input bg-background ring-offset-background has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-ring has-[input:focus-visible]:ring-offset-2",
           disabled && "cursor-not-allowed opacity-50",
           className,
         )}

@@ -3,6 +3,13 @@ import { describe, expect, it } from "vitest";
 
 import { ShareSection } from "./share-section";
 
+const FOCUS_RING_CLASSES = [
+  "focus-visible:outline-none",
+  "focus-visible:ring-2",
+  "focus-visible:ring-ring",
+  "focus-visible:ring-offset-2",
+];
+
 const baseProps = {
   shareOn: "Share on",
   shareTitle: "Share this post",
@@ -49,5 +56,14 @@ describe("ShareSection", () => {
       "href",
       "https://my-share?url=https://example.com/posts/first",
     );
+  });
+});
+
+it("ShareSection shows the --ring focus ring on every platform link", () => {
+  render(<ShareSection {...baseProps} />);
+  const links = screen.getAllByRole("link");
+  expect(links.length).toBeGreaterThan(0);
+  links.forEach((link) => {
+    expect(link).toHaveClass(...FOCUS_RING_CLASSES);
   });
 });

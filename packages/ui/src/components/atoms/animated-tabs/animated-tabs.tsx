@@ -2,6 +2,7 @@
 
 import * as React from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { named } from "../../../lib/named";
 import { moveRovingFocus } from "../../../lib/roving-focus";
 import { useControllableState } from "../../../lib/use-controllable-state";
@@ -75,6 +76,7 @@ function TabButton({
       aria-selected={active}
       className={cn(
         "relative z-10 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+        FOCUS_RING,
         active ? "text-primary-foreground" : "text-muted-foreground",
       )}
       onClick={onSelect}
