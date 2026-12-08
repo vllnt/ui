@@ -13,12 +13,12 @@ import {
   X,
 } from "lucide-react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { cn } from "../../../lib/utils";
 
 import type { CopyStatus, FlowControlsProps } from "./types";
 
-const BUTTON_CLASS =
-  "flex size-8 items-center justify-center rounded hover:bg-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
+const BUTTON_CLASS = `flex size-8 items-center justify-center rounded hover:bg-secondary transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${FOCUS_RING}`;
 
 type ControlButtonProps = {
   disabled?: boolean;

@@ -5,6 +5,7 @@ import * as React from "react";
 import { createTypeahead, isTypeaheadKey } from "@ui-sdk/core";
 import { Check, ChevronDown } from "lucide-react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { named } from "../../../lib/named";
 import { useControllableState } from "../../../lib/use-controllable-state";
 import { cn } from "../../../lib/utils";
@@ -255,6 +256,7 @@ function OptionList(props: OptionListProps) {
       {searchable ? (
         <CommandInput
           aria-label={searchAriaLabel}
+          className={`px-1.5 focus-visible:ring-inset ${FOCUS_RING}`}
           placeholder={searchPlaceholder}
         />
       ) : null}

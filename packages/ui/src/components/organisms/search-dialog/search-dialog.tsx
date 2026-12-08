@@ -12,6 +12,7 @@ import { useAsyncOptions } from "@ui-sdk/react/async-options";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { Search } from "lucide-react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { resolveLabels } from "../../../lib/resolve-labels";
 import { moveRovingFocus } from "../../../lib/roving-focus";
 import { cn } from "../../../lib/utils";
@@ -144,7 +145,7 @@ function ScopeTabs({
   return (
     <div
       aria-label="Search scope"
-      className="grid grid-cols-3 gap-1 border-b p-1"
+      className={`grid grid-cols-3 gap-1 border-b p-1 focus-visible:ring-inset ${FOCUS_RING}`}
       onKeyDown={handleTabsKeyDown}
       role="tablist"
       tabIndex={-1}
@@ -156,6 +157,7 @@ function ScopeTabs({
           className={cn(
             "h-8 rounded-sm px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground",
             scope === nextScope && "bg-accent text-accent-foreground",
+            FOCUS_RING,
           )}
           id={getTabId(nextScope)}
           key={nextScope}
@@ -610,6 +612,7 @@ function SearchDialogView({
       >
         <CommandInput
           aria-label={searchAriaLabel ?? "Search"}
+          className={`px-1.5 focus-visible:ring-inset ${FOCUS_RING}`}
           onValueChange={handlers.handleQueryChange}
           placeholder={searchPlaceholder ?? "Search..."}
           value={handlers.query}

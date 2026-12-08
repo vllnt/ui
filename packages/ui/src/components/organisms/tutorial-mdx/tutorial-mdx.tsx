@@ -5,6 +5,7 @@ import { lazy, memo, Suspense, use, useMemo } from "react";
 import * as runtime from "react/jsx-runtime";
 import type { Components } from "react-markdown";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 import {
@@ -78,9 +79,13 @@ const mdxComponents = {
 
 // Base markdown components for styling
 const markdownComponents: Components = {
-  a: ({ children, href, ...props }) => (
+  a: ({ children, className, href, ...props }) => (
     <a
-      className="text-primary underline underline-offset-4 hover:text-primary/80 font-medium"
+      className={cn(
+        className ??
+          "text-primary underline underline-offset-4 hover:text-primary/80 font-medium",
+        FOCUS_RING,
+      )}
       href={href}
       {...props}
     >

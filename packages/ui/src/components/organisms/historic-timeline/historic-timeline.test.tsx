@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+import { FOCUS_RING } from "../../../lib/focus-ring";
 
 import {
   type HistoricCategory,
@@ -100,10 +101,9 @@ describe("HistoricTimeline", () => {
         startYear={-3000}
       />,
     );
-    expect(screen.getByRole("link", { name: "Moon landing" })).toHaveAttribute(
-      "href",
-      "/events/moon",
-    );
+    const link = screen.getByRole("link", { name: "Moon landing" });
+    expect(link).toHaveAttribute("href", "/events/moon");
+    expect(link).toHaveClass(...FOCUS_RING.split(" "));
   });
 
   it("hides events outside the visible window", () => {

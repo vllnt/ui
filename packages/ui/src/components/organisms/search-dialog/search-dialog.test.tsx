@@ -7,6 +7,8 @@ import {
 } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
+
 import { SearchDialog, type SearchItem } from "./search-dialog";
 
 const componentItems: SearchItem[] = [
@@ -95,6 +97,12 @@ describe("SearchDialog", () => {
     it("keeps one tab stop, on the selected tab", () => {
       const { components, docs, everything } = openWithTabs();
 
+      expect(screen.getByRole("tablist", { name: "Search scope" })).toHaveClass(
+        ...FOCUS_RING.split(" "),
+      );
+      [components, docs, everything].forEach((tab) => {
+        expect(tab).toHaveClass(...FOCUS_RING.split(" "));
+      });
       expect(components).toHaveAttribute("tabindex", "0");
       expect(docs).toHaveAttribute("tabindex", "-1");
       expect(everything).toHaveAttribute("tabindex", "-1");
@@ -201,11 +209,18 @@ describe("SearchDialog", () => {
 
   it("opens the command dialog from the trigger with items sorted by title and optional descriptions", () => {
     renderSearchDialog();
-    fireEvent.click(screen.getByRole("button", { name: /search/i }));
+    const trigger = screen.getByRole("button", { name: /search/i });
+    expect(trigger).toHaveClass(...FOCUS_RING.split(" "));
+    fireEvent.click(trigger);
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(
-      screen.getByPlaceholderText("Search components"),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Close" })).toHaveClass(
+      "focus:ring-2",
+      "focus:ring-ring",
+      "focus:ring-offset-2",
+    );
+    expect(screen.getByPlaceholderText("Search components")).toHaveClass(
+      ...FOCUS_RING.split(" "),
+    );
     expect(screen.getByText("Components")).toBeInTheDocument();
     const avatar = screen.getByText("Avatar");
     const badge = screen.getByText("Badge");

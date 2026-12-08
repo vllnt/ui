@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
+
 vi.mock("../../molecules/profile-section/profile-section", () => ({
   ProfileSection: ({
     dict,
@@ -98,19 +100,29 @@ function renderTutorialComplete(props: Partial<TutorialCompleteProps> = {}) {
 }
 
 describe("TutorialComplete", () => {
-  it("gives the related card link a keyboard focus ring matching its radius", () => {
-    renderTutorialComplete();
-    expect(
-      screen.getByRole("link", { name: /tutorial next tutorial/i }),
-    ).toHaveClass(
-      "rounded-lg",
-      "ring-offset-background",
-      "focus-visible:outline-none",
-      "focus-visible:ring-2",
-      "focus-visible:ring-ring",
-      "focus-visible:ring-offset-2",
-    );
-  });
+  it.each([
+    { linkComponent: undefined, name: "default link" },
+    { linkComponent: TestLink, name: "custom link" },
+  ])(
+    "gives the restart, review and navigation controls focus rings with the $name",
+    ({ linkComponent }) => {
+      renderTutorialComplete({
+        completedSections: new Set(["intro"]),
+        linkComponent,
+      });
+      ["Start Over", "Introduction", "Advanced Concepts"].forEach((name) => {
+        expect(screen.getByRole("button", { name })).toHaveClass(
+          ...FOCUS_RING.split(" "),
+        );
+      });
+      expect(
+        screen.getByRole("link", { name: /tutorial next tutorial/i }),
+      ).toHaveClass("rounded-lg", ...FOCUS_RING.split(" "));
+      expect(
+        screen.getByRole("link", { name: /back to tutorials/i }),
+      ).toHaveClass(...FOCUS_RING.split(" "));
+    },
+  );
 
   it("renders the full completion state and restarts", () => {
     const { onRestart } = renderTutorialComplete();

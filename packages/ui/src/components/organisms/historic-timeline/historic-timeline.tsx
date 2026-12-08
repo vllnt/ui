@@ -2,6 +2,7 @@
 
 import { type ComponentPropsWithoutRef, type ReactNode, useMemo } from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { named } from "../../../lib/named";
 import { resolveLabels } from "../../../lib/resolve-labels";
 import { formatEraYear, yearToPercent } from "../../../lib/timeline-year";
@@ -379,7 +380,7 @@ function EventMarker({
       <div className="absolute left-1/2 top-4 w-44 -translate-x-1/2 text-center">
         {event.href ? (
           <a
-            className="block truncate text-xs font-medium text-foreground underline-offset-4 hover:underline"
+            className={`block truncate text-xs font-medium text-foreground underline-offset-4 hover:underline ${FOCUS_RING}`}
             href={event.href}
           >
             {event.title}
