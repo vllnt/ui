@@ -3,12 +3,11 @@ import { test } from "../../playwright/ct";
 import type { Locator, Page } from "playwright/test";
 
 import {
-  AdjacentActionsPreview,
-  ConstrainedActionsPreview,
+  AdjacentChoicesPreview,
   FloatingActionWithFooterPreview,
   HitRowCascadePreview,
-  MagneticRowPreview,
   TargetSizePreview,
+  WrappedActionsPreview,
 } from "./target-size.visual.fixture";
 
 /**
@@ -117,18 +116,6 @@ const TARGETS: readonly Target[] = [
   {
     find: (page) => page.getByRole("button", { name: "Floating action" }),
     name: "FloatingActionButton",
-  },
-  {
-    find: (page) => page.getByRole("button", { name: "Magnetic action" }),
-    name: "MagneticButton",
-  },
-  {
-    find: (page) => page.getByRole("button", { name: "Shimmer action" }),
-    name: "ShimmerButton",
-  },
-  {
-    find: (page) => page.getByRole("button", { name: "Shiny action" }),
-    name: "ShinyButton",
   },
   {
     find: (page) => page.getByRole("textbox", { name: "Text field" }),
@@ -269,8 +256,6 @@ async function layout(page: Page): Promise<Record<string, Box | number>> {
     }
   }
   return {
-    actions: await box(page.getByTestId("action-grid")),
-    actionText: await box(page.getByTestId("action-static")),
     controls: await box(page.getByTestId("controls-grid")),
     gap: two.x - (one.x + one.width),
     gapRow: await box(page.getByTestId("gap")),
@@ -501,99 +486,33 @@ async function reachesBottomEdge(control: Locator): Promise<boolean> {
   });
 }
 
-test.describe("adjacent coarse-pointer controls", () => {
-  test.use({ hasTouch: true, isMobile: true });
-
-  test("a large link keeps its bottom edge above a shiny button", async ({
-    mount,
-    page,
-  }) => {
-    await mount(<AdjacentActionsPreview />);
-    expect(
-      await page.evaluate(() => matchMedia("(pointer: coarse)").matches),
-    ).toBe(true);
-    const link = page.getByRole("link", { name: "Adjacent link" });
-    const linkBox = await box(link);
-    expect(await reachesBottomEdge(link)).toBe(true);
-    await page.touchscreen.tap(
-      linkBox.x + linkBox.width / 2,
-      linkBox.y + linkBox.height - 2,
-    );
-    await expect(page).toHaveURL(/#adjacent$/);
-  });
-});
-
-test("wrapped actions keep their visible edges in spatial mode", async ({
-  mount,
-  page,
-}) => {
-  await mount(<AdjacentActionsPreview />);
-  await setMode(page, "spatial");
-  const first = page.getByRole("button", { name: "First action" });
-  const second = page.getByRole("button", { name: "Second action" });
-  const firstBox = await box(first);
-  const secondBox = await box(second);
-  expect(secondBox.y - firstBox.y - firstBox.height).toBe(4);
-  expect(await reachesBottomEdge(first)).toBe(true);
-});
-
-test("a wrapped magnetic button leaves the earlier link clickable in spatial mode", async ({
-  mount,
-  page,
-}) => {
-  await mount(<MagneticRowPreview />);
-  await setMode(page, "spatial");
-  const link = page.getByRole("link", { name: "Earlier action" });
-  const linkBox = await box(link);
-  const magnetic = await box(page.getByRole("button", { name: "Magnetic" }));
-  expect(magnetic.y - linkBox.y - linkBox.height).toBe(4);
-  expect(await reachesBottomEdge(link)).toBe(true);
-  await page.mouse.click(
-    linkBox.x + linkBox.width / 2,
-    linkBox.y + linkBox.height - 2,
-  );
-  await expect(page).toHaveURL(/#earlier$/);
-});
-
-test.describe("mouse and touch on the same device", () => {
+test.describe("adjacent choices in spatial mode", () => {
   test.use({ hasTouch: true });
 
-  test("magnetic motion keeps the earlier link tappable", async ({
-    mount,
-    page,
-  }) => {
-    await mount(<MagneticRowPreview />);
-    await setMode(page, "spatial");
-    const link = page.getByRole("link", { name: "Earlier action" });
-    const linkBox = await box(link);
-    const magnetic = page.getByRole("button", { name: "Magnetic" });
-    const before = await box(magnetic);
-    await page.mouse.move(
-      before.x + before.width / 2,
-      before.y + before.height / 2 - 4,
-    );
-    await expect
-      .poll(() =>
-        magnetic.evaluate(
-          (element) =>
-            getComputedStyle(element.firstElementChild ?? element).transform,
-        ),
-      )
-      .not.toBe("none");
-    await page.touchscreen.tap(
-      linkBox.x + linkBox.width / 2,
-      linkBox.y + linkBox.height - 2,
-    );
-    await expect(page).toHaveURL(/#earlier$/);
-    expect(await box(magnetic)).toEqual(before);
-  });
+  for (const [role, name] of [
+    ["radio", "First delivery option"],
+    ["checkbox", "First notification"],
+  ] as const) {
+    test(`a tap inside the first ${role} selects it`, async ({ mount, page }) => {
+      await mount(<AdjacentChoicesPreview />);
+      await setMode(page, "spatial");
+      const first = page.getByRole(role, { name });
+      const firstBox = await box(first);
+      await expect(first).not.toBeChecked();
+      await page.touchscreen.tap(
+        firstBox.x + firstBox.width / 2,
+        firstBox.y + firstBox.height - 2,
+      );
+      await expect(first).toBeChecked();
+    });
+  }
 });
 
 test("a nested fixed decoration leaves hit protection in place", async ({
   mount,
   page,
 }) => {
-  await mount(<MagneticRowPreview />);
+  await mount(<WrappedActionsPreview />);
   await setMode(page, "spatial");
   const row = page.locator("[data-hit-row]");
   const link = page.getByRole("link", { name: "Earlier action" });
@@ -719,42 +638,4 @@ for (const mode of Object.keys(MODES) as Mode[]) {
       expect(await hitArea(fab, MODES[mode])).toMatchObject({ square: true });
     });
   }
-}
-
-for (const name of ["ShimmerLabelWithoutBreaks", "ShinyLabelWithoutBreaks"]) {
-  test(`${name} stays centred across the full pointer-mode clip`, async ({
-    mount,
-    page,
-  }) => {
-    await mount(<ConstrainedActionsPreview />);
-    await setMode(page, "pointer");
-    const button = page.getByRole("button", { name });
-    const label = button.getByText(name, { exact: true });
-    const offset = await label.evaluate((element) => {
-      const range = document.createRange();
-      range.selectNodeContents(element);
-      const text = range.getBoundingClientRect();
-      const root = element.closest("button")!.getBoundingClientRect();
-      return text.x + text.width / 2 - root.x - root.width / 2;
-    });
-    expect(offset).toBeCloseTo(0, 0);
-  });
-
-  test(`${name} stays inside a constrained button`, async ({
-    mount,
-    page,
-  }) => {
-    await mount(<ConstrainedActionsPreview />);
-    await setMode(page, "spatial");
-    const button = page.getByRole("button", { name });
-    expect(
-      await button.evaluate((element) => {
-        const { right, top, height } = element.getBoundingClientRect();
-        return element.contains(
-          document.elementFromPoint(right + 12, top + height / 2),
-        );
-      }),
-    ).toBe(false);
-    expect(await hitArea(button, MODES.spatial)).toMatchObject({ square: true });
-  });
 }

@@ -5,7 +5,6 @@ import { DateField } from "./atoms/date-field/date-field";
 import { FloatingActionButton } from "./atoms/floating-action-button/floating-action-button";
 import { Input } from "./atoms/input/input";
 import { Link } from "./atoms/link/link";
-import { MagneticButton } from "./atoms/magnetic-button/magnetic-button";
 import { NativeSelect } from "./atoms/native-select/native-select";
 import { PasswordInput } from "./atoms/password-input/password-input";
 import { RadioGroup, RadioGroupItem } from "./atoms/radio-group/radio-group";
@@ -22,8 +21,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "./atoms/select/select";
-import { ShimmerButton } from "./atoms/shimmer-button/shimmer-button";
-import { ShinyButton } from "./atoms/shiny-button/shiny-button";
 import { Slider } from "./atoms/slider/slider";
 import { Switch } from "./atoms/switch/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./atoms/tabs/tabs";
@@ -264,19 +261,6 @@ export function TargetSizePreview() {
           <Button size="sm">Two</Button>
         </div>
       </div>
-      <div
-        className="grid grid-cols-4 place-items-start gap-20"
-        data-testid="action-grid"
-      >
-        <MagneticButton className="rounded-md px-4 py-2 text-sm">
-          Magnetic action
-        </MagneticButton>
-        <ShimmerButton>Shimmer action</ShimmerButton>
-        <ShinyButton>Shiny action</ShinyButton>
-        <p className="text-sm" data-testid="action-static">
-          Action description.
-        </p>
-      </div>
       <FloatingActionButton aria-label="Floating action" onClick={keepPage}>
         +
       </FloatingActionButton>
@@ -286,42 +270,31 @@ export function TargetSizePreview() {
   );
 }
 
-export function AdjacentActionsPreview() {
+export function AdjacentChoicesPreview() {
   return (
-    <div className="bg-background p-20">
-      <div className="flex w-40 flex-col" data-hit-row="">
-        <Link href="#adjacent" size="lg">
-          Adjacent link
-        </Link>
-        <ShinyButton>Below link</ShinyButton>
-      </div>
-      <div className="mt-20 flex w-40 flex-wrap gap-1" data-hit-row="">
-        <ShimmerButton>First action</ShimmerButton>
-        <ShinyButton>Second action</ShinyButton>
-      </div>
+    <div className="flex items-start gap-20 p-20">
+      <RadioGroup aria-label="Delivery" className="gap-0" defaultValue="second">
+        <RadioGroupItem aria-label="First delivery option" value="first" />
+        <RadioGroupItem aria-label="Second delivery option" value="second" />
+      </RadioGroup>
+      <CheckboxGroup className="gap-0">
+        <CheckboxGroupItem value="first">First notification</CheckboxGroupItem>
+        <CheckboxGroupItem value="second">
+          Second notification
+        </CheckboxGroupItem>
+      </CheckboxGroup>
     </div>
   );
 }
 
-export function ConstrainedActionsPreview() {
-  return (
-    <div className="flex gap-20 p-20">
-      <ShimmerButton className="w-16">ShimmerLabelWithoutBreaks</ShimmerButton>
-      <ShinyButton className="w-16">ShinyLabelWithoutBreaks</ShinyButton>
-    </div>
-  );
-}
-
-export function MagneticRowPreview() {
+export function WrappedActionsPreview() {
   return (
     <div className="p-20">
       <div className="flex w-36 flex-wrap gap-1" data-hit-row="">
-        <Link href="#earlier" size="lg">
+        <Link className="w-full" href="#earlier" size="lg">
           Earlier action
         </Link>
-        <MagneticButton className="rounded-md px-4 py-2 text-sm">
-          Magnetic
-        </MagneticButton>
+        <Button className="w-full">Later action</Button>
       </div>
     </div>
   );

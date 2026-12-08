@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties, PointerEvent, RefObject } from "react";
+import type { CSSProperties, PointerEvent } from "react";
 
 import { usePointerTransform } from "./use-pointer-transform";
 import { usePrefersReducedMotion } from "./use-prefers-reduced-motion";
@@ -14,7 +14,6 @@ import { usePrefersReducedMotion } from "./use-prefers-reduced-motion";
 export function useMagnetic<T extends HTMLElement>(
   strength: number,
   style: CSSProperties | undefined,
-  motionTarget?: RefObject<HTMLElement | null>,
 ): {
   onPointerLeave: (event: PointerEvent<T>) => void;
   onPointerMove: (event: PointerEvent<T>) => void;
@@ -28,7 +27,6 @@ export function useMagnetic<T extends HTMLElement>(
     },
     enabled: !reduced,
     keepTransform: style?.transform !== undefined,
-    motionTarget,
   });
   return {
     onPointerLeave: handlePointerLeave,

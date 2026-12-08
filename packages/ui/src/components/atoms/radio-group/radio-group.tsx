@@ -82,6 +82,7 @@ const RadioGroup = /* @__PURE__ */ named(
             items.count > 1 && HIT_AREA_DENSE,
             className,
           )}
+          data-hit-row=""
           data-orientation={orientation}
           onValueChange={(value) => {
             onValueChange?.(value ?? "");

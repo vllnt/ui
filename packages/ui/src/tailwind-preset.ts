@@ -35,9 +35,10 @@ const preset: Partial<Config> = {
         },
         // An explicit row marker opts in to this stacking order.
         ":where([data-hit-row])": { isolation: "isolate" },
-        ":where([data-hit-row]) > :where(.ui-hit-area)::after": {
-          zIndex: "-1",
-        },
+        ":where([data-hit-row], [data-hit-row] > [data-slot=checkbox-group-item]) > :where(.ui-hit-area)::after":
+          {
+            zIndex: "-1",
+          },
       });
     },
   ],

@@ -1,6 +1,6 @@
 "use client";
 
-import { type PointerEvent, type RefObject, useEffect, useRef } from "react";
+import { type PointerEvent, useEffect, useRef } from "react";
 
 type Point = { x: number; y: number };
 
@@ -11,8 +11,6 @@ type PointerTransformOptions = {
   enabled: boolean;
   /** True when the consumer passed `style.transform`, which always wins. */
   keepTransform: boolean;
-  /** Optional visual child that moves while the event target stays still. */
-  motionTarget?: RefObject<HTMLElement | null>;
 };
 
 /**
@@ -25,7 +23,6 @@ export function usePointerTransform<T extends HTMLElement>({
   compute,
   enabled,
   keepTransform,
-  motionTarget,
 }: PointerTransformOptions): {
   handlePointerLeave: (event: PointerEvent<T>) => void;
   handlePointerMove: (event: PointerEvent<T>) => void;
@@ -44,10 +41,9 @@ export function usePointerTransform<T extends HTMLElement>({
     };
   }, []);
 
-  const writeTransform = (target: T, transform: string): void => {
-    const visual = motionTarget ? motionTarget.current : target;
-    if (visual && !keepTransform) {
-      visual.style.transform = transform;
+  const writeTransform = (target: T | undefined, transform: string): void => {
+    if (target && !keepTransform) {
+      target.style.transform = transform;
     }
   };
 
