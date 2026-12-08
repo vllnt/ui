@@ -2,16 +2,12 @@
 
 import { type ComponentPropsWithoutRef, type ReactNode, useMemo } from "react";
 
-import { FOCUS_RING, FOCUS_RING_INSET } from "../../../lib/focus-ring";
 import { named } from "../../../lib/named";
 import { resolveLabels } from "../../../lib/resolve-labels";
 import { formatEraYear, yearToPercent } from "../../../lib/timeline-year";
 import { cn } from "../../../lib/utils";
 
 const DEFAULT_TICK_COUNT = 8;
-const TRACK_SCROLL = `overflow-x-auto overflow-y-hidden ${FOCUS_RING_INSET}`;
-// Pad each end by half a label plus its 4px ring, keeping the full date span.
-const TRACK_GUTTERS = "box-content w-full px-[calc(theme(spacing.44)/2+4px)]";
 
 /**
  * Color theme for eras and event categories.
@@ -368,7 +364,7 @@ function EventMarker({
   return (
     <div
       aria-label={ariaLabel}
-      className="absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 focus-within:z-20"
+      className="absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2"
       data-event-id={event.id}
       data-event-year={event.year}
       style={{ left: `${left.toString()}%` }}
@@ -383,7 +379,7 @@ function EventMarker({
       <div className="absolute left-1/2 top-4 w-44 -translate-x-1/2 text-center">
         {event.href ? (
           <a
-            className={`block scroll-mx-[4px] truncate text-xs font-medium text-foreground underline-offset-4 hover:underline ${FOCUS_RING}`}
+            className="block truncate text-xs font-medium text-foreground underline-offset-4 hover:underline"
             href={event.href}
           >
             {event.title}
@@ -507,7 +503,6 @@ export const HistoricTimeline = /* @__PURE__ */ named(
       tickCount = DEFAULT_TICK_COUNT,
       ...rest
     } = props;
-    const hasEvents = events.length > 0;
     const resolvedLabels = useMemo(
       () => resolveLabels(DEFAULT_LABELS, labels),
       [labels],
@@ -527,26 +522,22 @@ export const HistoricTimeline = /* @__PURE__ */ named(
         ref={ref}
         {...rest}
       >
-        <div className={hasEvents ? TRACK_SCROLL : undefined}>
-          <div className={hasEvents ? TRACK_GUTTERS : undefined}>
-            <Axis ticks={ticks} />
-            <EraLabels endYear={endYear} eras={eras} startYear={startYear} />
-            <PeriodLane
-              categories={categories}
-              endYear={endYear}
-              periods={periods}
-              startYear={startYear}
-            />
-            <div className="relative">
-              <EraBands endYear={endYear} eras={eras} startYear={startYear} />
-              <EventLane
-                categories={categories}
-                endYear={endYear}
-                events={events}
-                startYear={startYear}
-              />
-            </div>
-          </div>
+        <Axis ticks={ticks} />
+        <EraLabels endYear={endYear} eras={eras} startYear={startYear} />
+        <PeriodLane
+          categories={categories}
+          endYear={endYear}
+          periods={periods}
+          startYear={startYear}
+        />
+        <div className="relative">
+          <EraBands endYear={endYear} eras={eras} startYear={startYear} />
+          <EventLane
+            categories={categories}
+            endYear={endYear}
+            events={events}
+            startYear={startYear}
+          />
         </div>
         <Legend categories={categories} />
       </section>
