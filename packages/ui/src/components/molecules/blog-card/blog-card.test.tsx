@@ -15,6 +15,26 @@ const post = {
 };
 
 describe("ContentCard", () => {
+  it.each([
+    { Component: ContentCard, name: "ContentCard" },
+    { Component: BlogCard, name: "BlogCard" },
+  ])(
+    "gives $name a keyboard focus ring matching the card radius",
+    ({ Component }) => {
+      render(<Component href="/posts/first-post" post={post} />);
+      expect(screen.getByRole("link")).toHaveClass(
+        "block",
+        "h-full",
+        "rounded-lg",
+        "ring-offset-background",
+        "focus-visible:outline-none",
+        "focus-visible:ring-2",
+        "focus-visible:ring-ring",
+        "focus-visible:ring-offset-2",
+      );
+    },
+  );
+
   it("renders a linked card with title, description, badge, date, and read-more", () => {
     render(
       <ContentCard
