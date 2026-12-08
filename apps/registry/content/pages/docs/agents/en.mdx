@@ -49,6 +49,8 @@ https://ui.vllnt.com/llms-full.txt
 
 Use `/r/registry.json` for discovery and `/r/<name>.json` for exact install descriptors. JSON is the most reliable source for platforms, file paths, dependencies, and registry dependencies. Native-capable entries identify `@vllnt/ui-native`, its canary channel, release status, and parity level.
 
+When copying web components, configure the Tailwind preset, stylesheet, and content paths in the host app. [Registry Tailwind setup](/docs/installation)
+
 ## MCP
 
 The `/mcp` route is reserved for agent workflows that need a structured protocol endpoint. Treat registry JSON as the canonical install contract and MCP as an integration surface. Use `search_components` with `{ "platform": "native" }` to discover the native pilot without scraping pages.

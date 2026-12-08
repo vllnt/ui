@@ -46,7 +46,7 @@ Or by the `@vllnt-ui` namespace, which is listed in the [shadcn registry index](
 pnpm dlx shadcn@latest add @vllnt-ui/button
 ```
 
-Use the preset and stylesheet, and include the copied paths in Tailwind `content`. [Registry Tailwind setup](https://ui.vllnt.com/docs/installation#tailwind-setup)
+Use the preset and stylesheet, and include the copied paths in Tailwind `content`. [Registry Tailwind setup](https://ui.vllnt.com/docs/installation)
 
 ## React Native source preview
 
