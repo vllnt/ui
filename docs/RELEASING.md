@@ -71,9 +71,20 @@ After a transient failure, re-run the failed jobs of the tag run; the publish an
 Once `@vllnt/ui@{x.y.z}` is live on npm `latest`, open a small follow-up PR that:
 
 - Sets `PUBLISHED_VERSION` in `apps/registry/scripts/inline-component-source.ts` to `{x.y.z}`.
+- Packs the published npm version, extracts it, and runs `pnpm -F @vllnt/ui-registry registry:snapshot-exports <extracted-package-dir> {x.y.z}`. Commit the resulting export snapshot.
 - Runs `pnpm -F @vllnt/ui-registry registry:build` and commits the regenerated `registry.json` and `lib/component-metadata.json` (the install target becomes `@vllnt/ui@^{x.y.z}` and item versions update). The `registry/default` shims are untracked build output and are regenerated on every build.
 
-The `registry:check` and `registry:integrity` CI guards confirm the regenerated registry is in sync and pins a real (non-prerelease) published version. Until this lands, `npx shadcn add` keeps resolving to the previous published version — harmless, just one release behind.
+The `registry:check` and `registry:integrity` CI guards check the regenerated
+registry and each item's imports. Items that need newer APIs still use the
+`canary` dist-tag. Items whose imports are covered by the new stable snapshot
+switch to its caret range automatically.
+
+The integrity gate also type-checks stable-targeted items against the npm
+tarball for the lowest version in their range. Set `REGISTRY_UI_TARBALL` to the
+path of a cached tarball to run the gate offline when there is one stable
+version in the registry. If a stable export's signature is too old, record
+the affected item and version in `STABLE_TYPE_GAPS` in
+`inline-component-source.ts` so the item uses canary for that release.
 
 ## Experimental native canaries
 

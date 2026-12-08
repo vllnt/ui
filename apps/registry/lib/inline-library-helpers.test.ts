@@ -1,0 +1,112 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+import { inlineLibraryHelpers } from "../scripts/inline-library-helpers";
+import { readPublishedExports } from "../scripts/registry-ui-exports";
+
+const libraryRoot = join(__dirname, "../../../packages/ui/src/lib");
+const publishedExports = readPublishedExports("^0.4.0");
+
+describe("inlineLibraryHelpers", () => {
+  it("copies an unpublished pure helper and preserves imports that stable provides", () => {
+    const source = [
+      'import { resolveLabels as getLabels } from "../../../lib/resolve-labels";',
+      'import { cn } from "../../../lib/utils";',
+    ].join("\n");
+    const { code, files } = inlineLibraryHelpers(
+      source,
+      libraryRoot,
+      publishedExports,
+    );
+
+    expect(code).toContain(
+      'import { resolveLabels as getLabels } from "./vllnt-resolve-labels";',
+    );
+    expect(code).toContain('import { cn } from "../../../lib/utils";');
+    expect(files.get("registry/default/lib/vllnt-resolve-labels.ts")).toContain(
+      "export function resolveLabels",
+    );
+  });
+
+  it("installs the focus ring alongside its card-link re-export", () => {
+    const source =
+      'import { CARD_LINK_FOCUS_RING } from "../../lib/card-link-focus-ring";';
+    const { code, files } = inlineLibraryHelpers(
+      source,
+      libraryRoot,
+      publishedExports,
+    );
+
+    expect(code).toContain('from "./vllnt-card-link-focus-ring"');
+    expect(
+      files.get("registry/default/lib/vllnt-card-link-focus-ring.ts"),
+    ).toContain(
+      'export { FOCUS_RING as CARD_LINK_FOCUS_RING } from "./vllnt-focus-ring";',
+    );
+    expect(files.get("registry/default/lib/vllnt-focus-ring.ts")).toContain(
+      "export const FOCUS_RING",
+    );
+  });
+
+  it("inlines a focus ring composed from a local string constant", () => {
+    const source =
+      'import { FOCUS_RING_INSET } from "../../../lib/focus-ring";';
+    const { code, files } = inlineLibraryHelpers(
+      source,
+      libraryRoot,
+      publishedExports,
+    );
+
+    expect(code).toContain('from "./vllnt-focus-ring"');
+    expect(files.get("registry/default/lib/vllnt-focus-ring.ts")).toContain(
+      "export const FOCUS_RING_INSET = `focus-visible:ring-inset ${FOCUS_RING}`;",
+    );
+  });
+
+  it("leaves a template that depends on an ambient constant for the canary fallback", () => {
+    const directory = mkdtempSync(join(tmpdir(), "registry-helpers-"));
+    const source = 'import { INSET } from "../../lib/ambient-ring";';
+    try {
+      writeFileSync(
+        join(directory, "ambient-ring.ts"),
+        'declare const RING = "ring";\nexport const INSET = `inset ${RING}`;\n',
+      );
+
+      expect(inlineLibraryHelpers(source, directory, publishedExports)).toEqual(
+        {
+          code: source,
+          files: new Map(),
+        },
+      );
+    } finally {
+      rmSync(directory, { force: true, recursive: true });
+    }
+  });
+
+  it("copies hit-area utilities for the stable Tailwind preset", () => {
+    const source = 'import { HIT_AREA } from "../../lib/hit-area";';
+    const { files } = inlineLibraryHelpers(
+      source,
+      libraryRoot,
+      publishedExports,
+    );
+
+    expect(files.get("registry/default/lib/vllnt-hit-area.ts")).toContain(
+      "relative ui-hit-area after:absolute after:left-1/2 after:top-1/2 after:size-full after:min-h-[var(--target-min,1.5rem)] after:min-w-[var(--target-min,1.5rem)]",
+    );
+  });
+
+  it("leaves unpublished hooks with dependencies for the canary fallback", () => {
+    const source =
+      'import { useHoverDismiss } from "../../../lib/use-hover-dismiss";';
+    expect(inlineLibraryHelpers(source, libraryRoot, publishedExports)).toEqual(
+      {
+        code: source,
+        files: new Map(),
+      },
+    );
+  });
+});
