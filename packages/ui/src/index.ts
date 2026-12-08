@@ -163,6 +163,11 @@ export {
   waitForOwnExit,
 } from "./lib/ui-sdk-dialog";
 export { FOCUS_RING, FOCUS_RING_INSET } from "./lib/focus-ring";
+export {
+  attachEffectButtonClip,
+  EFFECT_BUTTON_FACE,
+  EFFECT_BUTTON_SHEEN,
+} from "./lib/effect-button-clip";
 export { evaluateMDXWithFocus } from "./lib/mdx-focus-runtime";
 export {
   HIT_AREA,
