@@ -4,14 +4,15 @@ import * as runtime from "react/jsx-runtime";
 import { FOCUS_RING } from "./focus-ring";
 import { cn } from "./utils";
 
-const literalControls = /^(a|button|input|select|summary)$/;
+const literalControls = /^(a|button|input|select|summary|textarea)$/;
 
 function withLiteralFocus(render: typeof runtime.jsx): typeof runtime.jsx {
   return (type, props, key) => {
-    const attributes = props as { className?: string };
+    const attributes = props as { className?: string; tabIndex?: number };
     return render(
       type,
-      typeof type === "string" && literalControls.test(type)
+      typeof type === "string" &&
+        (literalControls.test(type) || attributes.tabIndex != undefined)
         ? { ...attributes, className: cn(attributes.className, FOCUS_RING) }
         : props,
       key,

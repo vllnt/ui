@@ -356,8 +356,13 @@ function EventMarker({
 }: EventMarkerProps): ReactNode {
   if (event.year < startYear || event.year > endYear) return null;
   const position = `${yearToPercent(event.year, startYear, endYear).toString()}%`;
-  // Center the 11rem label on its year and leave 4px for its ring at the edges.
-  const labelLeft = `clamp(4px, ${position} - 5.5rem, 100% - 11rem - 4px)`;
+  // Leave 4px for endpoint rings and keep interior labels centered on their years.
+  const labelAlignment =
+    event.year === startYear
+      ? "left-[4px] text-left"
+      : event.year === endYear
+        ? "right-[4px] text-right"
+        : "-translate-x-1/2 text-center";
   const color = resolveCategoryColor(event.category, categories);
   const palette = COLOR_PALETTE[color];
   const titleText = typeof event.title === "string" ? event.title : "";
@@ -380,8 +385,12 @@ function EventMarker({
         style={{ left: position }}
       />
       <div
-        className="pointer-events-auto absolute top-4 w-44 max-w-[calc(100%-8px)] text-center"
-        style={{ left: labelLeft }}
+        className={`pointer-events-auto absolute top-4 w-44 max-w-[calc(100%-8px)] ${labelAlignment}`}
+        style={
+          event.year > startYear && event.year < endYear
+            ? { left: position }
+            : undefined
+        }
       >
         {event.href ? (
           <a

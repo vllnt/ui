@@ -56,26 +56,35 @@ test.describe("HistoricTimeline Visual", () => {
   });
 });
 
-test("keeps both focused endpoint rings inside the timeline", async ({
+test("preserves date spacing and contains both endpoint rings at 390px", async ({
   mount,
   page,
 }) => {
+  await page.setViewportSize({ height: 720, width: 390 });
   await mount(
     <HistoricTimeline
       categories={[]}
-      className="max-w-80"
-      endYear={2000}
+      endYear={1800}
       eras={[]}
       events={[
-        { href: "#first", id: "first", title: "First event", year: 1900 },
-        { href: "#last", id: "last", title: "Last event", year: 2000 },
+        { href: "#first", id: "first", title: "First event", year: 0 },
+        { id: "press", title: "Printing press", year: 1450 },
+        { id: "telescope", title: "Telescope", year: 1608 },
+        { href: "#last", id: "last", title: "Last event", year: 1800 },
       ]}
-      startYear={1900}
+      startYear={0}
     />,
   );
   const timeline = page.getByRole("region");
   const bounds = await timeline.boundingBox();
   if (!bounds) throw new Error("Expected a visible timeline");
+  const press = await timeline.getByText("1450 CE", { exact: true }).boundingBox();
+  const telescope = await timeline.getByText("1608 CE", { exact: true }).boundingBox();
+  if (!press || !telescope) throw new Error("Expected both interior date labels");
+
+  // Interior labels follow their marker spacing across the track, as on main.
+  const trackWidth = await timeline.evaluate((element) => element.clientWidth);
+  expect.soft(telescope.x - press.x).toBeCloseTo((trackWidth * 158) / 1800, 0);
 
   for (const name of ["First event", "Last event"]) {
     await page.keyboard.press("Tab");
