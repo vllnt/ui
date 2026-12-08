@@ -9,9 +9,34 @@ export const REGISTRY_HELPER_DIR = "registry/default/lib";
 
 const LIB_IMPORT = /^(?:\.\.\/)+lib\/([a-z][a-z0-9-]*)$/;
 const MAX_HELPER_LINES = 100;
+// The stable preset predates ui-hit-area. Keep the equivalent utilities in
+// copied helpers and retain the class for the newer preset's hit-row rules.
+const PORTABLE_HIT_AREA =
+  "relative ui-hit-area after:absolute after:left-1/2 after:top-1/2 after:size-full after:min-h-[var(--target-min,1.5rem)] after:min-w-[var(--target-min,1.5rem)] after:-translate-x-1/2 after:-translate-y-1/2";
 
 function helperPath(name: string): string {
   return `${REGISTRY_HELPER_DIR}/vllnt-${name}.ts`;
+}
+
+function standaloneConst(
+  { initializer, name }: ts.VariableDeclaration,
+  localStrings: Set<string>,
+): boolean {
+  if (!initializer) return false;
+  const isLocalString =
+    ts.isStringLiteralLike(initializer) ||
+    (ts.isTemplateExpression(initializer) &&
+      initializer.templateSpans.every(
+        ({ expression }) =>
+          ts.isIdentifier(expression) && localStrings.has(expression.text),
+      ));
+  if (isLocalString && ts.isIdentifier(name)) localStrings.add(name.text);
+  return (
+    isLocalString ||
+    ts.isLiteralExpression(initializer) ||
+    ts.isArrowFunction(initializer) ||
+    ts.isFunctionExpression(initializer)
+  );
 }
 
 /** Read a small lib module with no dependencies or module-level calls. */
@@ -31,6 +56,8 @@ function standaloneHelper(directory: string, name: string): string | undefined {
   ) {
     return undefined;
   }
+  // Walk declarations in source order so interpolation uses initialized strings.
+  const localStrings = new Set<string>();
   return file.statements.every(
     (statement) =>
       ts.isFunctionDeclaration(statement) ||
@@ -38,12 +65,8 @@ function standaloneHelper(directory: string, name: string): string | undefined {
       ts.isTypeAliasDeclaration(statement) ||
       (ts.isVariableStatement(statement) &&
         (statement.declarationList.flags & ts.NodeFlags.Const) !== 0 &&
-        statement.declarationList.declarations.every(
-          ({ initializer }) =>
-            initializer !== undefined &&
-            (ts.isLiteralExpression(initializer) ||
-              ts.isArrowFunction(initializer) ||
-              ts.isFunctionExpression(initializer)),
+        statement.declarationList.declarations.every((declaration) =>
+          standaloneConst(declaration, localStrings),
         )) ||
       ts.isExportDeclaration(statement),
   )
@@ -121,7 +144,19 @@ export function inlineLibraryHelpers(
     const helpers = readHelperFiles(directory, name);
     if (helpers.size === 0) continue;
 
-    for (const [path, content] of helpers) files.set(path, content);
+    for (const [path, content] of helpers) {
+      const needsPortableHitArea =
+        path === helperPath("hit-area") && !publishedExports.has("HIT_AREA");
+      files.set(
+        path,
+        needsPortableHitArea
+          ? content.replace(
+              'export const HIT_AREA = "relative ui-hit-area";',
+              `export const HIT_AREA = "${PORTABLE_HIT_AREA}";`,
+            )
+          : content,
+      );
+    }
     code += source.slice(start, specifier.getStart(file)) + `"./vllnt-${name}"`;
     start = specifier.end;
   }

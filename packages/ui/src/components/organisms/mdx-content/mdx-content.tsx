@@ -1,9 +1,11 @@
 import type * as MdxCompiler from "@mdx-js/mdx";
 import type React from "react";
-import * as runtime from "react/jsx-runtime";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
+import { evaluateMDXWithFocus } from "../../../lib/mdx-focus-runtime";
+import { cn } from "../../../lib/utils";
 import { CodeBlock } from "../code-block/code-block";
 import { StaticCode } from "../static-code/static-code";
 
@@ -26,9 +28,13 @@ function extractCodeText(node: React.ReactNode): string {
 }
 
 const MDXComponents: Components = {
-  a: ({ children, href, ...props }: React.ComponentProps<"a">) => (
+  a: ({ children, className, href, ...props }: React.ComponentProps<"a">) => (
     <a
-      className="text-primary underline underline-offset-4 hover:text-primary/80 font-medium"
+      className={cn(
+        className ??
+          "text-primary underline underline-offset-4 hover:text-primary/80 font-medium",
+        FOCUS_RING,
+      )}
       href={href}
       {...props}
     >
@@ -199,12 +205,10 @@ export async function MDXContent({
     let Component: MDXModule["default"] | undefined;
 
     try {
-      // The MDX compiler is ~350 KB. Plain markdown never loads it.
-      const { evaluate } = await import("@mdx-js/mdx");
-      const result = await evaluate(processedContent, {
-        ...runtime,
-        baseUrl: import.meta.url,
-      });
+      const result = await evaluateMDXWithFocus(
+        processedContent,
+        import.meta.url,
+      );
       Component = result.default;
     } catch (error) {
       console.error("Error rendering MDX:", error);

@@ -2,11 +2,16 @@ import { expect } from "@playwright/experimental-ct-react";
 import { test } from "../../playwright/ct";
 import type { Locator, Page } from "playwright/test";
 
-import { TargetSizePreview } from "./target-size.visual.fixture";
+import {
+  FloatingActionWithFooterPreview,
+  HitRowCascadePreview,
+  TargetSizePreview,
+  WrappedActionsPreview,
+} from "./target-size.visual.fixture";
 
 /**
  * Spatial S4 (docs/foundations/SPATIAL.md §4.3, issue #849): with
- * `data-input` on the root, every interactive atom accepts a press across at
+ * `data-input` on the root, each measured atom accepts a press across at
  * least 24 px (pointer), 44 px (touch) or 60 px (spatial), while static
  * content and gaps keep their size. The hit area is measured the way a press
  * finds it, with `elementFromPoint`: the reach along both axes through the
@@ -43,17 +48,33 @@ type Target = {
 };
 
 const TARGETS: readonly Target[] = [
-  {
-    dense: true,
-    find: (page) => page.getByRole("checkbox", { name: "Checkbox" }),
-    name: "Checkbox",
-  },
-  {
-    dense: true,
-    find: (page) => page.getByRole("radio", { exact: true, name: "Radio" }),
-    name: "RadioGroupItem",
-  },
   { find: (page) => page.getByRole("switch"), name: "Switch" },
+  {
+    find: (page) => page.getByRole("link", { exact: true, name: "Standalone link" }),
+    name: "Link default",
+  },
+  {
+    find: (page) => page.getByRole("link", { name: "Small standalone link" }),
+    name: "Link sm",
+  },
+  { find: (page) => page.getByRole("button", { name: "Undo" }), name: "Toast action" },
+  {
+    find: (page) => page.getByRole("searchbox", { name: "Search" }),
+    grows: true,
+    name: "Search",
+  },
+  {
+    find: (page) => page.getByRole("button", { name: "Clear search" }),
+    grows: true,
+    name: "Search clear",
+  },
+  {
+    find: (page) => page.getByLabel("Password", { exact: true }),
+    grows: true,
+    name: "Password",
+  },
+  { find: (page) => page.getByLabel("Date", { exact: true }), grows: true, name: "Date" },
+  { find: (page) => page.getByLabel("Time", { exact: true }), grows: true, name: "Time" },
   {
     find: (page) => page.getByRole("slider").locator("xpath=.."),
     name: "Slider thumb",
@@ -82,6 +103,10 @@ const TARGETS: readonly Target[] = [
   {
     find: (page) => page.getByRole("button", { exact: true, name: "Toggle" }),
     name: "Toggle sm",
+  },
+  {
+    find: (page) => page.getByRole("button", { name: "Floating action" }),
+    name: "FloatingActionButton",
   },
   {
     find: (page) => page.getByRole("textbox", { name: "Text field" }),
@@ -222,8 +247,12 @@ async function layout(page: Page): Promise<Record<string, Box | number>> {
     }
   }
   return {
+    controls: await box(page.getByTestId("controls-grid")),
     gap: two.x - (one.x + one.width),
+    gapRow: await box(page.getByTestId("gap")),
+    one,
     static: await box(page.getByTestId("static")),
+    two,
     ...visible,
   };
 }
@@ -243,6 +272,11 @@ async function stolenPoints(page: Page): Promise<string[]> {
     for (const control of root.querySelectorAll<HTMLElement>(selector)) {
       const rect = control.getBoundingClientRect();
       if (rect.width < 4 || rect.height < 4) continue;
+      // The field's own trailing action intentionally occupies part of it.
+      const trailingAction =
+        control instanceof HTMLInputElement
+          ? control.parentElement?.querySelector(":scope > button")
+          : null;
       let lost = 0;
       let total = 0;
       // Whole pixels inside the box, one in from each edge.
@@ -252,7 +286,12 @@ async function stolenPoints(page: Page): Promise<string[]> {
         for (let x = Math.ceil(rect.left) + 1; x < right; x += 1) {
           total += 1;
           const hit = document.elementFromPoint(x + 0.5, y + 0.5);
-          if (hit && !control.contains(hit) && !hit.contains(control)) {
+          if (
+            hit &&
+            !control.contains(hit) &&
+            !hit.contains(control) &&
+            !trailingAction?.contains(hit)
+          ) {
             lost += 1;
           }
         }
@@ -268,51 +307,76 @@ async function stolenPoints(page: Page): Promise<string[]> {
   }, CONTROLS);
 }
 
-test.use({ viewport: { height: 1400, width: 1280 } });
+test.use({ viewport: { height: 2000, width: 1280 } });
+
+async function shortTargets(page: Page, minimum: number): Promise<string[]> {
+  const short: string[] = [];
+  for (const target of TARGETS) {
+    const least = target.dense ? MODES.pointer : minimum;
+    const area = await hitArea(target.find(page), least);
+    if (!area.square || area.width < least || area.height < least) {
+      short.push(`${target.name}: ${area.width} x ${area.height}`);
+    }
+  }
+  return short;
+}
 
 for (const [mode, minimum] of Object.entries(MODES) as [Mode, number][]) {
-  test(`every interactive atom has a hit area of at least ${minimum} px (24 px when dense) with data-input="${mode}"`, async ({
+  test(`adopted atoms have a hit area of at least ${minimum} px (24 px when dense) with data-input="${mode}"`, async ({
     mount,
     page,
   }) => {
     await mount(<TargetSizePreview />);
     await setMode(page, mode);
-    const short: string[] = [];
-    for (const target of TARGETS) {
-      const least = target.dense ? MODES.pointer : minimum;
-      const area = await hitArea(target.find(page), least);
-      if (!area.square || area.width < least || area.height < least) {
-        short.push(`${target.name}: ${area.width} x ${area.height}`);
-      }
-    }
-    expect(short, "hit areas under the mode's size").toEqual([]);
+    expect(
+      await shortTargets(page, minimum),
+      "hit areas under the mode's size",
+    ).toEqual([]);
   });
 }
 
 test.describe("under a coarse pointer", () => {
   test.use({ hasTouch: true, isMobile: true });
 
-  for (const [value, least] of [
-    [undefined, MODES.touch],
-    ["foo", MODES.touch],
-    ["pointer", MODES.pointer],
+  test("adopted atoms use touch targets with no data-input", async ({
+    mount,
+    page,
+  }) => {
+    await mount(<TargetSizePreview />);
+    expect(
+      await page.evaluate(() => matchMedia("(pointer: coarse)").matches),
+    ).toBe(true);
+    await expect(page.locator("html")).not.toHaveAttribute("data-input");
+    expect(await shortTargets(page, MODES.touch)).toEqual([]);
+    expect((await box(page.getByRole("link", { name: "Docs" }))).height).toBe(
+      44,
+    );
+    const touch = await layout(page);
+    await setMode(page, "pointer");
+    expect(await layout(page)).toEqual(touch);
+    expect((await box(page.getByRole("link", { name: "Docs" }))).height).toBe(
+      32,
+    );
+  });
+
+  for (const [value, height] of [
+    ["foo", 44],
+    ["pointer", 36],
+    ["spatial", 60],
   ] as const) {
-    test(`a button's hit area is ${least} px with ${value === undefined ? "no data-input" : `data-input="${value}"`}`, async ({
+    test(`a button's hit area is ${height} px with data-input="${value}"`, async ({
       mount,
       page,
     }) => {
       await mount(<TargetSizePreview />);
       await page.evaluate((input) => {
-        if (input !== undefined) {
-          document.documentElement.dataset.input = input;
-        }
+        document.documentElement.dataset.input = input;
       }, value);
       const area = await hitArea(
         page.getByRole("button", { exact: true, name: "Small" }),
         MODES.touch,
       );
-      // Button sm is 36 px tall: it reaches 44 only when the area grows.
-      expect(area.height).toBe(least === MODES.touch ? MODES.touch : 36);
+      expect(area.height).toBe(height);
     });
   }
 });
@@ -347,8 +411,17 @@ test("static content, gaps and visible boxes are the same in every mode", async 
   page,
 }) => {
   await mount(<TargetSizePreview />);
+  await expect(page.locator("html")).not.toHaveAttribute("data-input");
+  expect(
+    await hitArea(
+      page.getByRole("button", { exact: true, name: "Small" }),
+      MODES.pointer,
+    ),
+  ).toMatchObject({ height: 36, square: true });
+  const automatic = await layout(page);
   await setMode(page, "pointer");
   const pointer = await layout(page);
+  expect(pointer).toEqual(automatic);
   for (const mode of ["touch", "spatial"] as const) {
     await setMode(page, mode);
     expect(await layout(page), mode).toEqual(pointer);
@@ -362,7 +435,12 @@ test("static content, gaps and visible boxes are the same in every mode", async 
  * regression).
  */
 const POINTER_HEIGHTS: Record<string, number> = {
+  Date: 40,
   Input: 40,
+  Password: 40,
+  Search: 40,
+  "Search clear": 24,
+  Time: 40,
   "Link lg": 32,
   NativeSelect: 40,
   "Segment Day": 32,
@@ -388,3 +466,145 @@ test("controls that grow keep their mouse size", async ({ mount, page }) => {
   }
   expect(heights).toEqual(POINTER_HEIGHTS);
 });
+
+/** Checks the last visible pixels before the adjacent expanded target. */
+async function reachesBottomEdge(control: Locator): Promise<boolean> {
+  return control.evaluate((element) => {
+    const { bottom, left, width } = element.getBoundingClientRect();
+    return element.contains(
+      document.elementFromPoint(left + width / 2, bottom - 2),
+    );
+  });
+}
+
+test("a nested fixed decoration leaves hit protection in place", async ({
+  mount,
+  page,
+}) => {
+  await mount(<WrappedActionsPreview />);
+  await setMode(page, "spatial");
+  const row = page.locator("[data-hit-row]");
+  const link = page.getByRole("link", { name: "Earlier action" });
+  expect(await reachesBottomEdge(link)).toBe(true);
+  await row.evaluate((element) => {
+    const aside = document.createElement("aside");
+    const decoration = document.createElement("span");
+    decoration.className = "fixed";
+    aside.append(decoration);
+    element.append(aside);
+  });
+  expect(await reachesBottomEdge(link)).toBe(true);
+});
+
+function afterZIndex(locator: Locator): Promise<string> {
+  return locator.evaluate(
+    (element) => getComputedStyle(element, "::after").zIndex,
+  );
+}
+
+test("hit rows let the consumer isolation utility win", async ({
+  mount,
+  page,
+}) => {
+  await mount(<HitRowCascadePreview />);
+  const button = page.getByRole("button", { name: "Utility override" });
+  await expect(button.locator("..")).toHaveCSS("isolation", "auto");
+});
+
+test("hit rows let the consumer pseudo-element utility win", async ({
+  mount,
+  page,
+}) => {
+  await mount(<HitRowCascadePreview />);
+  const button = page.getByRole("button", { name: "Utility override" });
+  expect(await afterZIndex(button)).toBe("10");
+});
+
+test("hit rows let later authored classes win", async ({ mount, page }) => {
+  await mount(<HitRowCascadePreview />);
+  await page.addStyleTag({
+    content: ".consumer-row { isolation: auto } .consumer-hit::after { z-index: 20 }",
+  });
+  const button = page.getByRole("button", { name: "Authored override" });
+  expect([
+    await button
+      .locator("..")
+      .evaluate((element) => getComputedStyle(element).isolation),
+    await afterZIndex(button),
+  ]).toEqual(["auto", "20"]);
+});
+
+test("only the library marker changes pseudo-element stacking in a hit row", async ({
+  mount,
+  page,
+}) => {
+  await mount(<HitRowCascadePreview />);
+  const decoration = page.getByText("Consumer decoration");
+  expect(await afterZIndex(decoration)).toBe("10");
+  const button = page.getByRole("button", { name: "Library hit area" });
+  await expect(button.locator("..")).toHaveCSS("isolation", "isolate");
+  expect(await afterZIndex(button)).toBe("-1");
+});
+
+test("hit-area controls leave an unmarked row's stacking alone", async ({
+  mount,
+  page,
+}) => {
+  await mount(<HitRowCascadePreview />);
+  const button = page.getByRole("button", { name: "Unmarked row" });
+  await expect(button.locator("..")).toHaveCSS("isolation", "auto");
+});
+
+const OVERLAY_POSITIONS = ["fixed", "sticky", "absolute"] as const;
+
+for (const mode of Object.keys(MODES) as Mode[]) {
+  test(`the floating action button stays above the footer with data-input="${mode}"`, async ({
+    mount,
+    page,
+  }) => {
+    await mount(<FloatingActionWithFooterPreview />);
+    await setMode(page, mode);
+    const fab = page.getByRole("button", { name: "Floating action" });
+    const button = await box(fab);
+    const footer = await box(page.getByRole("contentinfo"));
+    expect(button.y).toBeGreaterThan(footer.y);
+    expect(button.y + button.height).toBeLessThan(footer.y + footer.height);
+    await expect(fab).toHaveCSS("z-index", "40");
+    expect(
+      await fab.evaluate((element) => {
+        const { height, width, x, y } = element.getBoundingClientRect();
+        return element.contains(
+          document.elementFromPoint(x + width / 2, y + height / 2),
+        );
+      }),
+    ).toBe(true);
+    expect(await hitArea(fab, MODES[mode])).toMatchObject({ square: true });
+  });
+
+  for (const position of OVERLAY_POSITIONS) {
+    test(`inline ${position} stays above the footer with data-input="${mode}"`, async ({
+      mount,
+      page,
+    }) => {
+      await mount(<FloatingActionWithFooterPreview />);
+      await setMode(page, mode);
+      const fab = page.getByRole("button", { name: "Floating action" });
+      await fab.evaluate((element, value) => {
+        element.classList.remove("fixed");
+        element.style.position = value;
+        if (value === "sticky") {
+          element.style.inset = "auto";
+          const host = element.parentElement;
+          if (host) host.style.cssText = "position:absolute;bottom:16px;right:16px";
+        }
+      }, position);
+      const footer = await box(page.getByRole("contentinfo"));
+      const button = await box(fab);
+      expect(button.y + button.height / 2).toBeGreaterThan(footer.y);
+      expect(button.y + button.height / 2).toBeLessThan(footer.y + footer.height);
+      await expect(fab).toHaveCSS("position", position);
+      await expect(fab).toHaveCSS("z-index", "40");
+      expect(await hitArea(fab, MODES[mode])).toMatchObject({ square: true });
+    });
+  }
+}

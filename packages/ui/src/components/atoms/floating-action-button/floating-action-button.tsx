@@ -5,6 +5,7 @@ import { memo } from "react";
 import type { ReactNode } from "react";
 
 import { FOCUS_RING } from "../../../lib/focus-ring";
+import { HIT_AREA } from "../../../lib/hit-area";
 import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 
@@ -27,6 +28,7 @@ function FloatingActionButtonImpl({
     <button
       aria-label={ariaLabel}
       className={cn(
+        HIT_AREA,
         "fixed z-40 flex size-12 items-center justify-center rounded-full",
         "bg-primary text-primary-foreground shadow-lg",
         "transition-transform hover:scale-110",

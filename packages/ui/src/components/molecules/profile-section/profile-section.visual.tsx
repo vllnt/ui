@@ -26,3 +26,28 @@ test.describe("ProfileSection Visual", () => {
     await expect(page.getByText("Writes about computing history.")).toBeVisible();
   });
 });
+
+test("focuses each social link once and shows its ring", async ({
+  mount,
+  page,
+}) => {
+  await mount(
+    <ProfileSection
+      dict={{ profile: { name: "Ada Lovelace", tagline: "Computing history" } }}
+      imageSource=""
+      socialLinks={[
+        { href: "#website", label: "Website" },
+        { href: "#posts", label: "Posts" },
+      ]}
+    />,
+  );
+  const website = page.getByRole("link", { name: "Website" });
+  const posts = page.getByRole("link", { name: "Posts" });
+
+  await page.keyboard.press("Tab");
+  await expect(website).toBeFocused();
+  await expect.soft(website).toHaveCSS("box-shadow", /4px/);
+  await page.keyboard.press("Tab");
+  await expect(posts).toBeFocused();
+  await expect(posts).toHaveCSS("box-shadow", /4px/);
+});

@@ -1161,6 +1161,10 @@
           "type": "registry:component"
         },
         {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "registry/default/lib/vllnt-hit-area.ts",
           "type": "registry:component"
         }
@@ -1911,6 +1915,10 @@
         {
           "path": "registry/default/combobox/combobox.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -2610,6 +2618,10 @@
         {
           "path": "registry/default/date-field/date-field.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -2705,6 +2717,10 @@
       "files": [
         {
           "path": "registry/default/dialog/dialog.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
           "type": "registry:component"
         }
       ],
@@ -3289,6 +3305,10 @@
         },
         {
           "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-hit-area.ts",
           "type": "registry:component"
         }
       ],
@@ -4721,11 +4741,15 @@
         {
           "path": "registry/default/mdx-content/mdx-content.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui@canary",
         "@mdx-js/mdx@^3.1.1",
         "react-markdown@^10.1.0",
         "remark-gfm@^4.0.1"
@@ -4970,6 +4994,10 @@
       "files": [
         {
           "path": "registry/default/multi-select/multi-select.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
           "type": "registry:component"
         }
       ],
@@ -6754,6 +6782,10 @@
           "type": "registry:component"
         },
         {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "registry/default/lib/vllnt-resolve-labels.ts",
           "type": "registry:component"
         }
@@ -7513,6 +7545,10 @@
       "files": [
         {
           "path": "registry/default/slideshow/slideshow.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
           "type": "registry:component"
         },
         {
@@ -8673,6 +8709,10 @@
         {
           "path": "registry/default/time-field/time-field.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -8830,6 +8870,10 @@
         },
         {
           "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-hit-area.ts",
           "type": "registry:component"
         }
       ],
@@ -9290,12 +9334,15 @@
         {
           "path": "registry/default/tutorial-mdx/tutorial-mdx.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
-        "@mdx-js/mdx@^3.1.1",
+        "@vllnt/ui@canary",
         "react-markdown@^10.1.0"
       ],
       "category": "learning",

@@ -49,6 +49,34 @@ describe("inlineLibraryHelpers", () => {
     );
   });
 
+  it("inlines a focus ring composed from a local string constant", () => {
+    const source =
+      'import { FOCUS_RING_INSET } from "../../../lib/focus-ring";';
+    const { code, files } = inlineLibraryHelpers(
+      source,
+      libraryRoot,
+      publishedExports,
+    );
+
+    expect(code).toContain('from "./vllnt-focus-ring"');
+    expect(files.get("registry/default/lib/vllnt-focus-ring.ts")).toContain(
+      "export const FOCUS_RING_INSET = `focus-visible:ring-inset ${FOCUS_RING}`;",
+    );
+  });
+
+  it("copies hit-area utilities for the stable Tailwind preset", () => {
+    const source = 'import { HIT_AREA } from "../../lib/hit-area";';
+    const { files } = inlineLibraryHelpers(
+      source,
+      libraryRoot,
+      publishedExports,
+    );
+
+    expect(files.get("registry/default/lib/vllnt-hit-area.ts")).toContain(
+      "relative ui-hit-area after:absolute after:left-1/2 after:top-1/2 after:size-full after:min-h-[var(--target-min,1.5rem)] after:min-w-[var(--target-min,1.5rem)]",
+    );
+  });
+
   it("leaves unpublished hooks with dependencies for the canary fallback", () => {
     const source =
       'import { useHoverDismiss } from "../../../lib/use-hover-dismiss";';

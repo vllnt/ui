@@ -84,10 +84,16 @@ const Link = /* @__PURE__ */ named(
     ...props
   }: LinkProps & { ref?: React.Ref<HTMLAnchorElement> }) => {
     const Comp = asChild ? Slot : "a";
+    const expandAnchor = !asChild && size !== "lg" && variant !== "skip";
 
     return (
       <Comp
-        className={cn(linkVariants({ size, variant }), className)}
+        className={cn(
+          linkVariants({ size, variant }),
+          expandAnchor && HIT_AREA,
+          expandAnchor && "[:is(p,label)_&]:after:content-none",
+          className,
+        )}
         ref={ref}
         rel={external ? (rel ?? "noreferrer noopener") : rel}
         target={external ? (target ?? "_blank") : target}
