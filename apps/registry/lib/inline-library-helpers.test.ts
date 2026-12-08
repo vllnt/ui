@@ -90,7 +90,7 @@ describe("inlineLibraryHelpers", () => {
     }
   });
 
-  it("copies hit-area utilities for the stable Tailwind preset", () => {
+  it("copies the hit-area helper into the installed files", () => {
     const source = 'import { HIT_AREA } from "../../lib/hit-area";';
     const { files } = inlineLibraryHelpers(
       source,
@@ -103,7 +103,7 @@ describe("inlineLibraryHelpers", () => {
     );
   });
 
-  it.each(["shimmer-button", "shiny-button", "magnetic-button"])(
+  it.each(["button", "shimmer-button", "shiny-button", "magnetic-button"])(
     "installs a preset with the hit-target rules for %s",
     (name) => {
       const item = registry.items.find((entry) => entry.name === name);
@@ -113,22 +113,29 @@ describe("inlineLibraryHelpers", () => {
 
   it("ignores preset markers in line, block, JSDoc and JSX comments", () => {
     const source = `
-      // ui-effect-clip
-      /* ui-magnetic-button */
-      /** ui-effect-clip */
-      export const Example = <button>{/* ui-magnetic-button */}Save</button>;
+      // ui-effect-clip, data-input
+      /* ui-magnetic-button, --target-min */
+      /** HIT_AREA and ui-hit-area */
+      export const Example = <button>{/* data-hit-row */}Save</button>;
     `;
 
     expect(missingUiPresetRules(source, "^0.4.0")).toEqual([]);
   });
 
   it("checks preset markers against the lowest published version in the range", () => {
-    const source =
-      "const example = <button className={`ui-effect-clip ui-magnetic-button`} />;";
+    const source = `
+      const example = <button data-hit-row="" data-input="touch"
+        className={HIT_AREA + " ui-effect-clip ui-magnetic-button ui-hit-area [min-width:var(--target-min)]"} />;
+    `;
 
     expect(missingUiPresetRules(source, "^0.4.0")).toEqual([
       "ui-effect-clip",
       "ui-magnetic-button",
+      "ui-hit-area",
+      "HIT_AREA",
+      "data-hit-row",
+      "data-input",
+      "--target-min",
     ]);
     expect(missingUiPresetRules(source, "^0.5.0")).toEqual([]);
   });
