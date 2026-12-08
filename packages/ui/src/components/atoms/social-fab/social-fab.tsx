@@ -91,7 +91,6 @@ function ActionPanel({
   hasShareMenu,
   isMobile,
   onShareHover,
-  onShareLeave,
   shareLabel,
   shareMenuOpen,
 }: {
@@ -99,7 +98,6 @@ function ActionPanel({
   hasShareMenu: boolean;
   isMobile: boolean;
   onShareHover: () => void;
-  onShareLeave: () => void;
   shareLabel: string;
   shareMenuOpen: boolean;
 }) {
@@ -107,7 +105,6 @@ function ActionPanel({
   const otherActions = actions.filter((a) => a.id !== "share");
   const handleShareClick = shareAction?.onClick;
   const handleShareMouseEnter = isMobile ? undefined : onShareHover;
-  const handleShareMouseLeave = isMobile ? undefined : onShareLeave;
   /* At desktop widths the menu opens on hover and on keyboard focus. */
   const canOpenShareMenu = hasShareMenu && !isMobile;
 
@@ -120,7 +117,6 @@ function ActionPanel({
           onClick={handleShareClick}
           onFocus={handleShareMouseEnter}
           onMouseEnter={handleShareMouseEnter}
-          onMouseLeave={handleShareMouseLeave}
           type="button"
         >
           {shareLabel}
@@ -195,7 +191,9 @@ function ExpandedPanel({
 
   /* The action panel comes first in the DOM, so Tab runs from Share through
    * the other actions to the platforms. `flex-col-reverse` draws the platform
-   * list above it, where it sat before. */
+   * list above it, where it sat before. Share opens the list; the whole panel,
+   * the gap between the two included, is one hover region that closes it, so
+   * the pointer can travel from Share to the list. */
   return (
     <div
       className={cn(
@@ -205,26 +203,21 @@ function ExpandedPanel({
           : "pointer-events-none translate-y-2 opacity-0",
       )}
       inert={!fab.state.isExpanded}
+      onMouseLeave={fab.handleShareLeave}
     >
       <ActionPanel
         actions={actions}
         hasShareMenu={hasShareMenu}
         isMobile={fab.state.isMobile}
         onShareHover={fab.handleShareHover}
-        onShareLeave={fab.handleShareLeave}
         shareLabel={labels.share}
         shareMenuOpen={fab.state.showShareMenu}
       />
       {fab.state.showShareMenu && hasShareMenu ? (
-        <div
-          onMouseEnter={fab.handleShareHover}
-          onMouseLeave={fab.handleShareLeave}
-        >
-          <ShareMenu
-            onPlatformSelect={onPlatformSelect}
-            platforms={sharePlatforms}
-          />
-        </div>
+        <ShareMenu
+          onPlatformSelect={onPlatformSelect}
+          platforms={sharePlatforms}
+        />
       ) : null}
     </div>
   );
@@ -273,6 +266,7 @@ export function SocialFAB({
       ) : null}
       <div
         className="fixed z-50 flex flex-col items-end gap-2"
+        onBlur={fab.handleBlur}
         onMouseEnter={fab.handleMouseEnter}
         onMouseLeave={fab.handleMouseLeave}
         style={{ bottom: `${bottomOffset}px`, right: `${rightOffset}px` }}

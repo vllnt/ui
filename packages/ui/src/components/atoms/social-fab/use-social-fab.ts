@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { type FocusEvent, useCallback, useState } from "react";
 
 import { useEscapeKey } from "../../../lib/use-escape-key";
 import { useViewportBelow } from "../../../lib/use-viewport-below";
@@ -127,8 +127,21 @@ export function useSocialFab(options: UseSocialFabOptions = {}) {
   /* WCAG 1.4.13: Escape closes a hover-opened panel without moving the pointer. */
   useEscapeKey(closeOnEscape, { enabled: expansion.isExpanded });
 
+  /* Focus that leaves the FAB closes it; focus that moves between its buttons
+   * does not. A mobile panel closes by its own toggle and backdrop, and a
+   * closed panel has nothing to close. */
+  const handleBlur = useCallback(
+    (event: FocusEvent<HTMLElement>) => {
+      if (isMobile || !expansion.isExpanded) return;
+      if (event.currentTarget.contains(event.relatedTarget)) return;
+      close("blur");
+    },
+    [close, expansion.isExpanded, isMobile],
+  );
+
   return {
     close,
+    handleBlur,
     handleMouseEnter: expansion.handleMouseEnter,
     handleMouseLeave: expansion.handleMouseLeave,
     handleShareHover: shareMenu.handleShareHover,

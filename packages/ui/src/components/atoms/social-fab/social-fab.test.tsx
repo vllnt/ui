@@ -65,11 +65,47 @@ function getFirstButton(name: string): HTMLElement {
 }
 
 /** Presses Tab and returns the text of the element that now has focus. */
-async function pressTab(): Promise<string> {
+async function pressTab(shift = false): Promise<string> {
   await act(async () => {
-    await userEvent.tab();
+    await userEvent.tab({ shift });
   });
   return document.activeElement?.textContent ?? "";
+}
+
+/**
+ * Moves the mouse the way a browser reports it: `mouseout` on the element it
+ * leaves and `mouseover` on the one it enters, each naming the other. `null`
+ * is outside the page. user-event sends neither `relatedTarget`, so React reads
+ * each of its moves as leaving every element at once, and a path from Share to
+ * the list through the gap looks the same as a jump out of the FAB.
+ */
+function movePointer(from: Element | null, to: Element | null): void {
+  if (from) fireEvent.mouseOut(from, { relatedTarget: to });
+  if (to) fireEvent.mouseOver(to, { relatedTarget: from });
+}
+
+/** The nearest element that holds both nodes: the region the pointer crosses between them. */
+function getSharedRegion(first: Element, second: Element): Element {
+  if (first.contains(second)) return first;
+  if (!first.parentElement) {
+    throw new Error("Expected the nodes to share an ancestor");
+  }
+  return getSharedRegion(first.parentElement, second);
+}
+
+function renderBetweenButtons(overrides: Partial<SocialFabProps> = {}) {
+  return render(
+    <>
+      <button type="button">Before the FAB</button>
+      <SocialFAB
+        actions={actions}
+        labels={labels}
+        mainText="More"
+        {...overrides}
+      />
+      <button type="button">After the FAB</button>
+    </>,
+  );
 }
 
 describe("SocialFAB", () => {
@@ -259,5 +295,132 @@ describe("SocialFAB share button state", () => {
     const share = getFirstButton("Share");
     expect(share).not.toHaveAttribute("aria-haspopup");
     expect(share).not.toHaveAttribute("aria-expanded");
+  });
+});
+
+describe("SocialFAB pointer travel", () => {
+  afterEach(() => {
+    setViewportWidth(originalInnerWidth);
+  });
+
+  it("keeps the share platforms open while the pointer travels from Share to the list", () => {
+    const onAction = vi.fn();
+    const onClose = vi.fn();
+    renderSocialFab({ onAction, onClose, sharePlatforms });
+    const main = getMainButton("Share");
+    movePointer(null, main);
+    const share = getFirstButton("Share");
+    movePointer(main, share);
+    const platform = screen.getByRole("button", { name: "Example Network" });
+    const gap = getSharedRegion(share, platform);
+    movePointer(share, gap);
+    expect(platform).toBeInTheDocument();
+    movePointer(gap, platform);
+    expect(platform).toBeInTheDocument();
+    expect(share).toHaveAttribute("aria-expanded", "true");
+    movePointer(platform, gap);
+    movePointer(gap, share);
+    expect(platform).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onAction).toHaveBeenCalledExactlyOnceWith("share");
+  });
+
+  it("closes the panel and the share platforms when the pointer leaves the FAB", () => {
+    const onClose = vi.fn();
+    renderSocialFab({ onClose, sharePlatforms });
+    const main = getMainButton("Share");
+    movePointer(null, main);
+    const share = getFirstButton("Share");
+    movePointer(main, share);
+    const platform = screen.getByRole("button", { name: "Example Network" });
+    movePointer(share, platform);
+    movePointer(platform, null);
+    expect(onClose).toHaveBeenCalledWith("hover_leave");
+    expect(getMainButton("Share")).toHaveAttribute("aria-expanded", "false");
+    expect(
+      screen.queryByRole("button", { name: "Example Network" }),
+    ).not.toBeInTheDocument();
+  });
+});
+
+describe("SocialFAB focus leaving", () => {
+  afterEach(() => {
+    setViewportWidth(originalInnerWidth);
+  });
+
+  it("closes the panel and the share platforms when Tab moves focus out of the FAB", async () => {
+    const onAction = vi.fn();
+    const onClose = vi.fn();
+    renderBetweenButtons({ onAction, onClose, sharePlatforms });
+    fireEvent.click(getMainButton("Share"));
+    expect(await pressTab()).toBe("Before the FAB");
+    expect(await pressTab()).toBe("Share");
+    expect(await pressTab()).toBe("Copy link");
+    expect(await pressTab()).toBe("Example Network");
+    expect(await pressTab()).toBe("More");
+    expect(
+      screen.getByRole("button", { name: "Close social actions" }),
+    ).toHaveAttribute("aria-expanded", "true");
+    expect(onClose).not.toHaveBeenCalled();
+    expect(await pressTab()).toBe("After the FAB");
+    expect(getMainButton("Share")).toHaveAttribute("aria-expanded", "false");
+    expect(
+      screen.queryByRole("button", { name: "Example Network" }),
+    ).not.toBeInTheDocument();
+    expect(onClose).toHaveBeenCalledExactlyOnceWith("blur");
+    expect(onAction).toHaveBeenCalledExactlyOnceWith("share");
+  });
+
+  it("closes when Shift+Tab moves focus back out of the FAB", async () => {
+    const onClose = vi.fn();
+    renderBetweenButtons({ onClose, sharePlatforms });
+    fireEvent.click(getMainButton("Share"));
+    expect(await pressTab()).toBe("Before the FAB");
+    expect(await pressTab()).toBe("Share");
+    expect(await pressTab(true)).toBe("Before the FAB");
+    expect(getMainButton("Share")).toHaveAttribute("aria-expanded", "false");
+    expect(onClose).toHaveBeenCalledExactlyOnceWith("blur");
+  });
+
+  it("still closes on Escape, once, while focus is inside the FAB", async () => {
+    const onClose = vi.fn();
+    renderBetweenButtons({ onClose, sharePlatforms });
+    fireEvent.click(getMainButton("Share"));
+    await pressTab();
+    expect(await pressTab()).toBe("Share");
+    expect(
+      screen.getByRole("button", { name: "Example Network" }),
+    ).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(getMainButton("Share")).toHaveAttribute("aria-expanded", "false");
+    expect(
+      screen.queryByRole("button", { name: "Example Network" }),
+    ).not.toBeInTheDocument();
+    expect(onClose).toHaveBeenCalledExactlyOnceWith("escape");
+  });
+
+  it("reports no close when focus leaves a FAB that was never opened", async () => {
+    const onClose = vi.fn();
+    renderBetweenButtons({ onClose, sharePlatforms });
+    act(() => {
+      getMainButton("Share").focus();
+    });
+    expect(await pressTab()).toBe("After the FAB");
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("leaves the mobile panel open when focus moves out of the FAB", async () => {
+    setViewportWidth(390);
+    const onClose = vi.fn();
+    renderBetweenButtons({ onClose, sharePlatforms });
+    fireEvent.click(getMainButton("Share"));
+    act(() => {
+      screen.getByRole("button", { name: "Close social actions" }).focus();
+    });
+    expect(await pressTab()).toBe("After the FAB");
+    expect(
+      screen.getByRole("button", { name: "Close social actions" }),
+    ).toHaveAttribute("aria-expanded", "true");
+    expect(onClose).not.toHaveBeenCalled();
   });
 });
