@@ -1,7 +1,13 @@
 "use client";
 
-import { type ComponentPropsWithoutRef, type ReactNode, useMemo } from "react";
+import {
+  type ComponentPropsWithoutRef,
+  type CSSProperties,
+  type ReactNode,
+  useMemo,
+} from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { named } from "../../../lib/named";
 import { resolveLabels } from "../../../lib/resolve-labels";
 import { formatEraYear, yearToPercent } from "../../../lib/timeline-year";
@@ -347,6 +353,10 @@ type EventMarkerProps = {
   startYear: number;
 };
 
+/**
+ * Inset the link box by the focus ring's 4px reach. The track positions the
+ * title, so the title and the date still share the marker's year.
+ */
 function EventMarker({
   categories,
   endYear,
@@ -354,7 +364,10 @@ function EventMarker({
   startYear,
 }: EventMarkerProps): ReactNode {
   if (event.year < startYear || event.year > endYear) return null;
-  const left = yearToPercent(event.year, startYear, endYear);
+  const position: CSSProperties & { "--year": string } = {
+    "--year": `${yearToPercent(event.year, startYear, endYear).toString()}%`,
+  };
+  const labelClass = "left-[var(--year)] w-44 -translate-x-1/2";
   const color = resolveCategoryColor(event.category, categories);
   const palette = COLOR_PALETTE[color];
   const titleText = typeof event.title === "string" ? event.title : "";
@@ -364,35 +377,42 @@ function EventMarker({
   return (
     <div
       aria-label={ariaLabel}
-      className="absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2"
+      className="absolute inset-x-0 top-[calc(50%-theme(spacing.3)/2)] z-10 h-0 has-[:focus-visible]:z-20"
       data-event-id={event.id}
       data-event-year={event.year}
-      style={{ left: `${left.toString()}%` }}
+      style={position}
     >
       <div
         aria-hidden="true"
         className={cn(
-          "size-3 rounded-full border-2 ring-2 ring-background",
+          "relative left-[var(--year)] size-3 -translate-x-1/2 rounded-full border-2 ring-2 ring-background",
           palette.marker,
         )}
       />
-      <div className="absolute left-1/2 top-4 w-44 -translate-x-1/2 text-center">
+      <div className="absolute inset-x-0 top-4 h-0 text-center">
         {event.href ? (
           <a
-            className="block truncate text-xs font-medium text-foreground underline-offset-4 hover:underline"
+            className={`ml-[max(4px,var(--year)-theme(spacing.44)/2)] mr-[max(4px,100%-var(--year)-theme(spacing.44)/2)] block h-[1lh] text-xs font-medium text-foreground ${FOCUS_RING}`}
             href={event.href}
           >
-            {event.title}
+            <div
+              className={`absolute top-0 truncate underline-offset-4 hover:underline ${labelClass}`}
+            >
+              {event.title}
+            </div>
           </a>
-        ) : (
-          <p className="truncate text-xs font-medium text-foreground">
-            {event.title}
+        ) : null}
+        <div className={`relative ${labelClass}`}>
+          {event.href ? null : (
+            <p className="truncate text-xs font-medium text-foreground">
+              {event.title}
+            </p>
+          )}
+          <p className="truncate text-[10px] text-muted-foreground">
+            {formatEraYear(event.year)}
+            {event.description ? <span> · {event.description}</span> : null}
           </p>
-        )}
-        <p className="truncate text-[10px] text-muted-foreground">
-          {formatEraYear(event.year)}
-          {event.description ? <span> · {event.description}</span> : null}
-        </p>
+        </div>
       </div>
     </div>
   );
@@ -516,7 +536,7 @@ export const HistoricTimeline = /* @__PURE__ */ named(
       <section
         aria-label={resolvedLabels.region}
         className={cn(
-          "flex w-full flex-col overflow-hidden rounded-2xl border bg-background text-foreground",
+          "flex w-full flex-col overflow-clip rounded-2xl border bg-background text-foreground",
           className,
         )}
         ref={ref}

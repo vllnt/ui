@@ -323,15 +323,13 @@ const FOCUS_ALLOWED: Readonly<Record<string, string>> = {
  * never grow: a fixed file must leave it, and FOCUS_PENDING_CEILING stops a
  * new file joining it.
  */
-const FOCUS_PENDING: readonly string[] = [
-  "organisms/historic-timeline/historic-timeline.tsx",
-];
+const FOCUS_PENDING: readonly string[] = [];
 
 /**
  * The most files FOCUS_PENDING may hold: 55 when the guard landed. Each A3
  * follow-up that fixes files lowers it to the new length.
  */
-const FOCUS_PENDING_CEILING = 1;
+const FOCUS_PENDING_CEILING = 0;
 
 function missingFocusStyle(): string[] {
   return FILES.filter(
