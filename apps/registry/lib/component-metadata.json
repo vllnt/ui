@@ -2641,6 +2641,10 @@
       {
         "id": "form-field--horizontal",
         "name": "Horizontal"
+      },
+      {
+        "id": "form-field--contact-details",
+        "name": "Contact Details"
       }
     ],
     "title": "Field"
@@ -5576,6 +5580,10 @@
       {
         "id": "layout-rightdock--static-overflow",
         "name": "Static Overflow"
+      },
+      {
+        "id": "layout-rightdock--selected-object-actions",
+        "name": "Selected Object Actions"
       }
     ],
     "title": "Right Dock"
@@ -8069,6 +8077,10 @@
       {
         "id": "content-videoembed--default",
         "name": "Default"
+      },
+      {
+        "id": "content-videoembed--keyboard-player-focus",
+        "name": "Keyboard Player Focus"
       }
     ],
     "title": "Video Embed"

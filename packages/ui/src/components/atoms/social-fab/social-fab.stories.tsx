@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor } from "storybook/test";
+
+import { isStoryGate } from "../../../../.storybook/motion-play";
 import { pressStoryKey } from "../../../../.storybook/story-keyboard";
 
 import { SocialFAB } from "./social-fab";
@@ -25,43 +27,65 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 export const KeyboardDismissal: Story = {
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas, canvasElement, userEvent }) => {
     const previous = canvas.getByRole("button", { name: "Previous control" });
     const trigger = canvas.getByRole("button", { name: "Share" });
-    trigger.focus();
-    await userEvent.keyboard("{Enter}");
-    await expect(trigger).toHaveAttribute("aria-expanded", "true");
-    await expect(trigger).toHaveFocus();
+    const copyLink = canvas.getByText("Copy Link", { selector: "button" });
+    const bookmark = canvas.getByText("Bookmark", { selector: "button" });
 
-    const bookmark = canvas.getByRole("button", { name: "Bookmark" });
-    const copyLink = canvas.getByRole("button", { name: "Copy Link" });
-    previous.focus();
-    await pressStoryKey(userEvent, "Tab");
-    await expect(copyLink).toHaveFocus();
-    await pressStoryKey(userEvent, "Tab");
-    await expect(bookmark).toHaveFocus();
+    // Testing Library's role queries do not account for native inert subtrees.
+    const expectAuditedActions = async (expanded: boolean) => {
+      if (!isStoryGate()) return;
+      const { default: axe } = await import("axe-core");
+      const { passes } = await axe.run(canvasElement, {
+        elementRef: true,
+        resultTypes: ["passes"],
+        runOnly: ["button-name"],
+      });
+      const auditedButtons = passes.flatMap(({ nodes }) =>
+        nodes.map(({ element }) => element),
+      );
+      await expect(auditedButtons).toContain(trigger);
+      await expect(auditedButtons.includes(copyLink)).toBe(expanded);
+      await expect(auditedButtons.includes(bookmark)).toBe(expanded);
+    };
 
-    await userEvent.keyboard("{Escape}");
-    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    const expectCollapsed = async () => {
+      await expect(trigger).toHaveAttribute("aria-expanded", "false");
+      await expectAuditedActions(false);
+      previous.focus();
+      if (await pressStoryKey(userEvent, "Tab")) {
+        await expect(trigger).toHaveFocus();
+      } else {
+        // The preview's synthetic Tab also ignores inert.
+        trigger.focus();
+      }
+    };
+
+    const expandAndTabThroughActions = async () => {
+      await pressStoryKey(userEvent, "Enter");
+      await expect(trigger).toHaveAttribute("aria-expanded", "true");
+      await expect(trigger).toHaveFocus();
+      await expectAuditedActions(true);
+      previous.focus();
+      await pressStoryKey(userEvent, "Tab");
+      await expect(copyLink).toHaveFocus();
+      await pressStoryKey(userEvent, "Tab");
+      await expect(bookmark).toHaveFocus();
+    };
+
+    await expectCollapsed();
+    await expandAndTabThroughActions();
+    if (!(await pressStoryKey(userEvent, "Escape"))) {
+      await userEvent.keyboard("{Escape}");
+    }
     await waitFor(() => expect(bookmark).not.toHaveFocus());
-
-    previous.focus();
-    const usedNativeTab = await pressStoryKey(userEvent, "Tab");
-    if (usedNativeTab) await expect(trigger).toHaveFocus();
-    await expect(bookmark).not.toHaveFocus();
-    await expect(copyLink).not.toHaveFocus();
-    await expect(bookmark.closest("[inert]")).toBeInTheDocument();
-    await expect(copyLink.closest("[inert]")).toBeInTheDocument();
-
-    trigger.focus();
-    await userEvent.keyboard("{Enter}");
+    await expectCollapsed();
+    await expandAndTabThroughActions();
+    await pressStoryKey(userEvent, "Tab");
     await expect(trigger).toHaveFocus();
-    previous.focus();
-    await pressStoryKey(userEvent, "Tab");
-    await expect(copyLink).toHaveFocus();
-    await pressStoryKey(userEvent, "Tab");
-    await expect(bookmark).toHaveFocus();
-    await userEvent.keyboard("{Escape}");
+    await pressStoryKey(userEvent, "Enter");
+    await expectCollapsed();
   },
   render: (args) => (
     <>
