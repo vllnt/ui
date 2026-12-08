@@ -4,7 +4,9 @@ import { Terminal } from "./terminal";
 
 test.describe("Terminal Visual", () => {
   test("default", async ({ mount, page }) => {
-    await mount(<Terminal />);
+    await mount(
+      <Terminal lines={[{ content: "pnpm test", type: "command" }]} />,
+    );
     await expect(page).toHaveScreenshot("terminal-default.png");
   });
 });

@@ -1,9 +1,5 @@
-import {
-  expect,
-  type Locator,
-  type Page,
-  test,
-} from "@playwright/experimental-ct-react";
+import { expect, test } from "@playwright/experimental-ct-react";
+import type { Locator, Page } from "playwright/test";
 
 import { TargetSizePreview } from "./target-size.visual.fixture";
 
@@ -191,14 +187,15 @@ async function hitArea(
     // the browser may give the shared edge to either.
     const half = side / 2 - 1;
     const steps = Array.from({ length: side - 1 }, (_, index) => index - half);
-    const square = steps.every((offset) =>
-      [
+    const square = steps.every((offset) => {
+      const edges: Array<[number, number]> = [
         [centre.x + offset, centre.y - half],
         [centre.x + offset, centre.y + half],
         [centre.x - half, centre.y + offset],
         [centre.x + half, centre.y + offset],
-      ].every(([x, y]) => lands(x, y)),
-    );
+      ];
+      return edges.every(([x, y]) => lands(x, y));
+    });
     return {
       height: reach(0, -1) + reach(0, 1) + 1,
       square,

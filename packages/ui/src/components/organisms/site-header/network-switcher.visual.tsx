@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/experimental-ct-react";
-import type { Page } from "@playwright/test";
+import type { Page } from "playwright/test";
 
 import { NetworkSwitcherPreview } from "./network-switcher.visual.fixture";
 
@@ -30,7 +30,10 @@ async function bodyScrollLocked(page: Page): Promise<boolean> {
 }
 
 test.describe("NetworkSwitcher fullScreenBelow={768} at 390 px", () => {
-  test.use({ reducedMotion: "reduce", viewport: { height: 844, width: 390 } });
+  test.use({
+    contextOptions: { reducedMotion: "reduce" },
+    viewport: { height: 844, width: 390 },
+  });
 
   test("opens a full-screen modal sheet with 44 px targets", async ({
     mount,

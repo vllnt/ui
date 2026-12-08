@@ -4,17 +4,19 @@ import { memo } from "react";
 
 import { Check } from "lucide-react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { named } from "../../../lib/named";
 import { keyByOccurrence } from "../../../lib/occurrence-keys";
 import { cn } from "../../../lib/utils";
 import { Badge } from "../../atoms/badge/badge";
 
-// Same classes as the shared focus ring (FOCUS_RING, #901).
-const CHIP_FOCUS_RING =
-  "ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
-
 // Selected chips show a check mark, so the state does not rely on colour.
 const SELECTED_MARK = <Check aria-hidden="true" className="size-3" />;
+
+const CLEAR_TAGS_CLASS = cn(
+  "rounded-sm text-xs text-muted-foreground hover:text-foreground transition-colors",
+  FOCUS_RING,
+);
 
 export type TutorialFiltersLabels = {
   activeFilters: string;
@@ -62,7 +64,10 @@ function SearchInput({
         {labels.searchLabel}
       </label>
       <input
-        className="w-full px-4 py-2 border border-input rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+        className={cn(
+          "w-full px-4 py-2 border border-input rounded-lg bg-background text-foreground placeholder:text-muted-foreground",
+          FOCUS_RING,
+        )}
         defaultValue={searchQuery}
         disabled={isPending}
         id="tutorial-search"
@@ -104,7 +109,7 @@ function DifficultyFilter({
               aria-pressed={isActive}
               className={cn(
                 "inline-flex items-center gap-1 px-3 py-1 text-sm rounded-lg border transition-colors",
-                CHIP_FOCUS_RING,
+                FOCUS_RING,
                 isActive
                   ? "bg-primary text-primary-foreground border-transparent"
                   : "bg-background text-foreground border-border hover:bg-secondary",
@@ -153,7 +158,7 @@ function TagFilter({
         <span className="text-sm font-medium">{labels.tagsLabel}</span>
         {currentTags.length > 0 ? (
           <button
-            className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+            className={CLEAR_TAGS_CLASS}
             onClick={onClearTags}
             type="button"
           >
@@ -172,7 +177,7 @@ function TagFilter({
           return (
             <button
               aria-pressed={isActive}
-              className={cn("inline-flex rounded-full", CHIP_FOCUS_RING)}
+              className={cn("inline-flex rounded-full", FOCUS_RING)}
               key={key}
               onClick={() => {
                 onTagToggle(tag);
@@ -235,7 +240,7 @@ function ActiveFiltersSummary({
         </Badge>
       ) : null}
       <button
-        className="text-xs hover:underline"
+        className={cn("rounded-sm text-xs hover:underline", FOCUS_RING)}
         onClick={onClearAll}
         type="button"
       >

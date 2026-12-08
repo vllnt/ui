@@ -38,4 +38,18 @@ describe("NumberInput", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add one" })).toBeInTheDocument();
   });
+
+  it("rings the field box when the input has keyboard focus", () => {
+    const { container } = render(<NumberInput aria-label="Quantity" />);
+    expect(container.firstChild).toHaveClass(
+      "has-[input:focus-visible]:ring-2",
+      "has-[input:focus-visible]:ring-ring",
+      "has-[input:focus-visible]:ring-offset-2",
+    );
+    expect(
+      screen
+        .getAllByRole("button")
+        .map((button) => button.getAttribute("tabindex")),
+    ).toEqual(["-1", "-1"]);
+  });
 });
