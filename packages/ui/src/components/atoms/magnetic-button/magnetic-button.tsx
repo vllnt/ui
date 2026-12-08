@@ -3,6 +3,7 @@
 import * as React from "react";
 
 import { FOCUS_RING } from "../../../lib/focus-ring";
+import { HIT_AREA } from "../../../lib/hit-area";
 import { named } from "../../../lib/named";
 import { useMagnetic } from "../../../lib/use-magnetic";
 import { cn } from "../../../lib/utils";
@@ -41,6 +42,7 @@ export const MagneticButton = /* @__PURE__ */ named(
     return (
       <button
         className={cn(
+          HIT_AREA,
           "transition-transform duration-200 ease-out will-change-transform",
           FOCUS_RING,
           className,

@@ -1,5 +1,6 @@
 import * as React from "react";
 
+import { HIT_AREA } from "../../../lib/hit-area";
 import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 
@@ -27,7 +28,8 @@ export const ShinyButton = /* @__PURE__ */ named(
     return (
       <button
         className={cn(
-          "relative inline-flex items-center justify-center overflow-hidden rounded-md border border-border bg-secondary px-4 py-2 text-sm font-medium text-secondary-foreground transition-colors hover:bg-secondary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+          HIT_AREA,
+          "inline-flex items-center justify-center rounded-md border border-border bg-secondary px-4 py-2 text-sm font-medium text-secondary-foreground transition-colors hover:bg-secondary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
           className,
         )}
         ref={ref}
@@ -36,13 +38,17 @@ export const ShinyButton = /* @__PURE__ */ named(
       >
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -translate-x-full animate-shimmer motion-reduce:animate-none"
-          style={{
-            animationDuration: "3s",
-            background:
-              "linear-gradient(90deg, transparent, oklch(var(--foreground) / 0.15), transparent)",
-          }}
-        />
+          className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
+        >
+          <span
+            className="absolute inset-0 -translate-x-full animate-shimmer motion-reduce:animate-none"
+            style={{
+              animationDuration: "3s",
+              background:
+                "linear-gradient(90deg, transparent, oklch(var(--foreground) / 0.15), transparent)",
+            }}
+          />
+        </span>
         <span className="relative z-10 inline-flex items-center gap-2">
           {children}
         </span>

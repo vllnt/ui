@@ -518,13 +518,16 @@ The dark default foreground is the tightest figure (white backdrop, top of the p
 
 | Token | Value | Role |
 |-------|-------|------|
-| `--size-target-min` | 44px | Smallest hit target for a touch pointer |
+| `--size-target-pointer` | 24px | Minimum target for pointer input |
+| `--size-target-touch` | 44px | Minimum target for touch input |
+| `--size-target-spatial` | 60px | Minimum target for spatial input |
+| `--size-target-min` | 44px | Legacy name for the touch value |
 | `--size-control-xs` | 32px; 44px in the touch and spatial input modes | Extra-small control height |
 | `--target-min` | 24px, 44px or 60px by input mode | The least hit area of a control |
 
 `themes/default.css` and `styles.css` declare them. The input mode comes from `data-input="pointer" | "touch" | "spatial"` on the root; with no attribute, `@media (pointer: coarse)` means touch and anything else pointer, and the attribute wins. The mode sets `--target-min` to `--size-target-pointer`, `-touch` or `-spatial`; touch and spatial also set `--size-control-xs: var(--size-target-min)`. Nothing else changes.
 
-A control grows its hit area, not its visible box: `HIT_AREA` adds a transparent, centred `::after` of at least `--target-min`, so gaps, columns and static content keep their size in every mode. `Button`, `Toggle`, `Switch`, the `Slider` thumb and `Link` `size="lg"` carry it. A value of `data-input` that is none of the three behaves like no attribute.
+`HIT_AREA` adds a transparent, centred `::after` of at least `--target-min`. `Button` (including its icon and link variants), `FloatingActionButton`, `MagneticButton`, `ShimmerButton`, `ShinyButton`, `Toggle`, `Switch` and the `Slider` thumb use it while keeping their visible boxes and surrounding layout stable. `Link` `size="lg"` combines it with the legacy `h-control-xs` height. An unrecognized `data-input` value uses automatic detection.
 
 A grown box must never take a press from a neighbour, so controls packed closer than a touch target keep the pointer size (24px) in every mode: the density rule. `HIT_AREA_DENSE` on a container sets `--target-min` back to `--size-target-pointer` for every `HIT_AREA` inside it; `Calendar`, `ToggleGroup`, `Toolbar`, `ButtonGroup`, `TagGroup` and the `SiteFooter` link lists carry it. `Checkbox`, `RadioGroupItem` and the `Rating` stars sit next to labels and each other, so they keep the fixed 24px box, `HIT_AREA_24` (`HIT_AREA_24_RADIO_CHILD` for a `[role=radio]` child). Put `HIT_AREA_DENSE` on your own rows of controls closer than 44px apart. Whether touch and spatial should instead space dense controls out is SPATIAL.md Q3.
 

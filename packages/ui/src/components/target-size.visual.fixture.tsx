@@ -1,8 +1,10 @@
 import { Button } from "./atoms/button/button";
 import { ButtonGroup } from "./atoms/button-group/button-group";
 import { Checkbox } from "./atoms/checkbox/checkbox";
+import { FloatingActionButton } from "./atoms/floating-action-button/floating-action-button";
 import { Input } from "./atoms/input/input";
 import { Link } from "./atoms/link/link";
+import { MagneticButton } from "./atoms/magnetic-button/magnetic-button";
 import { NativeSelect } from "./atoms/native-select/native-select";
 import { RadioGroup, RadioGroupItem } from "./atoms/radio-group/radio-group";
 import { Rating } from "./atoms/rating/rating";
@@ -17,6 +19,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "./atoms/select/select";
+import { ShimmerButton } from "./atoms/shimmer-button/shimmer-button";
+import { ShinyButton } from "./atoms/shiny-button/shiny-button";
 import { Slider } from "./atoms/slider/slider";
 import { Switch } from "./atoms/switch/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./atoms/tabs/tabs";
@@ -38,6 +42,10 @@ const TAGS = ["React", "Vue", "Svelte", "Solid", "Qwik"] as const;
 /** The fixture measures sizes, so a remove press keeps the tag. */
 function keepTag(): void {
   /* Nothing to remove. */
+}
+
+function keepPage(): void {
+  /* No navigation needed. */
 }
 
 const TABS = ["All", "Open", "Closed"] as const;
@@ -97,6 +105,9 @@ function GrowingPreview() {
           options={{ dark: "Dark", light: "Light", system: "System" }}
         />
       </div>
+      <Link href="#docs" size="lg">
+        Docs
+      </Link>
     </div>
   );
 }
@@ -176,7 +187,10 @@ function DensePreview() {
 export function TargetSizePreview() {
   return (
     <div className="flex flex-col gap-20 p-20" data-testid="preview">
-      <div className="grid grid-cols-4 place-items-start gap-20">
+      <div
+        className="grid grid-cols-4 place-items-start gap-20"
+        data-testid="controls-grid"
+      >
         <Checkbox aria-label="Checkbox" />
         <RadioGroup aria-label="Radios">
           <RadioGroupItem aria-label="Radio" value="a" />
@@ -210,9 +224,6 @@ export function TargetSizePreview() {
             ))}
           </TagGroup>
         </div>
-        <Link href="#docs" size="lg">
-          Docs
-        </Link>
         <p className="text-sm" data-testid="static">
           Static text keeps its size.
         </p>
@@ -221,6 +232,22 @@ export function TargetSizePreview() {
           <Button size="sm">Two</Button>
         </div>
       </div>
+      <div
+        className="grid grid-cols-4 place-items-start gap-20"
+        data-testid="action-grid"
+      >
+        <MagneticButton className="rounded-md px-4 py-2 text-sm">
+          Magnetic action
+        </MagneticButton>
+        <ShimmerButton>Shimmer action</ShimmerButton>
+        <ShinyButton>Shiny action</ShinyButton>
+        <p className="text-sm" data-testid="action-static">
+          Action description.
+        </p>
+      </div>
+      <FloatingActionButton aria-label="Floating action" onClick={keepPage}>
+        +
+      </FloatingActionButton>
       <DensePreview />
       <GrowingPreview />
     </div>
