@@ -13,6 +13,11 @@ import { Badge } from "../../atoms/badge/badge";
 // Selected chips show a check mark, so the state does not rely on colour.
 const SELECTED_MARK = <Check aria-hidden="true" className="size-3" />;
 
+const CLEAR_TAGS_CLASS = cn(
+  "rounded-sm text-xs text-muted-foreground hover:text-foreground transition-colors",
+  FOCUS_RING,
+);
+
 export type TutorialFiltersLabels = {
   activeFilters: string;
   clear: string;
@@ -153,10 +158,7 @@ function TagFilter({
         <span className="text-sm font-medium">{labels.tagsLabel}</span>
         {currentTags.length > 0 ? (
           <button
-            className={cn(
-              "rounded-sm text-xs text-muted-foreground hover:text-foreground transition-colors",
-              FOCUS_RING,
-            )}
+            className={CLEAR_TAGS_CLASS}
             onClick={onClearTags}
             type="button"
           >
