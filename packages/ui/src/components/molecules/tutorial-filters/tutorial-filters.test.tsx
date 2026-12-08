@@ -6,7 +6,7 @@ import {
   type TutorialFiltersLabels,
 } from "./tutorial-filters";
 
-const FOCUS_RING = [
+const FOCUS_RING_CLASSES = [
   "focus-visible:outline-none",
   "focus-visible:ring-2",
   "focus-visible:ring-ring",
@@ -14,7 +14,7 @@ const FOCUS_RING = [
 ];
 
 function lacksRing(element: HTMLElement): boolean {
-  return !FOCUS_RING.every((name) => element.classList.contains(name));
+  return !FOCUS_RING_CLASSES.every((name) => element.classList.contains(name));
 }
 
 const labels: TutorialFiltersLabels = {
@@ -141,7 +141,7 @@ describe("TutorialFilters", () => {
       />,
     );
     expect(screen.getByLabelText("Search tutorials")).toHaveClass(
-      ...FOCUS_RING,
+      ...FOCUS_RING_CLASSES,
     );
     const buttons = screen.getAllByRole("button");
     expect(buttons.map((button) => button.textContent)).toEqual(
