@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/experimental-ct-react";
-import type { Page } from "@playwright/test";
+import type { Page } from "playwright/test";
 
 import {
   LauncherDockPage,
@@ -187,9 +187,9 @@ test.describe("LauncherDock at 390 px", () => {
     const button = page.getByRole("button", { name: "Search…" });
     await button.click();
     await expect(button).toBeFocused();
-    expect(await button.evaluate((node) => node.matches(":focus-visible"))).toBe(
-      false,
-    );
+    expect(
+      await button.evaluate((node) => node.matches(":focus-visible")),
+    ).toBe(false);
     await page.mouse.wheel(0, 600);
     await expect(dock).toHaveAttribute("data-hidden", "");
 
@@ -200,9 +200,9 @@ test.describe("LauncherDock at 390 px", () => {
     });
     await page.keyboard.press("Shift");
     await button.focus();
-    expect(await button.evaluate((node) => node.matches(":focus-visible"))).toBe(
-      true,
-    );
+    expect(
+      await button.evaluate((node) => node.matches(":focus-visible")),
+    ).toBe(true);
     await page.mouse.wheel(0, 600);
     await expect
       .poll(() => page.evaluate(() => window.scrollY))
@@ -213,9 +213,10 @@ test.describe("LauncherDock at 390 px", () => {
   test("shows below-desktop placement on a phone", async ({ mount, page }) => {
     await mount(<LauncherDockPage placement="below-desktop" />);
     await expect(page.getByRole("button", { name: "Search…" })).toBeVisible();
-    await expect(
-      page.locator('[data-slot="launcher-dock-spacer"]'),
-    ).toHaveCSS("display", "block");
+    await expect(page.locator('[data-slot="launcher-dock-spacer"]')).toHaveCSS(
+      "display",
+      "block",
+    );
   });
 
   test("drops the slide under reduced motion", async ({ mount, page }) => {
@@ -223,7 +224,9 @@ test.describe("LauncherDock at 390 px", () => {
     await mount(<LauncherDockPage />);
     const duration = await page
       .locator('[data-slot="launcher-dock"]')
-      .evaluate((node) => Number.parseFloat(getComputedStyle(node).transitionDuration));
+      .evaluate((node) =>
+        Number.parseFloat(getComputedStyle(node).transitionDuration),
+      );
     expect(duration).toBeLessThan(0.01);
   });
 });
@@ -251,8 +254,9 @@ test.describe("LauncherDock at 1280 px", () => {
       "display",
       "none",
     );
-    await expect(
-      page.locator('[data-slot="launcher-dock-spacer"]'),
-    ).toHaveCSS("display", "none");
+    await expect(page.locator('[data-slot="launcher-dock-spacer"]')).toHaveCSS(
+      "display",
+      "none",
+    );
   });
 });

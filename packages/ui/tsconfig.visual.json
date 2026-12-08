@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "declaration": false,
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": [
+    "playwright/axe.d.ts",
+    "src/types",
+    "src/**/*.visual.tsx",
+    "src/**/*.visual.fixture.tsx"
+  ],
+  "exclude": ["node_modules"]
+}

@@ -1,8 +1,5 @@
-import {
-  expect,
-  type Locator,
-  test,
-} from "@playwright/experimental-ct-react";
+import { expect, test } from "@playwright/experimental-ct-react";
+import type { Locator } from "playwright/test";
 
 import { Button } from "../../atoms/button/button";
 import { CtaBand } from "./cta-band";

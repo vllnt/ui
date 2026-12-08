@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/experimental-ct-react";
-import type { Locator, Page } from "@playwright/test";
+import type { Locator, Page } from "playwright/test";
 
 import { Combobox } from "../../organisms/combobox/combobox";
 import { Button } from "../button/button";

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/experimental-ct-react";
-import type { Page } from "@playwright/test";
+import type { Page } from "playwright/test";
 
 import { SidebarProvider } from "../../atoms/sidebar-provider/sidebar-provider";
 import { Sidebar } from "./sidebar";
@@ -196,7 +196,9 @@ async function tabOrder(page: Page, stops: number): Promise<string[]> {
       await page.evaluate(() => {
         const active = document.activeElement;
         return (
-          active?.getAttribute("aria-label") ?? active?.textContent?.trim() ?? ""
+          active?.getAttribute("aria-label") ??
+          active?.textContent?.trim() ??
+          ""
         );
       }),
     );
@@ -248,7 +250,9 @@ test.describe("Sidebar Tab order", () => {
     await menu.click();
     await expect(page.getByRole("navigation")).toBeFocused();
     await page.keyboard.press("Tab");
-    await expect(page.getByRole("link", { name: "Introduction" })).toBeFocused();
+    await expect(
+      page.getByRole("link", { name: "Introduction" }),
+    ).toBeFocused();
 
     await page.keyboard.press("Escape");
     await expect(menu).toBeFocused();

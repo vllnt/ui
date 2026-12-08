@@ -1,23 +1,12 @@
 import { createRequire } from "node:module";
 
 import { expect, test } from "@playwright/experimental-ct-react";
-import type { Page } from "@playwright/test";
+import type { Page } from "playwright/test";
 
 import { Display } from "./atoms/display/display";
 import { Heading } from "./atoms/heading/heading";
 import { Prose } from "./atoms/prose/prose";
 import { Text } from "./atoms/text/text";
-
-declare global {
-  interface Window {
-    axe: {
-      run: (
-        context: Document | Element,
-        options: object,
-      ) => Promise<{ violations: { help: string; id: string }[] }>;
-    };
-  }
-}
 
 // axe-core is an explicit devDependency; resolve its bundle location
 // hoist/version-agnostically and inject it into the mounted page.
@@ -56,15 +45,22 @@ async function audit(page: Page): Promise<Audit> {
       }
       context.fillStyle = color;
       context.fillRect(0, 0, 1, 1);
-      const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
-      return [red, green, blue];
+      // One pixel always holds four channels, so the fallbacks never apply.
+      const { data } = context.getImageData(0, 0, 1, 1);
+      return [data[0] ?? 0, data[1] ?? 0, data[2] ?? 0];
     };
-    const luminance = ([red, green, blue]: [number, number, number]): number => {
+    const luminance = ([red, green, blue]: [
+      number,
+      number,
+      number,
+    ]): number => {
       const channel = (value: number): number => {
         const v = value / 255;
         return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
       };
-      return 0.2126 * channel(red) + 0.7152 * channel(green) + 0.0722 * channel(blue);
+      return (
+        0.2126 * channel(red) + 0.7152 * channel(green) + 0.0722 * channel(blue)
+      );
     };
     const backgroundOf = (element: Element): string => {
       let node: Element | null = element;
