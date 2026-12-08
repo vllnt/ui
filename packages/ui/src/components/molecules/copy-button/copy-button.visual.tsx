@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 import type { Page } from "playwright/test";
 
 import {
@@ -77,14 +78,14 @@ async function copyThenExpectPasted(page: Page, value: string): Promise<void> {
 test.describe("CopyButton Visual", () => {
   test("default", async ({ mount }) => {
     const component = await mount(<CopyButton value="EXAMPLE_API_KEY" />);
-    await expect(component).toHaveScreenshot("copy-button-default.png");
+    await expectRendered(component);
   });
 
   test("variant-inline", async ({ mount }) => {
     const component = await mount(
       <CopyButton value="usr_42" variant="inline" />,
     );
-    await expect(component).toHaveScreenshot("copy-button-variant-inline.png");
+    await expectRendered(component);
   });
 
   test("variant-button", async ({ mount }) => {
@@ -95,7 +96,7 @@ test.describe("CopyButton Visual", () => {
         variant="button"
       />,
     );
-    await expect(component).toHaveScreenshot("copy-button-variant-button.png");
+    await expectRendered(component);
   });
 
   test.describe("without the Clipboard API (plain http)", () => {

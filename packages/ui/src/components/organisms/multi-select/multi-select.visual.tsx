@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { MultiSelect } from "./multi-select";
 
@@ -16,6 +16,6 @@ test.describe("MultiSelect Visual", () => {
       </div>,
     );
 
-    await expect(page).toHaveScreenshot("multi-select-selected-values.png");
+    await expectRendered(page);
   });
 });

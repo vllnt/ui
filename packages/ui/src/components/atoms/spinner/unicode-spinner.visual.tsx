@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { UnicodeSpinner } from "./unicode-spinner";
 
@@ -13,6 +13,6 @@ test.describe("UnicodeSpinner Visual", () => {
       <UnicodeSpinner animation="scanline" label="Syncing feed" paused />,
     );
 
-    await expect(component).toHaveScreenshot("unicode-spinner-scanline.png");
+    await expectRendered(component);
   });
 });

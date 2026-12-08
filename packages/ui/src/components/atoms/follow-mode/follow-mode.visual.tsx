@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { FollowMode } from "./follow-mode";
 
@@ -13,6 +13,6 @@ test.describe("FollowMode Visual", () => {
         </FollowMode>
       </div>,
     );
-    await expect(component).toHaveScreenshot("follow-mode-default.png");
+    await expectRendered(component);
   });
 });

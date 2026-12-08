@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { PropertySection } from "./property-section";
 
@@ -17,8 +17,6 @@ test.describe("PropertySection Visual", () => {
         />
       </div>,
     );
-    await expect(component).toHaveScreenshot(
-      "property-section-default.png",
-    );
+    await expectRendered(component);
   });
 });

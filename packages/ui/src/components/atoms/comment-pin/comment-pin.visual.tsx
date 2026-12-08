@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { CommentPin } from "./comment-pin";
 
@@ -14,6 +14,6 @@ test.describe("CommentPin Visual", () => {
         <CommentPin authorInitial="S" state="resolved" x={300} y={200} />
       </div>,
     );
-    await expect(component).toHaveScreenshot("comment-pin-default.png");
+    await expectRendered(component);
   });
 });

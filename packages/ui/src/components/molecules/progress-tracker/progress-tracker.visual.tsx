@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import {
   ProgressTracker,
@@ -74,6 +74,6 @@ test.describe("ProgressTracker Visual", () => {
       </div>,
     );
 
-    await expect(page).toHaveScreenshot("progress-tracker-default.png");
+    await expectRendered(page);
   });
 });

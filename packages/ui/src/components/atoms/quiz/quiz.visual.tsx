@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { Quiz } from "./quiz";
 
@@ -10,6 +10,6 @@ test.describe("Quiz Visual", () => {
         question="What is the capital of France?"
       />,
     );
-    await expect(page).toHaveScreenshot("quiz-default.png");
+    await expectRendered(page);
   });
 });

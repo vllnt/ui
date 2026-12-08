@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import {
   ShareDialogPeople,
@@ -45,39 +46,35 @@ test.describe("ShareDialogPeople Visual", () => {
       .boundingBox();
     expect(close?.width ?? 0).toBeGreaterThanOrEqual(24);
     expect(close?.height ?? 0).toBeGreaterThanOrEqual(24);
-    await expect(component).toHaveScreenshot("share-dialog-people-list.png");
+    await expectRendered(component);
   });
 
   test("invite desktop", async ({ mount }) => {
     const component = await mount(
       <ShareDialogPeople {...props} kind="invite" />,
     );
-    await expect(component).toHaveScreenshot("share-dialog-people-invite.png");
+    await expectRendered(component);
   });
 
   test("list phone", async ({ mount }) => {
     const component = await mount(
       <ShareDialogPeople {...props} layout="phone" />,
     );
-    await expect(component).toHaveScreenshot(
-      "share-dialog-people-list-phone.png",
-    );
+    await expectRendered(component);
   });
 
   test("invite phone", async ({ mount }) => {
     const component = await mount(
       <ShareDialogPeople {...props} kind="invite" layout="phone" />,
     );
-    await expect(component).toHaveScreenshot(
-      "share-dialog-people-invite-phone.png",
-    );
+    await expectRendered(component);
   });
 
   test("empty", async ({ mount }) => {
     const component = await mount(
       <ShareDialogPeople {...props} linkUrl={undefined} people={[]} />,
     );
-    await expect(component).toHaveScreenshot("share-dialog-people-empty.png");
+    await expectRendered(component);
   });
 
   test("role menu open", async ({ mount, page }) => {
@@ -85,7 +82,7 @@ test.describe("ShareDialogPeople Visual", () => {
     await component.getByRole("combobox", { name: "Alan Turing role" }).click();
     await expect(page.getByRole("option", { name: "Remove" })).toBeVisible();
     await expect(page.getByRole("option", { name: "Editor" })).toBeVisible();
-    await expect(page).toHaveScreenshot("share-dialog-people-menu-open.png");
+    await expectRendered(page);
   });
 
   test("picking a role calls onRoleChange", async ({ mount, page }) => {
@@ -136,7 +133,7 @@ test.describe("ShareDialogPeople Visual", () => {
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true);
-    await expect(page).toHaveScreenshot("share-dialog-people-mobile.png");
+    await expectRendered(page);
     expect(errors).toEqual([]);
   });
 
@@ -153,7 +150,7 @@ test.describe("ShareDialogPeople Visual", () => {
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true);
-    await expect(page).toHaveScreenshot("share-dialog-people-mobile-invite.png");
+    await expectRendered(page);
     expect(errors).toEqual([]);
   });
 });

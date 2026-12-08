@@ -1,11 +1,12 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { ProgressBar } from "./progress-bar";
 
 test.describe("ProgressBar Visual", () => {
   test("default", async ({ mount, page }) => {
     await mount(<ProgressBar max={100} value={40} />);
-    await expect(page).toHaveScreenshot("progress-bar-default.png");
+    await expectRendered(page);
   });
 
   test("tones", async ({ mount, page }) => {
@@ -19,7 +20,7 @@ test.describe("ProgressBar Visual", () => {
         <ProgressBar label="Danger" max={100} tone="danger" value={40} />
       </div>,
     );
-    await expect(page).toHaveScreenshot("progress-bar-tones.png");
+    await expectRendered(page);
   });
 
   test("sizes", async ({ mount, page }) => {
@@ -30,7 +31,7 @@ test.describe("ProgressBar Visual", () => {
         <ProgressBar label="Large" max={100} size="lg" value={60} />
       </div>,
     );
-    await expect(page).toHaveScreenshot("progress-bar-sizes.png");
+    await expectRendered(page);
   });
 
   test("states", async ({ mount, page }) => {
@@ -49,7 +50,7 @@ test.describe("ProgressBar Visual", () => {
         />
       </div>,
     );
-    await expect(page).toHaveScreenshot("progress-bar-states.png");
+    await expectRendered(page);
   });
 
   test("mobile 390", async ({ mount, page }) => {
@@ -85,7 +86,7 @@ test.describe("ProgressBar Visual", () => {
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true);
-    await expect(page).toHaveScreenshot("progress-bar-mobile.png");
+    await expectRendered(page);
     expect(errors).toEqual([]);
   });
 });

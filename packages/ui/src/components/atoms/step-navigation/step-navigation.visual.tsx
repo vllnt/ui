@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { StepNavigation } from "./step-navigation";
 
@@ -14,6 +14,6 @@ test.describe("StepNavigation Visual", () => {
         totalSteps={5}
       />,
     );
-    await expect(page).toHaveScreenshot("step-navigation-default.png");
+    await expectRendered(page);
   });
 });

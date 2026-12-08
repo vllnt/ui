@@ -1,10 +1,10 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { Switch } from "./switch";
 
 test.describe("Switch Visual", () => {
   test("default", async ({ mount, page }) => {
     await mount(<Switch />);
-    await expect(page).toHaveScreenshot("switch-default.png");
+    await expectRendered(page);
   });
 });

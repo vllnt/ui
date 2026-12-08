@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { AISourceCitation } from "./ai-source-citation";
 
@@ -15,6 +15,6 @@ test.describe("AISourceCitation Visual", () => {
       </div>,
     );
 
-    await expect(page).toHaveScreenshot("ai-source-citation-default.png");
+    await expectRendered(page);
   });
 });

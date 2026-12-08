@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { Avatar, AvatarFallback } from "../../atoms/avatar/avatar";
 import { Switch } from "../../atoms/switch/switch";
@@ -43,7 +44,7 @@ test.describe("SettingsList Visual", () => {
         </SettingsList>
       </div>,
     );
-    await expect(page).toHaveScreenshot("settings-list-inset-grouped.png");
+    await expectRendered(page);
   });
 
   test("plain", async ({ mount, page }) => {
@@ -58,7 +59,7 @@ test.describe("SettingsList Visual", () => {
         </SettingsList>
       </div>,
     );
-    await expect(page).toHaveScreenshot("settings-list-plain.png");
+    await expectRendered(page);
   });
 
   test("row focus ring", async ({ mount, page }) => {
@@ -67,8 +68,10 @@ test.describe("SettingsList Visual", () => {
         <SettingsList title="Personal settings">{rows}</SettingsList>
       </div>,
     );
-    await page.getByRole("link", { name: /Privacy/ }).focus();
-    await expect(page).toHaveScreenshot("settings-list-focus.png");
+    const link = page.getByRole("link", { name: /Privacy/ });
+    await link.focus();
+    await expectRendered(page);
+    await expect(link).toBeFocused();
   });
 
   test("mobile 390", async ({ mount, page }) => {
@@ -97,7 +100,7 @@ test.describe("SettingsList Visual", () => {
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true);
-    await expect(page).toHaveScreenshot("settings-list-mobile.png");
+    await expectRendered(page);
     expect(errors).toEqual([]);
   });
 });

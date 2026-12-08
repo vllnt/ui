@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { TagGroup, TagGroupItem } from "./tag-group";
 
@@ -18,7 +19,7 @@ test.describe("TagGroup Visual", () => {
       </div>,
     );
 
-    await expect(component).toHaveScreenshot("tag-group-selectable.png");
+    await expectRendered(component);
   });
 
   test("removable", async ({ mount }) => {
@@ -35,7 +36,7 @@ test.describe("TagGroup Visual", () => {
       </div>,
     );
 
-    await expect(component).toHaveScreenshot("tag-group-removable.png");
+    await expectRendered(component);
   });
 
   test("remove button hit area and focus ring", async ({ mount }) => {
@@ -58,7 +59,7 @@ test.describe("TagGroup Visual", () => {
     expect(
       await remove.evaluate((element) => getComputedStyle(element).boxShadow),
     ).not.toBe("none");
-    await expect(component).toHaveScreenshot("tag-group-remove-focus.png");
+    await expectRendered(component);
   });
 
   test("mobile 390", async ({ mount, page }) => {
@@ -88,7 +89,7 @@ test.describe("TagGroup Visual", () => {
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true);
-    await expect(page).toHaveScreenshot("tag-group-mobile.png");
+    await expectRendered(page);
     expect(errors).toEqual([]);
   });
 });

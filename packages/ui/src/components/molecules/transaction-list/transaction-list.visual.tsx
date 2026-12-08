@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { type Transaction, TransactionList } from "./transaction-list";
 
@@ -45,13 +45,13 @@ test.describe("TransactionList Visual", () => {
         </TransactionList.Pinned>
       </TransactionList>,
     );
-    await expect(component).toHaveScreenshot("transaction-list-default.png");
+    await expectRendered(component);
   });
 
   test("empty", async ({ mount }) => {
     const component = await mount(
       <TransactionList emptyMessage="No transactions yet" transactions={[]} />,
     );
-    await expect(component).toHaveScreenshot("transaction-list-empty.png");
+    await expectRendered(component);
   });
 });

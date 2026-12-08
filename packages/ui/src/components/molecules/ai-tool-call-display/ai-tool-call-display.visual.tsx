@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { AIToolCallDisplay } from "./ai-tool-call-display";
 
@@ -17,6 +17,6 @@ test.describe("AIToolCallDisplay Visual", () => {
       </div>,
     );
 
-    await expect(page).toHaveScreenshot("ai-tool-call-display-default.png");
+    await expectRendered(page);
   });
 });

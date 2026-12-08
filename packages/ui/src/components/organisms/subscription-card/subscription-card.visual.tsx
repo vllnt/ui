@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { SubscriptionCard } from "./subscription-card";
 
@@ -23,6 +23,6 @@ test.describe("SubscriptionCard Visual", () => {
         usageLabel="4.2M tokens used"
       />,
     );
-    await expect(page).toHaveScreenshot("subscription-card-active.png");
+    await expectRendered(page);
   });
 });

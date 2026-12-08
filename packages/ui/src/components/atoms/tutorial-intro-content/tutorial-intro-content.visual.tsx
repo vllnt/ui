@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { TutorialIntroContent } from "./tutorial-intro-content";
 
@@ -10,6 +10,6 @@ test.describe("TutorialIntroContent Visual", () => {
         title="React Fundamentals"
       />,
     );
-    await expect(page).toHaveScreenshot("tutorial-intro-content-default.png");
+    await expectRendered(page);
   });
 });

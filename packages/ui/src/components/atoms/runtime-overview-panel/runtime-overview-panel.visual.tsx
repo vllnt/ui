@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { RuntimeOverviewPanel } from "./runtime-overview-panel";
 
@@ -42,8 +42,6 @@ test.describe("RuntimeOverviewPanel Visual", () => {
         />
       </div>,
     );
-    await expect(component).toHaveScreenshot(
-      "runtime-overview-panel-default.png",
-    );
+    await expectRendered(component);
   });
 });

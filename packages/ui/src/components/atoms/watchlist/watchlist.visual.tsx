@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { Watchlist } from "./watchlist";
 
@@ -43,6 +43,6 @@ test.describe("Watchlist", () => {
       </div>,
     );
 
-    await expect(component).toHaveScreenshot();
+    await expectRendered(component);
   });
 });

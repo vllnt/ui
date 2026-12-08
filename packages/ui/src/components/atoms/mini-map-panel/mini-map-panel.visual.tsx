@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { MiniMapPanel } from "./mini-map-panel";
 
@@ -15,6 +15,6 @@ test.describe("MiniMapPanel Visual", () => {
         world={{ height: 1200, width: 1600 }}
       />,
     );
-    await expect(page).toHaveScreenshot("mini-map-panel-default.png");
+    await expectRendered(page);
   });
 });

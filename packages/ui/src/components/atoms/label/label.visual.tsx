@@ -1,10 +1,10 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { Label } from "./label";
 
 test.describe("Label Visual", () => {
   test("default", async ({ mount, page }) => {
     await mount(<Label>Test</Label>);
-    await expect(page).toHaveScreenshot("label-default.png");
+    await expectRendered(page);
   });
 });

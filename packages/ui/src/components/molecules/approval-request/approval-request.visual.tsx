@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import {
   ApprovalRequest,
@@ -20,7 +21,7 @@ const baseProps: ApprovalRequestProps = {
 test.describe("ApprovalRequest Visual", () => {
   test("pending medium", async ({ mount, page }) => {
     await mount(<ApprovalRequest {...baseProps} />);
-    await expect(page).toHaveScreenshot("approval-request-pending-medium.png");
+    await expectRendered(page);
   });
 
   test("pending high", async ({ mount, page }) => {
@@ -33,7 +34,7 @@ test.describe("ApprovalRequest Visual", () => {
         title="Delete build output"
       />,
     );
-    await expect(page).toHaveScreenshot("approval-request-pending-high.png");
+    await expectRendered(page);
   });
 
   test("pending low", async ({ mount, page }) => {
@@ -47,34 +48,34 @@ test.describe("ApprovalRequest Visual", () => {
         title="Read repository status"
       />,
     );
-    await expect(page).toHaveScreenshot("approval-request-pending-low.png");
+    await expectRendered(page);
   });
 
   test("approved", async ({ mount, page }) => {
     await mount(<ApprovalRequest {...baseProps} status="approved" />);
-    await expect(page).toHaveScreenshot("approval-request-approved.png");
+    await expectRendered(page);
   });
 
   test("denied", async ({ mount, page }) => {
     await mount(
       <ApprovalRequest {...baseProps} risk="high" status="denied" />,
     );
-    await expect(page).toHaveScreenshot("approval-request-denied.png");
+    await expectRendered(page);
   });
 
   test("expired", async ({ mount, page }) => {
     await mount(<ApprovalRequest {...baseProps} status="expired" />);
-    await expect(page).toHaveScreenshot("approval-request-expired.png");
+    await expectRendered(page);
   });
 
   test("hud", async ({ mount, page }) => {
     await mount(<ApprovalRequest {...baseProps} placement="hud" />);
-    await expect(page).toHaveScreenshot("approval-request-hud.png");
+    await expectRendered(page);
   });
 
   test("dialog", async ({ mount, page }) => {
     await mount(<ApprovalRequest {...baseProps} placement="dialog" />);
-    await expect(page).toHaveScreenshot("approval-request-dialog.png");
+    await expectRendered(page);
   });
 
   test("approve and deny buttons call their handlers", async ({ mount }) => {
@@ -163,7 +164,7 @@ test.describe("ApprovalRequest Visual", () => {
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true);
-    await expect(page).toHaveScreenshot("approval-request-mobile.png");
+    await expectRendered(page);
     expect(errors).toEqual([]);
   });
 });

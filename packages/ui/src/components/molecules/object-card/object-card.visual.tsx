@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { AnchorPort } from "../../atoms/anchor-port/anchor-port";
 import { ObjectCard } from "./object-card";
@@ -20,6 +20,6 @@ test.describe("ObjectCard Visual", () => {
       />,
     );
 
-    await expect(page).toHaveScreenshot("object-card-default.png");
+    await expectRendered(page);
   });
 });

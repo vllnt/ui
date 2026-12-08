@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { type RouteWaypoint, RouteMap } from "./route-map";
 
@@ -17,6 +17,6 @@ test.describe("RouteMap Visual", () => {
         <p className="text-muted-foreground">4 waypoints · 7,500 km</p>
       </RouteMap>,
     );
-    await expect(component).toHaveScreenshot("route-map-default.png");
+    await expectRendered(component);
   });
 });

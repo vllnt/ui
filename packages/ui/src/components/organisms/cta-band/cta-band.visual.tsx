@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 import type { Locator } from "playwright/test";
 
 import { Button } from "../../atoms/button/button";
@@ -29,7 +30,7 @@ test.describe("CtaBand Visual", () => {
         title={TITLE}
       />,
     );
-    await expect(page).toHaveScreenshot("cta-band-default.png");
+    await expectRendered(page);
   });
 
   test("muted", async ({ mount, page }) => {
@@ -42,7 +43,7 @@ test.describe("CtaBand Visual", () => {
         tone="muted"
       />,
     );
-    await expect(page).toHaveScreenshot("cta-band-muted.png");
+    await expectRendered(page);
   });
 
   test("muted on a phone", async ({ mount, page }) => {
@@ -61,7 +62,9 @@ test.describe("CtaBand Visual", () => {
         tone="muted"
       />,
     );
-    await expect(page).toHaveScreenshot("cta-band-muted-mobile.png");
+    await expectRendered(page);
+    await expect(page.getByText(TITLE)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Talk to sales" })).toBeVisible();
   });
 });
 

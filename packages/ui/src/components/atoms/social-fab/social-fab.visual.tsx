@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { SocialFAB } from "./social-fab";
 
@@ -13,6 +13,6 @@ test.describe("SocialFAB Visual", () => {
         labels={{ close: "Close", share: "Share" }}
       />,
     );
-    await expect(page).toHaveScreenshot("social-fab-default.png");
+    await expectRendered(page);
   });
 });

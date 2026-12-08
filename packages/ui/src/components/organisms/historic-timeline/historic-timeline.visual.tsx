@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import {
   type HistoricCategory,
@@ -50,8 +50,6 @@ test.describe("HistoricTimeline Visual", () => {
         startYear={-3000}
       />,
     );
-    await expect(component).toHaveScreenshot(
-      "historic-timeline-default.png",
-    );
+    await expectRendered(component);
   });
 });

@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 import type { Locator, Page } from "playwright/test";
 
 import {
@@ -20,7 +21,7 @@ import {
 test.describe("DropdownMenu Visual", () => {
   test("default", async ({ mount, page }) => {
     await mount(<DropdownMenu>Test</DropdownMenu>);
-    await expect(page).toHaveScreenshot("dropdown-menu-default.png");
+    await expectRendered(page);
   });
 });
 

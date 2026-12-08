@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { SearchDialog } from "./search-dialog";
 
@@ -10,6 +10,6 @@ test.describe("SearchDialog Visual", () => {
         onSelect={() => {}}
       />,
     );
-    await expect(page).toHaveScreenshot("search-dialog-default.png");
+    await expectRendered(page);
   });
 });

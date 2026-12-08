@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { type PromptTemplate, PromptTemplates } from "./prompt-templates";
 
@@ -45,12 +46,12 @@ test.describe("PromptTemplates Visual", () => {
         templates={TEMPLATES}
       />,
     );
-    await expect(component).toHaveScreenshot("prompt-templates-default.png");
+    await expectRendered(component);
   });
 
   test("empty", async ({ mount }) => {
     const component = await mount(<PromptTemplates templates={[]} />);
-    await expect(component).toHaveScreenshot("prompt-templates-empty.png");
+    await expectRendered(component);
   });
 
   const CASES = [

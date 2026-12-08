@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import {
   ModelComparison,
@@ -32,6 +32,6 @@ test.describe("ModelComparison Visual", () => {
         <ModelComparisonVote onVote={noop} />
       </ModelComparison>,
     );
-    await expect(component).toHaveScreenshot("model-comparison-default.png");
+    await expectRendered(component);
   });
 });

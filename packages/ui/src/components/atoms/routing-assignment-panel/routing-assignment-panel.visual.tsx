@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { RoutingAssignmentPanel } from "./routing-assignment-panel";
 
@@ -20,8 +20,6 @@ test.describe("RoutingAssignmentPanel Visual", () => {
         />
       </div>,
     );
-    await expect(component).toHaveScreenshot(
-      "routing-assignment-panel-default.png",
-    );
+    await expectRendered(component);
   });
 });

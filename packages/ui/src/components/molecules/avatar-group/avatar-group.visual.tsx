@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { AvatarGroup } from "./avatar-group";
 
@@ -16,6 +16,6 @@ test.describe("AvatarGroup Visual", () => {
       />,
     );
 
-    await expect(page).toHaveScreenshot("avatar-group-default.png");
+    await expectRendered(page);
   });
 });

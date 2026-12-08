@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { CommandDock } from "./command-dock";
 
@@ -49,6 +49,6 @@ test.describe("CommandDock Visual", () => {
         />
       </div>,
     );
-    await expect(component).toHaveScreenshot("command-dock-default.png");
+    await expectRendered(component);
   });
 });

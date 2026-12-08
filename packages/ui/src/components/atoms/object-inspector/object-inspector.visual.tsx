@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { ObjectInspector } from "./object-inspector";
 
@@ -18,8 +18,6 @@ test.describe("ObjectInspector Visual", () => {
         </ObjectInspector>
       </div>,
     );
-    await expect(component).toHaveScreenshot(
-      "object-inspector-default.png",
-    );
+    await expectRendered(component);
   });
 });

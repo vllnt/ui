@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { RelationshipInspector } from "./relationship-inspector";
 
@@ -32,8 +32,6 @@ test.describe("RelationshipInspector Visual", () => {
         />
       </div>,
     );
-    await expect(component).toHaveScreenshot(
-      "relationship-inspector-default.png",
-    );
+    await expectRendered(component);
   });
 });

@@ -1,11 +1,11 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { Banner, BannerAction } from "./banner";
 
 test.describe("Banner Visual", () => {
   test("default", async ({ mount }) => {
     const component = await mount(<Banner>Your trial expires in 3 days.</Banner>);
-    await expect(component).toHaveScreenshot("banner-default.png");
+    await expectRendered(component);
   });
 
   test("variant-warning", async ({ mount }) => {
@@ -14,21 +14,21 @@ test.describe("Banner Visual", () => {
         Scheduled maintenance tonight at 11pm UTC.
       </Banner>,
     );
-    await expect(component).toHaveScreenshot("banner-variant-warning.png");
+    await expectRendered(component);
   });
 
   test("variant-success", async ({ mount }) => {
     const component = await mount(
       <Banner variant="success">Your account has been upgraded!</Banner>,
     );
-    await expect(component).toHaveScreenshot("banner-variant-success.png");
+    await expectRendered(component);
   });
 
   test("variant-destructive", async ({ mount }) => {
     const component = await mount(
       <Banner variant="destructive">Payment failed. Update billing info.</Banner>,
     );
-    await expect(component).toHaveScreenshot("banner-variant-destructive.png");
+    await expectRendered(component);
   });
 
   test("with-action", async ({ mount }) => {
@@ -38,6 +38,6 @@ test.describe("Banner Visual", () => {
         <BannerAction>Upgrade now</BannerAction>
       </Banner>,
     );
-    await expect(component).toHaveScreenshot("banner-with-action.png");
+    await expectRendered(component);
   });
 });

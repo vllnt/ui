@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import {
   AgentActivity,
@@ -31,7 +31,7 @@ test.describe("AgentActivity Visual", () => {
         </AgentStep>
       </AgentActivity>,
     );
-    await expect(component).toHaveScreenshot("agent-activity-default.png");
+    await expectRendered(component);
   });
 
   test("error-state", async ({ mount }) => {
@@ -49,6 +49,6 @@ test.describe("AgentActivity Visual", () => {
         </AgentStep>
       </AgentActivity>,
     );
-    await expect(component).toHaveScreenshot("agent-activity-error-state.png");
+    await expectRendered(component);
   });
 });

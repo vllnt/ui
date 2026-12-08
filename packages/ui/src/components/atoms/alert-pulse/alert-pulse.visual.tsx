@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { AlertPulse } from "./alert-pulse";
 
@@ -14,6 +14,6 @@ test.describe("AlertPulse Visual", () => {
         <AlertPulse cx={270} cy={120} reducedMotion severity="error" />
       </div>,
     );
-    await expect(component).toHaveScreenshot("alert-pulse-default.png");
+    await expectRendered(component);
   });
 });

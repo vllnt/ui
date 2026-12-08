@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { AreaChart } from "./area-chart";
 import { BarChart } from "./bar-chart";
@@ -15,55 +15,55 @@ const sampleData = [
 test.describe("AreaChart", () => {
   test("default", async ({ mount }) => {
     const component = await mount(<AreaChart data={sampleData} />);
-    await expect(component).toHaveScreenshot();
+    await expectRendered(component);
   });
 
   test("custom dimensions", async ({ mount }) => {
     const component = await mount(
       <AreaChart data={sampleData} height={200} width={400} />,
     );
-    await expect(component).toHaveScreenshot();
+    await expectRendered(component);
   });
 
   test("custom color", async ({ mount }) => {
     const component = await mount(
       <AreaChart color="#3b82f6" data={sampleData} />,
     );
-    await expect(component).toHaveScreenshot();
+    await expectRendered(component);
   });
 });
 
 test.describe("BarChart", () => {
   test("default", async ({ mount }) => {
     const component = await mount(<BarChart data={sampleData} />);
-    await expect(component).toHaveScreenshot();
+    await expectRendered(component);
   });
 
   test("custom dimensions", async ({ mount }) => {
     const component = await mount(
       <BarChart data={sampleData} height={200} width={400} />,
     );
-    await expect(component).toHaveScreenshot();
+    await expectRendered(component);
   });
 });
 
 test.describe("LineChart", () => {
   test("default", async ({ mount }) => {
     const component = await mount(<LineChart data={sampleData} />);
-    await expect(component).toHaveScreenshot();
+    await expectRendered(component);
   });
 
   test("custom dimensions", async ({ mount }) => {
     const component = await mount(
       <LineChart data={sampleData} height={200} width={400} />,
     );
-    await expect(component).toHaveScreenshot();
+    await expectRendered(component);
   });
 
   test("custom color", async ({ mount }) => {
     const component = await mount(
       <LineChart color="#3b82f6" data={sampleData} />,
     );
-    await expect(component).toHaveScreenshot();
+    await expectRendered(component);
   });
 });

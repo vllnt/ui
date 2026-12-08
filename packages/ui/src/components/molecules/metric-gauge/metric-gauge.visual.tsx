@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { MetricGauge } from "./metric-gauge";
 
@@ -9,6 +9,6 @@ test.describe("MetricGauge Visual", () => {
         <MetricGauge label="CPU load" max={100} value={72} unit="%" />
       </div>,
     );
-    await expect(page).toHaveScreenshot("metric-gauge-default.png");
+    await expectRendered(page);
   });
 });

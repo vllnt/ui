@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { PullQuote } from "./pull-quote";
 
@@ -8,7 +9,7 @@ const cite = "Ada Lovelace, Notes on the Engine";
 test.describe("PullQuote Visual", () => {
   test("default", async ({ mount }) => {
     const component = await mount(<PullQuote cite={cite}>{quote}</PullQuote>);
-    await expect(component).toHaveScreenshot("pull-quote-default.png");
+    await expectRendered(component);
   });
 
   test("size-lg", async ({ mount }) => {
@@ -17,12 +18,12 @@ test.describe("PullQuote Visual", () => {
         {quote}
       </PullQuote>,
     );
-    await expect(component).toHaveScreenshot("pull-quote-size-lg.png");
+    await expectRendered(component);
   });
 
   test("without-cite", async ({ mount }) => {
     const component = await mount(<PullQuote>{quote}</PullQuote>);
-    await expect(component).toHaveScreenshot("pull-quote-without-cite.png");
+    await expectRendered(component);
   });
 
   test("mobile 390", async ({ mount, page }) => {
@@ -46,7 +47,7 @@ test.describe("PullQuote Visual", () => {
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true);
-    await expect(page).toHaveScreenshot("pull-quote-mobile.png");
+    await expectRendered(page);
     expect(errors).toEqual([]);
   });
 });

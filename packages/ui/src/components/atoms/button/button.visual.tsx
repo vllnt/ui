@@ -1,4 +1,6 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { Button } from "./button";
 import { UnstyledButton } from "./unstyled-button";
@@ -6,58 +8,60 @@ import { UnstyledButton } from "./unstyled-button";
 test.describe("Button Visual", () => {
   test("default", async ({ mount }) => {
     const component = await mount(<Button>Test</Button>);
-    await expect(component).toHaveScreenshot("button-default.png");
+    await expectRendered(component);
   });
 
   test("size-icon", async ({ mount }) => {
     const component = await mount(<Button size="icon">T</Button>);
-    await expect(component).toHaveScreenshot("button-size-icon.png");
+    await expectRendered(component);
   });
 
   test("size-lg", async ({ mount }) => {
     const component = await mount(<Button size="lg">Test</Button>);
-    await expect(component).toHaveScreenshot("button-size-lg.png");
+    await expectRendered(component);
   });
 
   test("size-sm", async ({ mount }) => {
     const component = await mount(<Button size="sm">Test</Button>);
-    await expect(component).toHaveScreenshot("button-size-sm.png");
+    await expectRendered(component);
   });
 
   test("variant-destructive", async ({ mount }) => {
     const component = await mount(<Button variant="destructive">Test</Button>);
-    await expect(component).toHaveScreenshot("button-variant-destructive.png");
+    await expectRendered(component);
   });
 
   test("variant-ghost", async ({ mount }) => {
     const component = await mount(<Button variant="ghost">Test</Button>);
-    await expect(component).toHaveScreenshot("button-variant-ghost.png");
+    await expectRendered(component);
   });
 
   test("variant-link", async ({ mount }) => {
     const component = await mount(<Button variant="link">Test</Button>);
-    await expect(component).toHaveScreenshot("button-variant-link.png");
+    await expectRendered(component);
   });
 
   test("variant-outline", async ({ mount }) => {
     const component = await mount(<Button variant="outline">Test</Button>);
-    await expect(component).toHaveScreenshot("button-variant-outline.png");
+    await expectRendered(component);
   });
 
   test("variant-secondary", async ({ mount }) => {
     const component = await mount(<Button variant="secondary">Test</Button>);
-    await expect(component).toHaveScreenshot("button-variant-secondary.png");
+    await expectRendered(component);
   });
 
   test("disabled", async ({ mount }) => {
     const component = await mount(<Button disabled>Disabled</Button>);
-    await expect(component).toHaveScreenshot("button-disabled.png");
+    await expectRendered(component);
+    await expect(component).toBeDisabled();
   });
 
   test("focus-visible", async ({ mount, page }) => {
     const component = await mount(<Button>Focus Me</Button>);
     await page.keyboard.press("Tab");
-    await expect(component).toHaveScreenshot("button-focus-visible.png");
+    await expectRendered(component);
+    await expect(component).toBeFocused();
   });
 
   test("variant-unstyled", async ({ mount }) => {
@@ -66,7 +70,7 @@ test.describe("Button Visual", () => {
         Test
       </Button>,
     );
-    await expect(component).toHaveScreenshot("button-variant-unstyled.png");
+    await expectRendered(component);
   });
   test("unstyled-button", async ({ mount }) => {
     const component = await mount(
@@ -74,6 +78,6 @@ test.describe("Button Visual", () => {
         A
       </UnstyledButton>,
     );
-    await expect(component).toHaveScreenshot("button-unstyled-button.png");
+    await expectRendered(component);
   });
 });

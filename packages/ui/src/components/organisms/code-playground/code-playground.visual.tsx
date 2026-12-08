@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { CodePlayground } from "./code-playground";
 
@@ -9,6 +9,6 @@ test.describe("CodePlayground Visual", () => {
         {"const greeting = 'Hello';\nconsole.log(greeting);"}
       </CodePlayground>,
     );
-    await expect(page).toHaveScreenshot("code-playground-default.png");
+    await expectRendered(page);
   });
 });

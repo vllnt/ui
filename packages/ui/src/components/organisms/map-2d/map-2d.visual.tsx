@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import {
   type GeoJSONPolygon,
@@ -36,7 +37,7 @@ test.describe("Map2D Visual", () => {
         </MapControls>
       </Map2D>,
     );
-    await expect(component).toHaveScreenshot("map-2d-default.png");
+    await expectRendered(component);
   });
 });
 

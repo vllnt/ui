@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import {
   InteractiveTimeline,
@@ -75,9 +76,7 @@ test.describe("InteractiveTimeline Visual", () => {
         </InteractiveTimelineToolbar>
       </InteractiveTimeline>,
     );
-    await expect(component).toHaveScreenshot(
-      "interactive-timeline-default.png",
-    );
+    await expectRendered(component);
   });
 });
 

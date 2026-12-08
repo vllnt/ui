@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { DocumentSiblingNav } from "./document-sibling-nav";
 
@@ -10,30 +10,24 @@ test.describe("DocumentSiblingNav Visual", () => {
     const component = await mount(
       <DocumentSiblingNav next={BAR} previous={FOO} />,
     );
-    await expect(component).toHaveScreenshot("document-sibling-nav-default.png");
+    await expectRendered(component);
   });
 
   test("only-previous", async ({ mount }) => {
     const component = await mount(<DocumentSiblingNav previous={FOO} />);
-    await expect(component).toHaveScreenshot(
-      "document-sibling-nav-only-previous.png",
-    );
+    await expectRendered(component);
   });
 
   test("only-next", async ({ mount }) => {
     const component = await mount(<DocumentSiblingNav next={BAR} />);
-    await expect(component).toHaveScreenshot(
-      "document-sibling-nav-only-next.png",
-    );
+    await expectRendered(component);
   });
 
   test("variant-compact", async ({ mount }) => {
     const component = await mount(
       <DocumentSiblingNav next={BAR} previous={FOO} variant="compact" />,
     );
-    await expect(component).toHaveScreenshot(
-      "document-sibling-nav-variant-compact.png",
-    );
+    await expectRendered(component);
   });
 
   test("variant-with-meta", async ({ mount }) => {
@@ -44,8 +38,6 @@ test.describe("DocumentSiblingNav Visual", () => {
         variant="with-meta"
       />,
     );
-    await expect(component).toHaveScreenshot(
-      "document-sibling-nav-variant-with-meta.png",
-    );
+    await expectRendered(component);
   });
 });

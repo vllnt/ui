@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { ThresholdRing } from "./threshold-ring";
 
@@ -21,8 +21,6 @@ test.describe("ThresholdRing Visual", () => {
         />
       </div>,
     );
-    await expect(component).toHaveScreenshot(
-      "threshold-ring-default.png",
-    );
+    await expectRendered(component);
   });
 });

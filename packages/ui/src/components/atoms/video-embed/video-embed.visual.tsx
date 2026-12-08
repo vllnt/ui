@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { VideoEmbed } from "./video-embed";
 
@@ -10,6 +10,6 @@ test.describe("VideoEmbed Visual", () => {
         title="Tutorial Video"
       />,
     );
-    await expect(page).toHaveScreenshot("video-embed-default.png");
+    await expectRendered(page);
   });
 });

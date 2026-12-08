@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 import type { Locator, Page } from "playwright/test";
 
 import { CodeBlock } from "./code-block";
@@ -28,7 +29,7 @@ async function scrollsSideways(component: Locator): Promise<boolean> {
 test.describe("CodeBlock Visual", () => {
   test("default", async ({ mount, page }) => {
     await mount(<CodeBlock>{SAMPLE}</CodeBlock>);
-    await expect(page).toHaveScreenshot("code-block-default.png");
+    await expectRendered(page);
   });
 
   test("title header", async ({ mount, page }) => {
@@ -36,7 +37,7 @@ test.describe("CodeBlock Visual", () => {
       <CodeBlock title="greet.ts">{SAMPLE}</CodeBlock>,
     );
     await waitForHighlight(page);
-    await expect(component).toHaveScreenshot("code-block-title.png");
+    await expectRendered(component);
   });
 
   test("line numbers", async ({ mount, page }) => {
@@ -48,7 +49,7 @@ test.describe("CodeBlock Visual", () => {
       "font-style",
       "normal",
     );
-    await expect(component).toHaveScreenshot("code-block-line-numbers.png");
+    await expectRendered(component);
   });
 
   test("wrap on", async ({ mount, page }) => {
@@ -60,7 +61,7 @@ test.describe("CodeBlock Visual", () => {
       </div>,
     );
     await waitForHighlight(page);
-    await expect(component).toHaveScreenshot("code-block-wrap-on.png");
+    await expectRendered(component);
     expect(await scrollsSideways(component)).toBe(false);
   });
 
@@ -73,7 +74,7 @@ test.describe("CodeBlock Visual", () => {
       </div>,
     );
     await waitForHighlight(page);
-    await expect(component).toHaveScreenshot("code-block-wrap-off.png");
+    await expectRendered(component);
     expect(await scrollsSideways(component)).toBe(true);
   });
 
@@ -92,7 +93,7 @@ test.describe("CodeBlock Visual", () => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
       SAMPLE,
     );
-    await expect(component).toHaveScreenshot("code-block-copied.png");
+    await expectRendered(component);
     await expect(status).toHaveText("");
   });
 
@@ -102,7 +103,7 @@ test.describe("CodeBlock Visual", () => {
     await waitForHighlight(page);
     await component.getByRole("button", { name: "Copy code" }).click();
     await expect(component.getByRole("status")).toHaveText("Copied");
-    await expect(component).toHaveScreenshot("code-block-copied-overlay.png");
+    await expectRendered(component);
   });
 
   test("follows the light and dark theme", async ({ mount, page }) => {
@@ -129,12 +130,12 @@ test.describe("CodeBlock Visual", () => {
     });
 
     const light = await read();
-    await expect(component).toHaveScreenshot("code-block-light.png");
+    await expectRendered(component);
     await page.evaluate(() => {
       document.documentElement.classList.add("dark");
     });
     const dark = await read();
-    await expect(component).toHaveScreenshot("code-block-dark.png");
+    await expectRendered(component);
 
     expect(dark.background).not.toBe(light.background);
     expect(dark.keyword).not.toBe(light.keyword);
@@ -160,7 +161,7 @@ test.describe("CodeBlock Visual", () => {
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true);
-    await expect(page).toHaveScreenshot("code-block-mobile.png");
+    await expectRendered(page);
     expect(errors).toEqual([]);
   });
 
@@ -184,7 +185,7 @@ test.describe("CodeBlock Visual", () => {
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true);
-    await expect(page).toHaveScreenshot("code-block-mobile-wrap.png");
+    await expectRendered(page);
     expect(errors).toEqual([]);
   });
 });

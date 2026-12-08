@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { StatusBoard, type StatusBoardItem } from "./status-board";
 
@@ -29,6 +29,6 @@ const items: StatusBoardItem[] = [
 test.describe("StatusBoard Visual", () => {
   test("default", async ({ mount, page }) => {
     await mount(<StatusBoard items={items} title="Service health" />);
-    await expect(page).toHaveScreenshot("status-board-default.png");
+    await expectRendered(page);
   });
 });

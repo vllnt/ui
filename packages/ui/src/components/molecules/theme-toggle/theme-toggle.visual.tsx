@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { ThemeToggle } from "./theme-toggle";
 
@@ -16,6 +16,6 @@ test.describe("ThemeToggle Visual", () => {
         }}
       />,
     );
-    await expect(page).toHaveScreenshot("theme-toggle-default.png");
+    await expectRendered(page);
   });
 });

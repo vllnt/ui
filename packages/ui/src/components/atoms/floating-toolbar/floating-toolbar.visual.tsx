@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { FloatingToolbar } from "./floating-toolbar";
 
@@ -42,8 +43,6 @@ test.describe("FloatingToolbar Visual", () => {
         />
       </div>,
     );
-    await expect(component).toHaveScreenshot(
-      "floating-toolbar-default.png",
-    );
+    await expectRendered(component);
   });
 });

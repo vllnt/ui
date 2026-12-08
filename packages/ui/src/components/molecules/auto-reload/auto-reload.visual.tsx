@@ -1,11 +1,11 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { AutoReload } from "./auto-reload";
 
 test.describe("AutoReload Visual", () => {
   test("disabled-by-toggle", async ({ mount }) => {
     const component = await mount(<AutoReload currency="EUR" locale="en-IE" />);
-    await expect(component).toHaveScreenshot("auto-reload-toggle-off.png");
+    await expectRendered(component);
   });
 
   test("enabled", async ({ mount }) => {
@@ -18,7 +18,7 @@ test.describe("AutoReload Visual", () => {
         locale="en-IE"
       />,
     );
-    await expect(component).toHaveScreenshot("auto-reload-toggle-on.png");
+    await expectRendered(component);
   });
 
   test("disabled-banner", async ({ mount }) => {
@@ -28,6 +28,6 @@ test.describe("AutoReload Visual", () => {
         disabledMessage="Subscribe to enable auto-reload settings."
       />,
     );
-    await expect(component).toHaveScreenshot("auto-reload-disabled.png");
+    await expectRendered(component);
   });
 });

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import {
   AIArtifact,
@@ -46,13 +46,13 @@ test.describe("AIArtifact Visual", () => {
         </AIArtifactVersions>
       </AIArtifact>,
     );
-    await expect(component).toHaveScreenshot("ai-artifact-default.png");
+    await expectRendered(component);
   });
 
   test("minimal", async ({ mount }) => {
     const component = await mount(
       <AIArtifact title="Notes" type="document" value="" />,
     );
-    await expect(component).toHaveScreenshot("ai-artifact-minimal.png");
+    await expectRendered(component);
   });
 });

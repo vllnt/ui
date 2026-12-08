@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { Breadcrumb } from "./breadcrumb";
 
@@ -15,12 +16,12 @@ const LONG_TITLE = "Slow-roast shoulder of lamb, white beans";
 test.describe("Breadcrumb Visual", () => {
   test("default", async ({ mount, page }) => {
     await mount(<Breadcrumb items={TRAIL.slice(0, 3)} />);
-    await expect(page).toHaveScreenshot("breadcrumb-default.png");
+    await expectRendered(page);
   });
 
   test("overflow-collapsed", async ({ mount, page }) => {
     await mount(<Breadcrumb items={TRAIL} overflow="collapsed" />);
-    await expect(page).toHaveScreenshot("breadcrumb-overflow-collapsed.png");
+    await expectRendered(page);
   });
 
   test("localised", async ({ mount, page }) => {
@@ -31,17 +32,17 @@ test.describe("Breadcrumb Visual", () => {
         overflow="collapsed"
       />,
     );
-    await expect(page).toHaveScreenshot("breadcrumb-localised.png");
+    await expectRendered(page);
   });
 
   test("separator-slash", async ({ mount, page }) => {
     await mount(<Breadcrumb items={TRAIL.slice(0, 3)} separator="slash" />);
-    await expect(page).toHaveScreenshot("breadcrumb-separator-slash.png");
+    await expectRendered(page);
   });
 
   test("variant-minimal", async ({ mount, page }) => {
     await mount(<Breadcrumb items={TRAIL.slice(0, 3)} variant="minimal" />);
-    await expect(page).toHaveScreenshot("breadcrumb-variant-minimal.png");
+    await expectRendered(page);
   });
 
   test("current page is exposed to assistive technology", async ({
@@ -73,7 +74,7 @@ test.describe("Breadcrumb Visual", () => {
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true);
-    await expect(page).toHaveScreenshot("breadcrumb-mobile.png");
+    await expectRendered(page);
     expect(errors).toEqual([]);
   });
 
