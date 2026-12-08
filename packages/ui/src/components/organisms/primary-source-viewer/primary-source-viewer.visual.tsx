@@ -23,7 +23,7 @@ test.describe("PrimarySourceViewer Visual", () => {
         period="Medieval"
         source={{
           alt: "Historical document",
-          src: "https://placehold.co/800x500/0d1117/d0d0d0/png?text=Primary+Source",
+          src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='500'%3E%3Crect width='800' height='500' fill='%230d1117'/%3E%3C/svg%3E",
           type: "image",
         }}
         title="Magna Carta (1215)"

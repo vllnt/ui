@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { test } from "../../../../playwright/ct";
 import type { Locator, Page } from "playwright/test";
 
 import { Command, CommandInput, CommandItem, CommandList } from "./command";
