@@ -64,7 +64,7 @@ describe("Checklist", () => {
 
 it("Checklist shows the --ring focus ring on every item row", () => {
   render(<Checklist items={items} />);
-  const rows = screen.getAllByRole("button");
+  const rows = screen.getAllByRole("checkbox");
   expect(rows).toHaveLength(items.length);
   rows.forEach((row) => {
     expect(row).toHaveClass(...FOCUS_RING_CLASSES);
