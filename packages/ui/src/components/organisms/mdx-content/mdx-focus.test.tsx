@@ -15,11 +15,20 @@ const content = [
   '<select aria-label="Choice"><option>One</option></select>',
   '<textarea aria-label="Notes" />',
   '<span role="button" tabIndex={0}>Focusable</span>',
+  '<a href="">Current page</a>',
+  '<span role="button" tabIndex={-1}>Skipped control</span>',
+  "<button tabIndex={-1}>Skipped button</button>",
+  "<button disabled>Disabled action</button>",
+  '<input aria-label="Disabled text" disabled />',
+  '<input aria-label="Hidden field" type="hidden" />',
+  "<a>Anchor placeholder</a>",
 ].join("\n\n");
 
 function expectLiteralControlsToHaveRings() {
   const permalink = screen.getByRole("link", { name: "Permalink" });
+  const currentPage = screen.getByText("Current page");
   expect(permalink).toHaveClass("permalink");
+  expect(currentPage).toHaveAttribute("href", "");
   [
     permalink,
     screen.getByText("More"),
@@ -28,8 +37,19 @@ function expectLiteralControlsToHaveRings() {
     screen.getByRole("combobox", { name: "Choice" }),
     screen.getByRole("textbox", { name: "Notes" }),
     screen.getByRole("button", { name: "Focusable" }),
+    currentPage,
   ].forEach((element) => {
     expect.soft(element).toHaveClass(...FOCUS_RING.split(" "));
+  });
+  [
+    screen.getByRole("button", { name: "Skipped control" }),
+    screen.getByRole("button", { name: "Skipped button" }),
+    screen.getByRole("button", { name: "Disabled action" }),
+    screen.getByRole("textbox", { name: "Disabled text" }),
+    screen.getByLabelText("Hidden field"),
+    screen.getByText("Anchor placeholder"),
+  ].forEach((element) => {
+    expect.soft(element).not.toHaveClass("focus-visible:ring-2");
   });
 }
 

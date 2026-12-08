@@ -56,45 +56,85 @@ test.describe("HistoricTimeline Visual", () => {
   });
 });
 
-test("preserves date spacing and contains both endpoint rings at 390px", async ({
+test("rings the keyboard-scrollable track without event links", async ({
   mount,
   page,
 }) => {
-  await page.setViewportSize({ height: 720, width: 390 });
-  await mount(
-    <HistoricTimeline
-      categories={[]}
-      endYear={1800}
-      eras={[]}
-      events={[
-        { href: "#first", id: "first", title: "First event", year: 0 },
-        { id: "press", title: "Printing press", year: 1450 },
-        { id: "telescope", title: "Telescope", year: 1608 },
-        { href: "#last", id: "last", title: "Last event", year: 1800 },
-      ]}
-      startYear={0}
-    />,
+  const timeline = await mount(
+    <HistoricTimeline endYear={2025} events={EVENTS} startYear={-3000} />,
   );
-  const timeline = page.getByRole("region");
-  const bounds = await timeline.boundingBox();
-  if (!bounds) throw new Error("Expected a visible timeline");
-  const press = await timeline.getByText("1450 CE", { exact: true }).boundingBox();
-  const telescope = await timeline.getByText("1608 CE", { exact: true }).boundingBox();
-  if (!press || !telescope) throw new Error("Expected both interior date labels");
-
-  // Interior labels follow their marker spacing across the track, as on main.
-  const trackWidth = await timeline.evaluate((element) => element.clientWidth);
-  expect.soft(telescope.x - press.x).toBeCloseTo((trackWidth * 158) / 1800, 0);
-
-  for (const name of ["First event", "Last event"]) {
-    await page.keyboard.press("Tab");
-    const link = timeline.getByRole("link", { name });
-    await expect(link).toBeFocused();
-    await expect(link).toHaveCSS("box-shadow", /4px/);
-    const box = await link.boundingBox();
-    if (!box) throw new Error("Expected a visible event link");
-
-    expect.soft(box.x - 4).toBeGreaterThan(bounds.x);
-    expect.soft(box.x + box.width + 4).toBeLessThan(bounds.x + bounds.width);
-  }
+  const track = timeline.locator(":focus-visible");
+  await page.keyboard.press("Tab");
+  await expect(track).toHaveCSS("box-shadow", /4px inset/);
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => track.evaluate((element) => element.scrollLeft))
+    .toBeGreaterThan(0);
 });
+
+const dateWindows = [
+  { name: "linked endpoints", years: [0, 476, 1450, 1608, 1850] },
+  { name: "tight window", years: [0, 476, 1450, 1608, 1665, 1800] },
+];
+
+for (const { name, years } of dateWindows) {
+  for (const width of [320, 390, 768, 1280]) {
+    test(`${name}: preserves date gaps and contains endpoint rings at ${width}px`, async ({
+      mount,
+      page,
+    }) => {
+      await page.setViewportSize({ height: 720, width });
+      const startYear = years[0]!;
+      const endYear = years.at(-1)!;
+      const timeline = await mount(
+        <div className="px-4">
+          <HistoricTimeline
+            endYear={endYear}
+            events={years.map((year) => ({
+              href: year === startYear || year === endYear ? `#event-${year}` : undefined,
+              id: `event-${year}`,
+              title: `Event ${year}`,
+              year,
+            }))}
+            startYear={startYear}
+          />
+        </div>,
+      ).then((wrapper) => wrapper.getByRole("region"));
+
+      const { dates, mainWidth } = await timeline.evaluate((element) => ({
+        dates: [...element.querySelectorAll("[data-event-year] p:last-child")].map(
+          (label) => {
+            const range = document.createRange();
+            range.selectNodeContents(label);
+            const { left, right, width: glyphWidth } = range.getBoundingClientRect();
+            return { glyphWidth, left, right };
+          },
+        ),
+        mainWidth: element.clientWidth,
+      }));
+
+      expect(dates).toHaveLength(years.length);
+      for (let i = 1; i < dates.length; i++) {
+        const previous = dates[i - 1]!;
+        const current = dates[i]!;
+        // Main centers each label at its year on a track as wide as the region.
+        const mainGap =
+          ((years[i]! - years[i - 1]!) / (endYear - startYear)) * mainWidth -
+          (previous.glyphWidth + current.glyphWidth) / 2;
+        expect.soft(current.left - previous.right, `${years[i - 1]}–${years[i]} CE gap`)
+          .toBeGreaterThanOrEqual(mainGap - 0.5);
+      }
+
+      const bounds = (await timeline.boundingBox())!;
+      for (const year of [startYear, endYear]) {
+        await page.keyboard.press("Tab");
+        const link = timeline.getByRole("link", { name: `Event ${year}` });
+        await expect(link).toBeFocused();
+        await expect(link).toHaveCSS("box-shadow", /4px/);
+        const box = (await link.boundingBox())!;
+        expect.soft(box.x - 4).toBeGreaterThanOrEqual(bounds.x + 1 - 0.5);
+        expect.soft(box.x + box.width + 4)
+          .toBeLessThanOrEqual(bounds.x + bounds.width - 1 + 0.5);
+      }
+    });
+  }
+}
