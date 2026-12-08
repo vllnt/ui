@@ -401,7 +401,11 @@ export function ChoiceBesideButtonPreview({
   labelSide: "left" | "right";
 }) {
   const [pressed, setPressed] = useState(false);
-  const label = <Label htmlFor="edge-choice">Choice</Label>;
+  const label = (
+    <Label className="w-16" htmlFor="edge-choice">
+      Choice
+    </Label>
+  );
   const action = (
     <Button
       aria-label="Action"
@@ -417,7 +421,7 @@ export function ChoiceBesideButtonPreview({
   );
 
   return (
-    <div className="p-12 [&>div]:items-center">
+    <div className="p-12 pl-[calc(3rem+0.5px)] [&>div]:items-center">
       <ChoiceGroup kind={kind} orientation="horizontal" tight>
         {labelSide === "left" ? label : action}
         {kind === "checkbox" ? (

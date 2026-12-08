@@ -375,7 +375,7 @@ for (const mode of Object.keys(MODES) as Mode[]) {
 
 for (const mode of ["touch", "spatial"] as const) {
   test.describe(`${mode} reserved choice targets`, () => {
-    test.use({ hasTouch: mode === "touch" });
+    test.use({ deviceScaleFactor: 2, hasTouch: mode === "touch" });
 
     for (const kind of ["checkbox", "radio"] as const) {
       for (const labelSide of ["left", "right"] as const) {
@@ -389,18 +389,24 @@ for (const mode of ["touch", "spatial"] as const) {
           await setMode(page, mode);
           const choice = row.getByRole(kind, { name: "Choice" });
           const action = row.getByRole("button", { name: "Action" });
+          const actionBox = await box(action);
+          const actionEdge =
+            actionBox.x + (labelSide === "right" ? actionBox.width : 0);
+          expect(actionEdge % 1).toBe(0.5);
+          const choiceEdge = labelSide === "right" ? "left" : "right";
           const glyph = await box(choice);
           for (const edge of ["right", "left", "top", "bottom"] as const) {
             const dimension =
               edge === "left" || edge === "right" ? "width" : "height";
             const extension = (MODES[mode] - glyph[dimension]) / 2;
-            await pressChoiceEdge(page, choice, mode, edge, 2 - extension);
+            const inset = edge === choiceEdge ? 0.5 : 2;
+            await pressChoiceEdge(page, choice, mode, edge, inset - extension);
           }
           expect(await hitArea(choice, MODES[mode])).toMatchObject({
             square: true,
           });
           await expect(action).toHaveAttribute("aria-pressed", "false");
-          await pressChoiceEdge(page, action, mode, labelSide, 2);
+          await pressChoiceEdge(page, action, mode, labelSide, 0.5);
         });
       }
     }
