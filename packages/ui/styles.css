@@ -430,6 +430,15 @@
   body {
     @apply bg-background text-foreground font-mono;
   }
+
+  /* Full-size hit boxes sit beneath visible siblings in the same container. */
+  :has(> [class~="after:size-full"]) {
+    isolation: isolate;
+
+    > [class~="after:size-full"]::after {
+      z-index: -1;
+    }
+  }
 }
 
 /*

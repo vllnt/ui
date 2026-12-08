@@ -2,7 +2,11 @@ import { expect } from "@playwright/experimental-ct-react";
 import { test } from "../../playwright/ct";
 import type { Locator, Page } from "playwright/test";
 
-import { TargetSizePreview } from "./target-size.visual.fixture";
+import {
+  AdjacentActionsPreview,
+  ConstrainedActionsPreview,
+  TargetSizePreview,
+} from "./target-size.visual.fixture";
 
 /**
  * Spatial S4 (docs/foundations/SPATIAL.md §4.3, issue #849): with
@@ -44,16 +48,40 @@ type Target = {
 
 const TARGETS: readonly Target[] = [
   {
-    dense: true,
     find: (page) => page.getByRole("checkbox", { name: "Checkbox" }),
     name: "Checkbox",
   },
   {
-    dense: true,
     find: (page) => page.getByRole("radio", { exact: true, name: "Radio" }),
     name: "RadioGroupItem",
   },
   { find: (page) => page.getByRole("switch"), name: "Switch" },
+  {
+    find: (page) => page.getByRole("link", { exact: true, name: "Standalone link" }),
+    name: "Link default",
+  },
+  {
+    find: (page) => page.getByRole("link", { name: "Small standalone link" }),
+    name: "Link sm",
+  },
+  { find: (page) => page.getByRole("button", { name: "Undo" }), name: "Toast action" },
+  {
+    find: (page) => page.getByRole("searchbox", { name: "Search" }),
+    grows: true,
+    name: "Search",
+  },
+  {
+    find: (page) => page.getByRole("button", { name: "Clear search" }),
+    grows: true,
+    name: "Search clear",
+  },
+  {
+    find: (page) => page.getByLabel("Password", { exact: true }),
+    grows: true,
+    name: "Password",
+  },
+  { find: (page) => page.getByLabel("Date", { exact: true }), grows: true, name: "Date" },
+  { find: (page) => page.getByLabel("Time", { exact: true }), grows: true, name: "Time" },
   {
     find: (page) => page.getByRole("slider").locator("xpath=.."),
     name: "Slider thumb",
@@ -265,6 +293,11 @@ async function stolenPoints(page: Page): Promise<string[]> {
     for (const control of root.querySelectorAll<HTMLElement>(selector)) {
       const rect = control.getBoundingClientRect();
       if (rect.width < 4 || rect.height < 4) continue;
+      // The field's own trailing action intentionally occupies part of it.
+      const trailingAction =
+        control instanceof HTMLInputElement
+          ? control.parentElement?.querySelector(":scope > button")
+          : null;
       let lost = 0;
       let total = 0;
       // Whole pixels inside the box, one in from each edge.
@@ -274,7 +307,12 @@ async function stolenPoints(page: Page): Promise<string[]> {
         for (let x = Math.ceil(rect.left) + 1; x < right; x += 1) {
           total += 1;
           const hit = document.elementFromPoint(x + 0.5, y + 0.5);
-          if (hit && !control.contains(hit) && !hit.contains(control)) {
+          if (
+            hit &&
+            !control.contains(hit) &&
+            !hit.contains(control) &&
+            !trailingAction?.contains(hit)
+          ) {
             lost += 1;
           }
         }
@@ -290,7 +328,7 @@ async function stolenPoints(page: Page): Promise<string[]> {
   }, CONTROLS);
 }
 
-test.use({ viewport: { height: 1520, width: 1280 } });
+test.use({ viewport: { height: 2000, width: 1280 } });
 
 async function shortTargets(page: Page, minimum: number): Promise<string[]> {
   const short: string[] = [];
@@ -418,7 +456,12 @@ test("static content, gaps and visible boxes are the same in every mode", async 
  * regression).
  */
 const POINTER_HEIGHTS: Record<string, number> = {
+  Date: 40,
   Input: 40,
+  Password: 40,
+  Search: 40,
+  "Search clear": 24,
+  Time: 40,
   "Link lg": 32,
   NativeSelect: 40,
   "Segment Day": 32,
@@ -444,3 +487,69 @@ test("controls that grow keep their mouse size", async ({ mount, page }) => {
   }
   expect(heights).toEqual(POINTER_HEIGHTS);
 });
+
+/** Checks the last visible pixels before the adjacent expanded target. */
+async function reachesBottomEdge(control: Locator): Promise<boolean> {
+  return control.evaluate((element) => {
+    const { bottom, left, width } = element.getBoundingClientRect();
+    return element.contains(
+      document.elementFromPoint(left + width / 2, bottom - 2),
+    );
+  });
+}
+
+test.describe("adjacent coarse-pointer controls", () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  test("a large link keeps its bottom edge above a shiny button", async ({
+    mount,
+    page,
+  }) => {
+    await mount(<AdjacentActionsPreview />);
+    expect(
+      await page.evaluate(() => matchMedia("(pointer: coarse)").matches),
+    ).toBe(true);
+    const link = page.getByRole("link", { name: "Adjacent link" });
+    const linkBox = await box(link);
+    expect(await reachesBottomEdge(link)).toBe(true);
+    await page.touchscreen.tap(
+      linkBox.x + linkBox.width / 2,
+      linkBox.y + linkBox.height - 2,
+    );
+    await expect(page).toHaveURL(/#adjacent$/);
+  });
+});
+
+test("wrapped actions keep their visible edges in spatial mode", async ({
+  mount,
+  page,
+}) => {
+  await mount(<AdjacentActionsPreview />);
+  await setMode(page, "spatial");
+  const first = page.getByRole("button", { name: "First action" });
+  const second = page.getByRole("button", { name: "Second action" });
+  const firstBox = await box(first);
+  const secondBox = await box(second);
+  expect(secondBox.y - firstBox.y - firstBox.height).toBe(4);
+  expect(await reachesBottomEdge(first)).toBe(true);
+});
+
+for (const name of ["ShimmerLabelWithoutBreaks", "ShinyLabelWithoutBreaks"]) {
+  test(`${name} stays inside a constrained button`, async ({
+    mount,
+    page,
+  }) => {
+    await mount(<ConstrainedActionsPreview />);
+    await setMode(page, "spatial");
+    const button = page.getByRole("button", { name });
+    expect(
+      await button.evaluate((element) => {
+        const { right, top, height } = element.getBoundingClientRect();
+        return element.contains(
+          document.elementFromPoint(right + 12, top + height / 2),
+        );
+      }),
+    ).toBe(false);
+    expect(await hitArea(button, MODES.spatial)).toMatchObject({ square: true });
+  });
+}

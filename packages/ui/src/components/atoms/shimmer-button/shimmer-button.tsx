@@ -53,7 +53,7 @@ export const ShimmerButton = /* @__PURE__ */ named(
             }}
           />
         </span>
-        <span className="relative z-10 inline-flex items-center gap-2">
+        <span className="relative z-10 inline-flex min-w-0 items-center gap-2 overflow-hidden">
           {children}
         </span>
       </button>

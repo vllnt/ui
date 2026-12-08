@@ -41,7 +41,7 @@ const SearchField = /* @__PURE__ */ named(
         <input
           {...props}
           className={cn(
-            "flex h-10 w-full rounded-md border border-input bg-background px-9 py-2 text-base ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm [&::-webkit-search-cancel-button]:appearance-none",
+            "flex h-10 min-h-[var(--target-min)] w-full rounded-md border border-input bg-background py-2 pl-9 pr-[max(2.25rem,calc(var(--target-min,1.5rem)_+_.375rem))] text-base ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm [&::-webkit-search-cancel-button]:appearance-none",
             className,
           )}
           onChange={(event) => {
@@ -55,7 +55,7 @@ const SearchField = /* @__PURE__ */ named(
         {currentValue ? (
           <button
             aria-label="Clear search"
-            className="absolute right-1.5 top-1/2 inline-flex size-6 -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="absolute right-1.5 top-1/2 inline-flex size-6 min-h-[var(--target-min)] min-w-[var(--target-min)] -translate-y-1/2 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             onClick={() => {
               setValue("");
             }}

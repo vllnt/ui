@@ -1,13 +1,16 @@
 import { Button } from "./atoms/button/button";
 import { ButtonGroup } from "./atoms/button-group/button-group";
 import { Checkbox } from "./atoms/checkbox/checkbox";
+import { DateField } from "./atoms/date-field/date-field";
 import { FloatingActionButton } from "./atoms/floating-action-button/floating-action-button";
 import { Input } from "./atoms/input/input";
 import { Link } from "./atoms/link/link";
 import { MagneticButton } from "./atoms/magnetic-button/magnetic-button";
 import { NativeSelect } from "./atoms/native-select/native-select";
+import { PasswordInput } from "./atoms/password-input/password-input";
 import { RadioGroup, RadioGroupItem } from "./atoms/radio-group/radio-group";
 import { Rating } from "./atoms/rating/rating";
+import { SearchField } from "./atoms/search-field/search-field";
 import {
   SegmentedControl,
   SegmentedControlItem,
@@ -26,9 +29,15 @@ import { Switch } from "./atoms/switch/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./atoms/tabs/tabs";
 import { TagGroup, TagGroupItem } from "./atoms/tag-group/tag-group";
 import { Textarea } from "./atoms/textarea/textarea";
+import { TimeField } from "./atoms/time-field/time-field";
+import { Toast, ToastAction } from "./atoms/toast/toast";
 import { Toggle } from "./atoms/toggle/toggle";
 import { Toolbar } from "./atoms/toolbar/toolbar";
 import { Calendar } from "./molecules/calendar/calendar";
+import {
+  CheckboxGroup,
+  CheckboxGroupItem,
+} from "./molecules/checkbox-group/checkbox-group";
 import { ThemeBar } from "./molecules/theme-bar/theme-bar";
 import {
   ToggleGroup,
@@ -38,6 +47,20 @@ import {
 const CHOICES = ["Daily", "Weekly", "Monthly"] as const;
 
 const TAGS = ["React", "Vue", "Svelte", "Solid", "Qwik"] as const;
+
+function TagsPreview() {
+  return (
+    <div className="w-48">
+      <TagGroup label="Topics" selectionMode="multiple">
+        {TAGS.map((tag) => (
+          <TagGroupItem key={tag} onRemove={keepTag} value={tag}>
+            {tag}
+          </TagGroupItem>
+        ))}
+      </TagGroup>
+    </div>
+  );
+}
 
 /** The fixture measures sizes, so a remove press keeps the tag. */
 function keepTag(): void {
@@ -105,6 +128,18 @@ function GrowingPreview() {
           options={{ dark: "Dark", light: "Light", system: "System" }}
         />
       </div>
+      <div className="w-52">
+        <SearchField aria-label="Search" defaultValue="query" />
+      </div>
+      <div className="w-40">
+        <PasswordInput aria-label="Password" />
+      </div>
+      <div className="w-40">
+        <DateField aria-label="Date" />
+      </div>
+      <div className="w-40">
+        <TimeField aria-label="Time" />
+      </div>
       <Link href="#docs" size="lg">
         Docs
       </Link>
@@ -162,16 +197,13 @@ function DensePreview() {
           </div>
         ))}
       </RadioGroup>
-      <div className="grid gap-2">
+      <CheckboxGroup orientation="vertical">
         {CHOICES.map((choice) => (
-          <div className="flex items-center gap-2" key={choice}>
-            <Checkbox id={`check-${choice}`} />
-            <label className="text-sm" htmlFor={`check-${choice}`}>
-              <a href={`#${choice}`}>{choice}</a> digest
-            </label>
-          </div>
+          <CheckboxGroupItem key={choice} value={choice}>
+            <Link href={`#${choice}`}>{choice}</Link> digest
+          </CheckboxGroupItem>
         ))}
-      </div>
+      </CheckboxGroup>
     </div>
   );
 }
@@ -214,16 +246,16 @@ export function TargetSizePreview() {
           data-testid="planted"
           type="button"
         />
+        <Link href="#standalone">Standalone link</Link>
+        <Link href="#small" size="sm">
+          Small standalone link
+        </Link>
+        <Toast>
+          <span>Saved</span>
+          <ToastAction>Undo</ToastAction>
+        </Toast>
         <Textarea aria-label="Notes" className="w-40" />
-        <div className="w-48">
-          <TagGroup label="Topics" selectionMode="multiple">
-            {TAGS.map((tag) => (
-              <TagGroupItem key={tag} onRemove={keepTag} value={tag}>
-                {tag}
-              </TagGroupItem>
-            ))}
-          </TagGroup>
-        </div>
+        <TagsPreview />
         <p className="text-sm" data-testid="static">
           Static text keeps its size.
         </p>
@@ -250,6 +282,32 @@ export function TargetSizePreview() {
       </FloatingActionButton>
       <DensePreview />
       <GrowingPreview />
+    </div>
+  );
+}
+
+export function AdjacentActionsPreview() {
+  return (
+    <div className="bg-background p-20">
+      <div className="flex w-40 flex-col">
+        <Link href="#adjacent" size="lg">
+          Adjacent link
+        </Link>
+        <ShinyButton>Below link</ShinyButton>
+      </div>
+      <div className="mt-20 flex w-40 flex-wrap gap-1">
+        <ShimmerButton>First action</ShimmerButton>
+        <ShinyButton>Second action</ShinyButton>
+      </div>
+    </div>
+  );
+}
+
+export function ConstrainedActionsPreview() {
+  return (
+    <div className="flex gap-20 p-20">
+      <ShimmerButton className="w-16">ShimmerLabelWithoutBreaks</ShimmerButton>
+      <ShinyButton className="w-16">ShinyLabelWithoutBreaks</ShinyButton>
     </div>
   );
 }

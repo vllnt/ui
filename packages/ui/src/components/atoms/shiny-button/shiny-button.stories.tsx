@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn } from "storybook/test";
+import { expect, fn, mocked } from "storybook/test";
+
+import { playWithMotionPreferences } from "../../../../.storybook/motion-play";
 
 import { ShinyButton } from "./shiny-button";
 
@@ -22,7 +24,9 @@ export const Default: Story = {};
  */
 export const Activate: Story = {
   args: { onClick: fn() },
-  play: async ({ args, canvas, userEvent }) => {
+  parameters: { storyGate: { motion: "both" } },
+  play: playWithMotionPreferences(async ({ args, canvas, userEvent }) => {
+    if (args.onClick) mocked(args.onClick).mockClear();
     const button = canvas.getByRole("button", { name: "Learn more" });
     await userEvent.tab();
     await expect(button).toHaveFocus();
@@ -30,14 +34,12 @@ export const Activate: Story = {
     await userEvent.keyboard(" ");
     await userEvent.click(button);
     await expect(args.onClick).toHaveBeenCalledTimes(3);
-    const sheen = button.querySelector<HTMLElement>('[aria-hidden="true"]');
-    // The story gate runs with reduced motion, so it checks only the "none"
-    // path; the "shimmer" branch runs when motion is on.
+    const sheen = button.querySelector<HTMLElement>('[aria-hidden="true"] > span');
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     await expect(sheen ? getComputedStyle(sheen).animationName : "").toBe(
       reduced ? "none" : "shimmer",
     );
-  },
+  }),
   // Its play function changes the story on load: the visual diff would
   // capture it mid-play.
   tags: ["visual-skip"],
