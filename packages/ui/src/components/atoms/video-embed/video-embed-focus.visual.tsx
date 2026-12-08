@@ -328,6 +328,60 @@ for (const theme of ["light", "dark"]) {
       await page.waitForTimeout(400);
       await expect(player.locator("..")).toHaveCSS("box-shadow", "none");
     });
+
+    // The page player's document sees the host iframe as its active element.
+    for (const [first, second] of [
+      ["Page video", "Portalled video"],
+      ["Portalled video", "Page video"],
+    ] as const) {
+      test.describe(`a page player and a portalled player, ${first} activated first`, () => {
+        test.use({ viewport: { height: 1000, width: 400 } });
+
+        test.beforeEach(async ({ mount, page }) => {
+          await mount(<PortalledPlayer src={blankPlayer} withPagePlayer />);
+          const host = page.frameLocator('iframe[title="Host document"]');
+          for (const title of [first, second]) {
+            const scope = title === "Page video" ? page : host;
+            await scope
+              .getByRole("button", { name: `Play video: ${title}` })
+              .click();
+            await expect(
+              scope.getByTitle(title).contentFrame().locator("title"),
+            ).toHaveCount(1);
+          }
+        });
+
+        test("shows no ring after a click on the portalled player", async ({
+          page,
+        }) => {
+          const player = page
+            .frameLocator('iframe[title="Host document"]')
+            .getByTitle("Portalled video");
+          await player.click();
+          await expect(player).toBeFocused();
+          // Two focus samples later the ring is still off.
+          await page.waitForTimeout(400);
+          await expect(player.locator("..")).toHaveCSS("box-shadow", "none");
+          await expect(page.getByTitle("Page video").locator("..")).toHaveCSS(
+            "box-shadow",
+            "none",
+          );
+        });
+
+        test("shows the ring on Tab to the portalled player", async ({
+          page,
+        }) => {
+          const host = page.frameLocator('iframe[title="Host document"]');
+          const player = host.getByTitle("Portalled video");
+          await host
+            .getByRole("button", { name: "Before portalled player" })
+            .click();
+          await page.keyboard.press("Tab");
+          await expect(player).toBeFocused();
+          await expectVisibleRing(player.locator(".."));
+        });
+      });
+    }
   });
 }
 

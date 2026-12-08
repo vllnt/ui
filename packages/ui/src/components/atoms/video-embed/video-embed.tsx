@@ -45,9 +45,17 @@ function updateFocus(event?: Event) {
   }
 
   // A portalled player lives in another document with its own activeElement.
-  const active = [...players]
-    .map((player) => player.ownerDocument.activeElement)
-    .find((element) => element?.tagName === "IFRAME");
+  // The iframe that hosts such a document is not the frame that holds focus.
+  const documents = [...players].map((player) => player.ownerDocument);
+  const active = documents
+    .map((document_) => document_.activeElement)
+    .find(
+      (element) =>
+        element?.tagName === "IFRAME" &&
+        !documents.some(
+          (document_) => document_.defaultView?.frameElement === element,
+        ),
+    );
   if (active) {
     // Chromium sends no parent pointerdown, blur, or focus event between
     // cross-origin frames. A direct click can inherit the keyboard ring, and
@@ -80,6 +88,8 @@ function trackPlayer(player: HTMLIFrameElement | null) {
   if (!player || !view) return;
   players.add(player);
   listen(view, true);
+  // A host iframe that held focus before its player mounted is now a host.
+  updateFocus();
   return () => {
     players.delete(player);
     if (
