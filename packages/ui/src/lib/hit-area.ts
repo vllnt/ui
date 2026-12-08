@@ -20,7 +20,7 @@ export const HIT_AREA_24_RADIO_CHILD =
  * The same box, sized by the input mode: never smaller than `--target-min`,
  * which the theme sets from `data-input` on the root (24 px for a pointer,
  * 44 px for touch, also a coarse pointer with no known attribute, and 60 px
- * for spatial), and 24 px without the theme. Use it on a control with room
+ * for spatial), and 24 px if the variable is unset. Use it on a control with room
  * around it; controls packed closer than a touch target sit inside
  * {@link HIT_AREA_DENSE} or use {@link HIT_AREA_24}, so a grown box never
  * takes presses from a neighbour.
@@ -28,8 +28,7 @@ export const HIT_AREA_24_RADIO_CHILD =
  * @example
  * <button className={cn(HIT_AREA, "size-9")} />
  */
-export const HIT_AREA =
-  "relative after:absolute after:left-1/2 after:top-1/2 after:size-full after:min-h-[var(--target-min,1.5rem)] after:min-w-[var(--target-min,1.5rem)] after:-translate-x-1/2 after:-translate-y-1/2";
+export const HIT_AREA = "relative ui-hit-area";
 
 /**
  * Keeps every {@link HIT_AREA} inside an element at the pointer size (24 px)

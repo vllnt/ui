@@ -1,11 +1,13 @@
 import { Button } from "./atoms/button/button";
 import { ButtonGroup } from "./atoms/button-group/button-group";
-import { Checkbox } from "./atoms/checkbox/checkbox";
+import { DateField } from "./atoms/date-field/date-field";
+import { FloatingActionButton } from "./atoms/floating-action-button/floating-action-button";
 import { Input } from "./atoms/input/input";
 import { Link } from "./atoms/link/link";
 import { NativeSelect } from "./atoms/native-select/native-select";
-import { RadioGroup, RadioGroupItem } from "./atoms/radio-group/radio-group";
+import { PasswordInput } from "./atoms/password-input/password-input";
 import { Rating } from "./atoms/rating/rating";
+import { SearchField } from "./atoms/search-field/search-field";
 import {
   SegmentedControl,
   SegmentedControlItem,
@@ -22,6 +24,8 @@ import { Switch } from "./atoms/switch/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./atoms/tabs/tabs";
 import { TagGroup, TagGroupItem } from "./atoms/tag-group/tag-group";
 import { Textarea } from "./atoms/textarea/textarea";
+import { TimeField } from "./atoms/time-field/time-field";
+import { Toast, ToastAction } from "./atoms/toast/toast";
 import { Toggle } from "./atoms/toggle/toggle";
 import { Toolbar } from "./atoms/toolbar/toolbar";
 import { Calendar } from "./molecules/calendar/calendar";
@@ -31,13 +35,29 @@ import {
   ToggleGroupItem,
 } from "./molecules/toggle-group/toggle-group";
 
-const CHOICES = ["Daily", "Weekly", "Monthly"] as const;
-
 const TAGS = ["React", "Vue", "Svelte", "Solid", "Qwik"] as const;
+
+function TagsPreview() {
+  return (
+    <div className="w-48">
+      <TagGroup label="Topics" selectionMode="multiple">
+        {TAGS.map((tag) => (
+          <TagGroupItem key={tag} onRemove={keepTag} value={tag}>
+            {tag}
+          </TagGroupItem>
+        ))}
+      </TagGroup>
+    </div>
+  );
+}
 
 /** The fixture measures sizes, so a remove press keeps the tag. */
 function keepTag(): void {
   /* Nothing to remove. */
+}
+
+function keepPage(): void {
+  /* No navigation needed. */
 }
 
 const TABS = ["All", "Open", "Closed"] as const;
@@ -97,15 +117,29 @@ function GrowingPreview() {
           options={{ dark: "Dark", light: "Light", system: "System" }}
         />
       </div>
+      <div className="w-52">
+        <SearchField aria-label="Search" defaultValue="query" />
+      </div>
+      <div className="w-40">
+        <PasswordInput aria-label="Password" />
+      </div>
+      <div className="w-40">
+        <DateField aria-label="Date" />
+      </div>
+      <div className="w-40">
+        <TimeField aria-label="Time" />
+      </div>
+      <Link href="#docs" size="lg">
+        Docs
+      </Link>
     </div>
   );
 }
 
 /**
  * Controls packed closer than a touch target: a month of days, a toggle
- * group, a toolbar of 32 px icon buttons, a button group, and radio and
- * checkbox lists whose labels hold a link. A grown hit area here would take
- * presses from the neighbour.
+ * group, a toolbar of 32 px icon buttons and a button group. A grown hit
+ * area here would take presses from the neighbour.
  */
 function DensePreview() {
   return (
@@ -141,26 +175,6 @@ function DensePreview() {
           ))}
         </ButtonGroup>
       </div>
-      <RadioGroup aria-label="Frequency" defaultValue="Daily">
-        {CHOICES.map((choice) => (
-          <div className="flex items-center gap-2" key={choice}>
-            <RadioGroupItem id={`radio-${choice}`} value={choice} />
-            <label className="text-sm" htmlFor={`radio-${choice}`}>
-              {choice}
-            </label>
-          </div>
-        ))}
-      </RadioGroup>
-      <div className="grid gap-2">
-        {CHOICES.map((choice) => (
-          <div className="flex items-center gap-2" key={choice}>
-            <Checkbox id={`check-${choice}`} />
-            <label className="text-sm" htmlFor={`check-${choice}`}>
-              <a href={`#${choice}`}>{choice}</a> digest
-            </label>
-          </div>
-        ))}
-      </div>
     </div>
   );
 }
@@ -176,11 +190,10 @@ function DensePreview() {
 export function TargetSizePreview() {
   return (
     <div className="flex flex-col gap-20 p-20" data-testid="preview">
-      <div className="grid grid-cols-4 place-items-start gap-20">
-        <Checkbox aria-label="Checkbox" />
-        <RadioGroup aria-label="Radios">
-          <RadioGroupItem aria-label="Radio" value="a" />
-        </RadioGroup>
+      <div
+        className="grid grid-cols-4 place-items-start gap-20"
+        data-testid="controls-grid"
+      >
         <Switch aria-label="Switch" />
         <div className="w-40">
           <Slider aria-label="Slider" defaultValue={[50]} />
@@ -200,19 +213,16 @@ export function TargetSizePreview() {
           data-testid="planted"
           type="button"
         />
-        <Textarea aria-label="Notes" className="w-40" />
-        <div className="w-48">
-          <TagGroup label="Topics" selectionMode="multiple">
-            {TAGS.map((tag) => (
-              <TagGroupItem key={tag} onRemove={keepTag} value={tag}>
-                {tag}
-              </TagGroupItem>
-            ))}
-          </TagGroup>
-        </div>
-        <Link href="#docs" size="lg">
-          Docs
+        <Link href="#standalone">Standalone link</Link>
+        <Link href="#small" size="sm">
+          Small standalone link
         </Link>
+        <Toast>
+          <span>Saved</span>
+          <ToastAction>Undo</ToastAction>
+        </Toast>
+        <Textarea aria-label="Notes" className="w-40" />
+        <TagsPreview />
         <p className="text-sm" data-testid="static">
           Static text keeps its size.
         </p>
@@ -221,8 +231,62 @@ export function TargetSizePreview() {
           <Button size="sm">Two</Button>
         </div>
       </div>
+      <FloatingActionButton aria-label="Floating action" onClick={keepPage}>
+        +
+      </FloatingActionButton>
       <DensePreview />
       <GrowingPreview />
+    </div>
+  );
+}
+
+export function WrappedActionsPreview() {
+  return (
+    <div className="p-20">
+      <div className="flex w-36 flex-wrap gap-1" data-hit-row="">
+        <Link className="w-full" href="#earlier" size="lg">
+          Earlier action
+        </Link>
+        <Button className="w-full">Later action</Button>
+      </div>
+    </div>
+  );
+}
+
+export function HitRowCascadePreview() {
+  return (
+    <div>
+      <div className="isolation-auto" data-hit-row="">
+        <Button className="after:z-10">Utility override</Button>
+      </div>
+      <div className="consumer-row" data-hit-row="">
+        <Button className="consumer-hit">Authored override</Button>
+      </div>
+      <div data-hit-row="">
+        <Button>Library hit area</Button>
+        <span className="relative after:absolute after:size-full after:z-10">
+          Consumer decoration
+        </span>
+      </div>
+      <div>
+        <Button>Unmarked row</Button>
+      </div>
+    </div>
+  );
+}
+
+export function FloatingActionWithFooterPreview() {
+  return (
+    <div className="flex h-dvh flex-col">
+      <main className="flex-1">
+        <Button>Page action</Button>
+        <div>
+          <FloatingActionButton aria-label="Floating action" onClick={keepPage}>
+            +
+          </FloatingActionButton>
+        </div>
+      </main>
+      <footer className="relative z-10 h-20 bg-background">Footer</footer>
     </div>
   );
 }

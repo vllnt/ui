@@ -83,13 +83,16 @@ function renderedClasses(): string {
     .join("");
 }
 
-async function compile(html: string): Promise<Root> {
+async function compile(
+  html: string,
+  stylesheet = "@tailwind utilities;",
+): Promise<Root> {
   const result = await postcss([
     tailwindcss({
       ...localConfig,
       content: [{ extension: "html", raw: html }],
     }),
-  ]).process("@tailwind utilities;", { from: undefined });
+  ]).process(stylesheet, { from: undefined });
 
   return postcss.parse(result.css);
 }
@@ -126,27 +129,40 @@ describe("HIT_AREA", () => {
     "puts a box on the element the pointer lands on, the %s",
     async (name) => {
       const element = controls()[name];
-      const owners = absoluteBoxOwners(await compile(renderedClasses()));
+      const owners = absoluteBoxOwners(
+        await compile(
+          renderedClasses(),
+          "@tailwind components; @tailwind utilities;",
+        ),
+      );
 
       expect(owners.some((selector) => element.matches(selector))).toBe(true);
     },
   );
 
-  it("compiles to a transparent, centred ::after box of at least --target-min, 24 px without the theme", async () => {
-    const rules = await flatCss(`<i class="${HIT_AREA}">`);
-    const target = String.raw`var\(--target-min,\s?1\.5rem\)`;
+  it("compiles to a transparent, centred ::after box with a 24 px fallback for --target-min", async () => {
+    const css = await compile(
+      `<i class="${HIT_AREA}">`,
+      "@tailwind components;",
+    );
+    const declarations: Record<string, string> = {};
+    css.walkRules(".ui-hit-area::after", (rule) => {
+      rule.walkDecls((decl) => {
+        declarations[decl.prop] = decl.value.trim();
+      });
+    });
 
-    expect(rules).toMatch(
-      /\.after\\:absolute::after \{[^}]*position: absolute/,
-    );
-    expect(rules).toMatch(
-      new RegExp(String.raw`::after \{[^}]*min-height: ${target}`),
-    );
-    expect(rules).toMatch(
-      new RegExp(String.raw`::after \{[^}]*min-width: ${target}`),
-    );
-    expect(rules).toMatch(/\.after\\:size-full::after \{[^}]*height: 100%/);
-    expect(rules).not.toMatch(/background|content: "[^"]/);
+    expect(declarations).toEqual({
+      content: '""',
+      height: "100%",
+      left: "50%",
+      "min-height": "var(--target-min, 1.5rem)",
+      "min-width": "var(--target-min, 1.5rem)",
+      position: "absolute",
+      top: "50%",
+      transform: "translate(-50%, -50%)",
+      width: "100%",
+    });
   });
 });
 

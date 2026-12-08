@@ -3,6 +3,7 @@
 import * as React from "react";
 
 import { FOCUS_RING } from "../../../lib/focus-ring";
+import { HIT_AREA } from "../../../lib/hit-area";
 import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 import { cva, type VariantProps } from "../../../lib/variants";
@@ -72,6 +73,7 @@ const ToastAction = /* @__PURE__ */ named(
   }) => (
     <button
       className={cn(
+        HIT_AREA,
         "inline-flex h-8 shrink-0 items-center justify-center rounded-md border bg-transparent px-3 text-sm font-medium transition-colors hover:bg-secondary",
         FOCUS_RING,
         "disabled:pointer-events-none disabled:opacity-50 group-[.destructive]:border-muted/40 group-[.destructive]:hover:border-destructive/30 group-[.destructive]:hover:bg-destructive group-[.destructive]:hover:text-destructive-foreground group-[.destructive]:focus-visible:ring-destructive",
