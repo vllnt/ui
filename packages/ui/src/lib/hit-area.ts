@@ -23,9 +23,7 @@ export const HIT_AREA_24_RADIO_CHILD =
  * for spatial), and 24 px if the variable is unset. Use it on a control with room
  * around it; controls packed closer than a touch target sit inside
  * {@link HIT_AREA_DENSE} or use {@link HIT_AREA_24}, so a grown box never
- * takes presses from a neighbour. For in-flow controls whose extensions reach
- * nearby controls, put `data-hit-row` on their direct parent so the extensions
- * sit below the visible controls.
+ * takes presses from a neighbour.
  *
  * @example
  * <button className={cn(HIT_AREA, "size-9")} />

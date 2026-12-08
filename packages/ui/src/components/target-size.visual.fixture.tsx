@@ -1,13 +1,11 @@
 import { Button } from "./atoms/button/button";
 import { ButtonGroup } from "./atoms/button-group/button-group";
-import { Checkbox } from "./atoms/checkbox/checkbox";
 import { DateField } from "./atoms/date-field/date-field";
 import { FloatingActionButton } from "./atoms/floating-action-button/floating-action-button";
 import { Input } from "./atoms/input/input";
 import { Link } from "./atoms/link/link";
 import { NativeSelect } from "./atoms/native-select/native-select";
 import { PasswordInput } from "./atoms/password-input/password-input";
-import { RadioGroup, RadioGroupItem } from "./atoms/radio-group/radio-group";
 import { Rating } from "./atoms/rating/rating";
 import { SearchField } from "./atoms/search-field/search-field";
 import {
@@ -31,17 +29,11 @@ import { Toast, ToastAction } from "./atoms/toast/toast";
 import { Toggle } from "./atoms/toggle/toggle";
 import { Toolbar } from "./atoms/toolbar/toolbar";
 import { Calendar } from "./molecules/calendar/calendar";
-import {
-  CheckboxGroup,
-  CheckboxGroupItem,
-} from "./molecules/checkbox-group/checkbox-group";
 import { ThemeBar } from "./molecules/theme-bar/theme-bar";
 import {
   ToggleGroup,
   ToggleGroupItem,
 } from "./molecules/toggle-group/toggle-group";
-
-const CHOICES = ["Daily", "Weekly", "Monthly"] as const;
 
 const TAGS = ["React", "Vue", "Svelte", "Solid", "Qwik"] as const;
 
@@ -146,9 +138,8 @@ function GrowingPreview() {
 
 /**
  * Controls packed closer than a touch target: a month of days, a toggle
- * group, a toolbar of 32 px icon buttons, a button group, and radio and
- * checkbox lists whose labels hold a link. A grown hit area here would take
- * presses from the neighbour.
+ * group, a toolbar of 32 px icon buttons and a button group. A grown hit
+ * area here would take presses from the neighbour.
  */
 function DensePreview() {
   return (
@@ -184,23 +175,6 @@ function DensePreview() {
           ))}
         </ButtonGroup>
       </div>
-      <RadioGroup aria-label="Frequency" defaultValue="Daily">
-        {CHOICES.map((choice) => (
-          <div className="flex items-center gap-2" key={choice}>
-            <RadioGroupItem id={`radio-${choice}`} value={choice} />
-            <label className="text-sm" htmlFor={`radio-${choice}`}>
-              {choice}
-            </label>
-          </div>
-        ))}
-      </RadioGroup>
-      <CheckboxGroup orientation="vertical">
-        {CHOICES.map((choice) => (
-          <CheckboxGroupItem key={choice} value={choice}>
-            <Link href={`#${choice}`}>{choice}</Link> digest
-          </CheckboxGroupItem>
-        ))}
-      </CheckboxGroup>
     </div>
   );
 }
@@ -220,10 +194,6 @@ export function TargetSizePreview() {
         className="grid grid-cols-4 place-items-start gap-20"
         data-testid="controls-grid"
       >
-        <Checkbox aria-label="Checkbox" />
-        <RadioGroup aria-label="Radios">
-          <RadioGroupItem aria-label="Radio" value="a" />
-        </RadioGroup>
         <Switch aria-label="Switch" />
         <div className="w-40">
           <Slider aria-label="Slider" defaultValue={[50]} />
@@ -266,58 +236,6 @@ export function TargetSizePreview() {
       </FloatingActionButton>
       <DensePreview />
       <GrowingPreview />
-    </div>
-  );
-}
-
-export function AdjacentChoicesPreview() {
-  return (
-    <div className="flex items-start gap-20 p-20">
-      <RadioGroup aria-label="Delivery" className="gap-0" defaultValue="second">
-        <RadioGroupItem aria-label="First delivery option" value="first" />
-        <RadioGroupItem aria-label="Second delivery option" value="second" />
-      </RadioGroup>
-      <CheckboxGroup className="gap-0">
-        <CheckboxGroupItem value="first">First notification</CheckboxGroupItem>
-        <CheckboxGroupItem value="second">
-          Second notification
-        </CheckboxGroupItem>
-      </CheckboxGroup>
-    </div>
-  );
-}
-
-export function WrappedActionsPreview() {
-  return (
-    <div className="p-20">
-      <div className="flex w-36 flex-wrap gap-1" data-hit-row="">
-        <Link className="w-full" href="#earlier" size="lg">
-          Earlier action
-        </Link>
-        <Button className="w-full">Later action</Button>
-      </div>
-    </div>
-  );
-}
-
-export function HitRowCascadePreview() {
-  return (
-    <div>
-      <div className="isolation-auto" data-hit-row="">
-        <Button className="after:z-10">Utility override</Button>
-      </div>
-      <div className="consumer-row" data-hit-row="">
-        <Button className="consumer-hit">Authored override</Button>
-      </div>
-      <div data-hit-row="">
-        <Button>Library hit area</Button>
-        <span className="relative after:absolute after:size-full after:z-10">
-          Consumer decoration
-        </span>
-      </div>
-      <div>
-        <Button>Unmarked row</Button>
-      </div>
     </div>
   );
 }

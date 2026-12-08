@@ -95,7 +95,6 @@ Also accepts all native `HTMLButtonElement` attributes and the variant props of 
 
 - A button accepts presses across at least `--target-min`, a transparent box around it, so its look and the layout never change. The theme sets it from `data-input` on `<html>`: `"pointer"` 24 px, `"touch"` 44 px, `"spatial"` 60 px. With no `data-input`, or a value that is none of these, a coarse pointer (a phone) means touch and anything else pointer.
 - Inside `ButtonGroup`, `Toolbar`, `ToggleGroup` and `Calendar` the box stays 24 px in every mode, so a button never takes a press meant for its neighbour. Put `HIT_AREA_DENSE` on your own row of buttons closer than 44 px apart (for example icon buttons with `gap-1`).
-- If adjacent in-flow controls use the expanded targets, add `data-hit-row` to their direct parent. The row puts the extensions behind the visible controls. Keep overlays outside the row so they can stack against the rest of the page.
 - A parent with `overflow: hidden` clips the larger box.
 
 ## UnstyledButton: without tailwind-merge

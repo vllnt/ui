@@ -2,7 +2,6 @@
 
 import * as React from "react";
 
-import { HIT_AREA_DENSE } from "../../../lib/hit-area";
 import { named } from "../../../lib/named";
 import { useControllableState } from "../../../lib/use-controllable-state";
 import { cn } from "../../../lib/utils";
@@ -91,12 +90,10 @@ const CheckboxGroup = /* @__PURE__ */ named(
       <CheckboxGroupContext.Provider value={context}>
         <div
           className={cn(
-            HIT_AREA_DENSE,
             "flex gap-3",
             orientation === "vertical" ? "flex-col" : "flex-row flex-wrap",
             className,
           )}
-          data-hit-row=""
           ref={ref}
           role="group"
         >
@@ -132,11 +129,7 @@ const CheckboxGroupItem = /* @__PURE__ */ named(
     const checked = group.values.includes(value);
 
     return (
-      <div
-        className={cn("flex items-center gap-2", className)}
-        data-slot="checkbox-group-item"
-        ref={ref}
-      >
+      <div className={cn("flex items-center gap-2", className)} ref={ref}>
         <Checkbox
           checked={checked}
           disabled={disabled || group.disabled}

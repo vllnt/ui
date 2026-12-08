@@ -13,7 +13,7 @@ import { Circle } from "lucide-react";
 import type * as React from "react";
 
 import { asChildRoot } from "../../../lib/as-child-root";
-import { HIT_AREA, HIT_AREA_DENSE } from "../../../lib/hit-area";
+import { HIT_AREA_24 } from "../../../lib/hit-area";
 import type { OmittedElementProps } from "../../../lib/html-props";
 import { named } from "../../../lib/named";
 import {
@@ -40,9 +40,9 @@ type RadioGroupProps = Omit<
     value?: string;
   };
 
-/** Tracks packed groups and lets a required item make its group required. */
-const RegisterItemContext = /* @__PURE__ */ createContext<
-  ((required: boolean) => () => void) | null
+/** Lets an item with `required` make its group required, as in Radix. */
+const ItemRequiredContext = /* @__PURE__ */ createContext<
+  (() => () => void) | null
 >(null);
 
 const RadioGroup = /* @__PURE__ */ named(
@@ -59,42 +59,31 @@ const RadioGroup = /* @__PURE__ */ named(
     ...props
   }: RadioGroupProps) => {
     const root = asChildRoot(asChild, children);
-    const [items, setItems] = useState({ count: 0, required: 0 });
-    const registerItem = useCallback((required: boolean) => {
-      const changeCount = (change: -1 | 1) => {
-        setItems((current) => ({
-          count: current.count + change,
-          required: current.required + (required ? change : 0),
-        }));
-      };
-      changeCount(1);
+    const [requiredItems, setRequiredItems] = useState(0);
+    const registerRequiredItem = useCallback(() => {
+      setRequiredItems((count) => count + 1);
       return () => {
-        changeCount(-1);
+        setRequiredItems((count) => count - 1);
       };
     }, []);
 
     return (
-      <RegisterItemContext value={registerItem}>
+      <ItemRequiredContext value={registerRequiredItem}>
         <RadioGroupPrimitive
           aria-orientation={orientation}
-          className={cn(
-            "grid gap-2",
-            items.count > 1 && HIT_AREA_DENSE,
-            className,
-          )}
-          data-hit-row=""
+          className={cn("grid gap-2", className)}
           data-orientation={orientation}
           onValueChange={(value) => {
             onValueChange?.(value ?? "");
           }}
           ref={ref}
           render={root.render ?? render}
-          required={required || items.required > 0}
+          required={required || requiredItems > 0}
           {...props}
         >
           {root.content}
         </RadioGroupPrimitive>
-      </RegisterItemContext>
+      </ItemRequiredContext>
     );
   },
 );
@@ -174,18 +163,18 @@ const RadioGroupItem = /* @__PURE__ */ named(
     ...props
   }: RadioGroupItemProps) => {
     const slot = asChildProps({ asChild, children });
-    const registerItem = use(RegisterItemContext);
+    const registerRequired = use(ItemRequiredContext);
     const { handleClick, setControl } = useChangeRelay(ref, onClick);
 
     useEffect(
-      () => registerItem?.(Boolean(required)),
-      [registerItem, required],
+      () => (required ? registerRequired?.() : undefined),
+      [registerRequired, required],
     );
 
     return (
       <Radio
         className={cn(
-          HIT_AREA,
+          HIT_AREA_24,
           "aspect-square size-4 rounded-full border border-primary text-primary ring-offset-background focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
           className,
         )}

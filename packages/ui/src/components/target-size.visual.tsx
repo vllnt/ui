@@ -3,11 +3,8 @@ import { test } from "../../playwright/ct";
 import type { Locator, Page } from "playwright/test";
 
 import {
-  AdjacentChoicesPreview,
   FloatingActionWithFooterPreview,
-  HitRowCascadePreview,
   TargetSizePreview,
-  WrappedActionsPreview,
 } from "./target-size.visual.fixture";
 
 /**
@@ -49,14 +46,6 @@ type Target = {
 };
 
 const TARGETS: readonly Target[] = [
-  {
-    find: (page) => page.getByRole("checkbox", { name: "Checkbox" }),
-    name: "Checkbox",
-  },
-  {
-    find: (page) => page.getByRole("radio", { exact: true, name: "Radio" }),
-    name: "RadioGroupItem",
-  },
   { find: (page) => page.getByRole("switch"), name: "Switch" },
   {
     find: (page) => page.getByRole("link", { exact: true, name: "Standalone link" }),
@@ -474,116 +463,6 @@ test("controls that grow keep their mouse size", async ({ mount, page }) => {
     }
   }
   expect(heights).toEqual(POINTER_HEIGHTS);
-});
-
-/** Checks the last visible pixels before the adjacent expanded target. */
-async function reachesBottomEdge(control: Locator): Promise<boolean> {
-  return control.evaluate((element) => {
-    const { bottom, left, width } = element.getBoundingClientRect();
-    return element.contains(
-      document.elementFromPoint(left + width / 2, bottom - 2),
-    );
-  });
-}
-
-test.describe("adjacent choices in spatial mode", () => {
-  test.use({ hasTouch: true });
-
-  for (const [role, name] of [
-    ["radio", "First delivery option"],
-    ["checkbox", "First notification"],
-  ] as const) {
-    test(`a tap inside the first ${role} selects it`, async ({ mount, page }) => {
-      await mount(<AdjacentChoicesPreview />);
-      await setMode(page, "spatial");
-      const first = page.getByRole(role, { name });
-      const firstBox = await box(first);
-      await expect(first).not.toBeChecked();
-      await page.touchscreen.tap(
-        firstBox.x + firstBox.width / 2,
-        firstBox.y + firstBox.height - 2,
-      );
-      await expect(first).toBeChecked();
-    });
-  }
-});
-
-test("a nested fixed decoration leaves hit protection in place", async ({
-  mount,
-  page,
-}) => {
-  await mount(<WrappedActionsPreview />);
-  await setMode(page, "spatial");
-  const row = page.locator("[data-hit-row]");
-  const link = page.getByRole("link", { name: "Earlier action" });
-  expect(await reachesBottomEdge(link)).toBe(true);
-  await row.evaluate((element) => {
-    const aside = document.createElement("aside");
-    const decoration = document.createElement("span");
-    decoration.className = "fixed";
-    aside.append(decoration);
-    element.append(aside);
-  });
-  expect(await reachesBottomEdge(link)).toBe(true);
-});
-
-function afterZIndex(locator: Locator): Promise<string> {
-  return locator.evaluate(
-    (element) => getComputedStyle(element, "::after").zIndex,
-  );
-}
-
-test("hit rows let the consumer isolation utility win", async ({
-  mount,
-  page,
-}) => {
-  await mount(<HitRowCascadePreview />);
-  const button = page.getByRole("button", { name: "Utility override" });
-  await expect(button.locator("..")).toHaveCSS("isolation", "auto");
-});
-
-test("hit rows let the consumer pseudo-element utility win", async ({
-  mount,
-  page,
-}) => {
-  await mount(<HitRowCascadePreview />);
-  const button = page.getByRole("button", { name: "Utility override" });
-  expect(await afterZIndex(button)).toBe("10");
-});
-
-test("hit rows let later authored classes win", async ({ mount, page }) => {
-  await mount(<HitRowCascadePreview />);
-  await page.addStyleTag({
-    content: ".consumer-row { isolation: auto } .consumer-hit::after { z-index: 20 }",
-  });
-  const button = page.getByRole("button", { name: "Authored override" });
-  expect([
-    await button
-      .locator("..")
-      .evaluate((element) => getComputedStyle(element).isolation),
-    await afterZIndex(button),
-  ]).toEqual(["auto", "20"]);
-});
-
-test("only the library marker changes pseudo-element stacking in a hit row", async ({
-  mount,
-  page,
-}) => {
-  await mount(<HitRowCascadePreview />);
-  const decoration = page.getByText("Consumer decoration");
-  expect(await afterZIndex(decoration)).toBe("10");
-  const button = page.getByRole("button", { name: "Library hit area" });
-  await expect(button.locator("..")).toHaveCSS("isolation", "isolate");
-  expect(await afterZIndex(button)).toBe("-1");
-});
-
-test("hit-area controls leave an unmarked row's stacking alone", async ({
-  mount,
-  page,
-}) => {
-  await mount(<HitRowCascadePreview />);
-  const button = page.getByRole("button", { name: "Unmarked row" });
-  await expect(button.locator("..")).toHaveCSS("isolation", "auto");
 });
 
 const OVERLAY_POSITIONS = ["fixed", "sticky", "absolute"] as const;
