@@ -238,7 +238,7 @@ describe("SocialFAB share button state", () => {
     renderSocialFab({ sharePlatforms });
     fireEvent.click(getMainButton("Share"));
     const share = getFirstButton("Share");
-    expect(share).toHaveAttribute("aria-haspopup", "true");
+    expect(share).not.toHaveAttribute("aria-haspopup");
     expect(share).toHaveAttribute("aria-expanded", "false");
     fireEvent.focus(share);
     expect(share).toHaveAttribute("aria-expanded", "true");

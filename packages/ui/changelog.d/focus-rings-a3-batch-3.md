@@ -12,5 +12,5 @@ type: Fixed
   keyboard users can reach every platform. Before, the list opened only on
   mouse hover. Tab now runs from the Share action through the other actions to
   the platforms, in the order they appear. With `sharePlatforms` set, the Share
-  action reports `aria-haspopup` and `aria-expanded`. Hover and focus on the
-  same open list report one `share` action, not two.
+  action reports `aria-expanded`. Hover and focus on the same open list report
+  one `share` action, not two.

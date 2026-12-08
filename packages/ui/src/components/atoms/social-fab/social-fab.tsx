@@ -109,14 +109,13 @@ function ActionPanel({
   const handleShareMouseEnter = isMobile ? undefined : onShareHover;
   const handleShareMouseLeave = isMobile ? undefined : onShareLeave;
   /* At desktop widths the menu opens on hover and on keyboard focus. */
-  const sharePopup = hasShareMenu && !isMobile;
+  const canOpenShareMenu = hasShareMenu && !isMobile;
 
   return (
     <div className="flex flex-col gap-0.5 rounded-md border border-zinc-300 bg-background p-1.5 shadow-md dark:border-zinc-600">
       {shareAction ? (
         <button
-          aria-expanded={sharePopup ? shareMenuOpen : undefined}
-          aria-haspopup={sharePopup ? "true" : undefined}
+          aria-expanded={canOpenShareMenu ? shareMenuOpen : undefined}
           className={ACTION_BUTTON}
           onClick={handleShareClick}
           onFocus={handleShareMouseEnter}
