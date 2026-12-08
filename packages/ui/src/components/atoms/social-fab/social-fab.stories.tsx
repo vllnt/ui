@@ -67,8 +67,11 @@ export const KeyboardDismissal: Story = {
       await expect(trigger).toHaveAttribute("aria-expanded", "true");
       await expect(trigger).toHaveFocus();
       await expectAuditedActions(true);
-      previous.focus();
-      await pressStoryKey(userEvent, "Tab");
+      // The actions come before the trigger, so Shift+Tab walks back into
+      // them. Focus moving to a control outside the FAB would close it.
+      await pressStoryKey(userEvent, "Shift+Tab");
+      await expect(bookmark).toHaveFocus();
+      await pressStoryKey(userEvent, "Shift+Tab");
       await expect(copyLink).toHaveFocus();
       await pressStoryKey(userEvent, "Tab");
       await expect(bookmark).toHaveFocus();
