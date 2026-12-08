@@ -10,4 +10,7 @@ type: Fixed
 - **`SocialFAB` opens its share platforms on keyboard focus** (#896) - focusing
   the Share action now opens the platform list, as hovering it does, so
   keyboard users can reach every platform. Before, the list opened only on
-  mouse hover.
+  mouse hover. Tab now runs from the Share action through the other actions to
+  the platforms, in the order they appear. With `sharePlatforms` set, the Share
+  action reports `aria-haspopup` and `aria-expanded`. Hover and focus on the
+  same open list report one `share` action, not two.

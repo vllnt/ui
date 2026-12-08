@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { userEvent } from "storybook/test";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { SocialFAB, type SocialFabProps } from "./social-fab";
@@ -20,6 +21,13 @@ const labels = {
 const actions = [
   { id: "share", label: "Share", onClick: vi.fn() },
   { id: "copy", label: "Copy link", onClick: vi.fn() },
+];
+
+const buildShareUrl = (pageUrl: string) =>
+  `https://share.example/?url=${pageUrl}`;
+
+const sharePlatforms = [
+  { buildUrl: buildShareUrl, key: "example", label: "Example Network" },
 ];
 
 function setViewportWidth(width: number) {
@@ -54,6 +62,14 @@ function getFirstButton(name: string): HTMLElement {
   const button = screen.getAllByRole("button", { name }).at(0);
   if (!button) throw new Error(`Expected button named ${name}`);
   return button;
+}
+
+/** Presses Tab and returns the text of the element that now has focus. */
+async function pressTab(): Promise<string> {
+  await act(async () => {
+    await userEvent.tab();
+  });
+  return document.activeElement?.textContent ?? "";
 }
 
 describe("SocialFAB", () => {
@@ -141,14 +157,6 @@ describe("SocialFAB", () => {
 });
 
 describe("SocialFAB focus", () => {
-  const sharePlatforms = [
-    {
-      buildUrl: (pageUrl: string) => `https://share.example/?url=${pageUrl}`,
-      key: "example",
-      label: "Example Network",
-    },
-  ];
-
   afterEach(() => {
     setViewportWidth(originalInnerWidth);
   });
@@ -187,6 +195,15 @@ describe("SocialFAB focus", () => {
     expect(onAction).toHaveBeenCalledExactlyOnceWith("share");
   });
 
+  it("reports one share action when focus and then hover open the menu", () => {
+    const onAction = vi.fn();
+    renderSocialFab({ onAction, sharePlatforms });
+    fireEvent.click(getMainButton("Share"));
+    fireEvent.focus(getFirstButton("Share"));
+    fireEvent.mouseEnter(getFirstButton("Share"));
+    expect(onAction).toHaveBeenCalledExactlyOnceWith("share");
+  });
+
   it("keeps the share platforms closed on focus at a mobile width", () => {
     setViewportWidth(390);
     renderSocialFab({ sharePlatforms });
@@ -195,5 +212,52 @@ describe("SocialFAB focus", () => {
     expect(
       screen.queryByRole("button", { name: "Example Network" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("reaches the share platforms in visual order when Tab leaves the Share button", async () => {
+    renderSocialFab({
+      sharePlatforms: [
+        { buildUrl: buildShareUrl, key: "alpha", label: "Example Alpha" },
+        { buildUrl: buildShareUrl, key: "beta", label: "Example Beta" },
+      ],
+    });
+    fireEvent.click(getMainButton("Share"));
+    expect(await pressTab()).toBe("Share");
+    expect(await pressTab()).toBe("Copy link");
+    expect(await pressTab()).toBe("Example Alpha");
+    expect(await pressTab()).toBe("Example Beta");
+  });
+});
+
+describe("SocialFAB share button state", () => {
+  afterEach(() => {
+    setViewportWidth(originalInnerWidth);
+  });
+
+  it("reports whether the share platforms are open", () => {
+    renderSocialFab({ sharePlatforms });
+    fireEvent.click(getMainButton("Share"));
+    const share = getFirstButton("Share");
+    expect(share).toHaveAttribute("aria-haspopup", "true");
+    expect(share).toHaveAttribute("aria-expanded", "false");
+    fireEvent.focus(share);
+    expect(share).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("stays a plain button without share platforms", () => {
+    renderSocialFab();
+    fireEvent.click(getMainButton("Share"));
+    const share = getFirstButton("Share");
+    expect(share).not.toHaveAttribute("aria-haspopup");
+    expect(share).not.toHaveAttribute("aria-expanded");
+  });
+
+  it("stays a plain button at a mobile width, where no menu opens", () => {
+    setViewportWidth(390);
+    renderSocialFab({ sharePlatforms });
+    fireEvent.click(getMainButton("Share"));
+    const share = getFirstButton("Share");
+    expect(share).not.toHaveAttribute("aria-haspopup");
+    expect(share).not.toHaveAttribute("aria-expanded");
   });
 });

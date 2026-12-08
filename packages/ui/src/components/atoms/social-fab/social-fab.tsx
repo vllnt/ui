@@ -88,6 +88,7 @@ function ActionButton({ action }: { action: SocialFabActionConfig }) {
 
 function ActionPanel({
   actions,
+  hasShareMenu,
   isMobile,
   onShareHover,
   onShareLeave,
@@ -95,6 +96,7 @@ function ActionPanel({
   shareMenuOpen,
 }: {
   actions: SocialFabActionConfig[];
+  hasShareMenu: boolean;
   isMobile: boolean;
   onShareHover: () => void;
   onShareLeave: () => void;
@@ -106,17 +108,18 @@ function ActionPanel({
   const handleShareClick = shareAction?.onClick;
   const handleShareMouseEnter = isMobile ? undefined : onShareHover;
   const handleShareMouseLeave = isMobile ? undefined : onShareLeave;
-  /* Keyboard focus opens the share menu like hover does. A mouse click has
-   * already opened it by hover, so focus then adds no second `share` event. */
-  const handleShareFocus = shareMenuOpen ? undefined : handleShareMouseEnter;
+  /* At desktop widths the menu opens on hover and on keyboard focus. */
+  const sharePopup = hasShareMenu && !isMobile;
 
   return (
     <div className="flex flex-col gap-0.5 rounded-md border border-zinc-300 bg-background p-1.5 shadow-md dark:border-zinc-600">
       {shareAction ? (
         <button
+          aria-expanded={sharePopup ? shareMenuOpen : undefined}
+          aria-haspopup={sharePopup ? "true" : undefined}
           className={ACTION_BUTTON}
           onClick={handleShareClick}
-          onFocus={handleShareFocus}
+          onFocus={handleShareMouseEnter}
           onMouseEnter={handleShareMouseEnter}
           onMouseLeave={handleShareMouseLeave}
           type="button"
@@ -189,17 +192,31 @@ function ExpandedPanel({
   onPlatformSelect: (key: string) => void;
   sharePlatforms: SharePlatformConfig[];
 }) {
+  const hasShareMenu = sharePlatforms.length > 0;
+
+  /* The action panel comes first in the DOM, so Tab runs from Share through
+   * the other actions to the platforms. `flex-col-reverse` draws the platform
+   * list above it, where it sat before. */
   return (
     <div
       className={cn(
-        "flex flex-col gap-2 transition-all duration-200 ease-out",
+        "flex flex-col-reverse gap-2 transition-all duration-200 ease-out",
         fab.state.isExpanded
           ? "translate-y-0 opacity-100"
           : "pointer-events-none translate-y-2 opacity-0",
       )}
       inert={!fab.state.isExpanded}
     >
-      {fab.state.showShareMenu && sharePlatforms.length > 0 ? (
+      <ActionPanel
+        actions={actions}
+        hasShareMenu={hasShareMenu}
+        isMobile={fab.state.isMobile}
+        onShareHover={fab.handleShareHover}
+        onShareLeave={fab.handleShareLeave}
+        shareLabel={labels.share}
+        shareMenuOpen={fab.state.showShareMenu}
+      />
+      {fab.state.showShareMenu && hasShareMenu ? (
         <div
           onMouseEnter={fab.handleShareHover}
           onMouseLeave={fab.handleShareLeave}
@@ -210,14 +227,6 @@ function ExpandedPanel({
           />
         </div>
       ) : null}
-      <ActionPanel
-        actions={actions}
-        isMobile={fab.state.isMobile}
-        onShareHover={fab.handleShareHover}
-        onShareLeave={fab.handleShareLeave}
-        shareLabel={labels.share}
-        shareMenuOpen={fab.state.showShareMenu}
-      />
     </div>
   );
 }
