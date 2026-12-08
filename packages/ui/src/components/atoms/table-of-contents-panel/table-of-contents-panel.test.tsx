@@ -1,12 +1,25 @@
 import { useState } from "react";
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   TableOfContentsPanel,
   type TOCSection,
 } from "./table-of-contents-panel";
+
+const FOCUS_RING_CLASSES = [
+  "focus-visible:outline-none",
+  "focus-visible:ring-2",
+  "focus-visible:ring-ring",
+  "focus-visible:ring-offset-2",
+];
 
 const sections: TOCSection[] = [
   { id: "intro", title: "Introduction" },
@@ -175,5 +188,19 @@ describe("TableOfContentsPanel open and onOpenChange", () => {
 
     expect(screen.getAllByRole("button", { name: /close/i })).toHaveLength(1);
     expect(screen.getByTestId("toc-backdrop")).toHaveClass("vllnt-glass-scrim");
+  });
+});
+
+it("TableOfContentsPanel shows the --ring focus ring on close, sections and reset", () => {
+  render(<TableOfContentsPanel {...baseProps} onReset={vi.fn()} />);
+  const buttons = within(screen.getByRole("dialog")).getAllByRole("button");
+  expect(buttons.map((button) => button.textContent)).toEqual([
+    "",
+    "Introduction",
+    "2Deep dive",
+    "Reset Progress",
+  ]);
+  buttons.forEach((button) => {
+    expect(button).toHaveClass(...FOCUS_RING_CLASSES);
   });
 });

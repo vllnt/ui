@@ -3,6 +3,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TableOfContents } from "./table-of-contents";
 
+const FOCUS_RING_CLASSES = [
+  "focus-visible:outline-none",
+  "focus-visible:ring-2",
+  "focus-visible:ring-ring",
+  "focus-visible:ring-offset-2",
+];
+
 const emptyEntries = (): IntersectionObserverEntry[] => [];
 
 class MockIntersectionObserver {
@@ -42,5 +49,21 @@ describe("TableOfContents", () => {
   it("renders nothing when sections is empty", () => {
     const { container } = render(<TableOfContents sections={[]} />);
     expect(container.firstChild).toBeNull();
+  });
+});
+
+it("TableOfContents shows the --ring focus ring on every section button", () => {
+  render(
+    <TableOfContents
+      sections={[
+        { id: "intro", title: "Introduction" },
+        { id: "api", title: "API" },
+      ]}
+    />,
+  );
+  const buttons = screen.getAllByRole("button");
+  expect(buttons).toHaveLength(2);
+  buttons.forEach((button) => {
+    expect(button).toHaveClass(...FOCUS_RING_CLASSES);
   });
 });

@@ -81,12 +81,14 @@ function useShareMenu(
     });
   }, [onAction]);
 
+  /* Hover and keyboard focus both open the menu. An open menu has already
+   * reported `share`, so whichever comes second adds no further event. */
   const handleShareHover = useCallback(() => {
-    if (!isMobile) {
+    if (!isMobile && !showShareMenu) {
       onAction?.("share");
       setShowShareMenu(true);
     }
-  }, [isMobile, onAction]);
+  }, [isMobile, onAction, showShareMenu]);
 
   const handleShareLeave = useCallback(() => {
     if (!isMobile) {

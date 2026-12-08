@@ -3,6 +3,13 @@ import { describe, expect, it } from "vitest";
 
 import { Step, StepByStep } from "./step-by-step";
 
+const FOCUS_RING_CLASSES = [
+  "focus-visible:outline-none",
+  "focus-visible:ring-2",
+  "focus-visible:ring-ring",
+  "focus-visible:ring-offset-2",
+];
+
 /** Any opacity utility, bare or behind variants such as `dark:` or `aria-[pressed]:`. */
 function hasOpacityClass(className: string): boolean {
   return /(^|[\s:!])opacity-/.test(className);
@@ -325,5 +332,14 @@ describe("StepByStep", () => {
     expect(
       textAndAncestorClasses.filter((name) => hasOpacityClass(name)),
     ).toEqual([]);
+  });
+});
+
+it("StepByStep shows the --ring focus ring on every step toggle", () => {
+  renderSteps(true);
+  const toggles = screen.getAllByRole("button");
+  expect(toggles).toHaveLength(2);
+  toggles.forEach((toggle) => {
+    expect(toggle).toHaveClass(...FOCUS_RING_CLASSES);
   });
 });

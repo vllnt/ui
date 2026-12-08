@@ -10,6 +10,7 @@ import {
 } from "@ui-sdk/react/dialog";
 import type { ReactNode } from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import type { Material, MaterialProps } from "../../../lib/material";
 import { named } from "../../../lib/named";
 import type { HeadingTag } from "../../../lib/types";
@@ -91,7 +92,10 @@ function TocHeader({
       </Heading>
       <TocClose
         aria-label="Close table of contents"
-        className="flex size-8 items-center justify-center rounded-md hover:bg-secondary"
+        className={cn(
+          "flex size-8 items-center justify-center rounded-md hover:bg-secondary",
+          FOCUS_RING,
+        )}
       >
         {closeIcon ?? (
           <svg
@@ -153,7 +157,10 @@ function TocFooter({ onReset, resetLabel }: TocFooterProps): React.ReactNode {
   return (
     <div className="border-t border-border px-4 py-3">
       <button
-        className="w-full rounded-md border border-border px-3 py-2 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
+        className={cn(
+          "w-full rounded-md border border-border px-3 py-2 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors",
+          FOCUS_RING,
+        )}
         onClick={onReset}
         type="button"
       >
@@ -219,6 +226,7 @@ function TocSectionList({
               <button
                 className={cn(
                   "flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm transition-colors",
+                  FOCUS_RING,
                   isCurrent
                     ? "bg-primary/10 text-primary font-medium"
                     : "hover:bg-secondary text-foreground",

@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { cn } from "../../../lib/utils";
 
 // The markdown parser loads on demand, so importing this component does not
@@ -22,7 +23,10 @@ const serverMarkdownComponents = {
     children?: React.ReactNode;
   }) => (
     <a
-      className="text-primary underline underline-offset-4 hover:text-primary/80 font-medium"
+      className={cn(
+        "text-primary underline underline-offset-4 hover:text-primary/80 font-medium",
+        FOCUS_RING,
+      )}
       href={href}
       {...props}
     >

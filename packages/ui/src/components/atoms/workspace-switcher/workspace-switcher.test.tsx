@@ -3,6 +3,13 @@ import { describe, expect, it, vi } from "vitest";
 
 import { WorkspaceSwitcher } from "./workspace-switcher";
 
+const FOCUS_RING_CLASSES = [
+  "focus-visible:outline-none",
+  "focus-visible:ring-2",
+  "focus-visible:ring-ring",
+  "focus-visible:ring-offset-2",
+];
+
 const workspaces = [
   { description: "Runs and outputs", id: "orchestrate", label: "Orchestrate" },
   { description: "Object neighborhoods", id: "objects", label: "Objects" },
@@ -78,5 +85,14 @@ describe("WorkspaceSwitcher", () => {
       "aria-checked",
       "true",
     );
+  });
+});
+
+it("WorkspaceSwitcher shows the --ring focus ring on every workspace", () => {
+  render(<WorkspaceSwitcher workspaces={workspaces} />);
+  const radios = screen.getAllByRole("radio");
+  expect(radios).toHaveLength(workspaces.length);
+  radios.forEach((radio) => {
+    expect(radio).toHaveClass(...FOCUS_RING_CLASSES);
   });
 });

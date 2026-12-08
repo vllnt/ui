@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { named } from "../../../lib/named";
 import { moveRovingFocus } from "../../../lib/roving-focus";
 import { useControllableState } from "../../../lib/use-controllable-state";
@@ -82,6 +83,7 @@ const WorkspaceSwitcher = /* @__PURE__ */ named(
               aria-checked={isActive}
               className={cn(
                 "rounded-full px-3 py-1.5 text-sm font-medium transition-colors",
+                FOCUS_RING,
                 isActive
                   ? "bg-background text-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground",

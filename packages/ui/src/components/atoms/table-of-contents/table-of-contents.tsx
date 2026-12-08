@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import type { HeadingTag } from "../../../lib/types";
 import { cn } from "../../../lib/utils";
 
@@ -77,6 +78,7 @@ export function TableOfContents({
                 className={cn(
                   "block min-h-6 text-left text-sm transition-colors",
                   "hover:text-foreground",
+                  FOCUS_RING,
                   activeSection === section.id
                     ? "text-foreground font-medium"
                     : "text-muted-foreground",
