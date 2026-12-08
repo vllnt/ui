@@ -14,6 +14,7 @@
  *      installed by the same item.
  *   5. Shim imports resolve — bindings from "@vllnt/ui" must exist in the
  *      snapshot for the declared range (the source barrel for canary).
+ *      Preset rules used by a shim must also exist in that range.
  *   6. Imported packages are dependencies — every npm package a shim imports
  *      (other than React, React DOM and Next.js) must be in its item's
  *      "dependencies". With pnpm, a dependency of "@vllnt/ui" such as
@@ -40,6 +41,7 @@ import { collectPublicExports } from "../lib/public-exports";
 import { REGISTRY_HELPER_DIR } from "./inline-library-helpers";
 import {
   missingUiExports,
+  missingUiPresetRules,
   readPublishedExports,
   UI_CANARY_RANGE,
   UI_PACKAGE,
@@ -243,6 +245,13 @@ for (const item of registry.items) {
         `Item "${item.name}" (${file.path}) imports ${missing.join(", ")}, ` +
           `which ${UI_PACKAGE}@${range} does not export. Regenerate the shim ` +
           `or use APIs exported by the declared package.`,
+      );
+    }
+    const missingRules = range ? missingUiPresetRules(shimSource, range) : [];
+    if (missingRules.length > 0) {
+      errors.push(
+        `Item "${item.name}" (${file.path}) requires preset rules ${missingRules.join(", ")}, ` +
+          `which ${UI_PACKAGE}@${range} does not provide. Regenerate the shim.`,
       );
     }
   }
