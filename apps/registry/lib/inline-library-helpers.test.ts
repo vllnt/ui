@@ -4,6 +4,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import registry from "../registry.json";
 import { inlineLibraryHelpers } from "../scripts/inline-library-helpers";
 import { readPublishedExports } from "../scripts/registry-ui-exports";
 
@@ -97,6 +98,29 @@ describe("inlineLibraryHelpers", () => {
     expect(files.get("registry/default/lib/vllnt-hit-area.ts")).toContain(
       "relative ui-hit-area after:absolute after:left-1/2 after:top-1/2 after:size-full after:min-h-[var(--target-min,1.5rem)] after:min-w-[var(--target-min,1.5rem)]",
     );
+  });
+
+  it.each(["shimmer-button", "shiny-button", "magnetic-button"])(
+    "installs a preset with the hit-target rules for %s",
+    (name) => {
+      const item = registry.items.find((entry) => entry.name === name);
+      expect(item?.dependencies).toContain("@vllnt/ui@canary");
+    },
+  );
+
+  it("inlines the standalone effect button helper", () => {
+    const source =
+      'import { attachEffectButtonClip, EFFECT_BUTTON_FACE, EFFECT_BUTTON_SHEEN } from "../../lib/effect-button-clip";';
+    const { code, files } = inlineLibraryHelpers(
+      source,
+      libraryRoot,
+      publishedExports,
+    );
+
+    expect(code).toContain('from "./vllnt-effect-button-clip"');
+    expect(
+      files.get("registry/default/lib/vllnt-effect-button-clip.ts"),
+    ).toContain("export function attachEffectButtonClip");
   });
 
   it("leaves unpublished hooks with dependencies for the canary fallback", () => {

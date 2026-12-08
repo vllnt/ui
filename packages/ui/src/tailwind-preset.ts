@@ -8,6 +8,39 @@ import { animatePlugin } from "./tailwind-animate";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
+const effectButtonStyles = {
+  ".ui-effect-clip": {
+    alignItems: "inherit",
+    alignSelf: "stretch",
+    borderRadius: "inherit",
+    display: "inline-flex",
+    flex: "auto",
+    justifyContent: "inherit",
+    minWidth: "0",
+  },
+  ".ui-effect-clip[style]": {
+    border: "inherit",
+    borderColor: "transparent",
+    overflow: "hidden",
+    padding: "inherit",
+    position: "relative",
+  },
+  // The measured frame clips the painted contents and leaves the
+  // button's hit-area pseudo-element outside that clip.
+  ".ui-hit-area:has(> :where(.ui-effect-clip[style]))": {
+    overflow: "visible",
+  },
+  // Keep Magnetic's pointer-mode paint compositing. In touch and spatial
+  // modes the hint must not create a stacking context for the extended target.
+  ":where(:root[data-input=pointer]) .ui-magnetic-button": {
+    willChange: "transform",
+  },
+  "@media not all and (pointer: coarse)": {
+    ":where(:root:not([data-input=touch], [data-input=spatial])) .ui-magnetic-button":
+      { willChange: "transform" },
+  },
+};
+
 const preset: Partial<Config> = {
   content: [
     join(__dirname, "**/*.js"),
@@ -35,11 +68,19 @@ const preset: Partial<Config> = {
         },
         // An explicit row marker opts in to this stacking order.
         ":where([data-hit-row])": { isolation: "isolate" },
+        // A moving button paints as a unit. In an opted-in row, put its whole
+        // stacking context behind sibling faces and above their extensions.
+        ":where([data-hit-row]) > :where(.ui-magnetic-button)": {
+          zIndex: "-1",
+        },
         ":where([data-hit-row], [data-hit-row] > [data-slot=checkbox-group-item]) > :where(.ui-hit-area)::after":
           {
             zIndex: "-1",
           },
+        ":where([data-hit-row]:has(> .ui-magnetic-button)) > :where(.ui-hit-area)::after":
+          { zIndex: "-2" },
       });
+      addComponents(effectButtonStyles);
     },
   ],
   theme: {
