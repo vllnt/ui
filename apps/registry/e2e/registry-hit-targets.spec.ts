@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { dirname, isAbsolute, resolve } from "node:path";
+import { basename, dirname, isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { expect, test, type Locator } from "@playwright/test";
@@ -18,10 +18,10 @@ const CONSUMER_URL = "http://registry-consumer.test/";
 const ENTRY = `
 import { createRoot } from "react-dom/client";
 import "@vllnt/ui/styles.css";
-import { Button } from "./registry/default/button/button";
-import { ShimmerButton } from "./registry/default/shimmer-button/shimmer-button";
-import { ShinyButton } from "./registry/default/shiny-button/shiny-button";
-import { MagneticButton } from "./registry/default/magnetic-button/magnetic-button";
+import { Button } from "./components/ui/button";
+import { ShimmerButton } from "./components/ui/shimmer-button";
+import { ShinyButton } from "./components/ui/shiny-button";
+import { MagneticButton } from "./components/ui/magnetic-button";
 
 createRoot(document.getElementById("root")).render(
   <main className="flex flex-col items-start gap-16 p-16">
@@ -52,14 +52,22 @@ async function buildConsumer() {
       await readFile(new URL(`${item}.json`, DESCRIPTORS), "utf8"),
     ) as Descriptor;
     for (const file of descriptor.files) {
-      sources.set(resolve(INSTALL_ROOT, file.path), file.content);
+      sources.set(
+        resolve(INSTALL_ROOT, "components/ui", basename(file.path)),
+        file.content,
+      );
     }
   }
 
-  // Resolve the descriptor files as if shadcn had copied them into the app.
+  // The CLI installs these registry:component files side by side in its UI directory.
   // Tailwind scans their contents and the app entry without writing any files.
   const result = await build({
     configFile: false,
+    // Vite leaves these references intact when bundling in library mode.
+    define: {
+      "process.env": "{}",
+      "process.env.NODE_ENV": JSON.stringify("production"),
+    },
     root: INSTALL_ROOT,
     logLevel: "error",
     oxc: { jsx: { runtime: "automatic" } },
@@ -176,18 +184,21 @@ for (const [mode, size] of [
             hits(centerX + offset, centerY - edge) &&
             hits(centerX + offset, centerY + edge),
         );
-        const outside = edge + 1;
-        const exceedsSize =
-          hits(centerX - outside, centerY) ||
-          hits(centerX + outside, centerY) ||
-          hits(centerX, centerY - outside) ||
-          hits(centerX, centerY + outside);
-        return { reachesEveryEdge, exceedsSize };
+        const hitArea = getComputedStyle(element, "::after");
+        return {
+          width: hitArea.width,
+          height: hitArea.height,
+          reachesEveryEdge,
+        };
       }, size);
       expect.soft(
         target,
         `${name} has a ${size}px square ${mode} target`,
-      ).toEqual({ reachesEveryEdge: true, exceedsSize: false });
+      ).toEqual({
+        width: `${size}px`,
+        height: `${size}px`,
+        reachesEveryEdge: true,
+      });
     }
   });
 }
