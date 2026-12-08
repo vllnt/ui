@@ -4,6 +4,7 @@ import { Children, isValidElement, useState } from "react";
 
 import type { ReactElement, ReactNode } from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { named } from "../../../lib/named";
 import type { HeadingTag } from "../../../lib/types";
 import { cn } from "../../../lib/utils";
@@ -136,6 +137,7 @@ function InteractiveStep({
           aria-pressed={isCompleted}
           className={cn(
             "flex size-8 items-center justify-center rounded-full text-sm font-bold transition-colors",
+            FOCUS_RING,
             isCompleted
               ? "bg-green-700 text-white"
               : "bg-primary text-primary-foreground",

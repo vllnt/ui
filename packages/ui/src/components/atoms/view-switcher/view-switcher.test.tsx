@@ -13,6 +13,13 @@ import { type UIAdapter, UIProvider } from "../../../lib/ui-adapter";
 
 import { ViewSwitcher } from "./view-switcher";
 
+const FOCUS_RING_CLASSES = [
+  "focus-visible:outline-none",
+  "focus-visible:ring-2",
+  "focus-visible:ring-ring",
+  "focus-visible:ring-offset-2",
+];
+
 const mockNavigate = vi.fn();
 let mockSearchParameters = new URLSearchParams();
 const adapter: UIAdapter = {
@@ -216,5 +223,14 @@ describe("ViewSwitcher without a provider", () => {
     expect(replace).not.toHaveBeenCalled();
     expect(window.location.search).toBe("?category=docs&view=series");
     expect(scroll).not.toHaveBeenCalled();
+  });
+});
+
+it("ViewSwitcher shows the --ring focus ring on every tab", () => {
+  render(<ViewSwitcher options={defaultOptions} />, { wrapper: WithAdapter });
+  const tabs = screen.getAllByRole("tab");
+  expect(tabs).toHaveLength(2);
+  tabs.forEach((tab) => {
+    expect(tab).toHaveClass(...FOCUS_RING_CLASSES);
   });
 });

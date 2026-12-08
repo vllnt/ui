@@ -4,6 +4,7 @@ import { memo, Suspense } from "react";
 
 import type { KeyboardEvent } from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { named } from "../../../lib/named";
 import { moveRovingFocus } from "../../../lib/roving-focus";
 import {
@@ -67,6 +68,7 @@ function ViewSwitcherList({
             aria-selected={selected}
             className={cn(
               "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+              FOCUS_RING,
               selected
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground",

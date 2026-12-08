@@ -2,6 +2,7 @@
 
 import { useCallback } from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { cn } from "../../../lib/utils";
 
 import { useSocialFab, type UseSocialFabOptions } from "./use-social-fab";
@@ -40,6 +41,11 @@ export type SocialFabProps = {
   sharePlatforms?: SharePlatformConfig[];
 };
 
+const ACTION_BUTTON = cn(
+  "rounded px-3 py-1.5 text-left text-sm transition-colors hover:bg-accent",
+  FOCUS_RING,
+);
+
 function ShareMenu({
   onPlatformSelect,
   platforms,
@@ -55,7 +61,10 @@ function ShareMenu({
         };
         return (
           <button
-            className="rounded px-3 py-1.5 text-left text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            className={cn(
+              "rounded px-3 py-1.5 text-left text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
+              FOCUS_RING,
+            )}
             key={p.key}
             onClick={handleSelectSharePlatform}
             type="button"
@@ -71,11 +80,7 @@ function ShareMenu({
 function ActionButton({ action }: { action: SocialFabActionConfig }) {
   const handleRunAction = action.onClick;
   return (
-    <button
-      className="rounded px-3 py-1.5 text-left text-sm transition-colors hover:bg-accent"
-      onClick={handleRunAction}
-      type="button"
-    >
+    <button className={ACTION_BUTTON} onClick={handleRunAction} type="button">
       {action.label}
     </button>
   );
@@ -87,25 +92,31 @@ function ActionPanel({
   onShareHover,
   onShareLeave,
   shareLabel,
+  shareMenuOpen,
 }: {
   actions: SocialFabActionConfig[];
   isMobile: boolean;
   onShareHover: () => void;
   onShareLeave: () => void;
   shareLabel: string;
+  shareMenuOpen: boolean;
 }) {
   const shareAction = actions.find((a) => a.id === "share");
   const otherActions = actions.filter((a) => a.id !== "share");
   const handleShareClick = shareAction?.onClick;
   const handleShareMouseEnter = isMobile ? undefined : onShareHover;
   const handleShareMouseLeave = isMobile ? undefined : onShareLeave;
+  /* Keyboard focus opens the share menu like hover does. A mouse click has
+   * already opened it by hover, so focus then adds no second `share` event. */
+  const handleShareFocus = shareMenuOpen ? undefined : handleShareMouseEnter;
 
   return (
     <div className="flex flex-col gap-0.5 rounded-md border border-zinc-300 bg-background p-1.5 shadow-md dark:border-zinc-600">
       {shareAction ? (
         <button
-          className="rounded px-3 py-1.5 text-left text-sm transition-colors hover:bg-accent"
+          className={ACTION_BUTTON}
           onClick={handleShareClick}
+          onFocus={handleShareFocus}
           onMouseEnter={handleShareMouseEnter}
           onMouseLeave={handleShareMouseLeave}
           type="button"
@@ -143,6 +154,7 @@ function MainFabButton({
         "border border-zinc-300 bg-background dark:border-zinc-600",
         "transition-all duration-200 ease-out",
         "hover:-translate-y-0.5 hover:border-zinc-400 hover:shadow-md dark:hover:border-zinc-500",
+        FOCUS_RING,
       )}
       onClick={handleToggleSharePanel}
       type="button"
@@ -204,6 +216,7 @@ function ExpandedPanel({
         onShareHover={fab.handleShareHover}
         onShareLeave={fab.handleShareLeave}
         shareLabel={labels.share}
+        shareMenuOpen={fab.state.showShareMenu}
       />
     </div>
   );

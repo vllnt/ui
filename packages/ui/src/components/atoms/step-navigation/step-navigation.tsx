@@ -4,6 +4,7 @@ import { memo } from "react";
 
 import type { ReactNode } from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 
@@ -27,6 +28,7 @@ const buttonClassName = cn(
   "rounded-md px-3 py-2 text-sm font-medium transition-colors",
   "hover:bg-accent hover:text-accent-foreground",
   "disabled:pointer-events-none disabled:opacity-40",
+  FOCUS_RING,
 );
 
 function ChevronIcon({ d }: { d: string }): React.ReactNode {

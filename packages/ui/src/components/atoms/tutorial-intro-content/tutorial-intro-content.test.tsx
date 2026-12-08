@@ -3,6 +3,13 @@ import { describe, expect, it, vi } from "vitest";
 
 import { TutorialIntroContent } from "./tutorial-intro-content";
 
+const FOCUS_RING_CLASSES = [
+  "focus-visible:outline-none",
+  "focus-visible:ring-2",
+  "focus-visible:ring-ring",
+  "focus-visible:ring-offset-2",
+];
+
 const markdownParser = vi.hoisted(() => ({ loads: 0 }));
 
 vi.mock("react-markdown", async (importOriginal) => {
@@ -76,4 +83,16 @@ describe("TutorialIntroContent", () => {
     );
     expect(container.querySelector("section")).toHaveClass("custom-intro");
   });
+});
+
+it("TutorialIntroContent shows the --ring focus ring on links", async () => {
+  render(
+    <TutorialIntroContent
+      content="Use [pnpm](https://pnpm.io) for installs."
+      title="Setup"
+    />,
+  );
+  expect(await screen.findByRole("link", { name: "pnpm" })).toHaveClass(
+    ...FOCUS_RING_CLASSES,
+  );
 });

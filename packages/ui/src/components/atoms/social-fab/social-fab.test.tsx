@@ -3,6 +3,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { SocialFAB, type SocialFabProps } from "./social-fab";
 
+const FOCUS_RING_CLASSES = [
+  "focus-visible:outline-none",
+  "focus-visible:ring-2",
+  "focus-visible:ring-ring",
+  "focus-visible:ring-offset-2",
+];
+
 const originalInnerWidth = window.innerWidth;
 
 const labels = {
@@ -130,5 +137,63 @@ describe("SocialFAB", () => {
       "_blank",
       "noopener,noreferrer",
     );
+  });
+});
+
+describe("SocialFAB focus", () => {
+  const sharePlatforms = [
+    {
+      buildUrl: (pageUrl: string) => `https://share.example/?url=${pageUrl}`,
+      key: "example",
+      label: "Example Network",
+    },
+  ];
+
+  afterEach(() => {
+    setViewportWidth(originalInnerWidth);
+  });
+
+  it("shows the --ring focus ring on every button", () => {
+    renderSocialFab({ sharePlatforms });
+    fireEvent.click(getMainButton("Share"));
+    fireEvent.mouseEnter(getFirstButton("Share"));
+    const buttons = screen.getAllByRole("button");
+    expect(buttons).toHaveLength(4);
+    buttons.forEach((button) => {
+      expect(button).toHaveClass(...FOCUS_RING_CLASSES);
+    });
+  });
+
+  it("opens the share platforms when the Share button gets keyboard focus", () => {
+    const onAction = vi.fn();
+    renderSocialFab({ onAction, sharePlatforms });
+    fireEvent.click(getMainButton("Share"));
+    expect(
+      screen.queryByRole("button", { name: "Example Network" }),
+    ).not.toBeInTheDocument();
+    fireEvent.focus(getFirstButton("Share"));
+    expect(
+      screen.getByRole("button", { name: "Example Network" }),
+    ).toBeInTheDocument();
+    expect(onAction).toHaveBeenCalledExactlyOnceWith("share");
+  });
+
+  it("reports one share action when hover and then focus open the menu", () => {
+    const onAction = vi.fn();
+    renderSocialFab({ onAction, sharePlatforms });
+    fireEvent.click(getMainButton("Share"));
+    fireEvent.mouseEnter(getFirstButton("Share"));
+    fireEvent.focus(getFirstButton("Share"));
+    expect(onAction).toHaveBeenCalledExactlyOnceWith("share");
+  });
+
+  it("keeps the share platforms closed on focus at a mobile width", () => {
+    setViewportWidth(390);
+    renderSocialFab({ sharePlatforms });
+    fireEvent.click(getMainButton("Share"));
+    fireEvent.focus(getFirstButton("Share"));
+    expect(
+      screen.queryByRole("button", { name: "Example Network" }),
+    ).not.toBeInTheDocument();
   });
 });
