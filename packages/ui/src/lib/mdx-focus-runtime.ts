@@ -6,16 +6,26 @@ import { cn } from "./utils";
 
 const formControls = /^(button|input|select|textarea)$/;
 
+type LiteralAttributes = {
+  className?: string;
+  disabled?: boolean;
+  href?: string;
+  role?: string;
+  tabIndex?: number;
+  type?: string;
+};
+
 function withLiteralFocus(render: typeof runtime.jsx): typeof runtime.jsx {
   return (type, props, key) => {
-    const attributes = props as {
-      className?: string;
-      disabled?: boolean;
-      href?: string;
-      tabIndex?: number;
-      type?: string;
-    };
-    const { className, disabled, href, tabIndex, type: inputType } = attributes;
+    const attributes = props as LiteralAttributes;
+    const {
+      className,
+      disabled,
+      href,
+      role,
+      tabIndex,
+      type: inputType,
+    } = attributes;
     const focusable =
       typeof type === "string" &&
       (tabIndex ?? 0) >= 0 &&
@@ -25,7 +35,7 @@ function withLiteralFocus(render: typeof runtime.jsx): typeof runtime.jsx {
           (formControls.test(type)
             ? !disabled &&
               (type !== "input" || !/^hidden$/i.test(inputType ?? ""))
-            : tabIndex != undefined));
+            : tabIndex != undefined && (role === "button" || role === "link")));
     return render(
       type,
       focusable

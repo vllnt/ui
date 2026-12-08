@@ -15,7 +15,9 @@ const content = [
   '<select aria-label="Choice"><option>One</option></select>',
   '<textarea aria-label="Notes" />',
   '<span role="button" tabIndex={0}>Focusable</span>',
+  '<span role="link" tabIndex={0}>Custom link</span>',
   '<a href="">Current page</a>',
+  "<span tabIndex={0}>Tabbable text</span>",
   '<span role="button" tabIndex={-1}>Skipped control</span>',
   "<button tabIndex={-1}>Skipped button</button>",
   "<button disabled>Disabled action</button>",
@@ -37,11 +39,13 @@ function expectLiteralControlsToHaveRings() {
     screen.getByRole("combobox", { name: "Choice" }),
     screen.getByRole("textbox", { name: "Notes" }),
     screen.getByRole("button", { name: "Focusable" }),
+    screen.getByRole("link", { name: "Custom link" }),
     currentPage,
   ].forEach((element) => {
     expect.soft(element).toHaveClass(...FOCUS_RING.split(" "));
   });
   [
+    screen.getByText("Tabbable text"),
     screen.getByRole("button", { name: "Skipped control" }),
     screen.getByRole("button", { name: "Skipped button" }),
     screen.getByRole("button", { name: "Disabled action" }),
