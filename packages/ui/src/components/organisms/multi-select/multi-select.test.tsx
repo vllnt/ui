@@ -2,6 +2,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type * as React from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
+
 import { MultiSelect } from "./multi-select";
 
 const OPTIONS = [
@@ -96,9 +98,13 @@ describe("MultiSelect", () => {
 
     const trigger = screen.getByRole("combobox");
 
+    expect(trigger).toHaveClass(...FOCUS_RING.split(" "));
     trigger.focus();
     fireEvent.keyDown(trigger, { key: "ArrowDown" });
 
+    expect(
+      screen.getByRole("combobox", { name: "Search options" }),
+    ).toHaveClass(...FOCUS_RING.split(" "));
     expect(trigger).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("listbox")).toHaveAttribute(
       "aria-multiselectable",

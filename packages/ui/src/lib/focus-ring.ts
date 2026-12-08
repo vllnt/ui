@@ -9,3 +9,6 @@
  */
 export const FOCUS_RING =
   "ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+
+/** Keep the indicator visible when a scrolling container clips its bounds. */
+export const FOCUS_RING_INSET = `focus-visible:ring-inset ${FOCUS_RING}`;

@@ -1,6 +1,8 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
+
 import { mdxComponents, TutorialMDX } from "./tutorial-mdx";
 
 const compiler = vi.hoisted(() => ({ loaded: vi.fn() }));
@@ -58,6 +60,9 @@ describe("TutorialMDX", () => {
       "href",
       "https://example.com",
     );
+    expect(screen.getByRole("link", { name: "guide" })).toHaveClass(
+      ...FOCUS_RING.split(" "),
+    );
     expect(screen.getByText("pnpm test")).toBeInTheDocument();
     expect(screen.getByText("Learn")).toBeInTheDocument();
     expect(screen.getByText("Verify")).toBeInTheDocument();
@@ -87,11 +92,20 @@ describe("TutorialMDX", () => {
   it("renders tutorial MDX components through the component map", async () => {
     await act(async () => {
       render(
-        <TutorialMDX content='<Callout title="Heads up" variant="tip">Remember the flow.</Callout>' />,
+        <TutorialMDX
+          content={[
+            '<Callout title="Heads up" variant="tip">Remember the flow.</Callout>',
+            "",
+            "Read the [guide](/guide).",
+          ].join("\n")}
+        />,
       );
     });
     expect(await screen.findByRole("alert")).toHaveTextContent("Heads up");
     expect(screen.getByText("Remember the flow.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "guide" })).toHaveClass(
+      ...FOCUS_RING.split(" "),
+    );
     expect(compiler.loaded).toHaveBeenCalledTimes(1);
   });
 

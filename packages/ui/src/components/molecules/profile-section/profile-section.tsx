@@ -1,6 +1,6 @@
 import type { HeadingTag } from "../../../lib/types";
 import { AdapterImage, AdapterLink } from "../../../lib/ui-adapter";
-import { Button } from "../../atoms/button/button";
+import { buttonVariants } from "../../atoms/button/button";
 
 export type ProfileDict = {
   profile: {
@@ -65,14 +65,17 @@ export function ProfileSection({
         <div className="flex flex-wrap justify-center items-center gap-2">
           {socialLinks?.map((link) => (
             <AdapterLink
+              className={buttonVariants({
+                className: "w-32",
+                size: "sm",
+                variant: "outline",
+              })}
               href={link.href}
               key={link.href}
               rel="noopener noreferrer"
               target="_blank"
             >
-              <Button className="w-32" size="sm" variant="outline">
-                {link.label}
-              </Button>
+              {link.label}
             </AdapterLink>
           ))}
         </div>

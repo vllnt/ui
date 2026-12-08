@@ -2,6 +2,8 @@ import { render, screen } from "@testing-library/react";
 import type React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
+
 import { MDXContent } from "./mdx-content";
 
 const compiler = vi.hoisted(() => ({ loads: 0 }));
@@ -31,7 +33,7 @@ describe("MDXContent", () => {
     render(
       await MDXContent({
         components: { Note },
-        content: "<Note>Compiled content</Note>",
+        content: "<Note>Compiled content</Note>\n\nRead the [guide](/guide).",
       }),
     );
     render(
@@ -42,6 +44,9 @@ describe("MDXContent", () => {
     );
 
     expect(screen.getByText("Compiled content")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "guide" })).toHaveClass(
+      ...FOCUS_RING.split(" "),
+    );
     expect(screen.getByText("Compiled again")).toBeInTheDocument();
     expect(compiler.loads).toBe(1);
   });
@@ -80,6 +85,9 @@ describe("MDXContent", () => {
     expect(screen.getByRole("link", { name: "docs" })).toHaveAttribute(
       "href",
       "https://example.com",
+    );
+    expect(screen.getByRole("link", { name: "docs" })).toHaveClass(
+      ...FOCUS_RING.split(" "),
     );
     expect(screen.getByText("Install")).toBeInTheDocument();
     expect(screen.getByText("Ship")).toBeInTheDocument();
@@ -125,7 +133,7 @@ describe("MDXContent", () => {
       .spyOn(console, "error")
       .mockImplementation(() => null);
     const node = await MDXContent({
-      content: "## Fallback content\n\n<Broken",
+      content: "## Fallback content\n\nRead the [guide](/guide).\n\n<Broken",
     });
 
     render(node);
@@ -133,6 +141,9 @@ describe("MDXContent", () => {
     expect(
       screen.getByRole("heading", { name: "Fallback content" }),
     ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "guide" })).toHaveClass(
+      ...FOCUS_RING.split(" "),
+    );
     expect(consoleError).toHaveBeenCalledWith(
       "Error rendering MDX:",
       expect.any(Error),
