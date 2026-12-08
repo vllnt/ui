@@ -1,11 +1,16 @@
+import { type ReactNode, useState } from "react";
+
 import { Button } from "./atoms/button/button";
 import { ButtonGroup } from "./atoms/button-group/button-group";
+import { Checkbox } from "./atoms/checkbox/checkbox";
 import { DateField } from "./atoms/date-field/date-field";
 import { FloatingActionButton } from "./atoms/floating-action-button/floating-action-button";
 import { Input } from "./atoms/input/input";
+import { Label } from "./atoms/label/label";
 import { Link } from "./atoms/link/link";
 import { NativeSelect } from "./atoms/native-select/native-select";
 import { PasswordInput } from "./atoms/password-input/password-input";
+import { RadioGroup, RadioGroupItem } from "./atoms/radio-group/radio-group";
 import { Rating } from "./atoms/rating/rating";
 import { SearchField } from "./atoms/search-field/search-field";
 import {
@@ -29,6 +34,10 @@ import { Toast, ToastAction } from "./atoms/toast/toast";
 import { Toggle } from "./atoms/toggle/toggle";
 import { Toolbar } from "./atoms/toolbar/toolbar";
 import { Calendar } from "./molecules/calendar/calendar";
+import {
+  CheckboxGroup,
+  CheckboxGroupItem,
+} from "./molecules/checkbox-group/checkbox-group";
 import { ThemeBar } from "./molecules/theme-bar/theme-bar";
 import {
   ToggleGroup,
@@ -249,6 +258,137 @@ export function WrappedActionsPreview() {
         </Link>
         <Button className="w-full">Later action</Button>
       </div>
+    </div>
+  );
+}
+
+type ChoiceKind = "checkbox" | "radio";
+type ChoiceLayout =
+  | "button-first"
+  | "button-last"
+  | "horizontal"
+  | "nested-first"
+  | "nested-last"
+  | "vertical";
+
+function Choice({ kind, name }: { kind: ChoiceKind; name: string }) {
+  if (kind === "checkbox") {
+    return <CheckboxGroupItem value={name}>{name}</CheckboxGroupItem>;
+  }
+
+  return (
+    <div className="flex items-center gap-2">
+      <RadioGroupItem id={name} value={name} />
+      <Label htmlFor={name}>{name}</Label>
+    </div>
+  );
+}
+
+function ChoiceGroup({
+  children,
+  kind,
+  orientation = "vertical",
+  tight,
+}: {
+  children: ReactNode;
+  kind: ChoiceKind;
+  orientation?: "horizontal" | "vertical";
+  tight: boolean;
+}) {
+  const gap = tight ? "gap-0" : "gap-2";
+  if (kind === "checkbox") {
+    return (
+      <CheckboxGroup className={gap} orientation={orientation}>
+        {children}
+      </CheckboxGroup>
+    );
+  }
+
+  return (
+    <RadioGroup
+      aria-label="Choice group"
+      className={orientation === "horizontal" ? `flex ${gap}` : gap}
+      data-testid="choice-group"
+      orientation={orientation}
+    >
+      {children}
+    </RadioGroup>
+  );
+}
+
+export function GroupedChoicesPreview({
+  kind,
+  layout,
+  tight = true,
+}: {
+  kind: ChoiceKind;
+  layout: ChoiceLayout;
+  tight?: boolean;
+}) {
+  const [pressed, setPressed] = useState(false);
+  const first = <Choice kind={kind} name="First" />;
+  const second = <Choice kind={kind} name="Second" />;
+
+  if (layout === "horizontal" || layout === "vertical") {
+    return (
+      <div className="p-12">
+        <ChoiceGroup kind={kind} orientation={layout} tight={tight}>
+          {first}
+          {second}
+        </ChoiceGroup>
+      </div>
+    );
+  }
+
+  if (layout === "nested-first" || layout === "nested-last") {
+    const inner = (
+      <ChoiceGroup kind={kind} tight={tight}>
+        {second}
+      </ChoiceGroup>
+    );
+    return (
+      <div className="p-12">
+        <ChoiceGroup kind={kind} tight={tight}>
+          <div className={tight ? "grid" : "grid gap-1"}>
+            {layout === "nested-first" ? inner : first}
+            {layout === "nested-first" ? first : inner}
+          </div>
+        </ChoiceGroup>
+      </div>
+    );
+  }
+
+  const button = (
+    <Button
+      aria-label="Action"
+      aria-pressed={pressed}
+      className="size-8"
+      onClick={() => {
+        setPressed((value) => !value);
+      }}
+      size="icon"
+    >
+      +
+    </Button>
+  );
+  const group = (
+    <ChoiceGroup kind={kind} tight={tight}>
+      {first}
+    </ChoiceGroup>
+  );
+  return (
+    <div className="flex items-center p-12">
+      {layout === "button-first" ? button : group}
+      {layout === "button-first" ? group : button}
+    </div>
+  );
+}
+
+export function StandaloneCheckboxPreview() {
+  return (
+    <div className="flex items-center gap-2 p-12">
+      <Checkbox id="standalone-choice" />
+      <Label htmlFor="standalone-choice">Standalone</Label>
     </div>
   );
 }

@@ -8,6 +8,24 @@ import { animatePlugin } from "./tailwind-animate";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
+const choiceHitArea = {
+  // Touch and spatial targets reserve space around the 16 px glyph.
+  ".ui-hit-area-choice": {
+    "--choice-target": "var(--target-min, 1.5rem)",
+    margin:
+      "max(0px, min(calc((var(--choice-target) - 1rem) / 2), calc(var(--choice-target) - var(--size-target-pointer, 1.5rem))))",
+  },
+  // Control faces and labels take priority where pointer targets meet.
+  ".ui-hit-area-choice::before, .ui-hit-area:where(:has(+ .ui-hit-area-choice, + * .ui-hit-area-choice))::before":
+    {
+      content: '""',
+      inset: "-1px",
+      position: "absolute",
+      zIndex: "1",
+    },
+  ":where(.ui-hit-area-choice) ~ label": { zIndex: "1" },
+};
+
 const preset: Partial<Config> = {
   content: [
     join(__dirname, "**/*.js"),
@@ -22,6 +40,7 @@ const preset: Partial<Config> = {
     // The preset provides these defaults when the app imports theme variables.
     ({ addComponents }: PluginAPI) => {
       addComponents({
+        ...choiceHitArea,
         ".ui-hit-area::after": {
           content: '""',
           height: "100%",
@@ -35,7 +54,7 @@ const preset: Partial<Config> = {
         },
         // An explicit row marker opts in to this stacking order.
         ":where([data-hit-row])": { isolation: "isolate" },
-        ":where([data-hit-row], [data-hit-row] > [data-slot=checkbox-group-item]) > :where(.ui-hit-area)::after":
+        ":where([data-hit-row], [data-hit-row] > [data-slot=checkbox-group-item]) > :where(.ui-hit-area:not(.ui-hit-area-choice))::after":
           {
             zIndex: "-1",
           },
