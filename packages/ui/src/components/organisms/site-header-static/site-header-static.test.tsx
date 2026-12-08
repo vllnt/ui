@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import { HOSTILE_LINK_DATA } from "../../../__tests__/hostile-link-data";
 import { requireElement } from "../../../__tests__/require-element";
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import type { ShellLinkData, ShellLinkSlot } from "../../../lib/shell-link";
 import type {
   NetworkSwitcherItem,
@@ -235,6 +236,21 @@ const EVERY_ANCHOR = {
     name: "Français",
   },
 } satisfies Partial<SiteHeaderStaticProps>;
+
+describe("SiteHeaderStatic keyboard focus", () => {
+  it.each([
+    { count: 11, name: "without a network", props: {} },
+    { count: 13, name: "with a network", props: { network: NETWORK } },
+  ])(
+    "gives every control the keyboard focus ring $name",
+    ({ count, props }) => {
+      const header = dom({ ...EVERY_ANCHOR, ...props });
+      const controls = header.querySelectorAll("a[href], button");
+      expect(controls).toHaveLength(count);
+      controls.forEach((control) => expect(control).toHaveClass(FOCUS_RING));
+    },
+  );
+});
 
 const SLOT_ATTRIBUTE = / data-shell-slot="[^"]*"/g;
 

@@ -92,19 +92,26 @@ test.describe("NetworkSwitcher fullScreenBelow={768} at 390 px", () => {
     const problems = collectProblems(page);
     await mount(<NetworkSwitcherPreview />);
     const trigger = page.getByRole("button", { name: /Acme network/ });
-    await trigger.click();
-    await expect(
-      page.getByRole("button", { name: "Close sites" }),
-    ).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(trigger).toBeFocused();
+    await expect(trigger).toHaveCSS("box-shadow", /4px/);
+    await page.keyboard.press("Enter");
+    const close = page.getByRole("button", { name: "Close sites" });
+    await expect(close).toBeFocused();
+    await expect(close).toHaveCSS("box-shadow", /4px/);
 
     // Close, the header has no stop, then the search field.
     await page.keyboard.press("Tab");
-    await expect(page.getByRole("searchbox")).toBeFocused();
+    const search = page.getByRole("searchbox");
+    await expect(search).toBeFocused();
+    await expect(search).toHaveCSS("box-shadow", /4px/);
     await page.keyboard.type("CAFE");
     await expect(page.getByRole("link", { name: "Café" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Site 1" })).toHaveCount(0);
     await page.keyboard.press("ArrowDown");
-    await expect(page.getByRole("link", { name: "Café" })).toBeFocused();
+    const row = page.getByRole("link", { name: "Café" });
+    await expect(row).toBeFocused();
+    await expect(row).toHaveCSS("box-shadow", /4px/);
 
     await page.getByRole("searchbox").fill("zzz");
     await expect(page.getByRole("status")).toHaveText("No site matches “zzz”");
@@ -238,7 +245,10 @@ test.describe("NetworkSwitcher fullScreenBelow={768} at 1280 px", () => {
   }) => {
     const problems = collectProblems(page);
     await mount(<NetworkSwitcherPreview />);
-    await page.getByRole("button", { name: /Acme network/ }).click();
+    const trigger = page.getByRole("button", { name: /Acme network/ });
+    await trigger.click();
+    await expect(trigger).toBeFocused();
+    await expect(trigger).toHaveCSS("box-shadow", "none");
 
     const panel = page.locator("#site-network");
     await expect(panel).toBeVisible();

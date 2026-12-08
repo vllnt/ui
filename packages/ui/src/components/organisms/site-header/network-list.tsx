@@ -1,5 +1,6 @@
 import type { ComponentType, MouseEventHandler, ReactNode } from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { type ShellHealth, shellHealthHint } from "../../../lib/shell-health";
 import {
   linkMark,
@@ -170,8 +171,7 @@ export type HomeLinkProps = {
 /** The id of the switcher panel. Tests and end-to-end checks read it. */
 export const NETWORK_PANEL_ID = "site-network";
 
-const ROW =
-  "flex min-h-[var(--size-control-xs)] w-full flex-col items-start justify-center rounded-md px-2 text-sm";
+const ROW = `flex min-h-[var(--size-control-xs)] w-full flex-col items-start justify-center rounded-md px-2 text-sm ${FOCUS_RING}`;
 const LINK_ROW = `${ROW} font-normal text-foreground hover:bg-accent hover:text-accent-foreground hover:no-underline`;
 /**
  * Secondary, not muted: in the dark theme muted is black like the page, so a

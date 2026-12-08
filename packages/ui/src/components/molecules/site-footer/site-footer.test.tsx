@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { HOSTILE_LINK_DATA } from "../../../__tests__/hostile-link-data";
 import { requireElement } from "../../../__tests__/require-element";
 import { WithRouterAdapter } from "../../../__tests__/router-adapter";
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import type { ShellLinkData } from "../../../lib/shell-link";
 
 import { SiteFooter, type SiteFooterColumn } from "./site-footer";
@@ -47,6 +48,13 @@ function renderFooter(
 }
 
 describe("SiteFooter", () => {
+  it("gives every internal and external link the keyboard focus ring", () => {
+    renderFooter();
+    const links = screen.getAllByRole("link");
+    expect(links).toHaveLength(4);
+    links.forEach((link) => expect(link).toHaveClass(FOCUS_RING));
+  });
+
   it("is a contentinfo landmark outside main", () => {
     const { container } = renderFooter();
     const footer = screen.getByRole("contentinfo");
