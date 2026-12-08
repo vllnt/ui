@@ -4,6 +4,7 @@ import type {
   ReactNode,
 } from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { PAGE_COLUMN, SHELL_HIT_AREA } from "../../../lib/shell-layout";
 import {
   linkMark,
@@ -161,13 +162,12 @@ export type SiteHeaderProps = {
  * The library `Link` bar size gives the height from `--size-control-xs`; the
  * bar keeps its width at the same size.
  */
-const BAR_LINK =
-  "h-[var(--size-control-xs)] min-w-[var(--size-control-xs)] justify-center px-1 text-sm font-normal hover:no-underline aria-[current=page]:text-foreground";
+const BAR_LINK = `h-[var(--size-control-xs)] min-w-[var(--size-control-xs)] justify-center px-1 text-sm font-normal hover:no-underline aria-[current=page]:text-foreground ${FOCUS_RING}`;
 
 /** The classes of the bar, which both headers share so they look the same. */
 export const BAR = {
   actions: "ml-auto flex items-center gap-2 md:gap-4",
-  brand: `${SHELL_HIT_AREA} inline-flex items-center rounded-sm text-xl font-semibold`,
+  brand: `${SHELL_HIT_AREA} inline-flex items-center rounded-sm text-xl font-semibold ${FOCUS_RING}`,
   cta: "hidden md:inline-flex [@media(pointer:coarse)]:h-11",
   links: "hidden items-center gap-2 md:flex",
   locale: "hidden min-[1200px]:inline-flex [@media(pointer:coarse)]:h-11",
@@ -178,7 +178,7 @@ export const BAR = {
 /** The classes of the menu, which both headers share so they look the same. */
 export const MENU = {
   cta: "mt-4 w-full",
-  link: "min-h-[var(--size-control-xs)] w-full rounded-md px-2 text-sm font-normal text-foreground hover:bg-accent hover:text-accent-foreground hover:no-underline aria-[current=page]:font-medium",
+  link: `min-h-[var(--size-control-xs)] w-full rounded-md px-2 text-sm font-normal text-foreground hover:bg-accent hover:text-accent-foreground hover:no-underline aria-[current=page]:font-medium ${FOCUS_RING}`,
   nav: `${PAGE_COLUMN} flex flex-col gap-1 pb-8 pt-4`,
 } as const;
 

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HOSTILE_LINK_DATA } from "../../../__tests__/hostile-link-data";
 import { requireElement } from "../../../__tests__/require-element";
 import { stubMatchMedia } from "../../../__tests__/stub-match-media";
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import type { ShellLinkData, ShellLinkSlot } from "../../../lib/shell-link";
 
 import type { SiteHeaderProps } from "./nav-parts";
@@ -472,6 +473,24 @@ const EVERY_ANCHOR: Partial<SiteHeaderProps> = {
   items: EVERY_ANCHOR_ITEMS,
   locale: EVERY_ANCHOR_LOCALE,
 };
+
+describe("SiteHeader navigation focus", () => {
+  it.each([false, true])(
+    "gives bar and menu controls the keyboard focus ring with external CTA %s",
+    (external) => {
+      renderHeader({ ...EVERY_ANCHOR, cta: { ...EVERY_ANCHOR_CTA, external } });
+      fireEvent.click(screen.getByRole("button", { name: LABELS.open }));
+
+      const header = within(screen.getByRole("banner"));
+      const links = header.getAllByRole("link");
+      expect(links).toHaveLength(10);
+      links.forEach((link) => expect(link).toHaveClass(FOCUS_RING));
+      expect(header.getByRole("button", { name: LABELS.close })).toHaveClass(
+        FOCUS_RING,
+      );
+    },
+  );
+});
 
 function serverHtml(props: Partial<SiteHeaderProps> = {}): string {
   return renderToStaticMarkup(

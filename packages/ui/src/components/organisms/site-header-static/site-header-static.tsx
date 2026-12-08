@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { named } from "../../../lib/named";
 import { linkMark, shellLinkProps } from "../../../lib/shell-link";
 import {
@@ -213,7 +214,7 @@ function TitlePopover({
     <>
       <UiLink
         asChild
-        className={`${NETWORK_TRIGGER} ${TITLE_OPEN}`}
+        className={`${NETWORK_TRIGGER} ${TITLE_OPEN} ${FOCUS_RING}`}
         variant="muted"
       >
         <button

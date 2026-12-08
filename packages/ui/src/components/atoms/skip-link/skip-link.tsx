@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { named } from "../../../lib/named";
 import { PAGE_COLUMN } from "../../../lib/shell-layout";
 
@@ -14,10 +15,9 @@ export type SkipLinkProps = {
 /**
  * Hidden until it has focus. Then it shows fixed at the content edge: it sits
  * in a page column, and a fixed box with no `left` keeps the left of its place
- * in the flow. The global `:focus-visible` outline draws the ring.
+ * in the flow.
  */
-const SKIP_LINK =
-  "sr-only focus:not-sr-only focus:fixed focus:top-3 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground";
+const SKIP_LINK = `sr-only focus:not-sr-only focus:fixed focus:top-3 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground ${FOCUS_RING}`;
 
 /**
  * The first tab stop of a page: it stays hidden until it has focus, then jumps

@@ -3,9 +3,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { stubMatchMedia } from "../../../__tests__/stub-match-media";
+import { FOCUS_RING } from "../../../lib/focus-ring";
 
 import type { SiteHeaderProps } from "./nav-parts";
-import { filterNetworkGroups, type SiteNetwork } from "./network-list";
+import {
+  filterNetworkGroups,
+  NetworkGroups,
+  type SiteNetwork,
+} from "./network-list";
 import { SiteHeader } from "./site-header";
 
 const LABELS = {
@@ -98,6 +103,17 @@ describe("filterNetworkGroups", () => {
 });
 
 describe("NetworkSwitcher below fullScreenBelow", () => {
+  it("gives the title, the sheet's Close control and search the keyboard focus ring", () => {
+    renderHeader();
+    expect(openSwitcher()).toHaveClass(FOCUS_RING);
+    expect(screen.getByRole("button", { name: "Close sites" })).toHaveClass(
+      FOCUS_RING,
+    );
+    expect(screen.getByRole("searchbox", { name: "Search sites" })).toHaveClass(
+      FOCUS_RING,
+    );
+  });
+
   it("opens as a labelled modal dialog with focus on Close", () => {
     renderHeader();
     openSwitcher();
@@ -190,6 +206,32 @@ describe("NetworkSwitcher below fullScreenBelow", () => {
     expect(html).toContain('data-fullscreen-below="768"');
     expect(html).not.toContain('role="dialog"');
     expect(html).not.toContain("aria-modal");
+  });
+
+  it("gives the no-script home link the keyboard focus ring", () => {
+    const html = renderToStaticMarkup(
+      <SiteHeader
+        brand="Acme"
+        homeHref="/"
+        items={[]}
+        labels={LABELS}
+        network={SHEET}
+      />,
+    );
+    const fallback = document.createElement("div");
+    fallback.innerHTML = /<noscript>(.*?)<\/noscript>/s.exec(html)?.[1] ?? "";
+    expect(
+      within(fallback).getByRole("link", { name: LABELS.home }),
+    ).toHaveClass(FOCUS_RING);
+  });
+});
+
+describe("NetworkGroups", () => {
+  it("gives the current site and every other site row the keyboard focus ring", () => {
+    render(<NetworkGroups groups={GROUPS} homeHref="/" />);
+    const links = screen.getAllByRole("link");
+    expect(links).toHaveLength(3);
+    links.forEach((link) => expect(link).toHaveClass(FOCUS_RING));
   });
 });
 

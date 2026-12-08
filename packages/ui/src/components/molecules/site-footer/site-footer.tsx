@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { HIT_AREA_DENSE } from "../../../lib/hit-area";
 import { named } from "../../../lib/named";
 import {
@@ -102,7 +103,7 @@ function columnsGrid(count: number): string {
 }
 
 /** The footer link: the library `Link` bar size, quiet, with no underline. */
-const LINK_CLASS = "font-normal hover:no-underline";
+const LINK_CLASS = `font-normal hover:no-underline ${FOCUS_RING}`;
 
 function FooterLinkItem({
   id,

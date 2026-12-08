@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
+
 import { SkipLink } from "./skip-link";
 
 describe("SkipLink", () => {
@@ -23,6 +25,7 @@ describe("SkipLink", () => {
     render(<SkipLink>Skip to content</SkipLink>);
     const link = screen.getByRole("link", { name: "Skip to content" });
     expect(link).toHaveClass("sr-only", "focus:not-sr-only", "focus:fixed");
+    expect(link).toHaveClass(FOCUS_RING);
   });
 
   it("sits in a page column", () => {

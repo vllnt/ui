@@ -13,6 +13,7 @@ import {
 
 import { flushSync } from "react-dom";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { moveRovingFocus } from "../../../lib/roving-focus";
 import type { ShellMaterial } from "../../../lib/shell-material";
 import { AdapterLink } from "../../../lib/ui-adapter";
@@ -55,7 +56,7 @@ const ROWS = 'a[data-shell-slot="switcher"]';
  * The link home of a page that runs no script: it covers the title, so a press
  * on the title goes home, as it did when the title was the brand link.
  */
-const NO_SCRIPT_HOME = "absolute inset-y-0 -left-2 right-0 rounded-md";
+const NO_SCRIPT_HOME = `absolute inset-y-0 -left-2 right-0 rounded-md ${FOCUS_RING}`;
 
 /** The open fill reads the state the button already announces. */
 const OPEN_FILL =
@@ -188,7 +189,7 @@ function Trigger({
   return (
     <UiLink
       asChild
-      className={`${NETWORK_TRIGGER} ${OPEN_FILL}`}
+      className={`${NETWORK_TRIGGER} ${OPEN_FILL} ${FOCUS_RING}`}
       variant="muted"
     >
       <button
