@@ -24,7 +24,7 @@ import { StatusIndicator } from '@vllnt/ui'
 ## Usage
 
 ```tsx
-<StatusIndicator status="operational" label="API" />
+<StatusIndicator tone="success" label="API" />
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
@@ -35,6 +35,8 @@ import { StatusIndicator } from '@vllnt/ui'
 
 {/* api-table:start */}
 
+Props: `StatusIndicatorProps`
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `icon` | `React.ReactNode` | No | React content (JSX, string, number, etc.) |
@@ -42,7 +44,7 @@ import { StatusIndicator } from '@vllnt/ui'
 | `pulse` | `boolean` | No | `true` or `false` |
 | `showDot` | `boolean` | No | `true` or `false` |
 
-Also accepts all native `HTMLSpanElement` attributes.
+Also accepts all native `HTMLSpanElement` attributes and the variant props `size`, `tone` and `variant`.
 
 {/* api-table:end */}
 
@@ -50,6 +52,22 @@ Also accepts all native `HTMLSpanElement` attributes.
 
 - Pair with \`StatusBoard\` for the full health grid and \`LiveFeed\` for the rolling event stream.
 - Distinct from \`SeverityBadge\` (one-shot incident severity): \`StatusIndicator\` reads as a live dot.
+
+## Tones
+
+Every tone draws from the theme tokens (`success`, `warning`, `destructive`, `info` and their `-foreground` pairs), so the pill follows light and dark and any theme that sets those tokens.
+
+| Variant | Pill | Text |
+| ------- | ---- | ---- |
+| `outline` | `border-{tone}/40` on `bg-background` | `text-{tone}` |
+| `soft` | `bg-{tone}/10` | `text-{tone}` |
+| `solid` | `bg-{tone}` | `text-{tone}-foreground` |
+
+The dot takes the tone (`bg-{tone}`), except on `solid`, where it takes the pill's text colour (`bg-current`) so it stays visible on the filled pill.
+
+Every pairing keeps text at 4.5:1 or more in light and dark, in the default theme and every preset (`src/lib/status-tone-contrast.test.ts`). A theme that sets its own `--success`, `--warning`, `--destructive` or `--info` should keep that test green. The `neutral` tone keeps its `muted` and `foreground` classes. The label carries the meaning; the colour only repeats it.
+
+<Canvas of={Stories.ToneMatrix} sourceState="shown" />
 
 ## Icon
 

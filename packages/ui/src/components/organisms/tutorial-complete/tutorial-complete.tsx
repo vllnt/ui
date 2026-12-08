@@ -5,6 +5,7 @@ import { memo } from "react";
 import { Check, ChevronRight, RotateCcw } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { CARD_LINK_FOCUS_RING } from "../../../lib/card-link-focus-ring";
 import { named } from "../../../lib/named";
 import type { HeadingTag } from "../../../lib/types";
 import { Button } from "../../atoms/button/button";
@@ -203,7 +204,7 @@ function RelatedContentList({
       <div className="space-y-2">
         {relatedContent.map((item) => (
           <LinkComponent
-            className="flex items-center gap-3 p-3 rounded-lg border border-border hover:bg-secondary/50 transition-colors"
+            className={`flex items-center gap-3 p-3 rounded-lg border border-border hover:bg-secondary/50 transition-colors ${CARD_LINK_FOCUS_RING}`}
             href={item.href}
             key={item.href}
           >

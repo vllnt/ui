@@ -1,3 +1,7 @@
+import type { MouseEvent } from "react";
+import { expect, fn } from "storybook/test";
+import { pressStoryKey } from "../../../../.storybook/story-keyboard";
+
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { Link } from "./link";
@@ -48,4 +52,25 @@ export const External: Story = {
     external: true,
     href: "https://example.com",
   },
+};
+
+/** Both keyboard and pointer activation reach the consumer's click handler. */
+export const Activate: Story = {
+  args: {
+    onClick: fn((event: MouseEvent<HTMLAnchorElement>) =>
+      event.preventDefault(),
+    ),
+  },
+  globals: { viewport: { isRotated: false, value: "mobile2" } },
+  play: async ({ args, canvas, userEvent }) => {
+    const link = canvas.getByRole("link", { name: "Read the docs" });
+    await pressStoryKey(userEvent, "Tab");
+    await expect(link).toHaveFocus();
+    await pressStoryKey(userEvent, "Enter");
+    await expect(args.onClick).toHaveBeenCalledTimes(1);
+    await userEvent.click(link);
+    await expect(args.onClick).toHaveBeenCalledTimes(2);
+  },
+  // The play moves focus while Visual Diff would capture it.
+  tags: ["visual-skip"],
 };

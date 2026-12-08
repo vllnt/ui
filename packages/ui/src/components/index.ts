@@ -889,7 +889,11 @@ export {
   type NavItem,
 } from "./organisms/navbar-saas/navbar-saas";
 export { useMobile } from "./organisms/navbar-saas/use-mobile";
-export { RightDock, type RightDockProps } from "./atoms/right-dock/right-dock";
+export {
+  RightDock,
+  type RightDockLabels,
+  type RightDockProps,
+} from "./atoms/right-dock/right-dock";
 export { Sidebar } from "./molecules/sidebar/sidebar";
 export type { SidebarItem, SidebarSection } from "./molecules/sidebar/sidebar";
 export {
@@ -920,7 +924,12 @@ export {
   type ActivityLogProps,
   type ActivityLogTone,
 } from "./molecules/activity-log/activity-log";
-export { BlogCard, ContentCard } from "./molecules/blog-card/blog-card";
+export {
+  BlogCard,
+  ContentCard,
+  type ContentCardPost,
+  type ContentCardProps,
+} from "./molecules/blog-card/blog-card";
 export { CategoryFilter } from "./molecules/category-filter/category-filter";
 export {
   Pagination,
@@ -1077,7 +1086,7 @@ export {
   type WatchlistItem,
   type WatchlistProps,
 } from "./atoms/watchlist/watchlist";
-export { AreaChart } from "./organisms/chart/area-chart";
+export { AreaChart, type ChartDatum } from "./organisms/chart/area-chart";
 export { BarChart } from "./organisms/chart/bar-chart";
 export { LineChart } from "./organisms/chart/line-chart";
 export {
@@ -1199,6 +1208,7 @@ export {
   type BeforeAfterProps,
   Comparison,
   type ComparisonProps,
+  type ComparisonSide,
 } from "./atoms/comparison/comparison";
 export {
   EmptyState,
@@ -1283,8 +1293,8 @@ export {
 } from "./atoms/progress-bar/progress-bar";
 export {
   ContentCard as ProgressCard,
-  type ContentCardProgress as ProgressCardProgress,
-  type ContentCardProps as ProgressCardProps,
+  type ProgressCardProgress,
+  type ProgressCardProps,
 } from "./molecules/progress-card/progress-card";
 export {
   ProgressTracker,
@@ -1453,7 +1463,7 @@ export {
 export {
   ShareDialog,
   type ShareDialogLabels,
-  type SharePlatform as ShareDialogPlatform,
+  type ShareDialogPlatform,
   type ShareDialogProps,
 } from "./organisms/share-dialog/share-dialog";
 export {
@@ -1477,6 +1487,7 @@ export { useSocialFab } from "./atoms/social-fab/use-social-fab";
 // Scroll/View components
 export {
   HorizontalScrollRow,
+  type HorizontalScrollRowLabels,
   type HorizontalScrollRowProps,
 } from "./molecules/horizontal-scroll-row/horizontal-scroll-row";
 export {
@@ -2029,7 +2040,11 @@ export type { ShareSectionProps } from "./atoms/share-section/share-section";
 export type { SearchDialogProps } from "./organisms/search-dialog/search-dialog";
 export type { LangProviderProps } from "./atoms/lang-provider/lang-provider";
 export type { ThemeToggleProps } from "./molecules/theme-toggle/theme-toggle";
-export type { ProfileSectionProps } from "./molecules/profile-section/profile-section";
+export type {
+  ProfileDict,
+  ProfileSectionProps,
+  SocialLink,
+} from "./molecules/profile-section/profile-section";
 export type { TLDRSectionProps } from "./atoms/tldr-section/tldr-section";
 export type { AreaChartProps } from "./organisms/chart/area-chart";
 export type { BarChartProps } from "./organisms/chart/bar-chart";

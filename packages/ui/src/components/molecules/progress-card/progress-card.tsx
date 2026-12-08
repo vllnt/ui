@@ -4,6 +4,7 @@ import { memo, useEffect, useState } from "react";
 
 import type { ReactNode } from "react";
 
+import { CARD_LINK_FOCUS_RING } from "../../../lib/card-link-focus-ring";
 import { named } from "../../../lib/named";
 import { keyByOccurrence } from "../../../lib/occurrence-keys";
 import { useMounted } from "../../../lib/use-mounted";
@@ -16,12 +17,12 @@ import {
   CardTitle,
 } from "../../atoms/card/card";
 
-export type ContentCardProgress = {
+export type ProgressCardProgress = {
   completedCount: number;
   totalSections: number;
 };
 
-export type ContentCardProps = {
+export type ProgressCardProps = {
   /** Badge label for difficulty/category */
   badgeLabel: string;
   /** Badge variant */
@@ -29,7 +30,7 @@ export type ContentCardProps = {
   /** Card description */
   description: string;
   /** Function to get progress from storage */
-  getProgress?: () => ContentCardProgress | null;
+  getProgress?: () => null | ProgressCardProgress;
   /** Href for the card link */
   href: string;
   /** Link component to use (e.g., Next.js Link) */
@@ -77,8 +78,8 @@ function ContentCardImpl({
   progressLabel = "completed",
   tags = EMPTY_PROGRESS_CARD_LIST,
   title,
-}: ContentCardProps): React.ReactNode {
-  const [progress, setProgress] = useState<ContentCardProgress | null>(null);
+}: ProgressCardProps): React.ReactNode {
+  const [progress, setProgress] = useState<null | ProgressCardProgress>(null);
   const isHydrated = useMounted();
 
   // Load progress after hydration
@@ -96,7 +97,10 @@ function ContentCardImpl({
   const showProgress = isHydrated && progress && progress.completedCount > 0;
 
   return (
-    <LinkComponent className="block h-full" href={href}>
+    <LinkComponent
+      className={`block h-full rounded-lg ${CARD_LINK_FOCUS_RING}`}
+      href={href}
+    >
       <Card className="h-full flex flex-col hover:shadow-lg transition-shadow cursor-pointer">
         <CardHeader>
           {/* Badge and progress */}
@@ -148,6 +152,6 @@ function ContentCardImpl({
 }
 
 export const ContentCard = /* @__PURE__ */ named(
-  "ContentCard",
+  "ProgressCard",
   /* @__PURE__ */ memo(ContentCardImpl),
 );

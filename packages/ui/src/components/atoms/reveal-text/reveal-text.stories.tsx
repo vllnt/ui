@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, waitFor } from "storybook/test";
 
 import { withWrapper } from "../../../../.storybook/decorators";
+import { playWithMotionPreferences } from "../../../../.storybook/motion-play";
 
 import { RevealText } from "./reveal-text";
 
@@ -20,3 +22,33 @@ export const Default: Story = {};
 
 export const FromLeft: Story = { args: { direction: "left" } };
 export const Delayed: Story = { args: { delay: 300 } };
+
+/** The content reveals as it enters the viewport and starts visible with reduced motion. */
+export const RevealOnScroll: Story = {
+  args: { ...FromLeft.args },
+  globals: { viewport: { isRotated: false, value: "mobile2" } },
+  parameters: { storyGate: { motion: "both" } },
+  play: playWithMotionPreferences(async ({ canvas }) => {
+    const content = canvas.getByText("Reveal headline", { exact: true });
+    await expect(content.getBoundingClientRect().top).toBeGreaterThanOrEqual(window.innerHeight);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      await expect(getComputedStyle(content).opacity).toBe("1");
+      return;
+    }
+
+    try {
+      await waitFor(() => expect(getComputedStyle(content).opacity).toBe("0"));
+      content.scrollIntoView({ behavior: "instant", block: "center" });
+      await waitFor(() => expect(getComputedStyle(content).opacity).toBe("1"));
+    } finally {
+      window.scrollTo({ behavior: "instant", top: 0 });
+    }
+  }),
+  render: (args) => (
+    <>
+      <div aria-hidden="true" className="min-h-screen" />
+      <RevealText {...args} />
+    </>
+  ),
+  tags: ["visual-skip"],
+};

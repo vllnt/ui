@@ -50,6 +50,12 @@ import { SiteFooter } from '@vllnt/ui'
 
 <Controls />
 
+{/* api-props:start */}
+
+Props: `SiteFooterProps`
+
+{/* api-props:end */}
+
 ### Columns
 
 | Prop | Type | Notes |
@@ -58,7 +64,7 @@ import { SiteFooter } from '@vllnt/ui'
 | `id` | `string` | Names the column. Unique among the columns, with no spaces: it builds the ids of the heading (`footer-${id}`) and of a link's health. |
 | `links` | `SiteFooterLink[]` | `{ href, label, external?, data?, health?, hrefLang?, mark? }`. Every link gets `data-shell-slot="footer"` and the `data-*` keys of `data`; other keys of `data` are dropped. `hrefLang` sets `hreflang`. `mark` is a short muted mark after the label, e.g. `EN`, inside the link, so its name reads `Label EN`. Screen readers read it in the page's language, so pick a mark that reads well there. |
 
-An `external` link is a plain anchor with a ↗ and the `otherSite` text for screen readers. Other links go through `next/link`.
+An `external` link is a plain anchor with a ↗ and the `otherSite` text for screen readers. Other links go through `AdapterLink`: the app's router link through `UIProvider`, or a plain anchor.
 
 ### Link health
 

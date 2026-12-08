@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 
 import { WalletCard } from "./wallet-card";
 
@@ -25,8 +25,47 @@ describe("WalletCard", () => {
     expect(screen.getAllByText("Auto-refresh on May 1").length).toBe(2);
   });
 
-  it("renders action buttons when labels are provided", () => {
+  it("calls each action handler when its button is clicked", () => {
+    const onPrimaryAction = vi.fn();
+    const onSecondaryAction = vi.fn();
     render(
+      <WalletCard
+        balanceLabel="0 credits"
+        onPrimaryAction={onPrimaryAction}
+        onSecondaryAction={onSecondaryAction}
+        primaryActionLabel="Buy credits"
+        secondaryActionLabel="Billing history"
+        status="depleted"
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Buy credits" }));
+    expect(onPrimaryAction).toHaveBeenCalledTimes(1);
+    expect(onSecondaryAction).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Billing history" }));
+    expect(onSecondaryAction).toHaveBeenCalledTimes(1);
+    expect(onPrimaryAction).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders no focusable action without its handler", () => {
+    render(
+      <WalletCard
+        balanceLabel="0 credits"
+        onSecondaryAction={vi.fn()}
+        primaryActionLabel="Buy credits"
+        secondaryActionLabel="Billing history"
+        status="depleted"
+      />,
+    );
+    expect(
+      screen.queryByRole("button", { name: "Buy credits" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button")).toEqual([
+      screen.getByRole("button", { name: "Billing history" }),
+    ]);
+  });
+
+  it("leaves nothing focusable when no handler is passed", () => {
+    const { container } = render(
       <WalletCard
         balanceLabel="0 credits"
         primaryActionLabel="Buy credits"
@@ -34,9 +73,9 @@ describe("WalletCard", () => {
         status="depleted"
       />,
     );
-    expect(screen.getByRole("button", { name: "Buy credits" })).toBeVisible();
     expect(
-      screen.getByRole("button", { name: "Billing history" }),
-    ).toBeVisible();
+      container.querySelectorAll("a[href], button, input, [tabindex]"),
+    ).toHaveLength(0);
+    expect(screen.queryByText("Buy credits")).not.toBeInTheDocument();
   });
 });

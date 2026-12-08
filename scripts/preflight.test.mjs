@@ -18,7 +18,7 @@ const fake = {
     { imports: [], path: "scripts/agent-docs.test.mjs", readsUiSrc: false },
   ],
   scanTests: (dir) => (dir === "packages/ui/src" ? ["packages/ui/src/components/shell-brand-guard.test.ts"] : []),
-  scripts: () => ({ "check:atomic": "atomic", "check:use-client": "use-client", "definitions:check": "defs", "i18n:check": "i18n", "test:once": "vitest run", typecheck: "tsc" }),
+  scripts: () => ({ "check:atomic": "atomic", "check:use-client": "use-client", "components:verify-mdx": "verify-mdx", "definitions:check": "defs", "i18n:check": "i18n", "test:once": "vitest run", typecheck: "tsc" }),
 };
 const ids = (files) => planChecks(files, fake).map((check) => check.id);
 
@@ -123,6 +123,16 @@ test("deleted files are not linted", () => {
 test("registry messages run i18n, design changes run the token tests", () => {
   assert.ok(ids(["apps/registry/messages/fr.json"]).includes("i18n"));
   assert.deepEqual(ids(["packages/design/tokens.json"]), ["test:packages/design"]);
+});
+
+test("component pages run the component-mdx gate, site messages do not", () => {
+  assert.ok(ids(["apps/registry/content/components/badge/fr.mdx"]).includes("component-mdx"));
+  assert.ok(ids(["apps/registry/content/components/badge/fr.mdx"]).includes("i18n"));
+  assert.ok(ids(["apps/registry/lib/component-locales.ts"]).includes("component-mdx"));
+  assert.ok(ids(["apps/registry/registry.json"]).includes("component-mdx"));
+  assert.ok(!ids(["apps/registry/messages/fr.json"]).includes("component-mdx"));
+  const step = planChecks(["apps/registry/content/components/badge/en.mdx"], fake).find((check) => check.id === "component-mdx").steps[0];
+  assert.deepEqual(step, { cwd: "apps/registry", run: "verify-mdx" });
 });
 
 test("the real guard list includes the guards CI failed on", () => {

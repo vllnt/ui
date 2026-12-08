@@ -8,9 +8,6 @@ import {
   useState,
 } from "react";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-
 import { named } from "../../../lib/named";
 import {
   SHELL_DESKTOP_MIN_WIDTH,
@@ -22,6 +19,7 @@ import {
   SHELL_SURFACE,
   type ShellMaterial,
 } from "../../../lib/shell-material";
+import { AdapterLink, usePathname } from "../../../lib/ui-adapter";
 import { useEscapeKey } from "../../../lib/use-escape-key";
 import { useFocusContainment } from "../../../lib/use-focus-containment";
 import { Button } from "../../atoms/button/button";
@@ -101,7 +99,7 @@ function NavLink({
   }
   return (
     <UiLink asChild className={className} variant="muted">
-      <Link
+      <AdapterLink
         aria-current={current ? "page" : undefined}
         href={item.href}
         {...(onClick === undefined ? {} : { onClick })}
@@ -109,7 +107,7 @@ function NavLink({
       >
         {item.label}
         {linkMark(item.mark)}
-      </Link>
+      </AdapterLink>
     </UiLink>
   );
 }
@@ -169,13 +167,13 @@ function CtaButton({
       {cta.external ? (
         <CtaAnchor cta={cta} external={external} />
       ) : (
-        <Link
+        <AdapterLink
           href={cta.href}
           {...(onClick === undefined ? {} : { onClick })}
           {...shellLinkProps("cta", cta)}
         >
           {cta.label}
-        </Link>
+        </AdapterLink>
       )}
     </Button>
   );
@@ -191,14 +189,14 @@ function Brand({
   label: string;
 }): React.ReactElement {
   return (
-    <Link
+    <AdapterLink
       aria-label={label}
       className={BAR.brand}
       href={homeHref}
       {...shellLinkProps("bar")}
     >
       {brand}
-    </Link>
+    </AdapterLink>
   );
 }
 
@@ -432,8 +430,6 @@ const SiteHeader = /* @__PURE__ */ named(
     ...slots
   }: SiteHeaderProps): React.ReactElement => {
     const browserPath = usePathname();
-    // A Pages Router app types `usePathname` as `string | null`: null until the
-    // router is ready, and never null in an App Router app.
     const path = currentHref ?? browserPath ?? "";
     const reach = menuReach({ cta: slots.cta, items, locale: slots.locale });
     const buttonReference = useRef<HTMLButtonElement>(null);

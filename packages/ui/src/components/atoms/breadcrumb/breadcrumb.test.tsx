@@ -3,6 +3,8 @@ import { createRef, type ReactElement, type ReactNode } from "react";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { WithRouterAdapter } from "../../../__tests__/router-adapter";
+
 import { Breadcrumb, type BreadcrumbItem } from "./breadcrumb";
 
 const sample: BreadcrumbItem[] = [
@@ -358,5 +360,23 @@ describe("Breadcrumb shrinking", () => {
   it("lets a lone crumb shrink", () => {
     render(<Breadcrumb items={[{ label: LONG_TITLE }]} />);
     expect(screen.getByRole("listitem")).toHaveClass("min-w-0");
+  });
+});
+
+describe("Breadcrumb links through the adapter", () => {
+  it("renders a plain anchor with no provider", () => {
+    render(<Breadcrumb items={sample} />);
+    const link = screen.getByRole("link", { name: "Runs" });
+    expect(link.tagName).toBe("A");
+    expect(link).toHaveAttribute("href", "/runs");
+    expect(link).not.toHaveAttribute("prefetch");
+    expect(link).not.toHaveAttribute("data-router-link");
+  });
+
+  it("renders the provider's router link", () => {
+    render(<Breadcrumb items={sample} />, { wrapper: WithRouterAdapter });
+    expect(screen.getByRole("link", { name: "Runs" })).toHaveAttribute(
+      "data-router-link",
+    );
   });
 });

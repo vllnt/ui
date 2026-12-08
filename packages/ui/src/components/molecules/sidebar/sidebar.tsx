@@ -12,11 +12,14 @@ import {
 } from "react";
 
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 
 import type { MaterialProps } from "../../../lib/material";
 import { keyByOccurrence } from "../../../lib/occurrence-keys";
+import {
+  AdapterLink,
+  type AdapterLinkProps,
+  usePathname,
+} from "../../../lib/ui-adapter";
 import { restoreFocus } from "../../../lib/ui-sdk-dismiss";
 import { containTab } from "../../../lib/use-focus-containment";
 import { useMounted } from "../../../lib/use-mounted";
@@ -45,8 +48,10 @@ export type SidebarProps = {
   id?: string;
   /**
    * Page the sidebar marks as current, matched against item and section hrefs.
-   * Defaults to the router's pathname. Pass it when the URL the visitor sees
-   * differs from the route that renders, such as a prerendered locale or variant route.
+   * Defaults to the adapter's `usePathname()`: the router's pathname under
+   * `UIProvider`, or the browser URL after hydration with no provider. Pass it
+   * when the URL the visitor sees differs from the route that renders, such as
+   * a prerendered locale or variant route.
    */
   pathname?: string;
   /**
@@ -63,11 +68,11 @@ const PrefetchContext = /* @__PURE__ */ createContext<boolean | undefined>(
   undefined,
 );
 
-/** A `Link` that follows the Sidebar's `prefetch` prop. */
-function SidebarLink(properties: React.ComponentProps<typeof Link>) {
+/** An `AdapterLink` that follows the Sidebar's `prefetch` prop. */
+function SidebarLink(properties: AdapterLinkProps) {
   const prefetch = useContext(PrefetchContext);
 
-  return <Link prefetch={prefetch} {...properties} />;
+  return <AdapterLink prefetch={prefetch} {...properties} />;
 }
 
 const getMobileSnapshot = () =>

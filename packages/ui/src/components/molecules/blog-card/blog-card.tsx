@@ -1,5 +1,5 @@
-import Link from "next/link";
-
+import { CARD_LINK_FOCUS_RING } from "../../../lib/card-link-focus-ring";
+import { AdapterLink } from "../../../lib/ui-adapter";
 import { Badge } from "../../atoms/badge/badge";
 import {
   Card,
@@ -9,7 +9,7 @@ import {
   CardTitle,
 } from "../../atoms/card/card";
 
-type ContentCardPost = {
+export type ContentCardPost = {
   date?: string;
   description: string;
   slug: string;
@@ -18,7 +18,7 @@ type ContentCardPost = {
   updatedDate?: string;
 };
 
-type ContentCardProps = {
+export type ContentCardProps = {
   formatDate?: (date: string, lang: string) => string;
   getDictValue?: (dict: Record<string, unknown>, path: string) => string;
   href: string;
@@ -95,7 +95,10 @@ export function ContentCard({
   updatedLabel,
 }: ContentCardProps) {
   return (
-    <Link className="block h-full" href={href}>
+    <AdapterLink
+      className={`block h-full rounded-lg ${CARD_LINK_FOCUS_RING}`}
+      href={href}
+    >
       <Card className="h-full flex flex-col hover:shadow-lg transition-shadow cursor-pointer">
         <CardHeader>
           <ContentCardMeta
@@ -119,7 +122,7 @@ export function ContentCard({
           </CardContent>
         ) : null}
       </Card>
-    </Link>
+    </AdapterLink>
   );
 }
 

@@ -1,5 +1,4 @@
-import Link from "next/link";
-
+import { AdapterLink } from "../../../lib/ui-adapter";
 import { cn } from "../../../lib/utils";
 import { Button } from "../../atoms/button/button";
 
@@ -64,12 +63,12 @@ export function Pagination({
   const previousButton =
     currentPage > 1 ? (
       <Button asChild key="prev" size="sm" variant="outline">
-        <Link href={`${baseUrl}?page=${currentPage - 1}`}>
+        <AdapterLink href={`${baseUrl}?page=${currentPage - 1}`}>
           <span aria-hidden="true" className="text-sm">
             ‹
           </span>
           <span className="sr-only">{text.previous}</span>
-        </Link>
+        </AdapterLink>
       </Button>
     ) : null;
 
@@ -85,12 +84,12 @@ export function Pagination({
           size="sm"
           variant={isCurrent ? "default" : "outline"}
         >
-          <Link
+          <AdapterLink
             aria-current={isCurrent ? "page" : undefined}
             href={`${baseUrl}?page=${pageNumber}`}
           >
             {pageNumber}
-          </Link>
+          </AdapterLink>
         </Button>
       );
     },
@@ -99,12 +98,12 @@ export function Pagination({
   const nextButton =
     currentPage < totalPages ? (
       <Button asChild key="next" size="sm" variant="outline">
-        <Link href={`${baseUrl}?page=${currentPage + 1}`}>
+        <AdapterLink href={`${baseUrl}?page=${currentPage + 1}`}>
           <span className="sr-only">{text.next}</span>
           <span aria-hidden="true" className="text-sm">
             ›
           </span>
-        </Link>
+        </AdapterLink>
       </Button>
     ) : null;
 

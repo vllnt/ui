@@ -33,16 +33,26 @@ import { RightDock } from '@vllnt/ui'
 
 <Canvas of={Stories.Default} sourceState="shown" />
 
+## Accessibility
+
+- The scrolling body is a focusable `role="region"`, so keyboard users can reach it and scroll it with the arrow keys even when nothing inside it is focusable. It shows a focus ring on keyboard focus only.
+- `labels.region` names the region. The default is "Panel content".
+
+<Canvas of={Stories.StaticOverflow} />
+
 ## API Reference
 
 <Controls />
 
 {/* api-table:start */}
 
+Props: `RightDockProps`
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `footer` | `ReactNode` | No | React content (JSX, string, number, etc.) |
 | `header` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `labels` | [`RightDockLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/right-dock/right-dock.tsx) | No | `RightDockLabels` object |
 | `title` | `ReactNode` | No | React content (JSX, string, number, etc.) |
 
 Also accepts all native `<aside>` element props.

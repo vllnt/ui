@@ -1,4 +1,4 @@
-import { expect, waitFor } from "storybook/test";
+import { expect, fn, userEvent, waitFor } from "storybook/test";
 import * as React from "react";
 
 import { demoPlay } from "../../../../.storybook/demo";
@@ -9,12 +9,11 @@ import { FilterBar } from "./filter-bar";
 
 const meta = {
   args: {
+    currentDifficulty: "",
     currentTags: ["example"],
-    difficultyOptions: [{
-        label: "Label",
-        value: "value",
-    tags: ["example"],
-  }],
+    difficultyOptions: [{ label: "Label", value: "value" }],
+    onFiltersChange: () => {},
+    searchQuery: "",
     tags: ["example"],
   },
   component: FilterBar,
@@ -82,4 +81,67 @@ export const Demo: Story = {
   // Its play function starts on load: the visual diff would capture it
   // before the play function finishes.
   tags: ["demo", "visual-skip"],
+};
+
+
+/**
+ * Pixel boxes of a tag chip: the toggle button and the Badge pill inside it.
+ * The button must hug the pill, so the focus ring fits the pill and a chip
+ * does not move when it toggles.
+ */
+function chipBox(chip: HTMLElement): { height: number; offset: number; pill: number } {
+  const button = chip.getBoundingClientRect();
+  const pill = chip.firstElementChild?.getBoundingClientRect() ?? button;
+  return {
+    height: button.height,
+    offset: pill.top - button.top,
+    pill: pill.height,
+  };
+}
+
+/**
+ * Beginner and two tags are selected: each shows a check mark and reports
+ * `aria-pressed`. The play function tabs from Advanced to the first tag and
+ * toggles it with Space and the next tag with Enter.
+ */
+export const Selected: Story = {
+  args: {
+    currentDifficulty: "beginner",
+    currentTags: ["Forms", "Motion"],
+    difficultyOptions: DIFFICULTIES,
+    onFiltersChange: fn(),
+    searchQuery: "",
+    tags: ["Forms", "Layout", "Motion", "Tokens"],
+  },
+  play: async ({ args, canvas }) => {
+    await expect(
+      canvas.getByRole("button", { name: "Beginner", pressed: true }),
+    ).toBeVisible();
+    const selected = chipBox(
+      canvas.getByRole("button", { name: "Forms", pressed: true }),
+    );
+    const unselected = chipBox(
+      canvas.getByRole("button", { name: "Layout", pressed: false }),
+    );
+    await expect(selected.height).toBeCloseTo(selected.pill, 1);
+    await expect(unselected.height).toBeCloseTo(unselected.pill, 1);
+    await expect(unselected.offset).toBeCloseTo(selected.offset, 1);
+    canvas.getByRole("button", { name: "Advanced" }).focus();
+    await userEvent.tab();
+    await userEvent.tab();
+    const forms = canvas.getByRole("button", { name: "Forms", pressed: true });
+    await expect(forms).toHaveFocus();
+    await userEvent.keyboard(" ");
+    await expect(args.onFiltersChange).toHaveBeenLastCalledWith({
+      tags: ["Motion"],
+    });
+    await userEvent.tab();
+    const layout = canvas.getByRole("button", { name: "Layout", pressed: false });
+    await expect(layout).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await expect(args.onFiltersChange).toHaveBeenLastCalledWith({
+      tags: ["Forms", "Motion", "Layout"],
+    });
+    layout.blur();
+  },
 };

@@ -25,11 +25,11 @@ import { UsageBreakdown } from '@vllnt/ui'
 
 ```tsx
 <UsageBreakdown
-  total={1_000_000}
-  segments={[
+  title="Usage"
+  items={[
     { id: "included", label: "Included",  value: 600_000 },
     { id: "ondemand", label: "On-demand", value: 250_000 },
-    { id: "overage",  label: "Overage",   value: 50_000, tone: "warn" },
+    { id: "overage",  label: "Overage",   value: 50_000, tone: "warning" },
   ]}
 />
 ```
@@ -42,6 +42,8 @@ import { UsageBreakdown } from '@vllnt/ui'
 
 {/* api-table:start */}
 
+Props: `UsageBreakdownProps`
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `description` | `string` | No | - |
@@ -51,15 +53,6 @@ import { UsageBreakdown } from '@vllnt/ui'
 | `title` | `string` | No | - |
 
 Also accepts the props of `Card`.
-
-### UsageBreakdownRow
-
-| Prop | Type | Required | Description |
-| ---- | ---- | -------- | ----------- |
-| `item` | [`UsageBreakdownItem`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/usage-breakdown/usage-breakdown.tsx) | Yes | `UsageBreakdownItem` object |
-| `maxValue` | `number` | Yes | - |
-| `rank` | `number` | Yes | - |
-| `totalValue` | `number` | Yes | - |
 
 {/* api-table:end */}
 

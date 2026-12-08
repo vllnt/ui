@@ -42,10 +42,25 @@ export {
 } from "./lib/theme-presets";
 export { createChangeSignal } from "./lib/change-signal";
 export {
+  AdapterImage,
+  type AdapterImageProps,
+  AdapterLink,
+  type AdapterLinkProps,
+  type Navigate,
+  type NavigateOptions,
+  type UIAdapter,
+  UIProvider,
+  type UIProviderProps,
+  useNavigate,
+  usePathname,
+  useSearchParams,
+} from "./lib/ui-adapter";
+export {
   type CommandItemEntry,
   type CommandItems,
   createCommandItems,
 } from "./lib/command-items";
+export { CARD_LINK_FOCUS_RING } from "./lib/card-link-focus-ring";
 export { arrangeCommandList, createCommandRanker } from "./lib/command-rank";
 export { commandScore } from "./lib/command-score";
 export { clamp } from "./lib/clamp";

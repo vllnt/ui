@@ -5,6 +5,7 @@ import { ObjectCard } from "../../molecules/object-card/object-card";
 import { GroupHull } from "./group-hull";
 
 const meta = {
+  args: { title: "Publishing lane" },
   component: GroupHull,
   render: () => (
     <GroupHull

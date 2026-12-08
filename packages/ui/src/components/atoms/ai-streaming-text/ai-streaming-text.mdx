@@ -24,9 +24,7 @@ import { AIStreamingText } from '@vllnt/ui'
 ## Usage
 
 ```tsx
-<AIStreamingText streaming={isStreaming}>
-  {currentBuffer}
-</AIStreamingText>
+<AIStreamingText text={currentBuffer} isStreaming={isStreaming} />
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
@@ -36,6 +34,8 @@ import { AIStreamingText } from '@vllnt/ui'
 <Controls />
 
 {/* api-table:start */}
+
+Props: `AIStreamingTextProps`
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |

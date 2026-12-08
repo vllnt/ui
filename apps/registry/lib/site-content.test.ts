@@ -13,7 +13,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import { nativeRegistry } from "./native-registry";
-import { registry } from "./registry";
 import {
   archiveName,
   emitSiteContent,
@@ -23,6 +22,18 @@ import {
   SITE_CONTENT_SCHEMA_VERSION,
   type SiteContentManifest,
 } from "./site-content";
+
+/** The live registry items, read from registry.json without site code: deprecated ones are not shipped. */
+const registryItems = z
+  .object({
+    items: z.array(
+      z.object({ name: z.string(), stability: z.string().optional() }),
+    ),
+  })
+  .parse(
+    JSON.parse(readFileSync(path.join(process.cwd(), "registry.json"), "utf8")),
+  )
+  .items.filter((item) => item.stability !== "deprecated");
 
 /*
  * Reads public/r as registry:build left it, like the publish workflow does
@@ -69,7 +80,7 @@ describe("site content", () => {
   });
 
   it("has an r/<name>.json for every registry item", () => {
-    const missing = registry.items
+    const missing = registryItems
       .map((item) => `r/${item.name}.json`)
       .filter((file) => !manifest.files.some((entry) => entry.path === file));
     expect(missing).toEqual([]);
@@ -124,7 +135,7 @@ describe("site content", () => {
       "native/parity.json",
       "components/button/examples.json",
       "components/button/props.json",
-      ...registry.items.map((item) => `source/web/${item.name}.tsx`),
+      ...registryItems.map((item) => `source/web/${item.name}.tsx`),
       ...nativeRegistry.components.map(
         (component) => `source/native/${component.name}.tsx`,
       ),

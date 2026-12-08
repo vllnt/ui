@@ -25,13 +25,10 @@ import { ThemeToggle } from '@vllnt/ui'
 
 ```tsx
 <ThemeToggle
-  dark="value"
-  light="value"
-  system="value"
-  toggle_theme="value"
->
-  ThemeToggle content
-</ThemeToggle>
+  dict={{
+    theme: { dark: "Dark", light: "Light", system: "System", toggle_theme: "Toggle theme" },
+  }}
+/>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
@@ -42,27 +39,11 @@ import { ThemeToggle } from '@vllnt/ui'
 
 {/* api-table:start */}
 
+Props: `ThemeToggleProps`
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `dict` | `{ theme: { dark: string; light: string; system: string; toggle_theme: string; }; }` | Yes | - |
 
 {/* api-table:end */}
-
-## Type Definitions
-
-### ThemeButtonProps
-
-```tsx
-type ThemeButtonProps = {
-  ariaLabel: string
-  children?: React.ReactNode
-  icon: string
-}
-```
-
-| Field | Type | Required | Description |
-| ----- | ---- | -------- | ----------- |
-| `ariaLabel` | `string` | Yes | - |
-| `children` | `React.ReactNode` | No | React content (JSX, string, number, etc.) |
-| `icon` | `string` | Yes | - |
 

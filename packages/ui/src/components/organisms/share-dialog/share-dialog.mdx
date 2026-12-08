@@ -5,6 +5,8 @@ import * as Stories from './share-dialog.stories'
 
 # ShareDialog
 
+Modal dialog for sharing a page across social platforms with a copy-link action and overridable labels.
+
 <Primary />
 
 ## Installation
@@ -43,6 +45,8 @@ const platforms = [
 
 {/* api-table:start */}
 
+Props: `ShareDialogProps`
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `buildCopyUrl` | `(url: string) => string` | No | Callback: `(url: string) => string` |
@@ -52,17 +56,17 @@ const platforms = [
 | `onOpenChange` | `(open: boolean) => void` | No | Callback: `(open: boolean) => void` |
 | `onShare` | `(platformKey: string) => void` | No | Callback: `(platformKey: string) => void` |
 | `open` | `boolean` | No | `true` or `false` |
-| `platforms` | [`SharePlatform`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/share-dialog/share-dialog.tsx)`[]` | Yes | Array of `SharePlatform` objects |
+| `platforms` | [`ShareDialogPlatform`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/organisms/share-dialog/share-dialog.tsx)`[]` | Yes | Array of `ShareDialogPlatform` objects |
 | `title` | `string` | No | - |
 
 {/* api-table:end */}
 
 ## Type Definitions
 
-### SharePlatform
+### ShareDialogPlatform
 
 ```tsx
-type SharePlatform = {
+type ShareDialogPlatform = {
   buildUrl: (pageUrl: string, pageTitle: string) => string
   key: string
   label: string

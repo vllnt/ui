@@ -1,3 +1,6 @@
+import { expect } from "storybook/test";
+import { pressStoryKey } from "../../../../.storybook/story-keyboard";
+
 import { SiteFooter } from "../../molecules/site-footer/site-footer";
 import { SiteHeaderStatic } from "../../organisms/site-header-static/site-header-static";
 
@@ -59,3 +62,24 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+/** Escape closes the phone menu and returns focus to its button. */
+export const UseMobileMenu: Story = {
+  globals: { viewport: { isRotated: false, value: "mobile2" } },
+  play: async ({ canvas, userEvent }) => {
+    const menu = canvas.getByRole("button", { name: "Open menu" });
+    await userEvent.click(menu);
+    await expect(canvas.getByRole("link", { name: "About" })).toBeVisible();
+    await pressStoryKey(userEvent, "Tab");
+    await expect(canvas.getByRole("link", { name: "Guides" })).toHaveFocus();
+    if (!(await pressStoryKey(userEvent, "Escape"))) {
+      await userEvent.click(menu);
+    }
+    await expect(
+      canvas.queryByRole("link", { name: "About" }),
+    ).not.toBeInTheDocument();
+    await expect(menu).toHaveFocus();
+  },
+  // The play toggles the native popover while Visual Diff would capture it.
+  tags: ["visual-skip"],
+};

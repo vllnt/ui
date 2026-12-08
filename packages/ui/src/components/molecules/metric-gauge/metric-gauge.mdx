@@ -27,10 +27,10 @@ import { MetricGauge } from '@vllnt/ui'
 
 ```tsx
 <MetricGauge
-  value={0.82}
   label="Capacity"
-  centerLabel="82 %"
-  tone="warn"
+  value={82}
+  max={100}
+  unit="%"
 />
 ```
 
@@ -41,6 +41,8 @@ import { MetricGauge } from '@vllnt/ui'
 <Controls />
 
 {/* api-table:start */}
+
+Props: `MetricGaugeProps`
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
@@ -59,4 +61,4 @@ Also accepts all native `<div>` element props.
 ## Notes
 
 - Pair with \`StatCard\` and \`OverviewBoard\` to anchor the gauge inside a metric tile.
-- The host should clamp the value to \`0..1\` (the gauge clamps too, but staying explicit keeps intent clear).
+- The host should keep the value between \`min\` and \`max\` (the gauge clamps too, but staying explicit keeps intent clear).

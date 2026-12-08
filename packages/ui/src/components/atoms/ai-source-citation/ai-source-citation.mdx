@@ -24,13 +24,12 @@ import { AISourceCitation } from '@vllnt/ui'
 ## Usage
 
 ```tsx
-<p>
-  …observed a p95 regression of 220 ms
-  <AISourceCitation index={1} href="/runs/research-2025#metrics">
-    research-2025 metrics
-  </AISourceCitation>
-  during the rollout.
-</p>
+<AISourceCitation
+  href="/runs/research-2025#metrics"
+  title="research-2025 metrics"
+  source="Run report"
+  snippet="p95 latency rose by 220 ms during the rollout."
+/>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
@@ -40,6 +39,8 @@ import { AISourceCitation } from '@vllnt/ui'
 <Controls />
 
 {/* api-table:start */}
+
+Props: `AISourceCitationProps`
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |

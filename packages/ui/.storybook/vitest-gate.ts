@@ -1,7 +1,16 @@
 import type { StoryContext } from '@storybook/react-vite'
 import axe from 'axe-core'
+import { onTestFinished } from 'vitest'
 import { commands } from 'vitest/browser'
 
+import {
+  blend,
+  contrast,
+  type Rgba,
+  shippedStacks,
+  type Stack,
+  worstOver,
+} from '../src/lib/__tests__/contrast'
 import type {} from './vitest-gate-commands'
 
 /**
@@ -11,17 +20,33 @@ import type {} from './vitest-gate-commands'
  *
  * Every story fails on console errors, React warnings and axe-core
  * violations (WCAG 2.0/2.1/2.2 A + AA), checked in the light and dark theme,
- * each with the glass and the solid material (`html[data-glass="off"]`).
+ * each with the glass (`html[data-glass="on"]`) and the solid material
+ * (`html[data-glass="off"]`); a finding names its pass, `[dark glass]`. The
+ * other checks run with the story's own `data-glass`.
  * Console output is read from the Playwright page, so errors the browser
  * writes itself (a resource that fails to load) count, not only
  * `console.error` calls.
  *
- * Stories render with `prefers-reduced-motion: reduce` (set on the browser
- * context in the Vitest config). Under it a story may not run an endless
+ * The browser context defaults to `prefers-reduced-motion: reduce`. A story
+ * can set `parameters.storyGate.motion: true` to mount and play with motion
+ * enabled, or set it to `'both'` and use `playWithMotionPreferences` to mount
+ * and play under both preferences. The gate restores reduced motion before
+ * the accessibility checks and after a failed test.
+ * Under reduced motion a story may not run an endless
  * animation (WCAG 2.2.2, 2.3.3) except a loader marked
  * `data-motion="essential"`, and every element reached with Tab must look
  * different when focused (WCAG 2.4.7). A transparent outline (Tailwind 3's
  * `outline-none`) or one 0 px wide counts as no outline.
+ *
+ * Axe cannot read a background under a gradient, and every glass part
+ * (`.vllnt-glass`, `.vllnt-glass-floating`) paints its tint as one, so axe
+ * leaves the contrast of text on glass `incomplete` (reason `bgGradient`).
+ * The gate measures that text itself (`glass-text-contrast`): the glass
+ * tint and sheen as `src/lib/glass-contrast.test.ts` stacks them, over a
+ * white, a mid-grey and a black backdrop, with any translucent fill between
+ * the glass and the text over it. The text fails below axe's own threshold
+ * for it (4.5:1, or 3:1 for large text). Text under another gradient or image
+ * stays unmeasured.
  *
  * Axe runs `target-size` (WCAG 2.5.8) through the `wcag22aa` tag. Axe has no
  * rule for WCAG 1.4.13 (content on hover or focus), so the gate checks it:
@@ -33,10 +58,12 @@ import type {} from './vitest-gate-commands'
  * which owns what showed (a map hovered over one of its markers), else the
  * trigger or what it holds. A hover trigger is an element with a React
  * pointer or mouse enter/over/move handler, a Tooltip or HoverCard trigger,
- * or an element a `role="tooltip"` names or describes. Content revealed by a
- * CSS `:hover` rule alone, on an element with none of those, is not found.
- * The gate visits the first 6 triggers per story (`MAX_HOVER_TRIGGERS`) and
- * waits up to 1.2 s for content to open (`REVEAL_TIMEOUT`). Before any
+ * an element a `role="tooltip"` names or describes, a Tailwind `group` with a
+ * `group-hover:` descendant, or a `peer` with a `peer-hover:` sibling after
+ * it. Content revealed by any other CSS `:hover` rule alone is not found.
+ * The gate visits the first 6 triggers per story (`MAX_HOVER_TRIGGERS`; a
+ * story with more gets a note in the run output) and waits up to 1.2 s for
+ * content to open (`REVEAL_TIMEOUT`). Before any
  * check it waits up to 5 s for the story's images (`IMAGE_TIMEOUT`), so an
  * image landing mid-check does not read as hover content. Pointer and
  * keyboard go through the real Playwright page (`vitest-gate-commands.ts`).
@@ -55,7 +82,12 @@ import type {} from './vitest-gate-commands'
  * `a11y.test: "off"` (or `a11y.disable: true`) skips axe for a story and also
  * needs `a11y.reason`. `a11y.motion: { reason }` allows an endless animation
  * under reduced motion, `a11y.focus: { reason }` skips the focus check and
- * `a11y.hover: { reason }` the hover-content check.
+ * `a11y.hover: { reason }` the hover-content check. `a11y.hover: { allow:
+ * ["hover-dismiss"], reason }` keeps the check and drops only the listed
+ * finding ids (`hover-only`, `hover-dismiss`); an allowed id the check no
+ * longer finds fails the story (`stale-exception`), so a fixed story drops
+ * its exception. An exception without a reason, or an empty or unknown
+ * `allow`, fails the story too (`invalid-exception`).
  *
  * A planted story (`.storybook/a11y-gate.stories.tsx`) lists the findings it
  * must produce, `a11y.expect: ["target-size"]`, with an `a11y.reason`. It
@@ -79,12 +111,17 @@ interface Reasoned {
   reason?: string
 }
 
+/** A hover exception: the whole check, or only the finding ids in `allow`. */
+interface HoverException extends Reasoned {
+  allow?: string[]
+}
+
 interface A11yParameters {
   config?: { rules?: RuleException[] }
   disable?: boolean
   expect?: string[]
   focus?: Reasoned
-  hover?: Reasoned
+  hover?: HoverException
   motion?: Reasoned
   reason?: string
   test?: string
@@ -113,6 +150,8 @@ const MATERIALS = ['glass', 'solid'] as const
 const MAX_TAB_STOPS = 12
 /** Most hover triggers visited per story by the hover-content check. */
 const MAX_HOVER_TRIGGERS = 6
+/** Finding ids of the hover-content check, the ones `a11y.hover.allow` takes. */
+const HOVER_FINDINGS = ['hover-only', 'hover-dismiss']
 /** How long hover content may take to open: a Tooltip waits 700 ms. */
 const REVEAL_TIMEOUT = 1200
 /** How long the gate waits for the story's images to load or fail. */
@@ -152,34 +191,53 @@ async function waitFor<T>(probe: () => T | undefined, timeout: number): Promise<
   }
 }
 
-function exceptionsFor(id: string, parameters: StoryContext['parameters']) {
+/**
+ * Reads the story's a11y exceptions. `problems` lists the ones the gate
+ * refuses (no reason, an empty or unknown `hover.allow`).
+ */
+function exceptionsFor(parameters: StoryContext['parameters']) {
   const a11y: A11yParameters = parameters.a11y ?? {}
+  const problems: string[] = []
   const skip = a11y.disable === true || a11y.test === 'off'
   if (skip && !a11y.reason) {
-    throw new Error(`${id}: parameters.a11y disables axe without an a11y.reason`)
+    problems.push('parameters.a11y disables axe without an a11y.reason')
   }
   const disabled = (a11y.config?.rules ?? []).filter((rule) => rule.enabled === false)
   const unexplained = disabled.filter((rule) => !rule.reason)
   if (unexplained.length > 0) {
-    throw new Error(
-      `${id}: a11y.config.rules disables ${unexplained.map((rule) => rule.id).join(', ')} without a reason`,
+    problems.push(
+      `a11y.config.rules disables ${unexplained.map((rule) => rule.id).join(', ')} without a reason`,
     )
   }
   for (const key of ['motion', 'focus', 'hover'] as const) {
     if (a11y[key] !== undefined && !a11y[key]?.reason) {
-      throw new Error(`${id}: parameters.a11y.${key} needs a reason`)
+      problems.push(`parameters.a11y.${key} needs a reason`)
     }
+  }
+  const allow = a11y.hover?.allow
+  if (allow?.length === 0) {
+    problems.push(
+      'parameters.a11y.hover.allow is empty: list the finding ids to allow, or drop allow to skip the hover check',
+    )
+  }
+  const unknownHover = (allow ?? []).filter((findingId) => !HOVER_FINDINGS.includes(findingId))
+  if (unknownHover.length > 0) {
+    problems.push(
+      `parameters.a11y.hover.allow lists ${unknownHover.join(', ')}; it takes ${HOVER_FINDINGS.join(', ')}`,
+    )
   }
   const expected = a11y.expect ?? []
   if (expected.length > 0 && !a11y.reason) {
-    throw new Error(`${id}: parameters.a11y.expect needs an a11y.reason`)
+    problems.push('parameters.a11y.expect needs an a11y.reason')
   }
   return {
     allowFocus: Boolean(a11y.focus),
-    allowHover: Boolean(a11y.hover),
+    allowHover: a11y.hover !== undefined && allow === undefined,
+    allowedHover: allow ?? [],
     allowMotion: Boolean(a11y.motion),
     disabledRules: disabled.map((rule) => rule.id),
     expected,
+    problems,
     skip,
   }
 }
@@ -228,10 +286,21 @@ async function setTheme(theme: string): Promise<void> {
   await nextFrame()
 }
 
-/** Turns the glass material off (solid) or back on, as apps do with `data-glass`. */
-async function setMaterial(material: string): Promise<void> {
-  if (material === 'solid') document.documentElement.dataset.glass = 'off'
-  else delete document.documentElement.dataset.glass
+/**
+ * Sets the material of an axe pass on <html>, as apps do: `data-glass="on"`
+ * opts the whole story into glass (glass is opt-in, so without it every
+ * `vllnt-glass` part that has no scope of its own draws solid), and
+ * `data-glass="off"` turns every glass scope solid.
+ */
+async function setMaterial(material: (typeof MATERIALS)[number]): Promise<void> {
+  document.documentElement.dataset.glass = material === 'glass' ? 'on' : 'off'
+  await nextFrame()
+}
+
+/** Puts back the `data-glass` value <html> had before the axe passes. */
+async function restoreMaterial(glass: string | undefined): Promise<void> {
+  if (glass === undefined) delete document.documentElement.dataset.glass
+  else document.documentElement.dataset.glass = glass
   await nextFrame()
 }
 
@@ -384,27 +453,51 @@ function namedByTooltip(element: Element): boolean {
   )
 }
 
+/** Whether one of `element`'s classes is Tailwind's `name` or `name/<label>`. */
+function hasTailwindMarker(element: Element, name: 'group' | 'peer'): boolean {
+  return [...element.classList].some((value) => value === name || value.startsWith(`${name}/`))
+}
+
+/**
+ * A trigger whose hover content only CSS shows: a Tailwind `group` with a
+ * `group-hover:` descendant, or a `peer` with a `peer-hover:` sibling after
+ * it (`.peer:hover ~ …`). Named variants (`group-hover/card:`) count too.
+ */
+function cssHoverTrigger(element: Element): boolean {
+  if (hasTailwindMarker(element, 'group') && element.querySelector('[class*="group-hover"]')) {
+    return true
+  }
+  if (!hasTailwindMarker(element, 'peer')) return false
+  for (let next = element.nextElementSibling; next; next = next.nextElementSibling) {
+    if (next.matches('[class*="peer-hover"]')) return true
+  }
+  return false
+}
+
 /**
  * Hover probe state: what showed before a hover (`baseline`) and the
  * innermost element under the pointer while hovering (`pointed`).
  */
 const probe = { baseline: new Set<Element>(), pointed: null as Element | null }
 
-/** Marks up to `max` triggers `data-a11y-hover="<n>"` and returns how many. */
-function markTriggers(root: Element, max: number): number {
-  const triggers = [...root.querySelectorAll('*')]
-    .filter(
-      (element) =>
-        isVisible(element) &&
-        (hasHoverProp(element) ||
-          element.matches('[data-slot="tooltip-trigger"], [data-slot="hover-card-trigger"]') ||
-          namedByTooltip(element)),
-    )
-    .slice(0, max)
-  triggers.forEach((element, index) => {
+/**
+ * Marks the first `max` hover triggers `data-a11y-hover="<n>"`. Returns how
+ * many it marked and how many the story has.
+ */
+function markTriggers(root: Element, max: number): { found: number; marked: number } {
+  const triggers = [...root.querySelectorAll('*')].filter(
+    (element) =>
+      isVisible(element) &&
+      (hasHoverProp(element) ||
+        element.matches('[data-slot="tooltip-trigger"], [data-slot="hover-card-trigger"]') ||
+        namedByTooltip(element) ||
+        cssHoverTrigger(element)),
+  )
+  const marked = triggers.slice(0, max)
+  marked.forEach((element, index) => {
     element.setAttribute('data-a11y-hover', String(index))
   })
-  return triggers.length
+  return { found: triggers.length, marked: marked.length }
 }
 
 function unmarkTriggers(): void {
@@ -505,9 +598,15 @@ async function resetHover(): Promise<void> {
 /**
  * WCAG 1.4.13: hovers each trigger; content it shows must close on Escape and
  * must also show by keyboard: on focus, or on Enter for a disclosure trigger.
+ * Prints a note when the story has more triggers than the gate visits.
  */
-async function hoverContentFindings(root: Element): Promise<Finding[]> {
-  const count = markTriggers(root, MAX_HOVER_TRIGGERS)
+async function hoverContentFindings(root: Element, id: string): Promise<Finding[]> {
+  const { found, marked: count } = markTriggers(root, MAX_HOVER_TRIGGERS)
+  if (found > count) {
+    console.log(
+      `Hover check note for ${id}: ${found} hover triggers, only the first ${count} checked (MAX_HOVER_TRIGGERS)`,
+    )
+  }
   const findings: Finding[] = []
   takeBaseline()
   try {
@@ -556,6 +655,102 @@ async function hoverContentFindings(root: Element): Promise<Finding[]> {
   })
 }
 
+/** Glass parts, which paint their tint as a gradient. */
+const GLASS_SURFACE = '.vllnt-glass, .vllnt-glass-floating'
+
+let colorCanvas: CanvasRenderingContext2D | null = null
+
+/**
+ * Any CSS colour (`oklch(…)`, `#rgba`, `rgb(…)`) as 8-bit sRGB and an alpha,
+ * read back from a 1 px canvas. A value the canvas cannot parse reads as
+ * transparent.
+ */
+function cssColor(value: string): Rgba {
+  colorCanvas ??= Object.assign(document.createElement('canvas'), {
+    height: 1,
+    width: 1,
+  }).getContext('2d', { willReadFrequently: true })
+  if (!colorCanvas) throw new Error('The gate needs a 2D canvas to read colours')
+  colorCanvas.clearRect(0, 0, 1, 1)
+  colorCanvas.fillStyle = 'transparent'
+  colorCanvas.fillStyle = value
+  colorCanvas.fillRect(0, 0, 1, 1)
+  const [red = 0, green = 0, blue = 0, alpha = 0] = colorCanvas.getImageData(0, 0, 1, 1).data
+  return { alpha: alpha / 255, rgb: [red, green, blue] }
+}
+
+/**
+ * Lowest contrast of `text` on `glass` over every backdrop and point of the
+ * tint, with the glass part's own fill under the tint and the translucent
+ * fills between the part and the text. `undefined` when one of
+ * those draws a gradient or image of its own.
+ */
+function worstOnGlass(text: Element, glass: Element): number | undefined {
+  const fills: Rgba[] = []
+  for (let node: Element | null = text; node && node !== glass; node = node.parentElement) {
+    const style = getComputedStyle(node)
+    if (style.backgroundImage !== 'none') return undefined
+    fills.unshift(cssColor(style.backgroundColor))
+  }
+  const surface = getComputedStyle(glass)
+  const tint = {
+    bottom: cssColor(surface.getPropertyValue('--vllnt-glass-tint-bottom')),
+    top: cssColor(surface.getPropertyValue('--vllnt-glass-tint-top')),
+  }
+  const sheen = Number(surface.getPropertyValue('--material-glass-sheen-opacity'))
+  const base = cssColor(surface.backgroundColor)
+  const stacks = shippedStacks(tint, sheen).map(
+    (stack): Stack =>
+      (backdrop, step) =>
+        stack(blend(backdrop, base.rgb, base.alpha), step),
+  )
+  const ink = cssColor(getComputedStyle(text).color)
+  return worstOver(stacks, (backdrop) => {
+    const under = fills.reduce((color, fill) => blend(color, fill.rgb, fill.alpha), backdrop)
+    return contrast(blend(under, ink.rgb, ink.alpha), under)
+  })
+}
+
+/** Axe's `color-contrast` data for a node, when it is a background gradient. */
+function gradientThreshold(node: axe.NodeResult): number | undefined {
+  const data: unknown = node.any.find((check) => check.id === 'color-contrast')?.data
+  if (typeof data !== 'object' || data === null) return undefined
+  if (!('messageKey' in data) || data.messageKey !== 'bgGradient') return undefined
+  if (!('expectedContrastRatio' in data) || typeof data.expectedContrastRatio !== 'string') {
+    return undefined
+  }
+  return Number.parseFloat(data.expectedContrastRatio)
+}
+
+/**
+ * Text on glass that axe left `incomplete` for its gradient, measured by
+ * `worstOnGlass` against axe's own threshold (4.5:1, large text 3:1).
+ */
+function glassTextFindings(incomplete: axe.Result[], pass: string): Finding[] {
+  const failing: string[] = []
+  for (const node of incomplete.find((result) => result.id === 'color-contrast')?.nodes ?? []) {
+    const expected = gradientThreshold(node)
+    const glass = node.element?.closest(GLASS_SURFACE)
+    if (expected === undefined || !node.element || !glass) continue
+    const ratio = worstOnGlass(node.element, glass)
+    if (ratio === undefined || ratio >= expected) continue
+    const shown = Math.floor(ratio * 100) / 100
+    failing.push(
+      `    ${node.target.join(' ')} — ${shown}:1 at worst over a white, mid-grey or black backdrop (text ${getComputedStyle(node.element).color}); expected ${expected}:1`,
+    )
+  }
+  if (failing.length === 0) return []
+  return [
+    {
+      id: 'glass-text-contrast',
+      line: [
+        `  [${pass}] glass-text-contrast: Text on a glass surface must keep its contrast over any backdrop`,
+        ...failing.slice(0, 5),
+      ].join('\n'),
+    },
+  ]
+}
+
 async function runAxe(disabled: string[]): Promise<Finding[][]> {
   const findings: Finding[][] = []
   for (const theme of THEMES) {
@@ -564,7 +759,8 @@ async function runAxe(disabled: string[]): Promise<Finding[][]> {
       await setMaterial(material)
       await settle()
       const result = await axe.run(document, {
-        resultTypes: ['violations'],
+        elementRef: true,
+        resultTypes: ['violations', 'incomplete'],
         rules: Object.fromEntries(disabled.map((id) => [id, { enabled: false }])),
         runOnly: { type: 'tag', values: AXE_TAGS },
       })
@@ -579,6 +775,7 @@ async function runAxe(disabled: string[]): Promise<Finding[][]> {
             }),
           ].join('\n'),
         })),
+        glassTextFindings(result.incomplete, `${theme} ${material}`),
       )
     }
   }
@@ -587,24 +784,41 @@ async function runAxe(disabled: string[]): Promise<Finding[][]> {
 
 /**
  * Runs the a11y checks and returns their findings, with the finding ids a
- * planted story expects. Throws when the story's exceptions lack a reason.
+ * planted story expects. Exceptions the gate refuses are the only findings
+ * then (`invalid-exception`): no check runs.
  */
 async function a11yFindings(
   context: StoryContext,
 ): Promise<{ expected: string[]; findings: Finding[] }> {
-  const { allowFocus, allowHover, allowMotion, disabledRules, expected, skip } = exceptionsFor(
-    context.id,
-    context.parameters,
-  )
+  const {
+    allowFocus,
+    allowHover,
+    allowMotion,
+    allowedHover,
+    disabledRules,
+    expected,
+    problems,
+    skip,
+  } = exceptionsFor(context.parameters)
+  if (problems.length > 0) {
+    return {
+      expected,
+      findings: problems.map((problem) => ({
+        id: 'invalid-exception',
+        line: `  [exception] invalid-exception: ${problem}`,
+      })),
+    }
+  }
   if (skip) return { expected, findings: [] }
   const root = context.canvasElement
   const initialTheme = document.documentElement.classList.contains('dark') ? 'dark' : 'light'
+  const initialGlass = document.documentElement.dataset.glass
   const findings: Finding[] = []
   await imagesSettled(root)
   try {
     findings.push(...(await runAxe([...PAGE_LEVEL_RULES, ...disabledRules])).flat())
   } finally {
-    await setMaterial('glass')
+    await restoreMaterial(initialGlass)
     await setTheme(initialTheme)
   }
   if (!allowMotion) {
@@ -624,7 +838,15 @@ async function a11yFindings(
     )
   }
   if (!allowHover) {
-    findings.push(...(await hoverContentFindings(root)))
+    const hover = await hoverContentFindings(root, context.id)
+    findings.push(...hover.filter((finding) => !allowedHover.includes(finding.id)))
+    const stale = allowedHover.filter((allowed) => !hover.some((finding) => finding.id === allowed))
+    findings.push(
+      ...stale.map((allowed) => ({
+        id: 'stale-exception',
+        line: `  [exception] stale-exception: ${context.id} allows ${allowed} but the check no longer finds it; remove the exception`,
+      })),
+    )
   }
   return { expected, findings }
 }
@@ -651,12 +873,27 @@ function judgePlanted(id: string, expected: string[], findings: Finding[]): void
   console.log(`Planted story ${id} fails the gate as expected:\n${report}`)
 }
 
-/**
- * Storybook `beforeEach`: starts collecting the page's console errors and
- * warnings while the story renders.
- */
-export async function gateBeforeEach(): Promise<void> {
+async function restoreReducedMotion(): Promise<void> {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  await commands.gateSetReducedMotion('reduce')
+  // Let media-query listeners and their React updates settle before the audit.
+  await nextFrame()
+  await nextFrame()
+}
+
+/** Starts console capture and configures the story's motion preferences. */
+export async function gateBeforeEach(context: StoryContext): Promise<void> {
   await commands.gateConsoleStart()
+  const motion = context.parameters.storyGate?.motion
+  if (motion !== true && motion !== 'both') return
+
+  // Storybook can discard its cleanups when a later setup hook throws.
+  onTestFinished(restoreReducedMotion)
+  if (motion === 'both') {
+    context.loaded.storyGateEnableMotion = () => commands.gateSetReducedMotion('no-preference')
+  } else {
+    await commands.gateSetReducedMotion('no-preference')
+  }
 }
 
 /** ui-sdk logs its dev diagnostics 300 ms after a part mounts. */
@@ -673,6 +910,7 @@ const DIAGNOSTIC_DELAY = 350
  * trip a React warning, which is printed with its report instead.
  */
 export async function gateAfterEach(context: StoryContext): Promise<void> {
+  if (context.parameters.storyGate?.motion) await restoreReducedMotion()
   const started = performance.now()
   const a11y = await a11yFindings(context).then(
     (result) => ({ error: undefined, ...result }),

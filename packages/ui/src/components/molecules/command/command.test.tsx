@@ -34,6 +34,7 @@ import {
   CommandItem,
   CommandList,
   CommandSeparator,
+  CommandShortcut,
 } from "./command";
 
 afterEach(() => {
@@ -2207,5 +2208,71 @@ describe("CommandItem selection apart from the highlight", () => {
     });
     expect(optionAt(0)).toHaveAttribute("aria-selected", "true");
     expect(optionAt(1)).toHaveAttribute("aria-selected", "false");
+  });
+});
+
+describe("CommandShortcut", () => {
+  it("announces the shortcut on the option and hides the visual copy", async () => {
+    const { container } = render(
+      <Command label="Commands">
+        <CommandList>
+          <CommandItem aria-keyshortcuts="Meta+P">
+            Profile
+            <CommandShortcut>⌘P</CommandShortcut>
+          </CommandItem>
+        </CommandList>
+      </Command>,
+    );
+
+    const option = screen.getByRole("option", { name: "Profile" });
+    expect(option).toHaveAttribute("aria-keyshortcuts", "Meta+P");
+    expect(within(option).getByText("⌘P")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    const results = await axe.run(container);
+    expect(results.violations.map((violation) => violation.id)).toEqual([]);
+  });
+
+  it("keeps the shortcut readable on an option without aria-keyshortcuts", () => {
+    render(
+      <Command label="Commands">
+        <CommandList>
+          <CommandItem>
+            Settings
+            <CommandShortcut>⌘S</CommandShortcut>
+          </CommandItem>
+          <CommandItem aria-keyshortcuts="">
+            Blank
+            <CommandShortcut>⌘B</CommandShortcut>
+          </CommandItem>
+        </CommandList>
+      </Command>,
+    );
+
+    expect(screen.getByText("⌘S")).not.toHaveAttribute("aria-hidden");
+    expect(screen.getByText("⌘B")).not.toHaveAttribute("aria-hidden");
+    expect(screen.getByRole("option", { name: "Settings⌘S" })).toBeVisible();
+  });
+
+  it("lets the caller set aria-hidden on the shortcut", () => {
+    render(
+      <Command label="Commands">
+        <CommandList>
+          <CommandItem aria-keyshortcuts="Meta+P">
+            Profile
+            <CommandShortcut aria-hidden={false}>⌘P</CommandShortcut>
+          </CommandItem>
+        </CommandList>
+      </Command>,
+    );
+
+    expect(screen.getByText("⌘P")).toHaveAttribute("aria-hidden", "false");
+  });
+
+  it("stays readable outside an item", () => {
+    render(<CommandShortcut>⌘K</CommandShortcut>);
+
+    expect(screen.getByText("⌘K")).not.toHaveAttribute("aria-hidden");
   });
 });

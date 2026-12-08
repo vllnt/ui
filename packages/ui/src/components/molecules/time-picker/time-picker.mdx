@@ -35,6 +35,8 @@ import { TimePicker } from '@vllnt/ui'
 
 {/* api-table:start */}
 
+Props: `TimePickerProps`
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `defaultValue` | `string` | No | - |
@@ -45,28 +47,6 @@ import { TimePicker } from '@vllnt/ui'
 | `value` | `string` | No | - |
 
 {/* api-table:end */}
-
-## Type Definitions
-
-### TimeColumnProps
-
-```tsx
-type TimeColumnProps = {
-  label: string
-  onSelect: (value: string) => void
-  options: string[]
-  ref?: React.Ref<HTMLDivElement>
-  selected: string
-}
-```
-
-| Field | Type | Required | Description |
-| ----- | ---- | -------- | ----------- |
-| `label` | `string` | Yes | - |
-| `onSelect` | `(value: string) => void` | Yes | Callback: `(value: string) => void` |
-| `options` | `string[]` | Yes | Array of `string` |
-| `ref` | `React.Ref<HTMLDivElement>` | No | - |
-| `selected` | `string` | Yes | - |
 
 ## Examples
 

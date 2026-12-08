@@ -16,7 +16,7 @@
  * registry drift and integrity, atomic levels, "use client", component
  * definitions, eslint on the changed files, typecheck of the changed packages,
  * the source-scanning guard tests, the tests related to the changed files, the
- * root script tests, i18n and tokens. It never runs a build, Storybook,
+ * root script tests, i18n, component pages and tokens. It never runs a build, Storybook,
  * Playwright or a full test suite: CI stays the judge for those.
  *
  * Registry drift regenerates the tracked registry files in place, as CI's
@@ -168,10 +168,10 @@ export function planChecks(
       title: "atomic design levels (@vllnt/ui)",
     });
     checks.push({
-      fix: "Add the missing story or fix the props it names, then: pnpm -F @vllnt/ui exec tsx scripts/verify-stories.ts",
+      fix: "Add the missing story, fix the docs import or props it names, then: pnpm -F @vllnt/ui exec tsx scripts/verify-stories.ts",
       id: "verify-stories",
       steps: [{ cwd: "packages/ui", run: "tsx scripts/verify-stories.ts" }],
-      title: "story coverage and props (verify-stories)",
+      title: "story coverage, docs imports and props (verify-stories)",
     });
   }
   if (has(under("packages/ui/.storybook/"))) {
@@ -318,6 +318,17 @@ export function planChecks(
       id: "i18n",
       steps: [{ cwd: "apps/registry", run: scripts("apps/registry")["i18n:check"] }],
       title: "i18n parity (registry)",
+    });
+  }
+
+  // A library gate, kept apart from the site's i18n check: every component has a
+  // page in every locale with the required blocks.
+  if (has((file) => /^apps\/registry\/(?:content\/components\/|registry\.json$|lib\/component-locales\.ts$|scripts\/verify-component-mdx\.ts$)/.test(file))) {
+    checks.push({
+      fix: "Add the missing page, frontmatter or block in every locale, then: pnpm -F @vllnt/ui-registry components:verify-mdx",
+      id: "component-mdx",
+      steps: [{ cwd: "apps/registry", run: scripts("apps/registry")["components:verify-mdx"] }],
+      title: "component pages (registry)",
     });
   }
 

@@ -43,7 +43,7 @@ export const LiquidGlass = /* @__PURE__ */ named(
           className="pointer-events-none absolute inset-0 [animation:vllnt-liquid-shift_8s_ease-in-out_infinite] motion-reduce:animate-none"
           style={{
             background:
-              "linear-gradient(120deg, transparent, oklch(var(--primary) / 0.18), transparent, oklch(var(--accent) / 0.18), transparent)",
+              "var(--vllnt-glass-backdrop, linear-gradient(120deg, transparent, oklch(var(--primary) / 0.18), transparent, oklch(var(--accent) / 0.18), transparent))",
             backgroundSize: "200% 200%",
           }}
         />

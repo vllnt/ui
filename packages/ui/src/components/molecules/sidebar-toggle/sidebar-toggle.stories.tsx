@@ -5,6 +5,7 @@ import { SidebarToggle } from "./sidebar-toggle";
 const meta = {
   args: {
     onToggle: () => {},
+    open: false,
   },
   component: SidebarToggle,
   title: "Navigation/SidebarToggle",

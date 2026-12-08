@@ -25,8 +25,11 @@ import { StatusBoard } from '@vllnt/ui'
 
 ```tsx
 <StatusBoard
-  services={services}
-  incidents={openIncidents}
+  title="Services"
+  items={[
+    { label: "API", status: "healthy" },
+    { label: "Queue", status: "warning", description: "Backlog above 1k jobs" },
+  ]}
 />
 ```
 
@@ -37,6 +40,8 @@ import { StatusBoard } from '@vllnt/ui'
 <Controls />
 
 {/* api-table:start */}
+
+Props: `StatusBoardProps`
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |

@@ -7,6 +7,8 @@ import * as Stories from './search-bar.stories'
 
 Text search input with icon and clear functionality.
 
+`SearchBar` reads search params and replaces the query through `UIProvider`. In a Next.js app, wrap the root layout in `NextAdapter` from `@vllnt/ui/adapters/next` to keep client navigation and the existing Suspense behavior. Without a provider, the server renders an empty search field; after hydration it reads the browser URL and replaces browser history on submit or after typing pauses. Passing `onSearch` calls that callback instead of navigating.
+
 <Primary />
 
 ## Installation
@@ -34,6 +36,8 @@ import { SearchBar } from '@vllnt/ui'
 <Controls />
 
 {/* api-table:start */}
+
+Props: `SearchBarProps`
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |

@@ -25,15 +25,17 @@ import { TutorialComplete } from '@vllnt/ui'
 
 ```tsx
 <TutorialComplete
-  backHref="value"
-  completionPercent="0"
-  href="/example"
-  onGoToSection={(index) => console.log(index)}
-  onRestart={() => {}}
-  imageSource="value"
-  socialLinks={socialLinks}
-  shareUrl="/example"
-  title="My Title"
+  title="React Fundamentals"
+  backHref="/tutorials"
+  shareUrl="https://example.com/tutorials/react-fundamentals"
+  completionPercent={100}
+  sections={[{ id: "intro", title: "Introduction" }]}
+  completedSections={new Set(["intro"])}
+  relatedContent={[{ href: "/tutorials/next", title: "Next steps", type: "Tutorial" }]}
+  labels={labels}
+  profile={{ imageSource: "/avatar.png", socialLinks }}
+  onGoToSection={(index) => goToSection(index)}
+  onRestart={restart}
 />
 ```
 
@@ -44,6 +46,8 @@ import { TutorialComplete } from '@vllnt/ui'
 <Controls />
 
 {/* api-table:start */}
+
+Props: `TutorialCompleteProps`
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |

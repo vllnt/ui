@@ -59,6 +59,50 @@ export function createChecklistStorageValue(ids: Iterable<string>): string {
   return JSON.stringify(payload);
 }
 
+type ChecklistItemIconProps = {
+  isChecked: boolean;
+};
+
+function ChecklistItemIcon({
+  isChecked,
+}: ChecklistItemIconProps): React.ReactNode {
+  return isChecked ? (
+    <svg
+      aria-hidden="true"
+      className="size-5 text-green-600 dark:text-green-500 flex-shrink-0 mt-0.5"
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <path
+        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+      />
+    </svg>
+  ) : (
+    <svg
+      aria-hidden="true"
+      className="size-5 text-muted-foreground flex-shrink-0 mt-0.5"
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <rect
+        height="18"
+        rx="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+        width="18"
+        x="3"
+        y="3"
+      />
+    </svg>
+  );
+}
+
 type ChecklistItemRowProps = {
   isChecked: boolean;
   item: ChecklistItem;
@@ -73,55 +117,28 @@ function ChecklistItemRow({
   return (
     <li>
       <button
+        aria-checked={isChecked}
         className={cn(
           "w-full flex items-start gap-3 p-2 rounded-md text-left transition-colors hover:bg-secondary/50",
           FOCUS_RING,
           isChecked && "opacity-60",
         )}
         onClick={onToggle}
+        role="checkbox"
         type="button"
       >
-        {isChecked ? (
-          <svg
-            aria-hidden="true"
-            className="size-5 text-green-600 dark:text-green-500 flex-shrink-0 mt-0.5"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-            />
-          </svg>
-        ) : (
-          <svg
-            aria-hidden="true"
-            className="size-5 text-muted-foreground flex-shrink-0 mt-0.5"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <rect
-              height="18"
-              rx="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              width="18"
-              x="3"
-              y="3"
-            />
-          </svg>
-        )}
+        <ChecklistItemIcon isChecked={isChecked} />
         <div className="flex-1 min-w-0">
           <span className={cn("text-sm", isChecked && "line-through")}>
             {item.label}
           </span>
           {item.description ? (
-            <p className="text-xs text-muted-foreground mt-0.5">
+            <p
+              className={cn(
+                "text-xs mt-0.5",
+                isChecked ? "text-foreground" : "text-muted-foreground",
+              )}
+            >
               {item.description}
             </p>
           ) : null}
