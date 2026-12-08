@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
 
 import { Terminal } from "./terminal";
 
@@ -22,4 +23,9 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {};
+export const Default: Story = {
+  play: async ({ canvas }) => {
+    // The gate audits the rendered comment with axe in both themes.
+    await expect(canvas.getByText("# Run the command")).toBeVisible();
+  },
+};
