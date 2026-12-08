@@ -1,18 +1,23 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
+import ts from "typescript";
+
 const EXPORT_LIST = /export\s+(?:type\s+)?{([^}]*)}/g;
 const EXPORT_STAR = /export\s+\*\s+from\s+["'](\.{1,2}\/[^"']+)["']/g;
 
-const listNames = (list: string, pick: "imported" | "local"): string[] =>
+const listNames = (list: string): string[] =>
   list
     .split(",")
     .map((entry) => entry.replace(/^\s*type\s+/, "").trim())
     .filter(Boolean)
-    .map((binding) => {
-      const parts = binding.split(/\s+as\s+/);
-      return (pick === "imported" ? parts[0] : parts.at(-1))?.trim() ?? "";
-    })
+    .map(
+      (binding) =>
+        binding
+          .split(/\s+as\s+/)
+          .at(-1)
+          ?.trim() ?? "",
+    )
     .filter(Boolean);
 
 const resolveModule = (from: string, specifier: string): string | undefined => {
@@ -32,7 +37,7 @@ const resolveModule = (from: string, specifier: string): string | undefined => {
 export const collectPublicExports = (file: string): Set<string> => {
   const source = readFileSync(file, "utf8");
   const listed = [...source.matchAll(EXPORT_LIST)].flatMap(([, list]) =>
-    listNames(list ?? "", "local"),
+    listNames(list ?? ""),
   );
   const reexported = [...source.matchAll(EXPORT_STAR)].flatMap(
     ([, specifier]) => {
@@ -44,8 +49,8 @@ export const collectPublicExports = (file: string): Set<string> => {
 };
 
 /**
- * Named bindings a module imports from `packageName` (static
- * `import { … } from "<packageName>"` statements, `import type` included).
+ * Bindings a module imports or re-exports by name from `packageName`,
+ * including default imports and types.
  *
  * @param source - module source text.
  * @param packageName - import specifier to match, e.g. `@vllnt/ui`.
@@ -55,12 +60,28 @@ export const importedNames = (
   source: string,
   packageName: string,
 ): string[] => {
-  const escaped = packageName.replaceAll(/[$()*+./?[\\\]^{|}]/g, "\\$&");
-  const pattern = new RegExp(
-    `import\\s+(?:type\\s+)?\\{([^}]*)\\}\\s+from\\s+["']${escaped}["']`,
-    "g",
-  );
-  return [...source.matchAll(pattern)].flatMap(([, list]) =>
-    listNames(list ?? "", "imported"),
-  );
+  const file = ts.createSourceFile("shim.tsx", source, ts.ScriptTarget.Latest);
+  return file.statements.flatMap((statement) => {
+    const isImport = ts.isImportDeclaration(statement);
+    if (
+      (!isImport && !ts.isExportDeclaration(statement)) ||
+      !statement.moduleSpecifier ||
+      !ts.isStringLiteral(statement.moduleSpecifier) ||
+      statement.moduleSpecifier.text !== packageName
+    )
+      return [];
+
+    const clause = isImport
+      ? statement.importClause?.namedBindings
+      : statement.exportClause;
+    const names = isImport && statement.importClause?.name ? ["default"] : [];
+    if (clause && (ts.isNamedImports(clause) || ts.isNamedExports(clause))) {
+      names.push(
+        ...clause.elements.map(
+          (binding) => (binding.propertyName ?? binding.name).text,
+        ),
+      );
+    }
+    return names;
+  });
 };

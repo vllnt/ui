@@ -23,6 +23,18 @@ describe("importedNames", () => {
       "moveRovingFocus",
     ]);
   });
+
+  it("checks default imports and named re-exports while ignoring comments", () => {
+    const source = [
+      'import UI from "@vllnt/ui";',
+      'export { AreaChart as Chart } from "@vllnt/ui";',
+      '// import { Missing } from "@vllnt/ui";',
+    ].join("\n");
+    expect(importedNames(source, "@vllnt/ui")).toEqual([
+      "default",
+      "AreaChart",
+    ]);
+  });
 });
 
 describe("collectPublicExports", () => {

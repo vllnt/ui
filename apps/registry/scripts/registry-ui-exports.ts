@@ -1,0 +1,36 @@
+import { readFileSync } from "node:fs";
+
+import { importedNames } from "../lib/public-exports";
+
+export const UI_PACKAGE = "@vllnt/ui";
+export const UI_CANARY_RANGE = "canary";
+
+export function publishedExportsPath(version: string): URL {
+  return new URL(`./ui-exports/${version}.txt`, import.meta.url);
+}
+
+/** A caret range must work with its lowest published version. */
+export function readPublishedExports(range: string): Set<string> {
+  const version = /^\^(\d+\.\d+\.\d+)$/.exec(range)?.[1];
+  if (!version) throw new Error(`Unsupported ${UI_PACKAGE} range "${range}".`);
+  try {
+    return new Set(
+      readFileSync(publishedExportsPath(version), "utf8").trim().split("\n"),
+    );
+  } catch (error) {
+    throw new Error(
+      `Missing ${UI_PACKAGE}@${version} export snapshot. Run ` +
+        `registry:snapshot-exports with the extracted npm tarball.`,
+      { cause: error },
+    );
+  }
+}
+
+export function missingUiExports(
+  source: string,
+  exports: ReadonlySet<string>,
+): string[] {
+  return [...new Set(importedNames(source, UI_PACKAGE))].filter(
+    (name) => !exports.has(name),
+  );
+}

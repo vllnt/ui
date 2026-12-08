@@ -1,0 +1,62 @@
+import { join } from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+import { inlineLibraryHelpers } from "../scripts/inline-library-helpers";
+import { readPublishedExports } from "../scripts/registry-ui-exports";
+
+const libraryRoot = join(__dirname, "../../../packages/ui/src/lib");
+const publishedExports = readPublishedExports("^0.4.0");
+
+describe("inlineLibraryHelpers", () => {
+  it("copies an unpublished pure helper and preserves imports that stable provides", () => {
+    const source = [
+      'import { resolveLabels as getLabels } from "../../../lib/resolve-labels";',
+      'import { cn } from "../../../lib/utils";',
+    ].join("\n");
+    const { code, files } = inlineLibraryHelpers(
+      source,
+      libraryRoot,
+      publishedExports,
+    );
+
+    expect(code).toContain(
+      'import { resolveLabels as getLabels } from "./vllnt-resolve-labels";',
+    );
+    expect(code).toContain('import { cn } from "../../../lib/utils";');
+    expect(files.get("registry/default/lib/vllnt-resolve-labels.ts")).toContain(
+      "export function resolveLabels",
+    );
+  });
+
+  it("installs the focus ring alongside its card-link re-export", () => {
+    const source =
+      'import { CARD_LINK_FOCUS_RING } from "../../lib/card-link-focus-ring";';
+    const { code, files } = inlineLibraryHelpers(
+      source,
+      libraryRoot,
+      publishedExports,
+    );
+
+    expect(code).toContain('from "./vllnt-card-link-focus-ring"');
+    expect(
+      files.get("registry/default/lib/vllnt-card-link-focus-ring.ts"),
+    ).toContain(
+      'export { FOCUS_RING as CARD_LINK_FOCUS_RING } from "./vllnt-focus-ring";',
+    );
+    expect(files.get("registry/default/lib/vllnt-focus-ring.ts")).toContain(
+      "export const FOCUS_RING",
+    );
+  });
+
+  it("leaves unpublished hooks with dependencies for the canary fallback", () => {
+    const source =
+      'import { useHoverDismiss } from "../../../lib/use-hover-dismiss";';
+    expect(inlineLibraryHelpers(source, libraryRoot, publishedExports)).toEqual(
+      {
+        code: source,
+        files: new Map(),
+      },
+    );
+  });
+});

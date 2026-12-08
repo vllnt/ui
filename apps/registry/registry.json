@@ -155,6 +155,10 @@
         {
           "path": "registry/default/ai-artifact/ai-artifact.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -252,6 +256,10 @@
         {
           "path": "registry/default/ai-sidebar/ai-sidebar.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -337,6 +345,10 @@
       "files": [
         {
           "path": "registry/default/ai-tool-call-display/ai-tool-call-display.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
           "type": "registry:component"
         }
       ],
@@ -554,6 +566,10 @@
         {
           "path": "registry/default/animated-tabs/animated-tabs.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -584,6 +600,10 @@
       "files": [
         {
           "path": "registry/default/animated-testimonials/animated-testimonials.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
           "type": "registry:component"
         }
       ],
@@ -766,6 +786,10 @@
       "files": [
         {
           "path": "registry/default/auto-reload/auto-reload.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
           "type": "registry:component"
         }
       ],
@@ -963,11 +987,19 @@
         {
           "path": "registry/default/blog-card/blog-card.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-card-link-focus-ring.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui@canary"
       ],
       "category": "content",
       "version": "0.4.0",
@@ -1038,6 +1070,10 @@
         {
           "path": "registry/default/bottom-activity-strip/bottom-activity-strip.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -1095,7 +1131,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui@canary",
         "class-variance-authority@^0.7.1"
       ],
       "category": "navigation",
@@ -1122,6 +1158,10 @@
       "files": [
         {
           "path": "registry/default/button/button.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-hit-area.ts",
           "type": "registry:component"
         }
       ],
@@ -1224,6 +1264,10 @@
         {
           "path": "registry/default/button-group/button-group.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-hit-area.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -1255,6 +1299,10 @@
       "files": [
         {
           "path": "registry/default/calendar/calendar.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-hit-area.ts",
           "type": "registry:component"
         }
       ],
@@ -1417,6 +1465,10 @@
         {
           "path": "registry/default/card-flip/card-flip.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -1476,7 +1528,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui@canary"
       ],
       "category": "form",
       "version": "0.4.0",
@@ -1623,6 +1675,10 @@
         {
           "path": "registry/default/checklist/checklist.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -1653,6 +1709,10 @@
       "files": [
         {
           "path": "registry/default/choropleth-map/choropleth-map.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
           "type": "registry:component"
         }
       ],
@@ -1697,6 +1757,14 @@
       "files": [
         {
           "path": "registry/default/civilization-card/civilization-card.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
           "type": "registry:component"
         }
       ],
@@ -1847,7 +1915,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui@canary",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "form",
@@ -2020,6 +2088,10 @@
         {
           "path": "registry/default/command-dock/command-dock.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -2041,6 +2113,10 @@
       "files": [
         {
           "path": "registry/default/comment-pin/comment-pin.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
           "type": "registry:component"
         }
       ],
@@ -2091,7 +2167,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui@canary"
       ],
       "category": "learning",
       "version": "0.4.0",
@@ -2140,6 +2216,10 @@
         {
           "path": "registry/default/content-intro/content-intro.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -2170,6 +2250,10 @@
       "files": [
         {
           "path": "registry/default/context-lens/context-lens.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
           "type": "registry:component"
         }
       ],
@@ -2278,6 +2362,10 @@
       "files": [
         {
           "path": "registry/default/cookie-consent/cookie-consent.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
           "type": "registry:component"
         }
       ],
@@ -2817,7 +2905,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui@canary",
         "@ui-sdk/react@0.1.0-beta.7"
       ],
       "category": "overlay",
@@ -2907,6 +2995,10 @@
         {
           "path": "registry/default/era-comparison/era-comparison.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -2928,6 +3020,10 @@
       "files": [
         {
           "path": "registry/default/exercise/exercise.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
           "type": "registry:component"
         }
       ],
@@ -3122,6 +3218,10 @@
         {
           "path": "registry/default/filter-bar/filter-bar.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -3186,6 +3286,10 @@
         {
           "path": "registry/default/floating-action-button/floating-action-button.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -3239,6 +3343,10 @@
         {
           "path": "registry/default/floating-toolbar/floating-toolbar.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -3291,6 +3399,10 @@
       "files": [
         {
           "path": "registry/default/follow-mode/follow-mode.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
           "type": "registry:component"
         }
       ],
@@ -3346,6 +3458,10 @@
         {
           "path": "registry/default/gantt-chart/gantt-chart.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -3389,6 +3505,10 @@
       "files": [
         {
           "path": "registry/default/geography-quiz-map/geography-quiz-map.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
           "type": "registry:component"
         }
       ],
@@ -3487,6 +3607,10 @@
         {
           "path": "registry/default/globe-3d/globe-3d.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -3562,6 +3686,10 @@
         {
           "path": "registry/default/handoff-beacon/handoff-beacon.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -3619,6 +3747,10 @@
         {
           "path": "registry/default/heat-map-overlay/heat-map-overlay.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -3641,6 +3773,10 @@
         {
           "path": "registry/default/heat-overlay/heat-overlay.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -3662,6 +3798,10 @@
       "files": [
         {
           "path": "registry/default/historic-timeline/historic-timeline.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
           "type": "registry:component"
         }
       ],
@@ -3708,6 +3848,14 @@
       "files": [
         {
           "path": "registry/default/horizontal-scroll-row/horizontal-scroll-row.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
           "type": "registry:component"
         }
       ],
@@ -3763,6 +3911,10 @@
       "files": [
         {
           "path": "registry/default/infinite-plane/infinite-plane.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
           "type": "registry:component"
         }
       ],
@@ -3913,11 +4065,15 @@
         {
           "path": "registry/default/interactive-timeline/interactive-timeline.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui@canary"
       ],
       "category": "data-display",
       "version": "0.4.0",
@@ -3975,6 +4131,10 @@
       "files": [
         {
           "path": "registry/default/command-dock/command-dock.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
           "type": "registry:component"
         }
       ],
@@ -4077,6 +4237,14 @@
         {
           "path": "registry/default/knowledge-check/knowledge-check.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -4137,7 +4305,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui@canary"
       ],
       "category": "utility",
       "version": "0.4.0",
@@ -4245,6 +4413,10 @@
         {
           "path": "registry/default/link/link.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-hit-area.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -4333,6 +4505,10 @@
         {
           "path": "registry/default/live-cursor/live-cursor.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -4408,6 +4584,10 @@
         {
           "path": "registry/default/magnetic-button/magnetic-button.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -4430,11 +4610,15 @@
         {
           "path": "registry/default/map-2d/map-2d.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui@canary"
       ],
       "category": "data-display",
       "version": "0.4.0",
@@ -4451,6 +4635,10 @@
       "files": [
         {
           "path": "registry/default/map-timeline/map-timeline.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
           "type": "registry:component"
         }
       ],
@@ -4496,6 +4684,10 @@
       "files": [
         {
           "path": "registry/default/marquee/marquee.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
           "type": "registry:component"
         }
       ],
@@ -4641,6 +4833,10 @@
         {
           "path": "registry/default/metric-cluster/metric-cluster.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -4715,6 +4911,10 @@
       "files": [
         {
           "path": "registry/default/model-comparison/model-comparison.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
           "type": "registry:component"
         }
       ],
@@ -4804,6 +5004,10 @@
         {
           "path": "registry/default/multi-select-lasso/multi-select-lasso.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -4862,7 +5066,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui@canary",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "navigation",
@@ -4914,6 +5118,10 @@
       "files": [
         {
           "path": "registry/default/newsletter-signup/newsletter-signup.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
           "type": "registry:component"
         }
       ],
@@ -5023,6 +5231,10 @@
         {
           "path": "registry/default/object-handle/object-handle.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -5044,6 +5256,10 @@
       "files": [
         {
           "path": "registry/default/object-inspector/object-inspector.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
           "type": "registry:component"
         }
       ],
@@ -5148,7 +5364,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui@canary"
       ],
       "category": "navigation",
       "version": "0.4.0",
@@ -5205,6 +5421,10 @@
       "files": [
         {
           "path": "registry/default/parallel-timeline/parallel-timeline.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
           "type": "registry:component"
         }
       ],
@@ -5366,6 +5586,10 @@
         {
           "path": "registry/default/playback-ghost/playback-ghost.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -5387,6 +5611,10 @@
       "files": [
         {
           "path": "registry/default/policy-delivery-panel/policy-delivery-panel.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
           "type": "registry:component"
         }
       ],
@@ -5442,6 +5670,10 @@
         {
           "path": "registry/default/presence-stack/presence-stack.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -5472,6 +5704,10 @@
       "files": [
         {
           "path": "registry/default/presence-sync-indicator/presence-sync-indicator.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
           "type": "registry:component"
         }
       ],
@@ -5504,6 +5740,10 @@
         {
           "path": "registry/default/pricing-table/pricing-table.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -5527,11 +5767,15 @@
         {
           "path": "registry/default/primary-source-viewer/primary-source-viewer.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui@canary"
       ],
       "category": "data-display",
       "version": "0.4.0",
@@ -5575,7 +5819,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui@canary"
       ],
       "category": "learning",
       "version": "0.4.0",
@@ -5625,6 +5869,14 @@
       "files": [
         {
           "path": "registry/default/progress-card/progress-card.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-card-link-focus-ring.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
           "type": "registry:component"
         }
       ],
@@ -5710,6 +5962,10 @@
         {
           "path": "registry/default/prompt-input/prompt-input.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -5742,6 +5998,10 @@
         {
           "path": "registry/default/prompt-templates/prompt-templates.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -5764,6 +6024,14 @@
       "files": [
         {
           "path": "registry/default/property-section/property-section.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
           "type": "registry:component"
         }
       ],
@@ -5856,6 +6124,10 @@
       "files": [
         {
           "path": "registry/default/quiz/quiz.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
           "type": "registry:component"
         }
       ],
@@ -6040,6 +6312,10 @@
         {
           "path": "registry/default/relationship-inspector/relationship-inspector.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -6127,6 +6403,10 @@
         {
           "path": "registry/default/right-dock/right-dock.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -6180,6 +6460,10 @@
         {
           "path": "registry/default/route-map/route-map.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -6201,6 +6485,10 @@
       "files": [
         {
           "path": "registry/default/routing-assignment-panel/routing-assignment-panel.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
           "type": "registry:component"
         }
       ],
@@ -6224,6 +6512,10 @@
         {
           "path": "registry/default/run-timeline/run-timeline.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -6245,6 +6537,10 @@
       "files": [
         {
           "path": "registry/default/runtime-overview-panel/runtime-overview-panel.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
           "type": "registry:component"
         }
       ],
@@ -6289,6 +6585,10 @@
       "files": [
         {
           "path": "registry/default/scope-selector/scope-selector.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
           "type": "registry:component"
         }
       ],
@@ -6425,7 +6725,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui@canary"
       ],
       "category": "form",
       "version": "0.4.0",
@@ -6451,6 +6751,10 @@
       "files": [
         {
           "path": "registry/default/search-dialog/search-dialog.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
           "type": "registry:component"
         }
       ],
@@ -6516,6 +6820,10 @@
       "files": [
         {
           "path": "registry/default/segmented-control/segmented-control.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-hit-area.ts",
           "type": "registry:component"
         }
       ],
@@ -6583,6 +6891,10 @@
         {
           "path": "registry/default/selection-halo/selection-halo.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -6604,6 +6916,10 @@
       "files": [
         {
           "path": "registry/default/selection-presence/selection-presence.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
           "type": "registry:component"
         }
       ],
@@ -6714,6 +7030,10 @@
         {
           "path": "registry/default/share-dialog/share-dialog.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -6745,6 +7065,10 @@
         {
           "path": "registry/default/share-dialog-people/share-dialog-people.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -6768,6 +7092,10 @@
       "files": [
         {
           "path": "registry/default/share-section/share-section.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
           "type": "registry:component"
         }
       ],
@@ -6931,11 +7259,15 @@
         {
           "path": "registry/default/sidebar/sidebar.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui@canary",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "navigation",
@@ -7030,7 +7362,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui@canary",
         "next-themes@>=0.4.0"
       ],
       "category": "navigation",
@@ -7075,7 +7407,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui@canary"
       ],
       "category": "navigation",
       "version": "0.4.0",
@@ -7097,7 +7429,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui@canary"
       ],
       "category": "navigation",
       "version": "0.4.0",
@@ -7146,6 +7478,10 @@
         {
           "path": "registry/default/slider/slider.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-hit-area.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -7178,6 +7514,10 @@
         {
           "path": "registry/default/slideshow/slideshow.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -7208,6 +7548,10 @@
       "files": [
         {
           "path": "registry/default/snap-guides/snap-guides.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
           "type": "registry:component"
         }
       ],
@@ -7393,6 +7737,10 @@
         {
           "path": "registry/default/state-badge-overlay/state-badge-overlay.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -7478,6 +7826,10 @@
         {
           "path": "registry/default/step-by-step/step-by-step.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -7508,6 +7860,10 @@
       "files": [
         {
           "path": "registry/default/step-navigation/step-navigation.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
           "type": "registry:component"
         }
       ],
@@ -7572,6 +7928,10 @@
         {
           "path": "registry/default/sticky-metric/sticky-metric.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -7602,6 +7962,10 @@
       "files": [
         {
           "path": "registry/default/story-map/story-map.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
           "type": "registry:component"
         }
       ],
@@ -7646,6 +8010,10 @@
       "files": [
         {
           "path": "registry/default/switch/switch.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-hit-area.ts",
           "type": "registry:component"
         }
       ],
@@ -7701,6 +8069,10 @@
         {
           "path": "registry/default/table-of-contents/table-of-contents.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -7722,6 +8094,10 @@
       "files": [
         {
           "path": "registry/default/table-of-contents-panel/table-of-contents-panel.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
           "type": "registry:component"
         }
       ],
@@ -7745,6 +8121,10 @@
       "files": [
         {
           "path": "registry/default/tabs/tabs.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-hit-area.ts",
           "type": "registry:component"
         }
       ],
@@ -7778,6 +8158,10 @@
       "files": [
         {
           "path": "registry/default/tag-group/tag-group.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-hit-area.ts",
           "type": "registry:component"
         }
       ],
@@ -8188,6 +8572,10 @@
         {
           "path": "registry/default/thread-bubble/thread-bubble.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -8210,6 +8598,10 @@
         {
           "path": "registry/default/threshold-ring/threshold-ring.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -8231,6 +8623,10 @@
       "files": [
         {
           "path": "registry/default/ticker-tape/ticker-tape.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
           "type": "registry:component"
         }
       ],
@@ -8364,6 +8760,10 @@
         {
           "path": "registry/default/timeline-scrubber/timeline-scrubber.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -8427,6 +8827,10 @@
         {
           "path": "registry/default/toast/toast.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -8458,6 +8862,10 @@
       "files": [
         {
           "path": "registry/default/toggle/toggle.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-hit-area.ts",
           "type": "registry:component"
         }
       ],
@@ -8492,6 +8900,10 @@
         {
           "path": "registry/default/toggle-group/toggle-group.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-hit-area.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -8523,6 +8935,10 @@
       "files": [
         {
           "path": "registry/default/toolbar/toolbar.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-hit-area.ts",
           "type": "registry:component"
         }
       ],
@@ -8649,6 +9065,10 @@
         {
           "path": "registry/default/transaction-list/transaction-list.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -8670,6 +9090,10 @@
       "files": [
         {
           "path": "registry/default/tree-view/tree-view.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
           "type": "registry:component"
         }
       ],
@@ -8733,6 +9157,14 @@
         {
           "path": "registry/default/tutorial-card/tutorial-card.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-card-link-focus-ring.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -8754,6 +9186,14 @@
       "files": [
         {
           "path": "registry/default/tutorial-complete/tutorial-complete.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-card-link-focus-ring.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
           "type": "registry:component"
         }
       ],
@@ -8787,6 +9227,10 @@
         {
           "path": "registry/default/tutorial-filters/tutorial-filters.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -8818,6 +9262,10 @@
       "files": [
         {
           "path": "registry/default/tutorial-intro-content/tutorial-intro-content.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
           "type": "registry:component"
         }
       ],
@@ -8966,11 +9414,15 @@
         {
           "path": "registry/default/view-switcher/view-switcher.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui@canary"
       ],
       "category": "navigation",
       "version": "0.4.0",
@@ -8996,6 +9448,10 @@
       "files": [
         {
           "path": "registry/default/viewport-bookmarks/viewport-bookmarks.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
           "type": "registry:component"
         }
       ],
@@ -9086,6 +9542,10 @@
         {
           "path": "registry/default/workspace-switcher/workspace-switcher.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -9116,6 +9576,10 @@
       "files": [
         {
           "path": "registry/default/world-breadcrumbs/world-breadcrumbs.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
           "type": "registry:component"
         }
       ],

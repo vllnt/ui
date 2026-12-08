@@ -9,8 +9,9 @@
  *
  * Hybrid approach:
  *   - Leaf component source is inlined (consumers can customize the actual file)
- *   - Sibling primitives, lib utilities, and hooks resolve through `@vllnt/ui`
- *     as a single npm peer dep — `import { Dialog, cn } from "@vllnt/ui"` etc.
+ *   - Siblings and hooks resolve through `@vllnt/ui`. Small lib modules are
+ *     copied next to the installed file when stable lacks an imported export.
+ *     Items that still need newer exports request the canary dist-tag.
  *
  * Rewrites applied to each component source (at any `../` depth):
  *   - `from "../../../lib/variants"`              → `from "class-variance-authority"`,
@@ -69,6 +70,10 @@ import {
 } from "../lib/item-dependencies";
 import { readNativeOnlyNames } from "../lib/native-only";
 import { collectPublicExports } from "../lib/public-exports";
+import {
+  inlineLibraryHelpers,
+  REGISTRY_HELPER_DIR,
+} from "./inline-library-helpers";
 import type {
   A11ySchema,
   NativeRegistry,
@@ -77,6 +82,12 @@ import type {
   Stability,
   UsageExample,
 } from "./registry-types";
+import {
+  missingUiExports,
+  readPublishedExports,
+  UI_CANARY_RANGE,
+  UI_PACKAGE as PACKAGE_NAME,
+} from "./registry-ui-exports";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(scriptDir, "../../..");
@@ -89,7 +100,6 @@ const declaredVersions = JSON.parse(
   readFileSync(join(repoRoot, "packages/ui/package.json"), "utf8"),
 ) as DeclaredVersions;
 
-const PACKAGE_NAME = "@vllnt/ui";
 const VARIANTS_PACKAGE = "class-variance-authority";
 const NAMED_IMPORT_PATTERN =
   /^import\s*\{\s*named\s*\}\s*from\s*["'](?:\.\.\/)+lib\/named["'];?[ \t]*\r?\n/m;
@@ -115,17 +125,11 @@ type ComponentMeta = {
   a11y?: A11ySchema;
 };
 
-// The npm `latest` version external consumers install via shadcn. The registry
-// advertises this everywhere (item `dependencies` range + `version` stamps) so
-// `npx shadcn add` always resolves to a published release. Intentionally
-// decoupled from packages/ui/package.json, which runs ahead as the in-development
-// canary (e.g. 0.3.0-canary.<sha>, published on every merge to main — see
-// .github/workflows/publish.yml). Deriving the range from the canary version
-// would point installs at an unpublished version. Bump this only when a release
-// is published (see the release checklist in ROADMAP.md).
+// Published baseline for shadcn installs and version stamps. Advance it and
+// refresh its export snapshot after npm publishes a new stable release.
 const PUBLISHED_VERSION = "0.4.0";
 const PACKAGE_VERSION_RANGE = `^${PUBLISHED_VERSION}`;
-const PACKAGE_DEP = `${PACKAGE_NAME}@${PACKAGE_VERSION_RANGE}`;
+const publishedExports = readPublishedExports(PACKAGE_VERSION_RANGE);
 
 const readComponentMeta = (directory: string): ComponentMeta => {
   const metaPath = join(directory, "meta.json");
@@ -246,9 +250,7 @@ const inlineNamed = (code: string): string => {
   return `${code.replace(NAMED_IMPORT_PATTERN, "").trimEnd()}\n\n${namedDefinition}\n`;
 };
 
-const rewriteImports = (source: string, directory: string): string => {
-  // Collect import lines that target lib utilities or sibling components
-  // and replace each with a single deduped `import ... from "@vllnt/ui"` block.
+const rewriteImports = (source: string, directory: string) => {
   // `lib/variants` goes first: the public barrel does not export `cva`.
   let code = inlineRecipe(inlineNamed(source), (fileName) =>
     readFileSync(join(directory, fileName), "utf8"),
@@ -257,11 +259,17 @@ const rewriteImports = (source: string, directory: string): string => {
     `from "${VARIANTS_PACKAGE}"`,
   );
 
+  const helpers = inlineLibraryHelpers(
+    rewriteSameFolderImports(code),
+    join(repoRoot, "packages/ui/src/lib"),
+    publishedExports,
+  );
+
   // `../../../lib/<module>` → `@vllnt/ui`. Matches any single-segment kebab-case
   // lib module (utils, types, theme-presets, use-*, …) at any depth. The rewrite
   // is only safe for bindings the public barrel (packages/ui/src/index.ts)
   // exports; `registry:integrity` fails when a shim imports anything else.
-  code = code.replace(
+  code = helpers.code.replace(
     /from\s+["'](?:\.\.\/)+lib\/[a-z][a-z0-9-]*["']/g,
     `from "${PACKAGE_NAME}"`,
   );
@@ -277,7 +285,7 @@ const rewriteImports = (source: string, directory: string): string => {
     `import("${PACKAGE_NAME}")`,
   );
 
-  return rewriteSameFolderImports(code);
+  return { code, files: helpers.files };
 };
 
 const registry = JSON.parse(readFileSync(registryJsonPath, "utf8")) as Registry;
@@ -290,6 +298,8 @@ const nativeComponents = new Map(
 
 let processed = 0;
 let skipped = 0;
+const helpersByShim = new Map<string, string[]>();
+const helperFiles = new Map<string, string>();
 
 for (const item of registry.items) {
   if (RESERVED_REGISTRY_NAMES.has(item.name)) {
@@ -315,10 +325,8 @@ for (const item of registry.items) {
   const source = findComponentSource(item.name);
   if (!source) {
     // No canonical `<name>/<name>.tsx` to inline (e.g. bar/line/area-chart are
-    // exported from a shared chart module with a hand-maintained shim). Still
-    // stamp the version so the registry-integrity invariant — one uniform
-    // @vllnt/ui range across every item — survives a version bump; otherwise
-    // these frozen items drift behind the rest. Dependencies are set below.
+    // exported from a shared chart module with a hand-maintained shim).
+    // Still stamp the version. Dependencies are set below.
     item.version = PUBLISHED_VERSION;
     skipped += 1;
     continue;
@@ -330,14 +338,17 @@ for (const item of registry.items) {
     relative(repoRoot, source.path),
     ALLOWED_DYNAMIC_RELATIVE_IMPORTS.get(item.name),
   );
-  const code = rewriteImports(sourceCode, dirname(source.path));
+  const { code, files } = rewriteImports(sourceCode, dirname(source.path));
 
   // Write rewritten source to shim path
   const shimDir = join(shimsRoot, item.name);
   if (!existsSync(shimDir)) {
     mkdirSync(shimDir, { recursive: true });
   }
-  writeFileSync(join(shimDir, `${item.name}.tsx`), code);
+  const shimPath = join(shimDir, `${item.name}.tsx`);
+  writeFileSync(shimPath, code);
+  helpersByShim.set(relative(registryRoot, shimPath), [...files.keys()]);
+  for (const [path, content] of files) helperFiles.set(path, content);
 
   // No transitive registry pulls — @vllnt/ui covers all internals
   item.registryDependencies = [];
@@ -391,14 +402,63 @@ for (const item of registry.items) {
   processed += 1;
 }
 
-// npm dependencies come from the files each item installs, once every shim is
-// written: an item may install another item's file (jarvis-dock → command-dock).
+const helperDirectory = join(registryRoot, REGISTRY_HELPER_DIR);
+rmSync(helperDirectory, { recursive: true, force: true });
+if (helperFiles.size > 0) mkdirSync(helperDirectory, { recursive: true });
+for (const [path, content] of helperFiles) {
+  writeFileSync(join(registryRoot, path), content);
+}
+
+// Compute helper files and npm dependencies after writing every shim because
+// an item may install another item's file (jarvis-dock → command-dock).
+let canaryItems = 0;
 for (const item of registry.items) {
   if (RESERVED_REGISTRY_NAMES.has(item.name)) continue;
+  const components = item.files.filter(
+    (file) => !file.path.startsWith(`${REGISTRY_HELPER_DIR}/`),
+  );
+  const helpers = new Set(
+    components.flatMap((file) => helpersByShim.get(file.path) ?? []),
+  );
+  item.files = [
+    ...components,
+    // shadcn puts registry:component files together by basename, so these
+    // imports continue to resolve when consumers customize their aliases.
+    ...[...helpers]
+      .sort()
+      .map((path) => ({ path, type: "registry:component" })),
+  ];
   const sources = item.files.map((file) =>
     readFileSync(join(registryRoot, file.path), "utf8"),
   );
-  item.dependencies = itemDependencies(sources, declaredVersions, PACKAGE_DEP);
+  const missingStable = [
+    ...new Set(
+      sources.flatMap((source) => missingUiExports(source, publishedExports)),
+    ),
+  ].sort();
+  const range = missingStable.length ? UI_CANARY_RANGE : PACKAGE_VERSION_RANGE;
+  if (range === UI_CANARY_RANGE) {
+    const unpublished = [
+      ...new Set(
+        sources.flatMap((source) => missingUiExports(source, publicExports)),
+      ),
+    ].sort();
+    if (unpublished.length > 0) {
+      throw new Error(
+        `Item "${item.name}" needs canary, but canary does not export ${unpublished.join(", ")}. ` +
+          `Use public APIs, export the bindings, or make the helper standalone.`,
+      );
+    }
+    canaryItems += 1;
+    console.log(
+      `Canary dependency for ${item.name}: ${missingStable.join(", ")}.`,
+    );
+  }
+  item.dependencies = itemDependencies(
+    sources,
+    declaredVersions,
+    `${PACKAGE_NAME}@${range}`,
+  );
   const typesDependencies = itemTypesDependencies(
     item.dependencies,
     declaredVersions,
@@ -467,7 +527,5 @@ writeFileSync(registryJsonPath, `${JSON.stringify(registry, null, 2)}\n`);
 console.log(
   `Inlined ${processed} component source files (skipped ${skipped} with no matching source).`,
 );
-console.log(
-  `All siblings/utilities now resolve through ${PACKAGE_NAME}@${PACKAGE_VERSION_RANGE}.`,
-);
+console.log(`Used ${PACKAGE_NAME}@canary for ${canaryItems} items.`);
 console.log(`Stamped version=${PUBLISHED_VERSION} on ${processed} items.`);
