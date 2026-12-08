@@ -88,16 +88,22 @@ function trackPlayer(player: HTMLIFrameElement | null) {
   if (!player || !view) return;
   players.add(player);
   listen(view, true);
+  // Tab from the page into a portalled player sends its key to the page window.
+  listen(window, true);
   // A host iframe that held focus before its player mounted is now a host.
   updateFocus();
   return () => {
     players.delete(player);
     if (
+      view !== window &&
       ![...players].some((other) => other.ownerDocument.defaultView === view)
     ) {
       listen(view, false);
     }
-    if (players.size === 0) updateFocus();
+    if (players.size === 0) {
+      listen(window, false);
+      updateFocus();
+    }
   };
 }
 

@@ -329,6 +329,61 @@ for (const theme of ["light", "dark"]) {
       await expect(player.locator("..")).toHaveCSS("box-shadow", "none");
     });
 
+    // Only the page window sees the key, so it needs its own listener.
+    for (const [key, entry] of [
+      ["Tab", "Before host document"],
+      ["Shift+Tab", "After host document"],
+    ] as const) {
+      test(`shows the ring on ${key} from the page into a player with no host button`, async ({
+        mount,
+        page,
+      }) => {
+        await mount(<PortalledPlayer src={blankPlayer} withHostButton={false} />);
+        const host = page.frameLocator('iframe[title="Host document"]');
+        await host
+          .getByRole("button", { name: "Play video: Portalled video" })
+          .click();
+        const player = host.getByTitle("Portalled video");
+        await expect(player.contentFrame().locator("title")).toHaveCount(1);
+
+        await page.getByRole("button", { name: entry }).click();
+        await page.keyboard.press(key);
+        await expect(player).toBeFocused();
+        await expectVisibleRing(player.locator(".."));
+      });
+    }
+
+    test("shows no ring after a click that follows the mount inside one focus sample", async ({
+      mount,
+      page,
+    }) => {
+      await mount(<PortalledPlayer src={blankPlayer} withPagePlayer />);
+      await page.getByRole("button", { name: "Play video: Page video" }).click();
+      await expect(
+        page.getByTitle("Page video").contentFrame().locator("title"),
+      ).toHaveCount(1);
+
+      // Pin time so no sample runs between the mount and the click. Clicking
+      // Play moved focus to the host iframe before the player existed.
+      const host = page.frameLocator('iframe[title="Host document"]');
+      const time = new Date("2020-01-01");
+      await page.clock.install({ time });
+      await page.clock.pauseAt(time.getTime() + 1000);
+      try {
+        await host
+          .getByRole("button", { name: "Play video: Portalled video" })
+          .click();
+        const player = host.getByTitle("Portalled video");
+        await expect(player.contentFrame().locator("title")).toHaveCount(1);
+        await player.click();
+        await expect(player).toBeFocused();
+        await page.clock.runFor(200);
+        await expect(player.locator("..")).toHaveCSS("box-shadow", "none");
+      } finally {
+        await page.clock.resume();
+      }
+    });
+
     // The page player's document sees the host iframe as its active element.
     for (const [first, second] of [
       ["Page video", "Portalled video"],

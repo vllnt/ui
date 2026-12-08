@@ -13,15 +13,18 @@ function copyPageStyles(host: Document) {
 }
 
 /**
- * A same-origin iframe that hosts its own document. React portals a page
- * button and a player into that document. With `withPagePlayer`, a second
- * player also sits in the page itself.
+ * A same-origin iframe that hosts its own document, with a page button on each
+ * side. React portals a player into that document, behind a host button unless
+ * `withHostButton` is false. With `withPagePlayer`, a second player also sits
+ * in the page itself.
  */
 export function PortalledPlayer({
   src,
+  withHostButton = true,
   withPagePlayer = false,
 }: {
   src: string;
+  withHostButton?: boolean;
   withPagePlayer?: boolean;
 }) {
   const [host, setHost] = useState<Document | null>(null);
@@ -31,6 +34,7 @@ export function PortalledPlayer({
       {withPagePlayer ? (
         <VideoEmbed src={src} title="Page video" type="custom" />
       ) : null}
+      <button type="button">Before host document</button>
       <iframe
         className="h-[480px] w-[400px]"
         onLoad={(event) => {
@@ -42,10 +46,13 @@ export function PortalledPlayer({
         srcDoc="<!doctype html><title>Host document</title>"
         title="Host document"
       />
+      <button type="button">After host document</button>
       {host
         ? createPortal(
             <>
-              <button type="button">Before portalled player</button>
+              {withHostButton ? (
+                <button type="button">Before portalled player</button>
+              ) : null}
               <VideoEmbed src={src} title="Portalled video" type="custom" />
             </>,
             host.body,
