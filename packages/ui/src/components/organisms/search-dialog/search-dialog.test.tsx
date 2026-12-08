@@ -214,9 +214,7 @@ describe("SearchDialog", () => {
     fireEvent.click(trigger);
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Close" })).toHaveClass(
-      "focus:ring-2",
-      "focus:ring-ring",
-      "focus:ring-offset-2",
+      ...FOCUS_RING.split(" "),
     );
     expect(screen.getByPlaceholderText("Search components")).toHaveClass(
       ...FOCUS_RING.split(" "),

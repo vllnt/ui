@@ -5,7 +5,7 @@ import * as React from "react";
 import { createTypeahead, isTypeaheadKey } from "@ui-sdk/core";
 import { Check, ChevronDown } from "lucide-react";
 
-import { FOCUS_RING } from "../../../lib/focus-ring";
+import { FOCUS_RING_INSET } from "../../../lib/focus-ring";
 import { named } from "../../../lib/named";
 import { useControllableState } from "../../../lib/use-controllable-state";
 import { cn } from "../../../lib/utils";
@@ -187,7 +187,10 @@ function useListKeys(
   const [highlight, setHighlight] = React.useState<string>();
   const [typeahead] = React.useState(createTypeahead);
   if (searchable) {
-    return { command: undefined, list: undefined };
+    return {
+      command: undefined,
+      list: { className: FOCUS_RING_INSET },
+    };
   }
   const enabled = options.filter((option) => !disabled && !option.disabled);
   const index = Math.max(
@@ -256,7 +259,7 @@ function OptionList(props: OptionListProps) {
       {searchable ? (
         <CommandInput
           aria-label={searchAriaLabel}
-          className={`px-1.5 focus-visible:ring-inset ${FOCUS_RING}`}
+          className={`px-1.5 ${FOCUS_RING_INSET}`}
           placeholder={searchPlaceholder}
         />
       ) : null}

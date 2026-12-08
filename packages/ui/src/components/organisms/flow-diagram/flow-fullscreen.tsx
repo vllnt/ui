@@ -5,6 +5,7 @@ import { memo } from "react";
 import { Dialog, DialogClose, DialogContent } from "@ui-sdk/react/dialog";
 import { X } from "lucide-react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { openAliases, waitForOwnExit } from "../../../lib/ui-sdk-dialog";
 import { cn } from "../../../lib/utils";
 
@@ -39,7 +40,7 @@ export const FlowFullscreen = /* @__PURE__ */ memo(function FlowFullscreen({
         <div className="flex h-12 items-center justify-end border-b border-border px-4">
           <DialogClose
             aria-label="Close fullscreen"
-            className="flex size-8 items-center justify-center rounded hover:bg-secondary transition-colors"
+            className={`flex size-8 items-center justify-center rounded hover:bg-secondary transition-colors ${FOCUS_RING}`}
             title="Close fullscreen (Esc)"
           >
             <X className="size-5" />

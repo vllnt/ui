@@ -4,7 +4,7 @@ import * as React from "react";
 
 import { Check, ChevronsUpDown } from "lucide-react";
 
-import { FOCUS_RING } from "../../../lib/focus-ring";
+import { FOCUS_RING_INSET } from "../../../lib/focus-ring";
 import { named } from "../../../lib/named";
 import { useLazyElementRef } from "../../../lib/ui-sdk";
 import { restoreFocus } from "../../../lib/ui-sdk-dismiss";
@@ -178,10 +178,10 @@ function ComboboxListPanel({
       <Command className={commandClassName}>
         <CommandInput
           aria-label={searchAriaLabel}
-          className={`px-1.5 focus-visible:ring-inset ${FOCUS_RING}`}
+          className={`px-1.5 ${FOCUS_RING_INSET}`}
           placeholder={searchPlaceholder}
         />
-        <CommandList>
+        <CommandList className={FOCUS_RING_INSET}>
           <CommandEmpty>{emptyText}</CommandEmpty>
           <CommandGroup>
             {options.map((option) => (

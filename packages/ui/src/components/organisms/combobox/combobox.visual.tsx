@@ -59,3 +59,25 @@ test("rings the trigger and search field while the options use a highlight", asy
   await expect(active).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(search).toBeFocused();
 });
+
+test("rings a scrollable listbox reached by Tab", async ({ mount, page }) => {
+  const manyOptions = Array.from({ length: 60 }, (_, index) => ({
+    label: `Option ${index + 1}`,
+    value: `option-${index + 1}`,
+  }));
+  await mount(<Combobox options={manyOptions} />);
+
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("combobox", { name: "Search options" }),
+  ).toBeFocused();
+
+  const listbox = page.getByRole("listbox");
+  expect(
+    await listbox.evaluate((list) => list.scrollHeight > list.clientHeight),
+  ).toBe(true);
+  await page.keyboard.press("Tab");
+  await expect(listbox).toBeFocused();
+  await expect(listbox).toHaveCSS("box-shadow", /4px inset/);
+});

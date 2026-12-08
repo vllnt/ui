@@ -1,3 +1,5 @@
+import { expect } from "@playwright/experimental-ct-react";
+
 import { expectRendered, test } from "../../../../playwright/ct";
 
 import {
@@ -52,4 +54,38 @@ test.describe("HistoricTimeline Visual", () => {
     );
     await expectRendered(component);
   });
+});
+
+test("keeps both focused endpoint rings inside the timeline", async ({
+  mount,
+  page,
+}) => {
+  await mount(
+    <HistoricTimeline
+      categories={[]}
+      className="max-w-80"
+      endYear={2000}
+      eras={[]}
+      events={[
+        { href: "#first", id: "first", title: "First event", year: 1900 },
+        { href: "#last", id: "last", title: "Last event", year: 2000 },
+      ]}
+      startYear={1900}
+    />,
+  );
+  const timeline = page.getByRole("region");
+  const bounds = await timeline.boundingBox();
+  if (!bounds) throw new Error("Expected a visible timeline");
+
+  for (const name of ["First event", "Last event"]) {
+    await page.keyboard.press("Tab");
+    const link = timeline.getByRole("link", { name });
+    await expect(link).toBeFocused();
+    await expect(link).toHaveCSS("box-shadow", /4px/);
+    const box = await link.boundingBox();
+    if (!box) throw new Error("Expected a visible event link");
+
+    expect.soft(box.x - 4).toBeGreaterThan(bounds.x);
+    expect.soft(box.x + box.width + 4).toBeLessThan(bounds.x + bounds.width);
+  }
 });

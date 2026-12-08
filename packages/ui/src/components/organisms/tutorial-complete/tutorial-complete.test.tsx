@@ -4,19 +4,6 @@ import { describe, expect, it, vi } from "vitest";
 
 import { FOCUS_RING } from "../../../lib/focus-ring";
 
-vi.mock("../../molecules/profile-section/profile-section", () => ({
-  ProfileSection: ({
-    dict,
-  }: {
-    dict: { profile: { name: string; tagline: string } };
-  }) => (
-    <section aria-label="profile">
-      <h3>{dict.profile.name}</h3>
-      <p>{dict.profile.tagline}</p>
-    </section>
-  ),
-}));
-
 vi.mock("../../atoms/share-section/share-section", () => ({
   ShareSection: ({
     shareTitle,
@@ -168,9 +155,25 @@ describe("TutorialComplete", () => {
     expect(screen.getByLabelText("share")).toHaveTextContent(
       "Share this tutorial: React Basics (https://example.com/tutorial)",
     );
-    expect(screen.getByLabelText("profile")).toHaveTextContent("Jane Doe");
+    expect(
+      screen.getByRole("heading", { name: "Jane Doe" }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "← Back to Tutorials" }),
     ).toHaveAttribute("href", "/tutorials");
+  });
+  it("renders each profile social link as one ringed anchor", () => {
+    renderTutorialComplete({
+      profile: {
+        imageSource: "",
+        socialLinks: [{ href: "https://example.com", label: "Website" }],
+      },
+    });
+
+    const link = screen.getByRole("link", { name: "Website" });
+    expect.soft(link).toHaveClass(...FOCUS_RING.split(" "));
+    expect.soft(link.querySelector("button")).toBeNull();
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
 });

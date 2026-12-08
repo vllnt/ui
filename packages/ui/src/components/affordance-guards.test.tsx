@@ -302,12 +302,12 @@ const FOCUS_FIX =
 
 /**
  * The file styles keyboard focus: a `focus-visible` class, the shared
- * FOCUS_RING, or the shared card-link ring.
+ * FOCUS_RING or its inset variant, or the shared card-link ring.
  */
 function stylesFocus(source: string): boolean {
   return (
     source.includes("focus-visible") ||
-    /\b(?:CARD_LINK_)?FOCUS_RING\b/.test(source)
+    /\b(?:CARD_LINK_FOCUS_RING|FOCUS_RING(?:_INSET)?)\b/.test(source)
   );
 }
 
@@ -362,6 +362,7 @@ describe("A3: focus is always visible", () => {
   it("counts a focus-visible class or a shared ring as a focus style", () => {
     expect(stylesFocus('className="focus-visible:ring-2"')).toBe(true);
     expect(stylesFocus("cn(base, FOCUS_RING)")).toBe(true);
+    expect(stylesFocus("className={FOCUS_RING_INSET}")).toBe(true);
     expect(stylesFocus("className={`block ${CARD_LINK_FOCUS_RING}`}")).toBe(
       true,
     );

@@ -355,7 +355,9 @@ function EventMarker({
   startYear,
 }: EventMarkerProps): ReactNode {
   if (event.year < startYear || event.year > endYear) return null;
-  const left = yearToPercent(event.year, startYear, endYear);
+  const position = `${yearToPercent(event.year, startYear, endYear).toString()}%`;
+  // Center the 11rem label on its year and leave 4px for its ring at the edges.
+  const labelLeft = `clamp(4px, ${position} - 5.5rem, 100% - 11rem - 4px)`;
   const color = resolveCategoryColor(event.category, categories);
   const palette = COLOR_PALETTE[color];
   const titleText = typeof event.title === "string" ? event.title : "";
@@ -365,19 +367,22 @@ function EventMarker({
   return (
     <div
       aria-label={ariaLabel}
-      className="absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2"
+      className="pointer-events-none absolute inset-x-0 top-1/2 z-10 h-3 -translate-y-1/2"
       data-event-id={event.id}
       data-event-year={event.year}
-      style={{ left: `${left.toString()}%` }}
     >
       <div
         aria-hidden="true"
         className={cn(
-          "size-3 rounded-full border-2 ring-2 ring-background",
+          "absolute size-3 -translate-x-1/2 rounded-full border-2 ring-2 ring-background",
           palette.marker,
         )}
+        style={{ left: position }}
       />
-      <div className="absolute left-1/2 top-4 w-44 -translate-x-1/2 text-center">
+      <div
+        className="pointer-events-auto absolute top-4 w-44 max-w-[calc(100%-8px)] text-center"
+        style={{ left: labelLeft }}
+      >
         {event.href ? (
           <a
             className={`block truncate text-xs font-medium text-foreground underline-offset-4 hover:underline ${FOCUS_RING}`}
