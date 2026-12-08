@@ -8908,7 +8908,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui@canary",
         "class-variance-authority@^0.7.1"
       ],
       "category": "core",

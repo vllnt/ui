@@ -3,6 +3,8 @@ import { dirname, join } from "node:path";
 
 import ts from "typescript";
 
+import { dynamicImportedNames } from "./dynamic-package-exports";
+
 const EXPORT_LIST = /export\s+(?:type\s+)?{([^}]*)}/g;
 const EXPORT_STAR = /export\s+\*\s+from\s+["'](\.{1,2}\/[^"']+)["']/g;
 
@@ -48,19 +50,10 @@ export const collectPublicExports = (file: string): Set<string> => {
   return new Set([...listed, ...reexported]);
 };
 
-/**
- * Bindings a module imports or re-exports by name from `packageName`,
- * including default imports and types.
- *
- * @param source - module source text.
- * @param packageName - import specifier to match, e.g. `@vllnt/ui`.
- * @returns the imported (not local) binding names.
- */
-export const importedNames = (
-  source: string,
+function staticImportedNames(
+  file: ts.SourceFile,
   packageName: string,
-): string[] => {
-  const file = ts.createSourceFile("shim.tsx", source, ts.ScriptTarget.Latest);
+): string[] {
   return file.statements.flatMap((statement) => {
     const isImport = ts.isImportDeclaration(statement);
     if (
@@ -84,4 +77,28 @@ export const importedNames = (
     }
     return names;
   });
+}
+
+/**
+ * Bindings a module imports or re-exports by name from `packageName`,
+ * including default imports, types, and dynamic member reads.
+ *
+ * @param source - module source text.
+ * @param packageName - import specifier to match, e.g. `@vllnt/ui`.
+ * @returns the imported (not local) binding names.
+ */
+export const importedNames = (
+  source: string,
+  packageName: string,
+): string[] => {
+  const file = ts.createSourceFile(
+    "shim.tsx",
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  return [
+    ...staticImportedNames(file, packageName),
+    ...dynamicImportedNames(file, packageName),
+  ];
 };

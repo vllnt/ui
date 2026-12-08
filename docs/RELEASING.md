@@ -79,6 +79,13 @@ registry and each item's imports. Items that need newer APIs still use the
 `canary` dist-tag. Items whose imports are covered by the new stable snapshot
 switch to its caret range automatically.
 
+The integrity gate also type-checks stable-targeted items against the npm
+tarball for the lowest version in their range. Set `REGISTRY_UI_TARBALL` to the
+path of a cached tarball to run the gate offline when there is one stable
+version in the registry. If a stable export's signature is too old, record
+the affected item and version in `STABLE_TYPE_GAPS` in
+`inline-component-source.ts` so the item uses canary for that release.
+
 ## Experimental native canaries
 
 `@vllnt/ui-core` and `@vllnt/ui-native` have their own workflow, `.github/workflows/native-canary.yml`, with two independent publish paths. Each path has its own repository variable. A variable that is unset (the default) means the job is skipped, not failed, so nothing publishes until the owner turns a path on.

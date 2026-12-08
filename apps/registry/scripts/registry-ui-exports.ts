@@ -10,9 +10,14 @@ export function publishedExportsPath(version: string): URL {
 }
 
 /** A caret range must work with its lowest published version. */
-export function readPublishedExports(range: string): Set<string> {
+export function publishedVersion(range: string): string {
   const version = /^\^(\d+\.\d+\.\d+)$/.exec(range)?.[1];
   if (!version) throw new Error(`Unsupported ${UI_PACKAGE} range "${range}".`);
+  return version;
+}
+
+export function readPublishedExports(range: string): Set<string> {
+  const version = publishedVersion(range);
   try {
     return new Set(
       readFileSync(publishedExportsPath(version), "utf8").trim().split("\n"),

@@ -131,6 +131,14 @@ const PUBLISHED_VERSION = "0.4.0";
 const PACKAGE_VERSION_RANGE = `^${PUBLISHED_VERSION}`;
 const publishedExports = readPublishedExports(PACKAGE_VERSION_RANGE);
 
+// The stable export exists, but its signature lacks an option the shim uses.
+const STABLE_TYPE_GAPS = new Map([
+  [
+    "toggle-group",
+    { version: "0.4.0", reason: 'toggleVariants variant "unstyled"' },
+  ],
+]);
+
 const readComponentMeta = (directory: string): ComponentMeta => {
   const metaPath = join(directory, "meta.json");
   if (!existsSync(metaPath)) return {};
@@ -436,6 +444,8 @@ for (const item of registry.items) {
       sources.flatMap((source) => missingUiExports(source, publishedExports)),
     ),
   ].sort();
+  const typeGap = STABLE_TYPE_GAPS.get(item.name);
+  if (typeGap?.version === PUBLISHED_VERSION) missingStable.push(typeGap.reason);
   const range = missingStable.length ? UI_CANARY_RANGE : PACKAGE_VERSION_RANGE;
   if (range === UI_CANARY_RANGE) {
     const unpublished = [
