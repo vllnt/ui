@@ -1,4 +1,4 @@
-import { type ReactRenderer, definePreview } from '@storybook/react-vite'
+import { type ReactRenderer, type StoryContext, definePreview } from '@storybook/react-vite'
 
 import addonDocs from '@storybook/addon-docs'
 import addonPerformance from '@github-ui/storybook-addon-performance-panel'
@@ -10,8 +10,19 @@ import './docs-overrides.css'
 
 import { withUIAdapter } from './ui-adapter'
 
+type StoryGateHooks = Record<'afterEach' | 'beforeEach', (context: StoryContext) => Promise<void>>
+let storyGate: StoryGateHooks | undefined
+
+/** The Vitest setup registers the gate without bundling it into Storybook. */
+export function setStoryGateHooks(hooks: StoryGateHooks): void {
+  storyGate = hooks
+}
+
 export default definePreview({
   addons: [addonDocs(), addonPerformance(), addonThemes()],
+
+  afterEach: (context) => storyGate?.afterEach(context),
+  beforeEach: (context) => storyGate?.beforeEach(context),
 
   decorators: [
     withUIAdapter,
