@@ -13,6 +13,7 @@ import {
 } from "@ui-sdk/react/dialog";
 import { X } from "lucide-react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import type { MaterialProps } from "../../../lib/material";
 import { named } from "../../../lib/named";
 import type { NarrowPartProps } from "../../../lib/ui-sdk";
@@ -109,6 +110,8 @@ export type DialogContentProps = DialogContentOptions &
     labels?: DialogLabels;
   };
 
+const closeButtonClasses = `absolute right-3 top-3 inline-flex min-h-6 min-w-6 items-center justify-center rounded-sm p-1 opacity-70 transition-opacity hover:opacity-100 disabled:pointer-events-none ${FOCUS_RING}`;
+
 /**
  * Modal panel of a {@link Dialog}, rendered in the browser top layer above the
  * page. With `asChild`, the single child element renders as the panel and the
@@ -186,7 +189,7 @@ const DialogContent = /* @__PURE__ */ named(
         >
           {panelChildren}
           {replaced || !closeButton ? null : (
-            <DialogClosePart className="absolute right-3 top-3 inline-flex min-h-6 min-w-6 items-center justify-center rounded-sm p-1 opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground">
+            <DialogClosePart className={closeButtonClasses}>
               <X className="size-4" />
               <span className="sr-only">{labels?.close ?? "Close"}</span>
             </DialogClosePart>

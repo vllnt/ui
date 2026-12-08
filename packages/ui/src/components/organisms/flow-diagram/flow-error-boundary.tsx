@@ -4,6 +4,7 @@ import { Component, type ErrorInfo, type ReactNode } from "react";
 
 import { AlertTriangle, RefreshCw } from "lucide-react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { cn } from "../../../lib/utils";
 
 type FlowErrorBoundaryProps = {
@@ -87,7 +88,7 @@ export class FlowErrorBoundary extends Component<
             </p>
           </div>
           <button
-            className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className={`inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 ${FOCUS_RING}`}
             onClick={this.handleRetry}
             type="button"
           >

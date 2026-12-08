@@ -162,7 +162,8 @@ export {
   useDialogPopup,
   waitForOwnExit,
 } from "./lib/ui-sdk-dialog";
-export { FOCUS_RING } from "./lib/focus-ring";
+export { FOCUS_RING, FOCUS_RING_INSET } from "./lib/focus-ring";
+export { evaluateMDXWithFocus } from "./lib/mdx-focus-runtime";
 export {
   HIT_AREA,
   HIT_AREA_24,

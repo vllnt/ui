@@ -5,6 +5,7 @@ import { memo, useCallback, useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { named } from "../../../lib/named";
 import { resolveLabels } from "../../../lib/resolve-labels";
 import type { HeadingTag } from "../../../lib/types";
@@ -70,6 +71,9 @@ const DEFAULT_LABELS: Required<SlideshowLabels> = {
 };
 
 const EMPTY_SLIDESHOW_LABELS: SlideshowLabels = {};
+const ICON_BUTTON_CLASS = `p-2 rounded-lg transition-colors ${FOCUS_RING}`;
+const NAV_BUTTON_CLASS =
+  "min-w-[100px] gap-1 inline-flex items-center justify-center px-4 py-2 rounded-md";
 
 function SlideshowProgress({ progress }: { progress: number }) {
   return (
@@ -106,7 +110,7 @@ function SlideshowHeader({
       <div className="flex items-center gap-3 min-w-0 flex-1">
         <button
           aria-label={isTocOpen ? labels.closeTocLabel : labels.openTocLabel}
-          className="flex-shrink-0 p-2 rounded-lg hover:bg-secondary transition-colors"
+          className={`flex-shrink-0 hover:bg-secondary ${ICON_BUTTON_CLASS}`}
           onClick={onToggleToc}
           type="button"
         >
@@ -153,7 +157,7 @@ function SlideshowHeader({
         </span>
         <button
           aria-label={labels.exitLabel}
-          className="p-2 rounded-lg hover:bg-secondary transition-colors"
+          className={`hover:bg-secondary ${ICON_BUTTON_CLASS}`}
           onClick={onExit}
           type="button"
         >
@@ -221,7 +225,7 @@ function SlideshowToc({
           </SectionsHeading>
           <button
             aria-label={labels.closeLabel}
-            className="p-2 rounded-lg hover:bg-secondary transition-colors"
+            className={`hover:bg-secondary ${ICON_BUTTON_CLASS}`}
             onClick={onClose}
             type="button"
           >
@@ -250,6 +254,7 @@ function SlideshowToc({
                 className={cn(
                   "w-full flex items-center gap-3 p-3 rounded-lg text-left transition-colors",
                   isCurrent ? "bg-secondary" : "hover:bg-secondary/50",
+                  FOCUS_RING,
                 )}
                 key={section.id}
                 onClick={() => {
@@ -325,7 +330,7 @@ function SlideshowNav({
   return (
     <div className="relative z-20 flex items-center justify-between p-4 border-t border-border bg-background">
       <button
-        className="min-w-[100px] gap-1 inline-flex items-center justify-center px-4 py-2 rounded-md hover:bg-secondary transition-colors disabled:opacity-50 disabled:pointer-events-none"
+        className={`${NAV_BUTTON_CLASS} hover:bg-secondary transition-colors disabled:opacity-50 disabled:pointer-events-none ${FOCUS_RING}`}
         disabled={!canGoPrevious}
         onClick={onPrevious}
         type="button"
@@ -347,7 +352,7 @@ function SlideshowNav({
         <span>{labels.prevLabel}</span>
       </button>
       <button
-        className="min-w-[100px] gap-1 inline-flex items-center justify-center px-4 py-2 rounded-md bg-foreground text-background hover:bg-foreground/90 transition-colors"
+        className={`${NAV_BUTTON_CLASS} bg-foreground text-background hover:bg-foreground/90 transition-colors ${FOCUS_RING}`}
         onClick={onNext}
         type="button"
       >

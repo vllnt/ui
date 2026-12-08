@@ -1,7 +1,8 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+import { FOCUS_RING } from "../../../lib/focus-ring";
 
 import { Slideshow, type SlideshowProps } from "./slideshow";
 
@@ -57,13 +58,54 @@ describe("Slideshow", () => {
     expect(document.body.style.overflow).toBe("");
   });
 
+  it("gives the header, navigation and contents controls a focus ring", () => {
+    const { props, view } = renderSlideshow({
+      completedSections: new Set(["intro"]),
+      currentIndex: 1,
+    });
+
+    ["Open table of contents", "Exit", "Prev", "Next"].forEach((name) => {
+      expect(screen.getByRole("button", { name })).toHaveClass(
+        ...FOCUS_RING.split(" "),
+      );
+    });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Open table of contents" }),
+    );
+    const toc = within(screen.getByRole("dialog"));
+    [/^close$/i, /intro/i, /setup/i, /finish/i].forEach((name) => {
+      expect(toc.getByRole("button", { name })).toHaveClass(
+        ...FOCUS_RING.split(" "),
+      );
+    });
+    expect(
+      screen.getByRole("button", { name: "Close table of contents" }),
+    ).toHaveClass(...FOCUS_RING.split(" "));
+    fireEvent.click(toc.getByRole("button", { name: "Close" }));
+
+    view.rerender(<Slideshow {...props} currentIndex={2} />);
+    expect(screen.getByRole("button", { name: "Finish" })).toHaveClass(
+      ...FOCUS_RING.split(" "),
+    );
+  });
+
   it("opens the completion dialog before navigating an incomplete section", () => {
     const { props } = renderSlideshow();
     fireEvent.click(screen.getByRole("button", { name: /next/i }));
     expect(
       screen.getByRole("dialog", { name: "Mark section as complete?" }),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /^done/i }));
+    const done = screen.getByRole("button", { name: /^done/i });
+    expect(done).toHaveClass(...FOCUS_RING.split(" "));
+    expect(screen.getByRole("button", { name: /^skip/i })).toHaveClass(
+      ...FOCUS_RING.split(" "),
+    );
+    expect(screen.getByRole("button", { name: "Close" })).toHaveClass(
+      "focus-visible:ring-2",
+      "focus-visible:ring-ring",
+    );
+    fireEvent.click(done);
     advanceNavigationTimer();
     expect(props.onToggleSection).toHaveBeenCalledWith("intro");
     expect(props.onNavigate).toHaveBeenCalledWith(1);

@@ -3,6 +3,8 @@ import * as React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
+
 import { Combobox } from "./combobox";
 
 const options = [
@@ -64,7 +66,12 @@ describe("Combobox", () => {
 
   it("marks the chosen option checked, whichever option is highlighted", () => {
     render(<Combobox aria-label="Framework" options={options} value="react" />);
-    fireEvent.click(screen.getByRole("combobox"));
+    const trigger = screen.getByRole("combobox");
+    expect(trigger).toHaveClass(...FOCUS_RING.split(" "));
+    fireEvent.click(trigger);
+    expect(
+      screen.getByRole("combobox", { name: "Search options" }),
+    ).toHaveClass(...FOCUS_RING.split(" "));
     const checked = () =>
       screen
         .getAllByRole("option")

@@ -6,6 +6,7 @@ import { Check, ChevronRight, RotateCcw } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { CARD_LINK_FOCUS_RING } from "../../../lib/card-link-focus-ring";
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { named } from "../../../lib/named";
 import type { HeadingTag } from "../../../lib/types";
 import { Button } from "../../atoms/button/button";
@@ -155,7 +156,7 @@ function ReviewSections({
           const isCompleted = completedSections.has(section.id);
           return (
             <button
-              className="w-full flex items-center gap-3 p-3 rounded-lg border border-border hover:bg-secondary/50 transition-colors text-left"
+              className={`w-full flex items-center gap-3 p-3 rounded-lg border border-border hover:bg-secondary/50 transition-colors text-left ${FOCUS_RING}`}
               key={section.id}
               onClick={() => {
                 onGoToSection(index);
@@ -257,7 +258,7 @@ function BackLink({
   return (
     <div className="text-center pt-8">
       <LinkComponent
-        className="inline-flex items-center gap-x-2 text-muted-foreground hover:text-foreground transition-colors"
+        className={`inline-flex items-center gap-x-2 text-muted-foreground hover:text-foreground transition-colors ${FOCUS_RING}`}
         href={backHref}
       >
         <span>← {label}</span>

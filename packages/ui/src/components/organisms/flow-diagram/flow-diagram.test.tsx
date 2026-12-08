@@ -8,7 +8,10 @@ import {
 import type React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
+
 import { FlowDiagram } from "./flow-diagram";
+import { FlowErrorBoundary } from "./flow-error-boundary";
 import type { FlowDiagramEdge, FlowDiagramNode } from "./types";
 
 type MockFlowNode = {
@@ -224,11 +227,13 @@ describe("FlowDiagram", () => {
     expect(flow).toHaveAttribute("data-node-count", "2");
     expect(flow).toHaveAttribute("data-edge-count", "1");
     expect(flow.parentElement).toHaveStyle({ height: "320px" });
-    expect(screen.getByLabelText("Zoom in")).toBeInTheDocument();
-    expect(screen.getByLabelText("Zoom out")).toBeInTheDocument();
-    expect(screen.getByLabelText("Fit view")).toBeInTheDocument();
-    expect(screen.getByLabelText("Copy as image")).toBeInTheDocument();
-    expect(screen.getByLabelText("Fullscreen")).toBeInTheDocument();
+    ["Zoom in", "Zoom out", "Fit view", "Copy as image", "Fullscreen"].forEach(
+      (name) => {
+        expect(screen.getByRole("button", { name })).toHaveClass(
+          ...FOCUS_RING.split(" "),
+        );
+      },
+    );
   });
 
   it("hides controls when showControls is false", async () => {
@@ -440,4 +445,27 @@ describe("FlowDiagram node colours", () => {
       "[--xy-node-color:oklch(var(--card-foreground))]",
     );
   });
+});
+
+it("gives the default error fallback retry button a focus ring", () => {
+  using consoleError = vi.spyOn(console, "error").mockImplementation(vi.fn());
+  let shouldThrow = true;
+
+  function Diagram() {
+    if (shouldThrow) throw new Error("Failed to render test diagram");
+    return <p>Recovered diagram</p>;
+  }
+
+  render(
+    <FlowErrorBoundary>
+      <Diagram />
+    </FlowErrorBoundary>,
+  );
+
+  expect(consoleError).toHaveBeenCalled();
+  const retry = screen.getByRole("button", { name: "Try again" });
+  expect(retry).toHaveClass(...FOCUS_RING.split(" "));
+  shouldThrow = false;
+  fireEvent.click(retry);
+  expect(screen.getByText("Recovered diagram")).toBeInTheDocument();
 });
