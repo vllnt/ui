@@ -3,9 +3,12 @@ import type { Locator } from "playwright";
 
 import { contrast } from "../../../lib/__tests__/contrast";
 import { VideoEmbed } from "./video-embed";
+import { PortalledPlayer } from "./video-embed-focus.visual.fixture";
 
 // A blank cross-origin document. The fragment absorbs the autoplay suffix.
 const blankPlayer = "data:text/html,%3Ctitle%3EBlank%20player%3C%2Ftitle%3E#";
+const buttonPlayer =
+  "data:text/html,%3Ctitle%3EPlayer%3C/title%3E%3Cbutton%3EControls%3C/button%3E#";
 
 const frameTransfers = [
   ["Tab", "First video", "Second video"],
@@ -84,6 +87,7 @@ for (const theme of ["light", "dark"]) {
             <VideoEmbed src={blankPlayer} title="First video" type="custom" />
             <VideoEmbed src={blankPlayer} title="Second video" type="custom" />
             <button type="button">After players</button>
+            <div data-testid="page-background" style={{ height: 64 }} />
             <iframe src="data:text/html,%3Cinput%3E" title="Unrelated form" />
           </>,
         );
@@ -184,6 +188,42 @@ for (const theme of ["light", "dark"]) {
         });
       }
 
+      test.describe("on a tall page", () => {
+        test.use({ viewport: { height: 1000, width: 400 } });
+
+        test("drops the keyboard ring when a page click and a player click share one focus sample", async ({
+          page,
+        }) => {
+          const first = page.getByTitle("First video");
+          const second = page.getByTitle("Second video");
+          const centerOf = async (target: Locator) => {
+            const bounds = await target.boundingBox();
+            if (!bounds) throw new Error("Target is outside the viewport");
+            return [bounds.x + bounds.width / 2, bounds.y + bounds.height / 2] as const;
+          };
+          await page.getByRole("button", { name: "Before players" }).click();
+
+          // Pin time from the first frame focus, so no sample runs between the clicks.
+          const time = new Date("2020-01-01");
+          await page.clock.install({ time });
+          await page.clock.pauseAt(time.getTime() + 1000);
+          try {
+            await page.keyboard.press("Tab");
+            await expect(first).toBeFocused();
+            await expectVisibleRing(first.locator(".."));
+
+            await page.mouse.click(...(await centerOf(page.getByTestId("page-background"))));
+            await page.mouse.click(...(await centerOf(second)));
+            await expect(second).toBeFocused();
+            await page.clock.runFor(200);
+          } finally {
+            await page.clock.resume();
+          }
+          await expect(second.locator("..")).toHaveCSS("box-shadow", "none");
+          await expect(first.locator("..")).toHaveCSS("box-shadow", "none");
+        });
+      });
+
       test("limits focus polling to frames and stops it when unmounted", async ({
         page,
       }) => {
@@ -239,9 +279,61 @@ for (const theme of ["light", "dark"]) {
   });
 }
 
+for (const theme of ["light", "dark"]) {
+  test.describe(`${theme} portalled into another document`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.evaluate((mode) => {
+        document.documentElement.classList.toggle("dark", mode === "dark");
+      }, theme);
+    });
+
+    for (const [kind, src] of [
+      ["blank", blankPlayer],
+      ["button", buttonPlayer],
+    ] as const) {
+      test(`shows the ring on Tab for a ${kind} player`, async ({
+        mount,
+        page,
+      }) => {
+        await mount(<PortalledPlayer src={src} />);
+        const host = page.frameLocator('iframe[title="Host document"]');
+        await host
+          .getByRole("button", { name: "Play video: Portalled video" })
+          .click();
+        const player = host.getByTitle("Portalled video");
+        await expect(player.contentFrame().locator("title")).toHaveCount(1);
+        await expect(player.locator("..")).toHaveCSS("box-shadow", "none");
+
+        await host.getByRole("button", { name: "Before portalled player" }).click();
+        await page.keyboard.press("Tab");
+        await expect(player).toBeFocused();
+        if (kind === "button") {
+          await expect(player.contentFrame().getByRole("button")).toBeFocused();
+        }
+        await expectVisibleRing(player.locator(".."));
+      });
+    }
+
+    test("shows no ring after a click on the player", async ({ mount, page }) => {
+      await mount(<PortalledPlayer src={blankPlayer} />);
+      const host = page.frameLocator('iframe[title="Host document"]');
+      await host
+        .getByRole("button", { name: "Play video: Portalled video" })
+        .click();
+      const player = host.getByTitle("Portalled video");
+      await expect(player.contentFrame().locator("title")).toHaveCount(1);
+      await player.click();
+      await expect(player).toBeFocused();
+      // Two focus samples later the ring is still off.
+      await page.waitForTimeout(400);
+      await expect(player.locator("..")).toHaveCSS("box-shadow", "none");
+    });
+  });
+}
+
 for (const [kind, src] of [
   ["blank", blankPlayer],
-  ["button", "data:text/html,%3Ctitle%3EPlayer%3C/title%3E%3Cbutton%3EControls%3C/button%3E#"],
+  ["button", buttonPlayer],
 ] as const) {
   for (const [key, , to] of frameTransfers) {
     test(`moves focus from an unrelated iframe to a ${kind} player on ${key}`, async ({

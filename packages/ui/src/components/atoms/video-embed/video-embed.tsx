@@ -35,18 +35,24 @@ let timer: ReturnType<typeof setInterval> | undefined;
 let pointer: Element | null | undefined;
 
 function updateFocus(event?: Event) {
+  if (event?.type === "pointerdown") {
+    pointer = undefined;
+    return;
+  }
   if (event && "key" in event) {
     if (event.key === "Tab") pointer = null;
     return;
   }
 
-  const active = document.activeElement;
-  if (players.size > 0 && active?.tagName === "IFRAME") {
+  // A portalled player lives in another document with its own activeElement.
+  const active = [...players]
+    .map((player) => player.ownerDocument.activeElement)
+    .find((element) => element?.tagName === "IFRAME");
+  if (active) {
     // Chromium sends no parent pointerdown, blur, or focus event between
-    // cross-origin frames. A direct click can inherit the keyboard ring.
-    if (pointer !== active) {
-      pointer = !timer && pointer !== null ? active : null;
-    }
+    // cross-origin frames. A direct click can inherit the keyboard ring, and
+    // a Tab round trip between frames inside one sample goes unseen.
+    if (pointer !== active) pointer = pointer === undefined ? active : null;
     timer ??= setInterval(updateFocus, 150);
   } else {
     clearInterval(timer);
@@ -54,26 +60,34 @@ function updateFocus(event?: Event) {
   }
 
   players.forEach((player) => {
-    player.toggleAttribute("data-kbd", player === active && player !== pointer);
+    player.toggleAttribute(
+      "data-kbd",
+      player.ownerDocument.activeElement === player && player !== pointer,
+    );
   });
 }
 
-function listen(method: typeof addEventListener) {
-  method("focusin", updateFocus);
-  method("blur", updateFocus);
-  method("keydown", updateFocus, true);
+function listen(view: Window, add: boolean) {
+  const on = add ? view.addEventListener : view.removeEventListener;
+  on.call(view, "focusin", updateFocus);
+  on.call(view, "blur", updateFocus);
+  on.call(view, "keydown", updateFocus, true);
+  on.call(view, "pointerdown", updateFocus, true);
 }
 
 function trackPlayer(player: HTMLIFrameElement | null) {
-  if (!player) return;
-  if (players.size === 0) listen(addEventListener);
+  const view = player?.ownerDocument.defaultView;
+  if (!player || !view) return;
   players.add(player);
+  listen(view, true);
   return () => {
     players.delete(player);
-    if (players.size === 0) {
-      listen(removeEventListener);
-      updateFocus();
+    if (
+      ![...players].some((other) => other.ownerDocument.defaultView === view)
+    ) {
+      listen(view, false);
     }
+    if (players.size === 0) updateFocus();
   };
 }
 
@@ -98,9 +112,6 @@ export function VideoEmbed({
     <div className="my-6">
       <div
         className={`relative rounded-lg overflow-hidden bg-muted border ring-ring has-[:focus-visible,[data-kbd]]:ring-2 ${aspectClass}`}
-        onPointerDown={(event) => {
-          pointer = event.currentTarget.firstElementChild;
-        }}
       >
         {isPlaying ? (
           <iframe
