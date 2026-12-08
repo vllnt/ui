@@ -12,6 +12,7 @@ import {
 
 import { CheckCircle2, RotateCcw, XCircle } from "lucide-react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { named } from "../../../lib/named";
 import { resolveLabels } from "../../../lib/resolve-labels";
 import { cn } from "../../../lib/utils";
@@ -394,7 +395,7 @@ function MultipleChoiceOption({
     <div className="flex items-center gap-2 rounded-md border border-border bg-background px-3 py-2 text-sm hover:bg-accent">
       <input
         checked={value === option.value}
-        className="size-4"
+        className={cn("size-4 rounded-full", FOCUS_RING)}
         id={id}
         name={groupName}
         onChange={onChange}

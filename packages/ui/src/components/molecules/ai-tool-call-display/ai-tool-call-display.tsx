@@ -1,5 +1,6 @@
 import { AlertCircle, CheckCircle2, Clock3, Wrench } from "lucide-react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 import { cva } from "../../../lib/variants";
@@ -47,6 +48,9 @@ const statusIconMap: Record<AIToolCallStatus, React.ReactNode> = {
     <Wrench className="size-4 animate-pulse motion-reduce:animate-none" />
   ),
 };
+
+const summaryClassName = `cursor-pointer text-xs font-medium uppercase tracking-wide text-muted-foreground ${FOCUS_RING}`;
+const payloadClassName = `mt-3 overflow-x-auto whitespace-pre-wrap text-xs leading-5 text-foreground ${FOCUS_RING}`;
 
 const AIToolCallDisplay = /* @__PURE__ */ named(
   "AIToolCallDisplay",
@@ -96,12 +100,8 @@ const AIToolCallDisplay = /* @__PURE__ */ named(
             className="mt-4 rounded-xl border border-border/60 bg-muted/20 p-3"
             open={status !== "complete"}
           >
-            <summary className="cursor-pointer text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Tool input
-            </summary>
-            <pre className="mt-3 overflow-x-auto whitespace-pre-wrap text-xs leading-5 text-foreground">
-              {input}
-            </pre>
+            <summary className={summaryClassName}>Tool input</summary>
+            <pre className={payloadClassName}>{input}</pre>
           </details>
         ) : null}
 
@@ -110,12 +110,8 @@ const AIToolCallDisplay = /* @__PURE__ */ named(
             className="mt-3 rounded-xl border border-border/60 bg-muted/20 p-3"
             open={status !== "complete"}
           >
-            <summary className="cursor-pointer text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              Tool output
-            </summary>
-            <pre className="mt-3 overflow-x-auto whitespace-pre-wrap text-xs leading-5 text-foreground">
-              {output}
-            </pre>
+            <summary className={summaryClassName}>Tool output</summary>
+            <pre className={payloadClassName}>{output}</pre>
           </details>
         ) : null}
       </div>

@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+import { FOCUS_RING } from "../../../lib/focus-ring";
 
 import { CivilizationCard, CivilizationComparison } from "./civilization-card";
 
@@ -40,10 +41,9 @@ describe("CivilizationCard", () => {
     expect(screen.getByText("Law")).toBeInTheDocument();
     expect(screen.getByText("Augustus")).toBeInTheDocument();
     expect(screen.getByText("Trajan")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Explore/ })).toHaveAttribute(
-      "href",
-      "/civ/rome",
-    );
+    const action = screen.getByRole("link", { name: /Explore/ });
+    expect(action).toHaveAttribute("href", "/civ/rome");
+    expect(action).toHaveClass(FOCUS_RING);
   });
 
   it("formats BCE/CE era, duration, and a proportional timeline bar", () => {

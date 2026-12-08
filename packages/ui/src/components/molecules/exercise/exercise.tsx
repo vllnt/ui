@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Check, Dumbbell, Eye, EyeOff } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import type { HeadingTag } from "../../../lib/types";
 import { cn } from "../../../lib/utils";
 import { Button } from "../../atoms/button/button";
@@ -76,7 +77,7 @@ function ExerciseHint({ hint, onShow, showHint }: HintProps) {
         </div>
       ) : (
         <button
-          className="text-sm text-primary hover:underline"
+          className={cn("text-sm text-primary hover:underline", FOCUS_RING)}
           onClick={onShow}
           type="button"
         >

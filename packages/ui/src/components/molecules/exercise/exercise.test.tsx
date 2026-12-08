@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
+
 import { Exercise } from "./exercise";
 
 describe("Exercise", () => {
@@ -21,8 +23,16 @@ describe("Exercise", () => {
         <p>Body</p>
       </Exercise>,
     );
+    const buttons = screen.getAllByRole("button");
+    expect(buttons).toHaveLength(3);
+    buttons.forEach((button) => {
+      expect(button).toHaveClass(FOCUS_RING);
+    });
+
     fireEvent.click(screen.getByText("Mark Complete"));
-    expect(screen.getByText("Done")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Done" })).toHaveClass(
+      FOCUS_RING,
+    );
     fireEvent.click(screen.getByText("Done"));
     expect(screen.getByText("Mark Complete")).toBeInTheDocument();
 
@@ -32,6 +42,8 @@ describe("Exercise", () => {
 
     expect(screen.queryByText("Hide Solution")).not.toBeInTheDocument();
     fireEvent.click(screen.getByText("Show Solution"));
-    expect(screen.getByText("Hide Solution")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Hide Solution" })).toHaveClass(
+      FOCUS_RING,
+    );
   });
 });

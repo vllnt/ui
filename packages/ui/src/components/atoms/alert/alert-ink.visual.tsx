@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { test } from "../../../../playwright/ct";
 
 import { Alert, AlertDescription, AlertTitle } from "./alert";
 

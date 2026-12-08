@@ -8,6 +8,7 @@ import {
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type * as React from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { cn } from "../../../lib/utils";
 import { buttonVariants } from "../../atoms/button/button";
 
@@ -86,7 +87,7 @@ function Step({ direction, display, placement }: StepProperties) {
   return (
     <Control
       aria-label={`Go to the ${direction === "next" ? "Next" : "Previous"} Month`}
-      className={own.className}
+      className={cn(own.className, FOCUS_RING)}
       render={(props, state) => (
         <button
           {...props}

@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
+
 import { Calendar, type CalendarProps } from "./calendar";
 import { weekRowKeys } from "./calendar-week-number";
 
@@ -298,6 +300,32 @@ describe("Calendar unavailable days", () => {
 });
 
 describe("Calendar months", () => {
+  it.each([
+    undefined,
+    "around",
+    "after",
+  ] satisfies CalendarProps["navLayout"][])(
+    "rings both navigation buttons with custom classes and %s layout",
+    (navLayout) => {
+      render(
+        <Calendar
+          classNames={{
+            button_next: "custom-next",
+            button_previous: "custom-previous",
+          }}
+          defaultMonth={NOVEMBER}
+          navLayout={navLayout}
+        />,
+      );
+      expect(
+        screen.getByRole("button", { name: "Go to the Next Month" }),
+      ).toHaveClass("custom-next", FOCUS_RING);
+      expect(
+        screen.getByRole("button", { name: "Go to the Previous Month" }),
+      ).toHaveClass("custom-previous", FOCUS_RING);
+    },
+  );
+
   it("steps with the previous and next buttons and reports the month", () => {
     const onMonthChange = vi.fn();
     render(<Calendar defaultMonth={NOVEMBER} onMonthChange={onMonthChange} />);
@@ -624,6 +652,15 @@ describe("Calendar week number keys", () => {
     start.focus();
     return start;
   };
+
+  it("gives every week number button a keyboard focus ring", () => {
+    setup();
+    const buttons = screen.getAllByRole("button", { name: /^Week \d+$/ });
+    expect(buttons.length).toBeGreaterThan(1);
+    buttons.forEach((button) => {
+      expect(button).toHaveClass(FOCUS_RING);
+    });
+  });
 
   it("moves to the week number button with Home on the first day of the week", async () => {
     const start = setup();
