@@ -3,6 +3,17 @@ import { describe, expect, it, vi } from "vitest";
 
 import { FilterBar, type FilterBarProps } from "./filter-bar";
 
+const FOCUS_RING_CLASSES = [
+  "focus-visible:outline-none",
+  "focus-visible:ring-2",
+  "focus-visible:ring-ring",
+  "focus-visible:ring-offset-2",
+];
+
+function lacksRing(element: HTMLElement): boolean {
+  return !FOCUS_RING_CLASSES.every((name) => element.classList.contains(name));
+}
+
 const defaultProps: FilterBarProps = {
   currentDifficulty: "",
   currentTags: [],
@@ -87,6 +98,20 @@ describe("FilterBar", () => {
       tags: [],
     });
     expect(input).toHaveValue("");
+  });
+
+  it("shows the --ring focus ring on the search field and every button", () => {
+    renderFilterBar({
+      currentDifficulty: "beginner",
+      currentTags: ["React"],
+      searchQuery: "forms",
+    });
+    expect(screen.getByLabelText("Search")).toHaveClass(...FOCUS_RING_CLASSES);
+    const buttons = screen.getAllByRole("button");
+    expect(buttons.map((button) => button.textContent)).toEqual(
+      expect.arrayContaining(["All", "Beginner", "Clear", "Clear all"]),
+    );
+    expect(buttons.filter(lacksRing)).toEqual([]);
   });
 
   it("makes tag chips and difficulty options focusable toggle buttons", () => {

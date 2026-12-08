@@ -1,9 +1,5 @@
-import {
-  expect,
-  type Locator,
-  type Page,
-  test,
-} from "@playwright/experimental-ct-react";
+import { expect, test } from "@playwright/experimental-ct-react";
+import type { Locator, Page } from "playwright/test";
 
 import { MultiSelect } from "./multi-select";
 
@@ -117,23 +113,31 @@ const many = Array.from({ length: 30 }, (_, index) => ({
 /** Width of the list's focus ring, `ring-2`. */
 const RING = 2;
 
+/** A rounded element box as `[top, right, bottom, left]`. */
+type Box = [number, number, number, number];
+
 /**
  * Reads the list's box and the highlighted option's box once the popover's
  * enter animation has settled.
  *
  * @param page - The page under test.
- * @returns Both boxes, in the page.
+ * @returns Both boxes as `[top, right, bottom, left]`, in the page.
  */
-async function settledBoxes(page: Page) {
+async function settledBoxes(page: Page): Promise<{ list: Box; row: Box }> {
   const read = () =>
     page.evaluate(() => {
       const list = document.querySelector("[cmdk-list]");
       const row = list?.querySelector("[cmdk-item][data-selected='true']");
-      const box = (element?: Element | null) => {
+      const box = (element?: Element | null): Box | undefined => {
         const rect = element?.getBoundingClientRect();
         return rect
-          ? [rect.top, rect.right, rect.bottom, rect.left].map(Math.round)
-          : [];
+          ? [
+              Math.round(rect.top),
+              Math.round(rect.right),
+              Math.round(rect.bottom),
+              Math.round(rect.left),
+            ]
+          : undefined;
       };
       return { list: box(list), row: box(row) };
     });
@@ -144,7 +148,11 @@ async function settledBoxes(page: Page) {
     last = now;
     expect(same).toBe(true);
   }).toPass({ intervals: [100] });
-  return last;
+  const { list, row } = last;
+  if (!list || !row) {
+    throw new Error("The list or its highlighted option is missing");
+  }
+  return { list, row };
 }
 
 /**

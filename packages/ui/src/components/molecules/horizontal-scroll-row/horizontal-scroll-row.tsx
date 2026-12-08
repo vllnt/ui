@@ -4,6 +4,7 @@ import { memo, type ReactNode } from "react";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { named } from "../../../lib/named";
 import { resolveLabels } from "../../../lib/resolve-labels";
 import type { HeadingTag } from "../../../lib/types";
@@ -33,11 +34,6 @@ const DEFAULT_LABELS = {
   scrollLeft: "Scroll left",
   scrollRight: "Scroll right",
 } as const satisfies Required<HorizontalScrollRowLabels>;
-
-// Mirrors the shared focus-ring classes (FOCUS_RING, coming to lib with #901);
-// switch to the shared constant once it lands.
-const FOCUS_RING =
-  "ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
 
 type HorizontalScrollRowProps = {
   /** Heading tag for the title. Defaults to `h3`. */

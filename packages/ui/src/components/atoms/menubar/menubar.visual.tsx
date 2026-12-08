@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/experimental-ct-react";
-import type { Page } from "@playwright/test";
+import type { Page } from "playwright/test";
 
 import { Menubar } from "./menubar";
 import { KeepOpenRadioMenubar } from "./menubar.visual.fixture";

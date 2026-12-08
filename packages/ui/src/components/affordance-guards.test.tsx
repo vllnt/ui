@@ -324,16 +324,12 @@ const FOCUS_ALLOWED: Readonly<Record<string, string>> = {
  * new file joining it.
  */
 const FOCUS_PENDING: readonly string[] = [
-  "atoms/floating-action-button/floating-action-button.tsx",
-  "atoms/prompt-input/prompt-input.tsx",
-  "atoms/quiz/quiz.tsx",
   "atoms/skip-link/skip-link.tsx",
   "atoms/social-fab/social-fab.tsx",
   "atoms/step-by-step/step-by-step.tsx",
   "atoms/step-navigation/step-navigation.tsx",
   "atoms/table-of-contents/table-of-contents.tsx",
   "atoms/table-of-contents-panel/table-of-contents-panel.tsx",
-  "atoms/toast/toast.tsx",
   "atoms/tutorial-intro-content/tutorial-intro-content.tsx",
   "atoms/view-switcher/view-switcher.tsx",
   "atoms/workspace-switcher/workspace-switcher.tsx",
@@ -345,10 +341,8 @@ const FOCUS_PENDING: readonly string[] = [
   "molecules/cookie-consent/cookie-consent.tsx",
   "molecules/exercise/exercise.tsx",
   "molecules/knowledge-check/knowledge-check.tsx",
-  "molecules/number-input/number-input.tsx",
   "molecules/pricing-table/pricing-table.tsx",
   "molecules/scope-selector/scope-selector.tsx",
-  "molecules/sidebar/sidebar.tsx",
   "molecules/site-footer/site-footer.tsx",
   "organisms/combobox/combobox.tsx",
   "organisms/flow-diagram/flow-controls.tsx",
@@ -356,7 +350,6 @@ const FOCUS_PENDING: readonly string[] = [
   "organisms/historic-timeline/historic-timeline.tsx",
   "organisms/mdx-content/mdx-content.tsx",
   "organisms/search-dialog/search-dialog.tsx",
-  "organisms/share-dialog/share-dialog.tsx",
   "organisms/site-header/nav-parts.tsx",
   "organisms/site-header/network-list.tsx",
   "organisms/site-header/network-switcher.tsx",
@@ -369,7 +362,7 @@ const FOCUS_PENDING: readonly string[] = [
  * The most files FOCUS_PENDING may hold: 55 when the guard landed. Each A3
  * follow-up that fixes files lowers it to the new length.
  */
-const FOCUS_PENDING_CEILING = 39;
+const FOCUS_PENDING_CEILING = 32;
 
 function missingFocusStyle(): string[] {
   return FILES.filter(
