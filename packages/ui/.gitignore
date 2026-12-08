@@ -3,8 +3,6 @@ coverage/
 playwright-report/
 test-results/
 
-# Keep snapshots (tracked via Git LFS)
-!.snapshots/
 playwright/.cache
 
 # Client-JS check work directory (scripts/check-client-js.mjs)

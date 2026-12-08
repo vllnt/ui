@@ -10,20 +10,12 @@ export default defineConfig({
   testMatch: '**/*.visual.tsx',
   // The real next-themes runs these, see playwright-ct.next-themes.config.ts
   testIgnore: '**/*.next-themes.visual.tsx',
-  snapshotDir: './.snapshots',
-  snapshotPathTemplate: '{snapshotDir}/{testFileDir}/{testFileName}-{projectName}/{arg}{ext}',
 
   // Retry failed tests once
   retries: 1,
 
   // Reporter
   reporter: [['html', { open: 'never' }], ['list']],
-
-  expect: {
-    toHaveScreenshot: {
-      maxDiffPixelRatio: 0.02,
-    },
-  },
 
   use: {
     ctPort: 3100,
