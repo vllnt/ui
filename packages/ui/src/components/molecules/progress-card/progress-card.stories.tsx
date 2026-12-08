@@ -17,3 +17,12 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+export const Linked: Story = {
+  args: {
+    badgeLabel: "Tutorial",
+    description: "Learn to pan, zoom, and drag on the canvas.",
+    href: "#tutorial",
+    title: "Canvas basics",
+  },
+};

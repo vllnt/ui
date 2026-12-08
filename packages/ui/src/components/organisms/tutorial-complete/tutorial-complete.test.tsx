@@ -98,6 +98,20 @@ function renderTutorialComplete(props: Partial<TutorialCompleteProps> = {}) {
 }
 
 describe("TutorialComplete", () => {
+  it("gives the related card link a keyboard focus ring matching its radius", () => {
+    renderTutorialComplete();
+    expect(
+      screen.getByRole("link", { name: /tutorial next tutorial/i }),
+    ).toHaveClass(
+      "rounded-lg",
+      "ring-offset-background",
+      "focus-visible:outline-none",
+      "focus-visible:ring-2",
+      "focus-visible:ring-ring",
+      "focus-visible:ring-offset-2",
+    );
+  });
+
   it("renders the full completion state and restarts", () => {
     const { onRestart } = renderTutorialComplete();
     expect(

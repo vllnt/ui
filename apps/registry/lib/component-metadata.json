@@ -5111,6 +5111,10 @@
       {
         "id": "data-progresscard--default",
         "name": "Default"
+      },
+      {
+        "id": "data-progresscard--linked",
+        "name": "Linked"
       }
     ],
     "title": "Progress Card"
@@ -7898,6 +7902,10 @@
       {
         "id": "learning-tutorialcard--default",
         "name": "Default"
+      },
+      {
+        "id": "learning-tutorialcard--linked",
+        "name": "Linked"
       }
     ],
     "title": "Tutorial Card"
@@ -7919,6 +7927,10 @@
       {
         "id": "learning-tutorialcomplete--heading-override",
         "name": "Heading Override"
+      },
+      {
+        "id": "learning-tutorialcomplete--related-card",
+        "name": "Related Card"
       }
     ],
     "title": "Tutorial Complete"
