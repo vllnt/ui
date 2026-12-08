@@ -50,12 +50,37 @@ export function toPascalCase(str: string): string {
     .join("");
 }
 
-/** Returns the body between `startIndex`'s first `{` and its matching `}`. */
+/**
+ * When a string or a `/* … *\/` or `// …` comment starts at `index`, the index of its last
+ * character (`source.length` when it never ends); otherwise `index`. Found with `indexOf`, not a
+ * regex, so a long unclosed comment costs linear time.
+ */
+export function skipCommentOrString(source: string, index: number): number {
+  const char = source[index];
+  const next = source[index + 1];
+  let end = index;
+  if (char === '"' || char === "'" || char === "`") end = source.indexOf(char, index + 1);
+  else if (char === "/" && next === "*") {
+    const close = source.indexOf("*/", index + 2);
+    end = close === -1 ? -1 : close + 1;
+  } else if (char === "/" && next === "/") end = source.indexOf("\n", index);
+  return end === -1 ? source.length : end;
+}
+
+/**
+ * Returns the body between `startIndex`'s first `{` and its matching `}`. Braces inside strings
+ * and comments do not count, so `({ a /* }: Wrong *\/ }: XProps)` gives ` a /* }: Wrong *\/ `.
+ */
 export function extractTypeBlock(source: string, startIndex: number): string {
   let depth = 0;
   let blockStart = -1;
 
   for (let i = startIndex; i < source.length; i++) {
+    const skipped = skipCommentOrString(source, i);
+    if (skipped !== i) {
+      i = skipped;
+      continue;
+    }
     if (source[i] === "{") {
       if (depth === 0) blockStart = i + 1;
       depth++;
@@ -68,29 +93,6 @@ export function extractTypeBlock(source: string, startIndex: number): string {
   }
 
   return "";
-}
-
-/** Parses one-line `name?: type;` members of a type/interface body. */
-export function parsePropsFromBlock(block: string): PropInfo[] {
-  const props: PropInfo[] = [];
-
-  for (const line of block.split("\n")) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("//") || trimmed.startsWith("/*")) continue;
-
-    const match = trimmed.match(/^(\w+)(\??)\s*:\s*(.+?)\s*;?\s*$/);
-    if (!match) continue;
-
-    const name = match[1] ?? "";
-    const required = match[2] !== "?";
-    const type = (match[3] ?? "").trim().replace(/[;,]$/, "");
-
-    if (name && type) {
-      props.push({ name, required, type });
-    }
-  }
-
-  return props;
 }
 
 const MEMBER = /^(?:readonly\s+)?(\w+|"[^"]+"|'[^']+')(\??)\s*:\s*([\s\S]+)$/;
@@ -230,6 +232,14 @@ export function extractVariants(
   return variants;
 }
 
+/** The variant names of the cva call stored in `const <constant> = …`, in source order. */
+export function cvaVariantNames(source: string, constant: string): string[] {
+  const declaration = new RegExp(String.raw`\bconst\s+${constant}\s*=`).exec(source);
+  if (!declaration) return [];
+  const start = declaration.index + declaration[0].length;
+  return extractVariants(source.slice(start, declarationEnd(source, start))).map((variant) => variant.name);
+}
+
 export interface ObjectTypeDeclaration {
   /** Members of the own object literal. */
   body: string;
@@ -299,9 +309,13 @@ export function readObjectType(source: string, start: number): ObjectTypeDeclara
 
 /**
  * One sentence naming what a props type takes besides its own props, read from the
- * bases around the literal: `all native <div> element props`, `the props of DialogRoot`.
+ * bases around the literal: `all native <div> element props`, `the props of DialogRoot`, and for
+ * `VariantProps<typeof xVariants>` the variant props `variantNames("xVariants")` gives.
  */
-export function describeAccepted(allBases: string): string | undefined {
+export function describeAccepted(
+  allBases: string,
+  variantNames: (constant: string) => string[] = () => [],
+): string | undefined {
   const parts: string[] = [];
   const add = (text: string): void => {
     if (!parts.includes(text)) parts.push(text);
@@ -329,6 +343,12 @@ export function describeAccepted(allBases: string): string | undefined {
   }
   for (const match of bases.matchAll(/\b([A-Z]\w*Props)\b(?!\s*<)/g)) {
     add(`${all === "all" ? "the" : all} props of \`${match[1]}\``);
+  }
+  for (const match of bases.matchAll(/\bVariantProps<\s*typeof\s+(\w+)\s*>/g)) {
+    const names = variantNames(match[1] ?? "").map((name) => `\`${name}\``);
+    const last = names.pop();
+    if (!last) add(`the variant props of \`${match[1]}\``);
+    else add(`the variant ${names.length > 0 ? `props ${names.join(", ")} and` : "prop"} ${last}`);
   }
   if (parts.length === 0) return undefined;
   const last = parts.pop();

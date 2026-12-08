@@ -5,7 +5,7 @@ import * as Stories from './data-table.stories'
 
 # DataTable
 
-Sortable, filterable, paginated table for record collections — runs, jobs, transactions, audit rows. Pure presentation for the visual layer; the host owns the data store and resolves sort / filter / page state.
+Sortable, filterable, paginated table for record collections — runs, jobs, transactions, audit rows. Pass the columns and rows; the table handles sorting, search, column filters, row selection and paging.
 
 Distinct from \`Table\` (the unstyled HTML primitive): \`DataTable\` adds the canonical column / sort / pagination affordances on top.
 
@@ -26,13 +26,34 @@ import { DataTable } from '@vllnt/ui'
 ## Usage
 
 ```tsx
+type Run = { id: string; name: string; status: string }
+
+const columns: ColumnDef<Run>[] = [
+  { accessorKey: 'name', header: 'Name' },
+  { accessorKey: 'status', header: 'Status' },
+]
+
 <DataTable
+  caption="Recent runs"
   columns={columns}
-  data={rows}
-  pagination={{ page, pageSize, total, onPageChange: setPage }}
-  sort={{ key, direction, onChange: setSort }}
+  data={runs}
+  filterableColumns={[
+    {
+      columnId: 'status',
+      label: 'Status',
+      options: [
+        { label: 'Passed', value: 'passed' },
+        { label: 'Failed', value: 'failed' },
+      ],
+    },
+  ]}
+  getRowId={(run) => run.id}
+  pageSize={20}
+  searchPlaceholder="Search runs"
 />
 ```
+
+`ColumnDef` comes from `@tanstack/react-table`. The table keeps its own sort, search, filter, selection and page state: you pass the rows, not the state.
 
 <Canvas of={Stories.Default} sourceState="shown" />
 
@@ -41,6 +62,8 @@ import { DataTable } from '@vllnt/ui'
 <Controls />
 
 {/* api-table:start */}
+
+Props: `DataTableProps`
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
@@ -63,6 +86,6 @@ Also accepts all native `HTMLDivElement` attributes.
 
 ## Notes
 
-- Pair with \`FilterBar\` for filter chips and \`Pagination\` for the page controls if the table doesn't slot them inline.
-- The table is column-driven — pass column definitions with \`accessor\`, \`header\`, \`cell\`, and optional \`sortable\` flags.
+- Search, column filters and page controls render inline. Hide them with `enableFiltering={false}` or `enablePagination={false}`; `enableSelection` adds a checkbox column.
+- Columns are TanStack Table `ColumnDef`s: `accessorKey`, `header`, `cell`, and `enableSorting: false` to turn sorting off for a column.
 - When you translate `searchPlaceholder`, set `searchAriaLabel` as well. The placeholder is only a hint; the search field's accessible name comes from `searchAriaLabel` and defaults to "Search table".

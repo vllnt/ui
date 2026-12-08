@@ -149,6 +149,21 @@ function objectEntries(objectText: string): Array<{ key: string; value: string }
   return entries;
 }
 
+/**
+ * `text` without the block comments it starts with (`/* @__PURE__ *\/ cva(…)` → `cva(…)`), or
+ * undefined when one of them never closes. A loop, not a regex: a repeated group with a lazy
+ * `[\s\S]*?` inside backtracks exponentially on input like `/*` then many `*\/\/*`.
+ */
+function afterLeadingComments(text: string): string | undefined {
+  let rest = text.trimStart();
+  while (rest.startsWith("/*")) {
+    const end = rest.indexOf("*/", 2);
+    if (end === -1) return undefined;
+    rest = rest.slice(end + 2).trimStart();
+  }
+  return rest;
+}
+
 /** A key or item as a type: `true`, `2`, `"sm"`. */
 function literal(value: string): string {
   return /^(?:true|false|-?\d+(?:\.\d+)?)$/.test(value) ? value : `"${value}"`;
@@ -260,9 +275,13 @@ export function createTypeResolver(
     return { file: path, text: source.slice(start, declarationEnd(source, start)).trim() };
   };
 
-  /** The values of one variant of the cva call stored in `constantName`, as a union. */
+  /**
+   * The values of one variant of the cva call stored in `constantName`, as a union. Block
+   * comments may sit before the call: `/* @__PURE__ *\/ cva(…)`.
+   */
   function variantValues(constantName: string, variant: string, from: string): string | undefined {
-    const expression = lookup(constantName, from, constantIn)?.text ?? "";
+    const expression = afterLeadingComments(lookup(constantName, from, constantIn)?.text ?? "");
+    if (expression === undefined) return undefined;
     const call = /^cva\s*\(/.exec(expression);
     if (!call) return undefined;
     const config = splitTopLevel(enclosed(expression, call[0].length - 1), ",").find((argument) => argument.startsWith("{"));

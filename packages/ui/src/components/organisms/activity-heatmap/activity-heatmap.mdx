@@ -27,10 +27,13 @@ import { ActivityHeatmap } from '@vllnt/ui'
 
 ```tsx
 <ActivityHeatmap
-  days={buckets}
-  start={start}
-  end={end}
-  formatTooltip={(day) => `${day.count} runs on ${day.date}`}
+  title="Runs"
+  data={[
+    { date: "2026-03-02", count: 4 },
+    { date: "2026-03-03", count: 9 },
+  ]}
+  endDate="2026-03-31"
+  weeks={12}
 />
 ```
 
@@ -41,6 +44,8 @@ import { ActivityHeatmap } from '@vllnt/ui'
 <Controls />
 
 {/* api-table:start */}
+
+Props: `ActivityHeatmapProps`
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |

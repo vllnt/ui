@@ -1,4 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, waitFor } from "storybook/test";
+
+import {
+  Checklist,
+  createChecklistStorageValue,
+} from "../../atoms/checklist/checklist";
 
 import {
   ProgressTracker,
@@ -111,4 +117,61 @@ export const CompactDashboard: Story = {
     title: "Bootcamp progress",
   },
   render: (args) => <ProgressTrackerStory {...args} />,
+};
+
+const persistKey = "storybook-progress-tracker-lessons";
+const checklistItems = [
+  { id: "variables", label: "Practice variables" },
+  { id: "functions", label: "Write a function" },
+];
+const checklistModule = {
+  checklistItems,
+  lessons: checklistItems.length,
+  persistKey,
+  progress: 0,
+  status: "available",
+  title: "JavaScript practice",
+} as const;
+
+export const UpdateFromChecklist: Story = {
+  play: async ({ canvas, mount, userEvent }) => {
+    const storageKey = `checklist:${persistKey}`;
+    const originalValue = localStorage.getItem(storageKey);
+
+    try {
+      localStorage.removeItem(storageKey);
+      await mount();
+
+      const lesson = canvas.getByRole("checkbox", {
+        name: "Practice variables",
+      });
+      const progress = canvas.getByRole("progressbar", {
+        name: "JavaScript practice progress",
+      });
+      await expect(lesson).not.toBeChecked();
+      await expect(progress).toHaveAttribute("aria-valuenow", "0");
+
+      await userEvent.click(lesson);
+
+      await expect(lesson).toBeChecked();
+      await expect(localStorage.getItem(storageKey)).toBe(
+        createChecklistStorageValue(["variables"]),
+      );
+      await waitFor(() =>
+        expect(progress).toHaveAttribute("aria-valuenow", "50"),
+      );
+    } finally {
+      if (originalValue === null) localStorage.removeItem(storageKey);
+      else localStorage.setItem(storageKey, originalValue);
+    }
+  },
+  render: () => (
+    <>
+      <Checklist items={checklistItems} persistKey={persistKey} />
+      <ProgressTracker overallProgress={0}>
+        <ProgressTrackerModule {...checklistModule} />
+      </ProgressTracker>
+    </>
+  ),
+  tags: ["visual-skip"],
 };

@@ -28,7 +28,6 @@ import { MiniMapPanel } from '@vllnt/ui'
   world={worldExtent}
   viewport={viewportRect}
   markers={objectMarkers}
-  onJumpTo={(x, y) => view.panTo({ x, y })}
 />
 ```
 
@@ -39,6 +38,8 @@ import { MiniMapPanel } from '@vllnt/ui'
 <Controls />
 
 {/* api-table:start */}
+
+Props: `MiniMapPanelProps`
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
@@ -54,4 +55,4 @@ Also accepts all native `<div>` element props.
 ## Notes
 
 - Pair with \`CanvasView\`, \`ZoomHUD\`, and \`ViewportBookmarks\` to round out the navigation chrome.
-- Drop \`onJumpTo\` to render the minimap as a passive overview without click-to-navigate.
+- The minimap is a passive overview; it has no click-to-navigate callback.

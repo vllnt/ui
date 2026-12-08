@@ -25,7 +25,10 @@ import { CandlestickChart } from '@vllnt/ui'
 
 ```tsx
 <CandlestickChart
-  candles={ohlc}
+  data={[
+    { label: "Mon", open: 100, high: 108, low: 97, close: 105 },
+    { label: "Tue", open: 105, high: 110, low: 101, close: 102 },
+  ]}
   width={640}
   height={240}
 />
@@ -38,6 +41,8 @@ import { CandlestickChart } from '@vllnt/ui'
 <Controls />
 
 {/* api-table:start */}
+
+Props: `CandlestickChartProps`
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |

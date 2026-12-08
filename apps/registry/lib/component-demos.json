@@ -24,6 +24,12 @@
     "title": "Agent Activity demo"
   },
   {
+    "component": "ai-artifact",
+    "durationMs": 6000,
+    "id": "ai-aiartifact--demo",
+    "title": "AI Artifact demo"
+  },
+  {
     "component": "ai-chat-input",
     "durationMs": 8500,
     "id": "ai-chatinput--demo",
@@ -34,6 +40,12 @@
     "durationMs": 6500,
     "id": "ai-aisidebar--demo",
     "title": "AI Sidebar demo"
+  },
+  {
+    "component": "ai-tool-call-display",
+    "durationMs": 5000,
+    "id": "ai-toolcalldisplay--demo",
+    "title": "AI Tool Call Display demo"
   },
   {
     "component": "alert-dialog",
@@ -58,6 +70,12 @@
     "durationMs": 6000,
     "id": "effects-animatedtooltip--demo",
     "title": "Animated Tooltip demo"
+  },
+  {
+    "component": "annotation",
+    "durationMs": 5000,
+    "id": "learning-annotation--demo",
+    "title": "Annotation demo"
   },
   {
     "component": "approval-request",
@@ -156,10 +174,34 @@
     "title": "Command Dock demo"
   },
   {
+    "component": "comment-pin",
+    "durationMs": 5500,
+    "id": "canvas-commentpin--demo",
+    "title": "Comment Pin demo"
+  },
+  {
+    "component": "completion-dialog",
+    "durationMs": 7000,
+    "id": "learning-completiondialog--demo",
+    "title": "Completion Dialog demo"
+  },
+  {
+    "component": "content-intro",
+    "durationMs": 6000,
+    "id": "content-contentintro--demo",
+    "title": "Content Intro demo"
+  },
+  {
     "component": "context-menu",
     "durationMs": 5500,
     "id": "overlay-contextmenu--demo",
     "title": "Context Menu demo"
+  },
+  {
+    "component": "conversation-thread",
+    "durationMs": 6000,
+    "id": "ai-conversationthread--demo",
+    "title": "Conversation Thread demo"
   },
   {
     "component": "cookie-consent",
@@ -228,6 +270,12 @@
     "title": "FAQ demo"
   },
   {
+    "component": "file-upload",
+    "durationMs": 5000,
+    "id": "form-fileupload--demo",
+    "title": "File Upload demo"
+  },
+  {
     "component": "filter-bar",
     "durationMs": 7500,
     "id": "form-filterbar--demo",
@@ -246,10 +294,28 @@
     "title": "Floating Toolbar demo"
   },
   {
+    "component": "flow-diagram",
+    "durationMs": 10000,
+    "id": "data-flowdiagram--demo",
+    "title": "Flow Diagram demo"
+  },
+  {
     "component": "form",
     "durationMs": 9500,
     "id": "core-form--demo",
     "title": "Form demo"
+  },
+  {
+    "component": "geography-quiz-map",
+    "durationMs": 6000,
+    "id": "educational-geographyquizmap--demo",
+    "title": "Geography Quiz Map demo"
+  },
+  {
+    "component": "historical-figure-card",
+    "durationMs": 5500,
+    "id": "educational-historicalfigurecard--demo",
+    "title": "Historical Figure Card demo"
   },
   {
     "component": "hover-card",
@@ -276,6 +342,12 @@
     "title": "Input OTP demo"
   },
   {
+    "component": "interactive-timeline",
+    "durationMs": 9000,
+    "id": "timeline-interactivetimeline--demo",
+    "title": "Interactive Timeline demo"
+  },
+  {
     "component": "keyboard-shortcuts-help",
     "durationMs": 6500,
     "id": "learning-keyboardshortcutshelp--demo",
@@ -286,6 +358,12 @@
     "durationMs": 14000,
     "id": "educational-knowledgecheck--demo",
     "title": "Knowledge Check demo"
+  },
+  {
+    "component": "launcher-dock",
+    "durationMs": 5000,
+    "id": "navigation-launcherdock--demo",
+    "title": "Launcher Dock demo"
   },
   {
     "component": "list-box",
@@ -312,10 +390,22 @@
     "title": "Model Comparison demo"
   },
   {
+    "component": "model-selector",
+    "durationMs": 10000,
+    "id": "form-modelselector--demo",
+    "title": "Model Selector demo"
+  },
+  {
     "component": "multi-select",
     "durationMs": 7000,
     "id": "form-multiselect--demo",
     "title": "Multi Select demo"
+  },
+  {
+    "component": "navbar-saas",
+    "durationMs": 5500,
+    "id": "navigation-navbarsaas--demo",
+    "title": "Navbar SaaS demo"
   },
   {
     "component": "navigation-menu",
@@ -366,10 +456,22 @@
     "title": "Popover demo"
   },
   {
+    "component": "presence-stack",
+    "durationMs": 5500,
+    "id": "canvas-presencestack--demo",
+    "title": "Presence Stack demo"
+  },
+  {
     "component": "pricing-table",
     "durationMs": 7000,
     "id": "billing-pricingtable--demo",
     "title": "Pricing Table demo"
+  },
+  {
+    "component": "primary-source-viewer",
+    "durationMs": 7500,
+    "id": "educational-primarysourceviewer--demo",
+    "title": "Primary Source Viewer demo"
   },
   {
     "component": "prompt-input",
@@ -382,6 +484,12 @@
     "durationMs": 8500,
     "id": "ai-prompttemplates--demo",
     "title": "Prompt Templates demo"
+  },
+  {
+    "component": "property-section",
+    "durationMs": 5500,
+    "id": "canvas-propertysection--demo",
+    "title": "Property Section demo"
   },
   {
     "component": "quiz",
@@ -432,10 +540,28 @@
     "title": "Routing Assignment Panel demo"
   },
   {
+    "component": "run-timeline",
+    "durationMs": 6000,
+    "id": "canvas-runtimeline--demo",
+    "title": "Run Timeline demo"
+  },
+  {
     "component": "scope-selector",
     "durationMs": 7000,
     "id": "analytics-scopeselector--demo",
     "title": "Scope Selector demo"
+  },
+  {
+    "component": "search-bar",
+    "durationMs": 5500,
+    "id": "form-searchbar--demo",
+    "title": "Search Bar demo"
+  },
+  {
+    "component": "search-dialog",
+    "durationMs": 8000,
+    "id": "learning-searchdialog--demo",
+    "title": "Search Dialog demo"
   },
   {
     "component": "search-field",
@@ -490,6 +616,12 @@
     "durationMs": 8000,
     "id": "content-slideshow--demo",
     "title": "Slideshow demo"
+  },
+  {
+    "component": "step-by-step",
+    "durationMs": 7500,
+    "id": "learning-stepbystep--demo",
+    "title": "Step By Step demo"
   },
   {
     "component": "step-navigation",
@@ -550,6 +682,12 @@
     "durationMs": 5500,
     "id": "learning-thinkingblock--demo",
     "title": "Thinking Block demo"
+  },
+  {
+    "component": "thread-bubble",
+    "durationMs": 8000,
+    "id": "canvas-threadbubble--demo",
+    "title": "Thread Bubble demo"
   },
   {
     "component": "time-picker",

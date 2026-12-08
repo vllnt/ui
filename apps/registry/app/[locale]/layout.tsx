@@ -6,6 +6,7 @@ import "../globals.css";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { SidebarProvider, SiteShell, ThemePresetProvider } from "@vllnt/ui";
+import { NextAdapter } from "@vllnt/ui/adapters/next";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
@@ -153,38 +154,41 @@ export default async function LocaleLayout({ children, params }: Props) {
         />
       </head>
       <body className="flex min-h-dvh flex-col">
-        <SidebarProvider>
-          <NextIntlClientProvider>
-            <ForwardedQueryProvider>
-              <ThemePresetProvider />
-              <SiteShell
-                footer={<Footer locale={locale} />}
-                header={
-                  <div className="sticky top-0 z-50">
-                    <Header locale={locale} />
-                  </div>
-                }
-                mainClassName="flex flex-1"
-                settings={{
-                  theme: {
-                    label: t("themeLabel"),
-                    options: {
-                      dark: t("themeDark"),
-                      light: t("themeLight"),
-                      system: t("themeSystem"),
+        {/* Outermost: every library component below links and navigates through Next.js. */}
+        <NextAdapter>
+          <SidebarProvider>
+            <NextIntlClientProvider>
+              <ForwardedQueryProvider>
+                <ThemePresetProvider />
+                <SiteShell
+                  footer={<Footer locale={locale} />}
+                  header={
+                    <div className="sticky top-0 z-50">
+                      <Header locale={locale} />
+                    </div>
+                  }
+                  mainClassName="flex flex-1"
+                  settings={{
+                    theme: {
+                      label: t("themeLabel"),
+                      options: {
+                        dark: t("themeDark"),
+                        light: t("themeLight"),
+                        system: t("themeSystem"),
+                      },
                     },
-                  },
-                }}
-                skipLabel={t("skipToContent")}
-              >
-                <script
-                  {...jsonLdScriptAttributes([organizationLd(), websiteLd()])}
-                />
-                {children}
-              </SiteShell>
-            </ForwardedQueryProvider>
-          </NextIntlClientProvider>
-        </SidebarProvider>
+                  }}
+                  skipLabel={t("skipToContent")}
+                >
+                  <script
+                    {...jsonLdScriptAttributes([organizationLd(), websiteLd()])}
+                  />
+                  {children}
+                </SiteShell>
+              </ForwardedQueryProvider>
+            </NextIntlClientProvider>
+          </SidebarProvider>
+        </NextAdapter>
         {/* These scripts exist on Vercel's platform; on any other host they 404 on every page. */}
         {process.env.VERCEL === "1" ? (
           <>

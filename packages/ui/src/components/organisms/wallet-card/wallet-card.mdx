@@ -25,10 +25,11 @@ import { WalletCard } from '@vllnt/ui'
 
 ```tsx
 <WalletCard
-  available={1240}
-  pending={80}
-  refreshedAt="3m ago"
-  onTopUp={openTopUp}
+  status="healthy"
+  balanceLabel="1,240 credits"
+  pendingLabel="80 pending"
+  primaryActionLabel="Top up"
+  onPrimaryAction={openTopUp}
 />
 ```
 
@@ -40,11 +41,15 @@ import { WalletCard } from '@vllnt/ui'
 
 {/* api-table:start */}
 
+Props: `WalletCardProps`
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `availableLabel` | `string` | No | - |
 | `balanceLabel` | `string` | Yes | - |
 | `note` | `string` | No | - |
+| `onPrimaryAction` | `() => void` | No | Callback function |
+| `onSecondaryAction` | `() => void` | No | Callback function |
 | `pendingLabel` | `string` | No | - |
 | `primaryActionLabel` | `string` | No | - |
 | `renewsLabel` | `string` | No | - |

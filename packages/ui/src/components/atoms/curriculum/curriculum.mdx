@@ -18,18 +18,18 @@ pnpm dlx shadcn@latest add https://ui.vllnt.com/r/curriculum.json
 ## Import
 
 ```tsx
-import { Curriculum } from '@vllnt/ui'
+import { Curriculum, CurriculumLesson, CurriculumModule } from '@vllnt/ui'
 ```
 
 ## Usage
 
 ```tsx
-<Curriculum
-  title="Spatial workspace 101"
-  lessons={lessons}
-  activeLessonId={current}
-  onLessonSelect={openLesson}
-/>
+<Curriculum title="Spatial workspace 101" totalHours={6}>
+  <CurriculumModule id="basics" title="Basics" estimatedHours={2}>
+    <CurriculumLesson title="Canvas and zoom" href="/lessons/canvas" status="completed" />
+    <CurriculumLesson title="Cards and edges" href="/lessons/cards" status="in-progress" />
+  </CurriculumModule>
+</Curriculum>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
@@ -39,6 +39,8 @@ import { Curriculum } from '@vllnt/ui'
 <Controls />
 
 {/* api-table:start */}
+
+Props: `CurriculumProps`
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
@@ -74,4 +76,4 @@ import { Curriculum } from '@vllnt/ui'
 ## Notes
 
 - Pair with \`Flashcard\` for in-lesson review and \`StepByStep\` for tutorial-style walkthroughs.
-- Drop \`onLessonSelect\` for read-only catalog views.
+- Omit a lesson's \`href\` for read-only catalog views.

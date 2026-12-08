@@ -6,6 +6,7 @@ import { demoPlay } from "../../../../.storybook/demo";
 import { TagGroup, TagGroupItem } from "./tag-group";
 
 const meta = {
+  args: { children: null },
   component: TagGroup,
   title: "Form/TagGroup",
 } satisfies Meta<typeof TagGroup>;

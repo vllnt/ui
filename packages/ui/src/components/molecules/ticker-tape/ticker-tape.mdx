@@ -24,7 +24,12 @@ import { TickerTape } from '@vllnt/ui'
 ## Usage
 
 ```tsx
-<TickerTape symbols={symbols} />
+<TickerTape
+  items={[
+    { symbol: "ACME", price: "182.40", change: 1.2 },
+    { symbol: "GLBX", price: "44.10", change: -0.8 },
+  ]}
+/>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
@@ -35,6 +40,8 @@ import { TickerTape } from '@vllnt/ui'
 
 {/* api-table:start */}
 
+Props: `TickerTapeProps`
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `items` | [`TickerTapeItem`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/ticker-tape/ticker-tape.tsx)`[]` | Yes | Array of `TickerTapeItem` objects |
@@ -44,14 +51,6 @@ import { TickerTape } from '@vllnt/ui'
 | `speedSeconds` | `number` | No | - |
 
 Also accepts all native `HTMLDivElement` attributes and the props of `MaterialProps`.
-
-### TickerTapePauseToggle
-
-| Prop | Type | Required | Description |
-| ---- | ---- | -------- | ----------- |
-| `labels` | `Required<`[`TickerTapeLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/ticker-tape/ticker-tape.tsx)`>` | Yes | - |
-| `onToggle` | `() => void` | Yes | Callback function |
-| `paused` | `boolean` | Yes | `true` or `false` |
 
 {/* api-table:end */}
 

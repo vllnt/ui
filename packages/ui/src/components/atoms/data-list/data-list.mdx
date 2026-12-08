@@ -20,19 +20,22 @@ pnpm dlx shadcn@latest add https://ui.vllnt.com/r/data-list.json
 ## Import
 
 ```tsx
-import { DataList } from '@vllnt/ui'
+import { DataList, DataListItem, DataListLabel, DataListValue } from '@vllnt/ui'
 ```
 
 ## Usage
 
 ```tsx
-<DataList
-  items={[
-    { id: "id",     label: "Run id", value: "research-2025-04-15" },
-    { id: "model",  label: "Model",  value: "claude-3.7" },
-    { id: "owner",  label: "Owner",  value: "bv" },
-  ]}
-/>
+<DataList>
+  <DataListItem>
+    <DataListLabel>Run id</DataListLabel>
+    <DataListValue>research-2025-04-15</DataListValue>
+  </DataListItem>
+  <DataListItem>
+    <DataListLabel>Owner</DataListLabel>
+    <DataListValue>Platform team</DataListValue>
+  </DataListItem>
+</DataList>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
@@ -40,6 +43,12 @@ import { DataList } from '@vllnt/ui'
 ## API Reference
 
 <Controls />
+
+{/* api-props:start */}
+
+Props: `DataListProps`
+
+{/* api-props:end */}
 
 | Part | Renders | Props |
 | ---- | ------- | ----- |

@@ -10,14 +10,17 @@ import {
   symlink,
   writeFile,
 } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
 import { PACKAGES, planComponentDocs } from "../../../scripts/agent-docs.mjs";
 import { collectSubpaths, LIBRARY_SUBPATHS } from "./subpaths.ts";
+import { checkViteConsumer } from "./check-vite-consumer.mjs";
 
 const packageDirectory = resolve(import.meta.dirname, "..");
-const temporaryDirectory = await mkdtemp(join(tmpdir(), "vllnt-ui-pack-"));
+const cacheDirectory = join(homedir(), ".cache", "ui");
+await mkdir(cacheDirectory, { recursive: true });
+const temporaryDirectory = await mkdtemp(join(cacheDirectory, "vllnt-ui-pack-"));
 const relativeSpecifierPattern =
   /(\b(?:from|import)\s*(?:\(\s*)?)(["'])(\.\.?\/[^"'?#]+)\2/g;
 
@@ -303,6 +306,10 @@ async function assertNodeResolution(manifest, packedDirectory) {
       'if (required.plugins?.length !== preset.default.plugins.length) throw new Error("require(\\"@vllnt/ui/tailwind-preset\\") returns a preset with different plugins.");',
       'const { default: manifest } = await import("@vllnt/ui/package.json", { with: { type: "json" } });',
       'if (manifest.name !== "@vllnt/ui") throw new Error(`Invalid package.json export: ${manifest.name}`);',
+      // The Next.js adapter has its own entry, not the `./*` component pattern.
+      'const { NextAdapter } = await import("@vllnt/ui/adapters/next");',
+      'if (typeof NextAdapter !== "function") throw new Error("@vllnt/ui/adapters/next does not export NextAdapter.");',
+      'if (!import.meta.resolve("@vllnt/ui/adapters/next").endsWith("/dist/adapters/next.js")) throw new Error("@vllnt/ui/adapters/next resolves outside dist/adapters.");',
       // The stylesheets resolve through `exports` to their own files. Without
       // its entry, `./flow-diagram.css` would fall to the `./*` JS pattern.
       'for (const stylesheet of ["styles.css", "flow-diagram.css"]) {',
@@ -668,6 +675,7 @@ try {
   }
 
   await assertResolvableRelativeSpecifiers(packedDirectory);
+  await checkViteConsumer(tarballPath, manifest);
   await assertNodeResolution(manifest, packedDirectory);
   await assertTailwindMergeFree();
   await assertSubpathTypes(packedDirectory);

@@ -46,7 +46,7 @@ export const Disabled: Story = {
 export const Compact: Story = { args: { actions: ACTIONS.slice(0, 2) } };
 
 function SelectionActions() {
-  const [last, setLast] = React.useState("none");
+  const [last, setLast] = React.useState<React.ReactNode>("none");
   const actions = ACTIONS.map((action) => ({
     ...action,
     onActivate: () => {

@@ -2,8 +2,10 @@
 
 import { Suspense, useEffect, useRef, useState } from "react";
 
-import { useRouter, useSearchParams } from "next/navigation";
-
+import {
+  useNavigate,
+  useSearchParams as useSearchParameters,
+} from "../../../lib/ui-adapter";
 import { useEventCallback } from "../../../lib/use-event-callback";
 import { Button } from "../../atoms/button/button";
 import { Input } from "../../atoms/input/input";
@@ -54,8 +56,8 @@ function SearchBarInner({
   onSearch,
   placeholder = "Search posts...",
 }: SearchBarProps) {
-  const router = useRouter();
-  const searchParameters = useSearchParams();
+  const navigate = useNavigate();
+  const searchParameters = useSearchParameters();
   const initialQuery = searchParameters.get("search") ?? "";
   const [query, setQuery] = useState(initialQuery);
   const isUserTyping = useRef(false);
@@ -74,11 +76,11 @@ function SearchBarInner({
       parameters.delete("search");
     }
     lastSetSearchParameterReference.current = trimmedQuery;
-    router.replace(`?${parameters.toString()}`);
+    navigate(`?${parameters.toString()}`, { replace: true });
   };
 
   // Runs from a timer started by typing. The event callback reads the latest
-  // props, router and URL when the timer fires, so a parent passing a fresh
+  // props, adapter and URL when the timer fires, so a parent passing a fresh
   // `onSearch` neither restarts the debounce nor re-emits the same query.
   const commitQuery = useEventCallback((nextQuery: string) => {
     const trimmedQuery = nextQuery.trim();
@@ -159,8 +161,12 @@ function SearchBarInner({
 
     // Clear typing timeout
     clearTimeout(typingTimeoutReference.current);
+    // Submitting commits the query now: drop the pending debounce and record
+    // the query so the debounce does not emit it a second time.
+    clearTimeout(commitTimeoutReference.current);
 
     const trimmedQuery = query.trim();
+    lastDebouncedQueryReference.current = trimmedQuery;
     if (onSearch) {
       onSearch(trimmedQuery);
     } else {

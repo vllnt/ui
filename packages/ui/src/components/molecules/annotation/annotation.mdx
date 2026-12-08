@@ -5,32 +5,37 @@ import * as Stories from './annotation.stories'
 
 # Annotation
 
-Inline annotation overlay — short note anchored to a target element with optional pointer arrow. Use to highlight a value, explain a glyph, or call out an interactive element. Pure presentation; the host owns the anchor + visibility state.
+Inline annotation: a highlighted phrase in running text that opens a short note in a popover when clicked. Use it to define a term or add context without leaving the paragraph. `Highlight` is the same marked phrase without a note.
 
-Distinct from \`Tooltip\` (transient hover) and \`CommentPin\` (canvas-anchored thread): \`Annotation\` is durable inline copy attached to layout, not a thread.
+Distinct from `Tooltip` (transient hover hint) and `CommentPin` (canvas-anchored thread): `Annotation` is a durable note attached to a word in the copy.
 
 <Primary />
 
 ## Installation
 
-```bash
-pnpm dlx shadcn@latest add https://ui.vllnt.com/r/annotation.json
-```
+Add it with the shadcn CLI from the component registry: the registry page of this component lists the command (`r/annotation.json`).
 
 ## Import
 
 ```tsx
-import { Annotation } from '@vllnt/ui'
+import { Annotation, Highlight } from '@vllnt/ui'
 ```
 
 ## Usage
 
 ```tsx
-<Annotation
-  anchor="top-right"
-  text="Tap any tile to drill in"
-/>
+<p>
+  In guided reading,{' '}
+  <Annotation annotation="Temporary support while a learner builds confidence.">
+    scaffolding
+  </Annotation>{' '}
+  helps learners focus on the next step.
+</p>
 ```
+
+The trigger is the highlighted `children`; `annotation` is the note. `label` titles the note (default `Annotation`) and `tone` picks the highlight colour.
+
+Pass inline content only to `annotation` (text, `<strong>`, `<a>`, `<code>`). Annotation usually sits inside a `<p>`, so a `<p>` or `<div>` in the note breaks HTML nesting.
 
 <Canvas of={Stories.Default} sourceState="shown" />
 
@@ -40,14 +45,17 @@ import { Annotation } from '@vllnt/ui'
 
 {/* api-table:start */}
 
+Props: `AnnotationProps`
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
-| `annotation` | `ReactNode` | Yes | React content (JSX, string, number, etc.) |
-| `label` | `string` | No | - |
-| `tone` | `"amber" \| "emerald" \| "rose" \| "sky"` | No | `amber`, `emerald`, `rose`, `sky` |
+| `annotation` | `ReactNode` | Yes | The note shown in the popover. Inline content only (text, `<strong>`, `<a>`, `<code>`), no `<p>` or `<div>`. |
+| `children` | `ReactNode` | Yes | The highlighted phrase that opens the note. |
+| `label` | `string` | No | Title of the note. Defaults to `Annotation`. |
+| `tone` | `"amber" \| "emerald" \| "rose" \| "sky"` | No | Highlight colour: `amber` (default), `emerald`, `rose`, `sky`. |
 
 {/* api-table:end */}
 
 ## Notes
 
-- Pair with \`Tour\` for guided sequences and \`KeyboardShortcutsHelp\` for accessory hints.
+- Pair with `Tour` for guided sequences and `KeyboardShortcutsHelp` for accessory hints.

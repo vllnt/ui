@@ -7,6 +7,8 @@ import * as Stories from './view-switcher.stories'
 
 URL param-based toggle between named views with pill/tab styling.
 
+`ViewSwitcher` reads the path and search params and pushes the selected view through `UIProvider`, keeping other query params and preserving scroll position. In a Next.js app, wrap the root layout in `NextAdapter` from `@vllnt/ui/adapters/next` to keep client navigation and the existing Suspense behavior. Without a provider, the server selects `defaultKey` (or the first option); after hydration it reads the browser URL and changes browser history when a view is selected.
+
 <Primary />
 
 ## Installation
@@ -44,19 +46,13 @@ const options = [
 
 {/* api-table:start */}
 
+Props: `ViewSwitcherProps`
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `defaultKey` | `string` | No | - |
 | `options` | [`ViewOption`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/view-switcher/view-switcher.tsx)`[]` | Yes | Array of `ViewOption` objects |
 | `paramName` | `string` | No | - |
-
-### ViewSwitcherList
-
-| Prop | Type | Required | Description |
-| ---- | ---- | -------- | ----------- |
-| `currentKey` | `string` | Yes | - |
-| `onSelect` | `(key: string) => void` | No | Callback: `(key: string) => void` |
-| `options` | [`ViewOption`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/atoms/view-switcher/view-switcher.tsx)`[]` | Yes | Array of `ViewOption` objects |
 
 {/* api-table:end */}
 

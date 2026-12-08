@@ -34,8 +34,8 @@ describe("StatusIndicator", () => {
     );
     const mark = screen.getByTestId("mark");
     expect(mark.parentElement).toHaveAttribute("aria-hidden", "true");
-    expect(mark.parentElement).toHaveClass("text-amber-500");
-    expect(container.querySelector(".bg-amber-500")).toBeNull();
+    expect(mark.parentElement).toHaveClass("text-warning");
+    expect(container.querySelector(".bg-warning")).toBeNull();
     expect(container.querySelectorAll("span > span")).toHaveLength(1);
   });
 
@@ -51,9 +51,9 @@ describe("StatusIndicator", () => {
     );
     const pill = screen.getByText("Outage");
     expect(pill).toHaveClass("border-border", "text-foreground");
-    expect(pill.className).not.toMatch(/red-/);
+    expect(pill.className).not.toMatch(/destructive/);
     expect(screen.getByTestId("mark").parentElement).toHaveClass(
-      "text-red-500",
+      "text-destructive",
     );
   });
 
@@ -65,7 +65,7 @@ describe("StatusIndicator", () => {
           Operational
         </StatusIndicator>,
       );
-      expect(screen.getByText("Operational").className).not.toMatch(/emerald-/);
+      expect(screen.getByText("Operational").className).not.toMatch(/success/);
     },
   );
 
@@ -75,15 +75,15 @@ describe("StatusIndicator", () => {
         Outage
       </StatusIndicator>,
     );
-    expect(screen.getByText("Outage")).toHaveClass("text-red-700");
+    expect(screen.getByText("Outage")).toHaveClass("text-destructive");
   });
 
   it.each([
-    ["danger", "text-red-500"],
-    ["info", "text-sky-500"],
+    ["danger", "text-destructive"],
+    ["info", "text-info"],
     ["neutral", "text-muted-foreground"],
-    ["success", "text-emerald-500"],
-    ["warning", "text-amber-500"],
+    ["success", "text-success"],
+    ["warning", "text-warning"],
   ] as const)("colours a %s icon with %s", (tone, colour) => {
     render(
       <StatusIndicator icon={<svg data-testid="mark" />} tone={tone}>
@@ -118,6 +118,61 @@ describe("StatusIndicator", () => {
     const { container } = render(
       <StatusIndicator tone="success">Synced</StatusIndicator>,
     );
-    expect(container.querySelector(".bg-emerald-500")).not.toBeNull();
+    expect(container.querySelector(".bg-success")).not.toBeNull();
   });
+
+  const TOKEN = {
+    danger: "destructive",
+    info: "info",
+    success: "success",
+    warning: "warning",
+  } as const;
+  const CLASSES = {
+    outline: (token: string) => [`border-${token}/40`, `text-${token}`],
+    soft: (token: string) => [`bg-${token}/10`, `text-${token}`],
+    solid: (token: string) => [`bg-${token}`, `text-${token}-foreground`],
+  } as const;
+  const PALETTE = /\b(?:emerald|amber|red|sky|white)\b|-\d{2,3}\b/;
+  const TONES = ["danger", "info", "success", "warning"] as const;
+  const VARIANTS = ["outline", "soft", "solid"] as const;
+  const CASES = TONES.flatMap((tone) =>
+    VARIANTS.map((variant) => [tone, variant] as const),
+  );
+
+  it.each(CASES)(
+    "draws the %s %s pill and its dot from theme tokens",
+    (tone, variant) => {
+      const token = TOKEN[tone];
+      const { container } = render(
+        <StatusIndicator tone={tone} variant={variant}>
+          State
+        </StatusIndicator>,
+      );
+      const pill = screen.getByText("State");
+      expect(pill).toHaveClass(...CLASSES[variant](token));
+      expect(
+        pill.querySelector(
+          variant === "solid" ? ".bg-current" : `.bg-${token}`,
+        ),
+      ).not.toBeNull();
+      const classes = [...container.querySelectorAll("span")].map(
+        (node) => node.className,
+      );
+      expect(classes.filter((name) => PALETTE.test(name))).toEqual([]);
+    },
+  );
+
+  it.each(["danger", "info", "neutral", "success", "warning"] as const)(
+    "draws the %s dot on a solid pill in the pill's text colour",
+    (tone) => {
+      const { container } = render(
+        <StatusIndicator tone={tone} variant="solid">
+          State
+        </StatusIndicator>,
+      );
+      const dot = container.querySelector('span[aria-hidden="true"]');
+      expect(dot).toHaveClass("bg-current");
+      expect(dot?.className).not.toMatch(/\bbg-(?!current)/);
+    },
+  );
 });

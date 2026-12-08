@@ -12,8 +12,8 @@ import {
  * Planted mistakes that prove the story gate in `vitest-gate.ts` still
  * catches them. Each story lists the findings it must produce in
  * `parameters.a11y.expect`; the gate fails the story if any is missing, so
- * a gate that stops seeing WCAG 2.4.7, 2.5.8, 1.4.13 or a browser console
- * error fails the job, and also if it finds one the list leaves out, so each
+ * a gate that stops seeing WCAG 1.4.3 on glass, 2.4.7, 2.5.8, 1.4.13 or a
+ * browser console error fails the job, and also if it finds one the list leaves out, so each
  * story stays one mistake.
  *
  * `SurfaceOverHints` and `AnnouncerOnHover` are controls: they plant no
@@ -21,11 +21,12 @@ import {
  * right keyboard target and keeps the ui-sdk announcer out of hover content.
  *
  * `!dev` keeps them out of the sidebar and search of the published
- * Storybook, `!autodocs` out of the docs, and `visual-skip` out of the visual
- * diff: they show broken UI on purpose.
+ * Storybook, `!autodocs` out of the docs, `!manifest` out of the component
+ * manifest that `@storybook/addon-mcp` serves to agents, and `visual-skip`
+ * out of the visual diff: they show broken UI on purpose.
  */
 const meta = {
-  tags: ['!dev', '!autodocs', 'visual-skip'],
+  tags: ['!dev', '!autodocs', '!manifest', 'visual-skip'],
   title: 'A11y Gate/Planted',
 } satisfies Meta
 
@@ -55,6 +56,22 @@ export const TargetUnder24px: Story = {
       <button aria-label="Underline" style={tinyButton} type="button">
         U
       </button>
+    </div>
+  ),
+}
+
+/**
+ * WCAG 1.4.3 on glass: #d0d0d0 text (1.54:1 on white) on a `vllnt-glass`
+ * surface. Axe leaves it `incomplete` under the gradient tint, so only the
+ * gate's own glass measure (`glass-text-contrast`) fails it.
+ */
+export const LowContrastOnGlass: Story = {
+  parameters: {
+    a11y: { expect: ['glass-text-contrast'], reason: 'planted 1.4.3 failure on glass' },
+  },
+  render: () => (
+    <div className="vllnt-glass" style={{ borderStyle: 'solid', borderWidth: 1, padding: 16 }}>
+      <p style={{ color: '#d0d0d0' }}>Light grey text on a glass surface</p>
     </div>
   ),
 }
@@ -220,6 +237,120 @@ export const HintNotDismissible: Story = {
       </span>
     )
   },
+}
+
+/**
+ * The `.storybook` folder is outside Tailwind's content globs, so the hint's
+ * hover rule is written out. Its `group-hover:` or `peer-hover:` class is what
+ * the gate looks for.
+ */
+const cssHintRule =
+  '.planted-css-hint { display: none } .group:hover .planted-css-hint, .peer:hover ~ .planted-css-hint { display: inline }'
+
+/**
+ * WCAG 1.4.13: a hint only CSS shows, on hover of its Tailwind `group`.
+ * Nothing there takes focus and CSS hover ignores Escape.
+ */
+export const GroupHoverHint: Story = {
+  parameters: {
+    a11y: {
+      expect: ['hover-only', 'hover-dismiss'],
+      reason: 'planted 1.4.13 failure',
+    },
+  },
+  render: () => (
+    <>
+      <style>{cssHintRule}</style>
+      <span className="group">
+        Plan: Pro <span className="planted-css-hint group-hover:inline">renews on 1 March</span>
+      </span>
+    </>
+  ),
+}
+
+/**
+ * `a11y.hover.allow` drops only the finding ids it lists: the same hint with
+ * `hover-dismiss` allowed must still fail on `hover-only`.
+ */
+export const HoverAllowIsNarrow: Story = {
+  parameters: {
+    a11y: {
+      expect: ['hover-only'],
+      hover: { allow: ['hover-dismiss'], reason: 'planted: allow drops only hover-dismiss' },
+      reason: 'planted 1.4.13 failure',
+    },
+  },
+  render: GroupHoverHint.render,
+}
+
+/** An empty `a11y.hover.allow` is refused, not read as "skip the check". */
+export const HoverAllowEmpty: Story = {
+  parameters: {
+    a11y: {
+      expect: ['invalid-exception'],
+      hover: { allow: [], reason: 'planted: empty allow list' },
+      reason: 'planted invalid exception',
+    },
+  },
+  render: GroupHoverHint.render,
+}
+
+/**
+ * An allowed hover finding the check no longer finds fails the story, so a
+ * fixed story drops its exception: plain text, nothing shows on hover.
+ */
+export const HoverAllowStale: Story = {
+  parameters: {
+    a11y: {
+      expect: ['stale-exception'],
+      hover: { allow: ['hover-dismiss'], reason: 'planted: nothing to allow' },
+      reason: 'planted stale exception',
+    },
+  },
+  render: () => <span className="group">Plan: Pro</span>,
+}
+
+/**
+ * WCAG 1.4.13: a hint only CSS shows, on hover of the `peer` button before
+ * it. Focusing the button does not show it and CSS hover ignores Escape.
+ */
+export const PeerHoverHint: Story = {
+  parameters: {
+    a11y: {
+      expect: ['hover-only', 'hover-dismiss'],
+      reason: 'planted 1.4.13 failure',
+    },
+  },
+  render: () => (
+    <>
+      <style>{cssHintRule}</style>
+      <button className="peer" style={{ minHeight: 24 }} type="button">
+        Storage
+      </button>{' '}
+      <span className="planted-css-hint peer-hover:inline">8.2 of 10 GB used</span>
+    </>
+  ),
+}
+
+/**
+ * WCAG 1.4.13: an element that is both a `group` and a `peer`. No
+ * `group-hover:` descendant, but the hint after it shows on its hover as a
+ * `peer`, so the gate must check it as either, not stop at `group`.
+ */
+export const GroupAndPeerHoverHint: Story = {
+  parameters: {
+    a11y: {
+      expect: ['hover-only', 'hover-dismiss'],
+      reason: 'planted 1.4.13 failure',
+    },
+  },
+  render: () => (
+    <>
+      <style>{cssHintRule}</style>
+      <span className="group peer">Plan: Pro</span>{' '}
+      <span className="planted-css-hint peer-hover:inline">renews on 1 March</span>
+    </>
+  ),
 }
 
 /**

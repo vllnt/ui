@@ -25,9 +25,10 @@ import { MarketTreemap } from '@vllnt/ui'
 
 ```tsx
 <MarketTreemap
-  cells={cells}
-  width={640}
-  height={360}
+  items={[
+    { label: "ACME", value: 420, change: 2.1, sector: "Tech" },
+    { label: "GLBX", value: 180, change: -1.4, sector: "Energy" },
+  ]}
 />
 ```
 
@@ -38,6 +39,8 @@ import { MarketTreemap } from '@vllnt/ui'
 <Controls />
 
 {/* api-table:start */}
+
+Props: `MarketTreemapProps`
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |

@@ -92,6 +92,22 @@ export const CustomLabels: Story = {
   },
 };
 
+/**
+ * A 280 px column, as in a sidebar. Cards stack in one column and the action
+ * drops below the variable count, inside its card.
+ */
+export const Narrow: Story = {
+  args: { style: { width: 280 } },
+  play: ({ canvasElement }) => {
+    for (const card of canvasElement.querySelectorAll("article")) {
+      const action = card.querySelector("button");
+      expect(action?.getBoundingClientRect().right).toBeLessThanOrEqual(
+        card.getBoundingClientRect().right,
+      );
+    }
+  },
+};
+
 function TemplatePicker(props: React.ComponentProps<typeof PromptTemplates>) {
   const [inserted, setInserted] = React.useState("");
   return (

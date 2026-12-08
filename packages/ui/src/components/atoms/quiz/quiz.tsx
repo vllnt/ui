@@ -4,6 +4,7 @@ import { type KeyboardEvent, type ReactNode, useId, useState } from "react";
 
 import { FOCUS_RING } from "../../../lib/focus-ring";
 import { keyByOccurrence } from "../../../lib/occurrence-keys";
+import { moveRovingFocus } from "../../../lib/roving-focus";
 import type { HeadingTag } from "../../../lib/types";
 import { cn } from "../../../lib/utils";
 
@@ -16,7 +17,6 @@ export type QuizOption = {
 type QuizOptionButtonProps = {
   index: number;
   isTabStop: boolean;
-  onKeyDown: (event: KeyboardEvent<HTMLButtonElement>, index: number) => void;
   onSelect: (index: number) => void;
   option: QuizOption;
   selectedIndex: null | number;
@@ -83,7 +83,6 @@ function getOptionOutcome(
 function QuizOptionButton({
   index,
   isTabStop,
-  onKeyDown,
   onSelect,
   option,
   selectedIndex,
@@ -107,9 +106,6 @@ function QuizOptionButton({
       disabled={submitted}
       onClick={() => {
         onSelect(index);
-      }}
-      onKeyDown={(event) => {
-        onKeyDown(event, index);
       }}
       role="radio"
       tabIndex={isTabStop ? 0 : -1}
@@ -260,13 +256,16 @@ function QuizActions({
   );
 }
 
-/** Arrow keys move the choice through the options, as in a radio group. */
-const OPTION_KEY_STEPS: Partial<Record<string, number>> = {
-  ArrowDown: 1,
-  ArrowLeft: -1,
-  ArrowRight: 1,
-  ArrowUp: -1,
-};
+/**
+ * Arrows on both axes move the choice and wrap, Home and End jump to the
+ * first and last option. The browser keeps keys pressed with Alt, Ctrl or Meta.
+ */
+function handleOptionKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
+  moveRovingFocus(event, '[role="radio"]', {
+    activate: true,
+    orientation: "both",
+  });
+}
 
 type QuizOptionsProps = {
   headingId: string;
@@ -283,27 +282,13 @@ function QuizOptions({
   selectedIndex,
   submitted,
 }: QuizOptionsProps): React.ReactNode {
-  const handleKeyDown = (
-    event: KeyboardEvent<HTMLButtonElement>,
-    index: number,
-  ): void => {
-    const step = OPTION_KEY_STEPS[event.key];
-    if (step === undefined || submitted) return;
-    event.preventDefault();
-    const next = (index + step + options.length) % options.length;
-    onSelect(next);
-    const radios =
-      event.currentTarget.parentElement?.querySelectorAll<HTMLElement>(
-        '[role="radio"]',
-      );
-    radios?.[next]?.focus();
-  };
-
   return (
     <div
       aria-labelledby={headingId}
       className="space-y-2 mb-4"
+      onKeyDown={handleOptionKeyDown}
       role="radiogroup"
+      tabIndex={-1}
     >
       {keyByOccurrence(options, (opt) => opt.label).map(
         ({ item: opt, key }, index) => (
@@ -311,7 +296,6 @@ function QuizOptions({
             index={index}
             isTabStop={(selectedIndex ?? 0) === index}
             key={key}
-            onKeyDown={handleKeyDown}
             onSelect={onSelect}
             option={opt}
             selectedIndex={selectedIndex}

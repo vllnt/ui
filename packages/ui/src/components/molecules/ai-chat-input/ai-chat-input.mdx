@@ -28,7 +28,7 @@ import { AIChatInput } from '@vllnt/ui'
   value={draft}
   onValueChange={setDraft}
   onSubmit={post}
-  placeholder="Ask anything…"
+  textareaProps={{ placeholder: "Ask anything…" }}
 />
 ```
 
@@ -39,6 +39,8 @@ import { AIChatInput } from '@vllnt/ui'
 <Controls />
 
 {/* api-table:start */}
+
+Props: `AIChatInputProps`
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |

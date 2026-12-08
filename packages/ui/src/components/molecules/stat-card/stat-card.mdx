@@ -29,7 +29,8 @@ import { StatCard } from '@vllnt/ui'
 <StatCard
   label="Active runs"
   value="240"
-  delta={{ value: "+12 %", direction: "up" }}
+  change="+12 %"
+  trend="up"
 />
 ```
 
@@ -41,6 +42,8 @@ import { StatCard } from '@vllnt/ui'
 
 {/* api-table:start */}
 
+Props: `StatCardProps`
+
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
 | `change` | `React.ReactNode` | No | React content (JSX, string, number, etc.) |
@@ -51,7 +54,7 @@ import { StatCard } from '@vllnt/ui'
 | `trend` | `"down" \| "neutral" \| "up"` | No | `down`, `neutral`, `up` |
 | `value` | `React.ReactNode` | Yes | React content (JSX, string, number, etc.) |
 
-Also accepts all native `HTMLDivElement` attributes.
+Also accepts all native `HTMLDivElement` attributes and the variant prop `tone`.
 
 {/* api-table:end */}
 

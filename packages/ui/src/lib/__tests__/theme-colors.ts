@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { contrast, luminance } from "./contrast";
+
 /*
  * Test support, never shipped. Reads the shipped theme CSS and measures colors
  * the way browsers render them, for the contrast contract test and for the
@@ -133,25 +135,6 @@ function isInGamut(value: string): boolean {
   return linearRgb(value).every(
     (channel) => channel >= -GAMUT_TOLERANCE && channel <= 1 + GAMUT_TOLERANCE,
   );
-}
-
-function luminance(rgb: readonly number[]): number {
-  const [red = 0, green = 0, blue = 0] = rgb.map((channel) => {
-    const value = channel / 255;
-    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-}
-
-/** WCAG contrast ratio between two 8-bit sRGB colors. */
-export function contrast(
-  first: readonly number[],
-  second: readonly number[],
-): number {
-  const [light, dark] = [luminance(first), luminance(second)].sort(
-    (x, y) => y - x,
-  );
-  return ((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05);
 }
 
 /** A token's value; throws so a missing token cannot pass as black. */

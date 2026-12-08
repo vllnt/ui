@@ -300,9 +300,15 @@ const RENDERS_INTERACTIVE =
 const FOCUS_FIX =
   "Give each interactive element the --ring focus ring: FOCUS_RING from src/lib/focus-ring.ts, or focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 (DESIGN.md, Focus rings visible; SPATIAL.md §4.2).";
 
-/** The file styles keyboard focus: a `focus-visible` class or the shared ring. */
+/**
+ * The file styles keyboard focus: a `focus-visible` class, the shared
+ * FOCUS_RING, or the shared card-link ring.
+ */
 function stylesFocus(source: string): boolean {
-  return source.includes("focus-visible") || /\bFOCUS_RING\b/.test(source);
+  return (
+    source.includes("focus-visible") ||
+    /\b(?:CARD_LINK_)?FOCUS_RING\b/.test(source)
+  );
 }
 
 /** Files with no focus ring of their own on purpose. */
@@ -334,7 +340,6 @@ const FOCUS_PENDING: readonly string[] = [
   "atoms/table-of-contents/table-of-contents.tsx",
   "atoms/table-of-contents-panel/table-of-contents-panel.tsx",
   "atoms/tutorial-intro-content/tutorial-intro-content.tsx",
-  "atoms/video-embed/video-embed.tsx",
   "atoms/view-switcher/view-switcher.tsx",
   "atoms/workspace-switcher/workspace-switcher.tsx",
   "molecules/ai-tool-call-display/ai-tool-call-display.tsx",
@@ -346,10 +351,8 @@ const FOCUS_PENDING: readonly string[] = [
   "molecules/exercise/exercise.tsx",
   "molecules/knowledge-check/knowledge-check.tsx",
   "molecules/pricing-table/pricing-table.tsx",
-  "molecules/progress-card/progress-card.tsx",
   "molecules/scope-selector/scope-selector.tsx",
   "molecules/site-footer/site-footer.tsx",
-  "molecules/tutorial-card/tutorial-card.tsx",
   "organisms/combobox/combobox.tsx",
   "organisms/flow-diagram/flow-controls.tsx",
   "organisms/flow-diagram/flow-error-boundary.tsx",
@@ -361,7 +364,6 @@ const FOCUS_PENDING: readonly string[] = [
   "organisms/site-header/network-switcher.tsx",
   "organisms/site-header-static/site-header-static.tsx",
   "organisms/slideshow/slideshow.tsx",
-  "organisms/tutorial-complete/tutorial-complete.tsx",
   "organisms/tutorial-mdx/tutorial-mdx.tsx",
 ];
 
@@ -369,7 +371,7 @@ const FOCUS_PENDING: readonly string[] = [
  * The most files FOCUS_PENDING may hold: 55 when the guard landed. Each A3
  * follow-up that fixes files lowers it to the new length.
  */
-const FOCUS_PENDING_CEILING = 45;
+const FOCUS_PENDING_CEILING = 41;
 
 function missingFocusStyle(): string[] {
   return FILES.filter(
@@ -392,11 +394,16 @@ describe("A3: focus is always visible", () => {
     expect(RENDERS_INTERACTIVE.test("<Button>")).toBe(false);
   });
 
-  it("counts a focus-visible class or the shared FOCUS_RING as a focus style", () => {
-    expect(stylesFocus('"focus-visible:ring-2"')).toBe(true);
+  it("counts a focus-visible class or a shared ring as a focus style", () => {
+    expect(stylesFocus('className="focus-visible:ring-2"')).toBe(true);
     expect(stylesFocus("cn(base, FOCUS_RING)")).toBe(true);
+    expect(stylesFocus("className={`block ${CARD_LINK_FOCUS_RING}`}")).toBe(
+      true,
+    );
+    expect(stylesFocus('className="block h-full"')).toBe(false);
     expect(stylesFocus('"focus:ring-2"')).toBe(false);
     expect(stylesFocus("MY_FOCUS_RINGS")).toBe(false);
+    expect(stylesFocus("NOT_CARD_LINK_FOCUS_RING")).toBe(false);
   });
 
   it("styles focus-visible wherever an interactive element is rendered", () => {

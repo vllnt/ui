@@ -1,11 +1,10 @@
 "use client";
 
 import { Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import type { MaterialProps } from "../../../lib/material";
+import { AdapterLink, usePathname } from "../../../lib/ui-adapter";
 import { cn } from "../../../lib/utils";
 import { Button } from "../../atoms/button/button";
 import { useSidebar } from "../../atoms/sidebar-provider/sidebar-provider";
@@ -53,7 +52,7 @@ export function NavbarSaas({
 
   return (
     <header
-      className="vllnt-glass sticky top-0 z-50 w-full border-b shrink-0"
+      className="vllnt-glass vllnt-glass-dense sticky top-0 z-50 w-full border-b shrink-0"
       data-material={material}
       data-slot="navbar-saas"
     >
@@ -87,9 +86,9 @@ export function NavbarSaas({
             ) : null}
             {brand ? (
               typeof brand === "string" ? (
-                <Link className="text-xl font-bold truncate" href="/">
+                <AdapterLink className="text-xl font-bold truncate" href="/">
                   {brand}
-                </Link>
+                </AdapterLink>
               ) : (
                 brand
               )
@@ -97,7 +96,7 @@ export function NavbarSaas({
             {navItems.length > 0 ? (
               <nav className="hidden lg:flex gap-6">
                 {navItems.map((item) => (
-                  <Link
+                  <AdapterLink
                     aria-current={
                       pathname === getHrefPathname(item.href)
                         ? "page"
@@ -113,7 +112,7 @@ export function NavbarSaas({
                     key={item.href}
                   >
                     {item.title}
-                  </Link>
+                  </AdapterLink>
                 ))}
               </nav>
             ) : null}

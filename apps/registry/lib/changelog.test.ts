@@ -5,6 +5,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { getChangelogEntries } from "@/lib/changelog";
+import { readRenderedChangelog } from "@/lib/changelog-fragments";
 
 const repoRoot = path.join(process.cwd(), "..", "..");
 const MIGRATION_URL =
@@ -69,5 +70,35 @@ describe("site changelog links", () => {
     } finally {
       rmSync(directory, { force: true, recursive: true });
     }
+  });
+});
+
+/** The flat bullets of the newest `### Breaking` section in the rendered root changelog. */
+function newestBreakingBullets(): readonly string[] {
+  const section = readRenderedChangelog(repoRoot, ".")
+    .split(/^(?=## \[)/m)
+    .filter((block) => block.startsWith("## ["))
+    .map((block) =>
+      block.split(/^(?=### )/m).find((part) => part.startsWith("### Breaking")),
+    )
+    .find((part) => part !== undefined);
+  return (section ?? "")
+    .split("\n")
+    .filter((line) => line.trim().startsWith("- "));
+}
+
+/** The site's parser: `lib/changelog.ts` renders /changelog, /releases and the feeds. */
+describe("site changelog parser", () => {
+  it("counts one breaking change per flat bullet", async () => {
+    const [newest] = await getChangelogEntries({ type: "breaking" });
+    const section = newest?.sections[0];
+    const bullets = newestBreakingBullets();
+
+    expect(section?.type).toBe("breaking");
+    expect(bullets.length).toBeGreaterThan(0);
+    expect(
+      section?.body.split("\n").filter((line) => line.trim().startsWith("- ")),
+    ).toHaveLength(bullets.length);
+    expect(bullets.every((line) => line.startsWith("- **"))).toBe(true);
   });
 });

@@ -158,7 +158,10 @@ const state: {
   y: Number.NaN,
 }
 
-const nativeFocus = HTMLElement.prototype.focus
+const nativeFocus = {
+  html: HTMLElement.prototype.focus,
+  svg: SVGElement.prototype.focus,
+}
 const nativeSelect = {
   input: HTMLInputElement.prototype.select,
   textarea: HTMLTextAreaElement.prototype.select,
@@ -172,11 +175,12 @@ let scriptedFocus = false
  * step still in flight when its run stopped (a pause) moves no focus either,
  * so it cannot pull focus off the control a keyboard user just reached.
  */
-function demoFocus(this: HTMLElement, options?: FocusOptions): void {
+function demoFocus(this: HTMLElement | SVGElement, options?: FocusOptions): void {
   if (!document.hasFocus() || state.step?.aborted) return
   scriptedFocus = true
   try {
-    nativeFocus.call(this, { ...options, preventScroll: true })
+    const focus = this instanceof SVGElement ? nativeFocus.svg : nativeFocus.html
+    focus.call(this, { ...options, preventScroll: true })
   } finally {
     scriptedFocus = false
   }
@@ -198,8 +202,15 @@ function demoSelect(this: HTMLInputElement | HTMLTextAreaElement): void {
   }
 }
 
-/** The `focus` property the page had before {@link guardFocus} replaced it. */
-let pageFocus: PropertyDescriptor | undefined
+/**
+ * The prototypes whose `focus` {@link guardFocus} replaces. An SVG shape's
+ * `focus` is `SVGElement`'s own, not `HTMLElement`'s: a demo clicking a
+ * focusable shape (a map region) would otherwise read as the viewer's focus.
+ */
+const focusOwners = [HTMLElement.prototype, SVGElement.prototype]
+
+/** The `focus` properties the page had before {@link guardFocus} replaced them. */
+let pageFocus: ReadonlyArray<PropertyDescriptor | undefined> | undefined
 
 /**
  * Turns the focus and select guards on or off. On, it replaces the whole
@@ -210,16 +221,18 @@ let pageFocus: PropertyDescriptor | undefined
  */
 const guardFocus = (on: boolean): void => {
   if (on && !pageFocus) {
-    pageFocus = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'focus')
-    Object.defineProperty(HTMLElement.prototype, 'focus', {
-      configurable: true,
-      value: demoFocus,
-      writable: true,
-    })
+    pageFocus = focusOwners.map((owner) => Object.getOwnPropertyDescriptor(owner, 'focus'))
+    for (const owner of focusOwners) {
+      Object.defineProperty(owner, 'focus', { configurable: true, value: demoFocus, writable: true })
+    }
     HTMLInputElement.prototype.select = demoSelect
     HTMLTextAreaElement.prototype.select = demoSelect
   } else if (!on && pageFocus) {
-    Object.defineProperty(HTMLElement.prototype, 'focus', pageFocus)
+    for (const [index, owner] of focusOwners.entries()) {
+      const descriptor = pageFocus[index]
+      if (descriptor) Object.defineProperty(owner, 'focus', descriptor)
+      else Reflect.deleteProperty(owner, 'focus')
+    }
     pageFocus = undefined
     HTMLInputElement.prototype.select = nativeSelect.input
     HTMLTextAreaElement.prototype.select = nativeSelect.textarea

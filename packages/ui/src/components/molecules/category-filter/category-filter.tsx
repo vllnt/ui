@@ -1,8 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-
+import { AdapterLink, usePathname } from "../../../lib/ui-adapter";
 import { Badge } from "../../atoms/badge/badge";
 
 export type CategoryFilterProps = {
@@ -48,14 +46,14 @@ export function CategoryFilter({ categories, lang }: CategoryFilterProps) {
         }
 
         return (
-          <Link href={href} key={category}>
+          <AdapterLink href={href} key={category}>
             <Badge
               className="cursor-pointer hover:bg-primary hover:text-primary-foreground transition-colors"
               variant="secondary"
             >
               {category.charAt(0).toUpperCase() + category.slice(1)}
             </Badge>
-          </Link>
+          </AdapterLink>
         );
       })}
     </div>

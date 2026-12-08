@@ -44,7 +44,7 @@ import {
     </CommandGroup>
     <CommandSeparator />
     <CommandGroup heading="Settings">
-      <CommandItem>
+      <CommandItem aria-keyshortcuts="Meta+P">
         Profile
         <CommandShortcut>⌘P</CommandShortcut>
       </CommandItem>
@@ -61,6 +61,7 @@ import {
 - Inside a dialog or popover (`CommandDialog`, `Combobox`, `ModelSelector`, `SearchDialog`, `MultiSelect`, or an alert dialog), one Escape closes it, with text typed or not, unless its `onEscapeKeyDown` calls `preventDefault`. Outside a dialog, Escape clears the typed text.
 - `CommandItem` and `CommandGroup` take `forceMount` to stay in the list while the search hides everything else, and `CommandEmpty` shows while only those items remain. `CommandGroup` takes `value` (it sets `data-value` and nothing else), `CommandInput` accepts `defaultValue` and ignores it (pass `value` with `onValueChange` to start with text), and `Command` takes `disablePointerSelection` to stop the pointer from moving the highlight.
 - An item's `aria-selected` follows the highlight, as in cmdk. In a list with `aria-multiselectable="true"`, pass `aria-selected` to each `CommandItem` to say whether it is picked: the item keeps that value while the highlight moves. Style the highlight with `data-[selected=true]:`, which always follows the highlight, not with `aria-selected:`.
+- To show a shortcut, put a `CommandShortcut` in the item and pass the same keys to the item's `aria-keyshortcuts`, in WAI-ARIA form (`"Meta+P"` for ⌘P, `"Control+Shift+S"`). Screen readers then hear the keys from the item, and the visible `CommandShortcut` gets `aria-hidden`. Without `aria-keyshortcuts`, the `CommandShortcut` stays readable text. Both only describe the keys: bind them yourself.
 - An item without a `value` is named by its text: that text is its `data-value` and what `onValueChange` receives.
 - Items with the same `value`, or with the same text when they have no `value`, stay apart. Each has its own highlight, the keyboard and the pointer move one item at a time, Enter runs the highlighted one, and each runs its own `onSelect`. `onValueChange` receives the same name for each of them. A `value` or `defaultValue` on `Command` that names them highlights the first one you wrote. While `value` is controlled, the highlight stays on that first item, since moving to another one reports the same value back.
 - An item a search filters out leaves the page and returns in its written place when the search clears. A group with no item left stays in the page with `hidden`. An empty search keeps every item, and a custom `filter` is not called for it. With `shouldFilter={false}` or an empty search, items stay in the order you render them; clearing a search puts that order back.

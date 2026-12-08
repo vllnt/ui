@@ -46,61 +46,44 @@ pnpm add react react-dom tailwindcss next-themes
 
 `react` and `react-dom` >= 19.0.0, `tailwindcss` ^3.4.0, `next-themes` >= 0.4.0 (a React-only library; it works outside Next.js).
 
-Next.js (>= 15.0.0) is an optional peer, but the root entry imports `next/link`, `next/image` and `next/navigation` at module level. Install `next` unless you alias those modules (below).
+Next.js (>= 15.0.0) is an optional peer for the Next.js adapter. Components,
+the root entry and component subpaths work without `next` installed or alias
+stubs. The built-output check follows every published export and permits
+`next` imports only through `@vllnt/ui/adapters/next`.
 
-```bash
-pnpm add next
-```
+#### Next.js adapter
 
-#### Without Next.js (workaround)
+Install `next` and wrap the app in `NextAdapter` to use Next.js links, images
+and App Router navigation:
 
-Importing anything from `@vllnt/ui` loads every component, including the ones that use `next/*`. In a bundler without Next.js (for example Vite), alias the three modules to small stubs. Verified to build with Vite 7; runtime behaviour of the stubbed components (`Breadcrumb`, `Pagination`, `Sidebar`, `SearchBar`, `NavbarSaas`, ...) is not guaranteed.
+```tsx
+// app/layout.tsx
+import { NextAdapter } from "@vllnt/ui/adapters/next";
 
-```ts
-// vite.config.ts - workaround, not an officially supported setup
-import { fileURLToPath } from "node:url";
-import { defineConfig } from "vite";
-
-const stub = (file: string) =>
-  fileURLToPath(new URL(`./next-stubs/${file}`, import.meta.url));
-
-export default defineConfig({
-  resolve: {
-    alias: [
-      { find: /^next\/link(\.js)?$/, replacement: stub("link.js") },
-      { find: /^next\/image(\.js)?$/, replacement: stub("image.js") },
-      { find: /^next\/navigation(\.js)?$/, replacement: stub("navigation.js") },
-    ],
-  },
-});
-```
-
-Stub files (workaround for non-Next bundlers; place them in `next-stubs/`):
-
-```jsx
-// next-stubs/link.js
-import { createElement } from "react";
-export default function Link({ href, prefetch, replace, scroll, ...props }) {
-  return createElement("a", { href: typeof href === "string" ? href : href?.pathname, ...props });
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body><NextAdapter>{children}</NextAdapter></body>
+    </html>
+  );
 }
 ```
 
-```jsx
-// next-stubs/image.js
-import { createElement } from "react";
-export default function Image({ src, alt = "", fill, priority, quality, placeholder, blurDataURL, loader, unoptimized, ...props }) {
-  return createElement("img", { src: typeof src === "string" ? src : src?.src, alt, ...props });
-}
-```
+The adapter uses the App Router's search params hook. Keep a Suspense boundary
+around it when a route needs one for static rendering.
 
-```js
-// next-stubs/navigation.js
-export const usePathname = () => "/";
-export const useRouter = () => ({
-  push() {}, replace() {}, back() {}, forward() {}, refresh() {}, prefetch() {},
-});
-export const useSearchParams = () => new URLSearchParams();
-```
+#### Without Next.js
+
+No provider is required. Links render as `<a>`, images as lazy `<img>` elements,
+and navigation uses the browser History API. Path and query hooks start empty
+on the server and read the browser URL after hydration. History navigation
+updates the URL without fetching router data; use a custom adapter when the
+app's router needs to handle it.
+
+For another router, pass its link, image or navigation implementations to
+`UIProvider` from `@vllnt/ui`. Each adapter member is optional; omitted members
+keep the browser defaults. See [MIGRATION.md](./MIGRATION.md#set-up-the-framework-adapter)
+for the adapter contract and migration details.
 
 Plain Node ESM import is not supported.
 
@@ -463,7 +446,7 @@ import {
 | `ThemeProvider` | `{ ThemeProvider }` | Requires `next-themes`. Wrap app root |
 | `ThemeToggle` | `{ ThemeToggle }` | Light/dark mode toggle. Requires `ThemeProvider` |
 | `LangProvider` | `{ LangProvider }` | Language context provider |
-| `NavbarSaas` | `{ NavbarSaas }` | Full-featured SaaS navbar. Requires `next` |
+| `NavbarSaas` | `{ NavbarSaas }` | Full-featured SaaS navbar. Uses the framework adapter |
 | `Sidebar` | `{ Sidebar }` | Collapsible sidebar |
 | `SidebarProvider` | `{ SidebarProvider, useSidebar }` | Sidebar state management |
 | `SidebarToggle` | `{ SidebarToggle }` | Sidebar expand/collapse button |
@@ -636,7 +619,7 @@ import type {
 - React >= 19.0.0
 - Tailwind CSS ^3.4.0 (`size-*`, `text-balance` and `has-[...]` utilities need 3.4; Tailwind 4 is not supported)
 - `next-themes` >= 0.4.0 (required peer: `ThemeProvider`, `Toaster`, `ThemeBar`, `ThemeToggle` and `FlowDiagram` import it, and a build without it fails)
-- Next.js >= 15.0.0 (optional peer, but the root entry imports `next/*`; see Peer Dependencies for the no-Next workaround). Next 14 peers React 18, and with React 19 its app router fails to prerender `Dialog` and `Carousel`. See [MIGRATION.md](./MIGRATION.md) for how each range was checked.
+- Next.js >= 15.0.0 (optional peer for `@vllnt/ui/adapters/next`; see Peer Dependencies for adapter setup). Next 14 peers React 18, and with React 19 its app router fails to prerender `Dialog` and `Carousel`. See [MIGRATION.md](./MIGRATION.md) for how each range was checked.
 
 ## License
 

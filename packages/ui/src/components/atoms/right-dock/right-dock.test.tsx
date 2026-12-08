@@ -32,4 +32,24 @@ describe("RightDock", () => {
     );
     expect(screen.getByText("actions")).toBeInTheDocument();
   });
+
+  it("makes the scroll area a focusable, named region for keyboard users", () => {
+    render(
+      <RightDock>
+        <p>static notes</p>
+      </RightDock>,
+    );
+    const region = screen.getByRole("region", { name: "Panel content" });
+    expect(region).toHaveAttribute("tabindex", "0");
+    expect(region).toContainElement(screen.getByText("static notes"));
+  });
+
+  it("names the region with a custom label", () => {
+    render(
+      <RightDock labels={{ region: "Contenu du panneau" }}>body</RightDock>,
+    );
+    expect(
+      screen.getByRole("region", { name: "Contenu du panneau" }),
+    ).toHaveAttribute("tabindex", "0");
+  });
 });

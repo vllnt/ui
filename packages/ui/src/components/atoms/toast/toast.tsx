@@ -95,9 +95,9 @@ const ToastClose = /* @__PURE__ */ named(
   }) => (
     <button
       className={cn(
-        "absolute right-2 top-2 rounded-md p-1 text-foreground/50 opacity-0 transition-opacity hover:text-foreground focus:opacity-100",
+        "absolute right-2 top-2 rounded-md p-1 text-foreground/50 hover:text-foreground",
         FOCUS_RING,
-        "group-hover:opacity-100 group-[.destructive]:text-destructive-foreground/80 group-[.destructive]:hover:text-destructive-foreground group-[.destructive]:focus-visible:ring-destructive-foreground group-[.destructive]:focus-visible:ring-offset-destructive",
+        "group-[.destructive]:text-destructive-foreground/80 group-[.destructive]:hover:text-destructive-foreground group-[.destructive]:focus-visible:ring-destructive-foreground group-[.destructive]:focus-visible:ring-offset-destructive",
         className,
       )}
       data-toast-close="true"

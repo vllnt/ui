@@ -26,10 +26,7 @@ import { ActivityLog } from '@vllnt/ui'
 ## Usage
 
 ```tsx
-<ActivityLog
-  items={entries}
-  formatTimestamp={(ts) => formatRelative(ts)}
-/>
+<ActivityLog title="Activity" items={entries} pageSize={10} />
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
@@ -39,6 +36,8 @@ import { ActivityLog } from '@vllnt/ui'
 <Controls />
 
 {/* api-table:start */}
+
+Props: `ActivityLogProps`
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |

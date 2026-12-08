@@ -1,10 +1,10 @@
-import { Breadcrumb, MDXContent } from "@vllnt/ui";
+import { AdapterLink, Breadcrumb, MDXContent } from "@vllnt/ui";
 import type { Metadata } from "next";
 import Script from "next/script";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { PlatformSidebar } from "@/components/platform-sidebar";
-import { Link, type Locale } from "@/i18n/routing";
+import type { Locale } from "@/i18n/routing";
 import { getPageContent } from "@/lib/content";
 import { DOCS_PAGES, getDocsPath } from "@/lib/docs-pages";
 import {
@@ -84,6 +84,8 @@ export default async function DocumentationPage({ params }: Props) {
             <p className="text-muted-foreground text-lg">{t("description")}</p>
           </div>
 
+          {/* AdapterLink: the library's adapter link, which NextAdapter in the
+              layout turns into a client navigation (the e2e adapter spec). */}
           <nav aria-label={t("nav")} className="mb-12">
             <ul className="grid gap-4 md:grid-cols-2">
               {documentLinks.map((page) => (
@@ -91,12 +93,12 @@ export default async function DocumentationPage({ params }: Props) {
                   className="rounded-lg border border-border bg-card p-4"
                   key={page.slug}
                 >
-                  <Link
+                  <AdapterLink
                     className="font-medium text-foreground underline underline-offset-4"
-                    href={page.href}
+                    href={localizePathname(page.href, locale)}
                   >
                     {page.title}
-                  </Link>
+                  </AdapterLink>
                   <p className="mt-2 text-sm text-muted-foreground">
                     {page.description}
                   </p>

@@ -215,4 +215,78 @@ describe("Quiz", () => {
     expect(paris).toHaveFocus();
     expect(paris).toHaveAttribute("aria-checked", "true");
   });
+
+  it.each(["altKey", "ctrlKey", "metaKey"] as const)(
+    "leaves arrow keys pressed with %s to the browser",
+    (modifier) => {
+      renderQuiz();
+      const paris = screen.getByRole("radio", { name: "Paris" });
+      const london = screen.getByRole("radio", { name: "London" });
+      fireEvent.click(paris);
+      paris.focus();
+
+      const notPrevented = fireEvent.keyDown(paris, {
+        key: "ArrowLeft",
+        [modifier]: true,
+      });
+
+      expect(notPrevented).toBe(true);
+      expect(paris).toHaveFocus();
+      expect(paris).toHaveAttribute("aria-checked", "true");
+      expect(london).toHaveAttribute("aria-checked", "false");
+    },
+  );
+
+  it("moves the choice to the first and last option with Home and End", () => {
+    render(
+      <Quiz
+        options={[{ label: "A" }, { label: "B" }, { label: "C" }]}
+        question="Pick one"
+      />,
+    );
+    const first = screen.getByRole("radio", { name: "A" });
+    const middle = screen.getByRole("radio", { name: "B" });
+    const last = screen.getByRole("radio", { name: "C" });
+    middle.focus();
+
+    fireEvent.keyDown(middle, { key: "End" });
+
+    expect(last).toHaveFocus();
+    expect(last).toHaveAttribute("aria-checked", "true");
+
+    fireEvent.keyDown(last, { key: "Home" });
+
+    expect(first).toHaveFocus();
+    expect(first).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("leaves Enter and Space to the option button", () => {
+    renderQuiz();
+    const paris = screen.getByRole("radio", { name: "Paris" });
+    paris.focus();
+
+    expect(fireEvent.keyDown(paris, { key: "Enter" })).toBe(true);
+    expect(fireEvent.keyDown(paris, { key: " " })).toBe(true);
+  });
+
+  it("locks the options and keeps focus on the action after submitting", () => {
+    renderQuiz();
+    const paris = screen.getByRole("radio", { name: "Paris" });
+    const london = screen.getByRole("radio", { name: "London" });
+    fireEvent.click(paris);
+    const check = screen.getByRole("button", { name: "Check Answer" });
+    check.focus();
+    fireEvent.click(check);
+
+    expect(screen.getByRole("button", { name: "Try Again" })).toHaveFocus();
+    expect(paris).toBeDisabled();
+    expect(london).toBeDisabled();
+
+    fireEvent.keyDown(paris, { key: "ArrowDown" });
+    fireEvent.keyDown(paris, { key: "End" });
+
+    expect(paris).toHaveAttribute("aria-checked", "true");
+    expect(london).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByRole("button", { name: "Try Again" })).toHaveFocus();
+  });
 });

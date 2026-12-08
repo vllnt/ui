@@ -1084,6 +1084,9 @@ test("site content assets: separate write-only jobs after each publish, never a 
   }
   assert.match(job(web, "canary"), /echo "version=\$CANARY_VERSION" >> "\$GITHUB_OUTPUT"/);
   assert.match(canaryJob, /npm version "\$CANARY_VERSION" --no-git-tag-version/);
+  // The archive ships the component pages, so a docs-only push must refresh the canary.
+  const triggerPaths = web.slice(web.indexOf("\n    paths:\n"), web.indexOf("\nconcurrency:"));
+  assert.match(triggerPaths, /\n {6}- "apps\/registry\/content\/\*\*"\n/);
   const releaser = read("scripts/site-content-release.sh");
   assert.deepEqual([...code(releaser).matchAll(/git\/refs?\/tags\/\$\{(\w+)\}/g)].map((match) => match[1]), ["CANARY_TAG", "CANARY_TAG"]);
   assert.match(releaser, /readonly CANARY_TAG=canary\n/);

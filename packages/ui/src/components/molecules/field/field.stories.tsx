@@ -10,6 +10,7 @@ import {
 } from "./field";
 
 const meta = {
+  args: { children: null },
   component: Field,
   title: "Form/Field",
 } satisfies Meta<typeof Field>;
