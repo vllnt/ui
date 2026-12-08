@@ -311,3 +311,34 @@ export function ConstrainedActionsPreview() {
     </div>
   );
 }
+
+export function MagneticRowPreview() {
+  return (
+    <div className="p-20">
+      <div className="flex w-36 flex-wrap gap-1">
+        <Link href="#earlier" size="lg">
+          Earlier action
+        </Link>
+        <MagneticButton className="rounded-md px-4 py-2 text-sm">
+          Magnetic
+        </MagneticButton>
+      </div>
+    </div>
+  );
+}
+
+export function FloatingActionWithFooterPreview() {
+  return (
+    <div className="flex h-dvh flex-col">
+      <main className="flex-1">
+        <Button>Page action</Button>
+        <div>
+          <FloatingActionButton aria-label="Floating action" onClick={keepPage}>
+            +
+          </FloatingActionButton>
+        </div>
+      </main>
+      <footer className="relative z-10 h-20 bg-background">Footer</footer>
+    </div>
+  );
+}

@@ -430,14 +430,17 @@
   body {
     @apply bg-background text-foreground font-mono;
   }
+}
 
-  /* Full-size hit boxes sit beneath visible siblings in the same container. */
-  :has(> [class~="after:size-full"]) {
-    isolation: isolate;
+/*
+ * Keep hit extensions below visible siblings without trapping fixed layers.
+ * Tailwind 3 drops selectors using variant classes inside its layers.
+ */
+:has(> .after\:size-full):not(:has(.fixed)) {
+  isolation: isolate;
 
-    > [class~="after:size-full"]::after {
-      z-index: -1;
-    }
+  > .after\:size-full::after {
+    z-index: -1;
   }
 }
 

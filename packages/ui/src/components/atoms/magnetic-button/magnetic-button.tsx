@@ -43,7 +43,7 @@ export const MagneticButton = /* @__PURE__ */ named(
       <button
         className={cn(
           HIT_AREA,
-          "transition-transform duration-200 ease-out will-change-transform",
+          "transition-transform duration-200 ease-out",
           FOCUS_RING,
           className,
         )}

@@ -5,6 +5,8 @@ import type { Locator, Page } from "playwright/test";
 import {
   AdjacentActionsPreview,
   ConstrainedActionsPreview,
+  FloatingActionWithFooterPreview,
+  MagneticRowPreview,
   TargetSizePreview,
 } from "./target-size.visual.fixture";
 
@@ -533,6 +535,49 @@ test("wrapped actions keep their visible edges in spatial mode", async ({
   expect(secondBox.y - firstBox.y - firstBox.height).toBe(4);
   expect(await reachesBottomEdge(first)).toBe(true);
 });
+
+test("a wrapped magnetic button leaves the earlier link clickable in spatial mode", async ({
+  mount,
+  page,
+}) => {
+  await mount(<MagneticRowPreview />);
+  await setMode(page, "spatial");
+  const link = page.getByRole("link", { name: "Earlier action" });
+  const linkBox = await box(link);
+  const magnetic = await box(page.getByRole("button", { name: "Magnetic" }));
+  expect(magnetic.y - linkBox.y - linkBox.height).toBe(4);
+  expect(await reachesBottomEdge(link)).toBe(true);
+  await page.mouse.click(
+    linkBox.x + linkBox.width / 2,
+    linkBox.y + linkBox.height - 2,
+  );
+  await expect(page).toHaveURL(/#earlier$/);
+});
+
+for (const mode of Object.keys(MODES) as Mode[]) {
+  test(`the floating action button stays above the footer with data-input="${mode}"`, async ({
+    mount,
+    page,
+  }) => {
+    await mount(<FloatingActionWithFooterPreview />);
+    await setMode(page, mode);
+    const fab = page.getByRole("button", { name: "Floating action" });
+    const button = await box(fab);
+    const footer = await box(page.getByRole("contentinfo"));
+    expect(button.y).toBeGreaterThan(footer.y);
+    expect(button.y + button.height).toBeLessThan(footer.y + footer.height);
+    await expect(fab).toHaveCSS("z-index", "40");
+    expect(
+      await fab.evaluate((element) => {
+        const { height, width, x, y } = element.getBoundingClientRect();
+        return element.contains(
+          document.elementFromPoint(x + width / 2, y + height / 2),
+        );
+      }),
+    ).toBe(true);
+    expect(await hitArea(fab, MODES[mode])).toMatchObject({ square: true });
+  });
+}
 
 for (const name of ["ShimmerLabelWithoutBreaks", "ShinyLabelWithoutBreaks"]) {
   test(`${name} stays inside a constrained button`, async ({
