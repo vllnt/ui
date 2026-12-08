@@ -1,10 +1,10 @@
 ---
 title: Installation
-description: Install VLLNT UI with pnpm, Tailwind CSS, the shadcn CLI, and your first registry component.
+description: Install @vllnt/ui with pnpm and Tailwind CSS, or copy your first registry component with the shadcn CLI.
 type: docs
 og:
   title: Installation
-  description: Install VLLNT UI components with the shadcn CLI
+  description: Install components with the shadcn CLI
   type: docs
 ---
 
@@ -19,7 +19,7 @@ Use the published `@vllnt/ui` package or copy individual components from the sha
 - Node.js 20 or newer.
 - pnpm for this repository and for examples in this documentation.
 - A React application with TypeScript.
-- Tailwind CSS configured in the application.
+- Tailwind CSS 3.4 configured in the application.
 
 ## Install the package
 
@@ -35,7 +35,7 @@ Then import the full package stylesheet once from your app entry, such as `app/l
 import "@vllnt/ui/styles.css";
 ```
 
-Add the VLLNT UI Tailwind preset. List your application source and the package's compiled components in `content`: Tailwind 3 ignores a preset's `content` once your config sets its own.
+Add the Tailwind preset from `@vllnt/ui`. List your application source and the package's compiled components in `content` because Tailwind 3 ignores a preset's `content` once your config sets its own.
 
 ```ts
 // tailwind.config.ts
@@ -78,26 +78,30 @@ Replace `button` with any component slug from the [component index](/components)
 
 ## Tailwind setup
 
-Package installs and registry installs need slightly different setup:
+For registry installs, add `@vllnt/ui/tailwind-preset` and import `@vllnt/ui/styles.css` once at your app entry because the preset and stylesheet work together to provide hit targets for touch and spatial input.
 
-- Package installs import `@vllnt/ui/styles.css` once (plus `@vllnt/ui/flow-diagram.css` if the app renders `FlowDiagram`), use `@vllnt/ui/tailwind-preset`, and scan your app source files plus `node_modules/@vllnt/ui/dist` in `content`.
-- Registry installs copy component source into your app. Keep Tailwind configured for your app styles, and make sure Tailwind content scanning includes the destination paths where the shadcn CLI writes those copied components.
+Keep scanning your app and include the directories where the shadcn CLI writes components. The example assumes the CLI writes to `./components`. Use the paths from your shadcn `components.json` aliases.
 
 ```ts
 // tailwind.config.ts
+import uiPreset from "@vllnt/ui/tailwind-preset";
+
 export default {
+  presets: [uiPreset],
   content: [
     "./app/**/*.{ts,tsx}",
-    "./src/**/*.{ts,tsx}",
     "./components/**/*.{ts,tsx}",
-    "./registry/**/*.{ts,tsx}",
+    "./node_modules/@vllnt/ui/dist/**/*.js",
   ],
 };
 ```
 
-The exact registry paths depend on your shadcn `components.json` aliases. Include whichever local directories receive copied VLLNT UI components.
+```ts
+// app/layout.tsx or src/main.tsx
+import "@vllnt/ui/styles.css";
+```
 
-Use `@vllnt/ui/themes/default.css` instead of `@vllnt/ui/styles.css` only when you intentionally want the package theme variables without Tailwind base layer styles. The theme file is variables-only; it is not a substitute for the full package stylesheet. Keep registry-generated utility classes intact unless you know the rendered states no longer need them.
+If your app renders `FlowDiagram`, also import `@vllnt/ui/flow-diagram.css` once at the app entry.
 
 ## First component checklist
 

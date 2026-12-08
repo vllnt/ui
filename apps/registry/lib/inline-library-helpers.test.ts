@@ -6,7 +6,10 @@ import { describe, expect, it } from "vitest";
 
 import registry from "../registry.json";
 import { inlineLibraryHelpers } from "../scripts/inline-library-helpers";
-import { readPublishedExports } from "../scripts/registry-ui-exports";
+import {
+  missingUiPresetRules,
+  readPublishedExports,
+} from "../scripts/registry-ui-exports";
 
 const libraryRoot = join(__dirname, "../../../packages/ui/src/lib");
 const publishedExports = readPublishedExports("^0.4.0");
@@ -107,6 +110,28 @@ describe("inlineLibraryHelpers", () => {
       expect(item?.dependencies).toContain("@vllnt/ui@canary");
     },
   );
+
+  it("ignores preset markers in line, block, JSDoc and JSX comments", () => {
+    const source = `
+      // ui-effect-clip
+      /* ui-magnetic-button */
+      /** ui-effect-clip */
+      export const Example = <button>{/* ui-magnetic-button */}Save</button>;
+    `;
+
+    expect(missingUiPresetRules(source, "^0.4.0")).toEqual([]);
+  });
+
+  it("checks preset markers against the lowest published version in the range", () => {
+    const source =
+      "const example = <button className={`ui-effect-clip ui-magnetic-button`} />;";
+
+    expect(missingUiPresetRules(source, "^0.4.0")).toEqual([
+      "ui-effect-clip",
+      "ui-magnetic-button",
+    ]);
+    expect(missingUiPresetRules(source, "^0.5.0")).toEqual([]);
+  });
 
   it("inlines the standalone effect button helper", () => {
     const source =

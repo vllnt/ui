@@ -283,7 +283,7 @@ in shipped UI.
 pnpm dlx shadcn@latest add https://ui.vllnt.com/r/{component}.json
 ```
 
-Copy-paste model: you own the resulting file. Still obey the design tokens above.
+Add `@vllnt/ui/tailwind-preset` to `presets` and import `@vllnt/ui/styles.css` once at the app entry because both are needed for touch and spatial hit targets. Include the copied component directories from `components.json` in Tailwind `content`. Keep using the design tokens when customizing the copied files.
 
 ---
 

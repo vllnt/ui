@@ -7,13 +7,13 @@ export type DocsPage = {
 export const DOCS_PAGES: readonly DocsPage[] = [
   {
     description:
-      "Install VLLNT UI with pnpm, Tailwind CSS, the shadcn CLI, and your first registry component.",
+      "Install @vllnt/ui with pnpm and Tailwind CSS, or copy your first registry component with the shadcn CLI.",
     slug: "installation",
     title: "Installation",
   },
   {
     description:
-      "Use the shadcn CLI with VLLNT UI registry URLs, aliases, and repeatable team workflows.",
+      "Use the shadcn CLI with registry URLs, aliases, and repeatable team workflows.",
     slug: "cli",
     title: "CLI",
   },

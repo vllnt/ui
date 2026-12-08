@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 
+import ts from "typescript";
+
 import { importedNames } from "../lib/public-exports";
 
 export const UI_PACKAGE = "@vllnt/ui";
@@ -10,11 +12,13 @@ export const UI_CANARY_RANGE = "canary";
 const PRESET_GAPS = new Map([
   ["^0.4.0", ["ui-effect-clip", "ui-magnetic-button"]],
 ]);
+const codePrinter = ts.createPrinter({ removeComments: true });
 
 export function missingUiPresetRules(source: string, range: string): string[] {
   const markers = PRESET_GAPS.get(range);
-  if (!markers) return [];
-  const tokens = new Set(source.match(/[\w-]+/g));
+  if (!markers?.some((marker) => source.includes(marker))) return [];
+  const file = ts.createSourceFile("shim.tsx", source, ts.ScriptTarget.Latest);
+  const tokens = new Set(codePrinter.printFile(file).match(/[\w-]+/g));
   return markers.filter((marker) => tokens.has(marker));
 }
 
