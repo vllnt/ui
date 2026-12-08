@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
+import { FOCUS_RING } from "../../../lib/focus-ring";
 
 import { KnowledgeCheck, type KnowledgeCheckQuestion } from "./knowledge-check";
 
@@ -66,11 +67,32 @@ describe("KnowledgeCheck", () => {
       />,
     );
 
+    const choices = screen.getAllByRole("radio");
+    expect(choices).toHaveLength(2);
+    choices.forEach((choice) => {
+      expect(choice).toHaveClass(FOCUS_RING);
+    });
+    expect(screen.getByRole("button", { name: "Back" })).toHaveClass(
+      FOCUS_RING,
+    );
+    expect(screen.getByRole("button", { name: "Check" })).toHaveClass(
+      FOCUS_RING,
+    );
+
     answerChoice("A UI library");
     expect(screen.getByRole("status")).toHaveTextContent("Correct");
+    expect(screen.getByRole("button", { name: "Next" })).toHaveClass(
+      FOCUS_RING,
+    );
     click("Next");
 
     expect(screen.getByText("React is a framework.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "True" })).toHaveClass(
+      FOCUS_RING,
+    );
+    expect(screen.getByRole("button", { name: "False" })).toHaveClass(
+      FOCUS_RING,
+    );
     click("False");
     click("Check");
     expect(screen.getByRole("status")).toHaveTextContent("Correct");
@@ -79,9 +101,9 @@ describe("KnowledgeCheck", () => {
     ).toBeInTheDocument();
     click("Next");
 
-    fireEvent.change(screen.getByRole("textbox"), {
-      target: { value: "  USESTATE  " },
-    });
+    const textbox = screen.getByRole("textbox");
+    expect(textbox).toHaveClass(FOCUS_RING);
+    fireEvent.change(textbox, { target: { value: "  USESTATE  " } });
     click("Check");
     expect(screen.getByRole("status")).toHaveTextContent("Correct");
     expect(onAnswer).toHaveBeenLastCalledWith({
@@ -90,8 +112,14 @@ describe("KnowledgeCheck", () => {
       response: "  USESTATE  ",
     });
 
+    expect(screen.getByRole("button", { name: "You scored" })).toHaveClass(
+      FOCUS_RING,
+    );
     click("You scored");
     expect(screen.getByText("3 of 3")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Retry" })).toHaveClass(
+      FOCUS_RING,
+    );
     expect(onComplete).toHaveBeenCalledTimes(1);
     expect(onComplete).toHaveBeenCalledWith(
       expect.objectContaining({ correct: 3, total: 3 }),

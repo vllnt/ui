@@ -3,6 +3,7 @@
 import { CalendarWeekday, CalendarWeekdays } from "@ui-sdk/react/calendar";
 import type * as React from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { cn } from "../../../lib/utils";
 import { buttonVariants } from "../../atoms/button/button";
 
@@ -119,6 +120,7 @@ export function WeekNumberCell({
       className={cn(
         buttonVariants({ variant: "ghost" }),
         "size-9 p-0 text-[0.8rem] font-normal text-muted-foreground",
+        FOCUS_RING,
       )}
       onClick={(event) => {
         reportClick(number, dates, event);

@@ -4,6 +4,7 @@ import { memo, useEffect, useRef } from "react";
 
 import type { ReactNode } from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import type { Material } from "../../../lib/material";
 import { named } from "../../../lib/named";
 import type { HeadingTag } from "../../../lib/types";
@@ -77,6 +78,8 @@ function ContentIntroBody({ source }: ContentIntroBodyProps): ReactNode {
   return source();
 }
 
+const sectionButtonClassName = `w-full flex items-center gap-3 p-2 -m-2 rounded-lg hover:bg-secondary/50 transition-colors text-left ${FOCUS_RING}`;
+
 type ContentIntroTocProps = {
   completedSections: Set<string>;
   isLoading: boolean;
@@ -103,7 +106,7 @@ function ContentIntroToc({
           return (
             <li key={section.id}>
               <button
-                className="w-full flex items-center gap-3 p-2 -m-2 rounded-lg hover:bg-secondary/50 transition-colors text-left"
+                className={sectionButtonClassName}
                 onClick={() => {
                   onGoToSection(index);
                 }}

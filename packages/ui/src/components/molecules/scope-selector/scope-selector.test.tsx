@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
+
 import { ScopeSelector } from "./scope-selector";
 
 const nodes = [
@@ -46,10 +48,18 @@ describe("ScopeSelector", () => {
     const handleValueChange = vi.fn();
     render(<ScopeSelector nodes={nodes} onValueChange={handleValueChange} />);
 
-    fireEvent.click(screen.getByRole("button", { name: /select scope/i }));
-    fireEvent.click(screen.getByRole("button", { name: /environments/i }));
-    fireEvent.click(screen.getByRole("button", { name: /production/i }));
-    fireEvent.click(screen.getByRole("button", { name: /eu west/i }));
+    const trigger = screen.getByRole("button", { name: /select scope/i });
+    expect(trigger).toHaveClass(FOCUS_RING);
+    fireEvent.click(trigger);
+    expect(screen.getByRole("textbox")).toHaveClass(FOCUS_RING);
+    expect(screen.getByRole("dialog")).toHaveClass(FOCUS_RING);
+
+    const options = [/environments/i, /production/i, /eu west/i];
+    options.forEach((name) => {
+      const button = screen.getByRole("button", { name });
+      expect(button).toHaveClass(FOCUS_RING);
+      fireEvent.click(button);
+    });
 
     expect(handleValueChange).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -71,7 +81,9 @@ describe("ScopeSelector", () => {
       target: { value: "growth" },
     });
 
-    expect(screen.getByRole("button", { name: /growth/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /growth/i })).toHaveClass(
+      FOCUS_RING,
+    );
     expect(
       screen.queryByRole("button", { name: /production/i }),
     ).not.toBeInTheDocument();
@@ -81,9 +93,18 @@ describe("ScopeSelector", () => {
 describe("ScopeSelector open state", () => {
   it("starts open with defaultOpen", () => {
     render(<ScopeSelector defaultOpen nodes={nodes} />);
-    expect(
-      screen.getByRole("button", { name: /environments/i }),
-    ).toBeInTheDocument();
+    const options = [/environments/i, /^teams$/i];
+    options.forEach((name) => {
+      expect(screen.getByRole("button", { name })).toHaveClass(FOCUS_RING);
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /environments/i }));
+    expect(screen.getByRole("button", { name: /staging/i })).toHaveClass(
+      FOCUS_RING,
+    );
+    expect(screen.getByRole("button", { name: "Back" })).toHaveClass(
+      FOCUS_RING,
+    );
   });
 
   it("reports open changes and follows `open` when controlled", () => {

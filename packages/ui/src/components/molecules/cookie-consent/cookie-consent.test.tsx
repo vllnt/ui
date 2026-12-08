@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
+
 import { CookieConsent, type CookieConsentProps } from "./cookie-consent";
 
 /** Clicks the first match; the banner renders mobile and desktop copies. */
@@ -70,7 +72,15 @@ describe("CookieConsent", () => {
     expect(screen.getAllByRole("button", { name: "Decline" })).toHaveLength(2);
     const links = screen.getAllByRole("link", { name: "Learn more" });
     expect(links).toHaveLength(2);
-    expect(links[0]).toHaveAttribute("href", "/privacy");
+    links.forEach((link) => {
+      expect(link).toHaveAttribute("href", "/privacy");
+      expect(link).toHaveClass(FOCUS_RING);
+    });
+    const buttons = screen.getAllByRole("button");
+    expect(buttons).toHaveLength(5);
+    buttons.forEach((button) => {
+      expect(button).toHaveClass(FOCUS_RING);
+    });
     expect(
       screen.getByRole("button", { name: "Close cookie consent" }),
     ).toBeInTheDocument();

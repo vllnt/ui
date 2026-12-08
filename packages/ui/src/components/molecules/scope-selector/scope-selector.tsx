@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 
 import { Check, ChevronRight, Search } from "lucide-react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { named } from "../../../lib/named";
 import { useControllableState } from "../../../lib/use-controllable-state";
 import { cn } from "../../../lib/utils";
@@ -171,6 +172,7 @@ function ScopeOptionButton({
     <button
       className={cn(
         "flex w-full items-start justify-between rounded-md border p-3 text-left transition-colors hover:bg-accent hover:text-accent-foreground",
+        FOCUS_RING,
         selectedValue === node.id && "border-primary bg-accent",
         node.disabled && "cursor-not-allowed opacity-50",
       )}
@@ -341,7 +343,11 @@ function ScopeSelectorPopoverBody({
   state,
 }: ScopeSelectorPopoverBodyProps) {
   return (
-    <PopoverContent align="start" className="w-[380px] p-0" sideOffset={8}>
+    <PopoverContent
+      align="start"
+      className={cn("w-[380px] p-0", FOCUS_RING)}
+      sideOffset={8}
+    >
       <div className="border-b p-3">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
