@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import type { HeadingTag } from "../../../lib/types";
 import { cn } from "../../../lib/utils";
 
@@ -119,6 +120,7 @@ function ChecklistItemRow({
         aria-checked={isChecked}
         className={cn(
           "w-full flex items-start gap-3 p-2 rounded-md text-left transition-colors hover:bg-secondary/50",
+          FOCUS_RING,
           isChecked && "opacity-60",
         )}
         onClick={onToggle}

@@ -3,6 +3,13 @@ import { describe, expect, it, vi } from "vitest";
 
 import { AnimatedTabs } from "./animated-tabs";
 
+const FOCUS_RING_CLASSES = [
+  "focus-visible:outline-none",
+  "focus-visible:ring-2",
+  "focus-visible:ring-ring",
+  "focus-visible:ring-offset-2",
+];
+
 const tabs = [
   { label: "One", value: "one" },
   { label: "Two", value: "two" },
@@ -83,5 +90,12 @@ describe("AnimatedTabs", () => {
     });
     expect(one).toHaveFocus();
     expect(onValueChange).toHaveBeenLastCalledWith("one");
+  });
+});
+
+it("AnimatedTabs shows the --ring focus ring on every tab", () => {
+  render(<AnimatedTabs tabs={tabs} />);
+  screen.getAllByRole("tab").forEach((tab) => {
+    expect(tab).toHaveClass(...FOCUS_RING_CLASSES);
   });
 });
