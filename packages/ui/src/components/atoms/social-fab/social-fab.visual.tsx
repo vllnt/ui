@@ -1,6 +1,34 @@
+import { expect } from "@playwright/experimental-ct-react";
+import type { Locator } from "playwright/test";
+
 import { expectRendered, test } from "../../../../playwright/ct";
 
 import { SocialFAB } from "./social-fab";
+import {
+  SocialFabBetweenButtons,
+  SocialFabRecordingEvents,
+} from "./social-fab.visual.fixture";
+
+/**
+ * Makes the next mouse press on `button` behave as in Safari and macOS Firefox:
+ * the press moves no focus onto the button, and the focused element blurs with
+ * nothing receiving focus (`relatedTarget` is null). Chromium focuses the
+ * pressed button instead, so a press there never shows the problem on its own.
+ */
+async function pressWithoutTakingFocus(button: Locator): Promise<void> {
+  await button.evaluate((element) => {
+    element.addEventListener(
+      "mousedown",
+      (event) => {
+        event.preventDefault();
+        if (document.activeElement instanceof HTMLElement) {
+          document.activeElement.blur();
+        }
+      },
+      { once: true },
+    );
+  });
+}
 
 test.describe("SocialFAB Visual", () => {
   test("default", async ({ mount, page }) => {
@@ -15,4 +43,212 @@ test.describe("SocialFAB Visual", () => {
     );
     await expectRendered(page);
   });
+
+  test("keeps the share list open while the mouse travels to it, then closes with the FAB", async ({
+    mount,
+    page,
+  }) => {
+    await mount(<SocialFabBetweenButtons />);
+    const main = page.locator("button[aria-label]");
+    const share = page.getByRole("button", { exact: true, name: "Share" });
+    const platform = page.getByRole("button", { name: "Example Network" });
+
+    await main.hover();
+    await expect(main).toHaveAttribute("aria-expanded", "true");
+    await share.hover();
+    await expect(platform).toBeVisible();
+
+    const shareBox = await share.boundingBox();
+    const platformBox = await platform.boundingBox();
+    if (!shareBox || !platformBox) throw new Error("Expected both boxes");
+    expect(
+      shareBox.y - (platformBox.y + platformBox.height),
+      "the list sits apart from Share, so the pointer crosses a gap",
+    ).toBeGreaterThan(0);
+
+    await page.mouse.move(
+      platformBox.x + platformBox.width / 2,
+      platformBox.y + platformBox.height / 2,
+      { steps: 20 },
+    );
+    await expect(platform).toBeVisible();
+    await expect(share).toHaveAttribute("aria-expanded", "true");
+    await expect(main).toHaveAttribute("aria-expanded", "true");
+
+    await page.mouse.move(5, 5, { steps: 10 });
+    await expect(main).toHaveAttribute("aria-expanded", "false");
+    await expect(platform).toHaveCount(0);
+  });
+
+  test("closes the panel and the share list when Tab leaves the FAB", async ({
+    mount,
+    page,
+  }) => {
+    await mount(<SocialFabBetweenButtons />);
+    const main = page.locator("button[aria-label]");
+    const platform = page.getByRole("button", { name: "Example Network" });
+
+    await page.getByRole("button", { name: "Before the FAB" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(main).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(main).toHaveAttribute("aria-expanded", "true");
+
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Shift+Tab");
+    await expect(platform).toBeVisible();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await expect(main).toBeFocused();
+    await expect(main).toHaveAttribute("aria-expanded", "true");
+    await expect(platform).toBeVisible();
+
+    await page.keyboard.press("Tab");
+    await expect(
+      page.getByRole("button", { name: "After the FAB" }),
+    ).toBeFocused();
+    await expect(main).toHaveAttribute("aria-expanded", "false");
+    await expect(platform).toHaveCount(0);
+  });
+
+  test("keeps the panel open on Tab out at a mobile width", async ({
+    mount,
+    page,
+  }) => {
+    await page.setViewportSize({ height: 844, width: 390 });
+    await mount(<SocialFabBetweenButtons />);
+    const main = page.locator("button[aria-label]");
+
+    await main.click();
+    await expect(main).toHaveAttribute("aria-expanded", "true");
+    await page.keyboard.press("Tab");
+    await expect(
+      page.getByRole("button", { name: "After the FAB" }),
+    ).toBeFocused();
+    await expect(main).toHaveAttribute("aria-expanded", "true");
+  });
 });
+
+const COLOR_SCHEMES = ["light", "dark"] as const;
+
+test.describe("SocialFAB touch taps after keyboard opening", () => {
+  test.use({ hasTouch: true });
+
+  for (const width of [1280, 390]) {
+    test(`runs Copy link once without taking focus at ${width}px`, async ({
+      mount,
+      page,
+    }) => {
+      await page.setViewportSize({ height: 844, width });
+      await mount(<SocialFabRecordingEvents />);
+      const main = page.locator("button[aria-label]");
+      const copy = page.getByRole("button", { name: "Copy link" });
+
+      await main.focus();
+      await page.keyboard.press("Enter");
+      await expect(main).toHaveAttribute("aria-expanded", "true");
+
+      await pressWithoutTakingFocus(copy);
+      await copy.tap();
+      await expect(page.getByLabel("Actions run")).toHaveText("copy");
+      await expect(page.locator("body")).toBeFocused();
+      await expect(page.getByLabel("Closes reported")).not.toContainText(
+        "blur",
+      );
+
+      if (width === 390) {
+        await expect(main).toHaveAttribute("aria-expanded", "true");
+      }
+    });
+  }
+});
+
+for (const scheme of COLOR_SCHEMES) {
+  test.describe(`SocialFAB mouse press after keyboard opening, ${scheme}`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.evaluate((dark) => {
+        document.documentElement.classList.toggle("dark", dark);
+      }, scheme === "dark");
+    });
+
+    test("runs the action once and stays open while the button is held", async ({
+      mount,
+      page,
+    }) => {
+      await mount(<SocialFabRecordingEvents />);
+      const main = page.locator("button[aria-label]");
+      const copy = page.getByRole("button", { name: "Copy link" });
+      const actionsRun = page.getByLabel("Actions run");
+      const closes = page.getByLabel("Closes reported");
+
+      await main.focus();
+      await page.keyboard.press("Enter");
+      await expect(main).toHaveAttribute("aria-expanded", "true");
+
+      await copy.hover();
+      await pressWithoutTakingFocus(copy);
+      await page.mouse.down();
+      const focusedWhileHeld = await page.evaluate(
+        () => document.activeElement?.tagName,
+      );
+      expect(
+        focusedWhileHeld,
+        "the press moved focus off every FAB button, as in Safari",
+      ).toBe("BODY");
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) => {
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                resolve();
+              });
+            });
+          }),
+      );
+      await expect(
+        main,
+        "the FAB stays open while the button is held",
+      ).toHaveAttribute("aria-expanded", "true");
+
+      await page.mouse.up();
+      await expect(actionsRun).toHaveText("copy");
+      await expect(closes).toHaveText("");
+      await expect(main).toHaveAttribute("aria-expanded", "true");
+    });
+
+    test("closes on Tab out once a press released outside the FAB has ended", async ({
+      mount,
+      page,
+    }) => {
+      await mount(<SocialFabRecordingEvents />);
+      const main = page.locator("button[aria-label]");
+      const copy = page.getByRole("button", { name: "Copy link" });
+      const actionsRun = page.getByLabel("Actions run");
+      const closes = page.getByLabel("Closes reported");
+
+      await main.focus();
+      await page.keyboard.press("Enter");
+      await copy.hover();
+      await pressWithoutTakingFocus(copy);
+      await page.mouse.down();
+      await expect(main).toHaveAttribute("aria-expanded", "true");
+
+      await page.mouse.move(5, 5, { steps: 10 });
+      await page.mouse.up();
+      await expect(main).toHaveAttribute("aria-expanded", "false");
+      await expect(closes).toHaveText("hover_leave");
+      await expect(actionsRun).toHaveText("");
+
+      await main.focus();
+      await page.keyboard.press("Enter");
+      await expect(main).toHaveAttribute("aria-expanded", "true");
+      await page.keyboard.press("Tab");
+      await expect(
+        page.getByRole("button", { name: "After the FAB" }),
+      ).toBeFocused();
+      await expect(main).toHaveAttribute("aria-expanded", "false");
+      await expect(closes).toHaveText("hover_leave,blur");
+    });
+  });
+}
