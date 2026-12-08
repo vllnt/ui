@@ -15,7 +15,7 @@ import type {} from './vitest-gate-commands'
 
 /**
  * Story gate for the `storybook` Vitest project (`vitest.storybook.config.ts`),
- * run as Storybook `beforeEach` / `afterEach` hooks by `vitest.setup.ts`. CI
+ * run as preview `beforeEach` / `afterEach` hooks registered by `vitest.setup.ts`. CI
  * runs it in the "Storybook Tests (Vitest n/3)" jobs of `storybook.yml`.
  *
  * Every story fails on console errors, React warnings and axe-core
