@@ -1,6 +1,7 @@
 import { createRequire } from "node:module";
 
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { test } from "../../playwright/ct";
 import type { Page } from "playwright/test";
 
 import { Display } from "./atoms/display/display";

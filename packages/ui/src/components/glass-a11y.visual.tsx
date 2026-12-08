@@ -1,6 +1,7 @@
 import { createRequire } from "node:module";
 
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { test } from "../../playwright/ct";
 import type { Locator, Page } from "playwright";
 
 import { GlassA11yFixture } from "./glass-a11y.visual.fixture";

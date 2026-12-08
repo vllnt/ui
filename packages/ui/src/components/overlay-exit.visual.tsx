@@ -1,4 +1,5 @@
-import { expect, test as base } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { test as base } from "../../playwright/ct";
 
 import {
   type BusyKind,
