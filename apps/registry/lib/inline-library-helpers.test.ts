@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import registry from "../registry.json";
 import { inlineLibraryHelpers } from "../scripts/inline-library-helpers";
 import {
+  missingItemUiPresetRules,
   missingUiPresetRules,
   readPublishedExports,
 } from "../scripts/registry-ui-exports";
@@ -110,6 +111,34 @@ describe("inlineLibraryHelpers", () => {
       expect(item?.dependencies).toContain("@vllnt/ui@canary");
     },
   );
+
+  it.each(["button-group", "calendar", "toolbar"])(
+    "keeps the dense hit-area override on stable for %s",
+    (name) => {
+      const item = registry.items.find((entry) => entry.name === name);
+      expect(item?.dependencies).toContain("@vllnt/ui@^0.4.0");
+    },
+  );
+
+  it("checks used helper bindings and lets a dense override supply its own size", () => {
+    const path = "registry/default/example/example.tsx";
+    const source = `
+      import { HIT_AREA as grow, HIT_AREA_DENSE as dense } from "../../lib/hit-area";
+      export const Example = <div className={dense} />;
+    `;
+    const { code, files } = inlineLibraryHelpers(
+      source,
+      libraryRoot,
+      publishedExports,
+    );
+    files.set(path, code);
+    expect(missingItemUiPresetRules(files, "^0.4.0")).toEqual([]);
+
+    files.set(path, code.replace("className={dense}", "className={grow}"));
+    expect(missingItemUiPresetRules(files, "^0.4.0")).toEqual(
+      expect.arrayContaining(["ui-hit-area", "--target-min"]),
+    );
+  });
 
   it("ignores preset markers in line, block, JSDoc and JSX comments", () => {
     const source = `

@@ -1,9 +1,14 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile, rm } from "node:fs/promises";
 import { basename, dirname, isAbsolute, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import {
+  expect,
+  test,
+  type Locator,
+  type Page,
+  type TestInfo,
+} from "@playwright/test";
 import tailwindcss, { type Config } from "tailwindcss";
 import { build } from "vite";
 
@@ -54,7 +59,12 @@ type Descriptor = {
   files: { content: string; path: string }[];
 };
 
-async function buildConsumer(item: string, component: string, markup: string) {
+async function buildConsumer(
+  item: string,
+  component: string,
+  markup: string,
+  testInfo: TestInfo,
+) {
   const descriptor = JSON.parse(
     await readFile(new URL(`${item}.json`, DESCRIPTORS), "utf8"),
   ) as Descriptor;
@@ -79,7 +89,7 @@ createRoot(document.getElementById("root")).render(
     return bundleConsumer(WORKSPACE_UI, descriptor, entry);
   }
 
-  const directory = await mkdtemp(resolve(tmpdir(), "registry-consumer-"));
+  const directory = testInfo.outputPath("registry-consumer", item);
   try {
     const packageRoot = resolve(directory, "node_modules", UI_PACKAGE);
     const dependencies = await unpackPublishedPackage(
@@ -272,11 +282,12 @@ async function expectTarget(
 
 test("standalone registry Button expands its touch and spatial targets", async ({
   page,
-}) => {
+}, testInfo) => {
   const consumer = await buildConsumer(
     "button",
     "Button",
     '<Button className="size-8 p-0" aria-label="Button">Go</Button>',
+    testInfo,
   );
   await renderConsumer(page, consumer, "Button");
   for (const [mode, size] of INPUT_TARGETS) {
@@ -287,10 +298,14 @@ test("standalone registry Button expands its touch and spatial targets", async (
 test.describe("effect buttons", () => {
   const consumers = new Map<string, Awaited<ReturnType<typeof buildConsumer>>>();
   test.beforeAll(async () => {
+    const testInfo = test.info();
     for (const [item, { component, label, markup }] of Object.entries(
       EFFECT_BUTTONS,
     )) {
-      consumers.set(label, await buildConsumer(item, component, markup));
+      consumers.set(
+        label,
+        await buildConsumer(item, component, markup, testInfo),
+      );
     }
   });
 

@@ -41,7 +41,7 @@ import { collectPublicExports } from "../lib/public-exports";
 import { REGISTRY_HELPER_DIR } from "./inline-library-helpers";
 import {
   missingUiExports,
-  missingUiPresetRules,
+  missingItemUiPresetRules,
   readPublishedExports,
   UI_CANARY_RANGE,
   UI_PACKAGE,
@@ -189,6 +189,7 @@ for (const item of registry.items) {
   const range = itemRanges.get(item.name);
   const targetExports = range && exportsByRange.get(range);
   const files = item.files ?? [];
+  const sources = new Map<string, string>();
   const localHelpers = new Set(
     files
       .filter(
@@ -207,6 +208,7 @@ for (const item of registry.items) {
       continue;
     }
     const shimSource = readFileSync(shimPath, "utf8");
+    sources.set(file.path, shimSource);
     for (const [, operation, specifier] of shimSource.matchAll(
       RELATIVE_SPECIFIER,
     )) {
@@ -247,13 +249,13 @@ for (const item of registry.items) {
           `or use APIs exported by the declared package.`,
       );
     }
-    const missingRules = range ? missingUiPresetRules(shimSource, range) : [];
-    if (missingRules.length > 0) {
-      errors.push(
-        `Item "${item.name}" (${file.path}) requires preset rules ${missingRules.join(", ")}, ` +
-          `which ${UI_PACKAGE}@${range} does not provide. Regenerate the shim.`,
-      );
-    }
+  }
+  const missingRules = range ? missingItemUiPresetRules(sources, range) : [];
+  if (missingRules.length > 0) {
+    errors.push(
+      `Item "${item.name}" requires preset rules ${missingRules.join(", ")}, ` +
+        `which ${UI_PACKAGE}@${range} does not provide. Regenerate the shim.`,
+    );
   }
 }
 

@@ -84,7 +84,7 @@ import type {
 } from "./registry-types";
 import {
   missingUiExports,
-  missingUiPresetRules,
+  missingItemUiPresetRules,
   readPublishedExports,
   UI_CANARY_RANGE,
   UI_PACKAGE as PACKAGE_NAME,
@@ -437,17 +437,19 @@ for (const item of registry.items) {
       .sort()
       .map((path) => ({ path, type: "registry:component" })),
   ];
-  const sources = item.files.map((file) =>
-    readFileSync(join(registryRoot, file.path), "utf8"),
+  const sourcesByPath = new Map(
+    item.files.map(({ path }) => [
+      path,
+      readFileSync(join(registryRoot, path), "utf8"),
+    ]),
   );
+  const sources = [...sourcesByPath.values()];
   const missingStable = [
     ...new Set(
-      sources.flatMap((source) => [
-        ...missingUiExports(source, publishedExports),
-        ...missingUiPresetRules(source, PACKAGE_VERSION_RANGE).map(
-          (marker) => `preset rule ${marker}`,
-        ),
-      ]),
+      sources.flatMap((source) => missingUiExports(source, publishedExports)),
+    ),
+    ...missingItemUiPresetRules(sourcesByPath, PACKAGE_VERSION_RANGE).map(
+      (marker) => `preset rule ${marker}`,
     ),
   ].sort();
   const typeGap = STABLE_TYPE_GAPS.get(item.name);

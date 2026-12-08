@@ -1276,7 +1276,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@canary",
+        "@vllnt/ui@^0.4.0",
         "class-variance-authority@^0.7.1"
       ],
       "category": "form",
@@ -1312,7 +1312,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@canary",
+        "@vllnt/ui@^0.4.0",
         "@ui-sdk/react@0.1.0-beta.7"
       ],
       "category": "form",
@@ -9008,7 +9008,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@canary"
+        "@vllnt/ui@^0.4.0"
       ],
       "category": "core",
       "version": "0.4.0",

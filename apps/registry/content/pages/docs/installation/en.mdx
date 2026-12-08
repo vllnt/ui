@@ -37,6 +37,8 @@ import "@vllnt/ui/styles.css";
 
 Use `@vllnt/ui/themes/default.css` for a variables-only theme in apps that opt out of the package styles.
 
+If you import `FlowDiagram` from the package and your installed version exports `@vllnt/ui/flow-diagram.css`, import that stylesheet once at the app entry.
+
 Add the Tailwind preset from `@vllnt/ui`. List your application source and the package's compiled components in `content` because Tailwind 3 ignores a preset's `content` once your config sets its own.
 
 ```ts
@@ -103,8 +105,6 @@ export default {
 // app/layout.tsx or src/main.tsx
 import "@vllnt/ui/styles.css";
 ```
-
-With either install method, import `@vllnt/ui/flow-diagram.css` once at the app entry if your app renders `FlowDiagram`.
 
 ## First component checklist
 
