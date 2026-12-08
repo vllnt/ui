@@ -393,6 +393,44 @@ export function StandaloneCheckboxPreview() {
   );
 }
 
+export function ChoiceBesideButtonPreview({
+  kind,
+  labelSide,
+}: {
+  kind: ChoiceKind;
+  labelSide: "left" | "right";
+}) {
+  const [pressed, setPressed] = useState(false);
+  const label = <Label htmlFor="edge-choice">Choice</Label>;
+  const action = (
+    <Button
+      aria-label="Action"
+      aria-pressed={pressed}
+      className="size-8"
+      onClick={() => {
+        setPressed((value) => !value);
+      }}
+      size="icon"
+    >
+      +
+    </Button>
+  );
+
+  return (
+    <div className="p-12 [&>div]:items-center">
+      <ChoiceGroup kind={kind} orientation="horizontal" tight>
+        {labelSide === "left" ? label : action}
+        {kind === "checkbox" ? (
+          <Checkbox id="edge-choice" />
+        ) : (
+          <RadioGroupItem id="edge-choice" value="choice" />
+        )}
+        {labelSide === "left" ? action : label}
+      </ChoiceGroup>
+    </div>
+  );
+}
+
 export function HitRowCascadePreview() {
   return (
     <div>

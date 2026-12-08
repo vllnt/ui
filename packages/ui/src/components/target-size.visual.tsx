@@ -3,6 +3,7 @@ import { test } from "../../playwright/ct";
 import type { Locator, Page } from "playwright/test";
 
 import {
+  ChoiceBesideButtonPreview,
   FloatingActionWithFooterPreview,
   GroupedChoicesPreview,
   HitRowCascadePreview,
@@ -369,6 +370,40 @@ for (const mode of Object.keys(MODES) as Mode[]) {
       await pressChoiceEdge(page, checkbox, mode, "right", -2);
       expect(await hitArea(checkbox, MODES[mode])).toMatchObject({ square: true });
     });
+  });
+}
+
+for (const mode of ["touch", "spatial"] as const) {
+  test.describe(`${mode} reserved choice targets`, () => {
+    test.use({ hasTouch: mode === "touch" });
+
+    for (const kind of ["checkbox", "radio"] as const) {
+      for (const labelSide of ["left", "right"] as const) {
+        test(`${kind} beside a Button with its label on the ${labelSide}`, async ({
+          mount,
+          page,
+        }) => {
+          const row = await mount(
+            <ChoiceBesideButtonPreview kind={kind} labelSide={labelSide} />,
+          );
+          await setMode(page, mode);
+          const choice = row.getByRole(kind, { name: "Choice" });
+          const action = row.getByRole("button", { name: "Action" });
+          const glyph = await box(choice);
+          for (const edge of ["right", "left", "top", "bottom"] as const) {
+            const dimension =
+              edge === "left" || edge === "right" ? "width" : "height";
+            const extension = (MODES[mode] - glyph[dimension]) / 2;
+            await pressChoiceEdge(page, choice, mode, edge, 2 - extension);
+          }
+          expect(await hitArea(choice, MODES[mode])).toMatchObject({
+            square: true,
+          });
+          await expect(action).toHaveAttribute("aria-pressed", "false");
+          await pressChoiceEdge(page, action, mode, labelSide, 2);
+        });
+      }
+    }
   });
 }
 
