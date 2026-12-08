@@ -3,8 +3,11 @@ import { test } from "../../playwright/ct";
 import type { Locator, Page } from "playwright/test";
 
 import {
+  ChoiceBesideButtonPreview,
   FloatingActionWithFooterPreview,
+  GroupedChoicesPreview,
   HitRowCascadePreview,
+  StandaloneCheckboxPreview,
   TargetSizePreview,
   WrappedActionsPreview,
 } from "./target-size.visual.fixture";
@@ -236,6 +239,180 @@ async function box(locator: Locator): Promise<Box> {
   return found ?? { height: 0, width: 0, x: 0, y: 0 };
 }
 
+type Edge = "top" | "right" | "bottom" | "left";
+
+async function pressChoiceEdge(
+  page: Page,
+  control: Locator,
+  mode: Mode,
+  edge: Edge,
+  inset: number,
+  target = control,
+) {
+  const rect = await box(target);
+  const centerX = rect.x + rect.width / 2;
+  const centerY = rect.y + rect.height / 2;
+  const { x, y } = {
+    bottom: { x: centerX, y: rect.y + rect.height - inset },
+    left: { x: rect.x + inset, y: centerY },
+    right: { x: rect.x + rect.width - inset, y: centerY },
+    top: { x: centerX, y: rect.y + inset },
+  }[edge];
+
+  // A press on the associated label is also valid, including when the label
+  // renders an inner span. A wrapper, sibling, or the wrong label is a miss.
+  const lands = await control.evaluate(
+    (element, point) => {
+      const hit = document.elementFromPoint(point.x, point.y);
+      return element.contains(hit) || hit?.closest("label")?.control === element;
+    },
+    { x, y },
+  );
+  const name = (await control.getAttribute("value")) ?? "Action";
+  expect.soft(lands, `${name}, ${edge} edge, ${inset}px inset`).toBe(true);
+  if (!lands) return;
+
+  const toggle =
+    (await control.getAttribute("role")) === "checkbox"
+      ? "aria-checked"
+      : "aria-pressed";
+  const before = await control.getAttribute(toggle);
+  if (mode === "touch") {
+    await page.touchscreen.tap(x, y);
+  } else {
+    await page.mouse.click(x, y);
+  }
+  if (before === null) {
+    await expect(control).toBeChecked();
+  } else {
+    await expect(control).toHaveAttribute(
+      toggle,
+      before === "true" ? "false" : "true",
+    );
+  }
+}
+
+const CHOICE_LAYOUTS = [
+  { layout: "horizontal", edges: ["right", "left"] },
+  { layout: "vertical", edges: ["bottom", "top"] },
+  { layout: "nested-first", edges: ["top", "bottom"] },
+  { layout: "nested-last", edges: ["bottom", "top"] },
+  { layout: "button-first", edges: ["left", "right"] },
+  { layout: "button-last", edges: ["right", "left"] },
+] as const;
+
+for (const mode of Object.keys(MODES) as Mode[]) {
+  test.describe(`${mode} choice targets`, () => {
+    test.use({ hasTouch: mode === "touch" });
+
+    for (const kind of ["checkbox", "radio"] as const) {
+      for (const { layout, edges } of CHOICE_LAYOUTS) {
+        test(`${kind} ${layout} keeps label and neighbour presses`, async ({
+          mount,
+          page,
+        }) => {
+          const group = await mount(
+            <GroupedChoicesPreview kind={kind} layout={layout} />,
+          );
+          await setMode(page, mode);
+          const first = page.getByRole(kind, { name: "First", exact: true });
+          const besideButton =
+            layout === "button-first" || layout === "button-last";
+          const neighbour = besideButton
+            ? page.getByRole("button", { name: "Action" })
+            : page.getByRole(kind, { name: "Second", exact: true });
+
+          await pressChoiceEdge(page, first, mode, "right", -2);
+          if (!besideButton) {
+            await pressChoiceEdge(page, neighbour, mode, "right", -2);
+          }
+          // Probe both visible edges, even when a later sibling paints over
+          // an earlier sibling's extended target.
+          await pressChoiceEdge(page, first, mode, edges[0], 2);
+          await pressChoiceEdge(page, neighbour, mode, edges[1], 2);
+          if (layout === "horizontal") {
+            const label = group.locator("label").filter({ hasText: "First" });
+            await pressChoiceEdge(page, first, mode, "right", 2, label);
+          }
+          expect(await stolenPoints(group)).toEqual([]);
+        });
+      }
+
+      test(`${kind} reserves a ${MODES[mode]}px target within its group`, async ({
+        mount,
+        page,
+      }) => {
+        await mount(
+          <GroupedChoicesPreview kind={kind} layout="vertical" tight={false} />,
+        );
+        await setMode(page, mode);
+        if (kind === "radio") {
+          await expect(
+            page.getByRole("radiogroup", { name: "Choice group" }),
+          ).toHaveAttribute("data-testid", "choice-group");
+        }
+        for (const name of ["First", "Second"]) {
+          const choice = page.getByRole(kind, { name, exact: true });
+          expect(await hitArea(choice, MODES[mode])).toMatchObject({
+            square: true,
+          });
+        }
+      });
+    }
+
+    test("a standalone checkbox reaches its target and the label-side gap", async ({
+      mount,
+      page,
+    }) => {
+      await mount(<StandaloneCheckboxPreview />);
+      await setMode(page, mode);
+      const checkbox = page.getByRole("checkbox", { name: "Standalone" });
+      await pressChoiceEdge(page, checkbox, mode, "right", -2);
+      expect(await hitArea(checkbox, MODES[mode])).toMatchObject({ square: true });
+    });
+  });
+}
+
+for (const mode of ["touch", "spatial"] as const) {
+  test.describe(`${mode} reserved choice targets`, () => {
+    test.use({ deviceScaleFactor: 2, hasTouch: mode === "touch" });
+
+    for (const kind of ["checkbox", "radio"] as const) {
+      for (const labelSide of ["left", "right"] as const) {
+        test(`${kind} beside a Button with its label on the ${labelSide}`, async ({
+          mount,
+          page,
+        }) => {
+          const row = await mount(
+            <ChoiceBesideButtonPreview kind={kind} labelSide={labelSide} />,
+          );
+          await setMode(page, mode);
+          const choice = row.getByRole(kind, { name: "Choice" });
+          const action = row.getByRole("button", { name: "Action" });
+          const actionBox = await box(action);
+          const actionEdge =
+            actionBox.x + (labelSide === "right" ? actionBox.width : 0);
+          expect(actionEdge % 1).toBe(0.5);
+          const choiceEdge = labelSide === "right" ? "left" : "right";
+          const glyph = await box(choice);
+          for (const edge of ["right", "left", "top", "bottom"] as const) {
+            const dimension =
+              edge === "left" || edge === "right" ? "width" : "height";
+            const extension = (MODES[mode] - glyph[dimension]) / 2;
+            const inset = edge === choiceEdge ? 0.5 : 2;
+            await pressChoiceEdge(page, choice, mode, edge, inset - extension);
+          }
+          expect(await hitArea(choice, MODES[mode])).toMatchObject({
+            square: true,
+          });
+          await expect(action).toHaveAttribute("aria-pressed", "false");
+          await pressChoiceEdge(page, action, mode, labelSide, 0.5);
+        });
+      }
+    }
+  });
+}
+
 /** What must not move: static content, a gap, and each control's visible box. */
 async function layout(page: Page): Promise<Record<string, Box | number>> {
   const one = await box(page.getByRole("button", { exact: true, name: "One" }));
@@ -266,8 +443,8 @@ const CONTROLS =
  * element that is neither the control, inside it, nor around it, as
  * "name: lost of total".
  */
-async function stolenPoints(page: Page): Promise<string[]> {
-  return page.getByTestId("preview").evaluate((root, selector) => {
+async function stolenPoints(preview: Locator): Promise<string[]> {
+  return preview.evaluate((root, selector) => {
     const losses: string[] = [];
     for (const control of root.querySelectorAll<HTMLElement>(selector)) {
       const rect = control.getBoundingClientRect();
@@ -390,9 +567,10 @@ for (const mode of Object.keys(MODES) as Mode[]) {
     test.setTimeout(120_000);
     await mount(<TargetSizePreview />);
     await setMode(page, mode);
-    expect(await stolenPoints(page), "points taken by another element").toEqual(
-      [],
-    );
+    expect(
+      await stolenPoints(page.getByTestId("preview")),
+      "points taken by another element",
+    ).toEqual([]);
   });
 }
 

@@ -247,7 +247,9 @@ for (const item of registry.items) {
           `or use APIs exported by the declared package.`,
       );
     }
-    const missingRules = range ? missingUiPresetRules(shimSource, range) : [];
+    const missingRules = range
+      ? missingUiPresetRules(shimSource, range, item.name)
+      : [];
     if (missingRules.length > 0) {
       errors.push(
         `Item "${item.name}" (${file.path}) requires preset rules ${missingRules.join(", ")}, ` +

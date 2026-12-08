@@ -7,15 +7,29 @@ export const UI_CANARY_RANGE = "canary";
 
 // These class markers rely on rules absent from the published preset. Scan
 // installed sources so composite items inherit a dependency from their files.
-const PRESET_GAPS = new Map([
-  ["^0.4.0", ["ui-effect-clip", "ui-magnetic-button"]],
+const PRESET_GAPS = new Map<string, [marker: string, item?: string][]>([
+  [
+    "^0.4.0",
+    [
+      ["ui-effect-clip"],
+      ["ui-magnetic-button"],
+      // The CheckboxGroup shim imports Checkbox from the installed package.
+      ["ui-hit-area-choice", "checkbox-group"],
+    ],
+  ],
 ]);
 
-export function missingUiPresetRules(source: string, range: string): string[] {
-  const markers = PRESET_GAPS.get(range);
-  if (!markers) return [];
+export function missingUiPresetRules(
+  source: string,
+  range: string,
+  item: string,
+): string[] {
+  const gaps = PRESET_GAPS.get(range);
+  if (!gaps) return [];
   const tokens = new Set(source.match(/[\w-]+/g));
-  return markers.filter((marker) => tokens.has(marker));
+  return gaps.flatMap(([marker, dependentItem]) =>
+    tokens.has(marker) || dependentItem === item ? [marker] : [],
+  );
 }
 
 export function publishedExportsPath(version: string): URL {

@@ -444,7 +444,7 @@ for (const item of registry.items) {
     ...new Set(
       sources.flatMap((source) => [
         ...missingUiExports(source, publishedExports),
-        ...missingUiPresetRules(source, PACKAGE_VERSION_RANGE).map(
+        ...missingUiPresetRules(source, PACKAGE_VERSION_RANGE, item.name).map(
           (marker) => `preset rule ${marker}`,
         ),
       ]),

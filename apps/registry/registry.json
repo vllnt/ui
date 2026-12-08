@@ -1615,11 +1615,15 @@
         {
           "path": "registry/default/checkbox/checkbox.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-hit-area.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui@canary",
         "@ui-sdk/react@0.1.0-beta.7",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -1652,7 +1656,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui@canary"
       ],
       "category": "form",
       "version": "0.4.0",
@@ -6214,11 +6218,15 @@
         {
           "path": "registry/default/radio-group/radio-group.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-hit-area.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui@canary",
         "@ui-sdk/react@0.1.0-beta.7",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
