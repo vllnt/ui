@@ -1,4 +1,4 @@
-import { Renderer, definePreview } from '@storybook/react-vite'
+import { type ReactRenderer, definePreview } from '@storybook/react-vite'
 
 import addonDocs from '@storybook/addon-docs'
 import addonPerformance from '@github-ui/storybook-addon-performance-panel'
@@ -15,7 +15,7 @@ export default definePreview({
 
   decorators: [
     withUIAdapter,
-    withThemeByClassName<Renderer>({
+    withThemeByClassName<ReactRenderer>({
       themes: {
         light: '',
         dark: 'dark',

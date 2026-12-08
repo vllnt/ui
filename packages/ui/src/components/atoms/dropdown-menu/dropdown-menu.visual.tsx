@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/experimental-ct-react";
-import type { Locator, Page } from "@playwright/test";
+import type { Locator, Page } from "playwright/test";
 
 import {
   DropdownMenu,
@@ -398,7 +398,7 @@ for (const focusModel of ["roving", "virtual"] as const) {
       for (const [key, name] of [
         ["Tab", "After"],
         ["Shift+Tab", "Before"],
-      ]) {
+      ] as const) {
         await trigger.focus();
         await page.keyboard.press(opener);
         await expect(menu).toBeVisible();
@@ -431,7 +431,7 @@ test("Tab and Shift+Tab from a roving menu with items move on from the trigger",
   for (const [key, name] of [
     ["Tab", "After"],
     ["Shift+Tab", "Before"],
-  ]) {
+  ] as const) {
     await page.getByRole("button", { name: "Menu" }).focus();
     await page.keyboard.press("Enter");
     await expect(menu.getByRole("menuitem", { name: "Cut" })).toBeFocused();

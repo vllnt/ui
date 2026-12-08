@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "declaration": false,
+    "noEmit": true
+  },
+  "include": [
+    "src/types",
+    ".storybook/side-effect-imports.d.ts",
+    ".storybook/next-image-stub.ts",
+    ".storybook/next-stubs.ts",
+    ".storybook/next-themes-stub.ts",
+    ".storybook/preview.ts",
+    ".storybook/vitest-gate-commands.ts",
+    ".storybook/vitest.setup.ts"
+  ],
+  "exclude": ["node_modules"]
+}

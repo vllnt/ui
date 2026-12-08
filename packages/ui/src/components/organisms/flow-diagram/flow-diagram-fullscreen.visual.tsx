@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/experimental-ct-react";
-import type { Locator } from "@playwright/test";
+import type { Locator } from "playwright/test";
 
 import { FlowDiagram } from "./flow-diagram";
 

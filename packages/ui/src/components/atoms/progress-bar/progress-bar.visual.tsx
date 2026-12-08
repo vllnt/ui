@@ -4,7 +4,7 @@ import { ProgressBar } from "./progress-bar";
 
 test.describe("ProgressBar Visual", () => {
   test("default", async ({ mount, page }) => {
-    await mount(<ProgressBar />);
+    await mount(<ProgressBar max={100} value={40} />);
     await expect(page).toHaveScreenshot("progress-bar-default.png");
   });
 
