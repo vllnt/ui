@@ -132,7 +132,7 @@ test.describe("SocialFAB Visual", () => {
 
 const COLOR_SCHEMES = ["light", "dark"] as const;
 
-test.describe("SocialFAB touch taps after keyboard opening", () => {
+test.describe("SocialFAB touch presses after keyboard opening", () => {
   test.use({ hasTouch: true });
 
   for (const width of [1280, 390]) {
@@ -162,6 +162,42 @@ test.describe("SocialFAB touch taps after keyboard opening", () => {
       }
     });
   }
+
+  test("closes after a touch drag releases outside at 1280px without running the action", async ({
+    mount,
+    page,
+  }) => {
+    await page.setViewportSize({ height: 844, width: 1280 });
+    await mount(<SocialFabRecordingEvents />);
+    const main = page.locator("button[aria-label]");
+    const copy = page.getByRole("button", { name: "Copy link" });
+
+    await main.focus();
+    await page.keyboard.press("Enter");
+    await expect(main).toHaveAttribute("aria-expanded", "true");
+    await page.addStyleTag({ content: "button { touch-action: none; }" });
+    const box = await copy.boundingBox();
+    if (!box) throw new Error("Expected Copy link to have a bounding box");
+
+    const session = await page.context().newCDPSession(page);
+    await session.send("Input.dispatchTouchEvent", {
+      touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
+      type: "touchStart",
+    });
+    await session.send("Input.dispatchTouchEvent", {
+      touchPoints: [{ x: 5, y: 5 }],
+      type: "touchMove",
+    });
+    await expect(main).toHaveAttribute("aria-expanded", "true");
+    await session.send("Input.dispatchTouchEvent", {
+      touchPoints: [],
+      type: "touchEnd",
+    });
+
+    await expect(page.getByLabel("Actions run")).toHaveText("");
+    await expect(main).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByLabel("Closes reported")).toHaveText("drag_out");
+  });
 });
 
 for (const scheme of COLOR_SCHEMES) {

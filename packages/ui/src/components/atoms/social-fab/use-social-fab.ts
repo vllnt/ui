@@ -2,7 +2,7 @@
 
 import {
   type FocusEvent,
-  type MouseEvent,
+  type MouseEvent as ReactMouseEvent,
   useCallback,
   useEffect,
   useRef,
@@ -124,12 +124,17 @@ export function useSocialFab(options: UseSocialFabOptions = {}) {
 
   useEffect(() => () => releasePress.current?.(), []);
 
+  const close = (trigger: string) => {
+    expansion.close(trigger);
+    shareMenu.reset();
+  };
+
   /* A touch tap can deliver mousedown after pointerup. Track that mouse
    * press for its own lifetime so the focus change cannot swallow the click. */
   const handlePress = ({
     currentTarget,
     nativeEvent,
-  }: MouseEvent<HTMLElement>) => {
+  }: ReactMouseEvent<HTMLElement>) => {
     if (releasePress.current) return;
 
     const ownerDocument = currentTarget.ownerDocument;
@@ -137,25 +142,41 @@ export function useSocialFab(options: UseSocialFabOptions = {}) {
       "pointerId" in nativeEvent ? nativeEvent.pointerId : undefined;
     const controller = new AbortController();
     const options = { capture: true, signal: controller.signal };
-    const release = (event?: Event) => {
+    const release = (event?: MouseEvent) => {
       if (event && "pointerId" in event && event.pointerId !== pointerId)
         return;
       controller.abort();
       releasePress.current = undefined;
+
+      /* Pointer capture can deliver a release to the FAB after the pointer
+       * leaves it. Releases routed outside already use the normal leave path. */
+      if (
+        event?.type !== "pointerup" ||
+        !expansion.isExpanded ||
+        !event.composedPath().includes(currentTarget)
+      ) {
+        return;
+      }
+
+      const { bottom, left, right, top } =
+        currentTarget.getBoundingClientRect();
+      const { clientX, clientY } = event;
+      if (
+        clientX < left ||
+        clientX > right ||
+        clientY < top ||
+        clientY > bottom
+      ) {
+        close("drag_out");
+      }
     };
     releasePress.current = release;
 
-    if (pointerId === undefined) {
-      ownerDocument.addEventListener("mouseup", release, options);
-    } else {
-      ownerDocument.addEventListener("pointerup", release, options);
-      ownerDocument.addEventListener("pointercancel", release, options);
-    }
-  };
-
-  const close = (trigger: string) => {
-    expansion.close(trigger);
-    shareMenu.reset();
+    const releaseEvents: ("mouseup" | "pointercancel" | "pointerup")[] =
+      pointerId === undefined ? ["mouseup"] : ["pointerup", "pointercancel"];
+    releaseEvents.forEach((type) => {
+      ownerDocument.addEventListener(type, release, options);
+    });
   };
 
   /* WCAG 1.4.13: Escape closes a hover-opened panel without moving the pointer. */
