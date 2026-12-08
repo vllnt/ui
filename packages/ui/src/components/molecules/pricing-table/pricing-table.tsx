@@ -209,7 +209,7 @@ function PlanCta({ cta, highlighted }: PlanCtaProps): ReactNode {
   const { label, onClick: handleCtaClick, variant } = cta;
   return (
     <Button
-      className="mt-auto w-full"
+      className={cn("mt-auto w-full", variant === "unstyled" && FOCUS_RING)}
       onClick={handleCtaClick}
       type="button"
       variant={variant ?? (highlighted ? "default" : "outline")}

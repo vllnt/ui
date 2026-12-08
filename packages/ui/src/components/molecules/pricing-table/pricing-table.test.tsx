@@ -26,20 +26,23 @@ describe("PricingPlan", () => {
     expect(screen.getByText("Most Popular")).toBeInTheDocument();
   });
 
-  it("invokes the cta onClick", () => {
-    const onClick = vi.fn();
-    render(
-      <PricingPlan
-        cta={{ label: "Start trial", onClick }}
-        name="Pro"
-        price="$29"
-      />,
-    );
-    const action = screen.getByRole("button", { name: "Start trial" });
-    expect(action).toHaveClass(FOCUS_RING);
-    fireEvent.click(action);
-    expect(onClick).toHaveBeenCalledTimes(1);
-  });
+  it.each([undefined, "outline", "unstyled"] as const)(
+    "rings the %s cta and invokes its onClick",
+    (variant) => {
+      const onClick = vi.fn();
+      render(
+        <PricingPlan
+          cta={{ label: "Join", onClick, variant }}
+          name="Pro"
+          price="$29"
+        />,
+      );
+      const action = screen.getByRole("button", { name: "Join" });
+      expect(action).toHaveClass(FOCUS_RING);
+      fireEvent.click(action);
+      expect(onClick).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it("renders included, excluded (struck-through) and limited-value features with accessible indicators", () => {
     render(
