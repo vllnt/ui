@@ -1,4 +1,5 @@
 import { expect } from "@playwright/experimental-ct-react";
+import type { Locator } from "playwright/test";
 import type { CSSProperties } from "react";
 
 import { expectRendered, test } from "../../../../playwright/ct";
@@ -159,91 +160,165 @@ test("keeps a wrapped linked title above its date at 390px", async ({
 });
 
 for (const lines of [1, 2, 3]) {
-  test(`paints all four ring edges over ${lines.toString()}-line endpoint titles at 390px`, async ({
+  test(`preserves main's track and legend position for ${lines.toString()}-line linked titles`, async ({
     mount,
     page,
   }) => {
     await page.setViewportSize({ height: 720, width: 390 });
-    const endpoints = focusEvents.filter(({ year }) => year !== 50);
     const timeline = await mount(
       <HistoricTimeline
+        categories={[{ id: "test", label: "Timeline category" }]}
         endYear={100}
-        events={endpoints.map((event) => ({
-          ...event,
-          title: (
-            <mark>
-              {event.title}
-              {lines >= 2 && (
-                <>
-                  <br />
-                  Second line
-                </>
-              )}
-              {lines >= 3 && (
-                <>
-                  <br />
-                  Third line
-                </>
-              )}
-            </mark>
-          ),
-        }))}
+        events={[
+          {
+            href: "#event",
+            id: "event",
+            title: Array.from({ length: lines }, (_, line) => (
+              <span className="block" key={line}>
+                Event title
+              </span>
+            )),
+            year: 50,
+          },
+        ]}
         startYear={0}
-        style={{ "--ring": "0.6 0 0" } as CSSProperties}
       />,
     );
+    const track = timeline.locator("[data-event-year]").locator("..");
+    const legend = timeline.locator("[data-category-id=test]").locator("..");
 
-    for (const event of endpoints) {
-      const link = timeline.getByRole("link", {
-        name: new RegExp(event.title),
-      });
-      await page.keyboard.press("Tab");
-      await expect(link).toBeFocused();
+    const expectMainLayout = async (state: string) => {
+      const [timelineBox, trackBox, legendBox] = await Promise.all([
+        timeline.boundingBox(),
+        track.boundingBox(),
+        legend.boundingBox(),
+      ]);
+      if (!timelineBox || !trackBox || !legendBox)
+        throw new Error("Expected a track and legend");
+      expect.soft(trackBox.height, state).toBe(80);
+      expect.soft(legendBox.y - timelineBox.y, state).toBe(109);
+    };
 
-      const box = await link.boundingBox();
-      const mark = await link.locator("mark").boundingBox();
-      if (!box || !mark) throw new Error("Expected a visible link and mark");
-
-      // The 2px stroke sits 2px outside the link. Sample the side strokes
-      // over the first line of the mark, and both horizontal strokes.
-      const x = Math.floor(box.x + box.width / 2);
-      const y = Math.floor(mark.y + mark.height / (2 * lines));
-      const edges = [
-        { edge: "left", x: Math.floor(box.x - 3), y },
-        { edge: "right", x: Math.floor(box.x + box.width + 3), y },
-        { edge: "top", x, y: Math.floor(box.y - 3) },
-        { edge: "bottom", x, y: Math.floor(box.y + box.height + 3) },
-      ];
-      const outer = event.year === 0 ? edges[0] : edges[1];
-      if (!outer) throw new Error("Expected the outside edge of the ring");
-      expect(outer.x).toBeGreaterThanOrEqual(mark.x);
-      expect(outer.x).toBeLessThan(mark.x + mark.width);
-
-      const screenshot = await page.screenshot({ scale: "css" });
-      const pixels = await page.evaluate(
-        async ({ base64, edges }) => {
-          const image = new Image();
-          image.src = `data:image/png;base64,${base64}`;
-          await image.decode();
-          const canvas = document.createElement("canvas");
-          canvas.width = image.width;
-          canvas.height = image.height;
-          const context = canvas.getContext("2d");
-          if (!context) throw new Error("Expected a 2D canvas context");
-          context.drawImage(image, 0, 0);
-          return edges.map(({ x, y }) =>
-            Array.from(context.getImageData(x, y, 1, 1).data),
-          );
-        },
-        { base64: screenshot.toString("base64"), edges },
-      );
-      for (const [index, { edge }] of edges.entries()) {
-        expect
-          .soft(pixels[index], `${event.title} ${edge}`)
-          .toEqual([128, 128, 128, 255]);
-      }
-    }
+    await expectMainLayout("rest");
+    await timeline.getByRole("link").hover();
+    await expectMainLayout("hover");
   });
+}
+
+/**
+ * The indicator is positioned relative to the label box, whose top left is
+ * also the link's top left.
+ */
+function getIndicator(link: Locator) {
+  return link.evaluate((element) => {
+    const label = element.getBoundingClientRect();
+    const ring = getComputedStyle(element, "::after");
+    const left = label.x + Number.parseFloat(ring.left);
+    const top = label.y + Number.parseFloat(ring.top);
+    return {
+      left,
+      top,
+      right: left + Number.parseFloat(ring.width),
+      bottom: top + Number.parseFloat(ring.height),
+      shadow: ring.boxShadow,
+    };
+  });
+}
+
+for (const lines of [1, 2, 3]) {
+  for (const highlighted of [false, true]) {
+    const kind = highlighted ? "highlighted" : "plain";
+    test(`paints all four ring edges for ${lines.toString()}-line ${kind} endpoint titles at 390px`, async ({
+      mount,
+      page,
+    }) => {
+      await page.setViewportSize({ height: 720, width: 390 });
+      const endpoints = focusEvents.filter(({ year }) => year !== 50);
+      const timeline = await mount(
+        <HistoricTimeline
+          endYear={100}
+          events={endpoints.map((event) => {
+            const title = (
+              <>
+                {event.title}
+                {lines >= 2 && (
+                  <>
+                    <br />
+                    Second line
+                  </>
+                )}
+                {lines >= 3 && (
+                  <>
+                    <br />
+                    Third line
+                  </>
+                )}
+              </>
+            );
+            return {
+              ...event,
+              title: highlighted ? <mark>{title}</mark> : title,
+            };
+          })}
+          startYear={0}
+          style={{ "--ring": "0.6 0 0" } as CSSProperties}
+        />,
+      );
+
+      for (const event of endpoints) {
+        const link = timeline.getByRole("link", {
+          name: new RegExp(event.title),
+        });
+        await page.keyboard.press("Tab");
+        await expect(link).toBeFocused();
+
+        const date = timeline.locator(`[data-event-id="${event.id}"] p`);
+        const [titleBox, dateBox, ring] = await Promise.all([
+          link.boundingBox(),
+          date.boundingBox(),
+          getIndicator(link),
+        ]);
+        if (!titleBox || !dateBox)
+          throw new Error("Expected a visible title and date");
+        expect(titleBox.y + titleBox.height).toBeLessThanOrEqual(dateBox.y);
+
+        const { left, top, right, bottom } = ring;
+        // The stroke is 2px wide and sits 2px outside the indicator box.
+        const x = Math.floor((left + right) / 2);
+        const y = Math.floor((top + bottom) / 2);
+        const edges = [
+          { edge: "left", x: Math.floor(left - 3), y },
+          { edge: "right", x: Math.floor(right + 3), y },
+          { edge: "top", x, y: Math.floor(top - 3) },
+          { edge: "bottom", x, y: Math.floor(bottom + 3) },
+        ];
+
+        const screenshot = await page.screenshot({ scale: "css" });
+        const pixels = await page.evaluate(
+          async ({ base64, edges }) => {
+            const image = new Image();
+            image.src = `data:image/png;base64,${base64}`;
+            await image.decode();
+            const canvas = document.createElement("canvas");
+            canvas.width = image.width;
+            canvas.height = image.height;
+            const context = canvas.getContext("2d");
+            if (!context) throw new Error("Expected a 2D canvas context");
+            context.drawImage(image, 0, 0);
+            return edges.map(({ x, y }) =>
+              Array.from(context.getImageData(x, y, 1, 1).data),
+            );
+          },
+          { base64: screenshot.toString("base64"), edges },
+        );
+        for (const [index, { edge }] of edges.entries()) {
+          expect
+            .soft(pixels[index], `${event.title} ${edge}`)
+            .toEqual([128, 128, 128, 255]);
+        }
+      }
+    });
+  }
 }
 
 for (const width of [320, 390, 768, 1280]) {
@@ -261,20 +336,19 @@ for (const width of [320, 390, 768, 1280]) {
       const link = timeline.getByRole("link", { name: event.title });
       await page.keyboard.press("Tab");
       await expect(link).toBeFocused();
-      await expect(link).toHaveCSS("box-shadow", /0px 0px 0px 4px/);
-
-      const [bounds, box] = await Promise.all([
+      const [bounds, ring] = await Promise.all([
         track.boundingBox(),
-        link.boundingBox(),
+        getIndicator(link),
       ]);
-      if (!bounds || !box) throw new Error("Expected a visible track and link");
+      if (!bounds) throw new Error("Expected a visible track");
 
-      expect(box.x - 4, event.title).toBeGreaterThanOrEqual(bounds.x);
-      expect(box.x + box.width + 4, event.title).toBeLessThanOrEqual(
+      expect(ring.shadow).toMatch(/0px 0px 0px 4px/);
+      expect(ring.left - 4, event.title).toBeGreaterThanOrEqual(bounds.x);
+      expect(ring.right + 4, event.title).toBeLessThanOrEqual(
         bounds.x + bounds.width,
       );
-      expect(box.y - 4, event.title).toBeGreaterThanOrEqual(bounds.y);
-      expect(box.y + box.height + 4, event.title).toBeLessThanOrEqual(
+      expect(ring.top - 4, event.title).toBeGreaterThanOrEqual(bounds.y);
+      expect(ring.bottom + 4, event.title).toBeLessThanOrEqual(
         bounds.y + bounds.height,
       );
     }
@@ -294,9 +368,12 @@ for (const event of focusEvents) {
       <HistoricTimeline endYear={100} events={focusEvents} startYear={0} />,
     );
     const link = timeline.getByRole("link", { name: event.title });
+    const rest = await getIndicator(link);
     await link.click();
     await expect(link).toBeFocused();
     await expect(link).toHaveCSS("box-shadow", "none");
+    expect((await getIndicator(link)).shadow).toBe(rest.shadow);
+    expect(rest.shadow).not.toMatch(/0px 0px 0px 4px/);
     await expect(link).toHaveCSS("text-decoration-line", "underline");
     await expect(page).toHaveURL(new RegExp(`${event.href}$`));
   });
