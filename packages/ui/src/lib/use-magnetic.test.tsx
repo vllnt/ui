@@ -43,7 +43,11 @@ function pull(element: ReactElement) {
     target,
     new MouseEvent("pointermove", { bubbles: true, clientX: 100, clientY: 0 }),
   );
-  return target;
+  const visual =
+    target instanceof HTMLButtonElement ? target.firstElementChild : target;
+  if (!(visual instanceof HTMLElement))
+    throw new Error("Expected visual element");
+  return { target, visual };
 }
 
 afterEach(() => {
@@ -56,26 +60,26 @@ describe("useMagnetic", () => {
     ({ tag, ui }) => {
       stubMatchMedia();
       const frames = stubAnimationFrame();
-      const target = pull(ui(0.5));
+      const { target, visual } = pull(ui(0.5));
       frames.flush();
       expect(target.tagName).toBe(tag);
-      expect(target.style.transform).toBe("translate(25px, -25px)");
+      expect(visual.style.transform).toBe("translate(25px, -25px)");
     },
   );
 
   it.each(CASES)("$name pulls by 0.4 by default", ({ ui }) => {
     stubMatchMedia();
     const frames = stubAnimationFrame();
-    const target = pull(ui());
+    const { visual } = pull(ui());
     frames.flush();
-    expect(target.style.transform).toBe("translate(20px, -20px)");
+    expect(visual.style.transform).toBe("translate(20px, -20px)");
   });
 
   it.each(CASES)("$name stays put under reduced motion", ({ ui }) => {
     stubMatchMedia(true);
     const frames = stubAnimationFrame();
-    const target = pull(ui());
+    const { visual } = pull(ui());
     expect(frames.pending()).toBe(0);
-    expect(target.style.transform).toBe("");
+    expect(visual.style.transform).toBe("");
   });
 });

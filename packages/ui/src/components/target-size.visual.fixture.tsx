@@ -289,13 +289,13 @@ export function TargetSizePreview() {
 export function AdjacentActionsPreview() {
   return (
     <div className="bg-background p-20">
-      <div className="flex w-40 flex-col">
+      <div className="flex w-40 flex-col" data-hit-row="">
         <Link href="#adjacent" size="lg">
           Adjacent link
         </Link>
         <ShinyButton>Below link</ShinyButton>
       </div>
-      <div className="mt-20 flex w-40 flex-wrap gap-1">
+      <div className="mt-20 flex w-40 flex-wrap gap-1" data-hit-row="">
         <ShimmerButton>First action</ShimmerButton>
         <ShinyButton>Second action</ShinyButton>
       </div>
@@ -315,13 +315,35 @@ export function ConstrainedActionsPreview() {
 export function MagneticRowPreview() {
   return (
     <div className="p-20">
-      <div className="flex w-36 flex-wrap gap-1">
+      <div className="flex w-36 flex-wrap gap-1" data-hit-row="">
         <Link href="#earlier" size="lg">
           Earlier action
         </Link>
         <MagneticButton className="rounded-md px-4 py-2 text-sm">
           Magnetic
         </MagneticButton>
+      </div>
+    </div>
+  );
+}
+
+export function HitRowCascadePreview() {
+  return (
+    <div>
+      <div className="isolation-auto" data-hit-row="">
+        <Button className="after:z-10">Utility override</Button>
+      </div>
+      <div className="consumer-row" data-hit-row="">
+        <Button className="consumer-hit">Authored override</Button>
+      </div>
+      <div data-hit-row="">
+        <Button>Library hit area</Button>
+        <span className="relative after:absolute after:size-full after:z-10">
+          Consumer decoration
+        </span>
+      </div>
+      <div>
+        <Button>Unmarked row</Button>
       </div>
     </div>
   );

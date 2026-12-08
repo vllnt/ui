@@ -33,28 +33,26 @@ export const ShimmerButton = /* @__PURE__ */ named(
       <button
         className={cn(
           HIT_AREA,
-          "inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+          "inline-flex items-center justify-center rounded-md bg-primary text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
           className,
         )}
         ref={ref}
         type="button"
         {...props}
       >
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
-        >
+        <span className="relative inline-flex min-w-0 flex-auto items-center justify-center self-stretch overflow-hidden rounded-[inherit] px-4 py-2">
           <span
-            className="absolute inset-0 -translate-x-full animate-shimmer motion-reduce:animate-none"
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -translate-x-full animate-shimmer motion-reduce:animate-none"
             style={{
               animationDuration: `${shimmerDuration}s`,
               background:
                 "linear-gradient(90deg, transparent, oklch(var(--primary-foreground) / 0.4), transparent)",
             }}
           />
-        </span>
-        <span className="relative z-10 inline-flex min-w-0 items-center gap-2 overflow-hidden">
-          {children}
+          <span className="relative z-10 inline-flex items-center gap-2">
+            {children}
+          </span>
         </span>
       </button>
     );

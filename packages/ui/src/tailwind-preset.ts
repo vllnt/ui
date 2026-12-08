@@ -2,6 +2,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import type { Config } from "tailwindcss";
+import type { PluginAPI } from "tailwindcss/types/config";
 
 import { animatePlugin } from "./tailwind-animate";
 
@@ -16,7 +17,30 @@ const preset: Partial<Config> = {
     `!${join(__dirname, "lib/tailwind-merge-config.js")}`,
   ],
   darkMode: ["class"],
-  plugins: [animatePlugin],
+  plugins: [
+    animatePlugin,
+    // The preset provides these defaults when the app imports theme variables.
+    ({ addComponents }: PluginAPI) => {
+      addComponents({
+        ".ui-hit-area::after": {
+          content: '""',
+          height: "100%",
+          left: "50%",
+          minHeight: "var(--target-min, 1.5rem)",
+          minWidth: "var(--target-min, 1.5rem)",
+          position: "absolute",
+          top: "50%",
+          transform: "translate(-50%, -50%)",
+          width: "100%",
+        },
+        // An explicit row marker opts in to this stacking order.
+        ":where([data-hit-row])": { isolation: "isolate" },
+        ":where([data-hit-row]) > :where(.ui-hit-area)::after": {
+          zIndex: "-1",
+        },
+      });
+    },
+  ],
   theme: {
     container: {
       center: true,

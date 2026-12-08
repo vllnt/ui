@@ -433,18 +433,6 @@
 }
 
 /*
- * Keep hit extensions below visible siblings without trapping fixed layers.
- * Tailwind 3 drops selectors using variant classes inside its layers.
- */
-:has(> .after\:size-full):not(:has(.fixed)) {
-  isolation: isolate;
-
-  > .after\:size-full::after {
-    z-index: -1;
-  }
-}
-
-/*
  * Glass material (DESIGN.md "Glass material"). A glass part is a tint drawn
  * top to bottom (--material-glass-tint-top to -tint-bottom, or the dense pair
  * with .vllnt-glass-dense), a white sheen over it (a specular gradient and an
@@ -987,28 +975,28 @@
     --tw-enter-translate-y: 0;
     --tw-exit-translate-x: 0;
     --tw-exit-translate-y: 0;
-  }
 
-  [data-command-dialog][data-fullscreen-below="640"] > [cmdk-root] {
-    border-radius: 0;
-    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
-      max(0px, calc(env(safe-area-inset-bottom, 0px) - var(--keyboard-inset, 0px)))
-      env(safe-area-inset-left, 0px);
-  }
+    & > [cmdk-root] {
+      border-radius: 0;
+      padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+        max(0px, calc(env(safe-area-inset-bottom, 0px) - var(--keyboard-inset, 0px)))
+        env(safe-area-inset-left, 0px);
+    }
 
-  [data-command-dialog][data-fullscreen-below="640"] [cmdk-input-wrapper] {
-    padding-right: 3rem;
-  }
+    & [cmdk-input-wrapper] {
+      padding-right: 3rem;
+    }
 
-  [data-command-dialog][data-fullscreen-below="640"] [cmdk-list] {
-    max-height: none;
-  }
+    & [cmdk-list] {
+      max-height: none;
+    }
 
-  [data-command-dialog][data-fullscreen-below="640"] > button {
-    top: calc(env(safe-area-inset-top, 0px) + 2px);
-    right: calc(env(safe-area-inset-right, 0px) + 2px);
-    min-width: 44px;
-    min-height: 44px;
+    & > button {
+      top: calc(env(safe-area-inset-top, 0px) + 2px);
+      right: calc(env(safe-area-inset-right, 0px) + 2px);
+      min-width: 44px;
+      min-height: 44px;
+    }
   }
 }
 
@@ -1025,28 +1013,28 @@
     --tw-enter-translate-y: 0;
     --tw-exit-translate-x: 0;
     --tw-exit-translate-y: 0;
-  }
 
-  [data-command-dialog][data-fullscreen-below="768"] > [cmdk-root] {
-    border-radius: 0;
-    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
-      max(0px, calc(env(safe-area-inset-bottom, 0px) - var(--keyboard-inset, 0px)))
-      env(safe-area-inset-left, 0px);
-  }
+    & > [cmdk-root] {
+      border-radius: 0;
+      padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+        max(0px, calc(env(safe-area-inset-bottom, 0px) - var(--keyboard-inset, 0px)))
+        env(safe-area-inset-left, 0px);
+    }
 
-  [data-command-dialog][data-fullscreen-below="768"] [cmdk-input-wrapper] {
-    padding-right: 3rem;
-  }
+    & [cmdk-input-wrapper] {
+      padding-right: 3rem;
+    }
 
-  [data-command-dialog][data-fullscreen-below="768"] [cmdk-list] {
-    max-height: none;
-  }
+    & [cmdk-list] {
+      max-height: none;
+    }
 
-  [data-command-dialog][data-fullscreen-below="768"] > button {
-    top: calc(env(safe-area-inset-top, 0px) + 2px);
-    right: calc(env(safe-area-inset-right, 0px) + 2px);
-    min-width: 44px;
-    min-height: 44px;
+    & > button {
+      top: calc(env(safe-area-inset-top, 0px) + 2px);
+      right: calc(env(safe-area-inset-right, 0px) + 2px);
+      min-width: 44px;
+      min-height: 44px;
+    }
   }
 }
 
@@ -1063,28 +1051,28 @@
     --tw-enter-translate-y: 0;
     --tw-exit-translate-x: 0;
     --tw-exit-translate-y: 0;
-  }
 
-  [data-command-dialog][data-fullscreen-below="1024"] > [cmdk-root] {
-    border-radius: 0;
-    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
-      max(0px, calc(env(safe-area-inset-bottom, 0px) - var(--keyboard-inset, 0px)))
-      env(safe-area-inset-left, 0px);
-  }
+    & > [cmdk-root] {
+      border-radius: 0;
+      padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+        max(0px, calc(env(safe-area-inset-bottom, 0px) - var(--keyboard-inset, 0px)))
+        env(safe-area-inset-left, 0px);
+    }
 
-  [data-command-dialog][data-fullscreen-below="1024"] [cmdk-input-wrapper] {
-    padding-right: 3rem;
-  }
+    & [cmdk-input-wrapper] {
+      padding-right: 3rem;
+    }
 
-  [data-command-dialog][data-fullscreen-below="1024"] [cmdk-list] {
-    max-height: none;
-  }
+    & [cmdk-list] {
+      max-height: none;
+    }
 
-  [data-command-dialog][data-fullscreen-below="1024"] > button {
-    top: calc(env(safe-area-inset-top, 0px) + 2px);
-    right: calc(env(safe-area-inset-right, 0px) + 2px);
-    min-width: 44px;
-    min-height: 44px;
+    & > button {
+      top: calc(env(safe-area-inset-top, 0px) + 2px);
+      right: calc(env(safe-area-inset-right, 0px) + 2px);
+      min-width: 44px;
+      min-height: 44px;
+    }
   }
 }
 

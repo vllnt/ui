@@ -34,7 +34,7 @@ export const Activate: Story = {
     await userEvent.keyboard(" ");
     await userEvent.click(button);
     await expect(args.onClick).toHaveBeenCalledTimes(3);
-    const sheen = button.querySelector<HTMLElement>('[aria-hidden="true"] > span');
+    const sheen = button.querySelector<HTMLElement>(".animate-shimmer");
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     await expect(sheen ? getComputedStyle(sheen).animationName : "").toBe(
       reduced ? "none" : "shimmer",

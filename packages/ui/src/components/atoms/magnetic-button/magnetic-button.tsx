@@ -34,19 +34,16 @@ export const MagneticButton = /* @__PURE__ */ named(
     style,
     ...props
   }: MagneticButtonProps & { ref?: React.Ref<HTMLButtonElement> }) => {
+    const visual = React.useRef<HTMLSpanElement>(null);
     const { onPointerLeave, onPointerMove } = useMagnetic<HTMLButtonElement>(
       strength,
       style,
+      visual,
     );
 
     return (
       <button
-        className={cn(
-          HIT_AREA,
-          "transition-transform duration-200 ease-out",
-          FOCUS_RING,
-          className,
-        )}
+        className={cn(HIT_AREA, FOCUS_RING, className)}
         onPointerLeave={onPointerLeave}
         onPointerMove={onPointerMove}
         ref={ref}
@@ -54,7 +51,12 @@ export const MagneticButton = /* @__PURE__ */ named(
         type="button"
         {...props}
       >
-        {children}
+        <span
+          className="pointer-events-none inline-block transition-transform duration-200 ease-out will-change-transform"
+          ref={visual}
+        >
+          {children}
+        </span>
       </button>
     );
   },

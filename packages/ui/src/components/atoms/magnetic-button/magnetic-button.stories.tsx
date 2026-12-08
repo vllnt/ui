@@ -44,6 +44,8 @@ export const PointerAndActivation: Story = {
     await pressStoryKey(userEvent, "Enter");
     await expect(args.onClick).toHaveBeenCalledOnce();
 
+    const visual = button.querySelector("span");
+    if (!visual) throw new Error("Expected visual span");
     const { height, left, top, width } = button.getBoundingClientRect();
     await userEvent.pointer({
       coords: { clientX: left + width / 2 + 20, clientY: top + height / 2 },
@@ -53,12 +55,12 @@ export const PointerAndActivation: Story = {
     // The gate uses reduced motion. The pull and reset also run with motion enabled.
     await new Promise(requestAnimationFrame);
     await waitFor(() =>
-      expect(button.style.transform).toBe(
+      expect(visual.style.transform).toBe(
         reduced ? "" : "translate(16px, 0px)",
       ),
     );
     await userEvent.unhover(button);
-    await waitFor(() => expect(button.style.transform).toBe(""));
+    await waitFor(() => expect(visual.style.transform).toBe(""));
   },
   // The play changes focus and transform while Visual Diff would capture it.
   tags: ["visual-skip"],

@@ -45,7 +45,7 @@ function renderTarget(style?: React.CSSProperties) {
   const layout = vi
     .spyOn(target, "getBoundingClientRect")
     .mockReturnValue(bounds(0, 0, 100));
-  return { layout, target, unmount };
+  return { layout, target, unmount, visual: visualOf(target) };
 }
 
 function targetOf(container: HTMLElement): HTMLElement {
@@ -53,6 +53,12 @@ function targetOf(container: HTMLElement): HTMLElement {
   if (!(target instanceof HTMLElement)) throw new Error("Expected element");
   vi.spyOn(target, "getBoundingClientRect").mockReturnValue(bounds(0, 0, 100));
   return target;
+}
+
+function visualOf(target: HTMLElement): HTMLElement {
+  const visual = target.firstElementChild;
+  if (!(visual instanceof HTMLElement)) throw new Error("Expected visual span");
+  return visual;
 }
 
 describe("MagneticButton", () => {
@@ -77,20 +83,21 @@ describe("MagneticButton pointer tracking", () => {
 
   it("follows the pointer on the next frame and resets on leave", () => {
     const frames = stubAnimationFrame();
-    const { target } = renderTarget();
+    const { target, visual } = renderTarget();
 
     movePointer(target, 100, 0);
-    expect(target.style.transform).toBe("");
+    expect(visual.style.transform).toBe("");
     frames.flush();
-    expect(target.style.transform).toBe("translate(20px, -20px)");
+    expect(visual.style.transform).toBe("translate(20px, -20px)");
 
-    fireEvent.pointerLeave(target);
     expect(target.style.transform).toBe("");
+    fireEvent.pointerLeave(target);
+    expect(visual.style.transform).toBe("");
   });
 
   it("reads layout once per frame however many pointer moves arrive", () => {
     const frames = stubAnimationFrame();
-    const { layout, target } = renderTarget();
+    const { layout, target, visual } = renderTarget();
 
     movePointer(target, 10, 90);
     movePointer(target, 60, 40);
@@ -99,29 +106,30 @@ describe("MagneticButton pointer tracking", () => {
     frames.flush();
 
     expect(layout).toHaveBeenCalledTimes(1);
-    expect(target.style.transform).toBe("translate(20px, -20px)");
+    expect(visual.style.transform).toBe("translate(20px, -20px)");
   });
 
   it("stays put under reduced motion", () => {
     stubMatchMedia(true);
     const frames = stubAnimationFrame();
-    const { target } = renderTarget();
+    const { target, visual } = renderTarget();
 
     movePointer(target, 100, 0);
     frames.flush();
 
-    expect(target.style.transform).toBe("");
+    expect(visual.style.transform).toBe("");
   });
 
   it("keeps a transform passed through style", () => {
     const frames = stubAnimationFrame();
-    const { target } = renderTarget({ transform: "none" });
+    const { target, visual } = renderTarget({ transform: "none" });
 
     movePointer(target, 100, 0);
     frames.flush();
     fireEvent.pointerLeave(target);
 
     expect(target.style.transform).toBe("none");
+    expect(visual.style.transform).toBe("");
   });
 
   it("cancels a pending frame on unmount", () => {
@@ -156,7 +164,7 @@ describe("MagneticButton lifecycle", () => {
     movePointer(target, 100, 0);
     frames.flush();
 
-    expect(target.style.transform).toBe("translate(20px, -20px)");
+    expect(visualOf(target).style.transform).toBe("translate(20px, -20px)");
   });
 
   it("resumes after an Activity hide/show cancels a pending frame", () => {
@@ -183,7 +191,7 @@ describe("MagneticButton lifecycle", () => {
     movePointer(target, 100, 0);
     frames.flush();
 
-    expect(target.style.transform).toBe("translate(20px, -20px)");
+    expect(visualOf(target).style.transform).toBe("translate(20px, -20px)");
   });
 
   it("runs the cleanup returned by a callback ref", () => {

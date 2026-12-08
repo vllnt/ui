@@ -6,6 +6,7 @@ import {
   AdjacentActionsPreview,
   ConstrainedActionsPreview,
   FloatingActionWithFooterPreview,
+  HitRowCascadePreview,
   MagneticRowPreview,
   TargetSizePreview,
 } from "./target-size.visual.fixture";
@@ -554,6 +555,120 @@ test("a wrapped magnetic button leaves the earlier link clickable in spatial mod
   await expect(page).toHaveURL(/#earlier$/);
 });
 
+test.describe("mouse and touch on the same device", () => {
+  test.use({ hasTouch: true });
+
+  test("magnetic motion keeps the earlier link tappable", async ({
+    mount,
+    page,
+  }) => {
+    await mount(<MagneticRowPreview />);
+    await setMode(page, "spatial");
+    const link = page.getByRole("link", { name: "Earlier action" });
+    const linkBox = await box(link);
+    const magnetic = page.getByRole("button", { name: "Magnetic" });
+    const before = await box(magnetic);
+    await page.mouse.move(
+      before.x + before.width / 2,
+      before.y + before.height / 2 - 4,
+    );
+    await expect
+      .poll(() =>
+        magnetic.evaluate(
+          (element) =>
+            getComputedStyle(element.firstElementChild ?? element).transform,
+        ),
+      )
+      .not.toBe("none");
+    await page.touchscreen.tap(
+      linkBox.x + linkBox.width / 2,
+      linkBox.y + linkBox.height - 2,
+    );
+    await expect(page).toHaveURL(/#earlier$/);
+    expect(await box(magnetic)).toEqual(before);
+  });
+});
+
+test("a nested fixed decoration leaves hit protection in place", async ({
+  mount,
+  page,
+}) => {
+  await mount(<MagneticRowPreview />);
+  await setMode(page, "spatial");
+  const row = page.locator("[data-hit-row]");
+  const link = page.getByRole("link", { name: "Earlier action" });
+  expect(await reachesBottomEdge(link)).toBe(true);
+  await row.evaluate((element) => {
+    const aside = document.createElement("aside");
+    const decoration = document.createElement("span");
+    decoration.className = "fixed";
+    aside.append(decoration);
+    element.append(aside);
+  });
+  expect(await reachesBottomEdge(link)).toBe(true);
+});
+
+function afterZIndex(locator: Locator): Promise<string> {
+  return locator.evaluate(
+    (element) => getComputedStyle(element, "::after").zIndex,
+  );
+}
+
+test("hit rows let the consumer isolation utility win", async ({
+  mount,
+  page,
+}) => {
+  await mount(<HitRowCascadePreview />);
+  const button = page.getByRole("button", { name: "Utility override" });
+  await expect(button.locator("..")).toHaveCSS("isolation", "auto");
+});
+
+test("hit rows let the consumer pseudo-element utility win", async ({
+  mount,
+  page,
+}) => {
+  await mount(<HitRowCascadePreview />);
+  const button = page.getByRole("button", { name: "Utility override" });
+  expect(await afterZIndex(button)).toBe("10");
+});
+
+test("hit rows let later authored classes win", async ({ mount, page }) => {
+  await mount(<HitRowCascadePreview />);
+  await page.addStyleTag({
+    content: ".consumer-row { isolation: auto } .consumer-hit::after { z-index: 20 }",
+  });
+  const button = page.getByRole("button", { name: "Authored override" });
+  expect([
+    await button
+      .locator("..")
+      .evaluate((element) => getComputedStyle(element).isolation),
+    await afterZIndex(button),
+  ]).toEqual(["auto", "20"]);
+});
+
+test("only the library marker changes pseudo-element stacking in a hit row", async ({
+  mount,
+  page,
+}) => {
+  await mount(<HitRowCascadePreview />);
+  const decoration = page.getByText("Consumer decoration");
+  expect(await afterZIndex(decoration)).toBe("10");
+  const button = page.getByRole("button", { name: "Library hit area" });
+  await expect(button.locator("..")).toHaveCSS("isolation", "isolate");
+  expect(await afterZIndex(button)).toBe("-1");
+});
+
+test("hit-area controls leave an unmarked row's stacking alone", async ({
+  mount,
+  page,
+}) => {
+  await mount(<HitRowCascadePreview />);
+  const button = page.getByRole("button", { name: "Unmarked row" });
+  await expect(button.locator("..")).toHaveCSS("isolation", "auto");
+});
+
+const OVERLAY_POSITIONS = ["fixed", "sticky", "absolute"] as const;
+
 for (const mode of Object.keys(MODES) as Mode[]) {
   test(`the floating action button stays above the footer with data-input="${mode}"`, async ({
     mount,
@@ -577,9 +692,54 @@ for (const mode of Object.keys(MODES) as Mode[]) {
     ).toBe(true);
     expect(await hitArea(fab, MODES[mode])).toMatchObject({ square: true });
   });
+
+  for (const position of OVERLAY_POSITIONS) {
+    test(`inline ${position} stays above the footer with data-input="${mode}"`, async ({
+      mount,
+      page,
+    }) => {
+      await mount(<FloatingActionWithFooterPreview />);
+      await setMode(page, mode);
+      const fab = page.getByRole("button", { name: "Floating action" });
+      await fab.evaluate((element, value) => {
+        element.classList.remove("fixed");
+        element.style.position = value;
+        if (value === "sticky") {
+          element.style.inset = "auto";
+          const host = element.parentElement;
+          if (host) host.style.cssText = "position:absolute;bottom:16px;right:16px";
+        }
+      }, position);
+      const footer = await box(page.getByRole("contentinfo"));
+      const button = await box(fab);
+      expect(button.y + button.height / 2).toBeGreaterThan(footer.y);
+      expect(button.y + button.height / 2).toBeLessThan(footer.y + footer.height);
+      await expect(fab).toHaveCSS("position", position);
+      await expect(fab).toHaveCSS("z-index", "40");
+      expect(await hitArea(fab, MODES[mode])).toMatchObject({ square: true });
+    });
+  }
 }
 
 for (const name of ["ShimmerLabelWithoutBreaks", "ShinyLabelWithoutBreaks"]) {
+  test(`${name} stays centred across the full pointer-mode clip`, async ({
+    mount,
+    page,
+  }) => {
+    await mount(<ConstrainedActionsPreview />);
+    await setMode(page, "pointer");
+    const button = page.getByRole("button", { name });
+    const label = button.getByText(name, { exact: true });
+    const offset = await label.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const text = range.getBoundingClientRect();
+      const root = element.closest("button")!.getBoundingClientRect();
+      return text.x + text.width / 2 - root.x - root.width / 2;
+    });
+    expect(offset).toBeCloseTo(0, 0);
+  });
+
   test(`${name} stays inside a constrained button`, async ({
     mount,
     page,
