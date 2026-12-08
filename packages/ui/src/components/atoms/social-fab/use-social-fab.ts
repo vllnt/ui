@@ -2,6 +2,7 @@
 
 import {
   type FocusEvent,
+  type MouseEvent,
   useCallback,
   useEffect,
   useRef,
@@ -57,13 +58,13 @@ function useExpansion(options: UseSocialFabOptions, isMobile: boolean) {
     else open("tap", device);
   }, [isMobile, isExpanded, close, open]);
 
-  const handleMouseEnter = useCallback(() => {
+  const handleMouseEnter = () => {
     if (!isMobile) open("hover", "desktop");
-  }, [isMobile, open]);
+  };
 
-  const handleMouseLeave = useCallback(() => {
+  const handleMouseLeave = () => {
     if (!isMobile) close("hover_leave");
-  }, [isMobile, close]);
+  };
 
   return {
     close,
@@ -115,74 +116,75 @@ function useShareMenu(
   };
 }
 
-/* Tracks a pointer press that starts inside the FAB, from `pointerdown` until
- * `pointerup` or `pointercancel` reaches the document, so a release outside
- * the FAB ends it too. Safari and macOS Firefox move no focus onto a pressed
- * button, so the press blurs the focused element with nothing taking focus.
- * The FAB must not read that as focus leaving, or it turns inert before the
- * button's `click` lands. */
-function usePressInside() {
-  const isPressed = useRef(false);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const options = { capture: true, signal: controller.signal };
-    const release = () => {
-      isPressed.current = false;
-    };
-    document.addEventListener("pointerup", release, options);
-    document.addEventListener("pointercancel", release, options);
-    return () => {
-      controller.abort();
-    };
-  }, []);
-
-  const handlePointerDown = useCallback(() => {
-    isPressed.current = true;
-  }, []);
-
-  return { handlePointerDown, isPressed };
-}
-
 export function useSocialFab(options: UseSocialFabOptions = {}) {
   const isMobile = useViewportBelow(768);
   const expansion = useExpansion(options, isMobile);
   const shareMenu = useShareMenu(options.onAction, isMobile);
-  const { handlePointerDown, isPressed } = usePressInside();
+  const releasePress = useRef<() => void>(undefined);
 
-  const close = useCallback(
-    (trigger: string) => {
-      expansion.close(trigger);
-      shareMenu.reset();
-    },
-    [expansion, shareMenu],
-  );
-  const closeOnEscape = useCallback(() => {
-    close("escape");
-  }, [close]);
+  useEffect(() => () => releasePress.current?.(), []);
+
+  /* A touch tap can deliver mousedown after pointerup. Track that mouse
+   * press for its own lifetime so the focus change cannot swallow the click. */
+  const handlePress = ({
+    currentTarget,
+    nativeEvent,
+  }: MouseEvent<HTMLElement>) => {
+    if (releasePress.current) return;
+
+    const ownerDocument = currentTarget.ownerDocument;
+    const pointerId =
+      "pointerId" in nativeEvent ? nativeEvent.pointerId : undefined;
+    const controller = new AbortController();
+    const options = { capture: true, signal: controller.signal };
+    const release = (event?: Event) => {
+      if (event && "pointerId" in event && event.pointerId !== pointerId)
+        return;
+      controller.abort();
+      releasePress.current = undefined;
+    };
+    releasePress.current = release;
+
+    if (pointerId === undefined) {
+      ownerDocument.addEventListener("mouseup", release, options);
+    } else {
+      ownerDocument.addEventListener("pointerup", release, options);
+      ownerDocument.addEventListener("pointercancel", release, options);
+    }
+  };
+
+  const close = (trigger: string) => {
+    expansion.close(trigger);
+    shareMenu.reset();
+  };
+
   /* WCAG 1.4.13: Escape closes a hover-opened panel without moving the pointer. */
-  useEscapeKey(closeOnEscape, { enabled: expansion.isExpanded });
+  useEscapeKey(
+    () => {
+      close("escape");
+    },
+    { enabled: expansion.isExpanded },
+  );
 
   /* Focus that leaves the FAB closes it; focus that moves between its buttons
    * does not. Neither does a focus loss to nothing during a press on the FAB.
    * A mobile panel closes by its own toggle and backdrop, and a closed panel
    * has nothing to close. */
-  const handleBlur = useCallback(
-    (event: FocusEvent<HTMLElement>) => {
-      if (isMobile || !expansion.isExpanded) return;
-      if (event.currentTarget.contains(event.relatedTarget)) return;
-      if (event.relatedTarget === null && isPressed.current) return;
-      close("blur");
-    },
-    [close, expansion.isExpanded, isMobile, isPressed],
-  );
+  const handleBlur = (event: FocusEvent<HTMLElement>) => {
+    if (isMobile || !expansion.isExpanded) return;
+    const next = event.relatedTarget;
+    if (event.currentTarget.contains(next) || (!next && releasePress.current)) {
+      return;
+    }
+    close("blur");
+  };
 
   return {
     close,
     handleBlur,
     handleMouseEnter: expansion.handleMouseEnter,
     handleMouseLeave: expansion.handleMouseLeave,
-    handlePointerDown,
+    handlePress: isMobile ? undefined : handlePress,
     handleShareHover: shareMenu.handleShareHover,
     handleShareLeave: shareMenu.handleShareLeave,
     handleShareToggle: shareMenu.handleShareToggle,

@@ -240,9 +240,9 @@ export function SocialFAB({
   const options: UseSocialFabOptions = { onAction, onClose, onOpen };
   const fab = useSocialFab(options);
 
-  const handleBackdrop = useCallback(() => {
+  const handleBackdrop = () => {
     fab.close("backdrop");
-  }, [fab]);
+  };
   const handlePlatformSelect = useCallback(
     (key: string) => {
       const platform = sharePlatforms.find((p) => p.key === key);
@@ -267,9 +267,10 @@ export function SocialFAB({
       <div
         className="fixed z-50 flex flex-col items-end gap-2"
         onBlur={fab.handleBlur}
+        onMouseDownCapture={fab.handlePress}
         onMouseEnter={fab.handleMouseEnter}
         onMouseLeave={fab.handleMouseLeave}
-        onPointerDown={fab.handlePointerDown}
+        onPointerDown={fab.handlePress}
         style={{ bottom: `${bottomOffset}px`, right: `${rightOffset}px` }}
       >
         <ExpandedPanel

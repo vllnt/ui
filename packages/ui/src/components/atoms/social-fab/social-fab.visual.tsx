@@ -132,6 +132,38 @@ test.describe("SocialFAB Visual", () => {
 
 const COLOR_SCHEMES = ["light", "dark"] as const;
 
+test.describe("SocialFAB touch taps after keyboard opening", () => {
+  test.use({ hasTouch: true });
+
+  for (const width of [1280, 390]) {
+    test(`runs Copy link once without taking focus at ${width}px`, async ({
+      mount,
+      page,
+    }) => {
+      await page.setViewportSize({ height: 844, width });
+      await mount(<SocialFabRecordingEvents />);
+      const main = page.locator("button[aria-label]");
+      const copy = page.getByRole("button", { name: "Copy link" });
+
+      await main.focus();
+      await page.keyboard.press("Enter");
+      await expect(main).toHaveAttribute("aria-expanded", "true");
+
+      await pressWithoutTakingFocus(copy);
+      await copy.tap();
+      await expect(page.getByLabel("Actions run")).toHaveText("copy");
+      await expect(page.locator("body")).toBeFocused();
+      await expect(page.getByLabel("Closes reported")).not.toContainText(
+        "blur",
+      );
+
+      if (width === 390) {
+        await expect(main).toHaveAttribute("aria-expanded", "true");
+      }
+    });
+  }
+});
+
 for (const scheme of COLOR_SCHEMES) {
   test.describe(`SocialFAB mouse press after keyboard opening, ${scheme}`, () => {
     test.beforeEach(async ({ page }) => {

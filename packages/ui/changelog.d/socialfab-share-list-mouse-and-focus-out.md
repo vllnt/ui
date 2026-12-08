@@ -10,7 +10,7 @@ type: Fixed
 - **`SocialFAB` closes when focus leaves it** (#1185) - Tab or Shift+Tab out of
   the FAB closes the panel and the share platforms and calls
   `onClose("blur")`. Before, they stayed open until Escape. Focus moving between
-  the FAB's own buttons keeps them open, and so does a mouse press on one of
-  them: Safari and macOS Firefox move no focus onto a pressed button, and the
-  FAB no longer closes under the press before the click lands. At a mobile width
-  nothing changes: the panel closes with its toggle or its backdrop.
+  the FAB's own buttons keeps them open. A mouse press or touch tap on a FAB
+  button can move focus off the panel before the click lands. The FAB now stays
+  open through that focus change so the button can run its action. At a mobile
+  width the panel closes with its toggle or backdrop.

@@ -1,3 +1,5 @@
+import { StrictMode } from "react";
+
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "storybook/test";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -494,5 +496,71 @@ describe("SocialFAB mouse press inside the FAB", () => {
     fireEvent.pointerDown(toggle);
     expect(await pressTab()).toBe("After the FAB");
     expect(onClose).toHaveBeenCalledExactlyOnceWith("blur");
+  });
+
+  it("keeps the press active when another pointer is pressed and released", () => {
+    const onClose = vi.fn();
+    const copyLink = focusCopyLinkOfOpenFab(onClose);
+    const mouse = { pointerId: 1, pointerType: "mouse" };
+    const touch = { pointerId: 2, pointerType: "touch" };
+
+    fireEvent.pointerDown(copyLink, mouse);
+    fireEvent.pointerDown(copyLink, touch);
+    fireEvent.pointerUp(document.body, touch);
+    act(() => {
+      copyLink.blur();
+    });
+    expect(onClose).not.toHaveBeenCalled();
+
+    act(() => {
+      copyLink.focus();
+    });
+    fireEvent.pointerUp(document.body, mouse);
+    act(() => {
+      copyLink.blur();
+    });
+    expect(onClose).toHaveBeenCalledExactlyOnceWith("blur");
+  });
+
+  it("removes document pointer listeners after release, cancel and unmount in StrictMode", () => {
+    const added = vi.spyOn(document, "addEventListener");
+    const removed = vi.spyOn(document, "removeEventListener");
+    const activeListeners = () =>
+      added.mock.calls.filter(
+        ([type, listener, options]) =>
+          (type === "pointerup" || type === "pointercancel") &&
+          !(typeof options === "object" && options.signal?.aborted) &&
+          !removed.mock.calls.some(
+            ([removedType, removedListener]) =>
+              removedType === type && removedListener === listener,
+          ),
+      );
+
+    try {
+      const { unmount } = render(
+        <StrictMode>
+          <SocialFAB actions={actions} labels={labels} />
+        </StrictMode>,
+      );
+      const main = getMainButton("Share");
+      const pointer = { pointerId: 1, pointerType: "touch" };
+      fireEvent.pointerDown(main, pointer);
+      expect(activeListeners()).toHaveLength(2);
+      fireEvent.pointerUp(document.body, pointer);
+      expect(activeListeners()).toHaveLength(0);
+
+      fireEvent.pointerDown(main, pointer);
+      expect(activeListeners()).toHaveLength(2);
+      fireEvent.pointerCancel(document.body, pointer);
+      expect(activeListeners()).toHaveLength(0);
+
+      fireEvent.pointerDown(main, pointer);
+      expect(activeListeners()).toHaveLength(2);
+      unmount();
+      expect(activeListeners()).toHaveLength(0);
+    } finally {
+      added.mockRestore();
+      removed.mockRestore();
+    }
   });
 });
