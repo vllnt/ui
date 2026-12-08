@@ -345,11 +345,9 @@ const FOCUS_PENDING: readonly string[] = [
   "molecules/knowledge-check/knowledge-check.tsx",
   "molecules/number-input/number-input.tsx",
   "molecules/pricing-table/pricing-table.tsx",
-  "molecules/progress-card/progress-card.tsx",
   "molecules/scope-selector/scope-selector.tsx",
   "molecules/sidebar/sidebar.tsx",
   "molecules/site-footer/site-footer.tsx",
-  "molecules/tutorial-card/tutorial-card.tsx",
   "organisms/combobox/combobox.tsx",
   "organisms/flow-diagram/flow-controls.tsx",
   "organisms/flow-diagram/flow-error-boundary.tsx",
@@ -362,7 +360,6 @@ const FOCUS_PENDING: readonly string[] = [
   "organisms/site-header/network-switcher.tsx",
   "organisms/site-header-static/site-header-static.tsx",
   "organisms/slideshow/slideshow.tsx",
-  "organisms/tutorial-complete/tutorial-complete.tsx",
   "organisms/tutorial-mdx/tutorial-mdx.tsx",
 ];
 
@@ -370,19 +367,35 @@ const FOCUS_PENDING: readonly string[] = [
  * The most files FOCUS_PENDING may hold: 55 when the guard landed. Each A3
  * follow-up that fixes files lowers it to the new length.
  */
-const FOCUS_PENDING_CEILING = 53;
+const FOCUS_PENDING_CEILING = 48;
+
+/** A component draws the ring inline or through the shared card-link classes. */
+function stylesFocus(source: string): boolean {
+  return (
+    source.includes("focus-visible") || /\bCARD_LINK_FOCUS_RING\b/.test(source)
+  );
+}
 
 function missingFocusStyle(): string[] {
   return FILES.filter(
     ({ code: source, file }) =>
       file.endsWith(".tsx") &&
       RENDERS_INTERACTIVE.test(source) &&
-      !source.includes("focus-visible") &&
+      !stylesFocus(source) &&
       !(file in FOCUS_ALLOWED),
   ).map(({ file }) => file);
 }
 
 describe("A3: focus is always visible", () => {
+  it("recognizes inline focus styles and the shared card-link ring", () => {
+    expect(stylesFocus('className="focus-visible:ring-2"')).toBe(true);
+    expect(stylesFocus("className={`block ${CARD_LINK_FOCUS_RING}`}")).toBe(
+      true,
+    );
+    expect(stylesFocus('className="block h-full"')).toBe(false);
+    expect(stylesFocus("NOT_CARD_LINK_FOCUS_RING")).toBe(false);
+  });
+
   it("sees native controls, roles and tab stops, not hidden inputs", () => {
     expect(RENDERS_INTERACTIVE.test("<button type='button'>")).toBe(true);
     expect(RENDERS_INTERACTIVE.test('<a\n href="/">')).toBe(true);

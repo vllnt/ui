@@ -4,6 +4,7 @@ import { memo, useEffect, useState } from "react";
 
 import type { ReactNode } from "react";
 
+import { CARD_LINK_FOCUS_RING } from "../../../lib/card-link-focus-ring";
 import { named } from "../../../lib/named";
 import { keyByOccurrence } from "../../../lib/occurrence-keys";
 import { useMounted } from "../../../lib/use-mounted";
@@ -96,7 +97,10 @@ function ContentCardImpl({
   const showProgress = isHydrated && progress && progress.completedCount > 0;
 
   return (
-    <LinkComponent className="block h-full" href={href}>
+    <LinkComponent
+      className={`block h-full rounded-lg ${CARD_LINK_FOCUS_RING}`}
+      href={href}
+    >
       <Card className="h-full flex flex-col hover:shadow-lg transition-shadow cursor-pointer">
         <CardHeader>
           {/* Badge and progress */}
