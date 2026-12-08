@@ -121,5 +121,6 @@ export const SelectedObjectActions: Story = {
     await expect(pin).toHaveAttribute("aria-pressed", "false");
   },
   render: () => <SelectedObjectDock />,
+  // The play function scrolls the region and toggles the pin after render.
   tags: ["visual-skip"],
 };

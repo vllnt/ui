@@ -101,5 +101,6 @@ export const KeyboardPlayerFocus: Story = {
       <VideoEmbed {...args} />
     </>
   ),
+  // The play function swaps the poster for the player after render.
   tags: ["visual-skip"],
 };

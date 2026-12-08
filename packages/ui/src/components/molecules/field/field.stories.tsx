@@ -102,5 +102,6 @@ export const ContactDetails: Story = {
       </Field>
     </Fieldset>
   ),
+  // This story tests behavior, and Invalid already holds the visual shot.
   tags: ["visual-skip"],
 };
