@@ -1,3 +1,5 @@
+import { expect } from "@playwright/experimental-ct-react";
+
 import { expectRendered, test } from "../../../../playwright/ct";
 
 import { AIToolCallDisplay } from "./ai-tool-call-display";
@@ -18,5 +20,30 @@ test.describe("AIToolCallDisplay Visual", () => {
     );
 
     await expectRendered(page);
+  });
+
+  test("rings the disclosures on keyboard focus", async ({ mount, page }) => {
+    const component = await mount(
+      <AIToolCallDisplay
+        input='{"suite":"ui"}'
+        output='{"status":"ok"}'
+        status="complete"
+        toolName="tests.run"
+      />,
+    );
+    const input = component.getByText("Tool input");
+    const output = component.getByText("Tool output");
+
+    await input.click();
+    await expect(input).toBeFocused();
+    await expect(input).toHaveCSS("box-shadow", "none");
+
+    await page.keyboard.press("Tab");
+    await expect(output).toBeFocused();
+    await expect(output).not.toHaveCSS("box-shadow", "none");
+
+    await page.keyboard.press("Shift+Tab");
+    await expect(input).toBeFocused();
+    await expect(input).not.toHaveCSS("box-shadow", "none");
   });
 });

@@ -325,16 +325,6 @@ const FOCUS_ALLOWED: Readonly<Record<string, string>> = {
  */
 const FOCUS_PENDING: readonly string[] = [
   "atoms/skip-link/skip-link.tsx",
-  "molecules/ai-tool-call-display/ai-tool-call-display.tsx",
-  "molecules/calendar/calendar-navigation.tsx",
-  "molecules/calendar/calendar-week-number.tsx",
-  "molecules/civilization-card/civilization-card.tsx",
-  "molecules/content-intro/content-intro.tsx",
-  "molecules/cookie-consent/cookie-consent.tsx",
-  "molecules/exercise/exercise.tsx",
-  "molecules/knowledge-check/knowledge-check.tsx",
-  "molecules/pricing-table/pricing-table.tsx",
-  "molecules/scope-selector/scope-selector.tsx",
   "molecules/site-footer/site-footer.tsx",
   "organisms/combobox/combobox.tsx",
   "organisms/flow-diagram/flow-controls.tsx",
@@ -354,7 +344,7 @@ const FOCUS_PENDING: readonly string[] = [
  * The most files FOCUS_PENDING may hold: 55 when the guard landed. Each A3
  * follow-up that fixes files lowers it to the new length.
  */
-const FOCUS_PENDING_CEILING = 24;
+const FOCUS_PENDING_CEILING = 14;
 
 function missingFocusStyle(): string[] {
   return FILES.filter(

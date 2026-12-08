@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
+
 import { PricingPlan, PricingTable } from "./pricing-table";
 
 describe("PricingPlan", () => {
@@ -33,7 +35,9 @@ describe("PricingPlan", () => {
         price="$29"
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Start trial" }));
+    const action = screen.getByRole("button", { name: "Start trial" });
+    expect(action).toHaveClass(FOCUS_RING);
+    fireEvent.click(action);
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
@@ -80,6 +84,8 @@ describe("PricingTable", () => {
     const monthly = screen.getByRole("radio", { name: "Monthly" });
     const annual = screen.getByRole("radio", { name: "Annual" });
     expect(screen.getByRole("radiogroup")).toBeInTheDocument();
+    expect(monthly).toHaveClass(FOCUS_RING);
+    expect(annual).toHaveClass(FOCUS_RING);
     expect(monthly).toBeChecked();
     expect(monthly).toHaveAttribute("tabindex", "0");
     expect(annual).toHaveAttribute("tabindex", "-1");

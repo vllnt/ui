@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useState } from "react";
 
 import { X } from "lucide-react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 import { cva, type VariantProps } from "../../../lib/variants";
@@ -161,6 +162,7 @@ function ConsentActions({
         <a
           className={cn(
             "text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground",
+            FOCUS_RING,
             linkClassName,
           )}
           href={settingsHref}
@@ -410,7 +412,8 @@ const CookieConsent = /* @__PURE__ */ named(
           <button
             aria-label={labels?.close ?? DEFAULT_LABELS.close}
             className={cn(
-              "absolute -m-px grid size-6 place-items-center text-muted-foreground hover:text-foreground",
+              "absolute -m-px grid size-6 place-items-center rounded-full text-muted-foreground hover:text-foreground",
+              FOCUS_RING,
               isBar ? "right-2 top-2" : "-right-2 -top-2",
             )}
             onClick={handleClose}

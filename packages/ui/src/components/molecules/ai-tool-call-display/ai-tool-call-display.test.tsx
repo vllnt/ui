@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
+
 import { AIToolCallDisplay } from "./ai-tool-call-display";
 
 describe("AIToolCallDisplay", () => {
@@ -29,8 +31,16 @@ describe("AIToolCallDisplay", () => {
         toolName="tests.run"
       />,
     );
-    expect(screen.getByText("Tool input")).toBeVisible();
-    expect(screen.getByText('{"suite":"ui"}')).toBeVisible();
-    expect(screen.getByText('{"status":"ok"}')).toBeVisible();
+    const disclosures = [
+      "Tool input",
+      "Tool output",
+      '{"suite":"ui"}',
+      '{"status":"ok"}',
+    ];
+    disclosures.forEach((text) => {
+      const element = screen.getByText(text);
+      expect(element).toBeVisible();
+      expect(element).toHaveClass(FOCUS_RING);
+    });
   });
 });

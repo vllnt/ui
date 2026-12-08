@@ -12,6 +12,7 @@ import {
 
 import { Check, X } from "lucide-react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { named } from "../../../lib/named";
 import { keyByOccurrence } from "../../../lib/occurrence-keys";
 import { useControllableState } from "../../../lib/use-controllable-state";
@@ -351,6 +352,7 @@ function PeriodRadio({
         selected
           ? "bg-background text-foreground shadow-sm"
           : "text-muted-foreground hover:text-foreground",
+        FOCUS_RING,
       )}
       onClick={onSelect}
       onKeyDown={onKeyDown}
