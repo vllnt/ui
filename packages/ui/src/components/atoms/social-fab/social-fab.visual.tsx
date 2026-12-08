@@ -1,5 +1,5 @@
 import { expect } from "@playwright/experimental-ct-react";
-import type { Locator } from "playwright/test";
+import type { Locator, Page } from "playwright/test";
 
 import { expectRendered, test } from "../../../../playwright/ct";
 
@@ -28,6 +28,24 @@ async function pressWithoutTakingFocus(button: Locator): Promise<void> {
       { once: true },
     );
   });
+}
+
+async function openAndStartCopyTouch(page: Page) {
+  const main = page.locator("button[aria-label]");
+  const copy = page.getByRole("button", { name: "Copy link" });
+  await main.focus();
+  await page.keyboard.press("Enter");
+  await expect(main).toHaveAttribute("aria-expanded", "true");
+  await page.addStyleTag({ content: "button { touch-action: none; }" });
+  const box = await copy.boundingBox();
+  if (!box) throw new Error("Expected Copy link to have a bounding box");
+
+  const session = await page.context().newCDPSession(page);
+  await session.send("Input.dispatchTouchEvent", {
+    touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
+    type: "touchStart",
+  });
+  return { main, session };
 }
 
 test.describe("SocialFAB Visual", () => {
@@ -163,32 +181,74 @@ test.describe("SocialFAB touch presses after keyboard opening", () => {
     });
   }
 
-  test("closes after a touch drag releases outside at 1280px without running the action", async ({
+  for (const { release, width } of [
+    { release: "outside", width: 1280 },
+    { release: "outside", width: 390 },
+    { release: "on the right edge", width: 1280 },
+    { release: "on the bottom edge", width: 1280 },
+  ] as const) {
+    test(`closes after a touch drag releases ${release} at ${width}px without running the action`, async ({
+      mount,
+      page,
+    }) => {
+      await page.setViewportSize({ height: 844, width });
+      await mount(<SocialFabRecordingEvents />);
+      const { main, session } = await openAndStartCopyTouch(page);
+      const root = main.locator("..");
+      const fab = await root.boundingBox();
+      if (!fab) throw new Error("Expected the FAB to have a bounding box");
+      const releasePoints = {
+        "on the bottom edge": {
+          x: fab.x + fab.width / 2,
+          y: fab.y + fab.height,
+        },
+        "on the right edge": {
+          x: fab.x + fab.width,
+          y: fab.y + fab.height / 2,
+        },
+        outside: { x: 5, y: 5 },
+      };
+      const releasePoint = releasePoints[release];
+      const hitsFab = await root.evaluate(
+        (element, { x, y }) =>
+          element.contains(element.ownerDocument.elementFromPoint(x, y)),
+        releasePoint,
+      );
+      expect(hitsFab, "Chromium hit-tests the release outside the FAB").toBe(
+        false,
+      );
+
+      await session.send("Input.dispatchTouchEvent", {
+        touchPoints: [releasePoint],
+        type: "touchMove",
+      });
+      await expect(main).toHaveAttribute("aria-expanded", "true");
+      await session.send("Input.dispatchTouchEvent", {
+        touchPoints: [],
+        type: "touchEnd",
+      });
+
+      await expect(page.getByLabel("Actions run")).toHaveText("");
+      await expect(main).toHaveAttribute("aria-expanded", "false");
+      await expect(page.getByLabel("Closes reported")).toHaveText("drag_out");
+    });
+  }
+
+  test("reports Escape once when a touch drag releases after dismissal", async ({
     mount,
     page,
   }) => {
     await page.setViewportSize({ height: 844, width: 1280 });
     await mount(<SocialFabRecordingEvents />);
-    const main = page.locator("button[aria-label]");
-    const copy = page.getByRole("button", { name: "Copy link" });
+    const { main, session } = await openAndStartCopyTouch(page);
 
-    await main.focus();
-    await page.keyboard.press("Enter");
-    await expect(main).toHaveAttribute("aria-expanded", "true");
-    await page.addStyleTag({ content: "button { touch-action: none; }" });
-    const box = await copy.boundingBox();
-    if (!box) throw new Error("Expected Copy link to have a bounding box");
-
-    const session = await page.context().newCDPSession(page);
-    await session.send("Input.dispatchTouchEvent", {
-      touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
-      type: "touchStart",
-    });
     await session.send("Input.dispatchTouchEvent", {
       touchPoints: [{ x: 5, y: 5 }],
       type: "touchMove",
     });
     await expect(main).toHaveAttribute("aria-expanded", "true");
+    await page.keyboard.press("Escape");
+    await expect(main).toHaveAttribute("aria-expanded", "false");
     await session.send("Input.dispatchTouchEvent", {
       touchPoints: [],
       type: "touchEnd",
@@ -196,7 +256,7 @@ test.describe("SocialFAB touch presses after keyboard opening", () => {
 
     await expect(page.getByLabel("Actions run")).toHaveText("");
     await expect(main).toHaveAttribute("aria-expanded", "false");
-    await expect(page.getByLabel("Closes reported")).toHaveText("drag_out");
+    await expect(page.getByLabel("Closes reported")).toHaveText("escape");
   });
 });
 

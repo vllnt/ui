@@ -10,6 +10,7 @@ import {
 } from "react";
 
 import { useEscapeKey } from "../../../lib/use-escape-key";
+import { useEventCallback } from "../../../lib/use-event-callback";
 import { useViewportBelow } from "../../../lib/use-viewport-below";
 
 export type SocialFabState = {
@@ -129,6 +130,25 @@ export function useSocialFab(options: UseSocialFabOptions = {}) {
     shareMenu.reset();
   };
 
+  /* Pointer capture can deliver a release to the FAB after the pointer
+   * leaves it. Releases routed outside already use the normal leave path. */
+  const closeOnDragOut = useEventCallback(
+    (event: MouseEvent, root: HTMLElement) => {
+      if (!expansion.isExpanded || !event.composedPath().includes(root)) return;
+
+      const { bottom, left, right, top } = root.getBoundingClientRect();
+      const { clientX, clientY } = event;
+      if (
+        clientX < left ||
+        clientX >= right ||
+        clientY < top ||
+        clientY >= bottom
+      ) {
+        close("drag_out");
+      }
+    },
+  );
+
   /* A touch tap can deliver mousedown after pointerup. Track that mouse
    * press for its own lifetime so the focus change cannot swallow the click. */
   const handlePress = ({
@@ -148,26 +168,8 @@ export function useSocialFab(options: UseSocialFabOptions = {}) {
       controller.abort();
       releasePress.current = undefined;
 
-      /* Pointer capture can deliver a release to the FAB after the pointer
-       * leaves it. Releases routed outside already use the normal leave path. */
-      if (
-        event?.type !== "pointerup" ||
-        !expansion.isExpanded ||
-        !event.composedPath().includes(currentTarget)
-      ) {
-        return;
-      }
-
-      const { bottom, left, right, top } =
-        currentTarget.getBoundingClientRect();
-      const { clientX, clientY } = event;
-      if (
-        clientX < left ||
-        clientX > right ||
-        clientY < top ||
-        clientY > bottom
-      ) {
-        close("drag_out");
+      if (event?.type === "pointerup") {
+        closeOnDragOut(event, currentTarget);
       }
     };
     releasePress.current = release;
@@ -189,8 +191,7 @@ export function useSocialFab(options: UseSocialFabOptions = {}) {
 
   /* Focus that leaves the FAB closes it; focus that moves between its buttons
    * does not. Neither does a focus loss to nothing during a press on the FAB.
-   * A mobile panel closes by its own toggle and backdrop, and a closed panel
-   * has nothing to close. */
+   * Mobile focus changes do not dismiss the panel. */
   const handleBlur = (event: FocusEvent<HTMLElement>) => {
     if (isMobile || !expansion.isExpanded) return;
     const next = event.relatedTarget;
@@ -205,7 +206,7 @@ export function useSocialFab(options: UseSocialFabOptions = {}) {
     handleBlur,
     handleMouseEnter: expansion.handleMouseEnter,
     handleMouseLeave: expansion.handleMouseLeave,
-    handlePress: isMobile ? undefined : handlePress,
+    handlePress,
     handleShareHover: shareMenu.handleShareHover,
     handleShareLeave: shareMenu.handleShareLeave,
     handleShareToggle: shareMenu.handleShareToggle,
