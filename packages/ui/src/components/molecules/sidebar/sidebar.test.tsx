@@ -18,6 +18,17 @@ import {
 
 import { Sidebar, type SidebarSection } from "./sidebar";
 
+const FOCUS_RING = [
+  "focus-visible:outline-none",
+  "focus-visible:ring-2",
+  "focus-visible:ring-ring",
+  "focus-visible:ring-offset-2",
+];
+
+function lacksRing(element: HTMLElement): boolean {
+  return !FOCUS_RING.every((name) => element.classList.contains(name));
+}
+
 let mockPathname = "/docs/components";
 
 const sections: SidebarSection[] = [
@@ -515,5 +526,85 @@ describe("Sidebar focus trap", () => {
     opener.focus();
     expect(pressKey(opener, "Tab")).toBe(true);
     expect(pressKey(opener, "Tab", true)).toBe(true);
+  });
+});
+
+/** The links and buttons inside the sidebar, not the test's probe buttons. */
+function controlsIn(container: HTMLElement): HTMLElement[] {
+  return [
+    ...(container
+      .querySelector("aside")
+      ?.querySelectorAll<HTMLElement>("a, button") ?? []),
+  ];
+}
+
+describe("Sidebar focus ring", () => {
+  const familySections: SidebarSection[] = [
+    ...sections,
+    {
+      collapsible: true,
+      items: [{ href: "/docs/theming", title: "Theming" }],
+      title: "More",
+    },
+    {
+      family: true,
+      href: "/families/core",
+      items: [{ href: "/components/button", title: "Button" }],
+      title: "Core",
+    },
+    {
+      family: true,
+      items: [{ href: "/components/chart", title: "Chart" }],
+      title: "Data",
+    },
+  ];
+
+  beforeEach(() => {
+    mockPathname = "/docs/components";
+    setViewportWidth(1280);
+  });
+
+  it("rings every link and button in the section and family lists", async () => {
+    const { container } = renderSidebar(familySections);
+    await expectState("open");
+    const controls = controlsIn(container);
+    expect(controls.map((control) => control.textContent)).toEqual(
+      expect.arrayContaining(["Overview", "Forms", "More", "Data1"]),
+    );
+    expect(controls.filter(lacksRing)).toEqual([]);
+  });
+
+  it("rings the back button and every link in an open family", async () => {
+    const { container } = renderSidebar(familySections);
+    await expectState("open");
+    fireEvent.click(screen.getByRole("button", { name: /Data/ }));
+    expect(
+      screen.getByRole("button", { name: "All families" }),
+    ).toBeInTheDocument();
+    expect(controlsIn(container).filter(lacksRing)).toEqual([]);
+  });
+
+  it("rings the family title link once the route opens its family", async () => {
+    mockPathname = "/components/button";
+    const { container } = renderSidebar(familySections);
+    await expectState("open");
+    expect(screen.getByRole("link", { name: "Core" })).toHaveClass(
+      ...FOCUS_RING,
+    );
+    expect(controlsIn(container).filter(lacksRing)).toEqual([]);
+  });
+
+  it("insets the mobile overlay's ring so it stays on screen", async () => {
+    setViewportWidth(390);
+    renderSidebar();
+    await expectState("closed");
+    fireEvent.click(screen.getByRole("button", { name: "Open sidebar" }));
+    await expectState("open");
+    expect(screen.getByTestId("sidebar-overlay")).toHaveClass(
+      "focus-visible:outline-none",
+      "focus-visible:ring-2",
+      "focus-visible:ring-inset",
+      "focus-visible:ring-ring",
+    );
   });
 });
