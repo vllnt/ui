@@ -56,6 +56,18 @@ function standaloneHelper(directory: string, name: string): string | undefined {
   ) {
     return undefined;
   }
+  // TypeScript erases ambient declarations, so they cannot supply runtime values.
+  if (
+    file.statements.some(
+      (statement) =>
+        ts.canHaveModifiers(statement) &&
+        ts.getModifiers(statement)?.some(
+          (modifier) => modifier.kind === ts.SyntaxKind.DeclareKeyword,
+        ),
+    )
+  ) {
+    return undefined;
+  }
   // Walk declarations in source order so interpolation uses initialized strings.
   const localStrings = new Set<string>();
   return file.statements.every(

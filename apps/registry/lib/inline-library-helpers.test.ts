@@ -1,3 +1,5 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
@@ -62,6 +64,26 @@ describe("inlineLibraryHelpers", () => {
     expect(files.get("registry/default/lib/vllnt-focus-ring.ts")).toContain(
       "export const FOCUS_RING_INSET = `focus-visible:ring-inset ${FOCUS_RING}`;",
     );
+  });
+
+  it("leaves a template that depends on an ambient constant for the canary fallback", () => {
+    const directory = mkdtempSync(join(tmpdir(), "registry-helpers-"));
+    const source = 'import { INSET } from "../../lib/ambient-ring";';
+    try {
+      writeFileSync(
+        join(directory, "ambient-ring.ts"),
+        'declare const RING = "ring";\nexport const INSET = `inset ${RING}`;\n',
+      );
+
+      expect(inlineLibraryHelpers(source, directory, publishedExports)).toEqual(
+        {
+          code: source,
+          files: new Map(),
+        },
+      );
+    } finally {
+      rmSync(directory, { force: true, recursive: true });
+    }
   });
 
   it("copies hit-area utilities for the stable Tailwind preset", () => {
