@@ -130,11 +130,12 @@ export function useSocialFab(options: UseSocialFabOptions = {}) {
     shareMenu.reset();
   };
 
-  /* Pointer capture can deliver a release to the FAB after the pointer
-   * leaves it. Releases routed outside already use the normal leave path. */
+  /* Pointer capture can deliver a release to the FAB after the pointer leaves.
+   * On desktop, the normal hover-leave handler covers uncaptured releases. */
   const closeOnDragOut = useEventCallback(
     (event: MouseEvent, root: HTMLElement) => {
-      if (!expansion.isExpanded || !event.composedPath().includes(root)) return;
+      if (!expansion.isExpanded) return;
+      if (!isMobile && !event.composedPath().includes(root)) return;
 
       const { bottom, left, right, top } = root.getBoundingClientRect();
       const { clientX, clientY } = event;

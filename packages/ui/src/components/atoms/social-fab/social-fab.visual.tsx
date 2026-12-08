@@ -260,6 +260,28 @@ test.describe("SocialFAB touch presses after keyboard opening", () => {
   });
 });
 
+test("closes after a mouse drag releases outside at 390px without running the action", async ({
+  mount,
+  page,
+}) => {
+  await page.setViewportSize({ height: 844, width: 390 });
+  await mount(<SocialFabRecordingEvents />);
+  const main = page.locator("button[aria-label]");
+  const copy = page.getByRole("button", { name: "Copy link" });
+
+  await main.focus();
+  await page.keyboard.press("Enter");
+  await copy.hover();
+  await page.mouse.down();
+  await page.mouse.move(5, 5, { steps: 10 });
+  await expect(main).toHaveAttribute("aria-expanded", "true");
+  await page.mouse.up();
+
+  await expect(page.getByLabel("Actions run")).toHaveText("");
+  await expect(main).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByLabel("Closes reported")).toHaveText("drag_out");
+});
+
 for (const scheme of COLOR_SCHEMES) {
   test.describe(`SocialFAB mouse press after keyboard opening, ${scheme}`, () => {
     test.beforeEach(async ({ page }) => {
