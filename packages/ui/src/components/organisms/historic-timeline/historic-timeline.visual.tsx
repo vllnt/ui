@@ -1,4 +1,5 @@
 import { expect } from "@playwright/experimental-ct-react";
+import type { CSSProperties } from "react";
 
 import { expectRendered, test } from "../../../../playwright/ct";
 
@@ -119,6 +120,95 @@ const focusEvents = [
   { href: "#end", id: "end", title: "End event", year: 100 },
 ] satisfies HistoricEvent[];
 
+test("keeps a wrapped linked title above its date at 390px", async ({
+  mount,
+  page,
+}) => {
+  await page.setViewportSize({ height: 720, width: 390 });
+  const timeline = await mount(
+    <HistoricTimeline
+      endYear={100}
+      events={[
+        {
+          href: "#wrapped",
+          id: "wrapped",
+          title: (
+            <span className="inline-block" data-testid="wrapped-title">
+              First line
+              <br />
+              Second line
+            </span>
+          ),
+          year: 50,
+        },
+      ]}
+      startYear={0}
+    />,
+  );
+
+  const title = timeline.getByTestId("wrapped-title");
+  const date = timeline.getByText("50 CE", { exact: true });
+  const [titleBox, dateBox] = await Promise.all([
+    title.boundingBox(),
+    date.boundingBox(),
+  ]);
+  if (!titleBox || !dateBox) throw new Error("Expected a visible title and date");
+  expect(titleBox.height).toBeGreaterThan(16);
+  expect(titleBox.y + titleBox.height).toBeLessThanOrEqual(dateBox.y);
+});
+
+test("paints the focus ring over highlighted endpoint titles at 390px", async ({
+  mount,
+  page,
+}) => {
+  await page.setViewportSize({ height: 720, width: 390 });
+  const timeline = await mount(
+    <HistoricTimeline
+      endYear={100}
+      events={focusEvents.map((event) => ({
+        ...event,
+        title: <mark>{event.title}</mark>,
+      }))}
+      startYear={0}
+      style={{ "--ring": "0.6 0 0" } as CSSProperties}
+    />,
+  );
+  const track = timeline.locator("[data-event-year]").first().locator("..");
+  const bounds = await track.boundingBox();
+  if (!bounds) throw new Error("Expected a visible track");
+
+  for (const event of focusEvents) {
+    const link = timeline.getByRole("link", { name: event.title });
+    await page.keyboard.press("Tab");
+    await expect(link).toBeFocused();
+    if (event.year === 50) continue;
+
+    const title = await link.locator("mark").boundingBox();
+    if (!title) throw new Error("Expected a visible highlighted title");
+
+    // Sample the second pixel of the 2px outer stroke where it crosses the mark.
+    const clip = {
+      x: event.year === 0 ? bounds.x + 1 : bounds.x + bounds.width - 2,
+      y: Math.floor(title.y + title.height / 2),
+      width: 1,
+      height: 1,
+    };
+    expect(clip.x).toBeGreaterThanOrEqual(title.x);
+    expect(clip.x).toBeLessThan(title.x + title.width);
+    const screenshot = await page.screenshot({ clip, scale: "css" });
+    const pixel = await page.evaluate(async (base64) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${base64}`;
+      await image.decode();
+      const context = document.createElement("canvas").getContext("2d");
+      if (!context) throw new Error("Expected a 2D canvas context");
+      context.drawImage(image, 0, 0);
+      return Array.from(context.getImageData(0, 0, 1, 1).data);
+    }, screenshot.toString("base64"));
+    expect.soft(pixel, event.title).toEqual([128, 128, 128, 255]);
+  }
+});
+
 for (const width of [320, 390, 768, 1280]) {
   test(`keeps keyboard focus rings inside the track at ${width.toString()}px`, async ({
     mount,
@@ -170,10 +260,7 @@ for (const event of focusEvents) {
     await link.click();
     await expect(link).toBeFocused();
     await expect(link).toHaveCSS("box-shadow", "none");
-    await expect(link.getByText(event.title)).toHaveCSS(
-      "text-decoration-line",
-      "underline",
-    );
+    await expect(link).toHaveCSS("text-decoration-line", "underline");
     await expect(page).toHaveURL(new RegExp(`${event.href}$`));
   });
 }

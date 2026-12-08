@@ -354,8 +354,10 @@ type EventMarkerProps = {
 };
 
 /**
- * Inset the link box by the focus ring's 4px reach. The track positions the
- * title, so the title and the date still share the marker's year.
+ * Inset the link box by the ring's 4px reach. Track-relative units keep
+ * labels at their year even when the link starts further in. The title still
+ * sets the link height. On keyboard focus, the title and date paint below
+ * the link's shadow so their backgrounds cannot cover it.
  */
 function EventMarker({
   categories,
@@ -365,9 +367,9 @@ function EventMarker({
 }: EventMarkerProps): ReactNode {
   if (event.year < startYear || event.year > endYear) return null;
   const position: CSSProperties & { "--year": string } = {
-    "--year": `${yearToPercent(event.year, startYear, endYear).toString()}%`,
+    "--year": `${yearToPercent(event.year, startYear, endYear).toString()}cqw`,
   };
-  const labelClass = "left-[var(--year)] w-44 -translate-x-1/2";
+  const labelClass = "relative left-[var(--start)] w-44 truncate";
   const color = resolveCategoryColor(event.category, categories);
   const palette = COLOR_PALETTE[color];
   const titleText = typeof event.title === "string" ? event.title : "";
@@ -377,7 +379,7 @@ function EventMarker({
   return (
     <div
       aria-label={ariaLabel}
-      className="absolute inset-x-0 top-[calc(50%-theme(spacing.3)/2)] z-10 h-0 has-[:focus-visible]:z-20"
+      className="absolute inset-x-0 top-1/2 z-10 -translate-y-1/2 [--start:calc(var(--year)-theme(spacing.44)/2)] has-[:focus-visible]:z-20"
       data-event-id={event.id}
       data-event-year={event.year}
       style={position}
@@ -389,30 +391,23 @@ function EventMarker({
           palette.marker,
         )}
       />
-      <div className="absolute inset-x-0 top-4 h-0 text-center">
+      <div className="absolute inset-x-0 top-4 h-0 text-center text-foreground">
         {event.href ? (
           <a
-            className={`ml-[max(4px,var(--year)-theme(spacing.44)/2)] mr-[max(4px,100%-var(--year)-theme(spacing.44)/2)] block h-[1lh] text-xs font-medium text-foreground ${FOCUS_RING}`}
+            className={`ml-[max(4px,var(--start))] mr-[max(4px,100cqw-var(--year)-theme(spacing.44)/2)] block text-xs font-medium underline-offset-4 hover:underline ${FOCUS_RING}`}
             href={event.href}
           >
-            <div
-              className={`absolute top-0 truncate underline-offset-4 hover:underline ${labelClass}`}
-            >
+            <div className="relative -z-10 left-[min(0px,var(--start)-4px)] w-44 truncate">
               {event.title}
             </div>
           </a>
-        ) : null}
-        <div className={`relative ${labelClass}`}>
-          {event.href ? null : (
-            <p className="truncate text-xs font-medium text-foreground">
-              {event.title}
-            </p>
-          )}
-          <p className="truncate text-[10px] text-muted-foreground">
-            {formatEraYear(event.year)}
-            {event.description ? <span> · {event.description}</span> : null}
-          </p>
-        </div>
+        ) : (
+          <p className={`font-medium text-xs ${labelClass}`}>{event.title}</p>
+        )}
+        <p className={`-z-10 text-[10px] text-muted-foreground ${labelClass}`}>
+          {formatEraYear(event.year)}
+          {event.description ? <span> · {event.description}</span> : null}
+        </p>
       </div>
     </div>
   );
@@ -432,7 +427,7 @@ function EventLane({
   startYear,
 }: EventLaneProps): ReactNode {
   return (
-    <div className="relative h-20">
+    <div className="relative h-20 [container-type:inline-size]">
       <div className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-border" />
       {events.map((event) => (
         <EventMarker
