@@ -240,6 +240,41 @@ export function TargetSizePreview() {
   );
 }
 
+export function WrappedActionsPreview() {
+  return (
+    <div className="p-20">
+      <div className="flex w-36 flex-wrap gap-1" data-hit-row="">
+        <Link className="w-full" href="#earlier" size="lg">
+          Earlier action
+        </Link>
+        <Button className="w-full">Later action</Button>
+      </div>
+    </div>
+  );
+}
+
+export function HitRowCascadePreview() {
+  return (
+    <div>
+      <div className="isolation-auto" data-hit-row="">
+        <Button className="after:z-10">Utility override</Button>
+      </div>
+      <div className="consumer-row" data-hit-row="">
+        <Button className="consumer-hit">Authored override</Button>
+      </div>
+      <div data-hit-row="">
+        <Button>Library hit area</Button>
+        <span className="relative after:absolute after:size-full after:z-10">
+          Consumer decoration
+        </span>
+      </div>
+      <div>
+        <Button>Unmarked row</Button>
+      </div>
+    </div>
+  );
+}
+
 export function FloatingActionWithFooterPreview() {
   return (
     <div className="flex h-dvh flex-col">
