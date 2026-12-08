@@ -1,8 +1,34 @@
 import { expect } from "@playwright/experimental-ct-react";
+import type { Locator } from "playwright/test";
+
 import { expectRendered, test } from "../../../../playwright/ct";
 
 import { SocialFAB } from "./social-fab";
-import { SocialFabBetweenButtons } from "./social-fab.visual.fixture";
+import {
+  SocialFabBetweenButtons,
+  SocialFabRecordingEvents,
+} from "./social-fab.visual.fixture";
+
+/**
+ * Makes the next mouse press on `button` behave as in Safari and macOS Firefox:
+ * the press moves no focus onto the button, and the focused element blurs with
+ * nothing receiving focus (`relatedTarget` is null). Chromium focuses the
+ * pressed button instead, so a press there never shows the problem on its own.
+ */
+async function pressWithoutTakingFocus(button: Locator): Promise<void> {
+  await button.evaluate((element) => {
+    element.addEventListener(
+      "mousedown",
+      (event) => {
+        event.preventDefault();
+        if (document.activeElement instanceof HTMLElement) {
+          document.activeElement.blur();
+        }
+      },
+      { once: true },
+    );
+  });
+}
 
 test.describe("SocialFAB Visual", () => {
   test("default", async ({ mount, page }) => {
@@ -103,3 +129,94 @@ test.describe("SocialFAB Visual", () => {
     await expect(main).toHaveAttribute("aria-expanded", "true");
   });
 });
+
+const COLOR_SCHEMES = ["light", "dark"] as const;
+
+for (const scheme of COLOR_SCHEMES) {
+  test.describe(`SocialFAB mouse press after keyboard opening, ${scheme}`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.evaluate((dark) => {
+        document.documentElement.classList.toggle("dark", dark);
+      }, scheme === "dark");
+    });
+
+    test("runs the action once and stays open while the button is held", async ({
+      mount,
+      page,
+    }) => {
+      await mount(<SocialFabRecordingEvents />);
+      const main = page.locator("button[aria-label]");
+      const copy = page.getByRole("button", { name: "Copy link" });
+      const actionsRun = page.getByLabel("Actions run");
+      const closes = page.getByLabel("Closes reported");
+
+      await main.focus();
+      await page.keyboard.press("Enter");
+      await expect(main).toHaveAttribute("aria-expanded", "true");
+
+      await copy.hover();
+      await pressWithoutTakingFocus(copy);
+      await page.mouse.down();
+      const focusedWhileHeld = await page.evaluate(
+        () => document.activeElement?.tagName,
+      );
+      expect(
+        focusedWhileHeld,
+        "the press moved focus off every FAB button, as in Safari",
+      ).toBe("BODY");
+      await page.evaluate(
+        () =>
+          new Promise<void>((resolve) => {
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                resolve();
+              });
+            });
+          }),
+      );
+      await expect(
+        main,
+        "the FAB stays open while the button is held",
+      ).toHaveAttribute("aria-expanded", "true");
+
+      await page.mouse.up();
+      await expect(actionsRun).toHaveText("copy");
+      await expect(closes).toHaveText("");
+      await expect(main).toHaveAttribute("aria-expanded", "true");
+    });
+
+    test("closes on Tab out once a press released outside the FAB has ended", async ({
+      mount,
+      page,
+    }) => {
+      await mount(<SocialFabRecordingEvents />);
+      const main = page.locator("button[aria-label]");
+      const copy = page.getByRole("button", { name: "Copy link" });
+      const actionsRun = page.getByLabel("Actions run");
+      const closes = page.getByLabel("Closes reported");
+
+      await main.focus();
+      await page.keyboard.press("Enter");
+      await copy.hover();
+      await pressWithoutTakingFocus(copy);
+      await page.mouse.down();
+      await expect(main).toHaveAttribute("aria-expanded", "true");
+
+      await page.mouse.move(5, 5, { steps: 10 });
+      await page.mouse.up();
+      await expect(main).toHaveAttribute("aria-expanded", "false");
+      await expect(closes).toHaveText("hover_leave");
+      await expect(actionsRun).toHaveText("");
+
+      await main.focus();
+      await page.keyboard.press("Enter");
+      await expect(main).toHaveAttribute("aria-expanded", "true");
+      await page.keyboard.press("Tab");
+      await expect(
+        page.getByRole("button", { name: "After the FAB" }),
+      ).toBeFocused();
+      await expect(main).toHaveAttribute("aria-expanded", "false");
+      await expect(closes).toHaveText("hover_leave,blur");
+    });
+  });
+}

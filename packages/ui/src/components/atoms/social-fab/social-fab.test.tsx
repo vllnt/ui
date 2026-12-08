@@ -424,3 +424,75 @@ describe("SocialFAB focus leaving", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 });
+
+/**
+ * A mouse press on a button in Safari or macOS Firefox: the pointer goes down
+ * and the focused element blurs with nothing receiving focus. Chromium moves
+ * focus onto the pressed button, so a test has to blur by hand.
+ */
+function pressWithoutTakingFocus(button: Element): void {
+  fireEvent.pointerDown(button);
+  act(() => {
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+  });
+}
+
+function focusCopyLinkOfOpenFab(onClose: () => void): HTMLElement {
+  renderBetweenButtons({
+    actions: [{ id: "copy", label: "Copy link", onClick: vi.fn() }],
+    onClose,
+  });
+  fireEvent.click(getMainButton("Share"));
+  const copyLink = getFirstButton("Copy link");
+  act(() => {
+    copyLink.focus();
+  });
+  return copyLink;
+}
+
+describe("SocialFAB mouse press inside the FAB", () => {
+  it("stays open while a press that moves focus to nothing is held", () => {
+    const onClose = vi.fn();
+    const copyLink = focusCopyLinkOfOpenFab(onClose);
+    pressWithoutTakingFocus(copyLink);
+    expect(document.body).toHaveFocus();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(copyLink.closest("[inert]")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Close social actions" }),
+    ).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it.each(["pointerUp", "pointerCancel"] as const)(
+    "closes on a focus loss after the press ends with %s outside the FAB",
+    (end) => {
+      const onClose = vi.fn();
+      const copyLink = focusCopyLinkOfOpenFab(onClose);
+      pressWithoutTakingFocus(copyLink);
+      fireEvent[end](document.body);
+      act(() => {
+        copyLink.focus();
+      });
+      act(() => {
+        copyLink.blur();
+      });
+      expect(getMainButton("Share")).toHaveAttribute("aria-expanded", "false");
+      expect(onClose).toHaveBeenCalledExactlyOnceWith("blur");
+    },
+  );
+
+  it("closes when Tab moves focus to another element during a press", async () => {
+    const onClose = vi.fn();
+    renderBetweenButtons({ onClose });
+    fireEvent.click(getMainButton("Share"));
+    const toggle = screen.getByRole("button", { name: "Close social actions" });
+    act(() => {
+      toggle.focus();
+    });
+    fireEvent.pointerDown(toggle);
+    expect(await pressTab()).toBe("After the FAB");
+    expect(onClose).toHaveBeenCalledExactlyOnceWith("blur");
+  });
+});

@@ -1,6 +1,12 @@
 "use client";
 
-import { type FocusEvent, useCallback, useState } from "react";
+import {
+  type FocusEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { useEscapeKey } from "../../../lib/use-escape-key";
 import { useViewportBelow } from "../../../lib/use-viewport-below";
@@ -109,10 +115,40 @@ function useShareMenu(
   };
 }
 
+/* Tracks a pointer press that starts inside the FAB, from `pointerdown` until
+ * `pointerup` or `pointercancel` reaches the document, so a release outside
+ * the FAB ends it too. Safari and macOS Firefox move no focus onto a pressed
+ * button, so the press blurs the focused element with nothing taking focus.
+ * The FAB must not read that as focus leaving, or it turns inert before the
+ * button's `click` lands. */
+function usePressInside() {
+  const isPressed = useRef(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const options = { capture: true, signal: controller.signal };
+    const release = () => {
+      isPressed.current = false;
+    };
+    document.addEventListener("pointerup", release, options);
+    document.addEventListener("pointercancel", release, options);
+    return () => {
+      controller.abort();
+    };
+  }, []);
+
+  const handlePointerDown = useCallback(() => {
+    isPressed.current = true;
+  }, []);
+
+  return { handlePointerDown, isPressed };
+}
+
 export function useSocialFab(options: UseSocialFabOptions = {}) {
   const isMobile = useViewportBelow(768);
   const expansion = useExpansion(options, isMobile);
   const shareMenu = useShareMenu(options.onAction, isMobile);
+  const { handlePointerDown, isPressed } = usePressInside();
 
   const close = useCallback(
     (trigger: string) => {
@@ -128,15 +164,17 @@ export function useSocialFab(options: UseSocialFabOptions = {}) {
   useEscapeKey(closeOnEscape, { enabled: expansion.isExpanded });
 
   /* Focus that leaves the FAB closes it; focus that moves between its buttons
-   * does not. A mobile panel closes by its own toggle and backdrop, and a
-   * closed panel has nothing to close. */
+   * does not. Neither does a focus loss to nothing during a press on the FAB.
+   * A mobile panel closes by its own toggle and backdrop, and a closed panel
+   * has nothing to close. */
   const handleBlur = useCallback(
     (event: FocusEvent<HTMLElement>) => {
       if (isMobile || !expansion.isExpanded) return;
       if (event.currentTarget.contains(event.relatedTarget)) return;
+      if (event.relatedTarget === null && isPressed.current) return;
       close("blur");
     },
-    [close, expansion.isExpanded, isMobile],
+    [close, expansion.isExpanded, isMobile, isPressed],
   );
 
   return {
@@ -144,6 +182,7 @@ export function useSocialFab(options: UseSocialFabOptions = {}) {
     handleBlur,
     handleMouseEnter: expansion.handleMouseEnter,
     handleMouseLeave: expansion.handleMouseLeave,
+    handlePointerDown,
     handleShareHover: shareMenu.handleShareHover,
     handleShareLeave: shareMenu.handleShareLeave,
     handleShareToggle: shareMenu.handleShareToggle,

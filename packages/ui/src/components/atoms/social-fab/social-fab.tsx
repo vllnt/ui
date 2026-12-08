@@ -269,6 +269,7 @@ export function SocialFAB({
         onBlur={fab.handleBlur}
         onMouseEnter={fab.handleMouseEnter}
         onMouseLeave={fab.handleMouseLeave}
+        onPointerDown={fab.handlePointerDown}
         style={{ bottom: `${bottomOffset}px`, right: `${rightOffset}px` }}
       >
         <ExpandedPanel
