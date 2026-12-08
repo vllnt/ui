@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { ContentCard } from "./progress-card";
 
@@ -12,6 +12,6 @@ test.describe("ContentCard Visual", () => {
         title="Example Title"
       />,
     );
-    await expect(page).toHaveScreenshot("progress-card-default.png");
+    await expectRendered(page);
   });
 });

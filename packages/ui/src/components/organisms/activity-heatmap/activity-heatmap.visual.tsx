@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { ActivityHeatmap } from "./activity-heatmap";
 
@@ -22,6 +22,6 @@ test.describe("ActivityHeatmap Visual", () => {
         weeks={2}
       />,
     );
-    await expect(page).toHaveScreenshot("activity-heatmap-default.png");
+    await expectRendered(page);
   });
 });

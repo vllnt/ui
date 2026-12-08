@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { FilterBar } from "./filter-bar";
 
@@ -14,6 +14,6 @@ test.describe("FilterBar Visual", () => {
         tags={["example"]}
       />,
     );
-    await expect(page).toHaveScreenshot("filter-bar-default.png");
+    await expectRendered(page);
   });
 });

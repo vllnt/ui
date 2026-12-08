@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { type HeatMapPoint, HeatMapOverlay } from "./heat-map-overlay";
 
@@ -21,8 +21,6 @@ test.describe("HeatMapOverlay Visual", () => {
         <p className="text-muted-foreground">8 hotspots</p>
       </HeatMapOverlay>,
     );
-    await expect(component).toHaveScreenshot(
-      "heat-map-overlay-default.png",
-    );
+    await expectRendered(component);
   });
 });

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { SelectionHalo } from "./selection-halo";
 
@@ -12,8 +12,6 @@ test.describe("SelectionHalo Visual", () => {
         />
       </div>,
     );
-    await expect(component).toHaveScreenshot(
-      "selection-halo-default.png",
-    );
+    await expectRendered(component);
   });
 });

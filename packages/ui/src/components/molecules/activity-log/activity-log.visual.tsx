@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { ActivityLog } from "./activity-log";
 
@@ -46,6 +46,6 @@ test.describe("ActivityLog Visual", () => {
       </div>,
     );
 
-    await expect(page).toHaveScreenshot("activity-log-default.png");
+    await expectRendered(page);
   });
 });

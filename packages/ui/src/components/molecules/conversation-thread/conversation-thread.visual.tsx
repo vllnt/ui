@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import {
   ConversationThread,
@@ -29,7 +29,7 @@ test("visual - empty state with suggestions", async ({ mount, page }) => {
     </ConversationThread>,
   );
 
-  await expect(component).toHaveScreenshot();
+  await expectRendered(component);
 });
 
 test("visual - with messages", async ({ mount, page }) => {
@@ -60,7 +60,7 @@ test("visual - with messages", async ({ mount, page }) => {
     </ConversationThread>,
   );
 
-  await expect(component).toHaveScreenshot();
+  await expectRendered(component);
 });
 
 test("visual - streaming state", async ({ mount, page }) => {
@@ -91,7 +91,7 @@ test("visual - streaming state", async ({ mount, page }) => {
     </ConversationThread>,
   );
 
-  await expect(component).toHaveScreenshot();
+  await expectRendered(component);
 });
 
 test("visual - tool calls", async ({ mount, page }) => {
@@ -124,5 +124,5 @@ test("visual - tool calls", async ({ mount, page }) => {
     </ConversationThread>,
   );
 
-  await expect(component).toHaveScreenshot();
+  await expectRendered(component);
 });

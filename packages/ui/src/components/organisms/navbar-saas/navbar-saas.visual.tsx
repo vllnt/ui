@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { SidebarProvider } from "../../atoms/sidebar-provider/sidebar-provider";
 import { NavbarSaas } from "./navbar-saas";
@@ -17,6 +17,6 @@ test.describe("NavbarSaas Visual", () => {
         />
       </SidebarProvider>,
     );
-    await expect(page).toHaveScreenshot("navbar-saas-default.png");
+    await expectRendered(page);
   });
 });

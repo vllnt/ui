@@ -1,8 +1,5 @@
-import {
-  expect,
-  type MountResult,
-  test,
-} from "@playwright/experimental-ct-react";
+import { expect, type MountResult } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { CookieConsent } from "./cookie-consent";
 
@@ -42,7 +39,7 @@ test.describe("CookieConsent", () => {
         position="bottom-left"
       />,
     );
-    await expect(component).toHaveScreenshot();
+    await expectRendered(component);
   });
 
   test("bottom-center position", async ({ mount }) => {
@@ -54,7 +51,7 @@ test.describe("CookieConsent", () => {
         position="bottom-center"
       />,
     );
-    await expect(component).toHaveScreenshot();
+    await expectRendered(component);
   });
 
   test("bottom-right position", async ({ mount }) => {
@@ -66,7 +63,7 @@ test.describe("CookieConsent", () => {
         position="bottom-right"
       />,
     );
-    await expect(component).toHaveScreenshot();
+    await expectRendered(component);
   });
 
   test("with decline button", async ({ mount }) => {
@@ -79,7 +76,7 @@ test.describe("CookieConsent", () => {
         position="bottom-left"
       />,
     );
-    await expect(component).toHaveScreenshot();
+    await expectRendered(component);
   });
 
   test("with settings link", async ({ mount }) => {
@@ -93,7 +90,7 @@ test.describe("CookieConsent", () => {
         settingsText="Learn more"
       />,
     );
-    await expect(component).toHaveScreenshot();
+    await expectRendered(component);
   });
 
   test("with close button", async ({ mount }) => {
@@ -106,7 +103,7 @@ test.describe("CookieConsent", () => {
         showCloseButton={true}
       />,
     );
-    await expect(component).toHaveScreenshot();
+    await expectRendered(component);
   });
 
   test("with title", async ({ mount }) => {
@@ -119,7 +116,7 @@ test.describe("CookieConsent", () => {
         title="Audience measurement"
       />,
     );
-    await expect(component).toHaveScreenshot("cookie-consent-title.png");
+    await expectRendered(component);
   });
 
   test("equal actions", async ({ mount }) => {
@@ -132,7 +129,7 @@ test.describe("CookieConsent", () => {
         open={true}
       />,
     );
-    await expect(component).toHaveScreenshot("cookie-consent-equal.png");
+    await expectRendered(component);
   });
 
   test("bar layout", async ({ mount }) => {
@@ -147,7 +144,7 @@ test.describe("CookieConsent", () => {
         settingsText="Privacy"
       />,
     );
-    await expect(component).toHaveScreenshot("cookie-consent-bar.png");
+    await expectRendered(component);
   });
 
   test("bar layout with title, equal actions and close button", async ({
@@ -167,7 +164,7 @@ test.describe("CookieConsent", () => {
         title="Audience measurement"
       />,
     );
-    await expect(component).toHaveScreenshot("cookie-consent-bar-full.png");
+    await expectRendered(component);
   });
 
   test("desktop 1280", async ({ mount, page }) => {
@@ -198,7 +195,7 @@ test.describe("CookieConsent", () => {
       ),
     ).toBe(true);
     await expectBarSettledWithPadding(component, 720);
-    await expect(page).toHaveScreenshot("cookie-consent-desktop.png");
+    await expectRendered(page);
     expect(errors).toEqual([]);
   });
 
@@ -231,7 +228,7 @@ test.describe("CookieConsent", () => {
       ),
     ).toBe(true);
     await expectBarSettledWithPadding(component, 844);
-    await expect(page).toHaveScreenshot("cookie-consent-mobile.png");
+    await expectRendered(page);
     expect(errors).toEqual([]);
   });
 });

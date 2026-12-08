@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { TagsInput } from "./tags-input";
 
@@ -10,7 +11,7 @@ test.describe("TagsInput Visual", () => {
       </div>,
     );
 
-    await expect(page).toHaveScreenshot("tags-input-default-tags.png");
+    await expectRendered(page);
   });
 
   test("remove button hit area", async ({ mount, page }) => {
@@ -29,7 +30,7 @@ test.describe("TagsInput Visual", () => {
     expect(
       await remove.evaluate((element) => getComputedStyle(element).boxShadow),
     ).not.toBe("none");
-    await expect(page).toHaveScreenshot("tags-input-remove-focus.png");
+    await expectRendered(page);
   });
 
   test("mobile 390", async ({ mount, page }) => {
@@ -52,7 +53,7 @@ test.describe("TagsInput Visual", () => {
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true);
-    await expect(page).toHaveScreenshot("tags-input-mobile.png");
+    await expectRendered(page);
     expect(errors).toEqual([]);
   });
 });

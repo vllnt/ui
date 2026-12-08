@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { ModelSelector } from "./model-selector";
 import { OpenModelSelector } from "./model-selector.visual.fixture";
@@ -9,10 +10,12 @@ test.describe("ModelSelector Visual", () => {
       <ModelSelector
         models={[{ id: "model-a", name: "Model A" }]}
         onOpenChange={() => {}}
-        open={false}
+        open
       />,
     );
-    await expect(page).toHaveScreenshot("model-selector-default.png");
+    await expectRendered(page);
+
+    await expect(page.getByRole("option", { name: "Model A" })).toBeVisible();
   });
 });
 

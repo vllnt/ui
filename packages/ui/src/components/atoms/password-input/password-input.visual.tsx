@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { PasswordInput } from "./password-input";
 
@@ -10,6 +10,6 @@ test.describe("PasswordInput Visual", () => {
       </div>,
     );
 
-    await expect(page).toHaveScreenshot("password-input-default.png");
+    await expectRendered(page);
   });
 });

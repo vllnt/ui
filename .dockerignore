@@ -28,7 +28,6 @@ apps/registry/public/_pagefind
 **/playwright-report
 **/playwright-results
 **/test-results
-packages/ui/.snapshots
 
 # Local env + editor + OS
 .env

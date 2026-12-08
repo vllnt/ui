@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { AnimatedText } from "./animated-text";
 
@@ -15,6 +15,6 @@ test.describe("AnimatedText Visual", () => {
       </div>,
     );
 
-    await expect(component).toHaveScreenshot("animated-text-terminal.png");
+    await expectRendered(component);
   });
 });

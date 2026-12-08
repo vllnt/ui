@@ -1,4 +1,9 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+
+import { expectRendered, test } from "../../../../playwright/ct";
+
+const PORTRAIT =
+  "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='96'><rect width='96' height='96' fill='gray'/></svg>";
 
 import { ProfileSection } from "./profile-section";
 
@@ -6,6 +11,7 @@ test.describe("ProfileSection Visual", () => {
   test("default", async ({ mount, page }) => {
     await mount(
       <ProfileSection
+        imageSource={PORTRAIT}
         dict={{
           profile: {
             name: "Ada Lovelace",
@@ -14,6 +20,9 @@ test.describe("ProfileSection Visual", () => {
         }}
       />,
     );
-    await expect(page).toHaveScreenshot("profile-section-default.png");
+    await expectRendered(page);
+
+    await expect(page.getByRole("heading", { name: "Ada Lovelace" })).toBeVisible();
+    await expect(page.getByText("Writes about computing history.")).toBeVisible();
   });
 });

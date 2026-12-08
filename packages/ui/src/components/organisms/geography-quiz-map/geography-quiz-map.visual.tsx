@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import {
   GeographyQuizMap,
@@ -69,8 +69,6 @@ test.describe("GeographyQuizMap Visual", () => {
         <GeographyQuizMapScore />
       </GeographyQuizMap>,
     );
-    await expect(component).toHaveScreenshot(
-      "geography-quiz-map-default.png",
-    );
+    await expectRendered(component);
   });
 });

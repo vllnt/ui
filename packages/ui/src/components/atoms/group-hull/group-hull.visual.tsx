@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { ObjectCard } from "../../molecules/object-card/object-card";
 import { GroupHull } from "./group-hull";
@@ -12,6 +12,6 @@ test.describe("GroupHull Visual", () => {
       </GroupHull>,
     );
 
-    await expect(page).toHaveScreenshot("group-hull-default.png");
+    await expectRendered(page);
   });
 });

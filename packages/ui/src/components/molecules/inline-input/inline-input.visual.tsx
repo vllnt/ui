@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { InlineInput } from "./inline-input";
 
@@ -12,6 +12,6 @@ test.describe("InlineInput Visual", () => {
         value="Edit me"
       />,
     );
-    await expect(page).toHaveScreenshot("inline-input-default.png");
+    await expectRendered(page);
   });
 });

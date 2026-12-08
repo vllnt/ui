@@ -56,7 +56,7 @@ The level is the higher of steps 1 and 2. When unsure, pick the lower level — 
 
 ### Moving a component to another level
 
-1. `git mv` the folder to `src/components/{new-level}/{name}` and its committed visual baselines from `packages/ui/.snapshots/{old-level}/{name}` to `packages/ui/.snapshots/{new-level}/{name}` (the snapshot path mirrors the test path).
+1. `git mv` the folder to `src/components/{new-level}/{name}`.
 2. Fix the relative imports inside the folder, in its importers (including `vi.mock` paths in tests) and in `src/components/index.ts`. Keep export names and order unchanged.
 3. Promoting a component can push its importers up too: an atom or molecule may not import an organism. `pnpm check:atomic` lists every importer to move.
 4. Run `pnpm check:atomic`, `pnpm -F @vllnt/ui lint`, `pnpm -F @vllnt/ui exec tsc --noEmit --project tsconfig.build.json`, `pnpm -F @vllnt/ui test:once` and `pnpm -F @vllnt/ui-registry registry:build` — the registry output must not change.
@@ -266,4 +266,4 @@ Any component that uses React hooks must start with `"use client"`. There is a C
 - For UI changes: run unit + visual, or explicitly note which were skipped and why.
 - For bug fixes: add a regression test that fails before the fix and passes after.
 
-The pixel gate is the **Visual Diff** check ([PR playbook](./PR_PLAYBOOK.md#visual-diff-ci)): it screenshots every story of the base branch and the PR on the same runner, so no baseline is stored. CI runs the Playwright CT files with `--ignore-snapshots`, so their screenshots in `packages/ui/.snapshots/` are a local aid only.
+The pixel gate is the **Visual Diff** check ([PR playbook](./PR_PLAYBOOK.md#visual-diff-ci)): it screenshots every story of the base branch and the PR on the same runner, so no baseline is stored. The Playwright CT files (`*.visual.tsx`) take no screenshots: they assert behaviour, and `test` from `packages/ui/playwright/ct.ts` fails a test whose page threw or logged a console error.

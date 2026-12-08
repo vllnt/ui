@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { Stepper } from "./stepper";
 
@@ -17,6 +17,6 @@ test.describe("Stepper Visual", () => {
       </div>,
     );
 
-    await expect(page).toHaveScreenshot("stepper-default.png");
+    await expectRendered(page);
   });
 });

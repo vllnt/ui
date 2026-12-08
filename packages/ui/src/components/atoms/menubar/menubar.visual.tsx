@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 import type { Page } from "playwright/test";
 
 import { Menubar } from "./menubar";
@@ -7,7 +8,8 @@ import { KeepOpenRadioMenubar } from "./menubar.visual.fixture";
 test.describe("Menubar Visual", () => {
   test("default", async ({ mount, page }) => {
     await mount(<Menubar />);
-    await expect(page).toHaveScreenshot("menubar-default.png");
+    await expectRendered(page);
+    await expect(page.getByRole("menubar")).toBeAttached();
   });
 });
 

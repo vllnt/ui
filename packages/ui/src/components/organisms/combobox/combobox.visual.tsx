@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { Combobox } from "./combobox";
 
@@ -17,6 +17,6 @@ test.describe("Combobox Visual", () => {
       </div>,
     );
 
-    await expect(page).toHaveScreenshot("combobox-default.png");
+    await expectRendered(page);
   });
 });

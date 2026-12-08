@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import {
   ParallelTimeline,
@@ -56,8 +56,6 @@ test.describe("ParallelTimeline Visual", () => {
         tracks={TRACKS}
       />,
     );
-    await expect(component).toHaveScreenshot(
-      "parallel-timeline-default.png",
-    );
+    await expectRendered(component);
   });
 });

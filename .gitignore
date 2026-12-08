@@ -30,9 +30,6 @@ playwright-results/
 playwright-report/
 test-results/
 
-# Visual test snapshots (platform-specific, generated in CI)
-packages/ui/.snapshots/
-
 # Storybook
 storybook-static/
 storybook-base/

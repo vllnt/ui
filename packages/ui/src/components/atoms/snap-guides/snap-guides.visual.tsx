@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { SnapGuides } from "./snap-guides";
 
@@ -16,6 +16,6 @@ test.describe("SnapGuides Visual", () => {
         />
       </div>,
     );
-    await expect(component).toHaveScreenshot("snap-guides-default.png");
+    await expectRendered(component);
   });
 });

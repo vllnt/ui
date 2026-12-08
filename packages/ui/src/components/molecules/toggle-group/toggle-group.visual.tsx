@@ -1,6 +1,8 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
 
-import { ToggleGroup } from "./toggle-group";
+import { expectRendered, test } from "../../../../playwright/ct";
+
+import { ToggleGroup, ToggleGroupItem } from "./toggle-group";
 import {
   UnstyledToggleGroup,
   UnstyledToggleGroupItem,
@@ -8,8 +10,19 @@ import {
 
 test.describe("ToggleGroup Visual", () => {
   test("default", async ({ mount, page }) => {
-    await mount(<ToggleGroup type="single" />);
-    await expect(page).toHaveScreenshot("toggle-group-default.png");
+    await mount(
+      <ToggleGroup type="single">
+        <ToggleGroupItem value="bold">B</ToggleGroupItem>
+        <ToggleGroupItem value="italic">I</ToggleGroupItem>
+        <ToggleGroupItem value="underline">U</ToggleGroupItem>
+      </ToggleGroup>,
+    );
+    await expectRendered(page);
+
+    await expect(page.getByRole("radio")).toHaveCount(3);
+    await page.getByRole("radio", { name: "I" }).click();
+    await expect(page.getByRole("radio", { name: "I" })).toBeChecked();
+    await expect(page.getByRole("radio", { name: "B" })).not.toBeChecked();
   });
   test("unstyled", async ({ mount, page }) => {
     await mount(
@@ -18,6 +31,6 @@ test.describe("ToggleGroup Visual", () => {
         <UnstyledToggleGroupItem value="b">B</UnstyledToggleGroupItem>
       </UnstyledToggleGroup>,
     );
-    await expect(page).toHaveScreenshot("toggle-group-unstyled.png");
+    await expectRendered(page);
   });
 });

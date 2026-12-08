@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { PolicyDeliveryPanel } from "./policy-delivery-panel";
 
@@ -25,8 +25,6 @@ test.describe("PolicyDeliveryPanel Visual", () => {
         />
       </div>,
     );
-    await expect(component).toHaveScreenshot(
-      "policy-delivery-panel-default.png",
-    );
+    await expectRendered(component);
   });
 });

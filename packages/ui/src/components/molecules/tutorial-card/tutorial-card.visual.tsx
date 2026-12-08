@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { TutorialCard } from "./tutorial-card";
 
@@ -23,6 +23,6 @@ test.describe("TutorialCard Visual", () => {
         }}
       />,
     );
-    await expect(page).toHaveScreenshot("tutorial-card-default.png");
+    await expectRendered(page);
   });
 });

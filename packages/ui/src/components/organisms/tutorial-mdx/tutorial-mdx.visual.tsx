@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { TutorialMDX } from "./tutorial-mdx";
 
@@ -11,6 +11,6 @@ test.describe("TutorialMDX Visual", () => {
         }
       />,
     );
-    await expect(page).toHaveScreenshot("tutorial-mdx-default.png");
+    await expectRendered(page);
   });
 });

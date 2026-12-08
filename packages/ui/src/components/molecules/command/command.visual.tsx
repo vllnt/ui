@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 import type { Page } from "playwright/test";
 
 import {
@@ -12,7 +13,7 @@ import {
 test.describe("Command Visual", () => {
   test("default", async ({ mount, page }) => {
     await mount(<Command>Test</Command>);
-    await expect(page).toHaveScreenshot("command-default.png");
+    await expectRendered(page);
   });
 });
 

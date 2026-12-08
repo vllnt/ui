@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { AIMessageBubble } from "./ai-message-bubble";
 
@@ -16,6 +16,6 @@ test.describe("AIMessageBubble Visual", () => {
       </div>,
     );
 
-    await expect(page).toHaveScreenshot("ai-message-bubble-default.png");
+    await expectRendered(page);
   });
 });

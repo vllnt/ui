@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { WorldClockBar } from "./world-clock-bar";
 
@@ -17,6 +17,6 @@ test.describe("WorldClockBar Visual", () => {
         />
       </div>,
     );
-    await expect(page).toHaveScreenshot("world-clock-bar-default.png");
+    await expectRendered(page);
   });
 });

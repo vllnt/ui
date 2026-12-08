@@ -1,12 +1,34 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
-import { ContextMenu } from "./context-menu";
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
+} from "./context-menu";
 import { KeepOpenRadioContextMenu } from "./context-menu.visual.fixture";
 
 test.describe("ContextMenu Visual", () => {
   test("default", async ({ mount, page }) => {
-    await mount(<ContextMenu />);
-    await expect(page).toHaveScreenshot("context-menu-default.png");
+    await mount(
+      <ContextMenu>
+        <ContextMenuTrigger
+          className="flex h-36 w-72 items-center justify-center rounded-md border"
+          tabIndex={0}
+        >
+          Right-click here
+        </ContextMenuTrigger>
+        <ContextMenuContent>
+          <ContextMenuItem>Back</ContextMenuItem>
+          <ContextMenuItem>Reload</ContextMenuItem>
+        </ContextMenuContent>
+      </ContextMenu>,
+    );
+    await expectRendered(page);
+
+    await page.getByText("Right-click here").click({ button: "right" });
+    await expect(page.getByRole("menuitem", { name: "Reload" })).toBeVisible();
   });
 });
 

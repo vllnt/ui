@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 import { Bot } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "./avatar";
@@ -17,8 +18,14 @@ const sizeBoxes = [
 
 test.describe("Avatar Visual", () => {
   test("default", async ({ mount, page }) => {
-    await mount(<Avatar />);
-    await expect(page).toHaveScreenshot("avatar-default.png");
+    await mount(
+      <Avatar>
+        <AvatarFallback>AL</AvatarFallback>
+      </Avatar>,
+    );
+    await expectRendered(page);
+
+    await expect(page.getByText("AL")).toBeVisible();
   });
 
   test("sizes", async ({ mount, page }) => {
@@ -37,7 +44,7 @@ test.describe("Avatar Visual", () => {
       await expect(avatar).toHaveCSS("height", `${box}px`);
       await expect(avatar).toContainText("AL");
     }
-    await expect(component).toHaveScreenshot("avatar-sizes.png");
+    await expectRendered(component);
   });
 
   test("shapes", async ({ mount, page }) => {
@@ -59,7 +66,7 @@ test.describe("Avatar Visual", () => {
         );
     expect(await radius("avatar-circle")).toBeGreaterThanOrEqual(24);
     expect(await radius("avatar-square")).toBeLessThan(12);
-    await expect(component).toHaveScreenshot("avatar-shapes.png");
+    await expectRendered(component);
   });
 
   test("presence", async ({ mount, page }) => {
@@ -116,7 +123,7 @@ test.describe("Avatar Visual", () => {
       expect(outerEdgeIsHit).toBe(true);
     }
     await expect(page.getByTestId("avatar-busy").locator("[aria-hidden]")).toBeVisible();
-    await expect(component).toHaveScreenshot("avatar-presence.png");
+    await expectRendered(component);
   });
 
   test("presence sizes and square", async ({ mount }) => {
@@ -149,7 +156,7 @@ test.describe("Avatar Visual", () => {
         </div>
       </div>,
     );
-    await expect(component).toHaveScreenshot("avatar-presence-sizes.png");
+    await expectRendered(component);
   });
 
   test("kinds", async ({ mount, page }) => {
@@ -174,7 +181,7 @@ test.describe("Avatar Visual", () => {
     );
     await expect(page.getByRole("img", { name: "Ada Lovelace" })).toBeVisible();
     await expect(page.getByRole("img", { name: "Agent" })).toBeVisible();
-    await expect(component).toHaveScreenshot("avatar-kinds.png");
+    await expectRendered(component);
   });
 
   test("mobile 390", async ({ mount, page }) => {
@@ -214,7 +221,7 @@ test.describe("Avatar Visual", () => {
         () => document.documentElement.scrollWidth <= window.innerWidth,
       ),
     ).toBe(true);
-    await expect(page).toHaveScreenshot("avatar-mobile.png");
+    await expectRendered(page);
     expect(errors).toEqual([]);
   });
 });

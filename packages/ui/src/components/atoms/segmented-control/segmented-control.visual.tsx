@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { SegmentedControl, SegmentedControlItem } from "./segmented-control";
 
@@ -14,6 +14,6 @@ test.describe("SegmentedControl Visual", () => {
       </div>,
     );
 
-    await expect(page).toHaveScreenshot("segmented-control-controlled-selection.png");
+    await expectRendered(page);
   });
 });

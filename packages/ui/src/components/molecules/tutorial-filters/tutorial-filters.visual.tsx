@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { TutorialFilters } from "./tutorial-filters";
 
@@ -29,6 +29,6 @@ test.describe("TutorialFilters Visual", () => {
         tags={["React", "TypeScript"]}
       />,
     );
-    await expect(page).toHaveScreenshot("tutorial-filters-default.png");
+    await expectRendered(page);
   });
 });

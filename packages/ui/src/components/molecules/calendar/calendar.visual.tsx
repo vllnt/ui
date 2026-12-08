@@ -1,10 +1,10 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { Calendar } from "./calendar";
 
 test.describe("Calendar Visual", () => {
   test("default", async ({ mount, page }) => {
     await mount(<Calendar />);
-    await expect(page).toHaveScreenshot("calendar-default.png");
+    await expectRendered(page);
   });
 });

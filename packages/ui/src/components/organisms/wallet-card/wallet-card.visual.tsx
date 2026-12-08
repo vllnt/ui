@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { WalletCard } from "./wallet-card";
 
@@ -23,6 +23,6 @@ test.describe("WalletCard Visual", () => {
         status="healthy"
       />,
     );
-    await expect(page).toHaveScreenshot("wallet-card-healthy.png");
+    await expectRendered(page);
   });
 });

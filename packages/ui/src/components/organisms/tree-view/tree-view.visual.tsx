@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { type TreeNode, TreeView } from "./tree-view";
 
@@ -30,6 +30,6 @@ test.describe("TreeView Visual", () => {
         nodes={NODES}
       />,
     );
-    await expect(component).toHaveScreenshot("tree-view-default.png");
+    await expectRendered(component);
   });
 });

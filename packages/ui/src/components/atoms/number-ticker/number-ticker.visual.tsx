@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { NumberTicker } from "./number-ticker";
 
@@ -10,6 +10,6 @@ test.describe("NumberTicker Visual", () => {
       </div>,
     );
 
-    await expect(component).toHaveScreenshot("number-ticker-default.png");
+    await expectRendered(component);
   });
 });

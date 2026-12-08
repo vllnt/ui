@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { Badge } from "../../atoms/badge/badge";
 import { AIChatInput } from "./ai-chat-input";
@@ -16,6 +16,6 @@ test.describe("AIChatInput Visual", () => {
       </div>,
     );
 
-    await expect(page).toHaveScreenshot("ai-chat-input-default.png");
+    await expectRendered(page);
   });
 });

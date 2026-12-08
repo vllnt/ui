@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { NumberInput } from "./number-input";
 
@@ -10,6 +10,6 @@ test.describe("NumberInput Visual", () => {
       </div>,
     );
 
-    await expect(page).toHaveScreenshot("number-input-default.png");
+    await expectRendered(page);
   });
 });

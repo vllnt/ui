@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { FlowDiagram } from "./flow-diagram";
 
@@ -13,6 +13,6 @@ test.describe("FlowDiagram Visual", () => {
         ]}
       />,
     );
-    await expect(page).toHaveScreenshot("flow-diagram-default.png");
+    await expectRendered(page);
   });
 });

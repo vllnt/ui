@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { SeverityBadge } from "./severity-badge";
 
@@ -13,7 +13,7 @@ test.describe("SeverityBadge Visual", () => {
         <SeverityBadge level="info" />
       </div>,
     );
-    await expect(page).toHaveScreenshot("severity-badge-levels.png");
+    await expectRendered(page);
   });
 
   test("tones", async ({ mount, page }) => {
@@ -24,6 +24,6 @@ test.describe("SeverityBadge Visual", () => {
         <SeverityBadge level="critical" tone="outline" />
       </div>,
     );
-    await expect(page).toHaveScreenshot("severity-badge-tones.png");
+    await expectRendered(page);
   });
 });

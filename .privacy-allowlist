@@ -38,6 +38,3 @@
 
 # Penpot root shape id is all zeros; the snapshot script matches its last group too
 ^scripts/penpot_snapshot\.py:[0-9]+:0{12}$
-
-# Visual baselines are binary images and can hold digit-currency byte runs by chance
-^packages/ui/\.snapshots/[^:]+\.png:[0-9]+:

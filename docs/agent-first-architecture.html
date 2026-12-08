@@ -514,7 +514,7 @@ export const environmentPicker = defineComponent({
 <ul>
   <li>The Visual Diff check (#720, #736) builds Storybook for the base branch and the pull request, screenshots every story in light and dark on the same runner, and adds open, hover, focus and phone shots for components the pull request touches. A changed or removed shot fails until the <code>visual-change-approved</code> label is added. A story that fails to render fails, and the label cannot approve it. No baseline is stored.</li>
   <li>It is not a required check yet, and its shots come from the stories, not from the definition.</li>
-  <li>The web kit's Playwright CT files (<code>*.visual.tsx</code>) run in CI with <code>--ignore-snapshots</code>: their behaviour assertions gate, their screenshots do not.</li>
+  <li>The web kit's Playwright CT files (<code>*.visual.tsx</code>) assert behaviour, never pixels; the Storybook Visual Diff owns the pixel checks.</li>
   <li>The native kit has no visual tests.</li>
 </ul>
 <h3>9.2 Design</h3>

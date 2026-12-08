@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { Annotation } from "./annotation";
 
@@ -12,6 +12,6 @@ test.describe("Annotation Visual", () => {
       </div>,
     );
 
-    await expect(page).toHaveScreenshot("annotation-default.png");
+    await expectRendered(page);
   });
 });

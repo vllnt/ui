@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { BlogCard } from "./blog-card";
 
@@ -15,6 +15,6 @@ test.describe("BlogCard Visual", () => {
         }}
       />,
     );
-    await expect(page).toHaveScreenshot("blog-card-default.png");
+    await expectRendered(page);
   });
 });

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { ShareSection } from "./share-section";
 
@@ -12,6 +12,6 @@ test.describe("ShareSection Visual", () => {
         url="https://example.com/article"
       />,
     );
-    await expect(page).toHaveScreenshot("share-section-default.png");
+    await expectRendered(page);
   });
 });

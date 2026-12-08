@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { PlaybackGhost } from "./playback-ghost";
 
@@ -29,6 +29,6 @@ test.describe("PlaybackGhost Visual", () => {
         />
       </div>,
     );
-    await expect(component).toHaveScreenshot("playback-ghost-default.png");
+    await expectRendered(component);
   });
 });

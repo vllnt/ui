@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 import type { Page } from "playwright/test";
 
 import { SidebarProvider } from "../../atoms/sidebar-provider/sidebar-provider";
@@ -34,7 +35,7 @@ test.describe("Sidebar Visual", () => {
         </div>
       </SidebarProvider>,
     );
-    await expect(page).toHaveScreenshot("sidebar-default.png");
+    await expectRendered(page);
   });
 
   test("a link in a collapsible section shows its whole focus ring", async ({

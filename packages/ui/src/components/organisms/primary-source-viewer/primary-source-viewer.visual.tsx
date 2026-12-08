@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import {
   PrimarySourceAnnotation,
@@ -65,9 +66,7 @@ test.describe("PrimarySourceViewer Visual", () => {
         </PrimarySourceContext>
       </PrimarySourceViewer>,
     );
-    await expect(component).toHaveScreenshot(
-      "primary-source-viewer-default.png",
-    );
+    await expectRendered(component);
   });
 
   test("annotation tooltip stays open under the pointer and closes on Escape (WCAG 1.4.13)", async ({

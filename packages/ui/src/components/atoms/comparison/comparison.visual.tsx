@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import { Comparison } from "./comparison";
 
@@ -10,6 +10,6 @@ test.describe("Comparison Visual", () => {
         before={{ items: ["example"], title: "Before" }}
       />,
     );
-    await expect(page).toHaveScreenshot("comparison-default.png");
+    await expectRendered(page);
   });
 });

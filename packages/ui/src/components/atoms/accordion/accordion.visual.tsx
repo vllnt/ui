@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/experimental-ct-react";
+import { expect } from "@playwright/experimental-ct-react";
+import { expectRendered, test } from "../../../../playwright/ct";
 
 import {
   Accordion,
@@ -29,7 +30,7 @@ test.describe("Accordion Visual", () => {
         </AccordionItem>
       </Accordion>,
     );
-    await expect(page).toHaveScreenshot("accordion-default.png");
+    await expectRendered(page);
   });
 });
 
