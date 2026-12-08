@@ -4612,11 +4612,15 @@
         {
           "path": "registry/default/lib/vllnt-focus-ring.ts",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-hit-area.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui@canary"
       ],
       "category": "utility",
       "stability": "stable",
@@ -7202,11 +7206,19 @@
         {
           "path": "registry/default/shimmer-button/shimmer-button.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-effect-button-clip.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-hit-area.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui@canary"
       ],
       "category": "utility",
       "stability": "stable",
@@ -7277,11 +7289,19 @@
         {
           "path": "registry/default/shiny-button/shiny-button.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-effect-button-clip.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-hit-area.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui@canary"
       ],
       "category": "utility",
       "stability": "stable",

@@ -5,6 +5,19 @@ import { importedNames } from "../lib/public-exports";
 export const UI_PACKAGE = "@vllnt/ui";
 export const UI_CANARY_RANGE = "canary";
 
+// These class markers rely on rules absent from the published preset. Scan
+// installed sources so composite items inherit a dependency from their files.
+const PRESET_GAPS = new Map([
+  ["^0.4.0", ["ui-effect-clip", "ui-magnetic-button"]],
+]);
+
+export function missingUiPresetRules(source: string, range: string): string[] {
+  const markers = PRESET_GAPS.get(range);
+  if (!markers) return [];
+  const tokens = new Set(source.match(/[\w-]+/g));
+  return markers.filter((marker) => tokens.has(marker));
+}
+
 export function publishedExportsPath(version: string): URL {
   return new URL(`./ui-exports/${version}.txt`, import.meta.url);
 }

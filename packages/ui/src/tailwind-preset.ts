@@ -11,19 +11,52 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const choiceHitArea = {
   // Touch and spatial targets reserve space around the 16 px glyph.
   ".ui-hit-area-choice": {
-    "--choice-target": "var(--target-min, 1.5rem)",
-    margin:
-      "max(0px, min(calc((var(--choice-target) - 1rem) / 2), calc(var(--choice-target) - var(--size-target-pointer, 1.5rem))))",
+    "--choice-pad":
+      "clamp(0px,var(--target-min) - var(--size-target-pointer,1.5rem),var(--target-min)/2 - .5rem)",
+    margin: "var(--choice-pad)",
   },
-  // Control faces and labels take priority where pointer targets meet.
+  // The reserved choice targets, control faces and labels take priority.
   ".ui-hit-area-choice::before, .ui-hit-area:where(:has(+ .ui-hit-area-choice, + * .ui-hit-area-choice))::before":
     {
       content: '""',
-      inset: "-1px",
+      inset: "calc(-1px - var(--choice-pad,0px))",
       position: "absolute",
       zIndex: "1",
     },
   ":where(.ui-hit-area-choice) ~ label": { zIndex: "1" },
+};
+
+const effectButtonStyles = {
+  ".ui-effect-clip": {
+    alignItems: "inherit",
+    alignSelf: "stretch",
+    borderRadius: "inherit",
+    display: "inline-flex",
+    flex: "auto",
+    justifyContent: "inherit",
+    minWidth: "0",
+  },
+  ".ui-effect-clip[style]": {
+    border: "inherit",
+    borderColor: "transparent",
+    overflow: "hidden",
+    padding: "inherit",
+    position: "relative",
+  },
+  // The measured frame clips the painted contents and leaves the
+  // button's hit-area pseudo-element outside that clip.
+  ".ui-hit-area:has(> :where(.ui-effect-clip[style]))": {
+    overflow: "visible",
+  },
+  // Keep Magnetic's pointer-mode paint compositing. In touch and spatial
+  // modes the hint must not create a stacking context for the extended target.
+  ":where(:root[data-input=pointer]) .ui-magnetic-button": {
+    willChange: "transform",
+  },
+  "@media not all and (pointer: coarse)": {
+    ":where(:root:not([data-input=touch], [data-input=spatial])) .ui-magnetic-button":
+      { willChange: "transform" },
+  },
 };
 
 const preset: Partial<Config> = {
@@ -54,11 +87,19 @@ const preset: Partial<Config> = {
         },
         // An explicit row marker opts in to this stacking order.
         ":where([data-hit-row])": { isolation: "isolate" },
+        // A moving button paints as a unit. In an opted-in row, put its whole
+        // stacking context behind sibling faces and above their extensions.
+        ":where([data-hit-row]) > :where(.ui-magnetic-button)": {
+          zIndex: "-1",
+        },
         ":where([data-hit-row], [data-hit-row] > [data-slot=checkbox-group-item]) > :where(.ui-hit-area:not(.ui-hit-area-choice))::after":
           {
             zIndex: "-1",
           },
+        ":where([data-hit-row]:has(> .ui-magnetic-button)) > :where(.ui-hit-area:not(.ui-hit-area-choice))::after":
+          { zIndex: "-2" },
       });
+      addComponents(effectButtonStyles);
     },
   ],
   theme: {
