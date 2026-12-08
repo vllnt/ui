@@ -2,7 +2,7 @@
 
 import {
   type FocusEvent,
-  type MouseEvent,
+  type MouseEvent as ReactMouseEvent,
   useCallback,
   useEffect,
   useRef,
@@ -10,6 +10,7 @@ import {
 } from "react";
 
 import { useEscapeKey } from "../../../lib/use-escape-key";
+import { useEventCallback } from "../../../lib/use-event-callback";
 import { useViewportBelow } from "../../../lib/use-viewport-below";
 
 export type SocialFabState = {
@@ -124,12 +125,37 @@ export function useSocialFab(options: UseSocialFabOptions = {}) {
 
   useEffect(() => () => releasePress.current?.(), []);
 
+  const close = (trigger: string) => {
+    expansion.close(trigger);
+    shareMenu.reset();
+  };
+
+  /* Pointer capture can deliver a release to the FAB after the pointer leaves.
+   * On desktop, the normal hover-leave handler covers uncaptured releases. */
+  const closeOnDragOut = useEventCallback(
+    (event: MouseEvent, root: HTMLElement) => {
+      if (!expansion.isExpanded) return;
+      if (!isMobile && !event.composedPath().includes(root)) return;
+
+      const { bottom, left, right, top } = root.getBoundingClientRect();
+      const { clientX, clientY } = event;
+      if (
+        clientX < left ||
+        clientX >= right ||
+        clientY < top ||
+        clientY >= bottom
+      ) {
+        close("drag_out");
+      }
+    },
+  );
+
   /* A touch tap can deliver mousedown after pointerup. Track that mouse
    * press for its own lifetime so the focus change cannot swallow the click. */
   const handlePress = ({
     currentTarget,
     nativeEvent,
-  }: MouseEvent<HTMLElement>) => {
+  }: ReactMouseEvent<HTMLElement>) => {
     if (releasePress.current) return;
 
     const ownerDocument = currentTarget.ownerDocument;
@@ -137,25 +163,23 @@ export function useSocialFab(options: UseSocialFabOptions = {}) {
       "pointerId" in nativeEvent ? nativeEvent.pointerId : undefined;
     const controller = new AbortController();
     const options = { capture: true, signal: controller.signal };
-    const release = (event?: Event) => {
+    const release = (event?: MouseEvent) => {
       if (event && "pointerId" in event && event.pointerId !== pointerId)
         return;
       controller.abort();
       releasePress.current = undefined;
+
+      if (event?.type === "pointerup") {
+        closeOnDragOut(event, currentTarget);
+      }
     };
     releasePress.current = release;
 
-    if (pointerId === undefined) {
-      ownerDocument.addEventListener("mouseup", release, options);
-    } else {
-      ownerDocument.addEventListener("pointerup", release, options);
-      ownerDocument.addEventListener("pointercancel", release, options);
-    }
-  };
-
-  const close = (trigger: string) => {
-    expansion.close(trigger);
-    shareMenu.reset();
+    const releaseEvents: ("mouseup" | "pointercancel" | "pointerup")[] =
+      pointerId === undefined ? ["mouseup"] : ["pointerup", "pointercancel"];
+    releaseEvents.forEach((type) => {
+      ownerDocument.addEventListener(type, release, options);
+    });
   };
 
   /* WCAG 1.4.13: Escape closes a hover-opened panel without moving the pointer. */
@@ -168,8 +192,7 @@ export function useSocialFab(options: UseSocialFabOptions = {}) {
 
   /* Focus that leaves the FAB closes it; focus that moves between its buttons
    * does not. Neither does a focus loss to nothing during a press on the FAB.
-   * A mobile panel closes by its own toggle and backdrop, and a closed panel
-   * has nothing to close. */
+   * Mobile focus changes do not dismiss the panel. */
   const handleBlur = (event: FocusEvent<HTMLElement>) => {
     if (isMobile || !expansion.isExpanded) return;
     const next = event.relatedTarget;
@@ -184,7 +207,7 @@ export function useSocialFab(options: UseSocialFabOptions = {}) {
     handleBlur,
     handleMouseEnter: expansion.handleMouseEnter,
     handleMouseLeave: expansion.handleMouseLeave,
-    handlePress: isMobile ? undefined : handlePress,
+    handlePress,
     handleShareHover: shareMenu.handleShareHover,
     handleShareLeave: shareMenu.handleShareLeave,
     handleShareToggle: shareMenu.handleShareToggle,
