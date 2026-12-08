@@ -1115,8 +1115,20 @@ html:has(
  * the open sheet sits in the top layer as one.
  * One block per supported width: a media query cannot read the attribute.
  */
+[data-slot="network-switcher"] {
+  --network-sheet-bar-min-height: 3.5rem;
+}
+
+[data-slot="network-switcher"][aria-modal="true"] {
+  /* Keep the 4 px focus ring clear of the sticky Close bar. */
+  scroll-padding-top: calc(
+    var(--network-sheet-bar-min-height) + env(safe-area-inset-top, 0px) + 4px
+  );
+}
+
 [data-slot="network-switcher"] [data-network-sheet-bar] {
   display: none;
+  min-height: var(--network-sheet-bar-min-height);
 }
 
 @media not all and (min-width: 640px) {
@@ -1143,7 +1155,6 @@ html:has(
     top: 0;
     z-index: 1;
     display: flex;
-    min-height: 3.5rem;
     padding-top: env(safe-area-inset-top, 0px);
   }
 
@@ -1177,7 +1188,6 @@ html:has(
     top: 0;
     z-index: 1;
     display: flex;
-    min-height: 3.5rem;
     padding-top: env(safe-area-inset-top, 0px);
   }
 
@@ -1211,7 +1221,6 @@ html:has(
     top: 0;
     z-index: 1;
     display: flex;
-    min-height: 3.5rem;
     padding-top: env(safe-area-inset-top, 0px);
   }
 

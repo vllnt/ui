@@ -139,6 +139,41 @@ test.describe("NetworkSwitcher fullScreenBelow={768} at 390 px", () => {
     expect(problems).toEqual([]);
   });
 
+  test("keeps reverse-tabbed row rings below the sticky Close bar", async ({
+    mount,
+    page,
+  }) => {
+    await mount(<NetworkSwitcherPreview />);
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+
+    const dialog = page.getByRole("dialog", { name: "Acme network" });
+    const bar = dialog.locator("[data-network-sheet-bar]");
+    const rows = dialog.locator('[data-shell-slot="switcher"]');
+    await rows.last().focus();
+    const scrollTop = await dialog.evaluate((element) => {
+      element.scrollTop = element.scrollHeight;
+      return element.scrollTop;
+    });
+    expect(scrollTop).toBeGreaterThan(0);
+
+    const barBottom = await bar.evaluate(
+      (element) => element.getBoundingClientRect().bottom,
+    );
+    for (let index = (await rows.count()) - 2; index >= 0; index -= 1) {
+      const row = rows.nth(index);
+      await page.keyboard.press("Shift+Tab");
+      await expect(row).toBeFocused();
+      const rowTop = await row.evaluate(
+        (element) => element.getBoundingClientRect().top,
+      );
+      // The 2 px ring and its 2 px offset extend above the row.
+      expect(rowTop - 4, await row.innerText()).toBeGreaterThanOrEqual(
+        barBottom,
+      );
+    }
+  });
+
   test("Close hands focus back to the title and frees the scroll", async ({
     mount,
     page,
