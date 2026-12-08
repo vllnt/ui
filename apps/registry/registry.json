@@ -4608,6 +4608,10 @@
         {
           "path": "registry/default/lib/vllnt-focus-ring.ts",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-hit-area.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -7194,6 +7198,14 @@
         {
           "path": "registry/default/shimmer-button/shimmer-button.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-effect-button-clip.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-hit-area.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -7268,6 +7280,14 @@
       "files": [
         {
           "path": "registry/default/shiny-button/shiny-button.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-effect-button-clip.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-hit-area.ts",
           "type": "registry:component"
         }
       ],
