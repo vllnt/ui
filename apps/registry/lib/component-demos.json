@@ -108,6 +108,12 @@
     "title": "Bottom Activity Strip demo"
   },
   {
+    "component": "button-group",
+    "durationMs": 5000,
+    "id": "form-buttongroup--demo",
+    "title": "Button Group demo"
+  },
+  {
     "component": "calendar",
     "durationMs": 7000,
     "id": "form-calendar--demo",
@@ -238,6 +244,12 @@
     "durationMs": 7000,
     "id": "data-datatable--demo",
     "title": "Data Table demo"
+  },
+  {
+    "component": "date-field",
+    "durationMs": 3900,
+    "id": "form-datefield--demo",
+    "title": "Date Field demo"
   },
   {
     "component": "date-picker",
@@ -462,6 +474,12 @@
     "title": "Multi Select demo"
   },
   {
+    "component": "native-select",
+    "durationMs": 3900,
+    "id": "form-nativeselect--demo",
+    "title": "Native Select demo"
+  },
+  {
     "component": "navbar-saas",
     "durationMs": 5500,
     "id": "navigation-navbarsaas--demo",
@@ -502,6 +520,12 @@
     "durationMs": 6500,
     "id": "form-passwordinput--demo",
     "title": "Password Input demo"
+  },
+  {
+    "component": "phone-input",
+    "durationMs": 5900,
+    "id": "form-phoneinput--demo",
+    "title": "Phone Input demo"
   },
   {
     "component": "policy-delivery-panel",
@@ -763,7 +787,7 @@
   },
   {
     "component": "theme-toggle",
-    "durationMs": 3500,
+    "durationMs": 4500,
     "id": "utility-themetoggle--demo",
     "title": "Theme Toggle demo"
   },
@@ -778,6 +802,12 @@
     "durationMs": 8000,
     "id": "canvas-threadbubble--demo",
     "title": "Thread Bubble demo"
+  },
+  {
+    "component": "time-field",
+    "durationMs": 3900,
+    "id": "form-timefield--demo",
+    "title": "Time Field demo"
   },
   {
     "component": "time-picker",

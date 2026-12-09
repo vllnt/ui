@@ -55,7 +55,7 @@ export const ChooseTheme: Story = {
 
 /** Reveal the appearance choices in the theme menu. */
 export const Demo: Story = {
-  parameters: { demo: { durationMs: 3500 } },
+  parameters: { demo: { durationMs: 4500 } },
   play: demoPlay(async (demo, { canvas }) => {
     const trigger = await canvas.findByRole("button", {
       expanded: false,

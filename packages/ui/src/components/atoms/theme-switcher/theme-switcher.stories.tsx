@@ -25,28 +25,34 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-function resetPreset() {
+/** Keep the preview's real preset changes in the document, even if the iframe is removed. */
+function previewPresets() {
   const root = document.documentElement;
   const theme = root.dataset.theme;
   const customStyle = document.getElementById(THEME_CUSTOM_STYLE_ID);
-  const stored = new Map<string, string | null>();
-  try {
-    for (const key of [THEME_PRESET_STORAGE_KEY, THEME_CUSTOM_CSS_STORAGE_KEY]) {
-      stored.set(key, localStorage.getItem(key));
-    }
-  } catch {
-    // The iframe may lack storage access.
+  const { removeItem, setItem } = Storage.prototype;
+
+  function isPresetStorage(storage: Storage, key: string) {
+    return (
+      (key === THEME_PRESET_STORAGE_KEY || key === THEME_CUSTOM_CSS_STORAGE_KEY) &&
+      storage === window.localStorage
+    );
   }
+
+  Storage.prototype.removeItem = function (this: Storage, key) {
+    if (!isPresetStorage(this, key)) removeItem.call(this, key);
+  };
+  Storage.prototype.setItem = function (this: Storage, key, value) {
+    if (!isPresetStorage(this, key)) setItem.call(this, key, value);
+  };
 
   setThemePreset("default");
   return () => {
+    Storage.prototype.removeItem = removeItem;
+    Storage.prototype.setItem = setItem;
     if (theme === undefined) delete root.dataset.theme;
     else root.dataset.theme = theme;
     if (customStyle) document.head.append(customStyle);
-    for (const [key, value] of stored) {
-      if (value === null) localStorage.removeItem(key);
-      else localStorage.setItem(key, value);
-    }
   };
 }
 
@@ -56,7 +62,7 @@ function resetPreset() {
  * story puts the page's preset back afterwards.
  */
 export const ArrowKeys: Story = {
-  beforeEach: resetPreset,
+  beforeEach: previewPresets,
   play: async ({ canvas, userEvent }) => {
     const swatch = (name: string) => canvas.getByRole("radio", { name });
     await userEvent.tab();
@@ -96,7 +102,7 @@ function PresetPreview() {
 
 /** Preview two presets and see which one is active. */
 export const Demo: Story = {
-  beforeEach: resetPreset,
+  beforeEach: previewPresets,
   parameters: { demo: { durationMs: 4400 }, layout: "padded" },
   play: demoPlay(async (demo, { canvas }) => {
     const matrix = canvas.getByRole("radio", { name: "Matrix" });
