@@ -4588,6 +4588,10 @@
       {
         "id": "canvas-objectcard--open-action",
         "name": "Open Action"
+      },
+      {
+        "id": "canvas-objectcard--demo",
+        "name": "Demo"
       }
     ],
     "title": "Object Card"
@@ -5708,6 +5712,10 @@
       {
         "id": "effects-revealtext--reveal-on-scroll",
         "name": "Reveal On Scroll"
+      },
+      {
+        "id": "effects-revealtext--demo",
+        "name": "Demo"
       }
     ],
     "title": "Reveal Text"
@@ -5732,6 +5740,10 @@
       {
         "id": "layout-rightdock--selected-object-actions",
         "name": "Selected Object Actions"
+      },
+      {
+        "id": "layout-rightdock--demo",
+        "name": "Demo"
       }
     ],
     "title": "Right Dock"
@@ -5986,6 +5998,10 @@
       {
         "id": "utility-scrollarea--scroll-with-keyboard",
         "name": "Scroll With Keyboard"
+      },
+      {
+        "id": "utility-scrollarea--demo",
+        "name": "Demo"
       }
     ],
     "title": "Scroll Area"
@@ -6502,6 +6518,10 @@
       {
         "id": "effects-shinybutton--activate",
         "name": "Activate"
+      },
+      {
+        "id": "effects-shinybutton--demo",
+        "name": "Demo"
       }
     ],
     "title": "Shiny Button"
@@ -6990,6 +7010,10 @@
       {
         "id": "effects-spotlightcard--pointer-spotlight",
         "name": "Pointer Spotlight"
+      },
+      {
+        "id": "effects-spotlightcard--demo",
+        "name": "Demo"
       }
     ],
     "title": "Spotlight Card"
@@ -7512,6 +7536,10 @@
       {
         "id": "effects-textanimate--animate-on-scroll",
         "name": "Animate On Scroll"
+      },
+      {
+        "id": "effects-textanimate--demo",
+        "name": "Demo"
       }
     ],
     "title": "Text Animate"
@@ -7837,6 +7865,10 @@
       {
         "id": "effects-tiltcard--pointer-tilt",
         "name": "Pointer Tilt"
+      },
+      {
+        "id": "effects-tiltcard--demo",
+        "name": "Demo"
       }
     ],
     "title": "Tilt Card"
@@ -7956,6 +7988,10 @@
       {
         "id": "canvas-timelinescrubber--scrub",
         "name": "Scrub"
+      },
+      {
+        "id": "canvas-timelinescrubber--demo",
+        "name": "Demo"
       }
     ],
     "title": "Timeline Scrubber"
@@ -7977,6 +8013,10 @@
       {
         "id": "content-tldrsection--toggle-summary",
         "name": "Toggle Summary"
+      },
+      {
+        "id": "content-tldrsection--demo",
+        "name": "Demo"
       }
     ],
     "title": "TLDR Section"

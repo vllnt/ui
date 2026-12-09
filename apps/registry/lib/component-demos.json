@@ -558,6 +558,12 @@
     "title": "Number Input demo"
   },
   {
+    "component": "object-card",
+    "durationMs": 3700,
+    "id": "canvas-objectcard--demo",
+    "title": "Object Card demo"
+  },
+  {
     "component": "object-handle",
     "durationMs": 3600,
     "id": "canvas-objecthandle--demo",
@@ -690,6 +696,18 @@
     "title": "Resizable demo"
   },
   {
+    "component": "reveal-text",
+    "durationMs": 3700,
+    "id": "effects-revealtext--demo",
+    "title": "Reveal Text demo"
+  },
+  {
+    "component": "right-dock",
+    "durationMs": 3700,
+    "id": "layout-rightdock--demo",
+    "title": "Right Dock demo"
+  },
+  {
     "component": "routing-assignment-panel",
     "durationMs": 5000,
     "id": "canvas-routingassignmentpanel--demo",
@@ -706,6 +724,12 @@
     "durationMs": 7000,
     "id": "analytics-scopeselector--demo",
     "title": "Scope Selector demo"
+  },
+  {
+    "component": "scroll-area",
+    "durationMs": 3800,
+    "id": "utility-scrollarea--demo",
+    "title": "Scroll Area demo"
   },
   {
     "component": "search-bar",
@@ -768,6 +792,12 @@
     "title": "Shimmer Button demo"
   },
   {
+    "component": "shiny-button",
+    "durationMs": 3700,
+    "id": "effects-shinybutton--demo",
+    "title": "Shiny Button demo"
+  },
+  {
     "component": "sidebar",
     "durationMs": 6000,
     "id": "navigation-sidebar--demo",
@@ -796,6 +826,12 @@
     "durationMs": 8000,
     "id": "content-slideshow--demo",
     "title": "Slideshow demo"
+  },
+  {
+    "component": "spotlight-card",
+    "durationMs": 4700,
+    "id": "effects-spotlightcard--demo",
+    "title": "Spotlight Card demo"
   },
   {
     "component": "step-by-step",
@@ -852,6 +888,12 @@
     "title": "Tags Input demo"
   },
   {
+    "component": "text-animate",
+    "durationMs": 3700,
+    "id": "effects-textanimate--demo",
+    "title": "Text Animate demo"
+  },
+  {
     "component": "text-field",
     "durationMs": 7000,
     "id": "form-textfield--demo",
@@ -888,6 +930,12 @@
     "title": "Thread Bubble demo"
   },
   {
+    "component": "tilt-card",
+    "durationMs": 4700,
+    "id": "effects-tiltcard--demo",
+    "title": "Tilt Card demo"
+  },
+  {
     "component": "time-field",
     "durationMs": 3900,
     "id": "form-timefield--demo",
@@ -898,6 +946,18 @@
     "durationMs": 6000,
     "id": "form-timepicker--demo",
     "title": "Time Picker demo"
+  },
+  {
+    "component": "timeline-scrubber",
+    "durationMs": 3700,
+    "id": "canvas-timelinescrubber--demo",
+    "title": "Timeline Scrubber demo"
+  },
+  {
+    "component": "tldr-section",
+    "durationMs": 3800,
+    "id": "content-tldrsection--demo",
+    "title": "TLDR Section demo"
   },
   {
     "component": "toast",

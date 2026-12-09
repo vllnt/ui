@@ -2,6 +2,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, waitFor } from "storybook/test";
 
+import { demoPlay } from "../../../../.storybook/demo";
+
 import { TLDRSection } from "./tldr-section";
 
 const meta = {
@@ -43,4 +45,23 @@ export const ToggleSummary: Story = {
     await expect(canvas.queryByText(meta.args.children)).not.toBeInTheDocument();
   },
   tags: ["visual-skip"],
+};
+
+export const Demo: Story = {
+  args: {
+    children: "Keyboard shortcuts are now available.",
+    label: "Release summary",
+  },
+  parameters: { demo: { durationMs: 3800 } },
+  play: demoPlay(async (demo, { args, canvas }) => {
+    const summary = canvas.getByRole("button", { name: args.label });
+    await expect(summary).toHaveAttribute("aria-expanded", "false");
+    await demo.click(summary);
+    await expect(summary).toHaveAttribute("aria-expanded", "true");
+    await waitFor(
+      () => expect(canvas.getByText("Keyboard shortcuts are now available.")).toBeVisible(),
+      { timeout: 2000 },
+    );
+  }),
+  tags: ["demo", "visual-skip"],
 };
