@@ -1,10 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useId, useState } from "react";
 import { expect, within } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 import { pressStoryKey } from "../../../../.storybook/story-keyboard";
 import { Button } from "../button/button";
 
 import { Input } from "../input/input";
 import { Label } from "../label/label";
+import { Switch } from "../switch/switch";
 import { Fieldset, FieldsetContent, FieldsetLegend } from "./fieldset";
 
 const meta = {
@@ -69,4 +73,58 @@ export const DisabledControls: Story = {
   render: Default.render,
   // The play moves focus while Visual Diff would capture it.
   tags: ["visual-skip"],
+};
+
+/** Toggles the saved address, disabling and enabling the fields together. */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 5500 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const saved = canvas.getByRole("switch", { name: "Use saved address" });
+    const address = within(
+      canvas.getByRole("group", { name: "Shipping address" }),
+    );
+    const street = address.getByRole("textbox", { name: "Street" });
+    const city = address.getByRole("textbox", { name: "City" });
+    await expect(street).toBeEnabled();
+    await expect(city).toBeEnabled();
+    await demo.click(saved);
+    await expect(street).toBeDisabled();
+    await expect(city).toBeDisabled();
+    await demo.click(saved);
+    await expect(street).toBeEnabled();
+    await expect(city).toBeEnabled();
+    await demo.click(saved);
+    await expect(street).toBeDisabled();
+    await expect(city).toBeDisabled();
+  }),
+  render: function Render() {
+    const [saved, setSaved] = useState(false);
+    const id = useId();
+    return (
+      <div className="flex w-80 max-w-full flex-col gap-4">
+        <div className="flex items-center gap-2">
+          <Switch
+            checked={saved}
+            id={`${id}-saved`}
+            onCheckedChange={setSaved}
+          />
+          <Label htmlFor={`${id}-saved`}>Use saved address</Label>
+        </div>
+        <Fieldset disabled={saved}>
+          <FieldsetLegend>Shipping address</FieldsetLegend>
+          <FieldsetContent>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor={`${id}-street`}>Street</Label>
+              <Input defaultValue="24 Garden Lane" id={`${id}-street`} />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor={`${id}-city`}>City</Label>
+              <Input defaultValue="Cedar Grove" id={`${id}-city`} />
+            </div>
+          </FieldsetContent>
+        </Fieldset>
+      </div>
+    );
+  },
+  tags: ["demo", "visual-skip"],
 };

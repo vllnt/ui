@@ -222,6 +222,12 @@
     "title": "Cookie Consent demo"
   },
   {
+    "component": "copy-button",
+    "durationMs": 4000,
+    "id": "core-copybutton--demo",
+    "title": "Copy Button demo"
+  },
+  {
     "component": "curriculum",
     "durationMs": 6000,
     "id": "learning-curriculum--demo",
@@ -280,6 +286,12 @@
     "durationMs": 6000,
     "id": "content-faq--demo",
     "title": "FAQ demo"
+  },
+  {
+    "component": "fieldset",
+    "durationMs": 5500,
+    "id": "form-fieldset--demo",
+    "title": "Fieldset demo"
   },
   {
     "component": "file-upload",
@@ -354,6 +366,12 @@
     "title": "Input demo"
   },
   {
+    "component": "input-group",
+    "durationMs": 3900,
+    "id": "form-inputgroup--demo",
+    "title": "Input Group demo"
+  },
+  {
     "component": "input-otp",
     "durationMs": 4500,
     "id": "form-inputotp--demo",
@@ -394,6 +412,12 @@
     "durationMs": 8000,
     "id": "maps-map2d--demo",
     "title": "Map 2D demo"
+  },
+  {
+    "component": "map-timeline",
+    "durationMs": 5700,
+    "id": "educational-maptimeline--demo",
+    "title": "Map Timeline demo"
   },
   {
     "component": "menubar",
@@ -622,6 +646,12 @@
     "durationMs": 6000,
     "id": "navigation-sidebar--demo",
     "title": "Sidebar demo"
+  },
+  {
+    "component": "sidebar-toggle",
+    "durationMs": 5600,
+    "id": "navigation-sidebartoggle--demo",
+    "title": "Sidebar Toggle demo"
   },
   {
     "component": "slider",
