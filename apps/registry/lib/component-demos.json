@@ -300,6 +300,12 @@
     "title": "FAQ demo"
   },
   {
+    "component": "field",
+    "durationMs": 3700,
+    "id": "form-field--demo",
+    "title": "Field demo"
+  },
+  {
     "component": "fieldset",
     "durationMs": 5500,
     "id": "form-fieldset--demo",
@@ -322,6 +328,12 @@
     "durationMs": 7000,
     "id": "learning-flashcard--demo",
     "title": "Flashcard demo"
+  },
+  {
+    "component": "floating-action-button",
+    "durationMs": 4400,
+    "id": "utility-floatingactionbutton--demo",
+    "title": "Floating Action Button demo"
   },
   {
     "component": "floating-toolbar",
@@ -406,6 +418,12 @@
     "durationMs": 14000,
     "id": "educational-knowledgecheck--demo",
     "title": "Knowledge Check demo"
+  },
+  {
+    "component": "label",
+    "durationMs": 3500,
+    "id": "utility-label--demo",
+    "title": "Label demo"
   },
   {
     "component": "launcher-dock",
@@ -760,6 +778,18 @@
     "durationMs": 6500,
     "id": "core-textarea--demo",
     "title": "Textarea demo"
+  },
+  {
+    "component": "theme-switcher",
+    "durationMs": 4400,
+    "id": "utility-themeswitcher--demo",
+    "title": "Theme Switcher demo"
+  },
+  {
+    "component": "theme-toggle",
+    "durationMs": 4500,
+    "id": "utility-themetoggle--demo",
+    "title": "Theme Toggle demo"
   },
   {
     "component": "thinking-block",
