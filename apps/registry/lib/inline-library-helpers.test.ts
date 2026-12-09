@@ -112,13 +112,47 @@ describe("inlineLibraryHelpers", () => {
     },
   );
 
-  it.each(["button-group", "calendar", "toolbar"])(
-    "keeps the dense hit-area override on stable for %s",
+  it.each(["approval-request", "data-table", "text-field"])(
+    "installs the package's input-mode controls on canary for %s",
     (name) => {
       const item = registry.items.find((entry) => entry.name === name);
-      expect(item?.dependencies).toContain("@vllnt/ui@^0.4.0");
+      expect(item?.dependencies).toContain("@vllnt/ui@canary");
     },
   );
+
+  it.each([
+    "button-group",
+    "calendar",
+    "range-calendar",
+    "tag-group",
+    "toolbar",
+  ])("keeps the dense hit-area override on stable for %s", (name) => {
+    const item = registry.items.find((entry) => entry.name === name);
+    expect(item?.dependencies).toContain("@vllnt/ui@^0.4.0");
+  });
+
+  it("follows the imported package binding and its runtime dependencies", () => {
+    const path = "registry/default/example/example.tsx";
+    const files = new Map([
+      [
+        path,
+        'import { TextField as Field } from "@vllnt/ui"; export const Example = Field;',
+      ],
+    ]);
+    expect(missingItemUiPresetRules(files, "^0.4.0", "example")).toContain(
+      "--target-min",
+    );
+
+    files.set(
+      path,
+      [
+        'import type { Button } from "@vllnt/ui";',
+        'import { ToastTitle, type ToastAction } from "@vllnt/ui";',
+        "export const Example = ToastTitle;",
+      ].join("\n"),
+    );
+    expect(missingItemUiPresetRules(files, "^0.4.0", "example")).toEqual([]);
+  });
 
   it("checks used helper bindings and lets a dense override supply its own size", () => {
     const path = "registry/default/example/example.tsx";

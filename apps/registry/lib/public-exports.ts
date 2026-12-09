@@ -50,9 +50,17 @@ export const collectPublicExports = (file: string): Set<string> => {
   return new Set([...listed, ...reexported]);
 };
 
+const isTypeOnlyModule = (
+  statement: ts.ExportDeclaration | ts.ImportDeclaration,
+): boolean =>
+  ts.isImportDeclaration(statement)
+    ? statement.importClause?.phaseModifier === ts.SyntaxKind.TypeKeyword
+    : statement.isTypeOnly;
+
 function staticImportedNames(
   file: ts.SourceFile,
   packageName: string,
+  runtimeOnly: boolean,
 ): string[] {
   return file.statements.flatMap((statement) => {
     const isImport = ts.isImportDeclaration(statement);
@@ -60,7 +68,8 @@ function staticImportedNames(
       (!isImport && !ts.isExportDeclaration(statement)) ||
       !statement.moduleSpecifier ||
       !ts.isStringLiteral(statement.moduleSpecifier) ||
-      statement.moduleSpecifier.text !== packageName
+      statement.moduleSpecifier.text !== packageName ||
+      (runtimeOnly && isTypeOnlyModule(statement))
     )
       return [];
 
@@ -70,9 +79,9 @@ function staticImportedNames(
     const names = isImport && statement.importClause?.name ? ["default"] : [];
     if (clause && (ts.isNamedImports(clause) || ts.isNamedExports(clause))) {
       names.push(
-        ...clause.elements.map(
-          (binding) => (binding.propertyName ?? binding.name).text,
-        ),
+        ...clause.elements
+          .filter((binding) => !runtimeOnly || !binding.isTypeOnly)
+          .map((binding) => (binding.propertyName ?? binding.name).text),
       );
     }
     return names;
@@ -85,11 +94,13 @@ function staticImportedNames(
  *
  * @param source - module source text.
  * @param packageName - import specifier to match, e.g. `@vllnt/ui`.
+ * @param options - enable runtime filtering to exclude type imports.
  * @returns the imported (not local) binding names.
  */
 export const importedNames = (
   source: string,
   packageName: string,
+  { runtimeOnly = false } = {},
 ): string[] => {
   const file = ts.createSourceFile(
     "shim.tsx",
@@ -98,7 +109,7 @@ export const importedNames = (
     true,
   );
   return [
-    ...staticImportedNames(file, packageName),
+    ...staticImportedNames(file, packageName, runtimeOnly),
     ...dynamicImportedNames(file, packageName),
   ];
 };
