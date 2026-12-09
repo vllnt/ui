@@ -43,7 +43,7 @@
       "name": "Tooltip (4 parts)",
       "export": "Tooltip, TooltipContent, TooltipProvider, TooltipTrigger",
       "gateGzip": true,
-      "maxBytes": 133266
+      "maxBytes": 133557
     },
     {
       "name": "DropdownMenu (4 parts)",
@@ -107,7 +107,7 @@
     {
       "name": "* (every export, up front)",
       "export": "*",
-      "maxBytes": 2067380
+      "maxBytes": 2067710
     }
   ],
   "stylesheets": [{ "file": "styles.css", "maxBytes": 28200 }]

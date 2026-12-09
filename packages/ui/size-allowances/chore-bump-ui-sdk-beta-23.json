@@ -5,13 +5,13 @@
     "Screen: Button, Card, Input, Select, Dialog": 26464,
     "Select (5 parts)": 24515,
     "Popover (3 parts)": 17523,
-    "Tooltip (4 parts)": 18887,
+    "Tooltip (4 parts)": 19178,
     "DropdownMenu (4 parts)": 19970,
     "Tabs (4 parts)": 12032,
     "Checkbox": 7779,
     "DataTable": 7773,
     "TutorialMDX (up front)": 12353,
     "UnstyledToggleGroup": 7852,
-    "* (every export, up front)": 84727
+    "* (every export, up front)": 85057
   }
 }

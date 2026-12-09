@@ -120,7 +120,8 @@ const Tooltip = /* @__PURE__ */ named(
     // Prepare its controller on focus and let ordinary triggers use the SDK.
     const [hasListboxTrigger, setHasListboxTrigger] = React.useState(false);
     const closesOnEnter = !toggleable && closeOnPress !== false;
-    const needsController = closesOnLeave || (closesOnEnter && hasListboxTrigger);
+    const needsController =
+      closesOnLeave || (closesOnEnter && hasListboxTrigger);
     const own = React.useMemo(
       () =>
         needsController && !controller ? createTooltipController() : undefined,
@@ -194,7 +195,7 @@ const TooltipTrigger = /* @__PURE__ */ named(
             slot.render &&
             event.target instanceof Element &&
             event.currentTarget.contains(event.target) &&
-            event.target.closest('[aria-haspopup="listbox"], [role="combobox"]')
+            event.target.closest("[aria-haspopup=listbox], [role=combobox]")
           ) {
             close?.prepare?.();
           }

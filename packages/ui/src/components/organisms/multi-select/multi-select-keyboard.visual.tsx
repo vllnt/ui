@@ -307,6 +307,7 @@ test.describe("MultiSelect without search, follow-ups (#1010)", () => {
     const second = page.getByRole("option", { name: "Alpha" }).nth(1);
     await page.keyboard.press("Tab");
     await page.keyboard.press("Enter");
+    await expect(list).toBeFocused();
     await page.keyboard.press("ArrowDown");
     await expectActiveOption(page, second);
     await expect(list).toMatchAriaSnapshot(`
