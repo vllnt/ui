@@ -303,23 +303,22 @@ const TooltipContent = /* @__PURE__ */ named(
     ...props
   }: ContentProps) => {
     const slot = asChildProps({ asChild, children });
-    const popper = usePopper(
-      {
-        align,
-        alignOffset,
-        avoidCollisions,
-        collisionBoundary,
-        collisionPadding,
-        hideWhenDetached,
-        side,
-        sideOffset,
-        sticky,
-        subpixel: !props.container && !props.anchor,
-        updatePositionStrategy,
-      },
-      0,
-      ref,
-    );
+    // Registry consumers on 0.4.0 accept the shared placement fields.
+    // The current hook also uses subpixel for SDK coordinate snapping.
+    const placement = {
+      align,
+      alignOffset,
+      avoidCollisions,
+      collisionBoundary,
+      collisionPadding,
+      hideWhenDetached,
+      side,
+      sideOffset,
+      sticky,
+      subpixel: !props.container && !props.anchor,
+      updatePositionStrategy,
+    };
+    const popper = usePopper(placement, 0, ref);
     useRegisterDismissHandlers({
       onEscapeKeyDown,
       onFocusOutside,
