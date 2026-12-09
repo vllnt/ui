@@ -249,9 +249,19 @@ const FAMILY_GROUPS: readonly FamilyGroupSet[] = [
       },
       {
         blurb:
-          "The page landmark, theme-aware frame, and full site shells that put the header, page, and footer of a website in one order.",
+          "Page landmarks, navigation, and theme controls for assembling a site, plus complete shells that put them in order.",
         heading: "Site Shells",
-        slugs: ["site-main", "site-frame", "site-shell", "site-shell-static"],
+        slugs: [
+          "skip-link",
+          "site-main",
+          "site-frame",
+          "site-header",
+          "site-header-static",
+          "site-footer",
+          "theme-bar",
+          "site-shell",
+          "site-shell-static",
+        ],
       },
     ],
   },

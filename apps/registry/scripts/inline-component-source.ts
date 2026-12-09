@@ -30,6 +30,7 @@
  *     relative `import()` throws (a lazy chunk must import a package specifier)
  *   - `import { A } from "./<helper>"`            → `from "@vllnt/ui"` when every
  *     binding is a public export
+ *   - Private shell modules are copied with the items that import them.
  *   - `import { recipe } from "./<name>.recipe"`  → replaced by the recipe
  *     module's text: a style recipe is plain data with no imports, and the
  *     installed file carries its classes so the consumer can edit them
@@ -54,7 +55,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join, relative } from "node:path";
+import { dirname, extname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
@@ -218,14 +219,42 @@ const packageEntry = join(repoRoot, "packages/ui/src/index.ts");
 
 const publicExports = collectPublicExports(packageEntry);
 
+// Copy private shell modules without exposing them in the package API. shadcn
+// installs these files by basename, so both headers share the same helpers.
+const copiedShellModules = new Map(
+  Object.entries({
+    "lib/shell-health": "vllnt-shell-health.ts",
+    "lib/shell-link": "vllnt-shell-link.ts",
+    "lib/shell-material": "vllnt-shell-material.ts",
+    "components/organisms/site-header/menu-hooks":
+      "vllnt-site-header-menu-hooks.ts",
+    "components/organisms/site-header/nav-parts":
+      "vllnt-site-header-nav-parts.tsx",
+    "components/organisms/site-header/network-list":
+      "vllnt-site-header-network-list.tsx",
+    "components/organisms/site-header/network-panel":
+      "vllnt-site-header-network-panel.tsx",
+    "components/organisms/site-header/network-switcher":
+      "vllnt-site-header-network-switcher.tsx",
+    "components/organisms/site-header-static/popover":
+      "vllnt-site-header-static-popover.ts",
+  }).map(([source, file]) => [join(repoRoot, "packages/ui/src", source), file]),
+);
+
 /**
- * Same-folder helpers (`./x`) are not shipped with a single-file shim, so an
- * import from one only works when every binding is public API.
+ * Imports from same-folder modules resolve through public APIs or through
+ * the explicitly copied shell modules.
  */
-const rewriteSameFolderImports = (source: string): string =>
+const rewriteSameFolderImports = (source: string, directory: string): string =>
   source.replace(
-    /import\s+(type\s+)?\{([^}]*)\}\s+from\s+["']\.\/[a-z][a-z0-9-]*["']/g,
-    (statement, typeOnly: string | undefined, list: string) => {
+    /import\s+(type\s+)?\{([^}]*)\}\s+from\s+["'](\.\/[a-z][a-z0-9-]*)["']/g,
+    (
+      statement,
+      typeOnly: string | undefined,
+      list: string,
+      specifier: string,
+    ) => {
+      if (copiedShellModules.has(join(directory, specifier))) return statement;
       const imported = list
         .split(",")
         .map((entry) => entry.replace(/^\s*type\s+/, "").trim())
@@ -259,7 +288,11 @@ const inlineNamed = (code: string): string => {
   return `${code.replace(NAMED_IMPORT_PATTERN, "").trimEnd()}\n\n${namedDefinition}\n`;
 };
 
-const rewriteImports = (source: string, directory: string) => {
+const rewriteImports = (
+  source: string,
+  directory: string,
+  copiedFiles: Map<string, string>,
+): string => {
   // `lib/variants` goes first: the public barrel does not export `cva`.
   let code = inlineRecipe(inlineNamed(source), (fileName) =>
     readFileSync(join(directory, fileName), "utf8"),
@@ -268,8 +301,30 @@ const rewriteImports = (source: string, directory: string) => {
     `from "${VARIANTS_PACKAGE}"`,
   );
 
+  code = rewriteSameFolderImports(code, directory).replace(
+    /from\s+["'](\.{1,2}\/[^"']+)["']/g,
+    (statement, specifier: string) => {
+      const sourcePath = join(directory, specifier);
+      const file = copiedShellModules.get(sourcePath);
+      if (!file) return statement;
+
+      const extension = extname(file);
+      const target = `${REGISTRY_HELPER_DIR}/${file}`;
+      if (!copiedFiles.has(target)) {
+        const path = sourcePath + extension;
+        const helper = readFileSync(path, "utf8");
+        assertNoDynamicRelativeImports(helper, relative(repoRoot, path));
+        copiedFiles.set(target, helper);
+        copiedFiles.set(
+          target,
+          rewriteImports(helper, dirname(path), copiedFiles),
+        );
+      }
+      return `from "./${file.slice(0, -extension.length)}"`;
+    },
+  );
   const helpers = inlineLibraryHelpers(
-    rewriteSameFolderImports(code),
+    code,
     join(repoRoot, "packages/ui/src/lib"),
     publishedExports,
   );
@@ -294,7 +349,8 @@ const rewriteImports = (source: string, directory: string) => {
     `import("${PACKAGE_NAME}")`,
   );
 
-  return { code, files: helpers.files };
+  for (const [path, content] of helpers.files) copiedFiles.set(path, content);
+  return code;
 };
 
 const registry = JSON.parse(readFileSync(registryJsonPath, "utf8")) as Registry;
@@ -347,7 +403,8 @@ for (const item of registry.items) {
     relative(repoRoot, source.path),
     ALLOWED_DYNAMIC_RELATIVE_IMPORTS.get(item.name),
   );
-  const { code, files } = rewriteImports(sourceCode, dirname(source.path));
+  const files = new Map<string, string>();
+  const code = rewriteImports(sourceCode, source.directory, files);
 
   // Write rewritten source to shim path
   const shimDir = join(shimsRoot, item.name);

@@ -26,7 +26,7 @@
  */
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { listComponentDirectories } from "../lib/component-directory";
@@ -56,18 +56,12 @@ const nativeRegistryPath = join(repoRoot, "packages/ui-native/registry.json");
 
 /**
  * Components that legitimately have a story + test but are NOT registry items.
- * Keep this list small and documented. When the single-file-shim limitation is
- * lifted, move social-fab / static-code into registry.json and drop them here.
+ * Keep this list small and document which modules still need packaging.
  */
 const EXCLUDED = new Set<string>([
   "chart", // meta directory — shipped as area-chart / bar-chart / line-chart
-  "site-footer", // imports the shell layout constants, which the package does not export
-  "site-header", // multi-file (imports ./nav-parts, ./network-switcher) and shell constants
-  "site-header-static", // multi-file (imports ../site-header/nav-parts) and shell constants
-  "skip-link", // imports the shell layout constants, which the package does not export
-  "social-fab", // multi-file (imports ./use-social-fab) — single-file shim cannot inline it yet
-  "static-code", // multi-file (imports ./static-code-copy) — single-file shim cannot inline it yet
-  "theme-bar", // imports the shell layout constants, which the package does not export
+  "social-fab", // the registry does not copy ./use-social-fab
+  "static-code", // the registry does not copy ./static-code-copy
 ]);
 
 type RegistryItem = {
@@ -197,7 +191,7 @@ for (const item of registry.items) {
           file.type === "registry:component" &&
           dirname(file.path) === REGISTRY_HELPER_DIR,
       )
-      .map((file) => `./${basename(file.path, ".ts")}`),
+      .map(({ path }) => `./${basename(path, extname(path))}`),
   );
   for (const file of files) {
     const shimPath = join(repoRoot, "apps/registry", file.path);

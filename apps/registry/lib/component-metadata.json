@@ -6429,6 +6429,42 @@
     ],
     "title": "Sidebar Toggle"
   },
+  "site-footer": {
+    "category": "navigation",
+    "defaultStoryId": "layout-sitefooter--default",
+    "description": "A footer landmark with a brand, columns of links, and an optional bottom row.",
+    "name": "site-footer",
+    "platforms": [
+      "web"
+    ],
+    "stories": [
+      {
+        "id": "layout-sitefooter--default",
+        "name": "Default"
+      },
+      {
+        "id": "layout-sitefooter--five-columns",
+        "name": "Five Columns"
+      },
+      {
+        "id": "layout-sitefooter--one-column-no-bottom",
+        "name": "One Column No Bottom"
+      },
+      {
+        "id": "layout-sitefooter--link-options",
+        "name": "Link Options"
+      },
+      {
+        "id": "layout-sitefooter--link-health",
+        "name": "Link Health"
+      },
+      {
+        "id": "layout-sitefooter--navigate-footer",
+        "name": "Navigate Footer"
+      }
+    ],
+    "title": "Site Footer"
+  },
   "site-frame": {
     "category": "navigation",
     "defaultStoryId": "layout-siteframe--default",
@@ -6448,6 +6484,94 @@
       }
     ],
     "title": "Site Frame"
+  },
+  "site-header": {
+    "category": "navigation",
+    "defaultStoryId": "layout-siteheader--default",
+    "description": "A responsive header with navigation and an optional site switcher.",
+    "name": "site-header",
+    "platforms": [
+      "web"
+    ],
+    "stories": [
+      {
+        "id": "layout-siteheader--default",
+        "name": "Default"
+      },
+      {
+        "id": "layout-siteheader--without-network",
+        "name": "Without Network"
+      },
+      {
+        "id": "layout-siteheader--with-locale-link",
+        "name": "With Locale Link"
+      },
+      {
+        "id": "layout-siteheader--with-actions",
+        "name": "With Actions"
+      },
+      {
+        "id": "layout-siteheader--link-options",
+        "name": "Link Options"
+      },
+      {
+        "id": "layout-siteheader--title-only",
+        "name": "Title Only"
+      },
+      {
+        "id": "layout-siteheader--rich-rows",
+        "name": "Rich Rows"
+      },
+      {
+        "id": "layout-siteheader--row-health",
+        "name": "Row Health"
+      },
+      {
+        "id": "layout-siteheader--full-screen-below",
+        "name": "Full Screen Below"
+      },
+      {
+        "id": "layout-siteheader--with-search",
+        "name": "With Search"
+      },
+      {
+        "id": "layout-siteheader--with-header-footer",
+        "name": "With Header Footer"
+      }
+    ],
+    "title": "Site Header"
+  },
+  "site-header-static": {
+    "category": "navigation",
+    "defaultStoryId": "layout-siteheaderstatic--default",
+    "description": "A header with navigation and a site switcher that use native popovers.",
+    "name": "site-header-static",
+    "platforms": [
+      "web"
+    ],
+    "stories": [
+      {
+        "id": "layout-siteheaderstatic--default",
+        "name": "Default"
+      },
+      {
+        "id": "layout-siteheaderstatic--without-network",
+        "name": "Without Network"
+      },
+      {
+        "id": "layout-siteheaderstatic--with-status",
+        "name": "With Status"
+      },
+      {
+        "id": "layout-siteheaderstatic--link-options",
+        "name": "Link Options"
+      },
+      {
+        "id": "layout-siteheaderstatic--open-lists",
+        "name": "Open Lists"
+      }
+    ],
+    "title": "Site Header Static"
   },
   "site-main": {
     "category": "navigation",
@@ -6529,6 +6653,30 @@
       }
     ],
     "title": "Skeleton"
+  },
+  "skip-link": {
+    "category": "navigation",
+    "defaultStoryId": "layout-skiplink--default",
+    "description": "A keyboard shortcut link that jumps to the main content.",
+    "name": "skip-link",
+    "platforms": [
+      "web"
+    ],
+    "stories": [
+      {
+        "id": "layout-skiplink--default",
+        "name": "Default"
+      },
+      {
+        "id": "layout-skiplink--custom-target",
+        "name": "Custom Target"
+      },
+      {
+        "id": "layout-skiplink--skip-to-results",
+        "name": "Skip To Results"
+      }
+    ],
+    "title": "Skip Link"
   },
   "slider": {
     "category": "core",
@@ -7311,6 +7459,30 @@
       }
     ],
     "title": "Textarea"
+  },
+  "theme-bar": {
+    "category": "navigation",
+    "defaultStoryId": "layout-themebar--default",
+    "description": "A control for choosing a light, dark, or system theme.",
+    "name": "theme-bar",
+    "platforms": [
+      "web"
+    ],
+    "stories": [
+      {
+        "id": "layout-themebar--default",
+        "name": "Default"
+      },
+      {
+        "id": "layout-themebar--other-language",
+        "name": "Other Language"
+      },
+      {
+        "id": "layout-themebar--choose-theme",
+        "name": "Choose Theme"
+      }
+    ],
+    "title": "Theme Bar"
   },
   "theme-preset-provider": {
     "category": "utility",
