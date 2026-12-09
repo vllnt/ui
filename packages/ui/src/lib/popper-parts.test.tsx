@@ -49,7 +49,7 @@ import {
   TooltipTrigger,
 } from "../components/atoms/tooltip/tooltip";
 
-import type { PopperProps } from "./use-popper";
+import { type PopperProps, usePopper } from "./use-popper";
 
 /** A 1000 x 800 viewport; every popup is 80 x 40. */
 const VIEWPORT = { height: 800, width: 1000 };
@@ -507,6 +507,62 @@ describe("hideWhenDetached and the clipping ancestors of the trigger", () => {
     });
     panel.remove();
   });
+});
+
+/** Simulate Blink serializing a fractional write to six significant digits. */
+function normalizePosition(element: HTMLDivElement | null): void {
+  if (!element) return;
+  const { style } = element;
+  const set = style.setProperty.bind(style);
+  vi.spyOn(style, "setProperty").mockImplementation((name, value, priority) => {
+    const serialized =
+      name === "left" && value === "24.203125px" ? "24.2031px" : value;
+    set(name, serialized, priority);
+  });
+}
+
+describe("fractional position ownership", () => {
+  it.each(["position change", "engine shutdown"])(
+    "restores the SDK coordinate after %s when CSSOM normalizes the write",
+    (release) => {
+      const position = { x: 24.203125, y: 100 };
+
+      function Panel({ subpixel }: { subpixel: boolean }) {
+        const { ref } = usePopper(
+          {
+            align: "start",
+            anchor: position,
+            side: "bottom",
+            sideOffset: 0,
+            subpixel,
+          },
+          0,
+          normalizePosition,
+        );
+        return (
+          <div data-side="bottom" ref={ref} style={{ left: "24px" }}>
+            Popup
+          </div>
+        );
+      }
+
+      const view = render(<Panel subpixel />);
+      const element = screen.getByText("Popup");
+      expect(element.style.getPropertyValue("left")).toBe("24.2031px");
+      expect(placedByPopper(element)).toBe(true);
+      resize();
+
+      if (release === "position change") {
+        position.x = 24;
+        resize();
+      } else {
+        view.rerender(<Panel subpixel={false} />);
+      }
+
+      expect(element.style.getPropertyValue("left")).toBe("24px");
+      expect(placedByPopper(element)).toBe(false);
+    },
+  );
 });
 
 describe("the ref a content part hands to the popper", () => {

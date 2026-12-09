@@ -21,8 +21,8 @@ import type {
  * The imperative `toast()` API, re-exported by the components barrel. It keeps
  * the call shape of sonner, which it replaces, on top of ui-sdk's toast.
  *
- * This module holds the toast queue. The `Toaster` that shows the queue loads
- * on demand, and a toast fired before it mounts waits.
+ * This module holds the toast queue. `Toaster` mounts `ToasterRegion`
+ * synchronously. Toasts fired before it mounts wait in the queue.
  */
 
 function show(

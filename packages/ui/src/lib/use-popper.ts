@@ -233,7 +233,7 @@ function attributeSlot(element: HTMLElement, name: string): Slot {
 function writer(element: HTMLElement) {
   const written = new Map<
     string,
-    { before: Stored; mine: string; slot: Slot }
+    { before: Stored; mine: string; raw: string; slot: Slot }
   >();
 
   const put = (key: string, slot: Slot, value: string): void => {
@@ -241,15 +241,18 @@ function writer(element: HTMLElement) {
     const current = slot.current();
     const still =
       current !== undefined && known?.mine === current && slot.important();
-    if (still && current === value) {
+    if (still && (current === value || known?.raw === value)) {
       return;
     }
+    const before = still ? known?.before : current;
+    slot.set(value);
+    // CSSOM can serialize the value with fewer digits than the input.
     written.set(key, {
-      before: still ? known?.before : current,
-      mine: value,
+      before,
+      mine: slot.current() ?? value,
+      raw: value,
       slot,
     });
-    slot.set(value);
   };
 
   const release = (key: string): void => {

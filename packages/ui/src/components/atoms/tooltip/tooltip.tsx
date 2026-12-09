@@ -128,21 +128,24 @@ const Tooltip = /* @__PURE__ */ named(
       [controller, needsController],
     );
     const active = controller ?? own;
-    const close = {
-      activate:
-        closesOnEnter && active
-          ? (event: KeyboardEvent) => {
-              active.close({ event, reason: "trigger-press" });
-            }
-          : undefined,
-      leave: closesOnLeave && active ? () => active.close() : undefined,
-      prepare:
-        closesOnEnter && !active
-          ? () => {
-              setHasListboxTrigger(true);
-            }
-          : undefined,
-    };
+    const close = React.useMemo(
+      () => ({
+        activate:
+          closesOnEnter && active
+            ? (event: KeyboardEvent) => {
+                active.close({ event, reason: "trigger-press" });
+              }
+            : undefined,
+        leave: closesOnLeave && active ? () => active.close() : undefined,
+        prepare:
+          closesOnEnter && !active
+            ? () => {
+                setHasListboxTrigger(true);
+              }
+            : undefined,
+      }),
+      [active, closesOnEnter, closesOnLeave],
+    );
 
     return (
       <DismissContext value={dismiss.ref}>
