@@ -4464,6 +4464,10 @@
       {
         "id": "canvas-objectcard--default",
         "name": "Default"
+      },
+      {
+        "id": "canvas-objectcard--open-action",
+        "name": "Open Action"
       }
     ],
     "title": "Object Card"
@@ -4480,6 +4484,10 @@
       {
         "id": "canvas-objecthandle--default",
         "name": "Default"
+      },
+      {
+        "id": "canvas-objecthandle--activate",
+        "name": "Activate"
       }
     ],
     "title": "Object Handle"
