@@ -30,9 +30,11 @@ const hitAreaStyles: Parameters<PluginAPI["addComponents"]>[0] = [
     ".ui-hit-area-choice": {
       "--choice-pad":
         "clamp(0px,var(--target-min) - var(--size-target-pointer,1.5rem),var(--target-min)/2 - .5rem)",
+      alignItems: "center",
       display: "inline-grid",
+      // Keep the indicator inside the choice's borders, as in normal flow.
+      gridTemplateColumns: "100%",
       margin: "var(--choice-pad)",
-      placeItems: "center",
       position: "static",
     },
     // Grid aligns the absolute targets without positioning the control. The
