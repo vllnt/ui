@@ -502,6 +502,60 @@ const FACE_PRIORITY_CASES = [
 ] as const;
 
 for (const mode of Object.keys(MODES) as Mode[]) {
+  test.describe(`${mode} adjacent faces across choice wrappers at 2×`, () => {
+    test.use({ deviceScaleFactor: 2, hasTouch: mode === "touch" });
+
+    for (const choiceWrapper of ["nested hit row", "isolated wrapper"] as const) {
+      for (const labelSide of ["left", "right"] as const) {
+        const order = labelSide === "right" ? "before" : "after";
+        test(`Button ${order} checkbox with ${choiceWrapper}`, async ({
+          mount,
+          page,
+        }) => {
+          const row = await mount(
+            <ChoiceBesideButtonPreview
+              actionKind="wrapped"
+              choiceWrapper={choiceWrapper}
+              fractional={false}
+              kind="checkbox"
+              labelSide={labelSide}
+            />,
+          );
+          await setMode(page, mode);
+          const action = row.getByRole("button", { name: "Action" });
+          const choice = row.getByRole("checkbox", { name: "Choice" });
+
+          await expect(action).toHaveAttribute("aria-pressed", "false");
+          await expect(choice).not.toBeChecked();
+
+          const buttonFace = await box(action);
+          const buttonX = labelSide === "right" ? buttonFace.width - 2 : 2;
+          await pressAt(
+            page,
+            mode,
+            buttonFace.x + buttonX,
+            buttonFace.y + buttonFace.height / 2,
+          );
+          await expect(action).toHaveAttribute("aria-pressed", "true");
+          await expect(choice).not.toBeChecked();
+
+          const choiceFace = await box(choice);
+          const choiceX = labelSide === "right" ? 2 : choiceFace.width - 2;
+          await pressAt(
+            page,
+            mode,
+            choiceFace.x + choiceX,
+            choiceFace.y + choiceFace.height / 2,
+          );
+          await expect(choice).toBeChecked();
+          await expect(action).toHaveAttribute("aria-pressed", "true");
+        });
+      }
+    }
+  });
+}
+
+for (const mode of Object.keys(MODES) as Mode[]) {
   test.describe(`${mode} composite control faces`, () => {
     test.use({ hasTouch: mode === "touch" });
 

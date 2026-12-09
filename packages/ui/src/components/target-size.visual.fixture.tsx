@@ -291,11 +291,13 @@ function Choice({ kind, name }: { kind: ChoiceKind; name: string }) {
 
 function ChoiceGroup({
   children,
+  hitRow,
   kind,
   orientation = "vertical",
   tight,
 }: {
   children: ReactNode;
+  hitRow?: boolean;
   kind: ChoiceKind;
   orientation?: "horizontal" | "vertical";
   tight: boolean;
@@ -303,7 +305,11 @@ function ChoiceGroup({
   const gap = tight ? "gap-0" : "gap-2";
   if (kind === "checkbox") {
     return (
-      <CheckboxGroup className={gap} orientation={orientation}>
+      <CheckboxGroup
+        className={gap}
+        data-hit-row={hitRow ? "" : undefined}
+        orientation={orientation}
+      >
         {children}
       </CheckboxGroup>
     );
@@ -313,6 +319,7 @@ function ChoiceGroup({
     <RadioGroup
       aria-label="Choice group"
       className={orientation === "horizontal" ? `flex ${gap}` : gap}
+      data-hit-row={hitRow ? "" : undefined}
       data-testid="choice-group"
       orientation={orientation}
     >
@@ -408,11 +415,13 @@ const choiceActions = {
 
 export function ChoiceBesideButtonPreview({
   actionKind = "button",
+  choiceWrapper,
   fractional = true,
   kind,
   labelSide,
 }: {
   actionKind?: keyof typeof choiceActions;
+  choiceWrapper?: "isolated wrapper" | "nested hit row";
   fractional?: boolean;
   kind: ChoiceKind;
   labelSide: "left" | "right";
@@ -437,26 +446,36 @@ export function ChoiceBesideButtonPreview({
     </Action>
   );
   const action = actionKind === "wrapped" ? <span>{button}</span> : button;
+  const choice =
+    kind === "checkbox" ? (
+      <Checkbox id="edge-choice" />
+    ) : (
+      <RadioGroupItem id="edge-choice" value="choice" />
+    );
+  const hitRow = choiceWrapper === "nested hit row";
+  const rowClass = fractional
+    ? "p-12 pl-[calc(3rem+0.5px)] [&>div]:items-center"
+    : "p-12 [&>div]:items-center";
 
   return (
-    <div
-      className={
-        fractional
-          ? "p-12 pl-[calc(3rem+0.5px)] [&>div]:items-center"
-          : "p-12 [&>div]:items-center"
-      }
-    >
-      <ChoiceGroup kind={kind} orientation="horizontal" tight>
+    <div className={rowClass}>
+      <ChoiceGroup hitRow={hitRow} kind={kind} orientation="horizontal" tight>
         {labelSide === "left" ? label : action}
         {/* Keep the effect and choice visually adjacent across a hidden form field. */}
         {(actionKind === "shimmer" || actionKind === "shiny") &&
           labelSide === "right" && (
             <input name="context" type="hidden" value="choice-action" />
           )}
-        {kind === "checkbox" ? (
-          <Checkbox id="edge-choice" />
+        {choiceWrapper ? (
+          <div
+            className="flex"
+            data-hit-row={hitRow ? "" : undefined}
+            style={hitRow ? undefined : { isolation: "isolate" }}
+          >
+            {choice}
+          </div>
         ) : (
-          <RadioGroupItem id="edge-choice" value="choice" />
+          choice
         )}
         {labelSide === "left" ? action : label}
       </ChoiceGroup>

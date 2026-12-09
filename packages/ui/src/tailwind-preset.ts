@@ -11,6 +11,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const choiceSelector = ".ui-hit-area-choice";
 const choiceScope = `:where([data-hit-row], :has(> :is([role=group], [role=radiogroup]) ${choiceSelector}))`;
 const choiceWrapper = `:where(${choiceScope} :is(div, span):not([tabindex]):has(${choiceSelector}))`;
+const besideWrappedChoice = `:where(:has(+ * ${choiceSelector}), :has(${choiceSelector}) + *)`;
 const hitExtension = {
   content: '""',
   height: "100%",
@@ -63,6 +64,18 @@ const hitAreaStyles: Parameters<PluginAPI["addComponents"]>[0] = [
     [`:where(${choiceScope}:has(${choiceSelector}):not(${choiceScope} *))`]: {
       isolation: "isolate",
     },
+  },
+  {
+    // Raise the control's face above isolated choice wrappers. Its extension
+    // keeps its place in the stacking order.
+    [`.ui-hit-area${besideWrappedChoice}::before, ${besideWrappedChoice} .ui-hit-area::before`]:
+      {
+        clipPath: "inset(0)",
+        content: '""',
+        inset: "0",
+        position: "absolute",
+        zIndex: "1",
+      },
   },
   {
     // A layout wrapper's empty space must let a press reach the extension.
