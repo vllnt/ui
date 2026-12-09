@@ -1,4 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+import { expect } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { TutorialComplete } from "./tutorial-complete";
 
@@ -67,4 +71,50 @@ export const RelatedCard: Story = {
     // Skip Restart in this focus fixture so one Tab reaches the related card.
     canvas.getByRole("button", { name: args.labels.startOver }).tabIndex = -1;
   },
+};
+
+export const Demo: Story = {
+  args: {
+    relatedContent: [],
+    sections: [
+      { id: "framing", title: "Framing a photo" },
+      { id: "light", title: "Light and shadow" },
+    ],
+    shareUrl: "https://example.com/photography",
+    title: "Photography basics",
+  },
+  parameters: { demo: { durationMs: 4000 } },
+  play: demoPlay(async (demo, { args, canvas }) => {
+    await expect(
+      canvas.getByRole("heading", { name: args.labels.tutorialComplete }),
+    ).toBeVisible();
+    await demo.click(
+      canvas.getByRole("button", { name: args.labels.startOver }),
+    );
+    await expect(
+      canvas.getByRole("heading", { name: "Framing a photo" }),
+    ).toBeVisible();
+    await expect(canvas.getByText("0 of 2 sections completed")).toBeVisible();
+  }),
+  render: (args) => {
+    const [restarted, setRestarted] = useState(false);
+    if (restarted) {
+      return (
+        <div className="grid gap-2">
+          <h2 className="text-3xl font-semibold">Framing a photo</h2>
+          <p className="text-muted-foreground">0 of 2 sections completed</p>
+          <p>Place your subject off-center and leave space in front of it.</p>
+        </div>
+      );
+    }
+    return (
+      <TutorialComplete
+        {...args}
+        completedSections={new Set(args.sections.map(({ id }) => id))}
+        onRestart={() => setRestarted(true)}
+      />
+    );
+  },
+  // The runner opens the first lesson automatically during a capture.
+  tags: ["demo", "visual-skip"],
 };
