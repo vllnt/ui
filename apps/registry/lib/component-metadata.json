@@ -6284,6 +6284,10 @@
       {
         "id": "content-sharesection--heading-override",
         "name": "Heading Override"
+      },
+      {
+        "id": "content-sharesection--demo",
+        "name": "Demo"
       }
     ],
     "title": "Share Section"
@@ -7145,6 +7149,10 @@
       {
         "id": "account-billing-subscriptioncard--run-actions",
         "name": "Run Actions"
+      },
+      {
+        "id": "account-billing-subscriptioncard--demo",
+        "name": "Demo"
       }
     ],
     "title": "Subscription Card"
@@ -8171,6 +8179,10 @@
       {
         "id": "learning-tutorialcomplete--related-card",
         "name": "Related Card"
+      },
+      {
+        "id": "learning-tutorialcomplete--demo",
+        "name": "Demo"
       }
     ],
     "title": "Tutorial Complete"
