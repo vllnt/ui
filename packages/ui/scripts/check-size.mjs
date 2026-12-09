@@ -420,7 +420,7 @@ if (oversized.length > 0) {
       ...(oversized.length > 10
         ? [`...and ${oversized.length - 10} more modules over the cap.`]
         : []),
-      "Find what grew (esbuild --metafile) and fix it: load a heavy dependency with import() as CodeBlock does, and never import the package barrel from inside src. If the size is intended, add the module to perModule.skip with a reason and give its export a named check in scripts/size-budget.json.",
+      "Find what grew (esbuild --metafile) and fix it: load a heavy dependency with import() as CodeBlock does, and never import the package barrel from inside src. If the size is approved, set an explicit per-module cap in scripts/size-budget.json and document the measured growth in the PR.",
     ].join("\n"),
   );
 }
