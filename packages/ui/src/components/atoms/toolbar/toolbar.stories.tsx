@@ -131,20 +131,23 @@ export const Demo: Story = {
   args: { "aria-label": "Text alignment" },
   parameters: { demo: { durationMs: 4500 } },
   play: demoPlay(async (demo, { canvas }) => {
-    const left = canvas.getByRole("button", { name: "Left" });
+    const buttons = canvas.getAllByRole("button");
     const center = canvas.getByRole("button", { name: "Center" });
     const right = canvas.getByRole("button", { name: "Right" });
-    await waitFor(() => expect(left).toHaveAttribute("tabindex", "0"));
+    const sample = canvas.getByText("Notes from the studio");
+    // Selection can change while keyboard focus stays on the embedding page.
+    const tabStops = () => buttons.filter((button) => button.tabIndex >= 0);
+    await waitFor(() => expect(tabStops()).toHaveLength(1));
 
     await demo.click(center);
-    await expect(center).toHaveAttribute("tabindex", "0");
-    await expect(left).toHaveAttribute("tabindex", "-1");
     await expect(center).toHaveAttribute("aria-pressed", "true");
+    await expect(sample).toHaveStyle({ "text-align": "center" });
+    await expect(tabStops()).toHaveLength(1);
 
     await demo.click(right);
-    await expect(right).toHaveAttribute("tabindex", "0");
-    await expect(center).toHaveAttribute("tabindex", "-1");
     await expect(right).toHaveAttribute("aria-pressed", "true");
+    await expect(sample).toHaveStyle({ "text-align": "right" });
+    await expect(tabStops()).toHaveLength(1);
   }),
   render: (args) => <ToolbarDemo {...args} />,
   tags: ["demo", "visual-skip"],
