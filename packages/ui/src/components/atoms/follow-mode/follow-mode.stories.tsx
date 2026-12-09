@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { type ComponentProps, useState } from "react";
 import { expect, fn } from "storybook/test";
 
+import { demoPlay } from "../../../../.storybook/demo";
 import { withWrapper } from "../../../../.storybook/decorators";
 
 import { FollowMode } from "./follow-mode";
@@ -19,7 +21,9 @@ const meta = {
     onStop: noop,
   },
   component: FollowMode,
-  decorators: [withWrapper(undefined, { height: 280, width: 480 })],
+  decorators: [
+    withWrapper(undefined, { height: 280, maxWidth: "100%", width: 480 }),
+  ],
   title: "Canvas/FollowMode",
 } satisfies Meta<typeof FollowMode>;
 
@@ -50,4 +54,30 @@ export const StopFollowing: Story = {
   // Its play function changes the story on load: the visual diff would
   // capture it mid-play.
   tags: ["visual-skip"],
+};
+
+function FollowPreview(args: ComponentProps<typeof FollowMode>) {
+  const [following, setFollowing] = useState(true);
+  return (
+    <div className="h-48 w-full max-w-xs">
+      {following ? (
+        <FollowMode {...args} onStop={() => setFollowing(false)} />
+      ) : (
+        <p role="status">Back to your canvas</p>
+      )}
+    </div>
+  );
+}
+
+export const Demo: Story = {
+  decorators: [withWrapper("p-4")],
+  parameters: { demo: { durationMs: 3500 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    await expect(canvas.getByText("Following Sam")).toBeVisible();
+    await demo.click(canvas.getByRole("button", { name: "Stop" }));
+    await expect(canvas.getByRole("status")).toHaveTextContent("Back to your canvas");
+    await expect(canvas.queryByText("Following Sam")).not.toBeInTheDocument();
+  }),
+  render: (args) => <FollowPreview {...args} />,
+  tags: ["demo", "visual-skip"],
 };
