@@ -40,7 +40,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7"
       ],
       "category": "content",
@@ -72,7 +72,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -126,7 +126,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -228,7 +228,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "ai",
@@ -287,7 +287,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "ai",
@@ -319,7 +319,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "ai",
       "version": "0.4.0",
@@ -354,7 +354,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -387,7 +387,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "data",
@@ -451,7 +451,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
@@ -473,7 +473,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
@@ -495,7 +495,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "stability": "stable",
@@ -517,7 +517,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "stability": "stable",
@@ -539,7 +539,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "stability": "stable",
@@ -574,7 +574,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "navigation",
       "stability": "stable",
@@ -609,7 +609,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "stability": "stable",
@@ -640,7 +640,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
@@ -671,7 +671,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "overlay",
       "stability": "stable",
@@ -693,7 +693,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "learning",
       "version": "0.4.0",
@@ -738,7 +738,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -760,7 +760,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
@@ -871,7 +871,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "class-variance-authority@^0.7.1"
       ],
@@ -904,7 +904,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "data",
@@ -936,7 +936,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "core",
@@ -968,7 +968,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -1001,7 +1001,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -1023,7 +1023,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "stability": "stable",
@@ -1075,7 +1075,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "stability": "stable",
@@ -1106,7 +1106,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
@@ -1132,7 +1132,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -1154,7 +1154,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "navigation",
       "version": "0.4.0",
@@ -1330,7 +1330,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "form",
@@ -1366,7 +1366,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7"
       ],
       "category": "form",
@@ -1398,7 +1398,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "version": "0.4.0",
@@ -1429,7 +1429,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "data",
@@ -1452,7 +1452,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
@@ -1474,7 +1474,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
@@ -1496,7 +1496,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "version": "0.4.0",
@@ -1531,7 +1531,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "stability": "stable",
@@ -1617,7 +1617,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -1741,7 +1741,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "learning",
       "version": "0.4.0",
@@ -1776,7 +1776,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "version": "0.4.0",
@@ -1798,7 +1798,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "version": "0.4.0",
@@ -1828,7 +1828,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "educational",
@@ -1910,7 +1910,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7"
       ],
       "category": "content",
@@ -2121,7 +2121,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -2158,7 +2158,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "navigation",
       "version": "0.4.0",
@@ -2184,7 +2184,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
@@ -2206,7 +2206,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "data",
@@ -2260,7 +2260,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
@@ -2321,7 +2321,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
@@ -2343,7 +2343,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7"
       ],
       "category": "overlay",
@@ -2375,7 +2375,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -2397,7 +2397,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "ai",
@@ -2489,7 +2489,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -2520,7 +2520,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "version": "0.4.0",
@@ -2551,7 +2551,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "content",
@@ -2574,7 +2574,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -2598,7 +2598,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "stability": "stable",
@@ -2620,7 +2620,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "data",
@@ -2780,7 +2780,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -2833,7 +2833,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "core",
       "version": "0.4.0",
@@ -2867,7 +2867,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "navigation",
       "stability": "stable",
@@ -2889,7 +2889,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "content",
@@ -2921,7 +2921,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "stability": "stable",
@@ -2943,7 +2943,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7"
       ],
       "category": "overlay",
@@ -3007,7 +3007,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "overlay",
       "version": "0.4.0",
@@ -3029,7 +3029,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "core",
@@ -3073,7 +3073,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "educational",
       "version": "0.4.0",
@@ -3131,7 +3131,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7"
       ],
       "category": "content",
@@ -3163,7 +3163,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -3196,7 +3196,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "class-variance-authority@^0.7.1"
       ],
@@ -3229,7 +3229,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "form",
       "version": "0.4.0",
@@ -3296,7 +3296,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "form",
@@ -3399,7 +3399,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "navigation",
       "stability": "stable",
@@ -3425,7 +3425,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "version": "0.4.0",
@@ -3456,7 +3456,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -3482,7 +3482,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "version": "0.4.0",
@@ -3504,7 +3504,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "react-hook-form@^7.92.0"
       ],
       "category": "form",
@@ -3540,7 +3540,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -3562,7 +3562,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -3588,7 +3588,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "version": "0.4.0",
@@ -3610,7 +3610,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "stability": "stable",
@@ -3632,7 +3632,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
@@ -3654,7 +3654,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "stability": "stable",
@@ -3689,7 +3689,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "version": "0.4.0",
@@ -3711,7 +3711,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "core",
       "version": "0.4.0",
@@ -3742,7 +3742,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
@@ -3768,7 +3768,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "version": "0.4.0",
@@ -3790,7 +3790,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "core",
       "version": "0.4.0",
@@ -3829,7 +3829,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "version": "0.4.0",
@@ -3855,7 +3855,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -3885,7 +3885,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "version": "0.4.0",
@@ -3907,7 +3907,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -3971,7 +3971,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7"
       ],
       "category": "overlay",
@@ -3998,7 +3998,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
@@ -4082,7 +4082,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "form",
@@ -4114,7 +4114,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -4182,7 +4182,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "form",
@@ -4218,7 +4218,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "navigation",
       "version": "0.4.0",
@@ -4241,7 +4241,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -4265,7 +4265,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "learning",
       "version": "0.4.0",
@@ -4287,7 +4287,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7"
       ],
       "category": "learning",
@@ -4350,7 +4350,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "class-variance-authority@^0.7.1"
       ],
@@ -4405,7 +4405,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "navigation",
@@ -4428,7 +4428,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "learning",
@@ -4451,7 +4451,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "navigation",
       "version": "0.4.0",
@@ -4473,7 +4473,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -4532,7 +4532,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "stability": "stable",
@@ -4554,7 +4554,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -4591,7 +4591,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
@@ -4613,7 +4613,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -4644,7 +4644,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "stability": "stable",
@@ -4726,7 +4726,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "version": "0.4.0",
@@ -4748,7 +4748,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "data",
@@ -4775,7 +4775,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "utility",
@@ -4836,7 +4836,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7"
       ],
       "category": "navigation",
@@ -4868,7 +4868,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "stability": "stable",
@@ -4890,7 +4890,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "class-variance-authority@^0.7.1"
       ],
@@ -4927,7 +4927,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -4958,7 +4958,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -4980,7 +4980,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -5102,7 +5102,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
@@ -5179,7 +5179,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "class-variance-authority@^0.7.1",
         "lucide-react@^0.468.0 || ^1.73.0"
@@ -5272,7 +5272,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
@@ -5329,7 +5329,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
@@ -5355,7 +5355,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "version": "0.4.0",
@@ -5377,7 +5377,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -5485,7 +5485,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "core",
       "version": "0.4.0",
@@ -5520,7 +5520,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "educational",
       "version": "0.4.0",
@@ -5542,7 +5542,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "stability": "stable",
@@ -5596,7 +5596,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "form",
       "version": "0.4.0",
@@ -5627,7 +5627,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -5649,7 +5649,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "version": "0.4.0",
@@ -5684,7 +5684,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
@@ -5710,7 +5710,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "version": "0.4.0",
@@ -5732,7 +5732,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7"
       ],
       "category": "overlay",
@@ -5768,7 +5768,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -5803,7 +5803,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -5887,7 +5887,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "learning",
       "version": "0.4.0",
@@ -5931,7 +5931,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "class-variance-authority@^0.7.1"
       ],
@@ -5972,7 +5972,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -6003,7 +6003,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "learning",
       "version": "0.4.0",
@@ -6034,7 +6034,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "stability": "stable",
@@ -6060,7 +6060,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "ai",
@@ -6127,7 +6127,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "version": "0.4.0",
@@ -6149,7 +6149,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "core",
       "version": "0.4.0",
@@ -6174,7 +6174,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "content",
@@ -6197,7 +6197,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "core",
       "version": "0.4.0",
@@ -6223,7 +6223,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "learning",
       "version": "0.4.0",
@@ -6254,7 +6254,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -6309,7 +6309,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "form",
       "version": "0.4.0",
@@ -6340,7 +6340,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -6373,7 +6373,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -6410,7 +6410,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "version": "0.4.0",
@@ -6432,7 +6432,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/core@0.1.0-beta.7",
         "@ui-sdk/react@0.1.0-beta.7",
         "lucide-react@^0.468.0 || ^1.73.0"
@@ -6466,7 +6466,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "stability": "stable",
@@ -6501,7 +6501,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "navigation",
       "version": "0.4.0",
@@ -6523,7 +6523,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "version": "0.4.0",
@@ -6558,7 +6558,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "version": "0.4.0",
@@ -6584,7 +6584,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "version": "0.4.0",
@@ -6610,7 +6610,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -6636,7 +6636,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "version": "0.4.0",
@@ -6658,7 +6658,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -6707,7 +6707,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "stability": "stable",
@@ -6738,7 +6738,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "overlay",
@@ -6761,7 +6761,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7"
       ],
       "category": "utility",
@@ -6784,7 +6784,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "stability": "stable",
@@ -6993,7 +6993,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "version": "0.4.0",
@@ -7019,7 +7019,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
@@ -7041,7 +7041,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "core",
       "version": "0.4.0",
@@ -7072,7 +7072,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -7096,7 +7096,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "data",
@@ -7132,7 +7132,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "overlay",
       "version": "0.4.0",
@@ -7195,7 +7195,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "version": "0.4.0",
@@ -7226,7 +7226,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "class-variance-authority@^0.7.1",
         "lucide-react@^0.468.0 || ^1.73.0"
@@ -7290,7 +7290,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "stability": "stable",
@@ -7321,7 +7321,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "stability": "stable",
@@ -7409,7 +7409,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "navigation",
       "version": "0.4.0",
@@ -7658,7 +7658,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "navigation",
       "version": "0.4.0",
@@ -7724,7 +7724,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "core",
       "version": "0.4.0",
@@ -7864,7 +7864,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "version": "0.4.0",
@@ -7886,7 +7886,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "stability": "stable",
@@ -7908,7 +7908,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "data",
@@ -7931,7 +7931,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
@@ -7962,7 +7962,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "stability": "stable",
@@ -7993,7 +7993,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "stability": "stable",
@@ -8015,7 +8015,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -8052,7 +8052,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
@@ -8074,7 +8074,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -8105,7 +8105,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "data",
@@ -8141,7 +8141,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "learning",
       "version": "0.4.0",
@@ -8176,7 +8176,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "navigation",
       "version": "0.4.0",
@@ -8207,7 +8207,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "learning",
@@ -8243,7 +8243,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -8278,7 +8278,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "version": "0.4.0",
@@ -8358,7 +8358,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -8384,7 +8384,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
@@ -8410,7 +8410,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7"
       ],
       "category": "utility",
@@ -8474,7 +8474,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "form",
@@ -8506,7 +8506,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "form",
@@ -8570,7 +8570,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "core",
@@ -8605,7 +8605,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "stability": "stable",
@@ -8667,7 +8667,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "stability": "stable",
@@ -8698,7 +8698,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "stability": "stable",
@@ -8729,7 +8729,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "core",
       "version": "0.4.0",
@@ -8787,7 +8787,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
@@ -8809,7 +8809,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "next-themes@>=0.4.0"
       ],
       "category": "utility",
@@ -8832,7 +8832,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
@@ -8877,7 +8877,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -8914,7 +8914,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
@@ -8940,7 +8940,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -8966,7 +8966,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "data",
@@ -8989,7 +8989,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "stability": "stable",
@@ -9079,7 +9079,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "content",
@@ -9106,7 +9106,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "form",
       "version": "0.4.0",
@@ -9137,7 +9137,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7"
       ],
       "category": "content",
@@ -9286,7 +9286,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "core",
       "version": "0.4.0",
@@ -9317,7 +9317,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7"
       ],
       "category": "overlay",
@@ -9349,7 +9349,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "navigation",
       "version": "0.4.0",
@@ -9415,7 +9415,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "billing",
       "version": "0.4.0",
@@ -9441,7 +9441,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "version": "0.4.0",
@@ -9472,7 +9472,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
@@ -9511,7 +9511,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "learning",
       "version": "0.4.0",
@@ -9577,7 +9577,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "learning",
@@ -9613,7 +9613,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "react-markdown@^10.1.0"
       ],
       "category": "learning",
@@ -9663,7 +9663,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "stability": "stable",
@@ -9694,7 +9694,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "core",
@@ -9717,7 +9717,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "data",
@@ -9740,7 +9740,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "content",
@@ -9802,7 +9802,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "navigation",
       "version": "0.4.0",
@@ -9824,7 +9824,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "core",
       "version": "0.4.0",
@@ -9868,7 +9868,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "data",
@@ -9895,7 +9895,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "navigation",
       "version": "0.4.0",
@@ -9930,7 +9930,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "navigation",
       "version": "0.4.0",
@@ -9952,7 +9952,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",

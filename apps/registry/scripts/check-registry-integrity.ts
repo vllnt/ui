@@ -8,13 +8,13 @@
  *      them.
  *   2. Item completeness — every item needs a `version`, `stability`, and an
  *      `@vllnt/ui` dependency (area/bar/line-chart shipped missing all three).
- *   3. Install target — each item declares a published caret range with a
- *      snapshot, or the canary dist-tag.
+ *   3. Install target — each item uses the bare package name for stable,
+ *      or the canary dist-tag.
  *   4. Shim portability — relative imports may only point to helper files
  *      installed by the same item.
  *   5. Shim imports resolve — bindings from "@vllnt/ui" must exist in the
- *      snapshot for the declared range (the source barrel for canary).
- *      Preset rules used by a shim must also exist in that range.
+ *      published stable snapshot or the source barrel for canary.
+ *      Preset rules used by a stable shim must also exist in that release.
  *   6. Imported packages are dependencies — every npm package a shim imports
  *      (other than React, React DOM and Next.js) must be in its item's
  *      "dependencies". With pnpm, a dependency of "@vllnt/ui" such as
@@ -43,7 +43,7 @@ import {
   missingUiExports,
   missingItemUiPresetRules,
   readPublishedExports,
-  UI_CANARY_RANGE,
+  UI_CANARY_DEPENDENCY,
   UI_PACKAGE,
 } from "./registry-ui-exports";
 
@@ -81,7 +81,7 @@ type RegistryItem = {
   version?: string;
 };
 
-type Registry = { items: RegistryItem[] };
+type Registry = { items: RegistryItem[]; version?: string };
 type NativeRegistry = {
   availability: "package" | "source";
   components: {
@@ -111,12 +111,15 @@ for (const { directory, name } of listComponentDirectories(componentsRoot)) {
   }
 }
 
-const depVersions = new Set<string>();
-const exportsByRange = new Map<string, ReadonlySet<string>>();
-const publicExports = collectPublicExports(packageEntry);
-exportsByRange.set(UI_CANARY_RANGE, publicExports);
+const stableVersion = registry.version;
+if (!stableVersion) throw new Error("Registry is missing its published stable version.");
 
-const itemRanges = new Map<string, string>();
+const targets = new Set<string>();
+const exportsByDependency = new Map([
+  [UI_PACKAGE, readPublishedExports(stableVersion)],
+  [UI_CANARY_DEPENDENCY, collectPublicExports(packageEntry)],
+]);
+const itemTargets = new Map<string, string>();
 for (const item of registry.items) {
   if (!item.version) errors.push(`Item "${item.name}" is missing "version".`);
   if (!item.stability) {
@@ -155,7 +158,7 @@ for (const item of registry.items) {
     errors.push(`Item "${item.name}" has invalid native renderer metadata.`);
   }
   const uiDeps = (item.dependencies ?? []).filter((dep) =>
-    dep.startsWith(`${UI_PACKAGE}@`),
+    dependencyName(dep) === UI_PACKAGE,
   );
   const [uiDep] = uiDeps;
   if (!uiDep || uiDeps.length !== 1) {
@@ -164,24 +167,21 @@ for (const item of registry.items) {
     );
     continue;
   }
-  const range = uiDep.slice(UI_PACKAGE.length + 1);
-  depVersions.add(range);
-  itemRanges.set(item.name, range);
-  if (!exportsByRange.has(range)) {
-    try {
-      exportsByRange.set(range, readPublishedExports(range));
-    } catch (error) {
-      errors.push(`Item "${item.name}": ${String(error)}`);
-    }
+  if (!exportsByDependency.has(uiDep)) {
+    errors.push(`Item "${item.name}" declares unsupported dependency "${uiDep}".`);
+    continue;
   }
+  targets.add(uiDep);
+  itemTargets.set(item.name, uiDep);
 }
 
 const RELATIVE_SPECIFIER =
   /(\bfrom\s+|\bimport\s*(?:\(\s*)?)["'](\.{1,2}\/[^"']+)["']/g;
 const importsByItem = new Map<string, string[]>();
 for (const item of registry.items) {
-  const range = itemRanges.get(item.name);
-  const targetExports = range && exportsByRange.get(range);
+  const target = itemTargets.get(item.name);
+  const targetExports = target && exportsByDependency.get(target);
+  const version = target === UI_PACKAGE ? `${UI_PACKAGE}@${stableVersion}` : target;
   const files = item.files ?? [];
   const sources = new Map<string, string>();
   const localHelpers = new Set(
@@ -239,18 +239,18 @@ for (const item of registry.items) {
     if (missing.length > 0) {
       errors.push(
         `Item "${item.name}" (${file.path}) imports ${missing.join(", ")}, ` +
-          `which ${UI_PACKAGE}@${range} does not export. Regenerate the shim ` +
+          `which ${version} does not export. Regenerate the shim ` +
           `or use APIs exported by the declared package.`,
       );
     }
   }
-  const missingRules = range
-    ? missingItemUiPresetRules(sources, range, item.name)
+  const missingRules = target === UI_PACKAGE
+    ? missingItemUiPresetRules(sources, stableVersion, item.name)
     : [];
   if (missingRules.length > 0) {
     errors.push(
       `Item "${item.name}" requires preset rules ${missingRules.join(", ")}, ` +
-        `which ${UI_PACKAGE}@${range} does not provide. Regenerate the shim.`,
+        `which ${UI_PACKAGE}@${stableVersion} does not provide. Regenerate the shim.`,
     );
   }
 }
@@ -309,5 +309,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  `Registry integrity OK: ${registry.items.length} items, install targets ${[...depVersions].sort().join(", ")}.`,
+  `Registry integrity OK: ${registry.items.length} items, install targets ${[...targets].sort().join(", ")}.`,
 );

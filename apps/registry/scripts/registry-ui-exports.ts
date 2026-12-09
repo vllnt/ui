@@ -8,7 +8,7 @@ import { importedNames } from "../lib/public-exports";
 import { REGISTRY_HELPER_DIR } from "./inline-library-helpers";
 
 export const UI_PACKAGE = "@vllnt/ui";
-export const UI_CANARY_RANGE = "canary";
+export const UI_CANARY_DEPENDENCY = `${UI_PACKAGE}@canary`;
 
 const SITE_SHELL_PARTS = new Set([
   "site-footer",
@@ -21,20 +21,18 @@ const SITE_SHELL_PARTS = new Set([
 /** Keep separately installed shell parts on the channel their siblings need. */
 export function alignSiteShellUiChannel(
   items: readonly { name: string; dependencies?: string[] }[],
-  stableRange: string,
 ): string[] {
-  const canary = `${UI_PACKAGE}@${UI_CANARY_RANGE}`;
-  const stable = `${UI_PACKAGE}@${stableRange}`;
   const family = items.filter(({ name }) => SITE_SHELL_PARTS.has(name));
-  // The shadcn CLI can replace a package pin when it installs the next item.
-  if (!family.some(({ dependencies }) => dependencies?.includes(canary))) {
+  if (
+    !family.some(({ dependencies }) => dependencies?.includes(UI_CANARY_DEPENDENCY))
+  ) {
     return [];
   }
   const promoted: string[] = [];
   for (const item of family) {
-    const index = item.dependencies?.indexOf(stable) ?? -1;
+    const index = item.dependencies?.indexOf(UI_PACKAGE) ?? -1;
     if (item.dependencies && index !== -1) {
-      item.dependencies[index] = canary;
+      item.dependencies[index] = UI_CANARY_DEPENDENCY;
       promoted.push(item.name);
     }
   }
@@ -45,7 +43,7 @@ export function alignSiteShellUiChannel(
 // Scan installed sources so composite items inherit a dependency from their files.
 const PRESET_GAPS = new Map([
   [
-    "^0.4.0",
+    "0.4.0",
     [
       "ui-effect-clip",
       "ui-magnetic-button",
@@ -63,13 +61,13 @@ const codePrinter = ts.createPrinter({ removeComments: true });
 const packageEntry = fileURLToPath(
   new URL("../../../packages/ui/src/index.ts", import.meta.url),
 );
-const packageRulesByRange = new Map<
+const packageRulesByVersion = new Map<
   string,
   (name: string) => readonly string[]
 >();
 
-export function missingUiPresetRules(source: string, range: string): string[] {
-  const gaps = PRESET_GAPS.get(range);
+export function missingUiPresetRules(source: string, version: string): string[] {
+  const gaps = PRESET_GAPS.get(version);
   if (!gaps?.some((marker) => source.includes(marker))) return [];
   const file = ts.createSourceFile("shim.tsx", source, ts.ScriptTarget.Latest);
   const statements = file.statements.filter(
@@ -86,8 +84,8 @@ export function missingUiPresetRules(source: string, range: string): string[] {
 }
 
 /** Derive package dependencies from the runtime bindings behind the root exports. */
-function packagePresetRules(range: string) {
-  const cached = packageRulesByRange.get(range);
+function packagePresetRules(version: string) {
+  const cached = packageRulesByVersion.get(version);
   if (cached) return cached;
 
   const options: ts.CompilerOptions = {
@@ -151,7 +149,7 @@ function packagePresetRules(range: string) {
     }
     visit(declaration);
     const result = {
-      rules: missingUiPresetRules(declaration.getText(), range),
+      rules: missingUiPresetRules(declaration.getText(), version),
       references,
     };
     declarations.set(declaration, result);
@@ -177,29 +175,29 @@ function packagePresetRules(range: string) {
     // Calendar fixes the size of its day and navigation controls in every mode.
     const result = [...rules].filter(
       (rule) =>
-        range !== "^0.4.0" ||
+        version !== "0.4.0" ||
         name !== "Calendar" ||
         !DENSE_TARGET_RULES.has(rule),
     );
     byExport.set(name, result);
     return result;
   }
-  packageRulesByRange.set(range, rulesForExport);
+  packageRulesByVersion.set(version, rulesForExport);
   return rulesForExport;
 }
 
 export function missingItemUiPresetRules(
   sources: ReadonlyMap<string, string>,
-  range: string,
+  version: string,
   itemName: string,
 ): string[] {
-  if (!PRESET_GAPS.has(range)) return [];
+  if (!PRESET_GAPS.has(version)) return [];
   const files = new Map<string, string>();
   const helpers = new Set<string>();
   const missing = new Set<string>();
   // The dense TagGroup relies on the fallback in its copied hit-area helper.
   const portableTagGroup =
-    range === "^0.4.0" &&
+    version === "0.4.0" &&
     itemName === "tag-group" &&
     sources.has(`${REGISTRY_HELPER_DIR}/vllnt-hit-area.ts`);
   let helpersUsePresetRules = false;
@@ -213,14 +211,14 @@ export function missingItemUiPresetRules(
     })) {
       // The copied Calendar uses the same dense scope around CalendarMonths.
       const denseMonths =
-        range === "^0.4.0" &&
+        version === "0.4.0" &&
         itemName === "calendar" &&
         imported === "CalendarMonths";
-      for (const rule of packagePresetRules(range)(imported)) {
+      for (const rule of packagePresetRules(version)(imported)) {
         if (!denseMonths || !DENSE_TARGET_RULES.has(rule)) missing.add(rule);
       }
     }
-    const rules = missingUiPresetRules(source, range);
+    const rules = missingUiPresetRules(source, version);
     if (dirname(path) === REGISTRY_HELPER_DIR) {
       helpers.add(name);
       helpersUsePresetRules ||= rules.length > 0;
@@ -263,7 +261,7 @@ export function missingItemUiPresetRules(
         !visited.has(declaration)
       ) {
         visited.add(declaration);
-        for (const rule of missingUiPresetRules(declaration.getText(), range)) {
+        for (const rule of missingUiPresetRules(declaration.getText(), version)) {
           if (
             portableTagGroup &&
             declaration.getSourceFile().fileName === "/vllnt-hit-area.ts" &&
@@ -287,15 +285,10 @@ export function publishedExportsPath(version: string): URL {
   return new URL(`./ui-exports/${version}.txt`, import.meta.url);
 }
 
-/** A caret range must work with its lowest published version. */
-export function publishedVersion(range: string): string {
-  const version = /^\^(\d+\.\d+\.\d+)$/.exec(range)?.[1];
-  if (!version) throw new Error(`Unsupported ${UI_PACKAGE} range "${range}".`);
-  return version;
-}
-
-export function readPublishedExports(range: string): Set<string> {
-  const version = publishedVersion(range);
+export function readPublishedExports(version: string): Set<string> {
+  if (!/^\d+\.\d+\.\d+$/.test(version)) {
+    throw new Error(`Unsupported stable ${UI_PACKAGE} version "${version}".`);
+  }
   try {
     return new Set(
       readFileSync(publishedExportsPath(version), "utf8").trim().split("\n"),

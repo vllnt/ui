@@ -22,11 +22,7 @@ import {
   unpackPublishedPackage,
 } from "./registry-published-package";
 import type { Registry, RegistryItem } from "./registry-types";
-import {
-  publishedVersion,
-  UI_CANARY_RANGE,
-  UI_PACKAGE,
-} from "./registry-ui-exports";
+import { UI_PACKAGE } from "./registry-ui-exports";
 
 const registryRoot = fileURLToPath(new URL("../", import.meta.url));
 
@@ -103,22 +99,11 @@ async function checkStableItems(version: string, items: RegistryItem[]) {
 const registry = JSON.parse(
   readFileSync(join(registryRoot, "registry.json"), "utf8"),
 ) as Registry;
-const itemsByVersion = new Map<string, RegistryItem[]>();
-for (const item of registry.items) {
-  const dependency = item.dependencies?.find((entry) =>
-    entry.startsWith(`${UI_PACKAGE}@`),
-  );
-  if (!dependency)
-    throw new Error(
-      `Item "${item.name}" must declare a ${UI_PACKAGE} dependency.`,
-    );
-  const range = dependency.slice(UI_PACKAGE.length + 1);
-  if (range === UI_CANARY_RANGE) continue;
-  const version = publishedVersion(range);
-  const items = itemsByVersion.get(version) ?? [];
-  items.push(item);
-  itemsByVersion.set(version, items);
-}
-for (const [version, items] of itemsByVersion) {
-  await checkStableItems(version, items);
+if (!registry.version) throw new Error("Registry is missing its published stable version.");
+
+const stableItems = registry.items.filter((item) =>
+  item.dependencies?.includes(UI_PACKAGE),
+);
+if (stableItems.length > 0) {
+  await checkStableItems(registry.version, stableItems);
 }
