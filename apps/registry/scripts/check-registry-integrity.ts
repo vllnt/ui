@@ -250,7 +250,9 @@ for (const item of registry.items) {
       );
     }
   }
-  const missingRules = range ? missingItemUiPresetRules(sources, range) : [];
+  const missingRules = range
+    ? missingItemUiPresetRules(sources, range, item.name)
+    : [];
   if (missingRules.length > 0) {
     errors.push(
       `Item "${item.name}" requires preset rules ${missingRules.join(", ")}, ` +

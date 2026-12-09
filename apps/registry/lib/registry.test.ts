@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import registry from "../registry.json";
+
 import { registryComponentSchema } from "./registry";
 
 const baseComponent = {
@@ -20,6 +22,16 @@ const nativeMetadata = {
   source: "src/components/atoms/button/button.tsx",
   status: "experimental",
 } as const;
+
+describe("registry choice dependencies", () => {
+  it.each(["checkbox", "checkbox-group", "radio-group"])(
+    "installs a preset with input-mode choice targets for %s",
+    (name) => {
+      const item = registry.items.find((entry) => entry.name === name);
+      expect(item?.dependencies).toContain("@vllnt/ui@canary");
+    },
+  );
+});
 
 describe("registry component platforms", () => {
   it("accepts a web-only descriptor", () => {

@@ -448,9 +448,11 @@ for (const item of registry.items) {
     ...new Set(
       sources.flatMap((source) => missingUiExports(source, publishedExports)),
     ),
-    ...missingItemUiPresetRules(sourcesByPath, PACKAGE_VERSION_RANGE).map(
-      (marker) => `preset rule ${marker}`,
-    ),
+    ...missingItemUiPresetRules(
+      sourcesByPath,
+      PACKAGE_VERSION_RANGE,
+      item.name,
+    ).map((marker) => `preset rule ${marker}`),
   ].sort();
   const typeGap = STABLE_TYPE_GAPS.get(item.name);
   if (typeGap?.version === PUBLISHED_VERSION) missingStable.push(typeGap.reason);

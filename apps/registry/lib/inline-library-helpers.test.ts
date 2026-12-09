@@ -132,10 +132,10 @@ describe("inlineLibraryHelpers", () => {
       publishedExports,
     );
     files.set(path, code);
-    expect(missingItemUiPresetRules(files, "^0.4.0")).toEqual([]);
+    expect(missingItemUiPresetRules(files, "^0.4.0", "example")).toEqual([]);
 
     files.set(path, code.replace("className={dense}", "className={grow}"));
-    expect(missingItemUiPresetRules(files, "^0.4.0")).toEqual(
+    expect(missingItemUiPresetRules(files, "^0.4.0", "example")).toEqual(
       expect.arrayContaining(["ui-hit-area", "--target-min"]),
     );
   });

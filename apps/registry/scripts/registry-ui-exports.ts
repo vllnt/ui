@@ -11,25 +11,27 @@ export const UI_CANARY_RANGE = "canary";
 
 // These markers rely on rules absent from the published preset or stylesheet.
 // Scan installed sources so composite items inherit a dependency from their files.
-const PRESET_GAPS = new Map([
+const PRESET_GAPS = new Map<string, [marker: string, item?: string][]>([
   [
     "^0.4.0",
     [
-      "ui-effect-clip",
-      "ui-magnetic-button",
-      "ui-hit-area",
-      "HIT_AREA",
-      "data-hit-row",
-      "data-input",
-      "--target-min",
+      ["ui-effect-clip"],
+      ["ui-magnetic-button"],
+      ["ui-hit-area"],
+      ["HIT_AREA"],
+      ["data-hit-row"],
+      ["data-input"],
+      ["--target-min"],
+      // The CheckboxGroup shim imports Checkbox from the installed package.
+      ["ui-hit-area-choice", "checkbox-group"],
     ],
   ],
 ]);
 const codePrinter = ts.createPrinter({ removeComments: true });
 
 export function missingUiPresetRules(source: string, range: string): string[] {
-  const markers = PRESET_GAPS.get(range);
-  if (!markers?.some((marker) => source.includes(marker))) return [];
+  const gaps = PRESET_GAPS.get(range);
+  if (!gaps?.some(([marker]) => source.includes(marker))) return [];
   const file = ts.createSourceFile("shim.tsx", source, ts.ScriptTarget.Latest);
   const statements = file.statements.filter(
     (node) => !ts.isImportDeclaration(node),
@@ -41,17 +43,21 @@ export function missingUiPresetRules(source: string, range: string): string[] {
   const tokens = new Set(
     code.replace(/--target-min(?=["']?\s*:)/g, "").match(/[\w-]+/g),
   );
-  return markers.filter((marker) => tokens.has(marker));
+  return gaps.flatMap(([marker]) => (tokens.has(marker) ? [marker] : []));
 }
 
 export function missingItemUiPresetRules(
   sources: ReadonlyMap<string, string>,
   range: string,
+  itemName: string,
 ): string[] {
-  if (!PRESET_GAPS.has(range)) return [];
+  const gaps = PRESET_GAPS.get(range);
+  if (!gaps) return [];
   const files = new Map<string, string>();
   const helpers = new Set<string>();
-  const missing = new Set<string>();
+  const missing = new Set(
+    gaps.flatMap(([marker, item]) => (item === itemName ? [marker] : [])),
+  );
   let helpersUsePresetRules = false;
 
   for (const [path, source] of sources) {
