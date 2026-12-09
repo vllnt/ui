@@ -1,5 +1,8 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { OverviewBoard } from "./overview-board";
 
@@ -71,4 +74,35 @@ export const OpenQueue: Story = {
   // Its play function changes the story on load: the visual diff would
   // capture it mid-play.
   tags: ["visual-skip"],
+};
+
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 3700 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    await demo.click(canvas.getByRole("button", { name: "Approve map" }));
+    await expect(canvas.getByText("All maps approved.")).toBeVisible();
+  }),
+  render: () => {
+    const [approved, setApproved] = useState(false);
+    return (
+      <OverviewBoard
+        heading="Map reviews"
+        className="max-w-md"
+        items={[
+          {
+            id: "reviews",
+            heading: "Pending",
+            metric: approved ? "0" : "1",
+            description: approved
+              ? "All maps approved."
+              : "The trail map is ready for review.",
+            ctaLabel: approved ? undefined : "Approve map",
+            handleCtaClick: () => setApproved(true),
+          },
+        ]}
+      />
+    );
+  },
+  // Approving the map changes the pending count and removes the action.
+  tags: ["demo", "visual-skip"],
 };
