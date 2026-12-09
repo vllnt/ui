@@ -37,7 +37,7 @@ export const Linked: Story = { args: { href: "#tutorial" } };
 
 const lessons = [
   {
-    description: "Guide the eye with balance and leading lines.",
+    description: "Use balance and leading lines.",
     difficulty: "beginner",
     estimatedTime: "8 min",
     id: "composition",
@@ -46,7 +46,7 @@ const lessons = [
     title: "Photo composition",
   },
   {
-    description: "Shape a subject with natural light and shadow.",
+    description: "Shape light and shadow.",
     difficulty: "intermediate",
     estimatedTime: "12 min",
     id: "lighting",
@@ -77,14 +77,17 @@ export const Demo: Story = {
     const [selected, setSelected] = useState<string>();
     return (
       <div
-        className="grid gap-3"
+        className="grid gap-2"
         onClickCapture={stayOnPage((url) =>
           setSelected(
             lessons.find((lesson) => url.pathname === `/${lesson.id}`)?.title,
           ),
         )}
       >
-        <div className="grid gap-3 sm:grid-cols-2">
+        <p className="min-h-5 text-sm sm:order-last" role="status">
+          {selected && `Opened ${selected}`}
+        </p>
+        <div className="grid gap-2 sm:grid-cols-2">
           {lessons.map((lesson) => (
             <TutorialCard
               {...args}
@@ -99,9 +102,6 @@ export const Demo: Story = {
             />
           ))}
         </div>
-        <p className="min-h-6 text-sm" role="status">
-          {selected && `Opened ${selected}`}
-        </p>
       </div>
     );
   },

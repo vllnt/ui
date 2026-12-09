@@ -102,6 +102,7 @@ export const Demo: Story = {
     return (
       <SubscriptionCard
         {...args}
+        className="[&>[data-slot]]:px-4 [&>[data-slot=card-header]]:py-2 [&>[data-slot=card-content]]:space-y-2 [&>[data-slot=card-content]]:pb-2 [&>[data-slot=card-content]>div]:py-3 [&>[data-slot=card-content]>p]:py-1 [&>[data-slot=card-footer]]:pb-3"
         note={showInvoice ? "Invoice 001 · $19 paid" : undefined}
         onPrimaryAction={active ? undefined : () => setActive(true)}
         onSecondaryAction={active ? () => setShowInvoice(true) : undefined}
@@ -109,7 +110,7 @@ export const Demo: Story = {
         priceLabel={active ? "$19/mo" : "$0/mo"}
         primaryActionLabel="Activate plan"
         renewalLabel={active ? "Renews monthly" : "Free trial"}
-        seatsLabel="3 seats"
+        seatsLabel={undefined}
         status={active ? "active" : "trialing"}
         usageLabel={undefined}
       />

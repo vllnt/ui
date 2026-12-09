@@ -97,16 +97,13 @@ export const Demo: Story = {
         {...args}
         availableLabel={undefined}
         balanceLabel={`${credits} credits`}
-        note={
-          showHistory
-            ? `Total credits purchased: ${credits - 8}`
-            : "Credits can be used for background jobs."
-        }
+        className="[&>[data-slot]]:px-4 [&>[data-slot=card-header]]:py-3 [&>[data-slot=card-content]]:pb-3 [&>[data-slot=card-content]>div:empty]:hidden [&>[data-slot=card-content]>p]:py-1 [&>[data-slot=card-footer]]:flex-row [&>[data-slot=card-footer]]:pb-3"
+        note={showHistory ? `Total credits purchased: ${credits - 8}` : undefined}
         onPrimaryAction={() => setCredits((current) => current + 24)}
         onSecondaryAction={() => setShowHistory(true)}
-        pendingLabel="0 credits"
+        pendingLabel={undefined}
         primaryActionLabel="Buy 24 credits"
-        renewsLabel="Manual top-up"
+        renewsLabel={undefined}
         status={credits < 24 ? "low" : "healthy"}
       />
     );
