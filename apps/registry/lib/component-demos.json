@@ -84,6 +84,12 @@
     "title": "Approval Request demo"
   },
   {
+    "component": "audio-player",
+    "durationMs": 5500,
+    "id": "content-audioplayer--demo",
+    "title": "Audio Player demo"
+  },
+  {
     "component": "auto-reload",
     "durationMs": 5000,
     "id": "billing-autoreload--demo",
@@ -118,6 +124,12 @@
     "durationMs": 6000,
     "id": "content-carousel--demo",
     "title": "Carousel demo"
+  },
+  {
+    "component": "category-filter",
+    "durationMs": 4500,
+    "id": "form-categoryfilter--demo",
+    "title": "Category Filter demo"
   },
   {
     "component": "checkbox",
@@ -316,6 +328,12 @@
     "durationMs": 5500,
     "id": "educational-historicalfigurecard--demo",
     "title": "Historical Figure Card demo"
+  },
+  {
+    "component": "horizontal-scroll-row",
+    "durationMs": 4500,
+    "id": "navigation-horizontalscrollrow--demo",
+    "title": "Horizontal Scroll Row demo"
   },
   {
     "component": "hover-card",
@@ -714,6 +732,12 @@
     "title": "Toggle Group demo"
   },
   {
+    "component": "toolbar",
+    "durationMs": 4500,
+    "id": "core-toolbar--demo",
+    "title": "Toolbar demo"
+  },
+  {
     "component": "tooltip",
     "durationMs": 5000,
     "id": "overlay-tooltip--demo",
@@ -736,6 +760,12 @@
     "durationMs": 6500,
     "id": "learning-tutorialfilters--demo",
     "title": "Tutorial Filters demo"
+  },
+  {
+    "component": "view-switcher",
+    "durationMs": 5500,
+    "id": "navigation-viewswitcher--demo",
+    "title": "View Switcher demo"
   },
   {
     "component": "viewport-bookmarks",
