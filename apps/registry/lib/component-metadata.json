@@ -986,6 +986,10 @@
       {
         "id": "effects-blurreveal--reveal-on-scroll",
         "name": "Reveal On Scroll"
+      },
+      {
+        "id": "effects-blurreveal--demo",
+        "name": "Demo"
       }
     ],
     "title": "Blur Reveal"
@@ -2235,6 +2239,10 @@
       {
         "id": "effects-cursor--follow-pointer",
         "name": "Follow Pointer"
+      },
+      {
+        "id": "effects-cursor--demo",
+        "name": "Demo"
       }
     ],
     "title": "Cursor"
@@ -2425,6 +2433,10 @@
       {
         "id": "effects-dock--pointer-magnify",
         "name": "Pointer Magnify"
+      },
+      {
+        "id": "effects-dock--demo",
+        "name": "Demo"
       }
     ],
     "title": "Dock"
@@ -2923,6 +2935,10 @@
       {
         "id": "canvas-followmode--stop-following",
         "name": "Stop Following"
+      },
+      {
+        "id": "canvas-followmode--demo",
+        "name": "Demo"
       }
     ],
     "title": "Follow Mode"
@@ -6389,6 +6405,10 @@
       {
         "id": "effects-shimmerbutton--activate",
         "name": "Activate"
+      },
+      {
+        "id": "effects-shimmerbutton--demo",
+        "name": "Demo"
       }
     ],
     "title": "Shimmer Button"

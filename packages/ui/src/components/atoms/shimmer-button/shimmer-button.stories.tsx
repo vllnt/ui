@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { type ComponentProps, useState } from "react";
 import { expect, fn } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { ShimmerButton } from "./shimmer-button";
 
@@ -41,4 +44,25 @@ export const Activate: Story = {
   // Its play function changes the story on load: the visual diff would
   // capture it mid-play.
   tags: ["visual-skip"],
+};
+
+function WorkspacePreview(args: ComponentProps<typeof ShimmerButton>) {
+  const [opened, setOpened] = useState(false);
+  return (
+    <div className="grid justify-items-start gap-4 p-4">
+      <ShimmerButton {...args} onClick={() => setOpened(true)} />
+      <p role="status">{opened ? "Workspace opened" : "Workspace ready"}</p>
+    </div>
+  );
+}
+
+export const Demo: Story = {
+  args: { children: "Open workspace" },
+  parameters: { demo: { durationMs: 3500 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    await demo.click(canvas.getByRole("button", { name: "Open workspace" }));
+    await expect(canvas.getByRole("status")).toHaveTextContent("Workspace opened");
+  }),
+  render: (args) => <WorkspacePreview {...args} />,
+  tags: ["demo", "visual-skip"],
 };
