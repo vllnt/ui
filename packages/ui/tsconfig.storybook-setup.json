@@ -2,7 +2,9 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "declaration": false,
-    "noEmit": true
+    "incremental": true,
+    "noEmit": true,
+    "tsBuildInfoFile": "node_modules/.cache/tsc/storybook-setup.tsbuildinfo"
   },
   "include": [
     "src/types",
