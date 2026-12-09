@@ -158,6 +158,7 @@ const NumberInputComponent = /* @__PURE__ */ named(
           disabled && "cursor-not-allowed opacity-50",
           className,
         )}
+        data-hit-row=""
       >
         <StepButton
           direction="decrement"

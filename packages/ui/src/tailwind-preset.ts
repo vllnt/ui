@@ -8,36 +8,78 @@ import { animatePlugin } from "./tailwind-animate";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
+const choiceSelector = ".ui-hit-area-choice";
+const choiceScope = `:where([data-hit-row], :has(> :is([role=group], [role=radiogroup]) ${choiceSelector}))`;
+const choiceWrapper = `:where(${choiceScope} :is(div, span):not([tabindex]):has(${choiceSelector}))`;
+const hitExtension = {
+  content: '""',
+  height: "100%",
+  left: "50%",
+  minHeight: "var(--target-min, 1.5rem)",
+  minWidth: "var(--target-min, 1.5rem)",
+  position: "absolute",
+  top: "50%",
+  transform: "translate(-50%, -50%)",
+  width: "100%",
+};
+
 const hitAreaStyles: Parameters<PluginAPI["addComponents"]>[0] = [
+  { ".ui-hit-area::after": hitExtension },
   {
     // Touch and spatial targets reserve space around the 16 px glyph.
-    ".ui-hit-area-choice": {
-      // Keep fractional hit testing inside the reserved box.
-      "&::before": { clipPath: "inset(0)" },
+    [choiceSelector]: {
       "--choice-pad":
         "clamp(0px,var(--target-min) - var(--size-target-pointer,1.5rem),var(--target-min)/2 - .5rem)",
+      alignItems: "center",
+      display: "inline-grid",
+      // Keep the indicator inside the choice's borders, as in normal flow.
+      gridTemplateColumns: "100%",
       margin: "var(--choice-pad)",
+      position: "static",
     },
-    // The reserved choice targets, control faces and labels take priority.
-    ".ui-hit-area-choice::before, .ui-hit-area:where(:has(+ .ui-hit-area-choice, + * .ui-hit-area-choice))::before":
-      {
-        content: '""',
-        inset: "calc(-1px - var(--choice-pad,0px))",
-        position: "absolute",
-        zIndex: "1",
-      },
-    ".ui-hit-area::after": {
+  },
+  {
+    // Grid aligns the absolute targets without positioning the control. The
+    // clipped face has an exact edge even when the browser rounds native hits.
+    [`${choiceSelector}::before, ${choiceSelector}::after`]: {
+      clipPath: "inset(0)",
       content: '""',
-      height: "100%",
-      left: "50%",
-      minHeight: "var(--target-min, 1.5rem)",
-      minWidth: "var(--target-min, 1.5rem)",
+      height: "var(--target-min,1.5rem)",
+      placeSelf: "center",
       position: "absolute",
-      top: "50%",
-      transform: "translate(-50%, -50%)",
-      width: "100%",
+      width: "var(--target-min,1.5rem)",
     },
-    ":where(.ui-hit-area-choice) ~ label": { zIndex: "1" },
+  },
+  {
+    [`${choiceSelector}::after`]: {
+      height: "calc(1rem + 2 * var(--choice-pad))",
+      width: "calc(1rem + 2 * var(--choice-pad))",
+      zIndex: "1",
+    },
+    [`:where(${choiceSelector}) ~ label`]: { zIndex: "1" },
+  },
+  {
+    [`${choiceScope} ${choiceSelector}::before`]: { zIndex: "-2" },
+    [`:where(${choiceScope}:has(${choiceSelector}):not(${choiceScope} *))`]: {
+      isolation: "isolate",
+    },
+  },
+  {
+    // A layout wrapper's empty space must let a press reach the extension.
+    [`${choiceWrapper} > *`]: { pointerEvents: "auto" },
+    [choiceWrapper]: { pointerEvents: "none" },
+  },
+  {
+    // Keep Magnetic's pointer-mode paint compositing.
+    ":where(:root[data-input=pointer] .ui-magnetic-button)": {
+      willChange: "transform",
+    },
+    "@media not all and (pointer: coarse)": {
+      ":where(:root:not([data-input=touch], [data-input=spatial]) .ui-magnetic-button)":
+        { willChange: "transform" },
+    },
+  },
+  {
     // An explicit row marker opts in to this stacking order.
     ":where([data-hit-row])": { isolation: "isolate" },
     // A moving button paints as a unit. In an opted-in row, put its whole
@@ -73,15 +115,6 @@ const hitAreaStyles: Parameters<PluginAPI["addComponents"]>[0] = [
     // button's hit-area pseudo-element outside that clip.
     ".ui-hit-area:has(> :where(.ui-effect-clip[style]))": {
       overflow: "visible",
-    },
-    // Keep Magnetic's pointer-mode paint compositing. In touch and spatial
-    // modes the hint must not create a stacking context for the extended target.
-    ":where(:root[data-input=pointer]) .ui-magnetic-button": {
-      willChange: "transform",
-    },
-    "@media not all and (pointer: coarse)": {
-      ":where(:root:not([data-input=touch], [data-input=spatial])) .ui-magnetic-button":
-        { willChange: "transform" },
     },
   },
 ];

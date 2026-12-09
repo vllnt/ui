@@ -1355,6 +1355,11 @@ export {
   type TerminalProps,
 } from "./organisms/terminal/terminal";
 export {
+  AudioPlayer,
+  type AudioPlayerLabels,
+  type AudioPlayerProps,
+} from "./molecules/audio-player/audio-player";
+export {
   VideoEmbed,
   type VideoEmbedProps,
 } from "./atoms/video-embed/video-embed";

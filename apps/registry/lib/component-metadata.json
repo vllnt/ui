@@ -690,6 +690,30 @@
     ],
     "title": "Aspect Ratio"
   },
+  "audio-player": {
+    "category": "content",
+    "defaultStoryId": "content-audioplayer--default",
+    "description": "URL-backed audio playback with keyboard seeking, elapsed time, and an optional transcript.",
+    "name": "audio-player",
+    "platforms": [
+      "web"
+    ],
+    "stories": [
+      {
+        "id": "content-audioplayer--default",
+        "name": "Default"
+      },
+      {
+        "id": "content-audioplayer--with-transcript",
+        "name": "With Transcript"
+      },
+      {
+        "id": "content-audioplayer--source-error",
+        "name": "Source Error"
+      }
+    ],
+    "title": "Audio Player"
+  },
   "auto-reload": {
     "category": "billing",
     "defaultStoryId": "billing-autoreload--default",

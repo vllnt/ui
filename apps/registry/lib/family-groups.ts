@@ -450,9 +450,10 @@ const FAMILY_GROUPS: readonly FamilyGroupSet[] = [
       },
       {
         blurb:
-          "Content blocks for articles and docs — code blocks, callouts, video embeds, timelines, and MDX rendering.",
+          "Content blocks for articles and docs — code blocks, callouts, audio players, video embeds, timelines, and MDX rendering.",
         heading: "Article & Media Blocks",
         slugs: [
+          "audio-player",
           "callout",
           "code-block",
           "code-playground",

@@ -58,11 +58,6 @@ const PRESET_GAPS = new Map([
     ],
   ],
 ]);
-// Remove these holds once the spatial click regressions are fixed in canary.
-const STABLE_PRESET_HOLDS = new Set([
-  "number-input", // #1210: Increase captures clicks inside the field's right edge.
-  "zoom-hud", // #1210: Reset captures clicks inside Zoom in's right edge.
-]);
 const DENSE_TARGET_RULES = new Set(["HIT_AREA", "ui-hit-area", "--target-min"]);
 const codePrinter = ts.createPrinter({ removeComments: true });
 const packageEntry = fileURLToPath(
@@ -199,7 +194,6 @@ export function missingItemUiPresetRules(
   itemName: string,
 ): string[] {
   if (!PRESET_GAPS.has(range)) return [];
-  if (range === "^0.4.0" && STABLE_PRESET_HOLDS.has(itemName)) return [];
   const files = new Map<string, string>();
   const helpers = new Set<string>();
   const missing = new Set<string>();
