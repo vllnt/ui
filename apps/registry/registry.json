@@ -7460,6 +7460,52 @@
       }
     },
     {
+      "name": "site-footer",
+      "type": "registry:component",
+      "title": "Site Footer",
+      "description": "A footer landmark with a brand, columns of links, and an optional bottom row.",
+      "files": [
+        {
+          "path": "registry/default/site-footer/site-footer.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-hit-area.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-shell-health.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-shell-layout.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-shell-link.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-shell-material.ts",
+          "type": "registry:component"
+        }
+      ],
+      "category": "navigation",
+      "platforms": [
+        "web"
+      ],
+      "registryDependencies": [],
+      "version": "0.4.0",
+      "stability": "stable",
+      "dependencies": [
+        "@vllnt/ui@canary"
+      ]
+    },
+    {
       "name": "site-frame",
       "type": "registry:component",
       "title": "Site Frame",
@@ -7480,6 +7526,123 @@
       "stability": "stable",
       "platforms": [
         "web"
+      ]
+    },
+    {
+      "name": "site-header",
+      "type": "registry:component",
+      "title": "Site Header",
+      "description": "A responsive header with navigation and an optional site switcher.",
+      "files": [
+        {
+          "path": "registry/default/site-header/site-header.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-shell-health.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-shell-layout.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-shell-link.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-shell-material.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-site-header-menu-hooks.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-site-header-nav-parts.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-site-header-network-list.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-site-header-network-panel.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-site-header-network-switcher.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "category": "navigation",
+      "platforms": [
+        "web"
+      ],
+      "registryDependencies": [],
+      "version": "0.4.0",
+      "stability": "stable",
+      "dependencies": [
+        "@vllnt/ui@canary",
+        "@ui-sdk/core@0.1.0-beta.7"
+      ]
+    },
+    {
+      "name": "site-header-static",
+      "type": "registry:component",
+      "title": "Site Header Static",
+      "description": "A header with navigation and a site switcher that use native popovers.",
+      "files": [
+        {
+          "path": "registry/default/site-header-static/site-header-static.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-shell-health.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-shell-layout.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-shell-link.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-shell-material.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-site-header-nav-parts.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-site-header-network-list.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-site-header-static-popover.ts",
+          "type": "registry:component"
+        }
+      ],
+      "category": "navigation",
+      "platforms": [
+        "web"
+      ],
+      "registryDependencies": [],
+      "version": "0.4.0",
+      "stability": "stable",
+      "dependencies": [
+        "@vllnt/ui@canary"
       ]
     },
     {
@@ -7578,6 +7741,36 @@
         "source": "src/components/atoms/skeleton/skeleton.tsx",
         "status": "experimental"
       }
+    },
+    {
+      "name": "skip-link",
+      "type": "registry:component",
+      "title": "Skip Link",
+      "description": "A keyboard shortcut link that jumps to the main content.",
+      "files": [
+        {
+          "path": "registry/default/skip-link/skip-link.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-shell-layout.ts",
+          "type": "registry:component"
+        }
+      ],
+      "category": "navigation",
+      "platforms": [
+        "web"
+      ],
+      "registryDependencies": [],
+      "version": "0.4.0",
+      "stability": "stable",
+      "dependencies": [
+        "@vllnt/ui@canary"
+      ]
     },
     {
       "name": "slider",
@@ -8553,6 +8746,33 @@
         "source": "src/components/molecules/textarea/textarea.tsx",
         "status": "experimental"
       }
+    },
+    {
+      "name": "theme-bar",
+      "type": "registry:component",
+      "title": "Theme Bar",
+      "description": "A control for choosing a light, dark, or system theme.",
+      "files": [
+        {
+          "path": "registry/default/theme-bar/theme-bar.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-shell-layout.ts",
+          "type": "registry:component"
+        }
+      ],
+      "category": "navigation",
+      "platforms": [
+        "web"
+      ],
+      "registryDependencies": [],
+      "version": "0.4.0",
+      "stability": "stable",
+      "dependencies": [
+        "@vllnt/ui@canary",
+        "next-themes@>=0.4.0"
+      ]
     },
     {
       "name": "theme-preset-provider",

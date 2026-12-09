@@ -80,6 +80,10 @@ pnpm dlx shadcn@latest add https://ui.vllnt.com/r/button.json
 
 Replace `button` with any component slug from the [component index](/components).
 
+### Combine site shell parts
+
+`site-footer`, `site-header`, `site-header-static`, `skip-link`, and `theme-bar` all install `@vllnt/ui@canary`. You can add these five parts in any order. Keep `@vllnt/ui` on the canary channel while using them together. If adding another registry item switches the package to stable, run `pnpm add @vllnt/ui@canary` to restore canary.
+
 ## Tailwind setup
 
 For registry installs, add `@vllnt/ui/tailwind-preset` and import `@vllnt/ui/styles.css` once at your app entry because the preset and stylesheet work together to provide hit targets for touch and spatial input.

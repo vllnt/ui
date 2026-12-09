@@ -370,6 +370,7 @@
       "nativeFamilyDescription": "Browse the {label} components currently implemented for the Native renderer.",
       "noPlatformResults": "No components in this family support the selected renderer.",
       "registryJsonDescription": "Per-component descriptor: props, accessibility schema, and usage examples.",
+      "siteShellsBlurb": "Page landmarks, navigation, and theme controls for assembling a site, plus complete shells that put them in order.",
       "title": "Component families"
     },
     "home": {
