@@ -2,6 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, waitFor, within } from "storybook/test";
 
+import { demoPlay } from "../../../../.storybook/demo";
+
 import { isStoryGate } from "../../../../.storybook/motion-play";
 import { pressStoryKey } from "../../../../.storybook/story-keyboard";
 import type {} from "../../../../.storybook/vitest-gate-commands";
@@ -123,4 +125,34 @@ export const SelectedObjectActions: Story = {
   render: () => <SelectedObjectDock />,
   // The play function scrolls the region and toggles the pin after render.
   tags: ["visual-skip"],
+};
+
+function PinInspector() {
+  const [pinned, setPinned] = useState(false);
+  return (
+    <RightDock
+      className="h-56 w-72"
+      footer={<p role="status">{pinned ? "Overview pinned" : "Overview unpinned"}</p>}
+      title="Page inspector"
+    >
+      <div className="grid justify-items-start gap-3">
+        <h2 className="text-sm font-medium">Overview</h2>
+        <Button aria-pressed={pinned} onClick={() => setPinned(!pinned)} variant="outline">
+          Pin overview
+        </Button>
+      </div>
+    </RightDock>
+  );
+}
+
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 3700 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const pin = canvas.getByRole("button", { name: "Pin overview", pressed: false });
+    await demo.click(pin);
+    await expect(pin).toHaveAttribute("aria-pressed", "true");
+    await expect(canvas.getByRole("status")).toHaveTextContent("Overview pinned");
+  }),
+  render: () => <PinInspector />,
+  tags: ["demo", "visual-skip"],
 };

@@ -5696,6 +5696,10 @@
       {
         "id": "effects-revealtext--reveal-on-scroll",
         "name": "Reveal On Scroll"
+      },
+      {
+        "id": "effects-revealtext--demo",
+        "name": "Demo"
       }
     ],
     "title": "Reveal Text"
@@ -5720,6 +5724,10 @@
       {
         "id": "layout-rightdock--selected-object-actions",
         "name": "Selected Object Actions"
+      },
+      {
+        "id": "layout-rightdock--demo",
+        "name": "Demo"
       }
     ],
     "title": "Right Dock"
@@ -5974,6 +5982,10 @@
       {
         "id": "utility-scrollarea--scroll-with-keyboard",
         "name": "Scroll With Keyboard"
+      },
+      {
+        "id": "utility-scrollarea--demo",
+        "name": "Demo"
       }
     ],
     "title": "Scroll Area"
@@ -6490,6 +6502,10 @@
       {
         "id": "effects-shinybutton--activate",
         "name": "Activate"
+      },
+      {
+        "id": "effects-shinybutton--demo",
+        "name": "Demo"
       }
     ],
     "title": "Shiny Button"
@@ -7961,6 +7977,10 @@
       {
         "id": "content-tldrsection--toggle-summary",
         "name": "Toggle Summary"
+      },
+      {
+        "id": "content-tldrsection--demo",
+        "name": "Demo"
       }
     ],
     "title": "TLDR Section"

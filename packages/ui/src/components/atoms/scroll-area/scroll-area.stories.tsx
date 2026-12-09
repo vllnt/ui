@@ -1,8 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useRef } from "react";
 import { expect, waitFor } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { isStoryGate } from "../../../../.storybook/motion-play";
 import type {} from "../../../../.storybook/vitest-gate-commands";
+
+import { Button } from "../button/button";
 
 import { ScrollArea } from "./scroll-area";
 
@@ -48,4 +53,53 @@ export const ScrollWithKeyboard: Story = {
     </ScrollArea>
   ),
   tags: ["visual-skip"],
+};
+
+const buildSteps = [
+  "Build queued",
+  "Reading configuration",
+  "Collecting assets",
+  "Checking types",
+  "Bundling modules",
+  "Writing output",
+];
+
+function BuildLog() {
+  const latest = useRef<HTMLLIElement>(null);
+  return (
+    <div className="grid w-64 gap-3">
+      <Button
+        className="w-fit"
+        onClick={() => latest.current?.scrollIntoView({ block: "nearest" })}
+        variant="outline"
+      >
+        Jump to latest
+      </Button>
+      <ScrollArea aria-label="Build log" className="h-32 rounded-md border">
+        <ol className="space-y-3 p-3 text-sm">
+          {buildSteps.map((entry) => (
+            <li key={entry}>{entry}</li>
+          ))}
+          <li ref={latest}>Build complete</li>
+        </ol>
+      </ScrollArea>
+    </div>
+  );
+}
+
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 3800 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const viewport = canvas.getByRole("region", { name: "Build log" });
+    const latest = canvas.getByText("Build complete");
+    const bottom = () => viewport.getBoundingClientRect().bottom;
+    await expect(latest.getBoundingClientRect().top).toBeGreaterThan(bottom());
+    await demo.click(canvas.getByRole("button", { name: "Jump to latest" }));
+    await waitFor(() =>
+      expect(latest.getBoundingClientRect().bottom).toBeLessThanOrEqual(bottom()),
+    );
+    await expect(viewport.scrollTop).toBeGreaterThan(0);
+  }),
+  render: () => <BuildLog />,
+  tags: ["demo", "visual-skip"],
 };
