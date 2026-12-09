@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fireEvent, fn } from "storybook/test";
+import { expect, fireEvent, fn, waitFor } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import {
   MapTimeline,
@@ -49,7 +51,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {
+export const Default = {
   render: (args) => (
     <MapTimeline {...args}>
       <MapTimelineLayer
@@ -91,7 +93,7 @@ export const Default: Story = {
       </MapTimelineControls>
     </MapTimeline>
   ),
-};
+} satisfies Story;
 
 export const RomanEra: Story = {
   args: { endYear: 600, initialYear: 100, startYear: -200 },
@@ -170,4 +172,35 @@ export const ScrubAndPlay: Story = {
   // Its play function changes the story on load: the visual diff would
   // capture it mid-play.
   tags: ["visual-skip"],
+};
+
+/** Starts playback and shows how the map changes by the final year. */
+export const Demo: Story = {
+  args: { endYear: 900, initialYear: 400, startYear: 400 },
+  parameters: { demo: { durationMs: 4000 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const slider = canvas.getByRole("slider", { name: "Year" });
+    const roman = () => canvas.queryByText("Roman Empire", { exact: true });
+    const holyRoman = () =>
+      canvas.queryByText("Holy Roman Empire", { exact: true });
+    await expect(slider).toHaveAttribute("aria-valuenow", "400");
+    await expect(roman()).toBeVisible();
+    await expect(holyRoman()).not.toBeInTheDocument();
+    await demo.click(canvas.getByRole("button", { name: "Play" }));
+    await waitFor(
+      () => expect(slider).toHaveAttribute("aria-valuenow", "900"),
+      {
+        timeout: 4000,
+      },
+    );
+    await expect(roman()).not.toBeInTheDocument();
+    await expect(holyRoman()).toBeVisible();
+    await expect(
+      canvas.getByRole("button", { name: "Play", pressed: false }),
+    ).toBeVisible();
+  }),
+  // Let the runner pace the steps and keep the map's own playback brief.
+  render: (args) =>
+    Default.render({ ...args, className: "mx-auto max-w-lg", speed: 60_000 }),
+  tags: ["demo", "visual-skip"],
 };

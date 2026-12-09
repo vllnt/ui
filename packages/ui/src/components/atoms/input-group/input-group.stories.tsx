@@ -1,8 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useId, useState } from "react";
 import { expect } from "storybook/test";
 
 import { Search } from "lucide-react";
 
+import { demoPlay } from "../../../../.storybook/demo";
+
+import { Button } from "../button/button";
+import { Label } from "../label/label";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "./input-group";
 
 const meta = {
@@ -64,4 +69,45 @@ export const TypeAndFocus: Story = {
   // Its play function changes the story on load: the visual diff would
   // capture it mid-play.
   tags: ["visual-skip"],
+};
+
+/** Reveals the value with a trailing action in the input group. */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 3900 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const password = canvas.getByLabelText("Example password");
+    await expect(password).toHaveAttribute("type", "password");
+    await demo.click(canvas.getByRole("button", { name: "Show" }));
+    await expect(password).toHaveAttribute("type", "text");
+    await expect(password).toHaveValue("orchard-2048");
+    await expect(canvas.getByRole("button", { name: "Hide" })).toBeVisible();
+  }),
+  render: function Render() {
+    const [visible, setVisible] = useState(false);
+    const id = useId();
+    return (
+      <div className="flex w-72 max-w-full flex-col gap-2">
+        <Label htmlFor={id}>Example password</Label>
+        <InputGroup>
+          <InputGroupInput
+            id={id}
+            readOnly
+            type={visible ? "text" : "password"}
+            value="orchard-2048"
+          />
+          <InputGroupAddon align="trailing" className="pr-1">
+            <Button
+              onClick={() => setVisible((value) => !value)}
+              size="sm"
+              type="button"
+              variant="ghost"
+            >
+              {visible ? "Hide" : "Show"}
+            </Button>
+          </InputGroupAddon>
+        </InputGroup>
+      </div>
+    );
+  },
+  tags: ["demo", "visual-skip"],
 };

@@ -1,4 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, fn } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { CopyButton } from "./copy-button";
 
@@ -49,4 +52,51 @@ export const CustomLabels: Story = {
     value: "EXAMPLE_API_KEY",
     variant: "button",
   },
+};
+
+/** Copies a reference number and shows the button's confirmation. */
+export const Demo: Story = {
+  args: {
+    label: "Copy reference",
+    showTooltip: false,
+    // Keep the confirmation on screen until the runner remounts the story.
+    timeout: 2_147_483_647,
+    value: "ORD-2048",
+    variant: "button",
+  },
+  parameters: { demo: { durationMs: 4000 } },
+  play: demoPlay(async (demo, { args, canvas }) => {
+    const button = canvas.getByRole("button", { name: "Copy reference" });
+    const writeText = fn().mockResolvedValue(undefined);
+    // Only the scripted click needs to work without clipboard permission.
+    const stubClipboard = (event: MouseEvent): void => {
+      if (event.isTrusted) return;
+      const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: { writeText },
+      });
+      queueMicrotask(() => {
+        if (original) Object.defineProperty(navigator, "clipboard", original);
+        else Reflect.deleteProperty(navigator, "clipboard");
+      });
+    };
+    button.addEventListener("click", stubClipboard, true);
+    try {
+      await demo.click(button);
+      await expect(writeText).toHaveBeenCalledWith(args.value);
+      await expect(
+        await canvas.findByRole("button", { name: "Copied!" }),
+      ).toBeVisible();
+    } finally {
+      button.removeEventListener("click", stubClipboard, true);
+    }
+  }),
+  render: (args) => (
+    <div className="flex flex-wrap items-center gap-3">
+      <code className="font-mono text-sm">{args.value}</code>
+      <CopyButton {...args} />
+    </div>
+  ),
+  tags: ["demo", "visual-skip"],
 };

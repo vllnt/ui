@@ -2105,6 +2105,10 @@
       {
         "id": "core-copybutton--custom-labels",
         "name": "Custom Labels"
+      },
+      {
+        "id": "core-copybutton--demo",
+        "name": "Demo"
       }
     ],
     "title": "Copy Button"
@@ -2710,6 +2714,10 @@
       {
         "id": "form-fieldset--disabled-controls",
         "name": "Disabled Controls"
+      },
+      {
+        "id": "form-fieldset--demo",
+        "name": "Demo"
       }
     ],
     "title": "Fieldset"
@@ -3459,6 +3467,10 @@
       {
         "id": "form-inputgroup--type-and-focus",
         "name": "Type And Focus"
+      },
+      {
+        "id": "form-inputgroup--demo",
+        "name": "Demo"
       }
     ],
     "title": "Input Group"
@@ -4030,6 +4042,10 @@
       {
         "id": "educational-maptimeline--scrub-and-play",
         "name": "Scrub And Play"
+      },
+      {
+        "id": "educational-maptimeline--demo",
+        "name": "Demo"
       }
     ],
     "title": "Map Timeline"
@@ -6461,6 +6477,10 @@
       {
         "id": "navigation-sidebartoggle--default",
         "name": "Default"
+      },
+      {
+        "id": "navigation-sidebartoggle--demo",
+        "name": "Demo"
       }
     ],
     "title": "Sidebar Toggle"
