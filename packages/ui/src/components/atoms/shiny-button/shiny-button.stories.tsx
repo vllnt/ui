@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { expect, fn } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { ShinyButton } from "./shiny-button";
 
@@ -41,4 +44,30 @@ export const Activate: Story = {
   // Its play function changes the story on load: the visual diff would
   // capture it mid-play.
   tags: ["visual-skip"],
+};
+
+function SaveDraft() {
+  const [saved, setSaved] = useState(false);
+  return (
+    <div className="grid justify-items-start gap-3">
+      <ShinyButton disabled={saved} onClick={() => setSaved(true)}>
+        Save draft
+      </ShinyButton>
+      <p className="text-sm text-muted-foreground" role="status">
+        {saved ? "Draft saved" : "Unsaved changes"}
+      </p>
+    </div>
+  );
+}
+
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 3700 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const save = canvas.getByRole("button", { name: "Save draft" });
+    await demo.click(save);
+    await expect(canvas.getByRole("status")).toHaveTextContent("Draft saved");
+    await expect(save).toBeDisabled();
+  }),
+  render: () => <SaveDraft />,
+  tags: ["demo", "visual-skip"],
 };

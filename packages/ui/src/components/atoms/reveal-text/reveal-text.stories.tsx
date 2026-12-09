@@ -1,8 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { expect, waitFor } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { withWrapper } from "../../../../.storybook/decorators";
 import { playWithMotionPreferences } from "../../../../.storybook/motion-play";
+
+import { Button } from "../button/button";
 
 import { RevealText } from "./reveal-text";
 
@@ -51,4 +56,30 @@ export const RevealOnScroll: Story = {
     </>
   ),
   tags: ["visual-skip"],
+};
+
+function HeadlinePreview() {
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="grid gap-4">
+      <Button className="w-fit" onClick={() => setShown(true)} variant="outline">
+        Reveal headline
+      </Button>
+      {shown && <RevealText direction="left">A new chapter</RevealText>}
+    </div>
+  );
+}
+
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 3700 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    await demo.click(canvas.getByRole("button", { name: "Reveal headline" }));
+    const headline = canvas.getByText("A new chapter");
+    await waitFor(() => expect(getComputedStyle(headline).opacity).toBe("1"), {
+      timeout: 2000,
+    });
+    await expect(headline).toBeVisible();
+  }),
+  render: () => <HeadlinePreview />,
+  tags: ["demo", "visual-skip"],
 };
