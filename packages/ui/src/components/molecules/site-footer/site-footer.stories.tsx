@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { demoPlay, stayOnPage } from "../../../../.storybook/demo";
 import { expect, fn, within } from "storybook/test";
 import { type AdapterLinkProps, UIProvider } from "../../../lib/ui-adapter";
 import { SiteFooter } from "./site-footer";
@@ -212,4 +214,37 @@ export const NavigateFooter: Story = {
     </UIProvider>
   ),
   tags: ["visual-skip"],
+};
+
+export const Demo: Story = {
+  args: { columns: COLUMNS.slice(0, 1) },
+  parameters: { demo: { durationMs: 4800 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const status = canvas.getByRole("status");
+    await demo.click(canvas.getByRole("link", { name: "Pricing" }));
+    await expect(status).toHaveTextContent("Opened Pricing");
+    await demo.click(canvas.getByRole("link", { name: "Roadmap" }));
+    await expect(status).toHaveTextContent("Opened Roadmap");
+  }),
+  render: (args) => {
+    const [page, setPage] = useState("Choose a product page");
+    const navigate = stayOnPage((url) => {
+      const link = args.columns
+        .flatMap((column) => column.links)
+        .find(({ href }) => href === url.pathname);
+      if (link) setPage(`Opened ${link.label}`);
+    });
+    return (
+      <div
+        onAuxClickCapture={(event) => {
+          if (event.button === 1) navigate(event);
+        }}
+        onClickCapture={navigate}
+      >
+        <SiteFooter {...args} bottom={<span role="status">{page}</span>} />
+      </div>
+    );
+  },
+  // Following a link changes the footer status.
+  tags: ["demo", "visual-skip"],
 };

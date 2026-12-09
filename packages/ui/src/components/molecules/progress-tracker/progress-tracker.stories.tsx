@@ -1,6 +1,9 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor } from "storybook/test";
 
+import { demoPlay } from "../../../../.storybook/demo";
+import { Button } from "../../atoms/button/button";
 import {
   Checklist,
   createChecklistStorageValue,
@@ -174,4 +177,38 @@ export const UpdateFromChecklist: Story = {
     </>
   ),
   tags: ["visual-skip"],
+};
+
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 3600 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    await demo.click(canvas.getByRole("button", { name: "Finish lesson" }));
+    await expect(
+      canvas.getByRole("progressbar", { name: "Map reading progress" }),
+    ).toHaveAttribute("aria-valuenow", "100");
+    await expect(canvas.getByText("100% complete")).toBeVisible();
+  }),
+  render: () => {
+    const [finished, setFinished] = useState(false);
+    return (
+      <ProgressTracker
+        className="max-w-md"
+        overallProgress={finished ? 1 : 0.5}
+        title="Field skills"
+      >
+        <ProgressTrackerModule
+          title="Map reading"
+          lessons={2}
+          completedLessons={finished ? 2 : 1}
+          progress={finished ? 1 : 0.5}
+          status={finished ? "completed" : "in-progress"}
+        />
+        <Button disabled={finished} onClick={() => setFinished(true)}>
+          {finished ? "Lesson complete" : "Finish lesson"}
+        </Button>
+      </ProgressTracker>
+    );
+  },
+  // Completing the lesson changes the module progress.
+  tags: ["demo", "visual-skip"],
 };

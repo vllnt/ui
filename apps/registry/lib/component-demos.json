@@ -144,6 +144,12 @@
     "title": "Category Filter demo"
   },
   {
+    "component": "chat-dock-section",
+    "durationMs": 3700,
+    "id": "layout-chatdocksection--demo",
+    "title": "Chat Dock Section demo"
+  },
+  {
     "component": "checkbox",
     "durationMs": 5500,
     "id": "core-checkbox--demo",
@@ -564,6 +570,12 @@
     "title": "Order Summary demo"
   },
   {
+    "component": "overview-board",
+    "durationMs": 3700,
+    "id": "layout-overviewboard--demo",
+    "title": "Overview Board demo"
+  },
+  {
     "component": "pagination",
     "durationMs": 4500,
     "id": "navigation-pagination--demo",
@@ -610,6 +622,12 @@
     "durationMs": 7500,
     "id": "educational-primarysourceviewer--demo",
     "title": "Primary Source Viewer demo"
+  },
+  {
+    "component": "progress-tracker",
+    "durationMs": 3600,
+    "id": "learning-progresstracker--demo",
+    "title": "Progress Tracker demo"
   },
   {
     "component": "prompt-input",
@@ -760,6 +778,12 @@
     "durationMs": 5600,
     "id": "navigation-sidebartoggle--demo",
     "title": "Sidebar Toggle demo"
+  },
+  {
+    "component": "site-footer",
+    "durationMs": 4800,
+    "id": "layout-sitefooter--demo",
+    "title": "Site Footer demo"
   },
   {
     "component": "slider",
@@ -934,6 +958,12 @@
     "durationMs": 6500,
     "id": "learning-tutorialfilters--demo",
     "title": "Tutorial Filters demo"
+  },
+  {
+    "component": "video-embed",
+    "durationMs": 3700,
+    "id": "content-videoembed--demo",
+    "title": "Video Embed demo"
   },
   {
     "component": "view-switcher",

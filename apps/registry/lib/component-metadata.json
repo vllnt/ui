@@ -1444,6 +1444,10 @@
       {
         "id": "layout-chatdocksection--open-thread",
         "name": "Open Thread"
+      },
+      {
+        "id": "layout-chatdocksection--demo",
+        "name": "Demo"
       }
     ],
     "title": "Chat Dock Section"
@@ -4721,6 +4725,10 @@
       {
         "id": "layout-overviewboard--open-queue",
         "name": "Open Queue"
+      },
+      {
+        "id": "layout-overviewboard--demo",
+        "name": "Demo"
       }
     ],
     "title": "Overview Board"
@@ -5276,6 +5284,10 @@
       {
         "id": "learning-progresstracker--update-from-checklist",
         "name": "Update From Checklist"
+      },
+      {
+        "id": "learning-progresstracker--demo",
+        "name": "Demo"
       }
     ],
     "title": "Progress Tracker"
@@ -6589,6 +6601,10 @@
       {
         "id": "layout-sitefooter--navigate-footer",
         "name": "Navigate Footer"
+      },
+      {
+        "id": "layout-sitefooter--demo",
+        "name": "Demo"
       }
     ],
     "title": "Site Footer"
@@ -8437,6 +8453,10 @@
       {
         "id": "content-videoembed--keyboard-player-focus",
         "name": "Keyboard Player Focus"
+      },
+      {
+        "id": "content-videoembed--demo",
+        "name": "Demo"
       }
     ],
     "title": "Video Embed"

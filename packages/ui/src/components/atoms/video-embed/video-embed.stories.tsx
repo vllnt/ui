@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor } from "storybook/test";
 
+import { demoPlay } from "../../../../.storybook/demo";
 import { isStoryGate } from "../../../../.storybook/motion-play";
 import { pressStoryKey } from "../../../../.storybook/story-keyboard";
 import { contrast } from "../../../lib/__tests__/contrast";
@@ -47,6 +48,16 @@ function playerRingContrast(wrapper: HTMLElement): number {
   return contrast(backdrop, Array.from(context.getImageData(0, 0, 1, 1).data));
 }
 
+// KeyboardPlayerFocus checks the player ring after a trusted Tab and waits
+// for it to clear. The generic scanner samples the iframe blur synchronously.
+const playerFocusParameters = {
+  a11y: {
+    focus: {
+      reason: "KeyboardPlayerFocus verifies the iframe wrapper ring after trusted Tab and blur.",
+    },
+  },
+};
+
 export const KeyboardPlayerFocus: Story = {
   args: {
     // The fragment absorbs VideoEmbed's autoplay suffix without a request.
@@ -54,14 +65,7 @@ export const KeyboardPlayerFocus: Story = {
     title: "Local video",
     type: "custom",
   },
-  parameters: {
-    a11y: {
-      focus: {
-        reason:
-          "The generic focus check samples blur synchronously. This play checks the iframe wrapper ring after trusted Tab and waits for it to clear.",
-      },
-    },
-  },
+  parameters: playerFocusParameters,
   play: async ({ args, canvas, userEvent }) => {
     const play = canvas.getByRole("button", {
       name: args.playLabel ?? `Play video: ${args.title}`,
@@ -103,4 +107,32 @@ export const KeyboardPlayerFocus: Story = {
   ),
   // The play function swaps the poster for the player after render.
   tags: ["visual-skip"],
+};
+
+export const Demo: Story = {
+  args: {
+    // A self-contained title card keeps the player available offline.
+    src:
+      "data:text/html;charset=utf-8," +
+      encodeURIComponent(
+        '<html lang="en"><title>Field guide</title><body style="display:grid;place-items:center;height:100vh;margin:0;color-scheme:light dark;font:1.5rem system-ui"><p>Chapter one · Reading a map</p></body></html>',
+      ) +
+      "#",
+    title: "Field guide",
+    type: "custom",
+  },
+  parameters: { ...playerFocusParameters, demo: { durationMs: 3700 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    await demo.click(
+      canvas.getByRole("button", { name: "Play video: Field guide" }),
+    );
+    await expect(canvas.getByTitle("Field guide")).toBeVisible();
+  }),
+  render: (args) => (
+    <div className="w-full max-w-lg">
+      <VideoEmbed {...args} />
+    </div>
+  ),
+  // The poster changes into the player during the demo.
+  tags: ["demo", "visual-skip"],
 };

@@ -1,5 +1,8 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { ChatDockSection } from "./chat-dock-section";
 
@@ -55,4 +58,39 @@ export const OpenThread: Story = {
   // Its play function moves focus on load: the visual diff would capture it
   // mid-play.
   tags: ["visual-skip"],
+};
+
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 3700 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    await demo.click(canvas.getByRole("button", { name: "Open thread" }));
+    await expect(
+      canvas.getByText("The new map is ready for review."),
+    ).toBeVisible();
+  }),
+  render: () => {
+    const [open, setOpen] = useState(false);
+    const question = {
+      body: "How is the field guide coming along?",
+      id: "question",
+      speaker: "Editor",
+    };
+    const reply = {
+      body: "The new map is ready for review.",
+      id: "reply",
+      speaker: "Cartographer",
+    };
+    return (
+      <ChatDockSection
+        className="w-full max-w-md"
+        composerPlaceholder="Reply to the team…"
+        contextLabel={open ? "Full thread" : "Latest question"}
+        messages={open ? [question, reply] : [question]}
+        onOpenThread={open ? undefined : () => setOpen(true)}
+        title="Field guide"
+      />
+    );
+  },
+  // Opening the thread reveals its reply.
+  tags: ["demo", "visual-skip"],
 };
