@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { expect, fn } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { WalletCard } from "./wallet-card";
 
@@ -72,4 +75,42 @@ export const RunActions: Story = {
   // Its play function moves focus on load: the visual diff would capture it
   // mid-play.
   tags: ["visual-skip"],
+};
+
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 5300 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    await expect(canvas.getByText("8 credits", { exact: true })).toBeVisible();
+    await demo.click(canvas.getByRole("button", { name: "Buy 24 credits" }));
+    await expect(canvas.getByText("32 credits", { exact: true })).toBeVisible();
+    await expect(
+      canvas.getByText("32 credits • Credits available"),
+    ).toBeVisible();
+    await demo.click(canvas.getByRole("button", { name: "Billing history" }));
+    await expect(canvas.getByText("Total credits purchased: 24")).toBeVisible();
+  }),
+  render: (args) => {
+    const [credits, setCredits] = useState(8);
+    const [showHistory, setShowHistory] = useState(false);
+    return (
+      <WalletCard
+        {...args}
+        availableLabel={undefined}
+        balanceLabel={`${credits} credits`}
+        note={
+          showHistory
+            ? `Total credits purchased: ${credits - 8}`
+            : "Credits can be used for background jobs."
+        }
+        onPrimaryAction={() => setCredits((current) => current + 24)}
+        onSecondaryAction={() => setShowHistory(true)}
+        pendingLabel="0 credits"
+        primaryActionLabel="Buy 24 credits"
+        renewsLabel="Manual top-up"
+        status={credits < 24 ? "low" : "healthy"}
+      />
+    );
+  },
+  // The runner changes the balance automatically during a capture.
+  tags: ["demo", "visual-skip"],
 };

@@ -756,6 +756,12 @@
     "title": "Tree View demo"
   },
   {
+    "component": "tutorial-card",
+    "durationMs": 5300,
+    "id": "learning-tutorialcard--demo",
+    "title": "Tutorial Card demo"
+  },
+  {
     "component": "tutorial-filters",
     "durationMs": 6500,
     "id": "learning-tutorialfilters--demo",
@@ -772,6 +778,12 @@
     "durationMs": 5000,
     "id": "canvas-viewportbookmarks--demo",
     "title": "Viewport Bookmarks demo"
+  },
+  {
+    "component": "wallet-card",
+    "durationMs": 5300,
+    "id": "account-billing-walletcard--demo",
+    "title": "Wallet Card demo"
   },
   {
     "component": "workspace-switcher",

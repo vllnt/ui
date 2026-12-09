@@ -8142,6 +8142,10 @@
       {
         "id": "learning-tutorialcard--linked",
         "name": "Linked"
+      },
+      {
+        "id": "learning-tutorialcard--demo",
+        "name": "Demo"
       }
     ],
     "title": "Tutorial Card"
@@ -8438,6 +8442,10 @@
       {
         "id": "account-billing-walletcard--run-actions",
         "name": "Run Actions"
+      },
+      {
+        "id": "account-billing-walletcard--demo",
+        "name": "Demo"
       }
     ],
     "title": "Wallet Card"
