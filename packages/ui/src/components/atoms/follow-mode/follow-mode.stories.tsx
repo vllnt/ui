@@ -8,6 +8,7 @@ import { withWrapper } from "../../../../.storybook/decorators";
 import { FollowMode } from "./follow-mode";
 
 const noop = (): void => undefined;
+const withFollowCanvas = withWrapper(undefined, { height: 280, width: 480 });
 
 const meta = {
   args: {
@@ -21,19 +22,22 @@ const meta = {
     onStop: noop,
   },
   component: FollowMode,
-  decorators: [
-    withWrapper(undefined, { height: 280, maxWidth: "100%", width: 480 }),
-  ],
   title: "Canvas/FollowMode",
 } satisfies Meta<typeof FollowMode>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {};
+export const Default: Story = { decorators: [withFollowCanvas] };
 
-export const Emerald: Story = { args: { color: "emerald", name: "Wei" } };
-export const NoStop: Story = { args: { onStop: undefined } };
+export const Emerald: Story = {
+  args: { color: "emerald", name: "Wei" },
+  decorators: [withFollowCanvas],
+};
+export const NoStop: Story = {
+  args: { onStop: undefined },
+  decorators: [withFollowCanvas],
+};
 
 /**
  * The chip names the followed participant, and its Stop button calls
@@ -41,6 +45,7 @@ export const NoStop: Story = { args: { onStop: undefined } };
  */
 export const StopFollowing: Story = {
   args: { onStop: fn() },
+  decorators: [withFollowCanvas],
   play: async ({ args, canvas, userEvent }) => {
     await expect(canvas.getByText("Following Sam")).toBeVisible();
     const stop = canvas.getByRole("button", { name: "Stop" });
