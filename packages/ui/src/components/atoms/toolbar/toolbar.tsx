@@ -84,6 +84,11 @@ const Toolbar = /* @__PURE__ */ named(
     useEffect(() => {
       const toolbar = toolbarRef.current;
       if (!toolbar) return;
+
+      const focusedItem =
+        toolbar.ownerDocument.activeElement?.closest(ITEM_SELECTOR) ?? null;
+      if (toolbar.contains(focusedItem)) lastFocusedRef.current = focusedItem;
+
       const sync = (): void => {
         syncTabStops(toolbar, lastFocusedRef.current);
       };
