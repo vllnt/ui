@@ -1,6 +1,9 @@
+import { useState } from "react";
+
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn } from "storybook/test";
 
+import { demoPlay } from "../../../../.storybook/demo";
 import { pressStoryKey } from "../../../../.storybook/story-keyboard";
 import { AnchorPort } from "../../atoms/anchor-port/anchor-port";
 import { ObjectCard } from "./object-card";
@@ -54,4 +57,28 @@ export const OpenAction: Story = {
   },
   // The play moves focus and the pointer while Visual Diff would capture it.
   tags: ["visual-skip"],
+};
+
+function ExportPreview() {
+  const [started, setStarted] = useState(false);
+  return (
+    <ObjectCard
+      actions={[{ label: "Start export", onClick: () => setStarted(true) }]}
+      footer={started ? "Export in progress" : "Ready to export"}
+      kind="Task"
+      state={started ? "running" : "idle"}
+      title="Archive export"
+    />
+  );
+}
+
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 3700 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    await demo.click(canvas.getByRole("button", { name: "Start export" }));
+    await expect(canvas.getByRole("article")).toHaveAttribute("data-state", "running");
+    await expect(canvas.getByText("Export in progress")).toBeVisible();
+  }),
+  render: () => <ExportPreview />,
+  tags: ["demo", "visual-skip"],
 };

@@ -4584,6 +4584,10 @@
       {
         "id": "canvas-objectcard--open-action",
         "name": "Open Action"
+      },
+      {
+        "id": "canvas-objectcard--demo",
+        "name": "Demo"
       }
     ],
     "title": "Object Card"
@@ -6974,6 +6978,10 @@
       {
         "id": "effects-spotlightcard--pointer-spotlight",
         "name": "Pointer Spotlight"
+      },
+      {
+        "id": "effects-spotlightcard--demo",
+        "name": "Demo"
       }
     ],
     "title": "Spotlight Card"
@@ -7496,6 +7504,10 @@
       {
         "id": "effects-textanimate--animate-on-scroll",
         "name": "Animate On Scroll"
+      },
+      {
+        "id": "effects-textanimate--demo",
+        "name": "Demo"
       }
     ],
     "title": "Text Animate"
@@ -7821,6 +7833,10 @@
       {
         "id": "effects-tiltcard--pointer-tilt",
         "name": "Pointer Tilt"
+      },
+      {
+        "id": "effects-tiltcard--demo",
+        "name": "Demo"
       }
     ],
     "title": "Tilt Card"
@@ -7940,6 +7956,10 @@
       {
         "id": "canvas-timelinescrubber--scrub",
         "name": "Scrub"
+      },
+      {
+        "id": "canvas-timelinescrubber--demo",
+        "name": "Demo"
       }
     ],
     "title": "Timeline Scrubber"
