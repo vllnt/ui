@@ -3,6 +3,7 @@ import { test } from "../../playwright/ct";
 import type { Locator, Page } from "playwright/test";
 
 import {
+  AdjacentCompositeControlsPreview,
   ChoiceBesideButtonPreview,
   FloatingActionWithFooterPreview,
   GroupedChoicesPreview,
@@ -241,6 +242,14 @@ async function box(locator: Locator): Promise<Box> {
 
 type Edge = "top" | "right" | "bottom" | "left";
 
+async function pressAt(page: Page, mode: Mode, x: number, y: number) {
+  if (mode === "touch") {
+    await page.touchscreen.tap(x, y);
+  } else {
+    await page.mouse.click(x, y);
+  }
+}
+
 async function pressChoiceEdge(
   page: Page,
   control: Locator,
@@ -283,11 +292,7 @@ async function pressChoiceEdge(
       ? "aria-checked"
       : "aria-pressed";
   const before = await control.getAttribute(toggle);
-  if (mode === "touch") {
-    await page.touchscreen.tap(x, y);
-  } else {
-    await page.mouse.click(x, y);
-  }
+  await pressAt(page, mode, x, y);
   await expect(control).toHaveAttribute("data-test-clicked", "");
   if (before === null) {
     await expect(control).toBeChecked();
@@ -465,6 +470,138 @@ for (const mode of Object.keys(MODES) as Mode[]) {
       }
     });
   }
+}
+
+const FACE_PRIORITY_CASES = [
+  { order: "after", variant: "small magnetic" },
+  { order: "before", variant: "small magnetic" },
+  { order: "after", variant: "magnetic in a hit row" },
+  { order: "before", variant: "magnetic in a hit row" },
+  { order: "before", variant: "isolated wrapper" },
+  { order: "before", variant: "unmarked button" },
+  { order: "before", variant: "one-sided border" },
+] as const;
+
+for (const mode of Object.keys(MODES) as Mode[]) {
+  test.describe(`${mode} composite control faces`, () => {
+    test.use({ hasTouch: mode === "touch" });
+
+    test("NumberInput keeps clicks on the field and both steppers", async ({
+      mount,
+      page,
+    }) => {
+      const preview = await mount(<AdjacentCompositeControlsPreview />);
+      await setMode(page, mode);
+      const field = preview.getByRole("spinbutton", { name: "Quantity" });
+      const decrease = preview.getByRole("button", { name: "Decrease" });
+      const increase = preview.getByRole("button", { name: "Increase" });
+
+      const rect = await box(field);
+      await pressAt(page, mode, rect.x + 2, rect.y + rect.height / 2);
+      await expect(field).toBeFocused();
+      await expect(field).toHaveValue("3");
+      await pressAt(
+        page,
+        mode,
+        rect.x + rect.width - 2,
+        rect.y + rect.height / 2,
+      );
+      await expect(field).toBeFocused();
+      await expect(field).toHaveValue("3");
+
+      const left = await box(decrease);
+      await pressAt(
+        page,
+        mode,
+        left.x + left.width - 2,
+        left.y + left.height / 2,
+      );
+      await expect(field).toHaveValue("2");
+      const right = await box(increase);
+      await pressAt(page, mode, right.x + 2, right.y + right.height / 2);
+      await expect(field).toHaveValue("3");
+    });
+
+    test("ZoomHUD keeps clicks on all three button faces", async ({
+      mount,
+      page,
+    }) => {
+      const preview = await mount(<AdjacentCompositeControlsPreview />);
+      await setMode(page, mode);
+      const edges = [
+        { name: "Zoom out", side: "right", zoom: "75%" },
+        { name: "Zoom in", side: "left", zoom: "100%" },
+        { name: "Zoom in", side: "right", zoom: "125%" },
+        { name: "Reset zoom", side: "left", zoom: "100%" },
+      ];
+
+      for (const { name, side, zoom } of edges) {
+        const rect = await box(preview.getByRole("button", { name }));
+        const x = rect.x + (side === "right" ? rect.width - 2 : 2);
+        await pressAt(page, mode, x, rect.y + rect.height / 2);
+        await expect(preview.getByText(zoom, { exact: true })).toBeVisible();
+      }
+    });
+  });
+}
+
+for (const { order, variant } of FACE_PRIORITY_CASES) {
+  test(`pointer face priority for ${variant} ${order} checkbox`, async ({
+    mount,
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const magnetic =
+      variant.startsWith("magnetic") || variant === "small magnetic";
+    const row = await mount(
+      <ChoiceBesideButtonPreview
+        actionKind={magnetic ? "magnetic" : "wrapped"}
+        fractional={false}
+        kind="checkbox"
+        labelSide={order === "before" ? "right" : "left"}
+      />,
+    );
+    await setMode(page, "pointer");
+    const action = row.getByRole("button", { name: "Action" });
+    const choice = row.getByRole("checkbox", { name: "Choice" });
+    await action.evaluate((element, probe) => {
+      switch (probe) {
+        case "small magnetic":
+          element.style.width = "16px";
+          break;
+        case "magnetic in a hit row":
+          element.parentElement?.setAttribute("data-hit-row", "");
+          break;
+        case "isolated wrapper":
+          element.parentElement?.style.setProperty("isolation", "isolate");
+          break;
+        case "unmarked button":
+          element.classList.remove("ui-hit-area");
+          break;
+        case "one-sided border":
+          element.style.borderRight = "8px solid currentcolor";
+          element.style.borderLeftWidth = "0";
+          break;
+      }
+    }, variant);
+
+    const choiceShouldActivate = variant === "small magnetic";
+    const direction = order === "before" ? 1 : -1;
+    const rect = await box(action);
+    const edge = direction === 1 ? rect.x + rect.width : rect.x;
+    await page.mouse.click(
+      edge + direction * (choiceShouldActivate ? 2 : -2),
+      rect.y + rect.height / 2,
+    );
+    await expect(action).toHaveAttribute(
+      "aria-pressed",
+      String(!choiceShouldActivate),
+    );
+    await expect(choice).toHaveAttribute(
+      "aria-checked",
+      String(choiceShouldActivate),
+    );
+  });
 }
 
 /** What must not move: static content, a gap, and each control's visible box. */

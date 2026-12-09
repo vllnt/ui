@@ -41,11 +41,13 @@ import {
   CheckboxGroup,
   CheckboxGroupItem,
 } from "./molecules/checkbox-group/checkbox-group";
+import { NumberInput } from "./molecules/number-input/number-input";
 import { ThemeBar } from "./molecules/theme-bar/theme-bar";
 import {
   ToggleGroup,
   ToggleGroupItem,
 } from "./molecules/toggle-group/toggle-group";
+import { ZoomHUD } from "./molecules/zoom-hud/zoom-hud";
 
 const TAGS = ["React", "Vue", "Svelte", "Solid", "Qwik"] as const;
 
@@ -480,6 +482,28 @@ export function HitRowCascadePreview() {
       <div>
         <Button>Unmarked row</Button>
       </div>
+    </div>
+  );
+}
+
+export function AdjacentCompositeControlsPreview() {
+  const [zoom, setZoom] = useState(1);
+
+  return (
+    <div className="flex flex-col items-start gap-12 p-12">
+      <NumberInput aria-label="Quantity" defaultValue={3} />
+      <ZoomHUD
+        onReset={() => {
+          setZoom(1);
+        }}
+        onZoomIn={() => {
+          setZoom((value) => value + 0.25);
+        }}
+        onZoomOut={() => {
+          setZoom((value) => value - 0.25);
+        }}
+        zoom={zoom}
+      />
     </div>
   );
 }

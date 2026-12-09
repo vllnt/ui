@@ -8,59 +8,70 @@ import { animatePlugin } from "./tailwind-animate";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
+const choiceScope =
+  ":where([data-hit-row], :has(> :is([role=group], [role=radiogroup]) .ui-hit-area-choice))";
+const choiceWrapper = `:where(${choiceScope} :is(div, span):not([tabindex]):has(.ui-hit-area-choice))`;
+const hitExtension = {
+  content: '""',
+  height: "100%",
+  left: "50%",
+  minHeight: "var(--target-min, 1.5rem)",
+  minWidth: "var(--target-min, 1.5rem)",
+  position: "absolute",
+  top: "50%",
+  transform: "translate(-50%, -50%)",
+  width: "100%",
+};
+
 const hitAreaStyles: Parameters<PluginAPI["addComponents"]>[0] = [
+  { ".ui-hit-area::after": hitExtension },
   {
     // Touch and spatial targets reserve space around the 16 px glyph.
     ".ui-hit-area-choice": {
-      // Keep fractional hit testing inside the reserved box.
-      "&::before": { clipPath: "inset(0)" },
       "--choice-pad":
         "clamp(0px,var(--target-min) - var(--size-target-pointer,1.5rem),var(--target-min)/2 - .5rem)",
       margin: "var(--choice-pad)",
+      pointerEvents: "none",
     },
-    ".ui-hit-area-choice::before": {
-      content: '""',
-      inset: "calc(-1px - var(--choice-pad,0px))",
-      position: "absolute",
-      zIndex: "1",
-    },
-    ".ui-hit-area::after": {
-      content: '""',
-      height: "100%",
-      left: "50%",
-      minHeight: "var(--target-min, 1.5rem)",
-      minWidth: "var(--target-min, 1.5rem)",
-      position: "absolute",
-      top: "50%",
-      transform: "translate(-50%, -50%)",
-      width: "100%",
-    },
-    ":where(.ui-hit-area-choice) ~ label": { zIndex: "1" },
-    // Keep each face above nearby choice extensions, including through wrappers.
-    // Inherited borders make the centred box reach the button's border edge.
-    ":where(.ui-hit-area:not(.ui-hit-area-choice))::before": {
-      border: "solid transparent",
-      borderWidth: "inherit",
-      boxSizing: "content-box",
+    // The glyph and its reserved space have a precise boundary at fractional
+    // pixels. Any extension beyond that space goes behind neighbouring faces.
+    ".ui-hit-area-choice::after": {
       clipPath: "inset(0)",
       content: '""',
-      height: "100%",
-      left: "50%",
+      height: "auto",
+      inset: "calc(-1px - var(--choice-pad,0px))",
+      minHeight: "0",
+      minWidth: "0",
+      pointerEvents: "auto",
       position: "absolute",
-      top: "50%",
-      transform: "translate(-50%, -50%)",
-      width: "100%",
-      zIndex: "2",
+      transform: "none",
+      width: "auto",
+      zIndex: "1",
     },
-    // Magnetic keeps its pointer-mode compositing and raises that context.
-    // Touch and spatial leave its face and extension on separate layers.
+    ".ui-hit-area-choice::before": {
+      ...hitExtension,
+      clipPath: "inset(0)",
+      pointerEvents: "auto",
+    },
+    ":where(.ui-hit-area-choice) ~ label": { zIndex: "1" },
+    [`${choiceScope} .ui-hit-area-choice::before`]: { zIndex: "-2" },
+    [`:where(${choiceScope}:has(.ui-hit-area-choice):not(${choiceScope} *))`]: {
+      isolation: "isolate",
+    },
+  },
+  {
+    // A layout wrapper's empty space must let a press reach the extension.
+    [`${choiceWrapper} > *`]: { pointerEvents: "auto" },
+    [choiceWrapper]: { pointerEvents: "none" },
+  },
+  {
+    // Keep Magnetic's pointer-mode paint compositing.
     ":where(:root[data-input=pointer] .ui-magnetic-button)": {
       willChange: "transform",
-      zIndex: "2",
     },
     "@media not all and (pointer: coarse)": {
       ":where(:root:not([data-input=touch], [data-input=spatial]) .ui-magnetic-button)":
-        { willChange: "transform", zIndex: "2" },
+        { willChange: "transform" },
     },
   },
   {
