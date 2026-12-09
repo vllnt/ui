@@ -18,6 +18,7 @@ const env = {
   SHADCN_TELEMETRY_DISABLED: "1",
   npm_config_audit: "false",
   npm_config_fund: "false",
+  npm_config_include: "dev",
 };
 type PackageManager = "npm" | "pnpm";
 
