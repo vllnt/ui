@@ -15,7 +15,15 @@ Highlight notes, tips and warnings, or use a neutral left border with your own c
 pnpm dlx shadcn@latest add https://ui.vllnt.com/r/callout.json
 ```
 
-## Import
+Import the copied component using the `components` alias in your shadcn
+`components.json`.
+
+```tsx
+import { Callout } from '@/components/callout'
+```
+
+If you import from the package, `variant="neutral"` and `header` are available
+in canary builds and in stable releases from `@vllnt/ui` 0.5.0 onward.
 
 ```tsx
 import { Callout } from '@vllnt/ui'
@@ -37,7 +45,8 @@ import { Callout } from '@vllnt/ui'
 surface. Supply a `title` for the standard layout, or use `header` for custom
 markup. The component renders `header` and `children` together without the
 shorthand typography. Set `header={null}` to render a custom body on its own.
-Both layouts use the same `role="alert"` container and optional `icon` slot.
+The neutral container uses `role="note"` for supplementary content. The six
+existing variants use `role="alert"`. Both layouts accept an optional `icon`.
 
 <Canvas of={Stories.Neutral} sourceState="shown" />
 

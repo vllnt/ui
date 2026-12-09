@@ -143,7 +143,7 @@ export const COMPONENT_SEO: readonly ComponentSeo[] = [
       },
       {
         answer:
-          'The `variant` prop accepts info, note, tip, success, warning, danger and neutral. The neutral variant uses theme tokens for the border and text. Every variant uses a container with `role="alert"`.',
+          'The `variant` prop accepts info, note, tip, success, warning, danger and neutral. The neutral variant uses theme tokens for the border and text and a container with `role="note"`. The six other variants use `role="alert"`.',
         question: "What styles does Callout support?",
       },
     ],

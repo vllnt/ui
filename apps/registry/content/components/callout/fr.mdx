@@ -17,10 +17,16 @@ le fond est transparent et le theme definit la couleur du texte et de la bordure
 
 ## Installation
 
-Ajoutez Callout a votre projet avec la CLI shadcn. La source arrive dans votre
-code, prete a etre adaptee :
+Ajoutez Callout a votre projet avec la CLI shadcn.
 
 <Install />
+
+Importez le composant copie avec l'alias `components` de votre fichier
+`components.json`.
+
+```tsx
+import { Callout } from "@/components/callout";
+```
 
 ## Contenu personnalise
 
@@ -34,7 +40,8 @@ code, prete a etre adaptee :
 ```
 
 Passez `header={null}` pour afficher uniquement un corps personnalise. Les deux
-presentations conservent la prop `icon` et le `role="alert"` du conteneur.
+presentations acceptent la prop facultative `icon`. Le conteneur neutre utilise
+`role="note"`. Les six variantes existantes utilisent `role="alert"`.
 
 ## Source
 

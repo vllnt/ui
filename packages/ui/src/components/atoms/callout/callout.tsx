@@ -87,7 +87,7 @@ export const Callout = /* @__PURE__ */ named(
           className,
         )}
         ref={ref}
-        role="alert"
+        role={variant === "neutral" ? "note" : "alert"}
       >
         <div className="flex items-start gap-3">
           {icon ? (

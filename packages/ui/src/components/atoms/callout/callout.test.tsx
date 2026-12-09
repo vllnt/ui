@@ -32,7 +32,7 @@ describe("Callout", () => {
   });
 
   it.each(legacyVariants)(
-    "preserves the %s variant and its default title",
+    "preserves the %s variant's alert role, classes and default title",
     (variant, title, color) => {
       render(<Callout variant={variant}>Test</Callout>);
       const root = screen.getByRole("alert");
@@ -77,9 +77,9 @@ describe("Callout", () => {
     expect(screen.getByRole("alert").querySelector("p")).toBeNull();
   });
 
-  it("uses only semantic color tokens on the neutral alert", () => {
+  it("renders the neutral variant as a note with semantic color tokens", () => {
     render(<Callout variant="neutral">Test</Callout>);
-    const root = screen.getByRole("alert");
+    const root = screen.getByRole("note");
 
     expect(root.tagName).toBe("DIV");
     expect(root).toHaveClass(`${rootClasses} border-border text-foreground`, {
@@ -104,7 +104,7 @@ describe("Callout", () => {
         </ul>
       </Callout>,
     );
-    const root = screen.getByRole("alert");
+    const root = screen.getByRole("note");
     const header = within(root).getByRole("heading", {
       level: 2,
       name: "Release checklist",

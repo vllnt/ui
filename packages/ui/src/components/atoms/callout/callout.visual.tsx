@@ -10,8 +10,8 @@ test.describe("Callout Visual", () => {
     await expectRendered(page);
   });
 
-  test("neutral alert renders custom content with a token border", async ({ mount }) => {
-    const alert = await mount(
+  test("neutral note renders custom content with a token border", async ({ mount }) => {
+    const note = await mount(
       <Callout header={<h2>Release checklist</h2>} variant="neutral">
         <ul>
           <li>Back up your data.</li>
@@ -19,10 +19,10 @@ test.describe("Callout Visual", () => {
       </Callout>,
     );
 
-    await expect(alert).toHaveRole("alert");
-    await expect(alert).toHaveCSS("border-left-width", "4px");
-    await expect(alert).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-    await expect(alert.getByRole("heading", { level: 2 })).toBeVisible();
-    await expect(alert.getByRole("listitem")).toHaveText("Back up your data.");
+    await expect(note).toHaveRole("note");
+    await expect(note).toHaveCSS("border-left-width", "4px");
+    await expect(note).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(note.getByRole("heading", { level: 2 })).toBeVisible();
+    await expect(note.getByRole("listitem")).toHaveText("Back up your data.");
   });
 });

@@ -17,10 +17,16 @@ theme-driven left border and text color.
 
 ## Installation
 
-Add Callout to your project with the shadcn CLI. The source lands in your
-codebase, ready to adapt:
+Add Callout to your project with the shadcn CLI.
 
 <Install />
+
+Import the copied component using the `components` alias in your shadcn
+`components.json`.
+
+```tsx
+import { Callout } from "@/components/callout";
+```
 
 ## Custom content
 
@@ -33,8 +39,9 @@ codebase, ready to adapt:
 </Callout>
 ```
 
-Pass `header={null}` to render a custom body on its own. The `icon` slot and
-the container's `role="alert"` work in both layouts.
+Pass `header={null}` to render a custom body on its own. Both layouts accept
+an optional `icon`. The neutral container uses `role="note"`. The six existing
+variants use `role="alert"`.
 
 ## Source
 
