@@ -67,6 +67,10 @@ export interface Demo {
   hover(target: Element): Promise<void>
   /** Right-clicks `target` at its centre, which opens a context menu. */
   rightClick(target: Element): Promise<void>
+  /** Selects a native option by value. */
+  selectOptions(target: Element, value: string): Promise<void>
+  /** Enters a complete ISO value in a native date or time field. */
+  setDateOrTime(target: HTMLInputElement, value: string): Promise<void>
   /** Clicks `target`, then types `text` into it. */
   type(target: Element, text: string): Promise<void>
   /** Holds a readable pause in demo mode; does nothing at full speed. */
@@ -211,6 +215,7 @@ const focusOwners = [HTMLElement.prototype, SVGElement.prototype]
 
 /** The `focus` properties the page had before {@link guardFocus} replaced them. */
 let pageFocus: ReadonlyArray<PropertyDescriptor | undefined> | undefined
+let reducedRuns = 0
 
 /**
  * Turns the focus and select guards on or off. On, it replaces the whole
@@ -436,7 +441,7 @@ const showOverlay = (): Overlay => {
 }
 
 function hideOverlay(): void {
-  guardFocus(false)
+  guardFocus(reducedRuns > 0)
   if (state.overlay) state.overlay.root.hidden = true
 }
 
@@ -476,7 +481,16 @@ const pressRight = (userEvent: UserEvent, target: Element): Promise<void> =>
 const pressLeft = (userEvent: UserEvent, target: Element, coords: Coords, down: boolean): Promise<void> =>
   userEvent.pointer({ coords, keys: down ? '[MouseLeft>]' : '[/MouseLeft]', target })
 
-const fullSpeed = (userEvent: UserEvent): Demo => ({
+// Native date and time controls reject partial values. Commit the full value
+// and notify React even when the embedding page holds focus.
+const setDateOrTime = (target: HTMLInputElement, value: string): void => {
+  const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+  setValue?.call(target, value)
+  target.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true }))
+  target.dispatchEvent(new Event('change', { bubbles: true }))
+}
+
+const fullSpeed = (userEvent: UserEvent, preserveHostFocus = false): Demo => ({
   click: (target) => userEvent.click(target),
   async drag(from, to) {
     const target = elementOf(from)
@@ -490,7 +504,21 @@ const fullSpeed = (userEvent: UserEvent): Demo => ({
   },
   hover: (target) => pointTo(userEvent, target),
   rightClick: (target) => pressRight(userEvent, target),
-  type: (target, text) => userEvent.type(target, text),
+  selectOptions: (target, value) => userEvent.selectOptions(target, value),
+  async setDateOrTime(target, value) {
+    await userEvent.click(target)
+    setDateOrTime(target, value)
+  },
+  async type(target, text) {
+    if (!preserveHostFocus || target.ownerDocument.hasFocus()) {
+      await userEvent.type(target, text)
+      return
+    }
+    await userEvent.click(target)
+    for (const character of text) {
+      await typeCharacter(userEvent, target, character)
+    }
+  },
   wait: () => Promise.resolve(),
 })
 
@@ -546,7 +574,7 @@ export const typeCharacter = async (
   target: Element,
   character: string,
 ): Promise<void> => {
-  if (target.ownerDocument.activeElement === target) {
+  if (target.ownerDocument.hasFocus() && target.ownerDocument.activeElement === target) {
     await userEvent.keyboard(character)
     return
   }
@@ -665,6 +693,21 @@ const paced = (userEvent: UserEvent, overlay: Overlay, signal: AbortSignal): Dem
       await act(() => pressRight(userEvent, target))
       await sleep(STEP_PAUSE, signal)
     },
+    async selectOptions(target, value) {
+      await moveTo(target)
+      ripple()
+      await act(() => userEvent.selectOptions(target, value))
+      await sleep(STEP_PAUSE, signal)
+    },
+    async setDateOrTime(target, value) {
+      await moveTo(target)
+      ripple()
+      await act(async () => {
+        await userEvent.click(target)
+        setDateOrTime(target, value)
+      })
+      await sleep(STEP_PAUSE, signal)
+    },
     async type(target, text) {
       await moveTo(target)
       ripple()
@@ -703,8 +746,17 @@ export async function runDemo<TContext extends StoryContext>(
   mode: DemoMode,
 ): Promise<void> {
   if (!mode.animate || mode.reducedMotion) {
+    const preserveHostFocus = mode.animate && mode.reducedMotion
+    if (preserveHostFocus) reducedRuns += 1
     hideOverlay()
-    await script(fullSpeed(context.userEvent), context)
+    try {
+      await script(fullSpeed(context.userEvent, preserveHostFocus), context)
+    } finally {
+      if (preserveHostFocus) {
+        reducedRuns -= 1
+        if (!state.overlay || state.overlay.root.hidden) guardFocus(reducedRuns > 0)
+      }
+    }
     return
   }
   const overlay = showOverlay()
