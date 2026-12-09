@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
+import { useState } from "react";
+import { expect, waitFor } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { Dock, DockIcon } from "./dock";
 
@@ -58,4 +61,43 @@ export const PointerMagnify: Story = {
   // Its play function changes the story on load: the visual diff would
   // capture it mid-play.
   tags: ["visual-skip"],
+};
+
+function DockLauncher() {
+  const [opened, setOpened] = useState("Choose an app");
+  return (
+    <div className="grid justify-items-start gap-4 p-6">
+      <Dock>
+        {["Notes", "Files", "Mail"].map((app) => (
+          <DockIcon data-testid={`dock-${app}`} key={app}>
+            <button
+              className="size-full rounded-xl text-xs"
+              onClick={() => setOpened(`${app} opened`)}
+              type="button"
+            >
+              {app}
+            </button>
+          </DockIcon>
+        ))}
+      </Dock>
+      <p role="status">{opened}</p>
+    </div>
+  );
+}
+
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 4400 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const files = canvas.getByRole("button", { name: "Files" });
+    const icon = canvas.getByTestId("dock-Files");
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    await demo.hover(files);
+    await waitFor(() =>
+      expect(icon.style.transform).toBe(reduced ? "scale(1)" : "scale(1.5)"),
+    );
+    await demo.click(files);
+    await expect(canvas.getByRole("status")).toHaveTextContent("Files opened");
+  }),
+  render: () => <DockLauncher />,
+  tags: ["demo", "visual-skip"],
 };

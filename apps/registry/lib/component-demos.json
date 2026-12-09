@@ -102,6 +102,12 @@
     "title": "Banner demo"
   },
   {
+    "component": "blur-reveal",
+    "durationMs": 3900,
+    "id": "effects-blurreveal--demo",
+    "title": "Blur Reveal demo"
+  },
+  {
     "component": "bottom-activity-strip",
     "durationMs": 5000,
     "id": "canvas-bottomactivitystrip--demo",
@@ -240,6 +246,12 @@
     "title": "Curriculum demo"
   },
   {
+    "component": "cursor",
+    "durationMs": 4400,
+    "id": "effects-cursor--demo",
+    "title": "Cursor demo"
+  },
+  {
     "component": "data-table",
     "durationMs": 7000,
     "id": "data-datatable--demo",
@@ -268,6 +280,12 @@
     "durationMs": 6000,
     "id": "overlay-dialog--demo",
     "title": "Dialog demo"
+  },
+  {
+    "component": "dock",
+    "durationMs": 4400,
+    "id": "effects-dock--demo",
+    "title": "Dock demo"
   },
   {
     "component": "drawer",
@@ -346,6 +364,12 @@
     "durationMs": 10000,
     "id": "data-flowdiagram--demo",
     "title": "Flow Diagram demo"
+  },
+  {
+    "component": "follow-mode",
+    "durationMs": 3500,
+    "id": "canvas-followmode--demo",
+    "title": "Follow Mode demo"
   },
   {
     "component": "form",
@@ -688,6 +712,12 @@
     "durationMs": 8000,
     "id": "overlay-sheet--demo",
     "title": "Sheet demo"
+  },
+  {
+    "component": "shimmer-button",
+    "durationMs": 3500,
+    "id": "effects-shimmerbutton--demo",
+    "title": "Shimmer Button demo"
   },
   {
     "component": "sidebar",

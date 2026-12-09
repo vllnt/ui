@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { type ComponentProps, useState } from "react";
 import { expect, waitFor } from "storybook/test";
 
+import { demoPlay } from "../../../../.storybook/demo";
 import { withWrapper } from "../../../../.storybook/decorators";
 import { playWithMotionPreferences } from "../../../../.storybook/motion-play";
 
@@ -49,4 +51,36 @@ export const RevealOnScroll: Story = {
     </>
   ),
   tags: ["visual-skip"],
+};
+
+function RevealPreview(args: ComponentProps<typeof BlurReveal>) {
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="grid gap-4">
+      <button
+        className="w-fit rounded-md border px-3 py-2 text-sm"
+        onClick={() => setShown(true)}
+        type="button"
+      >
+        Reveal preview
+      </button>
+      {shown && <BlurReveal {...args}>Preview ready</BlurReveal>}
+    </div>
+  );
+}
+
+export const Demo: Story = {
+  args: { delay: 200 },
+  parameters: { demo: { durationMs: 3900 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    await expect(canvas.queryByText("Preview ready")).not.toBeInTheDocument();
+    await demo.click(canvas.getByRole("button", { name: "Reveal preview" }));
+    const preview = canvas.getByText("Preview ready");
+    await waitFor(() => expect(getComputedStyle(preview).opacity).toBe("1"), {
+      timeout: 2000,
+    });
+    await expect(preview).toBeVisible();
+  }),
+  render: (args) => <RevealPreview {...args} />,
+  tags: ["demo", "visual-skip"],
 };
