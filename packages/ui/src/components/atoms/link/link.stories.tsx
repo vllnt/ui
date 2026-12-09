@@ -93,13 +93,17 @@ export const Demo: Story = {
   }),
   render: (args) => {
     const [page, setPage] = useState("Documentation");
+    const handleNavigate = stayOnPage((url) => {
+      const destination = DOC_PAGES.find(({ href }) => href === url.pathname);
+      if (destination) setPage(`Opened ${destination.title}`);
+    });
     return (
       <div
         className="grid gap-3"
-        onClickCapture={stayOnPage((url) => {
-          const destination = DOC_PAGES.find(({ href }) => href === url.pathname);
-          if (destination) setPage(`Opened ${destination.title}`);
-        })}
+        onAuxClickCapture={(event) => {
+          if (event.button === 1) handleNavigate(event);
+        }}
+        onClickCapture={handleNavigate}
       >
         <nav aria-label="Documentation" className="flex gap-4">
           {DOC_PAGES.map(({ href, title }) => (
