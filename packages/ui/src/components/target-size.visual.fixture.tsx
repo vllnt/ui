@@ -406,17 +406,25 @@ const choiceActions = {
   wrapped: Button,
 };
 
-export function ChoiceBesideButtonPreview({
-  actionKind = "button",
-  fractional = true,
-  kind,
-  labelSide,
-}: {
+type ChoiceBesideButtonProps = {
+  actionBorder?: boolean;
   actionKind?: keyof typeof choiceActions;
+  choiceWrapper?: "isolated wrapper" | "nested hit row";
   fractional?: boolean;
+  hiddenSeparator?: boolean;
   kind: ChoiceKind;
   labelSide: "left" | "right";
-}) {
+};
+
+export function ChoiceBesideButtonPreview({
+  actionBorder,
+  actionKind = "button",
+  choiceWrapper,
+  fractional = true,
+  hiddenSeparator = false,
+  kind,
+  labelSide,
+}: ChoiceBesideButtonProps) {
   const [pressed, setPressed] = useState(false);
   const label = (
     <Label className="w-16" htmlFor="edge-choice">
@@ -432,34 +440,114 @@ export function ChoiceBesideButtonPreview({
       onClick={() => {
         setPressed((value) => !value);
       }}
+      style={actionBorder ? { border: "4px solid" } : undefined}
     >
       +
     </Action>
   );
   const action = actionKind === "wrapped" ? <span>{button}</span> : button;
+  const choice =
+    kind === "checkbox" ? (
+      <Checkbox id="edge-choice" />
+    ) : (
+      <RadioGroupItem id="edge-choice" value="choice" />
+    );
+  const hitRow = choiceWrapper === "nested hit row";
+  const rowClass = fractional
+    ? "p-12 pl-[calc(3rem+0.5px)] [&>div]:items-center"
+    : "p-12 [&>div]:items-center";
+  const effectHasHiddenField =
+    labelSide === "right" &&
+    (actionKind === "shimmer" || actionKind === "shiny");
 
   return (
-    <div
-      className={
-        fractional
-          ? "p-12 pl-[calc(3rem+0.5px)] [&>div]:items-center"
-          : "p-12 [&>div]:items-center"
-      }
-    >
+    <div className={rowClass} data-hit-row={hitRow ? "" : undefined}>
       <ChoiceGroup kind={kind} orientation="horizontal" tight>
         {labelSide === "left" ? label : action}
-        {/* Keep the effect and choice visually adjacent across a hidden form field. */}
-        {(actionKind === "shimmer" || actionKind === "shiny") &&
-          labelSide === "right" && (
-            <input name="context" type="hidden" value="choice-action" />
-          )}
-        {kind === "checkbox" ? (
-          <Checkbox id="edge-choice" />
+        {/* The hidden field separates DOM siblings without adding a visual gap. */}
+        {hiddenSeparator || effectHasHiddenField ? (
+          <input name="context" type="hidden" value="choice-action" />
+        ) : null}
+        {choiceWrapper ? (
+          <div
+            className="flex"
+            data-hit-row={hitRow ? "" : undefined}
+            style={hitRow ? undefined : { isolation: "isolate" }}
+          >
+            {choice}
+          </div>
         ) : (
-          <RadioGroupItem id="edge-choice" value="choice" />
+          choice
         )}
         {labelSide === "left" ? action : label}
       </ChoiceGroup>
+    </div>
+  );
+}
+
+export function OverlappingButtonsPreview({
+  layout,
+}: {
+  layout:
+    | "adjacent choice"
+    | "hit row"
+    | "separate overlay section"
+    | "unrelated choice section"
+    | "wrapped action";
+}) {
+  const [pressed, setPressed] = useState<"background" | "foreground" | null>(
+    null,
+  );
+  const choice = (
+    <div>
+      <Checkbox aria-label="Choice" />
+    </div>
+  );
+  const action = (
+    <Button
+      aria-label="Background"
+      aria-pressed={pressed === "background"}
+      onClick={() => {
+        setPressed("background");
+      }}
+      size="icon"
+    >
+      +
+    </Button>
+  );
+  const foreground = (
+    <button
+      aria-label="Foreground"
+      aria-pressed={pressed === "foreground"}
+      className="absolute inset-y-0 left-0 bg-background"
+      onClick={() => {
+        setPressed("foreground");
+      }}
+      style={{ width: "2.5rem" }}
+      type="button"
+    >
+      Top
+    </button>
+  );
+  const adjacentChoice = layout !== "unrelated choice section";
+  const separateOverlay = layout === "separate overlay section";
+
+  return (
+    <div className="p-12">
+      {!adjacentChoice && <section>{choice}</section>}
+      <div className="relative w-fit">
+        <section
+          className="relative flex"
+          data-hit-row={layout === "hit row" ? "" : undefined}
+        >
+          {layout === "wrapped action" ? <span>{action}</span> : action}
+          {adjacentChoice ? choice : null}
+          {!separateOverlay && foreground}
+        </section>
+        {separateOverlay ? (
+          <section className="absolute inset-0">{foreground}</section>
+        ) : null}
+      </div>
     </div>
   );
 }
