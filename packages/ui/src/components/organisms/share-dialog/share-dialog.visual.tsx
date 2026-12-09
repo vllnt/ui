@@ -1,51 +1,59 @@
 import { expect } from "@playwright/experimental-ct-react";
+import type { Locator } from "playwright/test";
 
 import { expectRendered, test } from "../../../../playwright/ct";
 
 import { ShareDialogPreview } from "./share-dialog.visual.fixture";
 
 test.describe("ShareDialog Visual", () => {
-  test("copies the current page and shares it to the selected platform", async ({
-    mount,
-    page,
-  }) => {
-    await mount(<ShareDialogPreview />);
-    await expectRendered(page);
+  const activationMethods = [
+    { activate: (button: Locator) => button.click(), input: "pointer" },
+    { activate: (button: Locator) => button.press("Enter"), input: "keyboard" },
+  ];
 
-    const dialog = page.getByRole("dialog", { name: "Share" });
-    await expect(dialog).toBeVisible();
+  for (const { activate, input } of activationMethods) {
+    test(`copies and shares to the selected platform by ${input}`, async ({
+      mount,
+      page,
+    }) => {
+      await mount(<ShareDialogPreview />);
+      await expectRendered(page);
 
-    const calls = await page.evaluateHandle(() => {
-      const copied: string[] = [];
-      const opened: (string | URL | undefined)[] = [];
+      const dialog = page.getByRole("dialog", { name: "Share" });
+      await expect(dialog).toBeVisible();
 
-      Object.defineProperty(navigator, "clipboard", {
-        configurable: true,
-        value: {
-          writeText: (text: string) => {
-            copied.push(text);
-            return Promise.resolve();
+      const calls = await page.evaluateHandle(() => {
+        const copied: string[] = [];
+        const opened: (string | URL | undefined)[] = [];
+
+        Object.defineProperty(navigator, "clipboard", {
+          configurable: true,
+          value: {
+            writeText: (text: string) => {
+              copied.push(text);
+              return Promise.resolve();
+            },
           },
-        },
+        });
+        window.open = (url) => {
+          opened.push(url);
+          return null;
+        };
+
+        return { copied, opened };
       });
-      window.open = (url) => {
-        opened.push(url);
-        return null;
-      };
 
-      return { copied, opened };
+      await activate(dialog.getByRole("button", { name: "Copy link" }));
+      expect(
+        await calls.evaluate(({ copied }) => copied),
+        "the clipboard receives the current page title and URL",
+      ).toEqual([`${await page.title()} - ${page.url()}`]);
+
+      await activate(dialog.getByRole("button", { name: "Example" }));
+      expect(
+        await calls.evaluate(({ opened }) => opened),
+        "only the selected platform's share URL opens",
+      ).toEqual([`/share?url=${encodeURIComponent(page.url())}`]);
     });
-
-    await dialog.getByRole("button", { name: "Copy link" }).click();
-    expect(
-      await calls.evaluate(({ copied }) => copied),
-      "the clipboard receives the current page title and URL",
-    ).toEqual([`${await page.title()} - ${page.url()}`]);
-
-    await dialog.getByRole("button", { name: "Example" }).click();
-    expect(
-      await calls.evaluate(({ opened }) => opened),
-      "the selected platform opens its share URL",
-    ).toEqual([`/share?url=${encodeURIComponent(page.url())}`]);
-  });
+  }
 });

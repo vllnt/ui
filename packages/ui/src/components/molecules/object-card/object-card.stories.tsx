@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn } from "storybook/test";
 
+import { pressStoryKey } from "../../../../.storybook/story-keyboard";
 import { AnchorPort } from "../../atoms/anchor-port/anchor-port";
 import { ObjectCard } from "./object-card";
 
@@ -41,8 +42,15 @@ const onOpen = fn();
 export const OpenAction: Story = {
   args: { actions: [{ label: "Open", onClick: onOpen }, { label: "Inspect" }] },
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Open" }));
+    const open = canvas.getByRole("button", { name: "Open" });
+
+    await pressStoryKey(userEvent, "Tab");
+    await expect(open).toHaveFocus();
+    await pressStoryKey(userEvent, "Enter");
     await expect(onOpen).toHaveBeenCalledOnce();
+
+    await userEvent.click(open);
+    await expect(onOpen).toHaveBeenCalledTimes(2);
   },
   // The play moves focus and the pointer while Visual Diff would capture it.
   tags: ["visual-skip"],
