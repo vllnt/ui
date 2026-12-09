@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
+import { demoPlay } from "../../../../.storybook/demo";
 import { Marquee } from "./marquee";
 
 const ITEMS = [
@@ -64,4 +65,43 @@ export const PauseAndPlay: Story = {
   // Its play function changes the story on load: the visual diff would
   // capture it mid-play.
   tags: ["visual-skip"],
+};
+
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 4950 }, storyGate: { motion: true } },
+  play: demoPlay(async (demo, { canvas, canvasElement }) => {
+    const track = canvasElement.querySelector("[data-marquee-track]");
+    if (!(track instanceof HTMLElement)) {
+      throw new Error("Marquee track missing");
+    }
+
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      await expect(getComputedStyle(track).animationName).toBe("none");
+      await expect(canvas.queryByRole("button", { name: "Pause" })).toBeNull();
+    } else {
+      await demo.click(canvas.getByRole("button", { name: "Pause" }));
+      await expect(getComputedStyle(track).animationPlayState).toBe("paused");
+      await demo.wait(400);
+      await demo.click(canvas.getByRole("button", { name: "Play" }));
+      await expect(getComputedStyle(track).animationPlayState).toBe("running");
+    }
+    await expect(canvas.getByText("Workshop topics")).toBeVisible();
+  }),
+  render: (args) => (
+    <figure className="grid gap-3">
+      <figcaption className="text-sm">Workshop topics</figcaption>
+      <Marquee {...args}>
+        {["Sketching", "Printmaking", "Photography", "Bookbinding"].map((topic) => (
+          <span
+            className="inline-block rounded-md border bg-muted px-3 py-2 text-sm"
+            key={topic}
+          >
+            {topic}
+          </span>
+        ))}
+      </Marquee>
+    </figure>
+  ),
+  // The scripted interaction changes the story during visual captures.
+  tags: ["demo", "visual-skip"],
 };
