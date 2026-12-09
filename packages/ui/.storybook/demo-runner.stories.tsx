@@ -80,9 +80,8 @@ const cursorPosition = (): string => {
 }
 
 /**
- * Starts a check unpaused, as a new story does. The test-runner announces each
- * story (STORY_CHANGED); addon-vitest does not, so a check that an earlier one
- * left paused would never start its run.
+ * Emits STORY_CHANGED to reset the paused state between checks because
+ * addon-vitest does not emit it.
  */
 const startUnpaused = (context: StoryContext): void => {
   addons.getChannel().emit(STORY_CHANGED, context.id)

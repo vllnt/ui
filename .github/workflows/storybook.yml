@@ -208,7 +208,7 @@ jobs:
 
       - name: Run Playwright CT assertions
         working-directory: packages/ui
-        run: pnpm test:visual --ignore-snapshots
+        run: pnpm test:visual
 
       - name: Upload Playwright CT results
         if: always()
