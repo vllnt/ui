@@ -80,7 +80,9 @@ pnpm dlx shadcn@latest add https://ui.vllnt.com/r/button.json
 
 Replace `button` with any component slug from the [component index](/components).
 
-When your app first adds a stable-compatible registry item, shadcn installs the latest stable `@vllnt/ui`. If your app already declares `@vllnt/ui`, stable-compatible items keep that version, including canary. Items that need newer APIs or styles install `@vllnt/ui@canary`. Upgrade first if your app still uses a version older than 0.4.0.
+When your app has no `@vllnt/ui` dependency, adding a stable-compatible registry item installs the latest stable version. If your app already declares `@vllnt/ui`, stable-compatible items keep that version, including canary. Shadcn prints the required minimum and the npm and pnpm commands to upgrade an older app. Items that need newer APIs or styles install `@vllnt/ui@canary`.
+
+Each `/r/<item>.json` descriptor exposes `meta.vllntUi.channel` (`stable` or `canary`) and `meta.vllntUi.minVersion` (the published stable baseline). Use the `canary` dist-tag when the channel is `canary`.
 
 ### Combine site shell parts
 

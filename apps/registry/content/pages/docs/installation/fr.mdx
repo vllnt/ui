@@ -80,7 +80,9 @@ pnpm dlx shadcn@latest add https://ui.vllnt.com/r/button.json
 
 Remplacez `button` par n'importe quel slug de composant depuis l'[index des composants](/fr/components).
 
-Lorsque votre application ajoute son premier composant compatible avec la version stable, shadcn installe la derniere version stable de `@vllnt/ui`. Si votre application declare deja `@vllnt/ui`, ces composants conservent la version deja declaree, y compris une version canary. Les composants qui utilisent des API ou des styles plus recents installent `@vllnt/ui@canary`. Mettez d'abord le paquet a jour si votre application utilise une version anterieure a la 0.4.0.
+Si votre application ne declare pas encore `@vllnt/ui`, l'ajout d'un composant compatible avec la version stable installe la derniere version stable. Si elle declare deja le paquet, ces composants conservent cette version, y compris une version canary. Shadcn affiche la version minimale requise et les commandes npm et pnpm pour mettre a jour une application plus ancienne. Les composants qui utilisent des API ou des styles plus recents installent `@vllnt/ui@canary`.
+
+Chaque descripteur `/r/<item>.json` expose `meta.vllntUi.channel` (`stable` ou `canary`) et `meta.vllntUi.minVersion` (la version stable publiee de reference). Utilisez le tag `canary` lorsque le canal est `canary`.
 
 ### Assembler le cadre d’un site
 

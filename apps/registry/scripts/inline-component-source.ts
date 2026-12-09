@@ -131,6 +131,10 @@ type ComponentMeta = {
 // Advance the baseline and refresh its export snapshot after publishing a stable release.
 const PUBLISHED_VERSION = "0.4.0";
 const publishedExports = readPublishedExports(PUBLISHED_VERSION);
+const stableUpgradeTarget = `${PACKAGE_NAME}@^${PUBLISHED_VERSION}`;
+const stableInstallDocs =
+  `Requires ${PACKAGE_NAME} ${PUBLISHED_VERSION} or newer. ` +
+  `If your app is older, run npm install ${stableUpgradeTarget} or pnpm add ${stableUpgradeTarget}.`;
 
 // The stable export exists, but its signature lacks an option the shim uses.
 const STABLE_TYPE_GAPS = new Map([
@@ -559,6 +563,21 @@ for (const name of promotedShellParts) {
 registry.items = registry.items.filter(
   (item) => !RESERVED_REGISTRY_NAMES.has(item.name),
 );
+
+for (const item of registry.items) {
+  const channel = item.dependencies?.includes(UI_CANARY_DEPENDENCY)
+    ? "canary"
+    : "stable";
+  item.meta = {
+    ...item.meta,
+    vllntUi: { channel, minVersion: PUBLISHED_VERSION },
+  };
+  if (channel === "stable") {
+    item.docs = stableInstallDocs;
+  } else {
+    delete item.docs;
+  }
+}
 
 // Clean up any lingering shim directories for the dropped names
 for (const name of RESERVED_REGISTRY_NAMES) {

@@ -96,8 +96,17 @@ export const registryComponentSchema = z
     category: componentCategorySchema.optional(),
     dependencies: z.array(z.string()).optional(),
     description: z.string().optional(),
+    docs: z.string().optional(),
     examples: z.array(usageExampleSchema).optional(),
     files: z.array(registryFileSchema),
+    meta: z
+      .object({
+        vllntUi: z.object({
+          channel: z.enum(["stable", "canary"]),
+          minVersion: z.string(),
+        }),
+      })
+      .optional(),
     name: z.string(),
     native: nativeRendererSchema.optional(),
     platforms: componentPlatformsSchema,
