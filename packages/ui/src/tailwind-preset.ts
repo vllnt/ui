@@ -8,9 +8,9 @@ import { animatePlugin } from "./tailwind-animate";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-const choiceScope =
-  ":where([data-hit-row], :has(> :is([role=group], [role=radiogroup]) .ui-hit-area-choice))";
-const choiceWrapper = `:where(${choiceScope} :is(div, span):not([tabindex]):has(.ui-hit-area-choice))`;
+const choiceSelector = ".ui-hit-area-choice";
+const choiceScope = `:where([data-hit-row], :has(> :is([role=group], [role=radiogroup]) ${choiceSelector}))`;
+const choiceWrapper = `:where(${choiceScope} :is(div, span):not([tabindex]):has(${choiceSelector}))`;
 const hitExtension = {
   content: '""',
   height: "100%",
@@ -27,7 +27,7 @@ const hitAreaStyles: Parameters<PluginAPI["addComponents"]>[0] = [
   { ".ui-hit-area::after": hitExtension },
   {
     // Touch and spatial targets reserve space around the 16 px glyph.
-    ".ui-hit-area-choice": {
+    [choiceSelector]: {
       "--choice-pad":
         "clamp(0px,var(--target-min) - var(--size-target-pointer,1.5rem),var(--target-min)/2 - .5rem)",
       alignItems: "center",
@@ -37,9 +37,11 @@ const hitAreaStyles: Parameters<PluginAPI["addComponents"]>[0] = [
       margin: "var(--choice-pad)",
       position: "static",
     },
+  },
+  {
     // Grid aligns the absolute targets without positioning the control. The
     // clipped face has an exact edge even when the browser rounds native hits.
-    ".ui-hit-area-choice::before, .ui-hit-area-choice::after": {
+    [`${choiceSelector}::before, ${choiceSelector}::after`]: {
       clipPath: "inset(0)",
       content: '""',
       height: "var(--target-min,1.5rem)",
@@ -49,14 +51,16 @@ const hitAreaStyles: Parameters<PluginAPI["addComponents"]>[0] = [
     },
   },
   {
-    ".ui-hit-area-choice::after": {
+    [`${choiceSelector}::after`]: {
       height: "calc(1rem + 2 * var(--choice-pad))",
       width: "calc(1rem + 2 * var(--choice-pad))",
       zIndex: "1",
     },
-    ":where(.ui-hit-area-choice) ~ label": { zIndex: "1" },
-    [`${choiceScope} .ui-hit-area-choice::before`]: { zIndex: "-2" },
-    [`:where(${choiceScope}:has(.ui-hit-area-choice):not(${choiceScope} *))`]: {
+    [`:where(${choiceSelector}) ~ label`]: { zIndex: "1" },
+  },
+  {
+    [`${choiceScope} ${choiceSelector}::before`]: { zIndex: "-2" },
+    [`:where(${choiceScope}:has(${choiceSelector}):not(${choiceScope} *))`]: {
       isolation: "isolate",
     },
   },
