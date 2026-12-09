@@ -1,7 +1,13 @@
 "use client";
 
-import { type ComponentPropsWithoutRef, type ReactNode, useMemo } from "react";
+import {
+  type ComponentPropsWithoutRef,
+  type CSSProperties,
+  type ReactNode,
+  useMemo,
+} from "react";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { named } from "../../../lib/named";
 import { resolveLabels } from "../../../lib/resolve-labels";
 import { formatEraYear, yearToPercent } from "../../../lib/timeline-year";
@@ -347,6 +353,10 @@ type EventMarkerProps = {
   startYear: number;
 };
 
+/**
+ * Keep the link and date in the original label box. Paint the shared shadow
+ * on a fixed-size box at the marker so even a wrapped title cannot clip it.
+ */
 function EventMarker({
   categories,
   endYear,
@@ -354,7 +364,7 @@ function EventMarker({
   startYear,
 }: EventMarkerProps): ReactNode {
   if (event.year < startYear || event.year > endYear) return null;
-  const left = yearToPercent(event.year, startYear, endYear);
+  const year = yearToPercent(event.year, startYear, endYear).toString();
   const color = resolveCategoryColor(event.category, categories);
   const palette = COLOR_PALETTE[color];
   const titleText = typeof event.title === "string" ? event.title : "";
@@ -364,10 +374,10 @@ function EventMarker({
   return (
     <div
       aria-label={ariaLabel}
-      className="absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2"
+      className="absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 has-[:focus-visible]:z-20"
       data-event-id={event.id}
       data-event-year={event.year}
-      style={{ left: `${left.toString()}%` }}
+      style={{ "--x": `${year}cqw`, left: `${year}%` } as CSSProperties}
     >
       <div
         aria-hidden="true"
@@ -376,18 +386,22 @@ function EventMarker({
           palette.marker,
         )}
       />
-      <div className="absolute left-1/2 top-4 w-44 -translate-x-1/2 text-center">
+      <div className="absolute left-1/2 top-4 w-44 -translate-x-1/2 text-center text-foreground">
         {event.href ? (
           <a
-            className="block truncate text-xs font-medium text-foreground underline-offset-4 hover:underline"
+            className={
+              "block truncate text-xs font-medium underline-offset-4 hover:underline " +
+              "focus-visible:[box-shadow:none] after:pointer-events-none after:absolute after:-top-4 after:size-3 " +
+              "after:left-[calc(50%+clamp(4px-var(--x),theme(spacing.3)/-2,100cqw-4px-theme(spacing.3)-var(--x)))] " +
+              "[--r:var(--tw-ring-offset-shadow),var(--tw-ring-shadow)] after:[box-shadow:var(--r)] " +
+              FOCUS_RING
+            }
             href={event.href}
           >
             {event.title}
           </a>
         ) : (
-          <p className="truncate text-xs font-medium text-foreground">
-            {event.title}
-          </p>
+          <p className="truncate text-xs font-medium">{event.title}</p>
         )}
         <p className="truncate text-[10px] text-muted-foreground">
           {formatEraYear(event.year)}
@@ -412,7 +426,7 @@ function EventLane({
   startYear,
 }: EventLaneProps): ReactNode {
   return (
-    <div className="relative h-20">
+    <div className="relative h-20 [container-type:inline-size]">
       <div className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-border" />
       {events.map((event) => (
         <EventMarker
@@ -516,7 +530,7 @@ export const HistoricTimeline = /* @__PURE__ */ named(
       <section
         aria-label={resolvedLabels.region}
         className={cn(
-          "flex w-full flex-col overflow-hidden rounded-2xl border bg-background text-foreground",
+          "flex w-full flex-col overflow-clip rounded-2xl border bg-background text-foreground",
           className,
         )}
         ref={ref}

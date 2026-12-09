@@ -3825,6 +3825,10 @@
           "type": "registry:component"
         },
         {
+          "path": "registry/default/lib/vllnt-focus-ring.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "registry/default/lib/vllnt-resolve-labels.ts",
           "type": "registry:component"
         }
