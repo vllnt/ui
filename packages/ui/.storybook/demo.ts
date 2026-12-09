@@ -67,6 +67,10 @@ export interface Demo {
   hover(target: Element): Promise<void>
   /** Right-clicks `target` at its centre, which opens a context menu. */
   rightClick(target: Element): Promise<void>
+  /** Selects a native option by value. */
+  selectOptions(target: Element, value: string): Promise<void>
+  /** Enters a complete ISO value in a native date or time field. */
+  setDateOrTime(target: HTMLInputElement, value: string): Promise<void>
   /** Clicks `target`, then types `text` into it. */
   type(target: Element, text: string): Promise<void>
   /** Holds a readable pause in demo mode; does nothing at full speed. */
@@ -476,6 +480,15 @@ const pressRight = (userEvent: UserEvent, target: Element): Promise<void> =>
 const pressLeft = (userEvent: UserEvent, target: Element, coords: Coords, down: boolean): Promise<void> =>
   userEvent.pointer({ coords, keys: down ? '[MouseLeft>]' : '[/MouseLeft]', target })
 
+// Native date and time controls reject partial values. Commit the full value
+// and notify React even when the embedding page holds focus.
+const setDateOrTime = (target: HTMLInputElement, value: string): void => {
+  const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+  setValue?.call(target, value)
+  target.dispatchEvent(new InputEvent('input', { bubbles: true, composed: true }))
+  target.dispatchEvent(new Event('change', { bubbles: true }))
+}
+
 const fullSpeed = (userEvent: UserEvent): Demo => ({
   click: (target) => userEvent.click(target),
   async drag(from, to) {
@@ -490,6 +503,11 @@ const fullSpeed = (userEvent: UserEvent): Demo => ({
   },
   hover: (target) => pointTo(userEvent, target),
   rightClick: (target) => pressRight(userEvent, target),
+  selectOptions: (target, value) => userEvent.selectOptions(target, value),
+  async setDateOrTime(target, value) {
+    await userEvent.click(target)
+    setDateOrTime(target, value)
+  },
   type: (target, text) => userEvent.type(target, text),
   wait: () => Promise.resolve(),
 })
@@ -663,6 +681,21 @@ const paced = (userEvent: UserEvent, overlay: Overlay, signal: AbortSignal): Dem
       await moveTo(target)
       ripple()
       await act(() => pressRight(userEvent, target))
+      await sleep(STEP_PAUSE, signal)
+    },
+    async selectOptions(target, value) {
+      await moveTo(target)
+      ripple()
+      await act(() => userEvent.selectOptions(target, value))
+      await sleep(STEP_PAUSE, signal)
+    },
+    async setDateOrTime(target, value) {
+      await moveTo(target)
+      ripple()
+      await act(async () => {
+        await userEvent.click(target)
+        setDateOrTime(target, value)
+      })
       await sleep(STEP_PAUSE, signal)
     },
     async type(target, text) {
