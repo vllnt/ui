@@ -3,10 +3,10 @@
   "perModule": {
     "maxBytes": 327680,
     "overrides": {
-      "components/organisms/combobox/combobox.js": 346787,
+      "components/organisms/combobox/combobox.js": 347231,
       "components/organisms/data-table/data-table.js": 335748,
-      "components/organisms/model-selector/model-selector.js": 370959,
-      "components/organisms/multi-select/multi-select.js": 355218,
+      "components/organisms/model-selector/model-selector.js": 371403,
+      "components/organisms/multi-select/multi-select.js": 355662,
       "components/organisms/search-dialog/search-dialog.js": 341158,
       "components/organisms/static-code/static-code.js": 359453
     },

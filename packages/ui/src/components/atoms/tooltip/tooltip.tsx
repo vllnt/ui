@@ -314,6 +314,7 @@ const TooltipContent = /* @__PURE__ */ named(
         side,
         sideOffset,
         sticky,
+        subpixel: !props.container && !props.anchor,
         updatePositionStrategy,
       },
       0,
@@ -325,7 +326,6 @@ const TooltipContent = /* @__PURE__ */ named(
       onInteractOutside,
       onPointerDownOutside,
     });
-
     return (
       <TooltipContentPart
         align={align}

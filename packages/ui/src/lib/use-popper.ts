@@ -76,6 +76,8 @@ type PopperConfig = PopperProps & {
   /** `"start"` and `"end"` follow the reading direction, as in ui-sdk. */
   side: "end" | "start" | PopperSide;
   sideOffset: number;
+  /** Preserve fractional popup placement when the SDK rounds to pixels. */
+  subpixel?: boolean;
 };
 
 function physicalSide(side: PopperConfig["side"], rtl: boolean): PopperSide {
@@ -253,7 +255,9 @@ function writer(element: HTMLElement) {
   const release = (key: string): void => {
     const entry = written.get(key);
     if (entry) {
-      entry.slot.restore(entry.before);
+      if (entry.slot.current() === entry.mine && entry.slot.important()) {
+        entry.slot.restore(entry.before);
+      }
       written.delete(key);
     }
   };
@@ -387,23 +391,28 @@ function engage(
     if (element.hidden || !element.isConnected) {
       return;
     }
+    const config = read();
+    const view = element.ownerDocument.defaultView ?? window;
+    const style = view.getComputedStyle(element);
     const size = { height: element.offsetHeight, width: element.offsetWidth };
+    if (config.subpixel && style.boxSizing === "border-box") {
+      size.height = Number.parseFloat(style.height) || size.height;
+      size.width = Number.parseFloat(style.width) || size.width;
+    }
     if (size.width === 0 && size.height === 0) {
       return;
     }
-    const config = read();
     const target = targetOf(config);
     const anchor = boxOf(target);
     if (!anchor) {
       return;
     }
-    const view = element.ownerDocument.defaultView ?? window;
     const boundaries = boundariesOf(config);
     const boundary = boundaries.reduce(
       (area, node) => intersect(area, node.getBoundingClientRect()),
       viewportOf(view),
     );
-    const rtl = view.getComputedStyle(element).direction === "rtl";
+    const rtl = style.direction === "rtl";
     const result = computePopper({
       align: config.align,
       alignOffset: config.alignOffset ?? 0,
@@ -424,6 +433,27 @@ function engage(
       size,
       sticky: config.sticky ?? "partial",
     });
+    if (!isEngaged(config)) {
+      // Keep the SDK's side, collision and visibility decisions. Restore
+      // the fractional coordinates that its pixel snapping changed.
+      const ratio = view.devicePixelRatio || 1;
+      const correct = (axis: "left" | "top", position: number): void => {
+        const snapped = Math.round(position * ratio) / ratio;
+        const current = Number.parseFloat(element.style[axis]);
+        if (
+          element.dataset.side === result.side &&
+          Math.abs(position - snapped) >= 0.01 &&
+          (current === snapped || Math.abs(current - position) < 0.01)
+        ) {
+          write.style(axis, `${position}px`);
+        } else {
+          write.unstyle(axis);
+        }
+      };
+      correct("left", result.x);
+      correct("top", result.y);
+      return;
+    }
     write.style("left", `${result.x}px`);
     write.style("top", `${result.y}px`);
     write.attribute("data-side", result.side);
@@ -498,8 +528,8 @@ function engage(
 
 /**
  * Radix's popper props for a popup built on ui-sdk. While every prop keeps its
- * default this does nothing and ui-sdk places the popup. Once one changes,
- * this hook places the popup (flip, shift, boundary, per-side padding,
+ * default this does nothing and ui-sdk places the popup. A placement override
+ * or subpixel placement engages this hook (flip, shift, boundary, per-side padding,
  * detach) and follows its anchor on scroll, resize and size changes, or on
  * every frame with `updatePositionStrategy="always"`.
  *
@@ -515,7 +545,7 @@ export function usePopper<TTarget extends HTMLElement>(
   fallbackPadding: number,
   ref?: React.Ref<TTarget>,
 ): { collisionPadding: number; ref: React.RefCallback<TTarget> } {
-  const engaged = isEngaged(config);
+  const engaged = config.subpixel || isEngaged(config);
   const latest = React.useRef(config);
   const running = React.useRef<ReturnType<typeof engage>>(undefined);
   const popup = React.useRef<null | TTarget>(null);

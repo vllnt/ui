@@ -1,17 +1,17 @@
 {
-  "reason": "Owner-approved 0.5.0 stable upgrade to ui-sdk beta.23 (2026-12-09). Growth comes from SDK slot binding, React primitive rendering, popup anchoring and listbox changes, plus the synchronously mounted styled Toast region and other compatibility wrappers in #735.",
+  "reason": "Owner-approved 0.5.0 stable upgrade to ui-sdk beta.23 (2026-12-09). Growth comes from SDK slot binding, React primitive rendering, popup anchoring and listbox changes, plus the synchronous styled Toast region and Tooltip subpixel position correction in #735.",
   "bytes": {
     "Dialog": 13572,
-    "Screen: Button, Card, Input, Select, Dialog": 26464,
-    "Select (5 parts)": 24515,
-    "Popover (3 parts)": 17523,
-    "Tooltip (4 parts)": 19178,
-    "DropdownMenu (4 parts)": 19970,
+    "Screen: Button, Card, Input, Select, Dialog": 26910,
+    "Select (5 parts)": 24960,
+    "Popover (3 parts)": 17979,
+    "Tooltip (4 parts)": 19667,
+    "DropdownMenu (4 parts)": 20423,
     "Tabs (4 parts)": 12032,
     "Checkbox": 7779,
     "DataTable": 7773,
     "TutorialMDX (up front)": 12353,
     "UnstyledToggleGroup": 7852,
-    "* (every export, up front)": 85057
+    "* (every export, up front)": 85531
   }
 }

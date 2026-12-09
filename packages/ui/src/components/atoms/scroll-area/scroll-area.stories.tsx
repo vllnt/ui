@@ -24,6 +24,9 @@ export const ScrollWithKeyboard: Story = {
   globals: { viewport: { isRotated: false, value: "mobile2" } },
   play: async ({ canvas, userEvent }) => {
     const viewport = canvas.getByRole("region", { name: "Scrollable content" });
+    // The SDK measures overflow on resize. Wait for the viewport to join
+    // the tab order before sending the keystroke.
+    await waitFor(() => expect(viewport).toHaveAttribute("tabindex", "0"));
     await userEvent.tab();
     await expect(viewport).toHaveFocus();
     await expect(viewport.scrollTop).toBe(0);
