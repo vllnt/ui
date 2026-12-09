@@ -1198,7 +1198,7 @@
   "callout": {
     "category": "content",
     "defaultStoryId": "content-callout--default",
-    "description": "Highlighted content block with variant styles for info, warning, danger, and more.",
+    "description": "Highlight notes, tips and warnings, or use a neutral left border with custom header and body content.",
     "name": "callout",
     "platforms": [
       "web",
@@ -1208,6 +1208,14 @@
       {
         "id": "content-callout--default",
         "name": "Default"
+      },
+      {
+        "id": "content-callout--neutral",
+        "name": "Neutral"
+      },
+      {
+        "id": "content-callout--custom-content",
+        "name": "Custom Content"
       }
     ],
     "title": "Callout"

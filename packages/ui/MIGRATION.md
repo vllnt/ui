@@ -830,6 +830,14 @@ on every page. The stylesheet ships as its own export.
 - Apps that copy the component source with the shadcn registry are not
   affected: the copied `flow-diagram-content.tsx` still imports the stylesheet.
 
+## Opt into a neutral or custom Callout
+
+Existing Callout usages carry forward as written. Use `variant="neutral"` for a
+transparent surface with a theme-driven border and text color. Pass a `header`
+node to give the header and children your own markup and typography, or pass
+`header={null}` for a custom body alone. Omit `header` to keep the shorthand
+layout and its optional string `title`.
+
 # Upgrading from 0.5.0 to the next release
 
 ## Set up the framework adapter

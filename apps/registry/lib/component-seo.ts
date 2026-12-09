@@ -129,11 +129,11 @@ export const COMPONENT_SEO: readonly ComponentSeo[] = [
   },
   {
     description:
-      "Highlight notes, tips, and warnings in your React docs with a colored, left-bordered callout box. Six semantic variants plus icons. Install via the shadcn CLI.",
+      "Highlight notes, tips and warnings in React with a left-bordered callout. Choose a status style or a neutral variant with custom content. Install via the shadcn CLI.",
     faqs: [
       {
         answer:
-          "Callout is a React component that renders a highlighted, left-bordered box for notes, tips, and warnings. It ships six variants — info, note, tip, success, warning, and danger — each with its own color and default title.",
+          "Callout is a React component that renders a left-bordered box for notes, tips and warnings. It has six status styles with default titles and a neutral variant with a transparent surface.",
         question: "What is Callout?",
       },
       {
@@ -143,15 +143,15 @@ export const COMPONENT_SEO: readonly ComponentSeo[] = [
       },
       {
         answer:
-          'The `variant` prop accepts info, note, tip, success, warning, or danger; each applies its own border and background color and a default title you can override. The wrapper carries `role="alert"` for assistive tech.',
-        question: "What severity styles does Callout support?",
+          'The `variant` prop accepts info, note, tip, success, warning, danger and neutral. The neutral variant uses theme tokens for the border and text and a container with `role="note"`. The six other variants use `role="alert"`.',
+        question: "What styles does Callout support?",
       },
     ],
     related: ["card", "accordion", "faq", "code-block"],
     slug: "callout",
     title: "React Callout Component — info, tip & warning banners | VLLNT UI",
     whatItIs:
-      "Callout is a small boxed component that draws attention to a piece of content — an aside, a tip, a caveat, or a hazard. It renders a left-bordered panel with a title and body, and ships six semantic variants: info, note, tip, success, warning, and danger. Each variant sets its own color and default heading, and you can override the title, pass a custom icon, or add classes. Reach for it in documentation, changelogs, and long-form pages.",
+      "Callout draws attention to an aside, tip, caveat or warning with a left border. Supply a string title and body for the standard layout, or pass a header node and body children to control the markup and typography. Use the neutral variant for a transparent surface with colors from the theme.",
   },
   {
     description:
