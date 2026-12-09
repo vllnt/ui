@@ -1,6 +1,9 @@
+import { useState } from "react";
+
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor } from "storybook/test";
 
+import { demoPlay } from "../../../../.storybook/demo";
 import { withWrapper } from "../../../../.storybook/decorators";
 import { playWithMotionPreferences } from "../../../../.storybook/motion-play";
 
@@ -62,4 +65,32 @@ export const AnimateOnScroll: Story = {
     </>
   ),
   tags: ["visual-skip"],
+};
+
+function TitlePreview() {
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="grid gap-4">
+      <button
+        className="w-fit rounded-md border px-3 py-2 text-sm"
+        onClick={() => setShown(true)}
+        type="button"
+      >
+        Reveal title
+      </button>
+      {shown && <TextAnimate animation="slide-up">Morning edition</TextAnimate>}
+    </div>
+  );
+}
+
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 3700 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    await demo.click(canvas.getByRole("button", { name: "Reveal title" }));
+    const lastWord = canvas.getByText("edition", { exact: true });
+    await waitFor(() => expect(getComputedStyle(lastWord).opacity).toBe("1"));
+    await expect(lastWord).toBeVisible();
+  }),
+  render: () => <TitlePreview />,
+  tags: ["demo", "visual-skip"],
 };

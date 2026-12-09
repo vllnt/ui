@@ -552,6 +552,12 @@
     "title": "Number Input demo"
   },
   {
+    "component": "object-card",
+    "durationMs": 3700,
+    "id": "canvas-objectcard--demo",
+    "title": "Object Card demo"
+  },
+  {
     "component": "object-handle",
     "durationMs": 3600,
     "id": "canvas-objecthandle--demo",
@@ -798,6 +804,12 @@
     "title": "Slideshow demo"
   },
   {
+    "component": "spotlight-card",
+    "durationMs": 4700,
+    "id": "effects-spotlightcard--demo",
+    "title": "Spotlight Card demo"
+  },
+  {
     "component": "step-by-step",
     "durationMs": 7500,
     "id": "learning-stepbystep--demo",
@@ -852,6 +864,12 @@
     "title": "Tags Input demo"
   },
   {
+    "component": "text-animate",
+    "durationMs": 3700,
+    "id": "effects-textanimate--demo",
+    "title": "Text Animate demo"
+  },
+  {
     "component": "text-field",
     "durationMs": 7000,
     "id": "form-textfield--demo",
@@ -888,6 +906,12 @@
     "title": "Thread Bubble demo"
   },
   {
+    "component": "tilt-card",
+    "durationMs": 4700,
+    "id": "effects-tiltcard--demo",
+    "title": "Tilt Card demo"
+  },
+  {
     "component": "time-field",
     "durationMs": 3900,
     "id": "form-timefield--demo",
@@ -898,6 +922,12 @@
     "durationMs": 6000,
     "id": "form-timepicker--demo",
     "title": "Time Picker demo"
+  },
+  {
+    "component": "timeline-scrubber",
+    "durationMs": 3700,
+    "id": "canvas-timelinescrubber--demo",
+    "title": "Timeline Scrubber demo"
   },
   {
     "component": "tldr-section",

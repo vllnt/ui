@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
+import { demoPlay } from "../../../../.storybook/demo";
 import { withWrapper } from "../../../../.storybook/decorators";
 
 import { SpotlightCard } from "./spotlight-card";
@@ -46,4 +47,32 @@ export const PointerSpotlight: Story = {
   // Its play function changes the story on load: the visual diff would
   // capture it mid-play.
   tags: ["visual-skip"],
+};
+
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 4700 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const light = canvas
+      .getByTestId("spotlight")
+      .querySelector<HTMLElement>('[aria-hidden="true"]');
+    await demo.hover(canvas.getByText("Night sky"));
+    await waitFor(() => expect(light?.style.opacity).toBe("1"));
+    const firstPosition = light?.style.background;
+    await demo.hover(canvas.getByText("Star charts"));
+    await waitFor(() => {
+      expect(light?.style.opacity).toBe("1");
+      expect(light?.style.background).not.toBe(firstPosition);
+    });
+  }),
+  render: () => (
+    <SpotlightCard data-testid="spotlight">
+      <div className="grid gap-8">
+        <strong>Night sky</strong>
+        <span className="justify-self-end text-sm text-muted-foreground">
+          Star charts
+        </span>
+      </div>
+    </SpotlightCard>
+  ),
+  tags: ["demo", "visual-skip"],
 };
