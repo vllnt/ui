@@ -1,6 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+import { expect } from "storybook/test";
 
-import { TutorialCard } from "./tutorial-card";
+import { demoPlay, stayOnPage } from "../../../../.storybook/demo";
+
+import { TutorialCard, type TutorialCardMeta } from "./tutorial-card";
 
 const meta = {
   args: {
@@ -30,3 +34,77 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 export const Linked: Story = { args: { href: "#tutorial" } };
+
+const lessons = [
+  {
+    description: "Use balance and leading lines.",
+    difficulty: "beginner",
+    estimatedTime: "8 min",
+    id: "composition",
+    sectionCount: 3,
+    tags: [],
+    title: "Photo composition",
+  },
+  {
+    description: "Shape light and shadow.",
+    difficulty: "intermediate",
+    estimatedTime: "12 min",
+    id: "lighting",
+    sectionCount: 4,
+    tags: [],
+    title: "Natural lighting",
+  },
+] satisfies TutorialCardMeta[];
+
+export const Demo: Story = {
+  args: {
+    labels: {
+      completed: "completed",
+      difficulty: {},
+      sectionsCount: "sections",
+    },
+  },
+  parameters: { demo: { durationMs: 5300 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const status = canvas.getByRole("status");
+    await expect(await canvas.findByText("1/3 completed")).toBeVisible();
+    await demo.click(canvas.getByRole("link", { name: /Photo composition/ }));
+    await expect(status).toHaveTextContent("Opened Photo composition");
+    await demo.click(canvas.getByRole("link", { name: /Natural lighting/ }));
+    await expect(status).toHaveTextContent("Opened Natural lighting");
+  }),
+  render: (args) => {
+    const [selected, setSelected] = useState<string>();
+    return (
+      <div
+        className="grid gap-2"
+        onClickCapture={stayOnPage((url) =>
+          setSelected(
+            lessons.find((lesson) => url.pathname === `/${lesson.id}`)?.title,
+          ),
+        )}
+      >
+        <p className="min-h-5 text-sm sm:order-last" role="status">
+          {selected && `Opened ${selected}`}
+        </p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {lessons.map((lesson) => (
+            <TutorialCard
+              {...args}
+              getProgress={() =>
+                lesson.id === "composition"
+                  ? { completedCount: 1, totalSections: lesson.sectionCount }
+                  : null
+              }
+              href={`/${lesson.id}`}
+              key={lesson.id}
+              tutorial={lesson}
+            />
+          ))}
+        </div>
+      </div>
+    );
+  },
+  // The runner opens each card automatically during a capture.
+  tags: ["demo", "visual-skip"],
+};

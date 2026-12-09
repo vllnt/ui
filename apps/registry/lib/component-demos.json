@@ -636,6 +636,12 @@
     "title": "Share Dialog People demo"
   },
   {
+    "component": "share-section",
+    "durationMs": 5300,
+    "id": "content-sharesection--demo",
+    "title": "Share Section demo"
+  },
+  {
     "component": "sheet",
     "durationMs": 8000,
     "id": "overlay-sheet--demo",
@@ -682,6 +688,12 @@
     "durationMs": 6000,
     "id": "learning-stepper--demo",
     "title": "Stepper demo"
+  },
+  {
+    "component": "subscription-card",
+    "durationMs": 5300,
+    "id": "account-billing-subscriptioncard--demo",
+    "title": "Subscription Card demo"
   },
   {
     "component": "switch",
@@ -786,6 +798,18 @@
     "title": "Tree View demo"
   },
   {
+    "component": "tutorial-card",
+    "durationMs": 5300,
+    "id": "learning-tutorialcard--demo",
+    "title": "Tutorial Card demo"
+  },
+  {
+    "component": "tutorial-complete",
+    "durationMs": 4000,
+    "id": "learning-tutorialcomplete--demo",
+    "title": "Tutorial Complete demo"
+  },
+  {
     "component": "tutorial-filters",
     "durationMs": 6500,
     "id": "learning-tutorialfilters--demo",
@@ -802,6 +826,12 @@
     "durationMs": 5000,
     "id": "canvas-viewportbookmarks--demo",
     "title": "Viewport Bookmarks demo"
+  },
+  {
+    "component": "wallet-card",
+    "durationMs": 5300,
+    "id": "account-billing-walletcard--demo",
+    "title": "Wallet Card demo"
   },
   {
     "component": "workspace-switcher",
