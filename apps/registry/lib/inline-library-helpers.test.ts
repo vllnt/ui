@@ -120,6 +120,17 @@ describe("inlineLibraryHelpers", () => {
     },
   );
 
+  it.each([
+    "site-footer",
+    "site-header",
+    "site-header-static",
+    "skip-link",
+    "theme-bar",
+  ])("keeps the shell family on canary when installing %s", (name) => {
+    const item = registry.items.find((entry) => entry.name === name);
+    expect(item?.dependencies).toContain("@vllnt/ui@canary");
+  });
+
   it("holds only the two spatial click regressions on stable", () => {
     const stable = "^0.4.0";
     const heldItems = ["number-input", "zoom-hud"];

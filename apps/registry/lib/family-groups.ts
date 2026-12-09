@@ -8,10 +8,9 @@ import type { ComponentCategory } from "@/types/registry";
  * single flat grid.
  */
 export type FamilyGroup = {
-  readonly blurb: string;
   readonly heading: string;
   readonly slugs: readonly string[];
-};
+} & ({ readonly blurb: string } | { readonly blurbKey: "siteShellsBlurb" });
 
 type FamilyGroupSet = {
   readonly category: ComponentCategory;
@@ -248,8 +247,7 @@ const FAMILY_GROUPS: readonly FamilyGroupSet[] = [
         ],
       },
       {
-        blurb:
-          "Page landmarks, navigation, and theme controls for assembling a site, plus complete shells that put them in order.",
+        blurbKey: "siteShellsBlurb",
         heading: "Site Shells",
         slugs: [
           "skip-link",

@@ -10,6 +10,37 @@ import { REGISTRY_HELPER_DIR } from "./inline-library-helpers";
 export const UI_PACKAGE = "@vllnt/ui";
 export const UI_CANARY_RANGE = "canary";
 
+const SITE_SHELL_PARTS = new Set([
+  "site-footer",
+  "site-header",
+  "site-header-static",
+  "skip-link",
+  "theme-bar",
+]);
+
+/** Keep separately installed shell parts on the channel their siblings need. */
+export function alignSiteShellUiChannel(
+  items: readonly { name: string; dependencies?: string[] }[],
+  stableRange: string,
+): string[] {
+  const canary = `${UI_PACKAGE}@${UI_CANARY_RANGE}`;
+  const stable = `${UI_PACKAGE}@${stableRange}`;
+  const family = items.filter(({ name }) => SITE_SHELL_PARTS.has(name));
+  // The shadcn CLI can replace a package pin when it installs the next item.
+  if (!family.some(({ dependencies }) => dependencies?.includes(canary))) {
+    return [];
+  }
+  const promoted: string[] = [];
+  for (const item of family) {
+    const index = item.dependencies?.indexOf(stable) ?? -1;
+    if (item.dependencies && index !== -1) {
+      item.dependencies[index] = canary;
+      promoted.push(item.name);
+    }
+  }
+  return promoted;
+}
+
 // These markers rely on rules absent from the published preset or stylesheet.
 // Scan installed sources so composite items inherit a dependency from their files.
 const PRESET_GAPS = new Map([

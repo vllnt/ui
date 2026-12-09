@@ -84,6 +84,7 @@ import type {
   UsageExample,
 } from "./registry-types";
 import {
+  alignSiteShellUiChannel,
   missingUiExports,
   missingItemUiPresetRules,
   readPublishedExports,
@@ -545,6 +546,15 @@ for (const item of registry.items) {
   } else {
     delete item.devDependencies;
   }
+}
+
+const promotedShellParts = alignSiteShellUiChannel(
+  registry.items,
+  PACKAGE_VERSION_RANGE,
+);
+canaryItems += promotedShellParts.length;
+for (const name of promotedShellParts) {
+  console.log(`Canary dependency for ${name}: shared site shell channel.`);
 }
 
 // Drop reserved entries that any earlier sync run may have added
