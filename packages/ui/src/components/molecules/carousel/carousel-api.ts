@@ -573,6 +573,11 @@ function startOf(
     const first = !config.started;
     if (first) {
       config.started = true;
+      // An empty carousel starts at zero pages. Existing slides may still
+      // be waiting for their first measurement.
+      if (api.slideNodes().length === 0) {
+        track.count = 0;
+      }
       track.selected = controller.getPage() - 1;
       track.previous = track.selected;
     }

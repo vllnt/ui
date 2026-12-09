@@ -44,6 +44,7 @@ const HoverableContext = /* @__PURE__ */ React.createContext(true);
 const CloseContext = /* @__PURE__ */ React.createContext<null | {
   activate?: (event: KeyboardEvent) => void;
   leave?: () => void;
+  prepare?: () => void;
 }>(null);
 
 type TooltipProviderProps = {
@@ -115,18 +116,31 @@ const Tooltip = /* @__PURE__ */ named(
     const hoverable = React.use(HoverableContext);
     const dismiss = useDismissRoot(onOpenChange);
     const closesOnLeave = disableHoverableContent ?? !hoverable;
+    // An embedded listbox opener can consume Enter without clicking.
+    // Prepare its controller on focus and let ordinary triggers use the SDK.
+    const [hasListboxTrigger, setHasListboxTrigger] = React.useState(false);
+    const closesOnEnter = !toggleable && closeOnPress !== false;
+    const needsController = closesOnLeave || (closesOnEnter && hasListboxTrigger);
     const own = React.useMemo(
-      () => controller ?? createTooltipController(),
-      [controller],
+      () =>
+        needsController && !controller ? createTooltipController() : undefined,
+      [controller, needsController],
     );
+    const active = controller ?? own;
     const close = {
       activate:
-        toggleable || closeOnPress === false
-          ? undefined
-          : (event: KeyboardEvent) => {
-              own.close({ event, reason: "trigger-press" });
-            },
-      leave: closesOnLeave ? () => own.close() : undefined,
+        closesOnEnter && active
+          ? (event: KeyboardEvent) => {
+              active.close({ event, reason: "trigger-press" });
+            }
+          : undefined,
+      leave: closesOnLeave && active ? () => active.close() : undefined,
+      prepare:
+        closesOnEnter && !active
+          ? () => {
+              setHasListboxTrigger(true);
+            }
+          : undefined,
     };
 
     return (
@@ -134,7 +148,7 @@ const Tooltip = /* @__PURE__ */ named(
         <CloseContext value={close}>
           <TooltipRoot
             closeOnPress={closeOnPress}
-            controller={own}
+            controller={active}
             delay={delayDuration ?? provided ?? DEFAULT_DELAY_DURATION}
             onOpenChange={dismiss.handleOpenChange}
             toggleable={toggleable}
@@ -164,6 +178,7 @@ const TooltipTrigger = /* @__PURE__ */ named(
   ({
     asChild,
     children,
+    onFocusCapture,
     onKeyDown,
     onPointerLeave,
     ...props
@@ -173,6 +188,17 @@ const TooltipTrigger = /* @__PURE__ */ named(
 
     return (
       <TooltipTriggerPart
+        onFocusCapture={(event) => {
+          onFocusCapture?.(event);
+          if (
+            slot.render &&
+            event.target instanceof Element &&
+            event.currentTarget.contains(event.target) &&
+            event.target.closest('[aria-haspopup="listbox"], [role="combobox"]')
+          ) {
+            close?.prepare?.();
+          }
+        }}
         onKeyDown={(event) => {
           onKeyDown?.(event);
           // Nested controls can handle Enter and move focus without a click.
