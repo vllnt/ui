@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fireEvent, fn } from "storybook/test";
 
+import { demoPlay } from "../../../../.storybook/demo";
 import { withWrapper } from "../../../../.storybook/decorators";
 
 import {
@@ -82,4 +83,31 @@ export const Scrub: Story = {
   // Its play function changes the story on load: the visual diff would
   // capture it mid-play.
   tags: ["visual-skip"],
+};
+
+function ChapterPreview(props: TimelineScrubberProps) {
+  const [value, setValue] = useState(props.start);
+  return (
+    <div className="grid gap-4">
+      <TimelineScrubber {...props} onValueChange={setValue} value={value} />
+      <button
+        className="w-fit rounded-md border px-3 py-2 text-sm"
+        onClick={() => setValue(2400)}
+        type="button"
+      >
+        Jump to alert
+      </button>
+    </div>
+  );
+}
+
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 3700 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    await demo.click(canvas.getByRole("button", { name: "Jump to alert" }));
+    await expect(canvas.getByRole("slider")).toHaveValue("2400");
+    await expect(canvas.getByText("40m")).toBeVisible();
+  }),
+  render: (args) => <ChapterPreview {...args} />,
+  tags: ["demo", "visual-skip"],
 };
