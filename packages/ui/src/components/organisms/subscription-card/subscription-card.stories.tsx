@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { expect, fn } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { SubscriptionCard } from "./subscription-card";
 
@@ -78,4 +81,41 @@ export const RunActions: Story = {
   // Its play function moves focus on load: the visual diff would capture it
   // mid-play.
   tags: ["visual-skip"],
+};
+
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 5300 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    await expect(canvas.getByText("Trialing", { exact: true })).toBeVisible();
+    await expect(
+      canvas.queryByRole("button", { name: "View invoices" }),
+    ).not.toBeInTheDocument();
+    await demo.click(canvas.getByRole("button", { name: "Activate plan" }));
+    await expect(canvas.getByText("Active", { exact: true })).toBeVisible();
+    await expect(canvas.getByText("$19/mo", { exact: true })).toBeVisible();
+    await demo.click(canvas.getByRole("button", { name: "View invoices" }));
+    await expect(canvas.getByText("Invoice 001 · $19 paid")).toBeVisible();
+  }),
+  render: (args) => {
+    const [active, setActive] = useState(false);
+    const [showInvoice, setShowInvoice] = useState(false);
+    return (
+      <SubscriptionCard
+        {...args}
+        className="[&>[data-slot]]:px-4 [&>[data-slot=card-header]]:py-2 [&>[data-slot=card-content]]:space-y-2 [&>[data-slot=card-content]]:pb-2 [&>[data-slot=card-content]>div]:py-3 [&>[data-slot=card-content]>p]:py-1 [&>[data-slot=card-footer]]:pb-3"
+        note={showInvoice ? "Invoice 001 · $19 paid" : undefined}
+        onPrimaryAction={active ? undefined : () => setActive(true)}
+        onSecondaryAction={active ? () => setShowInvoice(true) : undefined}
+        plan="starter"
+        priceLabel={active ? "$19/mo" : "$0/mo"}
+        primaryActionLabel="Activate plan"
+        renewalLabel={active ? "Renews monthly" : "Free trial"}
+        seatsLabel={undefined}
+        status={active ? "active" : "trialing"}
+        usageLabel={undefined}
+      />
+    );
+  },
+  // The runner changes the subscription automatically during a capture.
+  tags: ["demo", "visual-skip"],
 };
