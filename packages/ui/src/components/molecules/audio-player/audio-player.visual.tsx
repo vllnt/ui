@@ -140,8 +140,12 @@ test("opens and closes the optional transcript with the keyboard", async ({
   const player = await mount(
     <AudioPlayer src={first} transcript={<p>The example transcript.</p>} />,
   );
-  const transcript = player.getByText("The example transcript.");
   const show = player.getByRole("button", { name: "Show transcript" });
+  const transcriptId = await show.getAttribute("aria-controls");
+  expect(transcriptId).toBeTruthy();
+  const transcript = player.locator(`[id="${transcriptId}"]`);
+  await expect(transcript).toHaveCount(1);
+  await expect(transcript).toContainText("The example transcript.");
   await expect(show).toHaveCSS("transition-property", "none");
   await expect(transcript).toBeHidden();
   await expect(show).toHaveAttribute("aria-expanded", "false");
