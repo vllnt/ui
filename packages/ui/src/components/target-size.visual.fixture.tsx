@@ -291,13 +291,11 @@ function Choice({ kind, name }: { kind: ChoiceKind; name: string }) {
 
 function ChoiceGroup({
   children,
-  hitRow,
   kind,
   orientation = "vertical",
   tight,
 }: {
   children: ReactNode;
-  hitRow?: boolean;
   kind: ChoiceKind;
   orientation?: "horizontal" | "vertical";
   tight: boolean;
@@ -305,11 +303,7 @@ function ChoiceGroup({
   const gap = tight ? "gap-0" : "gap-2";
   if (kind === "checkbox") {
     return (
-      <CheckboxGroup
-        className={gap}
-        data-hit-row={hitRow ? "" : undefined}
-        orientation={orientation}
-      >
+      <CheckboxGroup className={gap} orientation={orientation}>
         {children}
       </CheckboxGroup>
     );
@@ -319,7 +313,6 @@ function ChoiceGroup({
     <RadioGroup
       aria-label="Choice group"
       className={orientation === "horizontal" ? `flex ${gap}` : gap}
-      data-hit-row={hitRow ? "" : undefined}
       data-testid="choice-group"
       orientation={orientation}
     >
@@ -458,8 +451,8 @@ export function ChoiceBesideButtonPreview({
     : "p-12 [&>div]:items-center";
 
   return (
-    <div className={rowClass}>
-      <ChoiceGroup hitRow={hitRow} kind={kind} orientation="horizontal" tight>
+    <div className={rowClass} data-hit-row={hitRow ? "" : undefined}>
+      <ChoiceGroup kind={kind} orientation="horizontal" tight>
         {labelSide === "left" ? label : action}
         {/* Keep the effect and choice visually adjacent across a hidden form field. */}
         {(actionKind === "shimmer" || actionKind === "shiny") &&
@@ -479,6 +472,43 @@ export function ChoiceBesideButtonPreview({
         )}
         {labelSide === "left" ? action : label}
       </ChoiceGroup>
+    </div>
+  );
+}
+
+export function OverlappingButtonsPreview() {
+  const [pressed, setPressed] = useState<"background" | "foreground" | null>(
+    null,
+  );
+
+  return (
+    <div className="p-12">
+      <section>
+        <Checkbox aria-label="Choice" />
+      </section>
+      <section className="relative w-fit">
+        <Button
+          aria-label="Background"
+          aria-pressed={pressed === "background"}
+          onClick={() => {
+            setPressed("background");
+          }}
+          size="icon"
+        >
+          +
+        </Button>
+        <button
+          aria-label="Foreground"
+          aria-pressed={pressed === "foreground"}
+          className="absolute inset-0 bg-background"
+          onClick={() => {
+            setPressed("foreground");
+          }}
+          type="button"
+        >
+          Top
+        </button>
+      </section>
     </div>
   );
 }

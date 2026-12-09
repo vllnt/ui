@@ -8,6 +8,7 @@ import {
   FloatingActionWithFooterPreview,
   GroupedChoicesPreview,
   HitRowCascadePreview,
+  OverlappingButtonsPreview,
   StandaloneCheckboxPreview,
   TargetSizePreview,
   WrappedActionsPreview,
@@ -501,6 +502,23 @@ const FACE_PRIORITY_CASES = [
   { order: "before", variant: "one-sided border" },
 ] as const;
 
+test("the foreground button receives the click beside an unrelated choice section", async ({
+  mount,
+  page,
+}) => {
+  const preview = await mount(<OverlappingButtonsPreview />);
+  await setMode(page, "pointer");
+  const foreground = preview.getByRole("button", { name: "Foreground" });
+  const background = preview.getByRole("button", { name: "Background" });
+  const { height, width, x, y } = await box(foreground);
+
+  await expect(foreground).toHaveAttribute("aria-pressed", "false");
+  await expect(background).toHaveAttribute("aria-pressed", "false");
+  await page.mouse.click(x + width / 2, y + height / 2);
+  await expect(foreground).toHaveAttribute("aria-pressed", "true");
+  await expect(background).toHaveAttribute("aria-pressed", "false");
+});
+
 for (const mode of Object.keys(MODES) as Mode[]) {
   test.describe(`${mode} adjacent faces across choice wrappers at 2×`, () => {
     test.use({ deviceScaleFactor: 2, hasTouch: mode === "touch" });
@@ -522,6 +540,9 @@ for (const mode of Object.keys(MODES) as Mode[]) {
             />,
           );
           await setMode(page, mode);
+          await expect(
+            page.locator("[data-hit-row] [data-hit-row]"),
+          ).toHaveCount(choiceWrapper === "nested hit row" ? 1 : 0);
           const action = row.getByRole("button", { name: "Action" });
           const choice = row.getByRole("checkbox", { name: "Choice" });
 
