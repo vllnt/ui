@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor } from "storybook/test";
 
 import { withWrapper } from "../../../../.storybook/decorators";
+import { demoPlay } from "../../../../.storybook/demo";
 import { pressRealKey } from "../../../../.storybook/real-key";
 
 import { HorizontalScrollRow } from "./horizontal-scroll-row";
@@ -111,4 +112,47 @@ export const KeyboardScroll: Story = {
   // Its play function scrolls the row on load: the visual diff would capture
   // it mid-play. `Overflowing` covers the same layout at rest.
   tags: ["visual-skip"],
+};
+
+export const Demo: Story = {
+  args: {
+    children: ["Planning", "Drafting", "Editing"].map((stage) => (
+      <div
+        className="w-56 shrink-0 snap-start rounded-lg border bg-card p-4 text-card-foreground"
+        key={stage}
+      >
+        {stage}
+      </div>
+    )),
+    description: undefined,
+    title: "Writing guides",
+  },
+  decorators: [withWrapper("w-60")],
+  parameters: { demo: { durationMs: 4500 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const row = canvas.getByRole("region", {
+      name: "Writing guides, scrollable",
+    });
+    const right = await canvas.findByRole("button", { name: "Scroll right" });
+    const left = canvas.getByRole("button", { name: "Scroll left" });
+    const drafting = canvas.getByText("Drafting");
+    await expect(left).toBeDisabled();
+    await expect(row.scrollLeft).toBe(0);
+
+    await demo.click(right);
+    await waitFor(() =>
+      expect(drafting.getBoundingClientRect().left).toBeCloseTo(
+        row.getBoundingClientRect().left,
+        0,
+      ),
+    );
+    await expect(left).toBeEnabled();
+
+    await demo.click(right);
+    await waitFor(() => expect(right).toBeDisabled());
+    await expect(
+      row.scrollWidth - row.clientWidth - row.scrollLeft,
+    ).toBeLessThanOrEqual(1);
+  }),
+  tags: ["demo", "visual-skip"],
 };

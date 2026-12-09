@@ -710,6 +710,10 @@
       {
         "id": "content-audioplayer--source-error",
         "name": "Source Error"
+      },
+      {
+        "id": "content-audioplayer--demo",
+        "name": "Demo"
       }
     ],
     "title": "Audio Player"
@@ -1379,6 +1383,10 @@
       {
         "id": "form-categoryfilter--default",
         "name": "Default"
+      },
+      {
+        "id": "form-categoryfilter--demo",
+        "name": "Demo"
       }
     ],
     "title": "Category Filter"
@@ -3328,6 +3336,10 @@
       {
         "id": "navigation-horizontalscrollrow--keyboard-scroll",
         "name": "Keyboard Scroll"
+      },
+      {
+        "id": "navigation-horizontalscrollrow--demo",
+        "name": "Demo"
       }
     ],
     "title": "Horizontal Scroll Row"
@@ -8326,6 +8338,10 @@
       {
         "id": "navigation-viewswitcher--select-view-with-keyboard",
         "name": "Select View With Keyboard"
+      },
+      {
+        "id": "navigation-viewswitcher--demo",
+        "name": "Demo"
       }
     ],
     "title": "View Switcher"

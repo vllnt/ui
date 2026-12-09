@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
+
+import { withWrapper } from "../../../../.storybook/decorators";
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { AudioPlayer } from "./audio-player";
 
@@ -40,4 +43,32 @@ export const SourceError: Story = {
       ),
     ).toBeVisible();
   },
+};
+
+const transcript = "This example audio contains two seconds of silence.";
+
+export const Demo: Story = {
+  args: {
+    src: new URL("./test-assets/silence.wav?inline", import.meta.url).href,
+    transcript,
+  },
+  decorators: [withWrapper("w-80 max-w-full")],
+  parameters: { demo: { durationMs: 5500 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const seek = canvas.getByRole("slider");
+    const caption = canvas.getByText(transcript);
+    await waitFor(() => expect(seek).toBeEnabled());
+    await expect(caption).not.toBeVisible();
+
+    await demo.click(canvas.getByRole("button", { name: "Show transcript" }));
+    await expect(caption).toBeVisible();
+    await demo.click(canvas.getByRole("button", { name: "Hide transcript" }));
+    await expect(caption).not.toBeVisible();
+    await demo.click(canvas.getByRole("button", { name: "Show transcript" }));
+    await expect(
+      canvas.getByRole("button", { name: "Hide transcript" }),
+    ).toHaveAttribute("aria-expanded", "true");
+    await expect(caption).toBeVisible();
+  }),
+  tags: ["demo", "visual-skip"],
 };
