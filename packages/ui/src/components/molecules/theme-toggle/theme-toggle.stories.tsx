@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, spyOn, within } from "storybook/test";
 
+import { demoPlay, entered } from "../../../../.storybook/demo";
+
 import { ThemeToggle } from "./theme-toggle";
 
 const meta = {
@@ -49,4 +51,29 @@ export const ChooseTheme: Story = {
     }
   },
   tags: ["visual-skip"],
+};
+
+/** Reveal the appearance choices in the theme menu. */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 4500 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const trigger = await canvas.findByRole("button", {
+      expanded: false,
+      name: "Toggle theme",
+    });
+    await demo.hover(trigger);
+    const menu = await entered(
+      await within(trigger.ownerDocument.body).findByRole("menu"),
+    );
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    await expect(
+      within(menu).getByRole("menuitem", { name: /System/ }),
+    ).toBeVisible();
+  }),
+  render: (args) => (
+    <div className="flex justify-center">
+      <ThemeToggle {...args} />
+    </div>
+  ),
+  tags: ["demo", "visual-skip"],
 };

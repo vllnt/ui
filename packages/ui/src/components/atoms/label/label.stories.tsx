@@ -1,5 +1,9 @@
+import { useId, useState } from "react";
+
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { Input } from "../input/input";
 
@@ -53,4 +57,38 @@ export const FocusesItsControl: Story = {
   // Its play function changes the story on load: the visual diff would
   // capture it mid-play.
   tags: ["visual-skip"],
+};
+
+function DigestPreference() {
+  const id = useId();
+  const [enabled, setEnabled] = useState(false);
+
+  return (
+    <div className="grid gap-3">
+      <div className="flex items-center gap-2">
+        <input
+          checked={enabled}
+          id={id}
+          onChange={(event) => setEnabled(event.target.checked)}
+          type="checkbox"
+        />
+        <Label htmlFor={id}>Weekly digest</Label>
+      </div>
+      <p role="status">{enabled ? "Digest enabled." : "Digest disabled."}</p>
+    </div>
+  );
+}
+
+/** Toggle a checkbox by clicking its label. */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 3500 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const checkbox = canvas.getByRole("checkbox", { name: "Weekly digest" });
+    await expect(checkbox).not.toBeChecked();
+    await demo.click(canvas.getByText("Weekly digest", { selector: "label" }));
+    await expect(checkbox).toBeChecked();
+    await expect(canvas.getByText("Digest enabled.")).toBeVisible();
+  }),
+  render: () => <DigestPreference />,
+  tags: ["demo", "visual-skip"],
 };

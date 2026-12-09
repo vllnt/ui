@@ -2709,6 +2709,10 @@
       {
         "id": "form-field--contact-details",
         "name": "Contact Details"
+      },
+      {
+        "id": "form-field--demo",
+        "name": "Demo"
       }
     ],
     "title": "Field"
@@ -2830,6 +2834,10 @@
       {
         "id": "utility-floatingactionbutton--activate",
         "name": "Activate"
+      },
+      {
+        "id": "utility-floatingactionbutton--demo",
+        "name": "Demo"
       }
     ],
     "title": "Floating Action Button"
@@ -3724,6 +3732,10 @@
       {
         "id": "utility-label--focuses-its-control",
         "name": "Focuses Its Control"
+      },
+      {
+        "id": "utility-label--demo",
+        "name": "Demo"
       }
     ],
     "title": "Label"
@@ -7632,6 +7644,10 @@
       {
         "id": "utility-themeswitcher--arrow-keys",
         "name": "Arrow Keys"
+      },
+      {
+        "id": "utility-themeswitcher--demo",
+        "name": "Demo"
       }
     ],
     "title": "Theme Switcher"
@@ -7652,6 +7668,10 @@
       {
         "id": "utility-themetoggle--choose-theme",
         "name": "Choose Theme"
+      },
+      {
+        "id": "utility-themetoggle--demo",
+        "name": "Demo"
       }
     ],
     "title": "Theme Toggle"
