@@ -1,4 +1,5 @@
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
+import { type ComponentProps, useEffect, useRef } from "react";
 import { expect, waitFor } from "storybook/test";
 
 import { demoPlay } from "../../../../.storybook/demo";
@@ -62,18 +63,33 @@ export const FollowPointer: Story = {
   tags: ["visual-skip"],
 };
 
+function CursorDemoCanvas(args: ComponentProps<typeof Cursor>) {
+  const canvas = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    // The child registers its pointer listener in a passive effect.
+    canvas.current?.setAttribute("data-ready", "");
+  }, []);
+
+  return (
+    <div
+      className="relative flex h-40 w-full max-w-sm items-center justify-around rounded-xl border bg-card text-sm"
+      data-testid="cursor-demo-canvas"
+      ref={canvas}
+    >
+      <span>Start here</span>
+      <span>Finish here</span>
+      <Cursor {...args} data-testid="pointer-follower" />
+    </div>
+  );
+}
+
 export const Demo: Story = {
-  decorators: [
-    (Story) => (
-      <div className="relative flex h-40 w-full max-w-sm items-center justify-around rounded-xl border bg-card text-sm">
-        <span>Start here</span>
-        <span>Finish here</span>
-        <Story />
-      </div>
-    ),
-  ],
   parameters: { demo: { durationMs: 4400 } },
   play: demoPlay(async (demo, { canvas }) => {
+    await waitFor(() =>
+      expect(canvas.getByTestId("cursor-demo-canvas")).toHaveAttribute("data-ready"),
+    );
     const follower = canvas.getByTestId("pointer-follower");
     for (const label of ["Start here", "Finish here"]) {
       const target = canvas.getByText(label, { exact: true });
@@ -91,6 +107,6 @@ export const Demo: Story = {
     }
     await expect(canvas.getByText("Finish here", { exact: true })).toBeVisible();
   }),
-  render: (args) => <Cursor {...args} data-testid="pointer-follower" />,
+  render: (args) => <CursorDemoCanvas {...args} />,
   tags: ["demo", "visual-skip"],
 };
