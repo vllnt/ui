@@ -1,7 +1,8 @@
+import { Plus } from "lucide-react";
+
 import { expectRendered, test } from "../../../../playwright/ct";
 
 import { FloatingActionButton } from "./floating-action-button";
-import { Plus } from "lucide-react";
 
 test.describe("FloatingActionButton Visual", () => {
   test("default", async ({ mount, page }) => {

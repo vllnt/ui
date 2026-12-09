@@ -1335,7 +1335,7 @@
       "name": "callout",
       "type": "registry:component",
       "title": "Callout",
-      "description": "Highlighted content block with variant styles for info, warning, danger, and more.",
+      "description": "Highlight notes, tips and warnings, or use a neutral left border with custom header and body content.",
       "files": [
         {
           "path": "registry/default/callout/callout.tsx",

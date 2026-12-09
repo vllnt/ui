@@ -1,4 +1,3 @@
-import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
 
 import { defineConfig } from "vitest/config";
@@ -10,9 +9,9 @@ export default defineConfig({
     },
   },
   test: {
-    // Shared dev hosts: keep test parallelism low. CI runners are not
-    // shared, so use every core there.
-    maxWorkers: process.env.CI ? availableParallelism() : 2,
+    // CI runs the UI and registry suites together on the same runner.
+    // Leave CPU time for the registry's TypeScript export analysis.
+    maxWorkers: 2,
     environment: "node",
     globals: true,
     include: [
