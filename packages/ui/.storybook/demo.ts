@@ -215,6 +215,7 @@ const focusOwners = [HTMLElement.prototype, SVGElement.prototype]
 
 /** The `focus` properties the page had before {@link guardFocus} replaced them. */
 let pageFocus: ReadonlyArray<PropertyDescriptor | undefined> | undefined
+let reducedRuns = 0
 
 /**
  * Turns the focus and select guards on or off. On, it replaces the whole
@@ -440,7 +441,7 @@ const showOverlay = (): Overlay => {
 }
 
 function hideOverlay(): void {
-  guardFocus(false)
+  guardFocus(reducedRuns > 0)
   if (state.overlay) state.overlay.root.hidden = true
 }
 
@@ -489,7 +490,7 @@ const setDateOrTime = (target: HTMLInputElement, value: string): void => {
   target.dispatchEvent(new Event('change', { bubbles: true }))
 }
 
-const fullSpeed = (userEvent: UserEvent): Demo => ({
+const fullSpeed = (userEvent: UserEvent, preserveHostFocus = false): Demo => ({
   click: (target) => userEvent.click(target),
   async drag(from, to) {
     const target = elementOf(from)
@@ -508,7 +509,16 @@ const fullSpeed = (userEvent: UserEvent): Demo => ({
     await userEvent.click(target)
     setDateOrTime(target, value)
   },
-  type: (target, text) => userEvent.type(target, text),
+  async type(target, text) {
+    if (!preserveHostFocus || target.ownerDocument.hasFocus()) {
+      await userEvent.type(target, text)
+      return
+    }
+    await userEvent.click(target)
+    for (const character of text) {
+      await typeCharacter(userEvent, target, character)
+    }
+  },
   wait: () => Promise.resolve(),
 })
 
@@ -564,7 +574,7 @@ export const typeCharacter = async (
   target: Element,
   character: string,
 ): Promise<void> => {
-  if (target.ownerDocument.activeElement === target) {
+  if (target.ownerDocument.hasFocus() && target.ownerDocument.activeElement === target) {
     await userEvent.keyboard(character)
     return
   }
@@ -736,8 +746,17 @@ export async function runDemo<TContext extends StoryContext>(
   mode: DemoMode,
 ): Promise<void> {
   if (!mode.animate || mode.reducedMotion) {
+    const preserveHostFocus = mode.animate && mode.reducedMotion
+    if (preserveHostFocus) reducedRuns += 1
     hideOverlay()
-    await script(fullSpeed(context.userEvent), context)
+    try {
+      await script(fullSpeed(context.userEvent, preserveHostFocus), context)
+    } finally {
+      if (preserveHostFocus) {
+        reducedRuns -= 1
+        if (!state.overlay || state.overlay.root.hidden) guardFocus(reducedRuns > 0)
+      }
+    }
     return
   }
   const overlay = showOverlay()
