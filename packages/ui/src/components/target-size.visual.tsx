@@ -31,6 +31,25 @@ import {
 
 const MODES = { pointer: 24, spatial: 60, touch: 44 } as const;
 
+test.afterEach(async ({ page }) => {
+  const controls = page
+    .getByRole("radio")
+    .or(page.getByRole("checkbox"))
+    .or(page.getByRole("button"));
+  const blocked = await controls.evaluateAll((elements) =>
+    elements
+      .filter((element) => getComputedStyle(element).pointerEvents === "none")
+      .map(
+        (element) =>
+          element.getAttribute("aria-label") ??
+          (element.id || element.textContent?.trim() || element.tagName),
+      ),
+  );
+  expect(blocked, "choice and button faces must accept pointer events").toEqual(
+    [],
+  );
+});
+
 type Mode = keyof typeof MODES;
 
 type Box = { height: number; width: number; x: number; y: number };

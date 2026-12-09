@@ -120,6 +120,23 @@ describe("inlineLibraryHelpers", () => {
     },
   );
 
+  it("reports missing stable preset rules for every registry item", () => {
+    const files = new Map([
+      [
+        "registry/default/example.tsx",
+        'import { Button } from "@vllnt/ui"; export const Example = Button;',
+      ],
+    ]);
+    const exempt = registry.items
+      .filter(
+        ({ name }) =>
+          missingItemUiPresetRules(files, "^0.4.0", name).length === 0,
+      )
+      .map(({ name }) => name);
+
+    expect(exempt).toEqual([]);
+  });
+
   it.each([
     ["number-input", "NumberInput"],
     ["zoom-hud", "ZoomHUD"],

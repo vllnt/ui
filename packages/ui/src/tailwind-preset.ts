@@ -30,28 +30,27 @@ const hitAreaStyles: Parameters<PluginAPI["addComponents"]>[0] = [
     ".ui-hit-area-choice": {
       "--choice-pad":
         "clamp(0px,var(--target-min) - var(--size-target-pointer,1.5rem),var(--target-min)/2 - .5rem)",
+      display: "inline-grid",
       margin: "var(--choice-pad)",
-      pointerEvents: "none",
+      placeItems: "center",
+      position: "static",
     },
-    // The glyph and its reserved space have a precise boundary at fractional
-    // pixels. Any extension beyond that space goes behind neighbouring faces.
-    ".ui-hit-area-choice::after": {
+    // Grid aligns the absolute targets without positioning the control. The
+    // clipped face has an exact edge even when the browser rounds native hits.
+    ".ui-hit-area-choice::before, .ui-hit-area-choice::after": {
       clipPath: "inset(0)",
       content: '""',
-      height: "auto",
-      inset: "calc(-1px - var(--choice-pad,0px))",
-      minHeight: "0",
-      minWidth: "0",
-      pointerEvents: "auto",
+      height: "var(--target-min,1.5rem)",
+      placeSelf: "center",
       position: "absolute",
-      transform: "none",
-      width: "auto",
-      zIndex: "1",
+      width: "var(--target-min,1.5rem)",
     },
-    ".ui-hit-area-choice::before": {
-      ...hitExtension,
-      clipPath: "inset(0)",
-      pointerEvents: "auto",
+  },
+  {
+    ".ui-hit-area-choice::after": {
+      height: "calc(1rem + 2 * var(--choice-pad))",
+      width: "calc(1rem + 2 * var(--choice-pad))",
+      zIndex: "1",
     },
     ":where(.ui-hit-area-choice) ~ label": { zIndex: "1" },
     [`${choiceScope} .ui-hit-area-choice::before`]: { zIndex: "-2" },
