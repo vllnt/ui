@@ -375,9 +375,14 @@ describe.each(CASES.filter((overlay) => overlay.closesOnOutsidePress))(
       document.addEventListener("click", clicked);
       render(overlay.render({}));
 
-      pressOutside(
-        screen.getByRole("button", { hidden: true, name: "outside" }),
+      // Chromium hit-tests the veil while the background is inert. jsdom
+      // dispatches to the element the test names, regardless of hit testing.
+      const veil = document.querySelector(
+        '[role="presentation"][data-state="open"]',
       );
+      expect(veil).toBeInTheDocument();
+      if (!veil) throw new Error("The modal veil is missing");
+      pressOutside(veil);
 
       await waitFor(() => {
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

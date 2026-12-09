@@ -160,26 +160,31 @@ const FieldError = /* @__PURE__ */ named(
     ref,
     ...props
   }: FieldErrorProps & { ref?: React.Ref<HTMLParagraphElement> }) => {
-    useFieldContext();
+    const { invalid } = useFieldContext();
+    const errorId = React.useId();
 
     if (!children) {
       return null;
     }
 
-    return (
-      <FieldErrorPrimitive
-        match
-        render={
-          <p
-            className={cn("text-sm font-medium text-destructive", className)}
-            ref={ref}
-            role="alert"
-            {...props}
-          />
-        }
+    const message = (
+      <p
+        className={cn("text-sm font-medium text-destructive", className)}
+        id={errorId}
+        ref={ref}
+        role="alert"
+        {...props}
       >
         {children}
+      </p>
+    );
+
+    return invalid ? (
+      <FieldErrorPrimitive id={props.id ?? errorId} render={message}>
+        {children}
       </FieldErrorPrimitive>
+    ) : (
+      message
     );
   },
 );

@@ -40,10 +40,11 @@ const DelayContext = /* @__PURE__ */ React.createContext<number | undefined>(
 /** Whether the provider made the tooltips inside close the moment the pointer leaves their trigger. */
 const HoverableContext = /* @__PURE__ */ React.createContext(true);
 
-/** Closes the tooltip. Holds a function while its content is not hoverable. */
-const CloseContext = /* @__PURE__ */ React.createContext<(() => void) | null>(
-  null,
-);
+/** Closes the tooltip on trigger activation or pointer leave. */
+const CloseContext = /* @__PURE__ */ React.createContext<null | {
+  activate?: (event: KeyboardEvent) => void;
+  leave?: () => void;
+}>(null);
 
 type TooltipProviderProps = {
   children?: React.ReactNode;
@@ -102,40 +103,41 @@ type TooltipProps = React.ComponentProps<typeof TooltipRoot> & {
 const Tooltip = /* @__PURE__ */ named(
   "Tooltip",
   ({
+    closeOnPress,
     controller,
     delayDuration,
     disableHoverableContent,
     onOpenChange,
+    toggleable,
     ...props
   }: TooltipProps) => {
     const provided = React.use(DelayContext);
     const hoverable = React.use(HoverableContext);
     const dismiss = useDismissRoot(onOpenChange);
     const closesOnLeave = disableHoverableContent ?? !hoverable;
-    /** A tooltip that closes itself needs a controller, and makes its own when the caller gives none. */
     const own = React.useMemo(
-      () =>
-        closesOnLeave && !controller ? createTooltipController() : undefined,
-      [closesOnLeave, controller],
+      () => controller ?? createTooltipController(),
+      [controller],
     );
-    const active = controller ?? own;
-    const close = React.useMemo(
-      () =>
-        closesOnLeave && active
-          ? () => {
-              active.close();
-            }
-          : null,
-      [active, closesOnLeave],
-    );
+    const close = {
+      activate:
+        toggleable || closeOnPress === false
+          ? undefined
+          : (event: KeyboardEvent) => {
+              own.close({ event, reason: "trigger-press" });
+            },
+      leave: closesOnLeave ? () => own.close() : undefined,
+    };
 
     return (
       <DismissContext value={dismiss.ref}>
         <CloseContext value={close}>
           <TooltipRoot
-            controller={active}
+            closeOnPress={closeOnPress}
+            controller={own}
             delay={delayDuration ?? provided ?? DEFAULT_DELAY_DURATION}
             onOpenChange={dismiss.handleOpenChange}
+            toggleable={toggleable}
             {...props}
           />
         </CloseContext>
@@ -159,16 +161,33 @@ const triggerState = (state: { open: boolean }): DataAttributes => ({
 
 const TooltipTrigger = /* @__PURE__ */ named(
   "TooltipTrigger",
-  ({ asChild, children, onPointerLeave, ...props }: TriggerProps) => {
+  ({
+    asChild,
+    children,
+    onKeyDown,
+    onPointerLeave,
+    ...props
+  }: TriggerProps) => {
     const slot = asChildProps({ asChild, children });
     const close = React.use(CloseContext);
 
     return (
       <TooltipTriggerPart
+        onKeyDown={(event) => {
+          onKeyDown?.(event);
+          // Nested controls can handle Enter and move focus without a click.
+          if (
+            event.key === "Enter" &&
+            event.target instanceof Node &&
+            event.currentTarget.contains(event.target)
+          ) {
+            close?.activate?.(event.nativeEvent);
+          }
+        }}
         onPointerLeave={(event) => {
           onPointerLeave?.(event);
           // A finger "leaves" right before its click, so closing here would undo a toggleable tap.
-          if (event.pointerType !== "touch") close?.();
+          if (event.pointerType !== "touch") close?.leave?.();
         }}
         render={withDataAttributes("button", triggerState, slot.render)}
         {...props}

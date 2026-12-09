@@ -143,10 +143,17 @@ const Drawer = /* @__PURE__ */ named(
       [physics, snapToSequentialPoint],
     );
 
+    // A scroll-snap drawer needs a gesture to settle its first position on
+    // touch devices. An initially open drawer has no opening gesture.
+    const [initialDriver] = React.useState(() =>
+      (props.open ?? props.defaultOpen) ? ("pointer" as const) : undefined,
+    );
+
     return (
       <AutoFocusContext value={autoFocus}>
         <DrawerPart
           {...withoutVaulOnly(props)}
+          driver={props.driver ?? initialDriver}
           onOpenChange={(open) => {
             onOpenChange?.(open);
             if (!open) {

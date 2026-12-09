@@ -85,7 +85,8 @@ describe("Reasoning auto-expand frame", () => {
     const { unmount } = render(
       <Reasoning isStreaming steps={["Thinking hard"]} />,
     );
-    expect(frames.pending()).toBe(1);
+    // The SDK schedules an enter frame and the streaming update.
+    expect(frames.pending()).toBe(2);
 
     unmount();
 

@@ -63,9 +63,8 @@ type CarouselLifecycleProps = {
 };
 
 /**
- * Starts the carousel once ui-sdk has measured its slides, or on the next task
- * when there are none to measure: the plugins set up, `setApi` gets the api,
- * and `init` runs on the task after. It reports a later change of page count
+ * Starts the carousel on the next task: the plugins set up, `setApi` gets
+ * the api, and `init` runs on the task after. It reports a later change of page count
  * or options as `reInit`, and tears the plugins down on unmount.
  */
 function CarouselLifecycle({
@@ -76,28 +75,18 @@ function CarouselLifecycle({
   plugins,
   setApi,
 }: CarouselLifecycleProps) {
-  const measured = pageCount !== null;
-
   React.useEffect(() => {
     handle.update(pageCount, options, opts ?? {});
   }, [handle, options, opts, pageCount]);
 
   React.useEffect(() => {
-    if (measured) {
-      handle.start(plugins, setApi);
-    }
-  }, [handle, measured, plugins, setApi]);
-
-  React.useEffect(() => {
     const timer = setTimeout(() => {
-      if (!measured) {
-        handle.start(plugins, setApi);
-      }
+      handle.start(plugins, setApi);
     }, 0);
     return () => {
       clearTimeout(timer);
     };
-  }, [handle, measured, plugins, setApi]);
+  }, [handle, plugins, setApi]);
 
   React.useEffect(
     () => () => {

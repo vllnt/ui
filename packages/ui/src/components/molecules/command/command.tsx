@@ -572,10 +572,8 @@ type CommandListProps = AsChildProps &
   Omit<React.ComponentProps<typeof CommandListPart>, "className" | "render"> & {
     className?: string;
     /**
-     * Accessible name of the list. ui-sdk points the list's `aria-labelledby`
-     * at the search field; with `label`, the list empties that reference (no
-     * id), so `label` names the list. Without it, the list takes the search field's
-     * name, or the `Command` label, or `"Suggestions"`.
+     * Accessible name of the list. This overrides the search field name,
+     * the `Command` label, and the `"Suggestions"` fallback.
      */
     label?: string;
   };
@@ -735,15 +733,31 @@ const CommandList = /* @__PURE__ */ named(
     return (
       <InListContext value>
         <CommandListPart
-          aria-label={label ?? search?.label ?? "Suggestions"}
-          aria-labelledby={label === undefined ? undefined : ""}
           className={cn(
             "max-h-[300px] overflow-y-auto overflow-x-hidden",
             className,
           )}
           cmdk-list=""
           ref={listReference}
-          render={slot.render}
+          render={(partProps, state) => {
+            return renderElement(
+              "div",
+              {
+                ...partProps,
+                "aria-label":
+                  label ??
+                  partProps["aria-label"] ??
+                  search?.label ??
+                  "Suggestions",
+                "aria-labelledby":
+                  label === undefined
+                    ? partProps["aria-labelledby"]
+                    : undefined,
+              },
+              slot.render,
+              state,
+            );
+          }}
           {...props}
         >
           {slot.children}
@@ -864,6 +878,8 @@ const CommandGroup = /* @__PURE__ */ named(
       asChild && React.isValidElement<{ children?: React.ReactNode }>(children)
         ? children
         : undefined;
+    const content = own ? own.props.children : children;
+    const empty = React.Children.toArray(content).length === 0;
 
     return (
       <ForceContext value={forceMount}>
@@ -874,6 +890,7 @@ const CommandGroup = /* @__PURE__ */ named(
           )}
           cmdk-group=""
           data-value={value?.trim()}
+          hidden={forceMount && empty ? true : undefined}
           ref={ref}
           render={
             own

@@ -357,8 +357,13 @@ function overlayPart(Part: LoosePart, look: OverlayLook) {
     className,
     forceMount: _forceMount,
     material = look.material,
+    onClick,
     ...props
-  }: LooseProps & { forceMount?: true; material?: Material }) {
+  }: LooseProps & {
+    forceMount?: true;
+    material?: Material;
+    onClick?: React.MouseEventHandler<HTMLDivElement>;
+  }) {
     const slot = asChildProps({ asChild, children });
 
     return (
@@ -369,6 +374,10 @@ function overlayPart(Part: LoosePart, look: OverlayLook) {
           className,
         )}
         data-material={material}
+        onClick={(event: React.MouseEvent<HTMLDivElement>) => {
+          onClick?.(event);
+          event.stopPropagation();
+        }}
         render={withDataAttributes(
           "div",
           (state: { open: boolean }) => ({

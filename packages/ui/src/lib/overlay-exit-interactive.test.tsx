@@ -402,7 +402,7 @@ describe("a page while a modal runs its exit", () => {
       ].filter((element) => element.closest("[popover]") === null);
       expect(page).toEqual([]);
       const leaving = closing();
-      expect(leaving).toHaveProperty("inert", true);
+      expect(leaving).toHaveAttribute("inert");
       expect(leaving).toHaveAttribute("aria-hidden", "true");
       expect(
         screen.queryByRole("textbox", { name: "Secret" }),
@@ -441,7 +441,7 @@ describe("a page while a modal runs its exit", () => {
       const reopened = panel();
       expect(reopened).toHaveAttribute("data-state", "open");
       expect(reopened).not.toHaveAttribute("aria-hidden");
-      expect(reopened).toHaveProperty("inert", false);
+      expect(reopened).not.toHaveAttribute("inert");
       expect(screen.getByRole("textbox", { name: "Secret" })).toBeVisible();
       expect(
         screen.queryByRole("button", { name: "Projects" }),
@@ -593,7 +593,7 @@ describe("a dialog that stays mounted while closed", () => {
     const reopened = panel();
     expect(reopened).toHaveAttribute("data-state", "open");
     expect(reopened).not.toHaveAttribute("aria-hidden");
-    expect(reopened).toHaveProperty("inert", false);
+    expect(reopened).not.toHaveAttribute("inert");
     expect(screen.getByRole("textbox", { name: "Secret" })).toBeVisible();
     expect(
       screen.queryByRole("button", { name: "Projects" }),

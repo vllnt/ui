@@ -140,7 +140,7 @@ test.describe("Tooltip on a trigger that gets focus back", () => {
 
     await tabOntoTrigger(page, trigger);
     await page.keyboard.press("Enter");
-    await expect(page.getByLabel("Search options")).toBeFocused();
+    await expect(page.getByRole("combobox", { name: "Search options" })).toBeFocused();
     await page.keyboard.type("svel");
     await page.keyboard.press("Enter");
 
@@ -246,7 +246,7 @@ test.describe("Tooltip on a trigger that gets focus back", () => {
     await expect(trigger).toBeFocused();
     await expect(card).toBeVisible();
     await page.keyboard.press("Enter");
-    await expect(page.getByLabel("Search options")).toBeFocused();
+    await expect(page.getByRole("combobox", { name: "Search options" })).toBeFocused();
     await expect(card).toBeHidden();
     await page.keyboard.type("svel");
     await page.keyboard.press("Enter");

@@ -47,7 +47,8 @@ describe("ThinkingBlock auto-expand frame", () => {
     const { unmount } = render(
       <ThinkingBlock isStreaming thinking="Working it out" />,
     );
-    expect(frames.pending()).toBe(1);
+    // The SDK schedules an enter frame and the streaming update.
+    expect(frames.pending()).toBe(2);
 
     unmount();
 
