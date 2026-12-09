@@ -29,6 +29,7 @@ const ZoomHUD = /* @__PURE__ */ named(
         "inline-flex items-center gap-1 rounded-sm border border-border bg-background p-1 font-mono",
         className,
       )}
+      data-hit-row=""
       ref={ref}
       {...props}
     >

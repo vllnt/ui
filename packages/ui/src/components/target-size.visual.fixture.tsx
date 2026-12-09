@@ -8,6 +8,7 @@ import { FloatingActionButton } from "./atoms/floating-action-button/floating-ac
 import { Input } from "./atoms/input/input";
 import { Label } from "./atoms/label/label";
 import { Link } from "./atoms/link/link";
+import { MagneticButton } from "./atoms/magnetic-button/magnetic-button";
 import { NativeSelect } from "./atoms/native-select/native-select";
 import { PasswordInput } from "./atoms/password-input/password-input";
 import { RadioGroup, RadioGroupItem } from "./atoms/radio-group/radio-group";
@@ -24,6 +25,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "./atoms/select/select";
+import { ShimmerButton } from "./atoms/shimmer-button/shimmer-button";
+import { ShinyButton } from "./atoms/shiny-button/shiny-button";
 import { Slider } from "./atoms/slider/slider";
 import { Switch } from "./atoms/switch/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./atoms/tabs/tabs";
@@ -38,11 +41,13 @@ import {
   CheckboxGroup,
   CheckboxGroupItem,
 } from "./molecules/checkbox-group/checkbox-group";
+import { NumberInput } from "./molecules/number-input/number-input";
 import { ThemeBar } from "./molecules/theme-bar/theme-bar";
 import {
   ToggleGroup,
   ToggleGroupItem,
 } from "./molecules/toggle-group/toggle-group";
+import { ZoomHUD } from "./molecules/zoom-hud/zoom-hud";
 
 const TAGS = ["React", "Vue", "Svelte", "Solid", "Qwik"] as const;
 
@@ -393,10 +398,22 @@ export function StandaloneCheckboxPreview() {
   );
 }
 
+const choiceActions = {
+  button: Button,
+  magnetic: MagneticButton,
+  shimmer: ShimmerButton,
+  shiny: ShinyButton,
+  wrapped: Button,
+};
+
 export function ChoiceBesideButtonPreview({
+  actionKind = "button",
+  fractional = true,
   kind,
   labelSide,
 }: {
+  actionKind?: keyof typeof choiceActions;
+  fractional?: boolean;
   kind: ChoiceKind;
   labelSide: "left" | "right";
 }) {
@@ -406,24 +423,36 @@ export function ChoiceBesideButtonPreview({
       Choice
     </Label>
   );
-  const action = (
-    <Button
+  const Action = choiceActions[actionKind];
+  const button = (
+    <Action
       aria-label="Action"
       aria-pressed={pressed}
-      className="size-8"
+      className="size-8 p-0"
       onClick={() => {
         setPressed((value) => !value);
       }}
-      size="icon"
     >
       +
-    </Button>
+    </Action>
   );
+  const action = actionKind === "wrapped" ? <span>{button}</span> : button;
 
   return (
-    <div className="p-12 pl-[calc(3rem+0.5px)] [&>div]:items-center">
+    <div
+      className={
+        fractional
+          ? "p-12 pl-[calc(3rem+0.5px)] [&>div]:items-center"
+          : "p-12 [&>div]:items-center"
+      }
+    >
       <ChoiceGroup kind={kind} orientation="horizontal" tight>
         {labelSide === "left" ? label : action}
+        {/* Keep the effect and choice visually adjacent across a hidden form field. */}
+        {(actionKind === "shimmer" || actionKind === "shiny") &&
+          labelSide === "right" && (
+            <input name="context" type="hidden" value="choice-action" />
+          )}
         {kind === "checkbox" ? (
           <Checkbox id="edge-choice" />
         ) : (
@@ -453,6 +482,28 @@ export function HitRowCascadePreview() {
       <div>
         <Button>Unmarked row</Button>
       </div>
+    </div>
+  );
+}
+
+export function AdjacentCompositeControlsPreview() {
+  const [zoom, setZoom] = useState(1);
+
+  return (
+    <div className="flex flex-col items-start gap-12 p-12">
+      <NumberInput aria-label="Quantity" defaultValue={3} />
+      <ZoomHUD
+        onReset={() => {
+          setZoom(1);
+        }}
+        onZoomIn={() => {
+          setZoom((value) => value + 0.25);
+        }}
+        onZoomOut={() => {
+          setZoom((value) => value - 0.25);
+        }}
+        zoom={zoom}
+      />
     </div>
   );
 }

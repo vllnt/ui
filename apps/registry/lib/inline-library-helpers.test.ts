@@ -120,10 +120,7 @@ describe("inlineLibraryHelpers", () => {
     },
   );
 
-  it("holds only the two spatial click regressions on stable", () => {
-    const stable = "^0.4.0";
-    const heldItems = ["number-input", "zoom-hud"];
-    // Give every item the same package dependency to check the scope of the hold.
+  it("reports missing stable preset rules for every registry item", () => {
     const files = new Map([
       [
         "registry/default/example.tsx",
@@ -133,16 +130,33 @@ describe("inlineLibraryHelpers", () => {
     const exempt = registry.items
       .filter(
         ({ name }) =>
-          missingItemUiPresetRules(files, stable, name).length === 0,
+          missingItemUiPresetRules(files, "^0.4.0", name).length === 0,
       )
       .map(({ name }) => name);
-    expect(exempt).toEqual(heldItems);
 
-    heldItems.forEach((name) => {
-      const item = registry.items.find((entry) => entry.name === name);
-      expect(item?.dependencies, name).toContain(`@vllnt/ui@${stable}`);
-    });
+    expect(exempt).toEqual([]);
   });
+
+  it.each([
+    ["number-input", "NumberInput"],
+    ["zoom-hud", "ZoomHUD"],
+  ])(
+    "installs the package's hit-row preset on canary for %s",
+    (name, component) => {
+      const files = new Map([
+        [
+          "registry/default/example.tsx",
+          `import { ${component} } from "@vllnt/ui"; export const Example = ${component};`,
+        ],
+      ]);
+      expect(missingItemUiPresetRules(files, "^0.4.0", name)).toContain(
+        "data-hit-row",
+      );
+
+      const item = registry.items.find((entry) => entry.name === name);
+      expect(item?.dependencies).toContain("@vllnt/ui@canary");
+    },
+  );
 
   it.each([
     "button-group",
