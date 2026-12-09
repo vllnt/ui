@@ -13,6 +13,8 @@ const PRESET_GAPS = new Map<string, [marker: string, item?: string][]>([
     [
       ["ui-effect-clip"],
       ["ui-magnetic-button"],
+      ["ui-hit-area"],
+      ["HIT_AREA"],
       // The CheckboxGroup shim imports Checkbox from the installed package.
       ["ui-hit-area-choice", "checkbox-group"],
     ],

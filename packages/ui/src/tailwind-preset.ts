@@ -18,14 +18,12 @@ const hitAreaStyles: Parameters<PluginAPI["addComponents"]>[0] = [
         "clamp(0px,var(--target-min) - var(--size-target-pointer,1.5rem),var(--target-min)/2 - .5rem)",
       margin: "var(--choice-pad)",
     },
-    // The reserved choice targets, control faces and labels take priority.
-    ".ui-hit-area-choice::before, .ui-hit-area:where(:has(+ .ui-hit-area-choice, + * .ui-hit-area-choice))::before":
-      {
-        content: '""',
-        inset: "calc(-1px - var(--choice-pad,0px))",
-        position: "absolute",
-        zIndex: "1",
-      },
+    ".ui-hit-area-choice::before": {
+      content: '""',
+      inset: "calc(-1px - var(--choice-pad,0px))",
+      position: "absolute",
+      zIndex: "1",
+    },
     ".ui-hit-area::after": {
       content: '""',
       height: "100%",
@@ -38,6 +36,34 @@ const hitAreaStyles: Parameters<PluginAPI["addComponents"]>[0] = [
       width: "100%",
     },
     ":where(.ui-hit-area-choice) ~ label": { zIndex: "1" },
+    // Keep each face above nearby choice extensions, including through wrappers.
+    // Inherited borders make the centred box reach the button's border edge.
+    ":where(.ui-hit-area:not(.ui-hit-area-choice))::before": {
+      border: "solid transparent",
+      borderWidth: "inherit",
+      boxSizing: "content-box",
+      clipPath: "inset(0)",
+      content: '""',
+      height: "100%",
+      left: "50%",
+      position: "absolute",
+      top: "50%",
+      transform: "translate(-50%, -50%)",
+      width: "100%",
+      zIndex: "2",
+    },
+    // Magnetic keeps its pointer-mode compositing and raises that context.
+    // Touch and spatial leave its face and extension on separate layers.
+    ":where(:root[data-input=pointer] .ui-magnetic-button)": {
+      willChange: "transform",
+      zIndex: "2",
+    },
+    "@media not all and (pointer: coarse)": {
+      ":where(:root:not([data-input=touch], [data-input=spatial]) .ui-magnetic-button)":
+        { willChange: "transform", zIndex: "2" },
+    },
+  },
+  {
     // An explicit row marker opts in to this stacking order.
     ":where([data-hit-row])": { isolation: "isolate" },
     // A moving button paints as a unit. In an opted-in row, put its whole
@@ -73,15 +99,6 @@ const hitAreaStyles: Parameters<PluginAPI["addComponents"]>[0] = [
     // button's hit-area pseudo-element outside that clip.
     ".ui-hit-area:has(> :where(.ui-effect-clip[style]))": {
       overflow: "visible",
-    },
-    // Keep Magnetic's pointer-mode paint compositing. In touch and spatial
-    // modes the hint must not create a stacking context for the extended target.
-    ":where(:root[data-input=pointer]) .ui-magnetic-button": {
-      willChange: "transform",
-    },
-    "@media not all and (pointer: coarse)": {
-      ":where(:root:not([data-input=touch], [data-input=spatial])) .ui-magnetic-button":
-        { willChange: "transform" },
     },
   },
 ];

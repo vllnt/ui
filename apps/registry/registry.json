@@ -1171,7 +1171,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui@canary",
         "class-variance-authority@^0.7.1"
       ],
       "category": "core",
@@ -1276,7 +1276,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui@canary",
         "class-variance-authority@^0.7.1"
       ],
       "category": "form",
@@ -1312,7 +1312,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui@canary",
         "@ui-sdk/react@0.1.0-beta.7"
       ],
       "category": "form",
@@ -3318,7 +3318,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui@canary"
       ],
       "category": "utility",
       "version": "0.4.0",
@@ -4449,7 +4449,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui@canary",
         "class-variance-authority@^0.7.1",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -6877,7 +6877,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui@canary",
         "@ui-sdk/react@0.1.0-beta.7",
         "class-variance-authority@^0.7.1"
       ],
@@ -7550,7 +7550,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui@canary",
         "@ui-sdk/react@0.1.0-beta.7"
       ],
       "category": "core",
@@ -8087,7 +8087,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui@canary",
         "@ui-sdk/react@0.1.0-beta.7"
       ],
       "category": "core",
@@ -8198,7 +8198,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui@canary",
         "@ui-sdk/react@0.1.0-beta.7",
         "class-variance-authority@^0.7.1"
       ],
@@ -8235,7 +8235,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui@canary",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "form",
@@ -8911,7 +8911,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui@canary",
         "class-variance-authority@^0.7.1"
       ],
       "category": "overlay",
@@ -8947,7 +8947,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui@canary",
         "@ui-sdk/react@0.1.0-beta.7",
         "class-variance-authority@^0.7.1"
       ],
@@ -9020,7 +9020,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui@canary"
       ],
       "category": "core",
       "version": "0.4.0",

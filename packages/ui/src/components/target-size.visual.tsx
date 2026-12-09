@@ -263,6 +263,12 @@ async function pressChoiceEdge(
   // renders an inner span. A wrapper, sibling, or the wrong label is a miss.
   const lands = await control.evaluate(
     (element, point) => {
+      element.removeAttribute("data-test-clicked");
+      element.addEventListener(
+        "click",
+        () => element.setAttribute("data-test-clicked", ""),
+        { once: true },
+      );
       const hit = document.elementFromPoint(point.x, point.y);
       return element.contains(hit) || hit?.closest("label")?.control === element;
     },
@@ -282,6 +288,7 @@ async function pressChoiceEdge(
   } else {
     await page.mouse.click(x, y);
   }
+  await expect(control).toHaveAttribute("data-test-clicked", "");
   if (before === null) {
     await expect(control).toBeChecked();
   } else {
@@ -411,6 +418,53 @@ for (const mode of ["touch", "spatial"] as const) {
       }
     }
   });
+}
+
+for (const mode of Object.keys(MODES) as Mode[]) {
+  for (const scale of [1, 2]) {
+    // A fractional boundary puts the 0.5px inset on a whole CSS pixel for taps.
+    const fractional = scale === 2 || mode === "touch";
+    test.describe(`${mode} neighbouring action faces at ${scale}×`, () => {
+      test.use({
+        deviceScaleFactor: scale,
+        hasTouch: mode === "touch",
+      });
+
+      for (const actionKind of ["wrapped", "shimmer", "shiny", "magnetic"] as const) {
+        for (const kind of ["checkbox", "radio"] as const) {
+          for (const labelSide of ["left", "right"] as const) {
+            const order = labelSide === "right" ? "before" : "after";
+            test(`${actionKind} ${order} ${kind}`, async ({ mount, page }) => {
+              // Measure a stationary face when exercising MagneticButton.
+              await page.emulateMedia({ reducedMotion: "reduce" });
+              const row = await mount(
+                <ChoiceBesideButtonPreview
+                  actionKind={actionKind}
+                  fractional={fractional}
+                  kind={kind}
+                  labelSide={labelSide}
+                />,
+              );
+              await setMode(page, mode);
+              const action = row.getByRole("button", { name: "Action" });
+              const choice = row.getByRole(kind, { name: "Choice" });
+              const actionBox = await box(action);
+              const actionEdge =
+                actionBox.x + (order === "before" ? actionBox.width : 0);
+              expect(actionEdge % 1).toBe(fractional ? 0.5 : 0);
+              await pressChoiceEdge(page, action, mode, labelSide, 0.5);
+              await pressChoiceEdge(page, choice, mode, labelSide, -1, action);
+              if (mode !== "pointer") {
+                expect(await hitArea(choice, MODES[mode])).toMatchObject({
+                  square: true,
+                });
+              }
+            });
+          }
+        }
+      }
+    });
+  }
 }
 
 /** What must not move: static content, a gap, and each control's visible box. */
