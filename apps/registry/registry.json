@@ -779,6 +779,60 @@
       }
     },
     {
+      "name": "audio-player",
+      "type": "registry:component",
+      "title": "Audio Player",
+      "description": "URL-backed audio playback with keyboard seeking, elapsed time, and an optional transcript.",
+      "files": [
+        {
+          "path": "registry/default/audio-player/audio-player.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-hit-area.ts",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-resolve-labels.ts",
+          "type": "registry:component"
+        }
+      ],
+      "registryDependencies": [],
+      "dependencies": [
+        "@vllnt/ui@canary",
+        "lucide-react@^0.468.0 || ^1.73.0"
+      ],
+      "category": "content",
+      "version": "0.4.0",
+      "stability": "stable",
+      "platforms": [
+        "web"
+      ],
+      "a11y": {
+        "keyboard": [
+          {
+            "keys": "Space / Enter",
+            "action": "toggle playback or the transcript on the focused button"
+          },
+          {
+            "keys": "Arrow keys",
+            "action": "seek while the slider has focus"
+          },
+          {
+            "keys": "Home / End",
+            "action": "seek to the start or end"
+          }
+        ],
+        "aria": [
+          "aria-valuenow",
+          "aria-valuetext",
+          "aria-controls",
+          "aria-expanded"
+        ],
+        "notes": "The seek slider announces elapsed time and duration. Audio load errors use an alert."
+      }
+    },
+    {
       "name": "auto-reload",
       "type": "registry:component",
       "title": "Auto Reload",

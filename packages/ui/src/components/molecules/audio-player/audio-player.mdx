@@ -1,0 +1,60 @@
+import { Canvas, Controls, Meta, Primary } from '@storybook/addon-docs/blocks'
+import * as Stories from './audio-player.stories'
+
+<Meta of={Stories} />
+
+# Audio Player
+
+Play an audio file from a URL and offer a transcript alongside the controls.
+
+<Primary />
+
+## Installation
+
+With the VLLNT UI registry configured in shadcn, run:
+
+```bash
+pnpm dlx shadcn@latest add @vllnt-ui/audio-player
+```
+
+The registry copy uses the canary version of `@vllnt/ui` for its control and hit-target styles.
+
+## Usage
+
+```tsx
+import { AudioPlayer } from '@vllnt/ui'
+
+<AudioPlayer
+  src="/audio/orientation.wav"
+  transcript={<p>Welcome to the orientation.</p>}
+/>
+```
+
+<Canvas of={Stories.WithTranscript} sourceState="shown" />
+
+## Keyboard and screen readers
+
+| Control | Keys | Result |
+| --- | --- | --- |
+| Play or pause | Space, Enter | Toggle playback |
+| Seek | Arrow keys | Move in one-second steps |
+| Seek | Home, End | Move to the start or end |
+| Transcript | Space, Enter | Show or hide the transcript |
+
+The seek control announces the elapsed time and duration, for example “1:05 of 3:20.” It becomes available when the browser knows the duration. Changing `src` resets playback. If the file fails to load, the player shows and announces the error.
+
+## API reference
+
+<Controls />
+
+{/* api-table:start */}
+
+| Prop | Type | Required | Description |
+| --- | --- | --- | --- |
+| `labels` | `Partial<AudioPlayerLabels>` | No | Override control labels, error messages, or the seek value text. |
+| `src` | `string` | Yes | URL of an audio file supported by the browser. |
+| `transcript` | `ReactNode` | No | Content displayed by the transcript button. |
+
+Also accepts the other props of a `div`, including `ref` and `className`.
+
+{/* api-table:end */}
