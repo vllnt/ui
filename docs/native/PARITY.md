@@ -17,8 +17,8 @@ The Affordance column below shows what each existing component styles today; the
 | native-0.1.0, built | 172 | A native module exists in `registry.json`. |
 | native-0.1.0, planned (missing) | 0 | Foundation component that 0.1.0 must add; not built yet. |
 | web-only | 90 | Stays web-only, with a concrete reason and the native equivalent when there is one. |
-| later | 70 | Native releases after 0.1.0: 0.2.0 (20), 0.3.0 (36), 0.4.0 (12), 0.5.0 (2). |
-| **Web components** | **332** | One entry each. |
+| later | 71 | Native releases after 0.1.0: 0.2.0 (20), 0.3.0 (37), 0.4.0 (12), 0.5.0 (2). |
+| **Web components** | **333** | One entry each. |
 | Native-only primitives | 3 | `icon`, `stack`, `spacer`: no web component behind them (0 planned, 3 built). |
 
 Foundation set: 41 rows, 40 exist on native, 0 missing, 1 mapped to a native equivalent. Open decisions: 0.
@@ -337,14 +337,15 @@ native-0.1.0 11 · web-only 0 · later 16
 | `tutorial-complete` | organisms | native-0.1.0 | — | atoms/tutorial-complete |  |
 | `tutorial-filters` | molecules | native-0.1.0 | — | atoms/tutorial-filters |  |
 
-### Content (27)
+### Content (28)
 
-native-0.1.0 13 · web-only 10 · later 4
+native-0.1.0 13 · web-only 10 · later 5
 
 | Component | Web | Status | Target | Native / equivalent | Reason and needs |
 | --- | --- | --- | --- | --- | --- |
 | `accordion` | atoms | native-0.1.0 | — | molecules/accordion |  |
 | `animated-testimonials` | atoms | native-0.1.0 | — | atoms/animated-testimonials |  |
+| `audio-player` | molecules | later | 0.3.0 | — | Native audio playback needs a playback module. Needs: expo-audio. |
 | `bento-grid` | atoms | web-only | — | `grid`, `card` | Responsive CSS grid of marketing feature cards. |
 | `blog-card` | molecules | web-only | — | `card`, `link` | Blog preview card built on next/link for SEO pages. |
 | `callout` | atoms | native-0.1.0 | — | atoms/callout |  |
