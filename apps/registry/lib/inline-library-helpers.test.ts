@@ -13,7 +13,7 @@ import {
 } from "../scripts/registry-ui-exports";
 
 const libraryRoot = join(__dirname, "../../../packages/ui/src/lib");
-const publishedExports = readPublishedExports("^0.4.0");
+const publishedExports = readPublishedExports("0.4.0");
 
 describe("inlineLibraryHelpers", () => {
   it("copies an unpublished pure helper and preserves imports that stable provides", () => {
@@ -141,7 +141,7 @@ describe("inlineLibraryHelpers", () => {
     const exempt = registry.items
       .filter(
         ({ name }) =>
-          missingItemUiPresetRules(files, "^0.4.0", name).length === 0,
+          missingItemUiPresetRules(files, "0.4.0", name).length === 0,
       )
       .map(({ name }) => name);
 
@@ -160,7 +160,7 @@ describe("inlineLibraryHelpers", () => {
           `import { ${component} } from "@vllnt/ui"; export const Example = ${component};`,
         ],
       ]);
-      expect(missingItemUiPresetRules(files, "^0.4.0", name)).toContain(
+      expect(missingItemUiPresetRules(files, "0.4.0", name)).toContain(
         "data-hit-row",
       );
 
@@ -177,7 +177,7 @@ describe("inlineLibraryHelpers", () => {
     "toolbar",
   ])("keeps the dense hit-area override on stable for %s", (name) => {
     const item = registry.items.find((entry) => entry.name === name);
-    expect(item?.dependencies).toContain("@vllnt/ui@^0.4.0");
+    expect(item?.dependencies).toContain("@vllnt/ui");
   });
 
   it("follows the imported package binding and its runtime dependencies", () => {
@@ -188,7 +188,7 @@ describe("inlineLibraryHelpers", () => {
         'import { TextField as Field } from "@vllnt/ui"; export const Example = Field;',
       ],
     ]);
-    expect(missingItemUiPresetRules(files, "^0.4.0", "example")).toContain(
+    expect(missingItemUiPresetRules(files, "0.4.0", "example")).toContain(
       "--target-min",
     );
 
@@ -200,7 +200,7 @@ describe("inlineLibraryHelpers", () => {
         "export const Example = ToastTitle;",
       ].join("\n"),
     );
-    expect(missingItemUiPresetRules(files, "^0.4.0", "example")).toEqual([]);
+    expect(missingItemUiPresetRules(files, "0.4.0", "example")).toEqual([]);
   });
 
   it("checks used helper bindings and lets a dense override supply its own size", () => {
@@ -215,10 +215,10 @@ describe("inlineLibraryHelpers", () => {
       publishedExports,
     );
     files.set(path, code);
-    expect(missingItemUiPresetRules(files, "^0.4.0", "example")).toEqual([]);
+    expect(missingItemUiPresetRules(files, "0.4.0", "example")).toEqual([]);
 
     files.set(path, code.replace("className={dense}", "className={grow}"));
-    expect(missingItemUiPresetRules(files, "^0.4.0", "example")).toEqual(
+    expect(missingItemUiPresetRules(files, "0.4.0", "example")).toEqual(
       expect.arrayContaining(["ui-hit-area", "--target-min"]),
     );
   });
@@ -231,16 +231,16 @@ describe("inlineLibraryHelpers", () => {
       export const Example = <button>{/* data-hit-row */}Save</button>;
     `;
 
-    expect(missingUiPresetRules(source, "^0.4.0")).toEqual([]);
+    expect(missingUiPresetRules(source, "0.4.0")).toEqual([]);
   });
 
-  it("checks preset markers against the lowest published version in the range", () => {
+  it("checks preset markers against the published stable baseline", () => {
     const source = `
       const example = <button data-hit-row="" data-input="touch"
         className={HIT_AREA + " ui-effect-clip ui-magnetic-button ui-hit-area [min-width:var(--target-min)]"} />;
     `;
 
-    expect(missingUiPresetRules(source, "^0.4.0")).toEqual([
+    expect(missingUiPresetRules(source, "0.4.0")).toEqual([
       "ui-effect-clip",
       "ui-magnetic-button",
       "ui-hit-area",
@@ -249,7 +249,7 @@ describe("inlineLibraryHelpers", () => {
       "data-input",
       "--target-min",
     ]);
-    expect(missingUiPresetRules(source, "^0.5.0")).toEqual([]);
+    expect(missingUiPresetRules(source, "0.5.0")).toEqual([]);
   });
 
   it("inlines the standalone effect button helper", () => {

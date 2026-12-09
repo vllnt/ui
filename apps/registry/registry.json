@@ -25,7 +25,13 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "accordion",
@@ -40,7 +46,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7"
       ],
       "category": "content",
@@ -57,7 +63,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/accordion/accordion.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "activity-heatmap",
@@ -72,14 +85,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "activity-log",
@@ -111,6 +131,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/activity-log/activity-log.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -126,7 +152,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -144,7 +170,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/agent-activity/agent-activity.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "ai-artifact",
@@ -180,6 +213,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/ai-artifact/ai-artifact.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -213,6 +252,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/ai-chat-input/ai-chat-input.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -228,7 +273,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "ai",
@@ -245,7 +290,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/ai-message-bubble/ai-message-bubble.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "ai-sidebar",
@@ -272,7 +324,13 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "ai-source-citation",
@@ -287,7 +345,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "ai",
@@ -304,7 +362,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/ai-source-citation/ai-source-citation.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "ai-streaming-text",
@@ -319,7 +384,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "ai",
       "version": "0.4.0",
@@ -335,7 +400,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/ai-streaming-text/ai-streaming-text.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "ai-tool-call-display",
@@ -354,7 +426,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -372,7 +444,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/ai-tool-call-display/ai-tool-call-display.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "alert",
@@ -387,7 +466,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "data",
@@ -404,7 +483,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/alert/alert.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "alert-dialog",
@@ -436,6 +522,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/alert-dialog/alert-dialog.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -451,14 +543,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "anchor-port",
@@ -473,14 +572,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "animated-beam",
@@ -495,14 +601,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "stability": "stable",
       "version": "0.4.0",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "animated-grid-pattern",
@@ -517,14 +630,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "stability": "stable",
       "version": "0.4.0",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "animated-list",
@@ -539,7 +659,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "stability": "stable",
@@ -555,7 +675,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/animated-list/animated-list.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "animated-tabs",
@@ -574,7 +701,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "navigation",
       "stability": "stable",
@@ -590,7 +717,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/animated-tabs/animated-tabs.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "animated-testimonials",
@@ -609,7 +743,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "stability": "stable",
@@ -625,7 +759,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/animated-testimonials/animated-testimonials.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "animated-text",
@@ -640,7 +781,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
@@ -656,7 +797,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/animated-text/animated-text.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "animated-tooltip",
@@ -671,14 +819,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "overlay",
       "stability": "stable",
       "version": "0.4.0",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "annotation",
@@ -693,14 +848,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "learning",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "approval-request",
@@ -723,7 +885,13 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "area-chart",
@@ -738,14 +906,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "aspect-ratio",
@@ -760,7 +935,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
@@ -776,7 +951,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/aspect-ratio/aspect-ratio.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "audio-player",
@@ -830,6 +1012,12 @@
           "aria-expanded"
         ],
         "notes": "The seek slider announces elapsed time and duration. Audio load errors use an alert."
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -856,7 +1044,13 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "avatar",
@@ -871,7 +1065,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "class-variance-authority@^0.7.1"
       ],
@@ -889,7 +1083,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/avatar/avatar.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "avatar-group",
@@ -904,7 +1105,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "data",
@@ -921,7 +1122,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/avatar-group/avatar-group.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "badge",
@@ -936,7 +1144,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "core",
@@ -953,7 +1161,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/badge/badge.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "banner",
@@ -968,7 +1183,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -986,7 +1201,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/banner/banner.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "bar-chart",
@@ -1001,14 +1223,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "bento-grid",
@@ -1023,14 +1252,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "stability": "stable",
       "version": "0.4.0",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "blog-card",
@@ -1060,7 +1296,13 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "blur-reveal",
@@ -1075,7 +1317,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "stability": "stable",
@@ -1091,7 +1333,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/blur-reveal/blur-reveal.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "border-beam",
@@ -1106,14 +1355,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "bottom-activity-strip",
@@ -1132,14 +1388,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "bottom-bar",
@@ -1154,7 +1417,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "navigation",
       "version": "0.4.0",
@@ -1170,7 +1433,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/bottom-bar/bottom-bar.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "breadcrumb",
@@ -1202,6 +1472,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/breadcrumb/breadcrumb.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -1311,6 +1587,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/button/button.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -1330,7 +1612,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "form",
@@ -1347,7 +1629,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/button-group/button-group.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "calendar",
@@ -1366,7 +1655,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7"
       ],
       "category": "form",
@@ -1383,7 +1672,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/calendar/calendar.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "callout",
@@ -1398,7 +1694,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "version": "0.4.0",
@@ -1414,7 +1710,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/callout/callout.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "candlestick-chart",
@@ -1429,7 +1732,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "data",
@@ -1437,7 +1740,14 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "canvas-shell",
@@ -1452,14 +1762,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "canvas-view",
@@ -1474,14 +1791,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "card",
@@ -1496,7 +1820,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "version": "0.4.0",
@@ -1512,7 +1836,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/card/card.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "card-flip",
@@ -1531,14 +1862,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "stability": "stable",
       "version": "0.4.0",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "carousel",
@@ -1571,6 +1909,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/carousel/carousel.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -1602,6 +1946,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/category-filter/category-filter.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -1617,7 +1967,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -1635,7 +1985,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/chain-of-thought/chain-of-thought.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "chat-dock-section",
@@ -1658,7 +2015,13 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "checkbox",
@@ -1691,6 +2054,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/checkbox/checkbox.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -1722,6 +2091,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/checkbox-group/checkbox-group.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -1741,7 +2116,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "learning",
       "version": "0.4.0",
@@ -1757,7 +2132,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/checklist/checklist.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "choropleth-map",
@@ -1776,14 +2158,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "chronological-timeline",
@@ -1798,14 +2187,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "civilization-card",
@@ -1828,7 +2224,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "educational",
@@ -1836,7 +2232,14 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "code-block",
@@ -1872,7 +2275,13 @@
       },
       "devDependencies": [
         "@types/react-syntax-highlighter@^15.5.13"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "code-playground",
@@ -1895,7 +2304,13 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "collapsible",
@@ -1910,7 +2325,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7"
       ],
       "category": "content",
@@ -1927,7 +2342,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/collapsible/collapsible.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "color-picker",
@@ -1958,6 +2380,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/color-picker/color-picker.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -2106,6 +2534,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/combobox/combobox.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -2121,7 +2555,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -2139,7 +2573,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/command/command.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "command-dock",
@@ -2158,14 +2599,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "navigation",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "comment-pin",
@@ -2184,14 +2632,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "comparison",
@@ -2206,7 +2661,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "data",
@@ -2214,7 +2669,14 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "completion-dialog",
@@ -2245,6 +2707,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/completion-dialog/completion-dialog.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -2260,14 +2728,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "content-intro",
@@ -2302,6 +2777,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/content-intro/content-intro.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -2321,14 +2802,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "context-menu",
@@ -2343,7 +2831,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7"
       ],
       "category": "overlay",
@@ -2360,7 +2848,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/context-menu/context-menu.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "contribution-graph",
@@ -2375,14 +2870,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "conversation-thread",
@@ -2397,7 +2899,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "ai",
@@ -2414,7 +2916,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/conversation-thread/conversation-thread.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "cookie-consent",
@@ -2442,7 +2951,13 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "copy-button",
@@ -2474,6 +2989,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/copy-button/copy-button.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -2489,7 +3010,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -2505,7 +3026,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/organisms/countdown-timer/countdown-timer.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "credit-badge",
@@ -2520,7 +3048,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "version": "0.4.0",
@@ -2536,7 +3064,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/credit-badge/credit-badge.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "cta-band",
@@ -2551,7 +3086,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "content",
@@ -2559,7 +3094,14 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "curriculum",
@@ -2574,7 +3116,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -2583,7 +3125,14 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "cursor",
@@ -2598,14 +3147,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "stability": "stable",
       "version": "0.4.0",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "data-list",
@@ -2620,7 +3176,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "data",
@@ -2637,7 +3193,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/data-list/data-list.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "data-table",
@@ -2661,7 +3224,13 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "date-field",
@@ -2697,6 +3266,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/date-field/date-field.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -2729,6 +3304,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/date-picker/date-picker.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -2761,6 +3342,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/organisms/date-range-picker/date-range-picker.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -2780,7 +3367,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -2818,7 +3405,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/dialog/dialog.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "display",
@@ -2833,7 +3427,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "core",
       "version": "0.4.0",
@@ -2852,7 +3446,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/display/display.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "dock",
@@ -2867,14 +3468,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "navigation",
       "stability": "stable",
       "version": "0.4.0",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "document-sibling-nav",
@@ -2889,7 +3497,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "content",
@@ -2906,7 +3514,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/document-sibling-nav/document-sibling-nav.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "dot-pattern",
@@ -2921,14 +3536,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "stability": "stable",
       "version": "0.4.0",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "drawer",
@@ -2943,7 +3565,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7"
       ],
       "category": "overlay",
@@ -2960,7 +3582,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/drawer/drawer.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "dropdown-menu",
@@ -2992,6 +3621,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/dropdown-menu/dropdown-menu.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -3007,14 +3642,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "overlay",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "empty-state",
@@ -3029,7 +3671,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "core",
@@ -3054,7 +3696,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/empty-state/empty-state.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "era-comparison",
@@ -3073,14 +3722,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "educational",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "exercise",
@@ -3116,6 +3772,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/exercise/exercise.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -3131,7 +3793,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7"
       ],
       "category": "content",
@@ -3148,7 +3810,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/expandable-cards/expandable-cards.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "faq",
@@ -3163,7 +3832,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -3181,7 +3850,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/faq/faq.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "field",
@@ -3196,7 +3872,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "class-variance-authority@^0.7.1"
       ],
@@ -3214,7 +3890,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/field/field.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "fieldset",
@@ -3229,7 +3912,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "form",
       "version": "0.4.0",
@@ -3245,7 +3928,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/fieldset/fieldset.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "file-upload",
@@ -3277,6 +3967,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/file-upload/file-upload.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -3296,7 +3992,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "form",
@@ -3313,7 +4009,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/filter-bar/filter-bar.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "flashcard",
@@ -3345,6 +4048,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/flashcard/flashcard.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -3384,6 +4093,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/floating-action-button/floating-action-button.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -3399,14 +4114,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "navigation",
       "stability": "stable",
       "version": "0.4.0",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "floating-toolbar",
@@ -3425,7 +4147,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "version": "0.4.0",
@@ -3441,7 +4163,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/floating-toolbar/floating-toolbar.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "flow-diagram",
@@ -3456,14 +4185,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "follow-mode",
@@ -3482,14 +4218,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "form",
@@ -3504,7 +4247,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "react-hook-form@^7.92.0"
       ],
       "category": "form",
@@ -3521,7 +4264,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/form/form.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "gantt-chart",
@@ -3540,14 +4290,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "gauge-chart",
@@ -3562,14 +4319,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "geography-quiz-map",
@@ -3588,14 +4352,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "glass-card",
@@ -3610,14 +4381,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "stability": "stable",
       "version": "0.4.0",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "glass-panel",
@@ -3632,14 +4410,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "glass-progress",
@@ -3654,7 +4439,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "stability": "stable",
@@ -3670,7 +4455,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/glass-progress/glass-progress.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "globe-3d",
@@ -3689,14 +4481,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "grid",
@@ -3711,7 +4510,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "core",
       "version": "0.4.0",
@@ -3727,7 +4526,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/grid/grid.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "group-hull",
@@ -3742,14 +4548,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "handoff-beacon",
@@ -3768,14 +4581,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "heading",
@@ -3790,7 +4610,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "core",
       "version": "0.4.0",
@@ -3810,7 +4630,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/heading/heading.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "heat-map-overlay",
@@ -3829,14 +4656,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "heat-overlay",
@@ -3855,14 +4689,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "historic-timeline",
@@ -3885,14 +4726,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "historical-figure-card",
@@ -3907,7 +4755,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -3916,7 +4764,14 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "horizontal-scroll-row",
@@ -3956,6 +4811,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/horizontal-scroll-row/horizontal-scroll-row.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -3971,7 +4832,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7"
       ],
       "category": "overlay",
@@ -3979,7 +4840,14 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "infinite-plane",
@@ -3998,14 +4866,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "inline-input",
@@ -4036,6 +4911,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/inline-input/inline-input.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -4067,6 +4948,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/input/input.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -4082,7 +4969,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "form",
@@ -4099,7 +4986,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/input-group/input-group.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "input-otp",
@@ -4114,7 +5008,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -4132,7 +5026,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/input-otp/input-otp.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "interactive-timeline",
@@ -4167,6 +5068,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/organisms/interactive-timeline/interactive-timeline.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -4182,7 +5089,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "form",
@@ -4199,7 +5106,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/item/item.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "jarvis-dock",
@@ -4218,7 +5132,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "navigation",
       "version": "0.4.0",
@@ -4226,7 +5140,14 @@
       "replacedBy": "command-dock",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "kbd",
@@ -4241,7 +5162,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -4250,7 +5171,14 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "key-concept",
@@ -4265,14 +5193,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "learning",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "keyboard-shortcuts-help",
@@ -4287,7 +5222,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7"
       ],
       "category": "learning",
@@ -4304,7 +5239,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/keyboard-shortcuts-help/keyboard-shortcuts-help.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "knowledge-check",
@@ -4335,7 +5277,13 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "label",
@@ -4350,7 +5298,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "class-variance-authority@^0.7.1"
       ],
@@ -4368,7 +5316,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/label/label.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "lang-provider",
@@ -4390,7 +5345,13 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "launcher-dock",
@@ -4405,7 +5366,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "navigation",
@@ -4413,7 +5374,14 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "learning-objectives",
@@ -4428,7 +5396,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "learning",
@@ -4436,7 +5404,14 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "left-rail",
@@ -4451,14 +5426,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "navigation",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "line-chart",
@@ -4473,14 +5455,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "link",
@@ -4517,6 +5506,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/link/link.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -4532,14 +5527,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "stability": "stable",
       "version": "0.4.0",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "list-box",
@@ -4554,7 +5556,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -4572,7 +5574,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/list-box/list-box.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "live-cursor",
@@ -4591,14 +5600,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "live-feed",
@@ -4613,7 +5629,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -4629,7 +5645,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/live-feed/live-feed.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "magnetic",
@@ -4644,14 +5667,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "stability": "stable",
       "version": "0.4.0",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "magnetic-button",
@@ -4681,7 +5711,13 @@
       "version": "0.4.0",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "map-2d",
@@ -4707,7 +5743,13 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "map-timeline",
@@ -4726,14 +5768,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "market-treemap",
@@ -4748,7 +5797,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "data",
@@ -4756,7 +5805,14 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "marquee",
@@ -4775,7 +5831,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "utility",
@@ -4792,7 +5848,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/marquee/marquee.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "mdx-content",
@@ -4821,7 +5884,13 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "menubar",
@@ -4836,7 +5905,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7"
       ],
       "category": "navigation",
@@ -4853,7 +5922,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/menubar/menubar.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "meteors",
@@ -4868,14 +5944,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "stability": "stable",
       "version": "0.4.0",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "meter",
@@ -4890,7 +5973,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "class-variance-authority@^0.7.1"
       ],
@@ -4908,7 +5991,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/meter/meter.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "metric-cluster",
@@ -4927,7 +6017,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -4943,7 +6033,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/metric-cluster/metric-cluster.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "metric-gauge",
@@ -4958,14 +6055,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "mini-map-panel",
@@ -4980,14 +6084,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "model-comparison",
@@ -5014,7 +6125,13 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "model-selector",
@@ -5046,6 +6163,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/model-selector/model-selector.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -5083,6 +6206,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/multi-select/multi-select.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -5102,14 +6231,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "native-select",
@@ -5141,6 +6277,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/native-select/native-select.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -5164,7 +6306,13 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "navigation-menu",
@@ -5179,7 +6327,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "class-variance-authority@^0.7.1",
         "lucide-react@^0.468.0 || ^1.73.0"
@@ -5198,7 +6346,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/navigation-menu/navigation-menu.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "newsletter-signup",
@@ -5225,7 +6380,13 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "number-input",
@@ -5257,6 +6418,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/number-input/number-input.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -5272,7 +6439,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
@@ -5288,7 +6455,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/number-ticker/number-ticker.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "object-card",
@@ -5310,7 +6484,13 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "object-handle",
@@ -5329,14 +6509,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "object-inspector",
@@ -5355,14 +6542,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "order-book",
@@ -5377,14 +6571,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "order-summary",
@@ -5407,7 +6608,13 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "overview-board",
@@ -5439,6 +6646,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/overview-board/overview-board.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -5470,6 +6683,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/pagination/pagination.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -5485,7 +6704,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "core",
       "version": "0.4.0",
@@ -5501,7 +6720,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/panel/panel.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "parallel-timeline",
@@ -5520,14 +6746,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "educational",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "particles",
@@ -5542,14 +6775,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "stability": "stable",
       "version": "0.4.0",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "password-input",
@@ -5581,6 +6821,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/password-input/password-input.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -5596,7 +6842,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "form",
       "version": "0.4.0",
@@ -5612,7 +6858,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/phone-input/phone-input.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "pie-chart",
@@ -5627,14 +6880,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "plan-badge",
@@ -5649,7 +6909,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "version": "0.4.0",
@@ -5665,7 +6925,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/plan-badge/plan-badge.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "playback-ghost",
@@ -5684,14 +6951,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "policy-delivery-panel",
@@ -5710,14 +6984,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "popover",
@@ -5732,7 +7013,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7"
       ],
       "category": "overlay",
@@ -5749,7 +7030,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/popover/popover.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "presence-stack",
@@ -5768,7 +7056,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -5784,7 +7072,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/presence-stack/presence-stack.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "presence-sync-indicator",
@@ -5803,7 +7098,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -5819,7 +7114,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/presence-sync-indicator/presence-sync-indicator.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "pricing-table",
@@ -5846,7 +7148,13 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "primary-source-viewer",
@@ -5872,7 +7180,13 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "pro-tip",
@@ -5887,14 +7201,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "learning",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "profile-section",
@@ -5916,7 +7237,13 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "progress-bar",
@@ -5931,7 +7258,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "class-variance-authority@^0.7.1"
       ],
@@ -5949,7 +7276,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/progress-bar/progress-bar.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "progress-card",
@@ -5972,7 +7306,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -5988,7 +7322,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/organisms/progress-card/progress-card.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "progress-tracker",
@@ -6003,7 +7344,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "learning",
       "version": "0.4.0",
@@ -6019,7 +7360,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/organisms/progress-tracker/progress-tracker.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "progressive-blur",
@@ -6034,14 +7382,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "stability": "stable",
       "version": "0.4.0",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "prompt-input",
@@ -6060,7 +7415,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "ai",
@@ -6077,7 +7432,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/prompt-input/prompt-input.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "prompt-templates",
@@ -6104,7 +7466,13 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "property-section",
@@ -6127,14 +7495,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "prose",
@@ -6149,7 +7524,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "core",
       "version": "0.4.0",
@@ -6159,7 +7534,14 @@
       },
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "pull-quote",
@@ -6174,7 +7556,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "content",
@@ -6182,7 +7564,14 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "qr-code",
@@ -6197,14 +7586,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "core",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "quiz",
@@ -6223,7 +7619,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "learning",
       "version": "0.4.0",
@@ -6239,7 +7635,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/quiz/quiz.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "radar-chart",
@@ -6254,14 +7657,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "radio-group",
@@ -6294,6 +7704,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/radio-group/radio-group.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -6309,7 +7725,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "form",
       "version": "0.4.0",
@@ -6325,7 +7741,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/range-calendar/range-calendar.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "rating",
@@ -6340,7 +7763,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -6358,7 +7781,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/rating/rating.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "reasoning",
@@ -6373,7 +7803,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -6391,7 +7821,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/reasoning/reasoning.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "relationship-inspector",
@@ -6410,14 +7847,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "resizable",
@@ -6432,7 +7876,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/core@0.1.0-beta.7",
         "@ui-sdk/react@0.1.0-beta.7",
         "lucide-react@^0.468.0 || ^1.73.0"
@@ -6451,7 +7895,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/resizable/resizable.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "reveal-text",
@@ -6466,7 +7917,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "stability": "stable",
@@ -6482,7 +7933,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/reveal-text/reveal-text.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "right-dock",
@@ -6501,14 +7959,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "navigation",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "role-badge",
@@ -6523,7 +7988,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "version": "0.4.0",
@@ -6539,7 +8004,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/role-badge/role-badge.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "route-map",
@@ -6558,14 +8030,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "routing-assignment-panel",
@@ -6584,14 +8063,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "run-timeline",
@@ -6610,14 +8096,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "runtime-overview-panel",
@@ -6636,14 +8129,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "sankey-chart",
@@ -6658,14 +8158,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "scope-selector",
@@ -6692,7 +8199,13 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "scramble-text",
@@ -6707,7 +8220,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "stability": "stable",
@@ -6723,7 +8236,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/scramble-text/scramble-text.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "scrim",
@@ -6738,7 +8258,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "overlay",
@@ -6746,7 +8266,14 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "scroll-area",
@@ -6761,7 +8288,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7"
       ],
       "category": "utility",
@@ -6769,7 +8296,14 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "scroll-progress",
@@ -6784,7 +8318,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "stability": "stable",
@@ -6800,7 +8334,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/scroll-progress/scroll-progress.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "search-bar",
@@ -6831,6 +8372,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/search-bar/search-bar.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -6872,6 +8419,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/search-dialog/search-dialog.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -6904,6 +8457,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/search-field/search-field.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -6941,6 +8500,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/segmented-control/segmented-control.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -6974,6 +8539,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/select/select.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -6993,14 +8564,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "selection-presence",
@@ -7019,14 +8597,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "separator",
@@ -7041,7 +8626,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "core",
       "version": "0.4.0",
@@ -7057,7 +8642,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/separator/separator.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "settings-list",
@@ -7072,7 +8664,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -7081,7 +8673,14 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "severity-badge",
@@ -7096,7 +8695,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "data",
@@ -7113,7 +8712,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/severity-badge/severity-badge.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "share-dialog",
@@ -7132,7 +8738,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "overlay",
       "version": "0.4.0",
@@ -7148,7 +8754,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/share-dialog/share-dialog.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "share-dialog-people",
@@ -7176,7 +8789,13 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "share-section",
@@ -7195,7 +8814,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "version": "0.4.0",
@@ -7211,7 +8830,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/share-section/share-section.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "sheet",
@@ -7226,7 +8852,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "class-variance-authority@^0.7.1",
         "lucide-react@^0.468.0 || ^1.73.0"
@@ -7245,7 +8871,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/sheet/sheet.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "shimmer-button",
@@ -7275,7 +8908,13 @@
       "version": "0.4.0",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "shimmer-text",
@@ -7290,7 +8929,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "stability": "stable",
@@ -7306,7 +8945,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/shimmer-text/shimmer-text.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "shine-border",
@@ -7321,14 +8967,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "stability": "stable",
       "version": "0.4.0",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "shiny-button",
@@ -7358,7 +9011,13 @@
       "version": "0.4.0",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "sidebar",
@@ -7394,6 +9053,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/sidebar/sidebar.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -7409,7 +9074,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "navigation",
       "version": "0.4.0",
@@ -7425,7 +9090,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/sidebar-provider/sidebar-provider.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "sidebar-toggle",
@@ -7457,6 +9129,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/sidebar-toggle/sidebar-toggle.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -7503,7 +9181,13 @@
       "stability": "stable",
       "dependencies": [
         "@vllnt/ui@canary"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "site-frame",
@@ -7526,7 +9210,13 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "site-header",
@@ -7589,7 +9279,13 @@
       "dependencies": [
         "@vllnt/ui@canary",
         "@ui-sdk/core@0.1.0-beta.7"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "site-header-static",
@@ -7643,7 +9339,13 @@
       "stability": "stable",
       "dependencies": [
         "@vllnt/ui@canary"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "site-main",
@@ -7658,14 +9360,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "navigation",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "site-shell",
@@ -7687,7 +9396,13 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "site-shell-static",
@@ -7709,7 +9424,13 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "skeleton",
@@ -7724,7 +9445,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "core",
       "version": "0.4.0",
@@ -7740,7 +9461,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/skeleton/skeleton.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "skip-link",
@@ -7770,7 +9498,13 @@
       "stability": "stable",
       "dependencies": [
         "@vllnt/ui@canary"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "slider",
@@ -7806,6 +9540,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/slider/slider.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -7845,6 +9585,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/slideshow/slideshow.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -7864,14 +9610,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "sparkles",
@@ -7886,14 +9639,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "stability": "stable",
       "version": "0.4.0",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "sparkline-grid",
@@ -7908,7 +9668,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "data",
@@ -7916,7 +9676,14 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "spinner",
@@ -7931,7 +9698,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
@@ -7947,7 +9714,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/spinner/spinner.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "spinning-text",
@@ -7962,7 +9736,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "stability": "stable",
@@ -7978,7 +9752,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/spinning-text/spinning-text.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "spotlight-card",
@@ -7993,14 +9774,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "stability": "stable",
       "version": "0.4.0",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "stat-card",
@@ -8015,7 +9803,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -8033,7 +9821,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/stat-card/stat-card.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "state-badge-overlay",
@@ -8052,14 +9847,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "status-board",
@@ -8074,7 +9876,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -8090,7 +9892,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/status-board/status-board.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "status-indicator",
@@ -8105,7 +9914,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "data",
@@ -8122,7 +9931,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/status-indicator/status-indicator.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "step-by-step",
@@ -8141,7 +9957,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "learning",
       "version": "0.4.0",
@@ -8157,7 +9973,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/step-by-step/step-by-step.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "step-navigation",
@@ -8176,7 +9999,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "navigation",
       "version": "0.4.0",
@@ -8192,7 +10015,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/step-navigation/step-navigation.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "stepper",
@@ -8207,7 +10037,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "learning",
@@ -8224,7 +10054,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/stepper/stepper.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "sticky-metric",
@@ -8243,7 +10080,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -8259,7 +10096,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/sticky-metric/sticky-metric.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "story-map",
@@ -8278,14 +10122,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "subscription-card",
@@ -8307,7 +10158,13 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "switch",
@@ -8343,6 +10200,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/switch/switch.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -8358,14 +10221,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "table-of-contents",
@@ -8384,14 +10254,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "table-of-contents-panel",
@@ -8410,7 +10287,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7"
       ],
       "category": "utility",
@@ -8418,7 +10295,14 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "tabs",
@@ -8455,6 +10339,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/tabs/tabs.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -8474,7 +10364,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "form",
@@ -8491,7 +10381,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/tag-group/tag-group.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "tags-input",
@@ -8506,7 +10403,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "form",
@@ -8523,7 +10420,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/tags-input/tags-input.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "terminal",
@@ -8555,6 +10459,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/terminal/terminal.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -8570,7 +10480,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "core",
@@ -8590,7 +10500,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/text/text.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "text-animate",
@@ -8605,7 +10522,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "stability": "stable",
@@ -8621,7 +10538,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/text-animate/text-animate.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "text-field",
@@ -8652,6 +10576,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/text-field/text-field.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -8667,7 +10597,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "stability": "stable",
@@ -8683,7 +10613,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/text-reveal/text-reveal.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "text-shimmer",
@@ -8698,7 +10635,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "stability": "stable",
@@ -8714,7 +10651,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/text-shimmer/text-shimmer.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "textarea",
@@ -8729,7 +10673,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "core",
       "version": "0.4.0",
@@ -8745,7 +10689,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/textarea/textarea.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "theme-bar",
@@ -8772,7 +10723,13 @@
       "dependencies": [
         "@vllnt/ui@canary",
         "next-themes@>=0.4.0"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "theme-preset-provider",
@@ -8787,14 +10744,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "theme-provider",
@@ -8809,7 +10773,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "next-themes@>=0.4.0"
       ],
       "category": "utility",
@@ -8817,7 +10781,14 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "theme-switcher",
@@ -8832,14 +10803,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "theme-toggle",
@@ -8862,7 +10840,13 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "thinking-block",
@@ -8877,7 +10861,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
@@ -8895,7 +10879,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/thinking-block/thinking-block.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "thread-bubble",
@@ -8914,14 +10905,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "threshold-ring",
@@ -8940,14 +10938,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "ticker-tape",
@@ -8966,7 +10971,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "data",
@@ -8974,7 +10979,14 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "tilt-card",
@@ -8989,14 +11001,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "stability": "stable",
       "version": "0.4.0",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "time-field",
@@ -9032,6 +11051,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/organisms/time-field/time-field.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -9064,6 +11089,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/organisms/time-picker/time-picker.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -9079,7 +11110,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "content",
@@ -9087,7 +11118,14 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "timeline-scrubber",
@@ -9106,7 +11144,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "form",
       "version": "0.4.0",
@@ -9122,7 +11160,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/timeline-scrubber/timeline-scrubber.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "tldr-section",
@@ -9137,7 +11182,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7"
       ],
       "category": "content",
@@ -9154,7 +11199,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/tldr-section/tldr-section.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "toast",
@@ -9194,6 +11246,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/toast/toast.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -9231,6 +11289,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/toggle/toggle.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -9267,6 +11331,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/toggle-group/toggle-group.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -9286,7 +11356,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "core",
       "version": "0.4.0",
@@ -9302,7 +11372,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/toolbar/toolbar.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "tooltip",
@@ -9317,7 +11394,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "@ui-sdk/react@0.1.0-beta.7"
       ],
       "category": "overlay",
@@ -9334,7 +11411,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/tooltip/tooltip.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "top-bar",
@@ -9349,7 +11433,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "navigation",
       "version": "0.4.0",
@@ -9365,7 +11449,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/top-bar/top-bar.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "tour",
@@ -9396,6 +11487,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/tour/tour.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -9415,14 +11512,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "billing",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "tree-view",
@@ -9441,7 +11545,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data-display",
       "version": "0.4.0",
@@ -9457,7 +11561,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/organisms/tree-view/tree-view.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "truncated-text",
@@ -9472,7 +11583,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "utility",
       "version": "0.4.0",
@@ -9488,7 +11599,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/truncated-text/truncated-text.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "tutorial-card",
@@ -9511,14 +11629,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "learning",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "tutorial-complete",
@@ -9558,6 +11683,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/tutorial-complete/tutorial-complete.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -9577,7 +11708,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "learning",
@@ -9594,7 +11725,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/tutorial-filters/tutorial-filters.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "tutorial-intro-content",
@@ -9613,7 +11751,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "react-markdown@^10.1.0"
       ],
       "category": "learning",
@@ -9621,7 +11759,14 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "tutorial-mdx",
@@ -9648,7 +11793,13 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "typewriter",
@@ -9663,7 +11814,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "content",
       "stability": "stable",
@@ -9679,7 +11830,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/typewriter/typewriter.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "typography",
@@ -9694,7 +11852,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "class-variance-authority@^0.7.1"
       ],
       "category": "core",
@@ -9702,7 +11860,14 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "usage-breakdown",
@@ -9717,7 +11882,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "data",
@@ -9725,7 +11890,14 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "video-embed",
@@ -9740,7 +11912,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "content",
@@ -9748,7 +11920,14 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "view-switcher",
@@ -9783,6 +11962,12 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/view-switcher/view-switcher.tsx",
         "status": "experimental"
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
       }
     },
     {
@@ -9802,14 +11987,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "navigation",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "vllnt-mark",
@@ -9824,14 +12016,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "core",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "wallet-card",
@@ -9853,7 +12052,13 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     },
     {
       "name": "watchlist",
@@ -9868,7 +12073,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0",
+        "@vllnt/ui",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "data",
@@ -9876,7 +12081,14 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "workspace-switcher",
@@ -9895,7 +12107,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "navigation",
       "version": "0.4.0",
@@ -9911,7 +12123,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/workspace-switcher/workspace-switcher.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "world-breadcrumbs",
@@ -9930,14 +12149,21 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "navigation",
       "version": "0.4.0",
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "world-clock-bar",
@@ -9952,7 +12178,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@^0.4.0"
+        "@vllnt/ui"
       ],
       "category": "data",
       "version": "0.4.0",
@@ -9968,7 +12194,14 @@
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/world-clock-bar/world-clock-bar.tsx",
         "status": "experimental"
-      }
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.4.0"
+        }
+      },
+      "docs": "Requires @vllnt/ui 0.4.0 or newer. If your app is older, run npm install @vllnt/ui@^0.4.0 or pnpm add @vllnt/ui@^0.4.0."
     },
     {
       "name": "zoom-hud",
@@ -9991,7 +12224,13 @@
       "stability": "stable",
       "platforms": [
         "web"
-      ]
+      ],
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.4.0"
+        }
+      }
     }
   ],
   "version": "0.4.0",

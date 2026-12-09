@@ -39,7 +39,7 @@ Open a PR that:
 - Runs `pnpm changelog:assemble x.y.z`, which folds the `changelog.d/` fragments of root `CHANGELOG.md` and `packages/ui/CHANGELOG.md` into a new `## [x.y.z] - <today, UTC>` section under the empty `[Unreleased]`, one heading per type, and deletes them. Edit the assembled section by hand afterwards (intro, component count delta). The release job runs `pnpm changelog:check --release` and fails while a fragment is left. A cut may land first as `## [x.y.z] - Unreleased` (`pnpm changelog:assemble x.y.z --date Unreleased`; the release job only needs the `## [x.y.z]` prefix). A fragment that merges after such a cut cannot be assembled again: `changelog:assemble` refuses because `## [x.y.z]` already exists. Move its entry into that section under the matching `###` heading by hand and delete the fragment, or the release job's `changelog:check --release` fails; the PR the tag points at must put the date there, because `packages/ui/CHANGELOG.md` ships in the npm tarball. `apps/registry/lib/changelog-structure.test.ts` fails when no `## [x.y.z]` section exists for the package version. Root `CHANGELOG.md` is the source used for the website, feeds, and GitHub Release notes.
 - Syncs docs that name a count or version: component count in `README.md` + `packages/ui/README.md`, the `packages/ui/package.json` `"description"`, `docs/ARCHITECTURE.md`, and the ROADMAP status line. The count is `registry.items.length`; `apps/registry/lib/component-count.test.ts` guards the enforced surfaces (changelog snapshot, home copy, PWA manifest).
 
-Do **not** touch `PUBLISHED_VERSION` in `apps/registry/scripts/inline-component-source.ts` here — that pins the shadcn install target and must only advance **after** the new version is live on npm `latest` (see step 3). Bumping it before publish makes the deployed registry advertise `@vllnt/ui@^{x.y.z}` while npm `latest` is still the previous version, breaking `npx shadcn add`.
+Advance `PUBLISHED_VERSION` in `apps/registry/scripts/inline-component-source.ts` only **after** the new version is live on npm `latest` (see step 3). The registry uses this baseline to determine which components can use the stable package npm installs by default.
 
 Merge the PR normally. The canary workflow on `main` will immediately publish `@vllnt/ui@{x.y.z}-canary.{sha}` — a dress-rehearsal of the release tarball.
 
@@ -66,24 +66,23 @@ CI will:
 
 After a transient failure, re-run the failed jobs of the tag run; the publish and release steps skip work that is already done. A tag that failed verification published nothing. Confirm that npm has no such version, then fix `main` through a PR and push a new tag (see [Rollback](#rollback) before deleting any tag).
 
-### 3. Point the registry at the published version (post-publish)
+### 3. Advance the registry's stable baseline (post-publish)
 
 Once `@vllnt/ui@{x.y.z}` is live on npm `latest`, open a small follow-up PR that:
 
 - Sets `PUBLISHED_VERSION` in `apps/registry/scripts/inline-component-source.ts` to `{x.y.z}`.
 - Packs the published npm version, extracts it, and runs `pnpm -F @vllnt/ui-registry registry:snapshot-exports <extracted-package-dir> {x.y.z}`. Commit the resulting export snapshot.
-- Runs `pnpm -F @vllnt/ui-registry registry:build` and commits the regenerated `registry.json` and `lib/component-metadata.json` (the install target becomes `@vllnt/ui@^{x.y.z}` and item versions update). The `registry/default` shims are untracked build output and are regenerated on every build.
+- Runs `pnpm -F @vllnt/ui-registry registry:build` and commits the regenerated `registry.json` and `lib/component-metadata.json` (item versions and stable compatibility update). The `registry/default` shims are untracked build output and are regenerated on every build.
 
 The `registry:check` and `registry:integrity` CI guards check the regenerated
 registry and each item's imports. Items that need newer APIs still use the
 `canary` dist-tag. Items whose imports are covered by the new stable snapshot
-switch to its caret range automatically.
+use the bare `@vllnt/ui` dependency automatically.
 
 The integrity gate also type-checks stable-targeted items against the npm
-tarball for the lowest version in their range. Set `REGISTRY_UI_TARBALL` to the
-path of a cached tarball to run the gate offline when there is one stable
-version in the registry. If a stable export's signature is too old, record
-the affected item and version in `STABLE_TYPE_GAPS` in
+tarball for the published stable baseline. Set `REGISTRY_UI_TARBALL` to the
+path of that tarball to run the gate offline. If a stable export's signature is
+too old, record the affected item and version in `STABLE_TYPE_GAPS` in
 `inline-component-source.ts` so the item uses canary for that release.
 
 ## Experimental native canaries
@@ -246,8 +245,8 @@ The next canary publish moves `canary` again, so this only holds until the rever
 
 - **Apps that use `@vllnt/ui`** (the Maia and PaaS apps and the others). Each app's maintainer pins back to `GOOD` with an exact version and no caret, then runs the app's build and tests: `pnpm add --save-exact @vllnt/ui@GOOD` or `npm install --save-exact @vllnt/ui@GOOD`. An app that already uses an API only `BAD` has reverts that code in the same PR. A lockfile keeps `BAD` until it changes, whatever `latest` says. When the patch is live, the app moves to it with another exact pin. An app that follows `@canary` pins one exact canary version until `canary` is healthy.
 - **Native apps** pin `@vllnt/ui-native` to an exact version. Its exact core dependency follows.
-- **Registry installs.** Items install `@vllnt/ui@^{PUBLISHED_VERSION}` (`apps/registry/scripts/inline-component-source.ts`), which advances only after a release is live (step 3 of the stable release). If that follow-up PR has not landed, nothing is advertised and nothing changes. If it has, open a PR that sets `PUBLISHED_VERSION` back to `GOOD`, run `pnpm -F @vllnt/ui-registry registry:build`, and commit the regenerated `registry.json` and `lib/component-metadata.json`. Advance it again to the patch once the patch is live. `scripts/release-guard.test.mjs` pins the current value, so change it there in the same PR.
-- **shadcn installs** read that registry. Files an earlier `npx shadcn add` already copied into an app stay as they are; the app's maintainer adds the item again after the registry serves `GOOD`.
+- **Registry installs.** Moving npm `latest` back changes what fresh stable installs resolve. If the registry baseline was already advanced to `BAD`, open a PR that sets `PUBLISHED_VERSION` back to `GOOD`, run `pnpm -F @vllnt/ui-registry registry:build`, and commit the regenerated `registry.json` and `lib/component-metadata.json`. Advance it again to the patch once the patch is live. `scripts/release-guard.test.mjs` pins the current value, so change it there in the same PR.
+- **shadcn installs** copy files into the app. After pinning the app to `GOOD`, add the affected stable item again once the registry serves compatible files.
 
 ### 5. Who acts
 

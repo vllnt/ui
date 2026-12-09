@@ -74,7 +74,7 @@ export function dependencyName(entry: string): string {
  * A registry item's npm `dependencies`, computed from what its files import:
  * `name@range` with the range `@vllnt/ui` declares for the package, so the
  * installed file resolves the version the library ships with (`@ui-sdk/react`
- * keeps its exact pin). `uiDependency` (`@vllnt/ui@<range>`) always comes
+ * keeps its exact pin). `uiDependency` always comes
  * first, and `next` never appears. Throws for an import `@vllnt/ui` does not
  * declare.
  */

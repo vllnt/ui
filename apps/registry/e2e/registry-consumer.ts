@@ -13,8 +13,7 @@ import {
   unpackPublishedPackage,
 } from "../scripts/registry-published-package";
 import {
-  publishedVersion,
-  UI_CANARY_RANGE,
+  UI_CANARY_DEPENDENCY,
   UI_PACKAGE,
 } from "../scripts/registry-ui-exports";
 
@@ -25,6 +24,7 @@ const DESCRIPTORS = new URL("../public/r/", import.meta.url);
 const CONSUMER_PATH = "/registry-consumer-fixture";
 
 type Descriptor = {
+  version: string;
   dependencies: string[];
   devDependencies?: string[];
   files: { content: string; path: string }[];
@@ -39,22 +39,22 @@ export async function buildConsumer(
   const descriptor = JSON.parse(
     await readFile(new URL(`${item}.json`, DESCRIPTORS), "utf8"),
   ) as Descriptor;
-  const range = descriptor.dependencies
-    .find((entry) => entry.startsWith(`${UI_PACKAGE}@`))
-    ?.slice(UI_PACKAGE.length + 1);
-  if (!range) {
+  const dependency = descriptor.dependencies.find(
+    (entry) => dependencyName(entry) === UI_PACKAGE,
+  );
+  if (dependency !== UI_PACKAGE && dependency !== UI_CANARY_DEPENDENCY) {
     throw new Error(`Item "${item}" must declare a ${UI_PACKAGE} dependency.`);
   }
 
   const directory = testInfo.outputPath("registry-consumer", item);
   try {
-    const isCanary = range === UI_CANARY_RANGE;
+    const isCanary = dependency === UI_CANARY_DEPENDENCY;
     const packageRoot = isCanary
       ? WORKSPACE_UI
       : resolve(directory, "node_modules", UI_PACKAGE);
     const packageDependencies = isCanary
       ? []
-      : await unpackPublishedPackage(packageRoot, publishedVersion(range));
+      : await unpackPublishedPackage(packageRoot, descriptor.version);
     linkDependencies(directory, [
       ...packageDependencies,
       ...descriptor.dependencies.map(dependencyName),

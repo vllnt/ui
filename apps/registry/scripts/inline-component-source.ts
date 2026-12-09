@@ -88,7 +88,7 @@ import {
   missingUiExports,
   missingItemUiPresetRules,
   readPublishedExports,
-  UI_CANARY_RANGE,
+  UI_CANARY_DEPENDENCY,
   UI_PACKAGE as PACKAGE_NAME,
 } from "./registry-ui-exports";
 
@@ -128,11 +128,13 @@ type ComponentMeta = {
   a11y?: A11ySchema;
 };
 
-// Published baseline for shadcn installs and version stamps. Advance it and
-// refresh its export snapshot after npm publishes a new stable release.
+// Advance the baseline and refresh its export snapshot after publishing a stable release.
 const PUBLISHED_VERSION = "0.4.0";
-const PACKAGE_VERSION_RANGE = `^${PUBLISHED_VERSION}`;
-const publishedExports = readPublishedExports(PACKAGE_VERSION_RANGE);
+const publishedExports = readPublishedExports(PUBLISHED_VERSION);
+const stableUpgradeTarget = `${PACKAGE_NAME}@^${PUBLISHED_VERSION}`;
+const stableInstallDocs =
+  `Requires ${PACKAGE_NAME} ${PUBLISHED_VERSION} or newer. ` +
+  `If your app is older, run npm install ${stableUpgradeTarget} or pnpm add ${stableUpgradeTarget}.`;
 
 // The stable export exists, but its signature lacks an option the shim uses.
 const STABLE_TYPE_GAPS = new Map([
@@ -508,14 +510,17 @@ for (const item of registry.items) {
     ),
     ...missingItemUiPresetRules(
       sourcesByPath,
-      PACKAGE_VERSION_RANGE,
+      PUBLISHED_VERSION,
       item.name,
     ).map((marker) => `preset rule ${marker}`),
   ].sort();
   const typeGap = STABLE_TYPE_GAPS.get(item.name);
   if (typeGap?.version === PUBLISHED_VERSION) missingStable.push(typeGap.reason);
-  const range = missingStable.length ? UI_CANARY_RANGE : PACKAGE_VERSION_RANGE;
-  if (range === UI_CANARY_RANGE) {
+  // Shadcn adds a bare name only when the consumer has no declared version.
+  const uiDependency = missingStable.length
+    ? UI_CANARY_DEPENDENCY
+    : PACKAGE_NAME;
+  if (uiDependency === UI_CANARY_DEPENDENCY) {
     const unpublished = [
       ...new Set(
         sources.flatMap((source) => missingUiExports(source, publicExports)),
@@ -535,7 +540,7 @@ for (const item of registry.items) {
   item.dependencies = itemDependencies(
     sources,
     declaredVersions,
-    `${PACKAGE_NAME}@${range}`,
+    uiDependency,
   );
   const typesDependencies = itemTypesDependencies(
     item.dependencies,
@@ -548,10 +553,7 @@ for (const item of registry.items) {
   }
 }
 
-const promotedShellParts = alignSiteShellUiChannel(
-  registry.items,
-  PACKAGE_VERSION_RANGE,
-);
+const promotedShellParts = alignSiteShellUiChannel(registry.items);
 canaryItems += promotedShellParts.length;
 for (const name of promotedShellParts) {
   console.log(`Canary dependency for ${name}: shared site shell channel.`);
@@ -561,6 +563,21 @@ for (const name of promotedShellParts) {
 registry.items = registry.items.filter(
   (item) => !RESERVED_REGISTRY_NAMES.has(item.name),
 );
+
+for (const item of registry.items) {
+  const channel = item.dependencies?.includes(UI_CANARY_DEPENDENCY)
+    ? "canary"
+    : "stable";
+  item.meta = {
+    ...item.meta,
+    vllntUi: { channel, minVersion: PUBLISHED_VERSION },
+  };
+  if (channel === "stable") {
+    item.docs = stableInstallDocs;
+  } else {
+    delete item.docs;
+  }
+}
 
 // Clean up any lingering shim directories for the dropped names
 for (const name of RESERVED_REGISTRY_NAMES) {

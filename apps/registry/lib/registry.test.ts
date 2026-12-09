@@ -33,6 +33,32 @@ describe("registry choice dependencies", () => {
   );
 });
 
+it("publishes the stable baseline and install channel for every item", () => {
+  const { items, version } = registry;
+  expect(version).toMatch(/^\d+\.\d+\.\d+$/);
+  items.forEach((rawItem) => {
+    const item = registryComponentSchema.parse(rawItem);
+    const channel = item.dependencies?.includes("@vllnt/ui@canary")
+      ? "canary"
+      : "stable";
+    expect(item.meta?.vllntUi, item.name).toEqual({
+      channel,
+      minVersion: version,
+    });
+    if (channel === "stable") {
+      expect(item.docs, item.name).toContain(
+        `Requires @vllnt/ui ${version} or newer.`,
+      );
+      expect(item.docs, item.name).toContain(
+        `npm install @vllnt/ui@^${version}`,
+      );
+      expect(item.docs, item.name).toContain(`pnpm add @vllnt/ui@^${version}`);
+    } else {
+      expect(item.docs, item.name).toBeUndefined();
+    }
+  });
+});
+
 describe("registry component platforms", () => {
   it("accepts a web-only descriptor", () => {
     expect(registryComponentSchema.parse(baseComponent).platforms).toEqual([
