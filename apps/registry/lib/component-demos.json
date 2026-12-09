@@ -415,7 +415,7 @@
   },
   {
     "component": "map-timeline",
-    "durationMs": 5700,
+    "durationMs": 4000,
     "id": "educational-maptimeline--demo",
     "title": "Map Timeline demo"
   },

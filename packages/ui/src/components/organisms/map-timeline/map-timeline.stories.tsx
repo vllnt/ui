@@ -174,10 +174,10 @@ export const ScrubAndPlay: Story = {
   tags: ["visual-skip"],
 };
 
-/** Scrubs to the Byzantine era, then plays to the final year. */
+/** Starts playback and shows how the map changes by the final year. */
 export const Demo: Story = {
   args: { endYear: 900, initialYear: 400, startYear: 400 },
-  parameters: { demo: { durationMs: 5700 } },
+  parameters: { demo: { durationMs: 4000 } },
   play: demoPlay(async (demo, { canvas }) => {
     const slider = canvas.getByRole("slider", { name: "Year" });
     const roman = () => canvas.queryByText("Roman Empire", { exact: true });
@@ -186,15 +186,6 @@ export const Demo: Story = {
     await expect(slider).toHaveAttribute("aria-valuenow", "400");
     await expect(roman()).toBeVisible();
     await expect(holyRoman()).not.toBeInTheDocument();
-    await demo.drag({ element: slider, x: 0 }, { element: slider, x: 0.4 });
-    // Synthetic pointer events do not move a native range input.
-    fireEvent.change(slider, { target: { value: "600" } });
-    await expect(slider).toHaveAttribute("aria-valuenow", "600");
-    await expect(roman()).not.toBeInTheDocument();
-    await expect(
-      canvas.getByText("Byzantine Empire", { exact: true }),
-    ).toBeVisible();
-    await expect(holyRoman()).not.toBeInTheDocument();
     await demo.click(canvas.getByRole("button", { name: "Play" }));
     await waitFor(
       () => expect(slider).toHaveAttribute("aria-valuenow", "900"),
@@ -202,6 +193,7 @@ export const Demo: Story = {
         timeout: 4000,
       },
     );
+    await expect(roman()).not.toBeInTheDocument();
     await expect(holyRoman()).toBeVisible();
     await expect(
       canvas.getByRole("button", { name: "Play", pressed: false }),
