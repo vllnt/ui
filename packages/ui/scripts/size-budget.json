@@ -8,6 +8,7 @@
     }
   },
   "checks": [
+    { "name": "AudioPlayer", "export": "AudioPlayer", "maxBytes": 80000 },
     { "name": "Button", "export": "Button", "maxBytes": 19900 },
     { "name": "Badge", "export": "Badge", "maxBytes": 19700 },
     { "name": "Card", "export": "Card", "maxBytes": 17200 },
