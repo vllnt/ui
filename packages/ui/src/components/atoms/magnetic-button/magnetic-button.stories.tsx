@@ -1,5 +1,7 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, waitFor } from "storybook/test";
+import { demoPlay } from "../../../../.storybook/demo";
 import { pressStoryKey } from "../../../../.storybook/story-keyboard";
 
 import { withWrapper } from "../../../../.storybook/decorators";
@@ -62,4 +64,38 @@ export const PointerAndActivation: Story = {
   },
   // The play changes focus and transform while Visual Diff would capture it.
   tags: ["visual-skip"],
+};
+
+export const Demo: Story = {
+  args: { ...Strong.args, children: "Save draft" },
+  parameters: { demo: { durationMs: 4600 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const button = canvas.getByRole("button", { name: "Save draft" });
+    await demo.hover(canvas.getByText("Save draft", { exact: true }));
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    await waitFor(() =>
+      expect(button.style.transform).toMatch(reduced ? /^$/ : /^translate\(-/),
+    );
+    await demo.click(button);
+    await expect(canvas.getByRole("status")).toHaveTextContent("Draft saved");
+  }),
+  render: (args) => {
+    const [saved, setSaved] = useState(false);
+    return (
+      <div className="grid justify-items-start gap-3">
+        <MagneticButton
+          {...args}
+          className={`${args.className ?? ""} pr-8`}
+          onClick={() => setSaved(true)}
+        >
+          <span>{args.children}</span>
+        </MagneticButton>
+        <p className="text-sm" role="status">
+          {saved ? "Draft saved" : "Unsaved draft"}
+        </p>
+      </div>
+    );
+  },
+  // The scripted interaction changes the story during visual captures.
+  tags: ["demo", "visual-skip"],
 };

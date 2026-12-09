@@ -3864,6 +3864,10 @@
       {
         "id": "core-link--activate",
         "name": "Activate"
+      },
+      {
+        "id": "core-link--demo",
+        "name": "Demo"
       }
     ],
     "title": "Link"
@@ -3978,6 +3982,10 @@
       {
         "id": "effects-magnetic--pointer-pull",
         "name": "Pointer Pull"
+      },
+      {
+        "id": "effects-magnetic--demo",
+        "name": "Demo"
       }
     ],
     "title": "Magnetic"
@@ -4002,6 +4010,10 @@
       {
         "id": "effects-magneticbutton--pointer-and-activation",
         "name": "Pointer And Activation"
+      },
+      {
+        "id": "effects-magneticbutton--demo",
+        "name": "Demo"
       }
     ],
     "title": "Magnetic Button"
@@ -4123,6 +4135,10 @@
       {
         "id": "utility-marquee--pause-and-play",
         "name": "Pause And Play"
+      },
+      {
+        "id": "utility-marquee--demo",
+        "name": "Demo"
       }
     ],
     "title": "Marquee"
@@ -4572,6 +4588,10 @@
       {
         "id": "canvas-objecthandle--activate",
         "name": "Activate"
+      },
+      {
+        "id": "canvas-objecthandle--demo",
+        "name": "Demo"
       }
     ],
     "title": "Object Handle"

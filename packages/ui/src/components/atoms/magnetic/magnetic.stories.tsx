@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
+import { demoPlay } from "../../../../.storybook/demo";
 import { withWrapper } from "../../../../.storybook/decorators";
 
 import { Magnetic } from "./magnetic";
@@ -54,4 +55,36 @@ export const PointerPull: Story = {
   // Its play function changes the story on load: the visual diff would
   // capture it mid-play.
   tags: ["visual-skip"],
+};
+
+export const Demo: Story = {
+  args: Strong.args,
+  parameters: { demo: { durationMs: 4600 }, storyGate: { motion: true } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const card = canvas.getByTestId("magnetic-card");
+    const label = canvas.getByText("Studio pass");
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    await demo.hover(label);
+    await waitFor(() =>
+      expect(card.style.transform).toMatch(reduced ? /^$/ : /^translate\(-/),
+    );
+    const caption = canvas.getByText("Move away to release the card");
+    await demo.hover(caption);
+    await waitFor(() => expect(card.style.transform).toBe(""));
+    await expect(caption).toBeVisible();
+  }),
+  render: (args) => (
+    <figure className="grid justify-items-start gap-4">
+      <Magnetic
+        {...args}
+        className={`${args.className ?? ""} pr-12`}
+        data-testid="magnetic-card"
+      >
+        <span>Studio pass</span>
+      </Magnetic>
+      <figcaption className="text-sm">Move away to release the card</figcaption>
+    </figure>
+  ),
+  // The scripted interaction changes the story during visual captures.
+  tags: ["demo", "visual-skip"],
 };

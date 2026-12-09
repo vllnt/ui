@@ -1,5 +1,7 @@
+import { useState } from "react";
 import type { MouseEvent } from "react";
 import { expect, fn } from "storybook/test";
+import { demoPlay, stayOnPage } from "../../../../.storybook/demo";
 import { pressStoryKey } from "../../../../.storybook/story-keyboard";
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -73,4 +75,45 @@ export const Activate: Story = {
   },
   // The play moves focus while Visual Diff would capture it.
   tags: ["visual-skip"],
+};
+
+const DOC_PAGES = [
+  { href: "/quick-start", title: "Quick start" },
+  { href: "/examples", title: "Examples" },
+];
+
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 4600 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const status = canvas.getByRole("status");
+    await demo.click(canvas.getByRole("link", { name: "Quick start" }));
+    await expect(status).toHaveTextContent("Opened Quick start");
+    await demo.click(canvas.getByRole("link", { name: "Examples" }));
+    await expect(status).toHaveTextContent("Opened Examples");
+  }),
+  render: (args) => {
+    const [page, setPage] = useState("Documentation");
+    return (
+      <div
+        className="grid gap-3"
+        onClickCapture={stayOnPage((url) => {
+          const destination = DOC_PAGES.find(({ href }) => href === url.pathname);
+          if (destination) setPage(`Opened ${destination.title}`);
+        })}
+      >
+        <nav aria-label="Documentation" className="flex gap-4">
+          {DOC_PAGES.map(({ href, title }) => (
+            <Link {...args} href={href} key={href}>
+              {title}
+            </Link>
+          ))}
+        </nav>
+        <p className="text-sm" role="status">
+          {page}
+        </p>
+      </div>
+    );
+  },
+  // The scripted interaction changes the story during visual captures.
+  tags: ["demo", "visual-skip"],
 };
