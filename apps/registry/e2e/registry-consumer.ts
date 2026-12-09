@@ -1,5 +1,5 @@
-import { readFile, rm } from "node:fs/promises";
-import { basename, dirname, isAbsolute, resolve } from "node:path";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { basename, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { type Page, type TestInfo } from "@playwright/test";
@@ -7,6 +7,7 @@ import tailwindcss, { type Config } from "tailwindcss";
 import ts from "typescript";
 import { build } from "vite";
 
+import { dependencyName } from "../lib/item-dependencies";
 import {
   linkDependencies,
   unpackPublishedPackage,
@@ -25,6 +26,7 @@ const CONSUMER_PATH = "/registry-consumer-fixture";
 
 type Descriptor = {
   dependencies: string[];
+  devDependencies?: string[];
   files: { content: string; path: string }[];
 };
 
@@ -44,25 +46,38 @@ export async function buildConsumer(
     throw new Error(`Item "${item}" must declare a ${UI_PACKAGE} dependency.`);
   }
 
-  if (range === UI_CANARY_RANGE) {
-    return bundleConsumer(WORKSPACE_UI, descriptor, entry, checkTypes);
-  }
-
   const directory = testInfo.outputPath("registry-consumer", item);
   try {
-    const packageRoot = resolve(directory, "node_modules", UI_PACKAGE);
-    const dependencies = await unpackPublishedPackage(
+    const isCanary = range === UI_CANARY_RANGE;
+    const packageRoot = isCanary
+      ? WORKSPACE_UI
+      : resolve(directory, "node_modules", UI_PACKAGE);
+    const packageDependencies = isCanary
+      ? []
+      : await unpackPublishedPackage(packageRoot, publishedVersion(range));
+    linkDependencies(directory, [
+      ...packageDependencies,
+      ...descriptor.dependencies.map(dependencyName),
+      ...(descriptor.devDependencies ?? []).map(dependencyName),
+      "react",
+      "react-dom",
+      "@types/react",
+      "@types/react-dom",
+    ]);
+    return await bundleConsumer(
+      directory,
       packageRoot,
-      publishedVersion(range),
+      descriptor,
+      entry,
+      checkTypes,
     );
-    linkDependencies(directory, dependencies);
-    return await bundleConsumer(packageRoot, descriptor, entry, checkTypes);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
 }
 
 async function bundleConsumer(
+  directory: string,
   packageRoot: string,
   descriptor: Descriptor,
   entrySource: string,
@@ -71,24 +86,28 @@ async function bundleConsumer(
   const { default: uiPreset } = (await import(
     pathToFileURL(resolve(packageRoot, "dist/tailwind-preset.js")).href
   )) as { default: Config };
-  const entry = resolve(WORKSPACE_UI, "src/registry-consumer.tsx");
-  const sources = new Map([[entry, entrySource]]);
+  const entry = resolve(directory, "src/registry-consumer.tsx");
+  const components = resolve(directory, "src/components/ui");
+  await mkdir(components, { recursive: true });
+  await writeFile(entry, entrySource);
+
+  // The CLI installs registry:component files side by side in its UI directory.
+  const sources = [entry];
   for (const file of descriptor.files) {
-    const filename = resolve(
-      WORKSPACE_UI,
-      "src/components/ui",
-      basename(file.path),
-    );
-    if (sources.has(filename)) {
+    const filename = resolve(components, basename(file.path));
+    if (sources.includes(filename)) {
       throw new Error(`Two registry files install as ${basename(filename)}`);
     }
-    sources.set(filename, file.content);
+    await writeFile(filename, file.content);
+    sources.push(filename);
   }
 
-  if (checkTypes) typeCheckConsumer(packageRoot, sources);
+  if (checkTypes) {
+    const styleTypes = resolve(directory, "styles.d.ts");
+    await writeFile(styleTypes, 'declare module "@vllnt/ui/styles.css";\n');
+    typeCheckConsumer(directory, packageRoot, [...sources, styleTypes]);
+  }
 
-  // The CLI installs these registry:component files side by side in its UI directory.
-  // Tailwind scans their contents and the app entry without writing any files.
   const result = await build({
     configFile: false,
     // Vite leaves these references intact when bundling in library mode.
@@ -96,7 +115,7 @@ async function bundleConsumer(
       "process.env": "{}",
       "process.env.NODE_ENV": JSON.stringify("production"),
     },
-    root: WORKSPACE_UI,
+    root: directory,
     resolve: {
       alias: [
         {
@@ -111,25 +130,6 @@ async function bundleConsumer(
     },
     logLevel: "error",
     oxc: { jsx: { runtime: "automatic" } },
-    plugins: [
-      {
-        name: "registry-consumer-files",
-        resolveId(id, importer) {
-          const path = isAbsolute(id)
-            ? id
-            : importer && id.startsWith(".")
-              ? resolve(dirname(importer), id)
-              : undefined;
-          if (!path) return;
-          return [path, `${path}.ts`, `${path}.tsx`].find((file) =>
-            sources.has(file),
-          );
-        },
-        load(id) {
-          return sources.get(id);
-        },
-      },
-    ],
     css: {
       postcss: {
         plugins: [
@@ -137,17 +137,19 @@ async function bundleConsumer(
             presets: [uiPreset],
             content: [
               resolve(packageRoot, "dist/**/*.js"),
-              ...[...sources].map(([path, raw]) => ({
-                raw,
-                extension: path.endsWith(".tsx") ? "tsx" : "ts",
-              })),
+              ...sources,
             ],
           }),
         ],
       },
     },
     build: {
-      lib: { entry, name: "RegistryConsumer", formats: ["iife"] },
+      lib: {
+        entry,
+        name: "RegistryConsumer",
+        fileName: "registry-consumer",
+        formats: ["iife"],
+      },
       write: false,
     },
   });
@@ -165,8 +167,12 @@ async function bundleConsumer(
   return { script: script.code, style: Buffer.from(style.source).toString() };
 }
 
-function typeCheckConsumer(packageRoot: string, sources: Map<string, string>) {
-  const options: ts.CompilerOptions = {
+function typeCheckConsumer(
+  directory: string,
+  packageRoot: string,
+  sources: string[],
+) {
+  const program = ts.createProgram(sources, {
     target: ts.ScriptTarget.ES2022,
     module: ts.ModuleKind.ESNext,
     moduleResolution: ts.ModuleResolutionKind.Bundler,
@@ -174,35 +180,18 @@ function typeCheckConsumer(packageRoot: string, sources: Map<string, string>) {
     strict: true,
     skipLibCheck: true,
     noEmit: true,
+    noUncheckedSideEffectImports: true,
     paths: { [UI_PACKAGE]: [resolve(packageRoot, "dist/index.d.ts")] },
+    typeRoots: [resolve(directory, "node_modules/@types")],
     types: ["react"],
-  };
-  const host = ts.createCompilerHost(options);
-  const virtualDirectories = new Set(
-    [...sources.keys()].flatMap((file) => [
-      dirname(file),
-      dirname(dirname(file)),
-    ]),
-  );
-  const program = ts.createProgram([...sources.keys()], options, {
-    ...host,
-    directoryExists: (path) =>
-      virtualDirectories.has(path) || ts.sys.directoryExists(path),
-    fileExists: (path) => sources.has(path) || host.fileExists(path),
-    getSourceFile(path, target, onError, createNew) {
-      const code = sources.get(path);
-      return code === undefined
-        ? host.getSourceFile(path, target, onError, createNew)
-        : ts.createSourceFile(path, code, target, true);
-    },
   });
   const diagnostics = ts.getPreEmitDiagnostics(program);
   if (diagnostics.length) {
     throw new Error(
       ts.formatDiagnostics(diagnostics, {
-        getCanonicalFileName: host.getCanonicalFileName,
-        getCurrentDirectory: host.getCurrentDirectory,
-        getNewLine: host.getNewLine,
+        getCanonicalFileName: (file) => file,
+        getCurrentDirectory: () => directory,
+        getNewLine: () => "\n",
       }),
     );
   }
