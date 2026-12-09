@@ -204,6 +204,15 @@
       "propsGap": []
     },
     {
+      "name": "audio-player",
+      "level": "molecules",
+      "status": "later",
+      "category": "content",
+      "reason": "Native audio playback needs a playback module.",
+      "target": "0.3.0",
+      "dependency": "expo-audio"
+    },
+    {
       "name": "auto-reload",
       "level": "molecules",
       "status": "later",
