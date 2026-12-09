@@ -370,6 +370,7 @@
       "nativeFamilyDescription": "Parcourez les composants {label} actuellement implementes pour le renderer Natif.",
       "noPlatformResults": "Aucun composant de cette famille ne prend en charge le renderer selectionne.",
       "registryJsonDescription": "Descripteur par composant : props, schema d'accessibilite et exemples d'usage.",
+      "siteShellsBlurb": "Structurez un site avec des zones de page accessibles, des menus de navigation et des reglages de theme. Les cadres de site complets reunissent ces elements.",
       "title": "Familles de composants"
     },
     "home": {

@@ -80,6 +80,10 @@ pnpm dlx shadcn@latest add https://ui.vllnt.com/r/button.json
 
 Remplacez `button` par n'importe quel slug de composant depuis l'[index des composants](/fr/components).
 
+### Assembler le cadre d’un site
+
+`site-footer`, `site-header`, `site-header-static`, `skip-link` et `theme-bar` installent tous `@vllnt/ui@canary`. Vous pouvez ajouter ces cinq composants dans l’ordre de votre choix. Conservez `@vllnt/ui` sur le canal canary lorsque vous les utilisez ensemble. Si l’ajout d’un autre composant du registre reinstalle la version stable, executez `pnpm add @vllnt/ui@canary` pour revenir au canal canary.
+
 ## Configuration de Tailwind
 
 Pour les installations depuis le registre, ajoutez `@vllnt/ui/tailwind-preset` et importez `@vllnt/ui/styles.css` une seule fois au point d'entree de votre application, car le preset et la feuille de style fournissent ensemble les zones d'interaction pour les modes tactile et spatial.

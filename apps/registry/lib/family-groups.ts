@@ -8,10 +8,9 @@ import type { ComponentCategory } from "@/types/registry";
  * single flat grid.
  */
 export type FamilyGroup = {
-  readonly blurb: string;
   readonly heading: string;
   readonly slugs: readonly string[];
-};
+} & ({ readonly blurb: string } | { readonly blurbKey: "siteShellsBlurb" });
 
 type FamilyGroupSet = {
   readonly category: ComponentCategory;
@@ -248,10 +247,19 @@ const FAMILY_GROUPS: readonly FamilyGroupSet[] = [
         ],
       },
       {
-        blurb:
-          "The page landmark, theme-aware frame, and full site shells that put the header, page, and footer of a website in one order.",
+        blurbKey: "siteShellsBlurb",
         heading: "Site Shells",
-        slugs: ["site-main", "site-frame", "site-shell", "site-shell-static"],
+        slugs: [
+          "skip-link",
+          "site-main",
+          "site-frame",
+          "site-header",
+          "site-header-static",
+          "site-footer",
+          "theme-bar",
+          "site-shell",
+          "site-shell-static",
+        ],
       },
     ],
   },
@@ -442,9 +450,10 @@ const FAMILY_GROUPS: readonly FamilyGroupSet[] = [
       },
       {
         blurb:
-          "Content blocks for articles and docs — code blocks, callouts, video embeds, timelines, and MDX rendering.",
+          "Content blocks for articles and docs — code blocks, callouts, audio players, video embeds, timelines, and MDX rendering.",
         heading: "Article & Media Blocks",
         slugs: [
+          "audio-player",
           "callout",
           "code-block",
           "code-playground",

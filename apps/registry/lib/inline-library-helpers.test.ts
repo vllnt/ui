@@ -120,6 +120,17 @@ describe("inlineLibraryHelpers", () => {
     },
   );
 
+  it.each([
+    "site-footer",
+    "site-header",
+    "site-header-static",
+    "skip-link",
+    "theme-bar",
+  ])("keeps the shell family on canary when installing %s", (name) => {
+    const item = registry.items.find((entry) => entry.name === name);
+    expect(item?.dependencies).toContain("@vllnt/ui@canary");
+  });
+
   it("reports missing stable preset rules for every registry item", () => {
     const files = new Map([
       [

@@ -227,7 +227,9 @@ export default async function FamilyPage({ params }: Props) {
                       {section.heading}
                     </h2>
                     <p className="mt-2 max-w-2xl text-muted-foreground">
-                      {section.blurb}
+                      {"blurbKey" in section
+                        ? t(section.blurbKey)
+                        : section.blurb}
                     </p>
                     <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                       {section.slugs.map((slug) => (
