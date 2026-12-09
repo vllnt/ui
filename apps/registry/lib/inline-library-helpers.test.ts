@@ -120,6 +120,30 @@ describe("inlineLibraryHelpers", () => {
     },
   );
 
+  it("holds only the two spatial click regressions on stable", () => {
+    const stable = "^0.4.0";
+    const heldItems = ["number-input", "zoom-hud"];
+    // Give every item the same package dependency to check the scope of the hold.
+    const files = new Map([
+      [
+        "registry/default/example.tsx",
+        'import { Button } from "@vllnt/ui"; export const Example = Button;',
+      ],
+    ]);
+    const exempt = registry.items
+      .filter(
+        ({ name }) =>
+          missingItemUiPresetRules(files, stable, name).length === 0,
+      )
+      .map(({ name }) => name);
+    expect(exempt).toEqual(heldItems);
+
+    heldItems.forEach((name) => {
+      const item = registry.items.find((entry) => entry.name === name);
+      expect(item?.dependencies, name).toContain(`@vllnt/ui@${stable}`);
+    });
+  });
+
   it.each([
     "button-group",
     "calendar",

@@ -5190,7 +5190,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@canary",
+        "@vllnt/ui@^0.4.0",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "form",
@@ -9717,7 +9717,7 @@
       ],
       "registryDependencies": [],
       "dependencies": [
-        "@vllnt/ui@canary",
+        "@vllnt/ui@^0.4.0",
         "lucide-react@^0.468.0 || ^1.73.0"
       ],
       "category": "overlay",
