@@ -456,10 +456,28 @@
     "title": "Launcher Dock demo"
   },
   {
+    "component": "link",
+    "durationMs": 4600,
+    "id": "core-link--demo",
+    "title": "Link demo"
+  },
+  {
     "component": "list-box",
     "durationMs": 6000,
     "id": "form-listbox--demo",
     "title": "List Box demo"
+  },
+  {
+    "component": "magnetic",
+    "durationMs": 4600,
+    "id": "effects-magnetic--demo",
+    "title": "Magnetic demo"
+  },
+  {
+    "component": "magnetic-button",
+    "durationMs": 4600,
+    "id": "effects-magneticbutton--demo",
+    "title": "Magnetic Button demo"
   },
   {
     "component": "map-2d",
@@ -472,6 +490,12 @@
     "durationMs": 4000,
     "id": "educational-maptimeline--demo",
     "title": "Map Timeline demo"
+  },
+  {
+    "component": "marquee",
+    "durationMs": 4950,
+    "id": "utility-marquee--demo",
+    "title": "Marquee demo"
   },
   {
     "component": "menubar",
@@ -526,6 +550,12 @@
     "durationMs": 7000,
     "id": "form-numberinput--demo",
     "title": "Number Input demo"
+  },
+  {
+    "component": "object-handle",
+    "durationMs": 3600,
+    "id": "canvas-objecthandle--demo",
+    "title": "Object Handle demo"
   },
   {
     "component": "order-summary",
