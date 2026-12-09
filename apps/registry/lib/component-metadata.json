@@ -7969,6 +7969,10 @@
       {
         "id": "core-toolbar--keyboard-navigation",
         "name": "Keyboard Navigation"
+      },
+      {
+        "id": "core-toolbar--demo",
+        "name": "Demo"
       }
     ],
     "title": "Toolbar"

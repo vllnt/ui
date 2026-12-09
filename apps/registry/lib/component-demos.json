@@ -732,6 +732,12 @@
     "title": "Toggle Group demo"
   },
   {
+    "component": "toolbar",
+    "durationMs": 4500,
+    "id": "core-toolbar--demo",
+    "title": "Toolbar demo"
+  },
+  {
     "component": "tooltip",
     "durationMs": 5000,
     "id": "overlay-tooltip--demo",

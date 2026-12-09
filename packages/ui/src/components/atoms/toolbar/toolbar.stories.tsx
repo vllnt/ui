@@ -1,8 +1,11 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
+import { useState } from "react";
 
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, waitFor } from "storybook/test";
+
+import { demoPlay } from "../../../../.storybook/demo";
 import { Button } from "../button/button";
-import { Toolbar, ToolbarSeparator } from "./toolbar";
+import { Toolbar, type ToolbarProps, ToolbarSeparator } from "./toolbar";
 
 const meta = {
   args: {
@@ -90,4 +93,59 @@ export const KeyboardNavigation: Story = {
   // Its play function changes the story on load: the visual diff would
   // capture it mid-play.
   tags: ["visual-skip"],
+};
+
+const alignmentClasses = {
+  Center: "text-center",
+  Left: "text-left",
+  Right: "text-right",
+} as const;
+const alignments = ["Left", "Center", "Right"] as const;
+
+function ToolbarDemo(args: ToolbarProps) {
+  const [alignment, setAlignment] =
+    useState<(typeof alignments)[number]>("Left");
+
+  return (
+    <div className="space-y-2">
+      <Toolbar {...args}>
+        {alignments.map((name) => (
+          <Button
+            aria-pressed={alignment === name}
+            key={name}
+            onClick={() => setAlignment(name)}
+            size="sm"
+            type="button"
+            variant={alignment === name ? "default" : "ghost"}
+          >
+            {name}
+          </Button>
+        ))}
+      </Toolbar>
+      <p className={alignmentClasses[alignment]}>Notes from the studio</p>
+    </div>
+  );
+}
+
+export const Demo: Story = {
+  args: { "aria-label": "Text alignment" },
+  parameters: { demo: { durationMs: 4500 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const left = canvas.getByRole("button", { name: "Left" });
+    const center = canvas.getByRole("button", { name: "Center" });
+    const right = canvas.getByRole("button", { name: "Right" });
+    await waitFor(() => expect(left).toHaveAttribute("tabindex", "0"));
+
+    await demo.click(center);
+    await expect(center).toHaveAttribute("tabindex", "0");
+    await expect(left).toHaveAttribute("tabindex", "-1");
+    await expect(center).toHaveAttribute("aria-pressed", "true");
+
+    await demo.click(right);
+    await expect(right).toHaveAttribute("tabindex", "0");
+    await expect(center).toHaveAttribute("tabindex", "-1");
+    await expect(right).toHaveAttribute("aria-pressed", "true");
+  }),
+  render: (args) => <ToolbarDemo {...args} />,
+  tags: ["demo", "visual-skip"],
 };
