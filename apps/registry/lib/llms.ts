@@ -49,9 +49,13 @@ const CATEGORY_LABEL = new Map<string, string>([
   ["utility", "Utility"],
 ]);
 
+export const REGISTRY_SETUP =
+  "For copied components, add `@vllnt/ui/tailwind-preset`, import `@vllnt/ui/styles.css` once at the app entry, and include the copied paths in Tailwind `content` so touch and spatial hit targets work.";
+
 const INSTALL_DETAILS = [
   "Web: install a component with the shadcn CLI: " +
     `\`pnpm dlx shadcn@latest add ${SITE_URL}/r/<name>.json\`.`,
+  REGISTRY_SETUP,
   "Native is experimental and currently available from repository source only. The planned `pnpm add @vllnt/ui-native@canary` command becomes valid after the first synchronized canary is published. Check `/r/native/registry.json` first.",
 ].join(" ");
 

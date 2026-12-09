@@ -34,7 +34,7 @@ pnpm add @vllnt/ui
 
 ### shadcn registry
 
-Install individual components with the [shadcn](https://ui.shadcn.com) CLI — no package dependency, you own the code:
+Copy individual components into your app with the [shadcn](https://ui.shadcn.com) CLI. The CLI installs `@vllnt/ui` as a dependency.
 
 ```bash
 pnpm dlx shadcn@latest add https://ui.vllnt.com/r/button.json
@@ -45,6 +45,8 @@ Or by the `@vllnt-ui` namespace, which is listed in the [shadcn registry index](
 ```bash
 pnpm dlx shadcn@latest add @vllnt-ui/button
 ```
+
+Use the preset and stylesheet, and include the copied paths in Tailwind `content`. [Registry Tailwind setup](https://ui.vllnt.com/docs/installation)
 
 ## React Native source preview
 

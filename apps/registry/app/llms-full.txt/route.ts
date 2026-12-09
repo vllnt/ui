@@ -3,7 +3,7 @@ import { getPublishedArticles } from "@/lib/articles";
 import { getLatestReleaseRecords } from "@/lib/changelog";
 import { getPageContent } from "@/lib/content";
 import { getDesignGuideMarkdown } from "@/lib/design-guide";
-import { buildArticlePages } from "@/lib/llms";
+import { buildArticlePages, REGISTRY_SETUP } from "@/lib/llms";
 import {
   generateLlmsFullText,
   type LlmsFullPage,
@@ -68,6 +68,8 @@ const INSTALL_DETAILS = [
   `pnpm dlx shadcn@latest add ${SITE_URL}/r/<name>.json`,
   `# Or with npm: npx shadcn@latest add ${SITE_URL}/r/<name>.json`,
   "```",
+  "",
+  REGISTRY_SETUP,
   "",
   "Experimental React Native renderer (source preview only; no supported npm release yet):",
   "",

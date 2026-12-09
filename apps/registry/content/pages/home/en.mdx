@@ -1,6 +1,6 @@
 ---
 title: VLLNT UI - Component Registry
-description: 327 agent-first React components. Install with the shadcn CLI — no library to import, no version lock-in.
+description: 327 agent-first React components. Copy component source into your project with the shadcn CLI.
 type: home
 og:
   title: ui.vllnt.com
@@ -35,6 +35,8 @@ Replace `button.json` with any component name from the [registry](/components).
 There is no `@vllnt/cli`. The shadcn CLI already speaks the registry format — running it against `ui.vllnt.com/r/<name>.json` is the supported install path. Same UX, less to maintain.
 
 ## Usage after install
+
+Set up the Tailwind preset, stylesheet, and content paths before rendering copied components. [Registry Tailwind setup](/docs/installation)
 
 ```tsx
 import { Button } from "@/components/ui/button";

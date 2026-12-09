@@ -1,16 +1,16 @@
 ---
 title: CLI
-description: Utilisez la CLI shadcn avec les URL du registre VLLNT UI, les alias et des workflows d'equipe reproductibles.
+description: Utilisez la CLI shadcn avec les URL du registre, les alias et des workflows d'equipe reproductibles.
 type: docs
 og:
   title: CLI
-  description: Guide pratique de la CLI shadcn pour VLLNT UI
+  description: Guide pratique de la CLI shadcn pour les composants du registre
   type: docs
 ---
 
 # CLI
 
-Le registre VLLNT UI utilise la meme forme de descripteur JSON que celle attendue par la CLI shadcn. Vous pouvez installer les composants directement depuis des URL publiques sans ajouter de dependance de paquet personnalisee.
+Le registre utilise le format de descripteur JSON attendu par la CLI shadcn. Vous pouvez installer les composants directement depuis leurs URL publiques.
 
 ## Ajouter un composant
 
@@ -19,6 +19,8 @@ pnpm dlx shadcn@latest add https://ui.vllnt.com/r/button.json
 ```
 
 La CLI lit le descripteur, installe les dependances et ecrit les fichiers source dans le repertoire de composants que vous avez configure.
+
+Configurez le preset Tailwind, la feuille de style et les chemins des composants copies. [Configuration de Tailwind pour le registre](/fr/docs/installation)
 
 ## Ajouter plusieurs composants
 
@@ -53,7 +55,7 @@ https://ui.vllnt.com/r/<name>.json
 
 ## Registres personnalises
 
-Si vous construisez un registre prive au-dessus de VLLNT UI, gardez les memes champs de descripteur et la meme forme d'URL stable. Les consommateurs devraient pouvoir remplacer uniquement l'hote :
+Si vous construisez un registre prive sur `@vllnt/ui`, gardez les memes champs de descripteur et la meme forme d'URL stable. Les consommateurs devraient pouvoir remplacer uniquement l'hote :
 
 ```bash
 pnpm dlx shadcn@latest add https://your-registry.example.com/r/button.json

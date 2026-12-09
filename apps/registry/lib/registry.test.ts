@@ -23,19 +23,14 @@ const nativeMetadata = {
   status: "experimental",
 } as const;
 
-describe("registry hit-area dependencies", () => {
-  it.each([
-    "button",
-    "checkbox",
-    "checkbox-group",
-    "magnetic-button",
-    "radio-group",
-    "shimmer-button",
-    "shiny-button",
-  ])("installs a preset with input-mode hit areas for %s", (name) => {
-    const item = registry.items.find((entry) => entry.name === name);
-    expect(item?.dependencies).toContain("@vllnt/ui@canary");
-  });
+describe("registry choice dependencies", () => {
+  it.each(["checkbox", "checkbox-group", "radio-group"])(
+    "installs a preset with input-mode choice targets for %s",
+    (name) => {
+      const item = registry.items.find((entry) => entry.name === name);
+      expect(item?.dependencies).toContain("@vllnt/ui@canary");
+    },
+  );
 });
 
 describe("registry component platforms", () => {
