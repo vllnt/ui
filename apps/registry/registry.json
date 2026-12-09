@@ -1615,6 +1615,10 @@
         {
           "path": "registry/default/checkbox/checkbox.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-choice-hit-clip.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
@@ -6217,6 +6221,10 @@
       "files": [
         {
           "path": "registry/default/radio-group/radio-group.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-choice-hit-clip.ts",
           "type": "registry:component"
         }
       ],

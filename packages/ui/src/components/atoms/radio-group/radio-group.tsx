@@ -1,6 +1,13 @@
 "use client";
 
-import { createContext, use, useCallback, useEffect, useState } from "react";
+import {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 
 import { renderElement, type RenderProp } from "@ui-sdk/react/primitive";
 import {
@@ -13,6 +20,7 @@ import { Circle } from "lucide-react";
 import type * as React from "react";
 
 import { asChildRoot } from "../../../lib/as-child-root";
+import { withChoiceHitClip } from "../../../lib/choice-hit-clip";
 import type { OmittedElementProps } from "../../../lib/html-props";
 import { named } from "../../../lib/named";
 import {
@@ -164,6 +172,10 @@ const RadioGroupItem = /* @__PURE__ */ named(
     const slot = asChildProps({ asChild, children });
     const registerRequired = use(ItemRequiredContext);
     const { handleClick, setControl } = useChangeRelay(ref, onClick);
+    const setChoice = useMemo(
+      () => withChoiceHitClip(setControl),
+      [setControl],
+    );
 
     useEffect(
       () => (required ? registerRequired?.() : undefined),
@@ -178,7 +190,7 @@ const RadioGroupItem = /* @__PURE__ */ named(
         )}
         onClick={handleClick}
         onKeyDown={ignoreEnter(onKeyDown)}
-        ref={setControl}
+        ref={setChoice}
         render={itemRender(value, slot.render ?? render)}
         value={value}
         {...props}

@@ -1,5 +1,7 @@
 "use client";
 
+import { useMemo } from "react";
+
 import {
   Checkbox as CheckboxPrimitive,
   CheckboxIndicator,
@@ -8,6 +10,7 @@ import {
 import { Check } from "lucide-react";
 import type * as React from "react";
 
+import { withChoiceHitClip } from "../../../lib/choice-hit-clip";
 import {
   type ElementValue,
   elementValueText,
@@ -73,6 +76,10 @@ const Checkbox = /* @__PURE__ */ named(
     const slot = asChildProps({ asChild, children });
     const text = elementValueText(value);
     const { handleClick, setControl } = useChangeRelay(reference, onClick);
+    const setChoice = useMemo(
+      () => withChoiceHitClip(setControl),
+      [setControl],
+    );
 
     return (
       <CheckboxPrimitive
@@ -82,7 +89,7 @@ const Checkbox = /* @__PURE__ */ named(
         )}
         onClick={handleClick}
         onKeyDown={ignoreEnter(onKeyDown)}
-        ref={setControl}
+        ref={setChoice}
         render={withButtonAttributes<CheckboxState>(
           { value: text ?? "on" },
           withDataAttributes<CheckboxState>(

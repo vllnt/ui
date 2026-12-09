@@ -476,17 +476,24 @@ export function ChoiceBesideButtonPreview({
   );
 }
 
-export function OverlappingButtonsPreview() {
+export function OverlappingButtonsPreview({
+  adjacentChoice = false,
+}: {
+  adjacentChoice?: boolean;
+}) {
   const [pressed, setPressed] = useState<"background" | "foreground" | null>(
     null,
+  );
+  const choice = (
+    <div>
+      <Checkbox aria-label="Choice" />
+    </div>
   );
 
   return (
     <div className="p-12">
-      <section>
-        <Checkbox aria-label="Choice" />
-      </section>
-      <section className="relative w-fit">
+      {!adjacentChoice && <section>{choice}</section>}
+      <section className="relative flex w-fit">
         <Button
           aria-label="Background"
           aria-pressed={pressed === "background"}
@@ -497,10 +504,11 @@ export function OverlappingButtonsPreview() {
         >
           +
         </Button>
+        {adjacentChoice ? choice : null}
         <button
           aria-label="Foreground"
           aria-pressed={pressed === "foreground"}
-          className="absolute inset-0 bg-background"
+          className="absolute inset-y-0 left-0 w-10 bg-background"
           onClick={() => {
             setPressed("foreground");
           }}

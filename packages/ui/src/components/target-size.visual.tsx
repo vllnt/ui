@@ -502,21 +502,32 @@ const FACE_PRIORITY_CASES = [
   { order: "before", variant: "one-sided border" },
 ] as const;
 
-test("the foreground button receives the click beside an unrelated choice section", async ({
-  mount,
-  page,
-}) => {
-  const preview = await mount(<OverlappingButtonsPreview />);
-  await setMode(page, "pointer");
-  const foreground = preview.getByRole("button", { name: "Foreground" });
-  const background = preview.getByRole("button", { name: "Background" });
-  const { height, width, x, y } = await box(foreground);
+test.describe("foreground button click priority at 2×", () => {
+  test.use({ deviceScaleFactor: 2 });
 
-  await expect(foreground).toHaveAttribute("aria-pressed", "false");
-  await expect(background).toHaveAttribute("aria-pressed", "false");
-  await page.mouse.click(x + width / 2, y + height / 2);
-  await expect(foreground).toHaveAttribute("aria-pressed", "true");
-  await expect(background).toHaveAttribute("aria-pressed", "false");
+  for (const adjacentChoice of [false, true]) {
+    const layout = adjacentChoice
+      ? "adjacent choice"
+      : "unrelated choice section";
+    test(`the foreground button receives the click with an ${layout}`, async ({
+      mount,
+      page,
+    }) => {
+      const preview = await mount(
+        <OverlappingButtonsPreview adjacentChoice={adjacentChoice} />,
+      );
+      await setMode(page, "pointer");
+      const foreground = preview.getByRole("button", { name: "Foreground" });
+      const background = preview.getByRole("button", { name: "Background" });
+      const { height, width, x, y } = await box(foreground);
+
+      await expect(foreground).toHaveAttribute("aria-pressed", "false");
+      await expect(background).toHaveAttribute("aria-pressed", "false");
+      await page.mouse.click(x + width / 2, y + height / 2);
+      await expect(foreground).toHaveAttribute("aria-pressed", "true");
+      await expect(background).toHaveAttribute("aria-pressed", "false");
+    });
+  }
 });
 
 for (const mode of Object.keys(MODES) as Mode[]) {
@@ -570,6 +581,31 @@ for (const mode of Object.keys(MODES) as Mode[]) {
           );
           await expect(choice).toBeChecked();
           await expect(action).toHaveAttribute("aria-pressed", "true");
+
+          if (mode === "pointer" && labelSide === "right") {
+            await test.step("the 4 px Button border receives the click", async () => {
+              await action.evaluate((element) => {
+                element.style.borderWidth = "4px";
+                element.style.borderStyle = "solid";
+              });
+              await pressAt(
+                page,
+                mode,
+                buttonFace.x + buttonX,
+                buttonFace.y + buttonFace.height / 2,
+              );
+              await expect(action).toHaveAttribute("aria-pressed", "false");
+              await expect(choice).toBeChecked();
+            });
+          }
+
+          await row.getByRole("group").evaluate((element) => {
+            element.style.gap = "80px";
+          });
+          for (const control of [action, choice]) {
+            const area = await hitArea(control, MODES[mode]);
+            expect(area.square).toBe(true);
+          }
         });
       }
     }

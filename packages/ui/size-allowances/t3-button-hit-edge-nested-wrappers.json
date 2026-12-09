@@ -1,0 +1,8 @@
+{
+  "reason": "Measure adjacent action faces and clip the choice hit extension as layouts change, with the correction available on the first click.",
+  "bytes": {
+    "Checkbox": 1700,
+    "DataTable": 1700,
+    "* (every export, up front)": 1700
+  }
+}
