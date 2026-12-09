@@ -1,11 +1,11 @@
-import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+import { Meta, Primary, Controls, Canvas } from '@storybook/addon-docs/blocks'
 import * as Stories from './callout.stories'
 
 <Meta of={Stories} />
 
 # Callout
 
-Highlighted content block with variant styles for info, warning, danger, and more.
+Highlight notes, tips and warnings, or use a neutral left border with your own content layout.
 
 <Primary />
 
@@ -31,6 +31,18 @@ import { Callout } from '@vllnt/ui'
 
 <Canvas of={Stories.Default} sourceState="shown" />
 
+## Neutral and custom content
+
+`variant="neutral"` uses `border-border` and `text-foreground` on a transparent
+surface. Supply a `title` for the standard layout, or use `header` for custom
+markup. The component renders `header` and `children` together without the
+shorthand typography. Set `header={null}` to render a custom body on its own.
+Both layouts use the same `role="alert"` container and optional `icon` slot.
+
+<Canvas of={Stories.Neutral} sourceState="shown" />
+
+<Canvas of={Stories.CustomContent} sourceState="shown" />
+
 ## API Reference
 
 <Controls />
@@ -41,8 +53,9 @@ Props: `CalloutProps`
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
+| `header` | `ReactNode` | No | Custom header. Pass `null` for a custom body alone. |
 | `icon` | `ReactNode` | No | React content (JSX, string, number, etc.) |
-| `title` | `string` | No | - |
-| `variant` | `"danger" \| "info" \| "note" \| "success" \| "tip" \| "warning"` | No | `danger`, `info`, `note`, `success`, `tip`, `warning` |
+| `title` | `string` | No | Shorthand title used when `header` is omitted. |
+| `variant` | `"danger" \| "info" \| "neutral" \| "note" \| "success" \| "tip" \| "warning"` | No | Defaults to `info`. |
 
 {/* api-table:end */}

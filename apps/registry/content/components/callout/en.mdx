@@ -1,6 +1,6 @@
 ---
 title: "Callout"
-description: "Highlighted content block with variant styles for info, warning, danger, and more. Install Callout from the VLLNT UI registry with the shadcn CLI."
+description: "Highlight notes, tips and warnings with Callout, or use its neutral variant with custom content. Install it from the VLLNT UI registry with the shadcn CLI."
 keywords:
   - "callout"
   - "callout component"
@@ -8,10 +8,10 @@ keywords:
   - "shadcn callout"
   - "content component"
 ---
-Highlighted content block with variant styles for info, warning, danger, and more. Part of the content family in VLLNT UI, it ships as a
-machine-readable registry entry — copy the source directly into your app with
-the shadcn CLI and own it. The copied source imports shared primitives and
-utilities from `@vllnt/ui`, which the CLI installs as a runtime dependency.
+Callout highlights notes, tips and warnings. Use `title` and `children` for the
+standard layout, or pass a `header` node and body children to control the markup
+and typography. Use `variant="neutral"` for a transparent surface with a
+theme-driven left border and text color.
 
 <Preview />
 
@@ -21,6 +21,20 @@ Add Callout to your project with the shadcn CLI. The source lands in your
 codebase, ready to adapt:
 
 <Install />
+
+## Custom content
+
+```tsx
+<Callout header={<h2>Release checklist</h2>} variant="neutral">
+  <ul>
+    <li>Back up your data.</li>
+    <li>Review the release notes.</li>
+  </ul>
+</Callout>
+```
+
+Pass `header={null}` to render a custom body on its own. The `icon` slot and
+the container's `role="alert"` work in both layouts.
 
 ## Source
 

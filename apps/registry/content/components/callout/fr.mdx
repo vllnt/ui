@@ -1,6 +1,6 @@
 ---
 title: "Callout"
-description: "Bloc de contenu mis en evidence avec des styles de variantes pour info, avertissement, danger et plus encore. Installez Callout depuis le registre VLLNT UI avec la CLI shadcn."
+description: "Mettez en evidence notes, astuces et avertissements avec Callout, ou utilisez sa variante neutre avec un contenu personnalise. Installez-le depuis le registre VLLNT UI avec la CLI shadcn."
 keywords:
   - "encadre"
   - "composant encadre"
@@ -8,11 +8,10 @@ keywords:
   - "callout shadcn"
   - "composant content"
 ---
-Bloc de contenu mis en evidence avec des styles de variantes pour info, avertissement, danger et plus encore. Fait partie de la famille content dans VLLNT UI, il est publie comme
-entree de registre lisible par machine — copiez la source directement dans votre
-application avec la CLI shadcn et possedez-la. La source copiee importe des
-primitives et utilitaires partages depuis `@vllnt/ui`, que la CLI installe comme
-dependance d'execution.
+Callout met en evidence les notes, astuces et avertissements. Utilisez `title`
+et `children` pour la presentation standard, ou passez un element `header` et
+des enfants pour controler le balisage et la typographie. Avec `variant="neutral"`,
+le fond est transparent et le theme definit la couleur du texte et de la bordure gauche.
 
 <Preview />
 
@@ -22,6 +21,20 @@ Ajoutez Callout a votre projet avec la CLI shadcn. La source arrive dans votre
 code, prete a etre adaptee :
 
 <Install />
+
+## Contenu personnalise
+
+```tsx
+<Callout header={<h2>Avant la mise a jour</h2>} variant="neutral">
+  <ul>
+    <li>Sauvegardez vos donnees.</li>
+    <li>Consultez les notes de version.</li>
+  </ul>
+</Callout>
+```
+
+Passez `header={null}` pour afficher uniquement un corps personnalise. Les deux
+presentations conservent la prop `icon` et le `role="alert"` du conteneur.
 
 ## Source
 
