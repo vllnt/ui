@@ -11,7 +11,7 @@ import {
 
 const DECLARED = {
   dependencies: {
-    "@ui-sdk/react": "0.1.0-beta.7",
+    "@ui-sdk/react": "0.1.0-beta.23",
     "lucide-react": "^0.468.0 || ^1.73.0",
     "react-syntax-highlighter": "^16.1.2",
   },
@@ -87,7 +87,7 @@ describe("itemDependencies", () => {
 
     expect(itemDependencies([source], DECLARED, UI)).toEqual([
       UI,
-      "@ui-sdk/react@0.1.0-beta.7",
+      "@ui-sdk/react@0.1.0-beta.23",
       "class-variance-authority@^0.7.1",
       "lucide-react@^0.468.0 || ^1.73.0",
     ]);
