@@ -30,7 +30,6 @@ const hitAreaStyles: Parameters<PluginAPI["addComponents"]>[0] = [
     [choiceSelector]: {
       "--choice-pad":
         "clamp(0px,var(--target-min) - var(--size-target-pointer,1.5rem),var(--target-min)/2 - .5rem)",
-      "--ui-choice-hit-clip": "initial",
       alignItems: "center",
       display: "inline-grid",
       // Keep the indicator inside the choice's borders, as in normal flow.
@@ -61,9 +60,6 @@ const hitAreaStyles: Parameters<PluginAPI["addComponents"]>[0] = [
   },
   {
     [`${choiceScope} ${choiceSelector}::before`]: { zIndex: "-2" },
-    [`${choiceSelector}::before`]: {
-      clipPath: "var(--ui-choice-hit-clip, inset(0))",
-    },
     [`:where(${choiceScope}:has(${choiceSelector}):not(${choiceScope} *))`]: {
       isolation: "isolate",
     },

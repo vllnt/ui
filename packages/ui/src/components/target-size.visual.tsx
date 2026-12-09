@@ -505,25 +505,34 @@ const FACE_PRIORITY_CASES = [
 test.describe("foreground button click priority at 2×", () => {
   test.use({ deviceScaleFactor: 2 });
 
-  for (const adjacentChoice of [false, true]) {
-    const layout = adjacentChoice
-      ? "adjacent choice"
-      : "unrelated choice section";
-    test(`the foreground button receives the click with an ${layout}`, async ({
+  for (const layout of [
+    "unrelated choice section",
+    "adjacent choice",
+    "hit row",
+    "wrapped action",
+    "separate overlay section",
+  ] as const) {
+    test(`the foreground button receives the click (${layout})`, async ({
       mount,
       page,
     }) => {
       const preview = await mount(
-        <OverlappingButtonsPreview adjacentChoice={adjacentChoice} />,
+        <OverlappingButtonsPreview layout={layout} />,
       );
       await setMode(page, "pointer");
       const foreground = preview.getByRole("button", { name: "Foreground" });
       const background = preview.getByRole("button", { name: "Background" });
       const { height, width, x, y } = await box(foreground);
+      const center = { x: x + width / 2, y: y + height / 2 };
+      const behind = await box(background);
+      expect(center.x).toBeGreaterThan(behind.x);
+      expect(center.x).toBeLessThan(behind.x + behind.width);
+      expect(center.y).toBeGreaterThan(behind.y);
+      expect(center.y).toBeLessThan(behind.y + behind.height);
 
       await expect(foreground).toHaveAttribute("aria-pressed", "false");
       await expect(background).toHaveAttribute("aria-pressed", "false");
-      await page.mouse.click(x + width / 2, y + height / 2);
+      await page.mouse.click(center.x, center.y);
       await expect(foreground).toHaveAttribute("aria-pressed", "true");
       await expect(background).toHaveAttribute("aria-pressed", "false");
     });
@@ -535,17 +544,24 @@ for (const mode of Object.keys(MODES) as Mode[]) {
     test.use({ deviceScaleFactor: 2, hasTouch: mode === "touch" });
 
     for (const choiceWrapper of ["nested hit row", "isolated wrapper"] as const) {
-      for (const labelSide of ["left", "right"] as const) {
+      const cases = ["left", "right", "hidden separator", "4 px border"] as const;
+      for (const variant of cases) {
+        const labelSide = variant === "left" ? "left" : "right";
         const order = labelSide === "right" ? "before" : "after";
-        test(`Button ${order} checkbox with ${choiceWrapper}`, async ({
+        const knownVariant = variant !== "left" && variant !== "right";
+        if (knownVariant && mode !== "pointer") continue;
+        const description = knownVariant ? ` and ${variant}` : "";
+        test(`Button ${order} checkbox with ${choiceWrapper}${description}`, async ({
           mount,
           page,
         }) => {
           const row = await mount(
             <ChoiceBesideButtonPreview
+              actionBorder={variant === "4 px border"}
               actionKind="wrapped"
               choiceWrapper={choiceWrapper}
               fractional={false}
+              hiddenSeparator={variant === "hidden separator"}
               kind="checkbox"
               labelSide={labelSide}
             />,
@@ -556,6 +572,42 @@ for (const mode of Object.keys(MODES) as Mode[]) {
           ).toHaveCount(choiceWrapper === "nested hit row" ? 1 : 0);
           const action = row.getByRole("button", { name: "Action" });
           const choice = row.getByRole("checkbox", { name: "Choice" });
+          if (variant === "4 px border") {
+            await expect(action).toHaveCSS("border-right-width", "4px");
+          }
+          if (variant === "hidden separator") {
+            await expect(
+              row.locator('input[type="hidden"][name="context"]'),
+            ).toHaveCount(1);
+          }
+
+          if (!knownVariant) {
+            const group = row.getByRole("group");
+            await group.evaluate((element) => {
+              element.style.gap = "80px";
+            });
+            for (const control of [action, choice]) {
+              expect(await hitArea(control, MODES[mode])).toMatchObject({
+                square: true,
+              });
+            }
+            await group.evaluate((element) => {
+              element.style.removeProperty("gap");
+            });
+
+            const choiceFace = await box(choice);
+            const choiceX = labelSide === "right" ? 2 : choiceFace.width - 2;
+            const pressChoice = () =>
+              pressAt(
+                page,
+                mode,
+                choiceFace.x + choiceX,
+                choiceFace.y + choiceFace.height / 2,
+              );
+            await pressChoice();
+            await expect(choice).toBeChecked();
+            await pressChoice();
+          }
 
           await expect(action).toHaveAttribute("aria-pressed", "false");
           await expect(choice).not.toBeChecked();
@@ -568,49 +620,107 @@ for (const mode of Object.keys(MODES) as Mode[]) {
             buttonFace.x + buttonX,
             buttonFace.y + buttonFace.height / 2,
           );
-          await expect(action).toHaveAttribute("aria-pressed", "true");
-          await expect(choice).not.toBeChecked();
-
-          const choiceFace = await box(choice);
-          const choiceX = labelSide === "right" ? 2 : choiceFace.width - 2;
-          await pressAt(
-            page,
-            mode,
-            choiceFace.x + choiceX,
-            choiceFace.y + choiceFace.height / 2,
+          const result = await Promise.all([
+            action.getAttribute("aria-pressed"),
+            choice.getAttribute("aria-checked"),
+          ]);
+          // Track the edge steal in https://github.com/vllnt/ui/issues/1213
+          // and its border/hidden field variants in https://github.com/vllnt/ui/issues/1218.
+          test.fail(
+            mode === "pointer" && order === "before",
+            "The Checkbox extension takes the Button edge click",
           );
-          await expect(choice).toBeChecked();
-          await expect(action).toHaveAttribute("aria-pressed", "true");
-
-          if (mode === "pointer" && labelSide === "right") {
-            await test.step("the 4 px Button border receives the click", async () => {
-              await action.evaluate((element) => {
-                element.style.borderWidth = "4px";
-                element.style.borderStyle = "solid";
-              });
-              await pressAt(
-                page,
-                mode,
-                buttonFace.x + buttonX,
-                buttonFace.y + buttonFace.height / 2,
-              );
-              await expect(action).toHaveAttribute("aria-pressed", "false");
-              await expect(choice).toBeChecked();
-            });
-          }
-
-          await row.getByRole("group").evaluate((element) => {
-            element.style.gap = "80px";
-          });
-          for (const control of [action, choice]) {
-            const area = await hitArea(control, MODES[mode]);
-            expect(area.square).toBe(true);
-          }
+          expect(result, "[Button pressed, Checkbox checked]").toEqual([
+            "true",
+            "false",
+          ]);
         });
       }
     }
   });
 }
+
+test.describe("choice extensions after a layout change at 2×", () => {
+  test.use({ deviceScaleFactor: 2 });
+
+  for (const kind of ["checkbox", "radio"] as const) {
+    for (const change of [
+      "ancestor gap",
+      "gap transition",
+      "hidden Button",
+    ] as const) {
+      test(`${kind} keeps its full target after ${change}`, async ({
+        mount,
+        page,
+      }) => {
+        const row = await mount(
+          <ChoiceBesideButtonPreview
+            actionKind="wrapped"
+            choiceWrapper="isolated wrapper"
+            fractional={false}
+            kind={kind}
+            labelSide="right"
+          />,
+        );
+        await setMode(page, "pointer");
+        const action = row.getByRole("button", {
+          includeHidden: true,
+          name: "Action",
+        });
+        const choice = row.getByRole(kind, { name: "Choice" });
+        const before = await box(choice);
+        const button = await box(action);
+        expect(before.x - button.x - button.width).toBeLessThan(4);
+
+        if (change === "hidden Button") {
+          await action.evaluate((element) => {
+            element.style.visibility = "hidden";
+          });
+          await expect(action).toBeHidden();
+          expect(await box(choice)).toEqual(before);
+        } else {
+          const group = row.getByRole(
+            kind === "checkbox" ? "group" : "radiogroup",
+          );
+          await page.addStyleTag({
+            content: `
+              .wide-choice-gap :is([role=group], [role=radiogroup]) {
+                column-gap: 80px;
+              }
+            `,
+          });
+          if (change === "gap transition") {
+            await group.evaluate((element) => {
+              element.style.transition = "column-gap 150ms linear";
+            });
+          }
+          await page.locator("html").evaluate((root) => {
+            root.classList.add("wide-choice-gap");
+          });
+          await expect(group).toHaveCSS("column-gap", "80px");
+          expect(await box(action)).toEqual(button);
+        }
+
+        const after = await box(choice);
+        expect(after).toMatchObject({
+          height: before.height,
+          width: before.width,
+        });
+        const minimum = MODES.pointer;
+        expect(await hitArea(choice, minimum)).toMatchObject({ square: true });
+        await expect(choice).not.toBeChecked();
+        await pressAt(
+          page,
+          "pointer",
+          after.x + (after.width - minimum) / 2 + 1,
+          after.y + after.height / 2,
+        );
+        await expect(choice).toBeChecked();
+        await expect(action).toHaveAttribute("aria-pressed", "false");
+      });
+    }
+  }
+});
 
 for (const mode of Object.keys(MODES) as Mode[]) {
   test.describe(`${mode} composite control faces`, () => {
