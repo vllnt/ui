@@ -789,6 +789,10 @@
           "type": "registry:component"
         },
         {
+          "path": "registry/default/lib/vllnt-hit-area.ts",
+          "type": "registry:component"
+        },
+        {
           "path": "registry/default/lib/vllnt-resolve-labels.ts",
           "type": "registry:component"
         }

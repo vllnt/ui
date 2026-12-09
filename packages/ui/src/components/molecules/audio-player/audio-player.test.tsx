@@ -49,7 +49,7 @@ describe("AudioPlayer", () => {
     expect(pause).toHaveBeenCalledOnce();
     expect(screen.getByRole("button", { name: "Play audio" })).toBeEnabled();
 
-    fireEvent.keyDown(slider, { key: "End" });
+    fireEvent.change(slider, { target: { value: "201" } });
     expect(audio.currentTime).toBe(200.5);
     fireEvent.ended(audio);
     expect(slider).toHaveAttribute("aria-valuetext", "3:20 of 3:20");
@@ -116,5 +116,50 @@ describe("AudioPlayer", () => {
     rerender(<AudioPlayer src="/working.wav" />);
     expect(screen.getByRole("alert")).toBeEmptyDOMElement();
     expect(screen.getByRole("button", { name: "Play audio" })).toBeEnabled();
+  });
+
+  it("updates the live region once across unrelated rerenders", async () => {
+    const { rerender } = render(
+      <AudioPlayer src="/broken.wav" transcript="Example transcript" />,
+    );
+    const alert = screen.getByRole("alert");
+    const announcements: string[] = [];
+    const observer = new MutationObserver(() => {
+      if (alert.textContent) announcements.push(alert.textContent);
+    });
+    observer.observe(alert, {
+      characterData: true,
+      childList: true,
+      subtree: true,
+    });
+
+    try {
+      const audio = mediaElement();
+      Object.defineProperty(audio, "error", { value: { code: 4 } });
+      await act(async () => {
+        fireEvent.error(audio);
+      });
+      await act(async () => {
+        rerender(
+          <AudioPlayer
+            src="/broken.wav"
+            title="Updated"
+            transcript="Example transcript"
+          />,
+        );
+      });
+      await act(async () => {
+        fireEvent.click(
+          screen.getByRole("button", { name: "Show transcript" }),
+        );
+      });
+
+      expect(screen.getByRole("alert")).toBe(alert);
+      expect(announcements).toEqual([
+        "Audio could not be loaded. Check the audio source.",
+      ]);
+    } finally {
+      observer.disconnect();
+    }
   });
 });

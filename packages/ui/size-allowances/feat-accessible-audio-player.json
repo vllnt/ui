@@ -1,6 +1,6 @@
 {
   "reason": "Adds the AudioPlayer export with URL playback, keyboard seeking, and a transcript disclosure.",
   "bytes": {
-    "* (every export, up front)": 3400
+    "* (every export, up front)": 5100
   }
 }

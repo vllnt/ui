@@ -86,6 +86,52 @@ test("seeks with arrows, Home and End and updates the spoken value", async ({
   await expect(slider).toHaveAttribute("aria-valuetext", "0:00 of 0:02");
 });
 
+test("keeps the native seek input hittable in each input mode", async ({
+  mount,
+  page,
+}) => {
+  const player = await mount(<AudioPlayer className="w-44" src={first} />);
+  const slider = player.getByRole("slider", { name: "Seek audio" });
+  await expect(slider).toHaveAttribute("type", "range");
+  await expect(slider).toBeEnabled();
+
+  const targetSizes = { pointer: 24, touch: 44, spatial: 60 };
+  for (const [mode, minimum] of Object.entries(targetSizes)) {
+    await test.step(`${mode} has a ${minimum}px hit target`, async () => {
+      await page.evaluate((inputMode) => {
+        document.documentElement.dataset.input = inputMode;
+      }, mode);
+      await slider.press("Home");
+      await expect(slider).toHaveCSS("outline-style", "solid");
+      const { width, height, hit } = await slider.evaluate((input, size) => {
+        const box = input.getBoundingClientRect();
+        const offset = size / 2 - 1;
+        const x = box.x + box.width / 2;
+        const y = box.y + box.height / 2;
+        const corners: [number, number][] = [
+          [x - offset, y - offset],
+          [x + offset, y - offset],
+          [x - offset, y + offset],
+          [x + offset, y + offset],
+        ];
+        return {
+          width: box.width,
+          height: box.height,
+          hit: corners.every(
+            ([left, top]) => document.elementFromPoint(left, top) === input,
+          ),
+        };
+      }, minimum);
+
+      expect(width).toBeGreaterThanOrEqual(minimum);
+      expect(height).toBeGreaterThanOrEqual(minimum);
+      expect(hit).toBe(true);
+      await slider.click({ position: { x: width / 2, y: 1 } });
+      await expect(slider).toHaveAttribute("aria-valuetext", "0:01 of 0:02");
+    });
+  }
+});
+
 test("opens and closes the optional transcript with the keyboard", async ({
   mount,
   page,
