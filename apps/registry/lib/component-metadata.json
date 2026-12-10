@@ -1312,6 +1312,10 @@
       {
         "id": "layout-canvasview--pan-and-zoom",
         "name": "Pan And Zoom"
+      },
+      {
+        "id": "layout-canvasview--demo",
+        "name": "Demo"
       }
     ],
     "title": "Canvas View"
@@ -1591,6 +1595,10 @@
       {
         "id": "educational-chronologicaltimeline--follow-events-by-keyboard",
         "name": "Follow Events By Keyboard"
+      },
+      {
+        "id": "educational-chronologicaltimeline--demo",
+        "name": "Demo"
       }
     ],
     "title": "Chronological Timeline"
@@ -1688,6 +1696,10 @@
       {
         "id": "content-codeplayground--copy-source",
         "name": "Copy Source"
+      },
+      {
+        "id": "content-codeplayground--demo",
+        "name": "Demo"
       }
     ],
     "title": "Code Playground"
@@ -4811,6 +4823,10 @@
       {
         "id": "educational-paralleltimeline--scroll-with-keyboard",
         "name": "Scroll With Keyboard"
+      },
+      {
+        "id": "educational-paralleltimeline--demo",
+        "name": "Demo"
       }
     ],
     "title": "Parallel Timeline"
@@ -6649,6 +6665,10 @@
       {
         "id": "layout-siteframe--skip-header",
         "name": "Skip Header"
+      },
+      {
+        "id": "layout-siteframe--demo",
+        "name": "Demo"
       }
     ],
     "title": "Site Frame"
@@ -7269,6 +7289,10 @@
       {
         "id": "educational-storymap--follow-chapters-on-scroll",
         "name": "Follow Chapters On Scroll"
+      },
+      {
+        "id": "educational-storymap--demo",
+        "name": "Demo"
       }
     ],
     "title": "Story Map"
@@ -7869,6 +7893,10 @@
       {
         "id": "data-tickertape--pause-and-play",
         "name": "Pause And Play"
+      },
+      {
+        "id": "data-tickertape--demo",
+        "name": "Demo"
       }
     ],
     "title": "Ticker Tape"
