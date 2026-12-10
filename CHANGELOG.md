@@ -10,6 +10,127 @@ Release automation can regenerate this file from Conventional Commits with
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-10
+
+`@vllnt/ui` 0.5.0 builds on the flat monochrome default from 0.4.0 with opt-in
+glass tokens and accessibility fallbacks (`data-glass="on"`), spatial
+foundations (`data-input` target sizes, depth roles, and hit-area helpers), a
+framework adapter (`UIProvider` and `@vllnt/ui/adapters/next`) that removes
+`next/*` imports from the root entry, shared site shell upgrades and individual
+registry shell parts, `@ui-sdk/core` and `@ui-sdk/react` `0.1.0-beta.23`, and
+fixes for both 0.4.0 known limitations (`#820` Pages Router ESM builds and
+`#826` modal exit timing). Upgrading from 0.4.0: see the
+[migration guide](https://github.com/vllnt/ui/blob/main/packages/ui/MIGRATION.md).
+
+### Breaking
+
+- **`FlowDiagram` styles move to `@vllnt/ui/flow-diagram.css`** (#995) -
+  `@vllnt/ui/styles.css` no longer imports the `@xyflow/react` stylesheet, so
+  an app that does not render `FlowDiagram` loads 15.9 KB less render-blocking
+  CSS on every page (gzip 7.3 KB to 4.8 KB). An app that renders `FlowDiagram`
+  adds `import "@vllnt/ui/flow-diagram.css";` once, next to its `styles.css`
+  import, or the diagram renders unstyled (see the
+  [migration guide](https://github.com/vllnt/ui/blob/main/packages/ui/MIGRATION.md)).
+  A registry install is not affected: the copied source imports the styles.
+
+### Changed
+
+- **Shell docs say what the code does** (#770) - the site switcher renders
+  `groups` in the order you give and any row can be `current`, not only a
+  first row; the default theme is the vllnt theme (`maia` renders the same);
+  the shell brand guard also fails on a `vllnt-` prefix and finds new shell
+  parts by name. No behaviour change.
+
+### Added
+
+- Total component count: **333** (up from 326).
+- **Site content archive** (#915) - `pnpm site:content <dir>` writes everything
+  the component site reads at build time (registry JSON, component metadata
+  and story ids, docs MDX, web and native source, DESIGN.md, changelogs,
+  themes, tokens, export names) with a `manifest.json` (schema version 1,
+  package versions, commit, sha256 per file). The publish workflow attaches
+  `ui-site-content-<version>.tar.gz` and its `.sha256` to each `v<version>`
+  release and to a rolling `canary` prerelease. Contract:
+  `docs/site-content.md`.
+- **`LauncherDock`** (#875) - a centred floating launcher bar at the bottom of
+  the screen ("Search… ⌘K") that calls `onOpen`, so the app opens its own
+  palette. See `packages/ui/CHANGELOG.md`.
+- **`/components/native`, an indexable native catalog** (#853) - the registry
+  site lists the components that have a React Native version at
+  `/components/native` and `/fr/components/native`, with its own heading,
+  intro, social card and markdown twin. The page is in the sitemap for both
+  locales and is its own canonical, with en and fr hreflang. The
+  `/components?platform=native` filter shows the same list and now names
+  `/components/native` as its canonical; llms.txt links the new URL. The old
+  `/native` and `/fr/native` bookmarks 308 straight to the new URL (#904), and
+  the catalog's "Native" filter, the footer and the home page link it.
+- **Copy-prompt box on component and docs pages** (#725) - the registry site
+  shows two prompts to paste into a coding agent: **Explain** summarises the
+  page from its markdown twin (the page URL with `Accept: text/markdown`), and
+  **In my repo** finds where the component or page applies in the current
+  project and sketches the smallest change, read-only (no file edits, no
+  installs). The `?platform=native` variants link the native page and name
+  `@vllnt/ui-native` instead of the web twin and the shadcn item. Prompts come
+  from one template per page type and are translated in every site locale.
+- **Setup prompt on the Installation page** (#724) - one prompt to paste into
+  the coding agent of a consumer app. The agent installs `@vllnt/ui` with the
+  package manager of the lockfile (asking which app in a monorepo, and stopping
+  to ask if a supply-chain policy blocks it, never loosening the policy),
+  appends a `## @vllnt/ui` note to the app's `AGENTS.md` (asking before it
+  changes an existing one) that points every later session at
+  `node_modules/@vllnt/ui/docs/llms.txt`, the component pages and subpath
+  imports, and copies the packaged `vllnt-ui` skill when it loads skills. The
+  text is stored once and translated in every site locale; the page and its
+  markdown twin show it, and `/llms.txt` links the twin.
+- **A theme cookie shares the theme across apps** (#770) - `themeCookie` on
+  `SiteShell`, `SiteFrame` and `SiteThemeProvider` keeps the visitor's theme in
+  a cookie that the app names, so apps on one site open in the same theme with
+  no flash. The cookie is written when the visitor changes the theme, never on a
+  plain visit, and `SiteShellStatic` takes `themeCookie` to read it only.
+  Without the prop nothing changes.
+- **Install individual site shell parts from the registry** (#770). The skip
+  link, footer, theme bar, and both headers now install with the shadcn CLI.
+  Pass your site's labels, links, and site groups as props.
+
+### Fixed
+
+- **The Pages Router builds with the root entry and no `transpilePackages`** -
+  `next build` of a Pages Router app that imports `@vllnt/ui` no longer fails
+  with `ERR_MODULE_NOT_FOUND` for `next/link` or `ERR_UNKNOWN_FILE_EXTENSION`
+  for a `.css` file (#820). The Pages Router loads the package through Node ESM,
+  which requires explicit `.js` specifiers for `next/*` and cannot load a `.css`
+  file from JS. `FlowDiagram`'s `@xyflow/react` stylesheet now ships as
+  `@vllnt/ui/flow-diagram.css` instead of an import in the component (see
+  `MIGRATION.md`), and #737 subsequently removed `next/*` imports from the root
+  entry entirely, isolating `next/link.js`, `next/navigation.js` and
+  `next/image.js` to `@vllnt/ui/adapters/next`. Vite and other non-Next builds
+  no longer need `next/*` alias stubs. `check:dist-imports` enforces that
+  `next/*` imports appear only in `./adapters/next` (with `.js` extensions) and
+  fails on any `.css` import left in `dist`.
+- **FlowDiagram fills the fullscreen dialog** - the canvas was 0 px high in
+  fullscreen, so the dialog showed only its header and the close button. It now
+  fills the dialog body under the title, at any window size. The diagram in the
+  page keeps its size (#838).
+- **FlowDiagram zoom buttons step from the real zoom** - Zoom in and Zoom out
+  stepped from a private copy of the zoom, so the first press after load landed
+  on 1.2 (zooming out from a fit at 2.0) and Fit view or a wheel zoom were
+  ignored. They now move 0.2 from the zoom the canvas has and stop at its
+  limits. The `zoom` that `useFlowDiagram()` returns follows the canvas too
+  (#839).
+- **Registry items install their own small helpers** (#1194). Items copy
+  missing focus-ring, hit-area, and label helpers alongside the component.
+  Items that need newer framework or theme APIs request `@vllnt/ui@canary`
+  until those APIs ship in a stable release.
+- Stable registry items preserve the `@vllnt/ui` version already declared in an
+  app, including canary (#1217).
+- **A registry install builds with pnpm** (#1133) - each `/r/<name>.json` item
+  lists every package its file imports in `dependencies`, at the range
+  `@vllnt/ui` declares: `command` now brings `@ui-sdk/react@0.1.0-beta.23` and
+  `lucide-react`, so `shadcn add` followed by `tsc` and `next build` passes on a
+  fresh Next 16 app. `code-block` also adds `@types/react-syntax-highlighter` to
+  `devDependencies`. `registry:integrity` fails when a file imports a package
+  its item does not list.
+
 ## [0.4.0] - 2026-12-03
 
 **Known limitations** - A Next.js Pages Router app that imports the root entry

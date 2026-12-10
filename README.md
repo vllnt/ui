@@ -2,7 +2,7 @@
 
 # @vllnt/ui
 
-**325 accessible React components** built on Vercel's [ui-sdk](https://ui-sdk.dev) behaviors and styled with [Tailwind CSS](https://tailwindcss.com).
+**333 accessible React components** built on Vercel's [ui-sdk](https://ui-sdk.dev) behaviors and styled with [Tailwind CSS](https://tailwindcss.com).
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-blue)](https://www.typescriptlang.org)
@@ -16,7 +16,7 @@
 
 ## Features
 
-- **325 components** — primitives (Button, Input), composites (Command, DataTable, Carousel), and domain families (AI, Financial, Ops, Educational, Billing, Animation, Maps, Canvas, Timelines)
+- **333 components** — primitives (Button, Input), composites (Command, DataTable, Carousel), and domain families (AI, Financial, Ops, Educational, Billing, Animation, Maps, Canvas, Timelines)
 - **Accessible by default** — ui-sdk handles focus, keyboard nav, and ARIA
 - **Tailwind CSS** — variant-driven styling (a built-in `cva` helper, no extra dependency) with full theme override via CSS variables
 - **shadcn-compatible registry** — install individual components with `shadcn add`
@@ -142,7 +142,9 @@ Override CSS variables after importing styles:
 ## Components
 
 <details>
-<summary>All 325 components</summary>
+<summary>Selected components by category (333 total in the full catalog)</summary>
+
+Browse all 333 components with live demos and install snippets at [ui.vllnt.com/components](https://ui.vllnt.com/components).
 
 | Category | Components |
 |----------|------------|
@@ -150,15 +152,15 @@ Override CSS variables after importing styles:
 | **Layout** | Card, Carousel, Resizable, Sheet, Drawer, Horizontal Scroll Row, View Switcher |
 | **Forms** | Button, Input, Input OTP, Inline Input, Number Input, Password Input, Textarea, Date Picker, File Upload, Combobox, Command, Rating |
 | **Feedback** | Alert, Badge, Callout, Skeleton, Spinner, Toast, Tour |
-| **Navigation** | Breadcrumb, Pagination, Sidebar, Sidebar Provider, Sidebar Toggle, Search Bar, Search Dialog, Keyboard Shortcuts Help, Floating Action Button, Social FAB |
-| **Data / Charts** | Area Chart, Bar Chart, Line Chart, Candlestick Chart, Sparkline Grid, Market Treemap, Order Book, Ticker Tape, Metric Gauge, Activity Heatmap, Activity Log, Table, Data Table, Data List, Stat Card, Number Ticker |
+| **Navigation** | Breadcrumb, Pagination, Sidebar, Sidebar Provider, Sidebar Toggle, Skip Link, Search Bar, Search Dialog, Keyboard Shortcuts Help, Floating Action Button, Social FAB |
+| **Data / Charts** | Area Chart, Bar Chart, Line Chart, Metric Gauge, Activity Heatmap, Activity Log, Table, Data Table, Data List, Stat Card, Number Ticker |
 | **AI** | AIChatInput, AIMessageBubble, AISourceCitation, AIStreamingText, AIToolCallDisplay, ThinkingBlock |
-| **Financial** | Candlestick Chart, Market Treemap, Order Book, Ticker Tape, Wallet Card, Watchlist, Sparkline Grid |
+| **Financial** | Candlestick Chart, Market Treemap, Order Book, Ticker Tape, Sparkline Grid, Wallet Card, Watchlist |
 | **Ops / Status** | Status Board, Status Indicator, Live Feed, World Clock Bar, Severity Badge, Role Badge, Scope Selector |
 | **Billing / Plans** | Subscription Card, Plan Badge, Credit Badge, Usage Breakdown |
-| **Content** | Blog Card, Pro Tip, Callout, Code Block, Code Playground, Comparison, FAQ, Flow Diagram, MDX Content, Profile Section, Terminal, Video Embed, Marquee, Animated Text, Border Beam, Number Ticker, TL;DR Section, Share Section, Share Dialog |
+| **Content** | Audio Player, Blog Card, Pro Tip, Code Block, Code Playground, Comparison, FAQ, Flow Diagram, MDX Content, Profile Section, Terminal, Video Embed, Marquee, Animated Text, Border Beam, TL;DR Section, Share Section, Share Dialog |
 | **Tutorial / Educational** | Content Intro, Exercise, Flashcard, Key Concept, Learning Objectives, Progress Bar, Progress Card, Quiz, Step-by-Step, Step Navigation, Stepper, Tutorial Card, Tutorial Complete, Tutorial Filters, Tutorial Intro Content, Tutorial MDX, Checklist, Annotation, Completion Dialog, Truncated Text, Table of Contents, Table of Contents Panel |
-| **App Shell** | Navbar SaaS, Model Selector, Lang Provider, Theme Provider, Theme Toggle, Category Filter, Filter Bar, Cookie Consent, Slideshow, Countdown Timer, Avatar Group |
+| **App Shell** | Site Shell, Site Header, Site Header Static, Site Footer, Launcher Dock, Navbar SaaS, Model Selector, Lang Provider, Theme Provider, Theme Bar, Theme Toggle, Category Filter, Filter Bar, Cookie Consent, Slideshow, Countdown Timer, Avatar Group |
 
 </details>
 

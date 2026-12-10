@@ -2,7 +2,7 @@
 
 React components built on [ui-sdk](https://ui-sdk.dev) behaviors and Tailwind CSS. For humans and AI agents.
 
-See [CHANGELOG.md](./CHANGELOG.md) for release history and [MIGRATION.md](./MIGRATION.md) to upgrade from 0.3.0.
+See [CHANGELOG.md](./CHANGELOG.md) for release history and [MIGRATION.md](./MIGRATION.md) to upgrade from 0.4.0 or 0.3.0.
 
 ## For AI agents
 
@@ -165,6 +165,7 @@ export function Example() {
 |-------------|------|
 | `@vllnt/ui` | All components, types, and utilities |
 | `@vllnt/ui/<component>` | One component directory, for example `@vllnt/ui/button`, `@vllnt/ui/toggle-group`, `@vllnt/ui/dropdown-menu`: the same names the root exports from it |
+| `@vllnt/ui/adapters/next` | `NextAdapter` — connects components to `next/link`, `next/image`, and App Router navigation |
 | `@vllnt/ui/utils` | `cn`, `cx` |
 | `@vllnt/ui/theme-cookie` | `themeCookieScript`, `themeCookieString`: the theme cookie script and writer for a page with no React (imports no React) |
 | `@vllnt/ui/tailwind-preset` | Tailwind CSS preset config |

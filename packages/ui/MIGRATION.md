@@ -1,3 +1,224 @@
+# Upgrading from 0.4.0 to 0.5.0
+
+`@vllnt/ui` 0.5.0 keeps the flat monochrome default theme from 0.4.0 and removes
+`next/*` imports from the root entry behind a framework adapter. Most apps only
+need to check two things: import `@vllnt/ui/flow-diagram.css` if you render
+`FlowDiagram`, and wrap Next.js apps in `NextAdapter` from
+`@vllnt/ui/adapters/next` to keep client-side navigation and `/_next/image`.
+
+The full list of changes is in [CHANGELOG.md](./CHANGELOG.md).
+
+## 1. Check your peer dependencies
+
+Peer dependency ranges are unchanged from 0.4.0:
+
+| Peer          | 0.4.0                | 0.5.0                                                             |
+| ------------- | -------------------- | ----------------------------------------------------------------- |
+| `react`       | `>=19.0.0`           | `>=19.0.0` (unchanged)                                            |
+| `react-dom`   | `>=19.0.0`           | `>=19.0.0` (unchanged)                                            |
+| `next`        | `>=15.0.0`, optional | `>=15.0.0`, optional (only needed for `@vllnt/ui/adapters/next`)  |
+| `next-themes` | `>=0.4.0`, required  | `>=0.4.0` (unchanged)                                             |
+| `tailwindcss` | `^3.4.0`             | `^3.4.0` (unchanged; Tailwind v4 is not supported yet)            |
+
+```bash
+pnpm add @vllnt/ui@0.5.0
+```
+
+The root entry and all component subpaths no longer import `next/link`,
+`next/image`, or `next/navigation`. Non-Next apps (such as Vite, Remix, or
+Astro) now work out of the box without aliasing `next/*` to stubs. If you
+previously added `next/*` Vite aliases for 0.4.0, you can remove them unless
+your app imports `@vllnt/ui/adapters/next`.
+
+## 2. Breaking: `FlowDiagram` requires `@vllnt/ui/flow-diagram.css`
+
+`FlowDiagram` needs the `@xyflow/react` stylesheet. In 0.4.0 the built component
+imported it, which broke Node ESM / Pages Router builds without
+`transpilePackages` (#820) and added 15.9 KB of render-blocking CSS to apps that
+never render a diagram (#995). In 0.5.0, neither the JS bundle nor
+`@vllnt/ui/styles.css` loads it.
+
+- **If you render `FlowDiagram`**, import the stylesheet once next to
+  `@vllnt/ui/styles.css`, or the diagram renders unstyled:
+
+  ```ts
+  import "@vllnt/ui/styles.css";
+  import "@vllnt/ui/flow-diagram.css";
+  ```
+
+  In CSS, `@import "@vllnt/ui/flow-diagram.css";` works the same. You can also
+  drop `transpilePackages: ["@vllnt/ui"]` from `next.config`.
+- **If you do not render `FlowDiagram`**, no change is needed (`styles.css`
+  drops from 43.9 KB to 28.0 KB minified; 7.3 KB to 4.8 KB gzipped).
+- **If you installed `FlowDiagram` from the shadcn registry**, you are not
+  affected: the copied `flow-diagram-content.tsx` still imports the stylesheet.
+
+## Set up the framework adapter
+
+Components no longer import `next/*` directly (#737). Instead, they read links,
+images, pathname, search params, and navigation from `UIProvider` (exported from
+`@vllnt/ui`).
+
+### Next.js apps
+
+Wrap your root layout in `NextAdapter` from `@vllnt/ui/adapters/next`:
+
+```tsx
+// app/layout.tsx
+import { NextAdapter } from "@vllnt/ui/adapters/next";
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <html lang="en">
+      <body>
+        <NextAdapter>{children}</NextAdapter>
+      </body>
+    </html>
+  );
+}
+```
+
+`NextAdapter` supplies `next/link`, `next/image`, `usePathname`,
+`useSearchParams`, and `useRouter` (`push`/`replace`). Only components that read
+query parameters (such as `SearchBar` and `ViewSwitcher`) invoke
+`useSearchParams`; wrap those components in a `Suspense` boundary on statically
+rendered routes (routes without them continue to prerender statically without
+an extra `Suspense`).
+
+Without `NextAdapter`, the components below still work, but links render as
+plain `<a>` tags (full page reloads, no prefetching), images render as lazy
+`<img>` elements (skipping `/_next/image`), and pathname/query hooks start empty
+on the server and first hydration render before syncing to `window.location`:
+
+- **Link & image components:** `Breadcrumb` (`linkComponent` now defaults to
+  `AdapterLink`), `ContentCard` (`BlogCard`), `Pagination`, `ProfileSection`,
+  and `SiteFooter`.
+- **Path-reading components:** `LangProvider`, `CategoryFilter`, `Sidebar`, and
+  `NavbarSaas` (an explicit `Sidebar` `pathname` or item `current` still
+  overrides the URL).
+- **Search-param components:** `SearchBar` and `ViewSwitcher`.
+- **Site header:** `SiteHeader`, including its network panel and switcher
+  (explicit `currentHref` and `current` still work without a provider).
+
+### Non-Next apps
+
+No provider is required: by default, links are plain `<a>` elements, images are
+lazy `<img>` elements, and hooks read/update the browser History API. To wire up
+another router (such as React Router or TanStack Router), pass a module-level
+constant `UIAdapter` object to `UIProvider`:
+
+```tsx
+import { type UIAdapter, UIProvider } from "@vllnt/ui";
+
+const adapter: UIAdapter = {
+  Link: RouterLink,
+  usePathname: useRouterPathname,
+  useNavigate: useRouterNavigate,
+};
+
+export function App({ children }: { children: React.ReactNode }) {
+  return <UIProvider adapter={adapter}>{children}</UIProvider>;
+}
+```
+
+Every `UIAdapter` member (`Link`, `Image`, `usePathname`, `useSearchParams`,
+`useNavigate`) is optional; omitted members keep the browser defaults. Always
+define the `adapter` object at module scope rather than inline during render so
+hook selection stays stable across renders.
+
+## 3. Opt-in glass (`data-glass="on"`)
+
+Flat remains the default theme in 0.5.0. To opt in to translucent glass
+surfaces, set `data-glass="on"` on `<html>` (app-wide) or on a specific
+container or surface:
+
+```html
+<html data-glass="on">
+```
+
+- `data-glass="off"` and `material="solid"` (`data-material="solid"`) always
+  override a parent glass scope back to solid.
+- Glass automatically falls back to opaque solid surfaces (and hides the
+  `LiquidGlass` sheen) under `prefers-reduced-transparency: reduce`,
+  `prefers-contrast: more`, `forced-colors: active`, and in browsers without
+  `backdrop-filter` support (#1159). Under `prefers-reduced-motion: reduce`,
+  glass motion stops.
+
+## 4. Spatial foundations, `data-input`, and hit areas
+
+0.5.0 ships spatial depth roles (`--depth-z-0-*` through `--depth-z-4-*`,
+`--color-border-strong`), target-size tokens (`--size-target-pointer` 24 px,
+`--size-target-touch` 44 px, `--size-target-spatial` 60 px), and input-mode
+sizing (#846, #849):
+
+- Set `data-input="pointer" | "touch" | "spatial"` on `<html>` to pick the
+  target-size mode (`--target-min` becomes 24 px, 44 px, or 60 px). Without
+  `data-input`, a coarse pointer automatically activates touch sizing.
+- Interactive atoms (`Button`, `Toggle`, `Switch`, `Slider` thumb, `Link`
+  `size="lg"`) use `HIT_AREA` to expand their transparent `::after` hit target
+  to `--target-min` without changing visual layout. Dense controls (`Calendar`,
+  `ToggleGroup`, `Toolbar`, `ButtonGroup`, `TagGroup`, `SiteFooter` link lists)
+  apply `HIT_AREA_DENSE` to stay at 24 px. If you render your own tightly packed
+  row of buttons closer than 44 px apart, add `HIT_AREA_DENSE` to the row.
+- `Input`, `NativeSelect`, `SelectTrigger`, `TabsTrigger`, and
+  `SegmentedControlItem` follow `min-height: var(--target-min)` in touch and
+  spatial modes (pass `min-h-0` on fields to opt out).
+- **Static `Badge` hover:** `Badge` and `badgeVariants` no longer change fill on
+  hover (#848). If you apply `badgeVariants` to an interactive link or button,
+  add the hover fill class (`hover:bg-primary/80`, `hover:bg-secondary/80`,
+  `hover:bg-destructive/80`, or `hover:bg-destructive/15`) to its `className`.
+
+## 5. Deprecated in 0.5.0
+
+These stay available for every 0.x release and will not be removed before the
+next major version:
+
+- **`elevation.*` design tokens** (`designTokens.elevation` in `@vllnt/ui-core`
+  and `tokens.json`, #846): use `shadow.raised` (`--shadow-raised`) instead of
+  `elevation.sm`, and `shadow.overlay` (`--shadow-overlay`) instead of
+  `elevation.md` / `elevation.lg`. (`shadow.*` is empty in the flat default;
+  copy the previous value into your own theme if you want drop shadows.)
+- **`AgentActivity` `labels.collapse`** (#1052): the details toggle now keeps a
+  single accessible name from `labels.expand` paired with `aria-expanded`, so
+  `labels.collapse` is no longer read. Delete it from `labels` when convenient.
+
+## 6. Runtime updates and resolved 0.4.0 known limitations
+
+- **`@ui-sdk/core` and `@ui-sdk/react` bumped `0.1.0-beta.7` → `0.1.0-beta.23`**
+  (#735) with no public API changes.
+- **Pages Router ESM builds (#820) resolved:** `next build` in a Pages Router
+  app that imports `@vllnt/ui` no longer fails with `ERR_MODULE_NOT_FOUND` for
+  `next/link` or `ERR_UNKNOWN_FILE_EXTENSION` for `.css`; `transpilePackages` is
+  no longer required.
+- **Modal unmount timing (#826) resolved:** closing `Dialog`, `AlertDialog`,
+  `Sheet`, `Drawer`, `CommandDialog`, `KeyboardShortcutsHelp`,
+  `TableOfContentsPanel`, or the `FlowDiagram` fullscreen view now waits only
+  for the panel's and veil's own exit animations rather than descendant finite
+  animations (such as a long progress bar).
+
+## 7. New component and shell highlights
+
+- **`AudioPlayer`** (#473): audio player with keyboard seeking, elapsed/total
+  time, optional transcript, and announced load errors.
+- **Neutral and composable `Callout`** (#474): `variant="neutral"` renders a
+  theme-driven left border and text color on a transparent surface; pass a
+  `header` node for custom header/body markup or `header={null}` for a custom
+  body alone. Existing `Callout` usages are unchanged.
+- **`LauncherDock`** (#875): centred bottom floating launcher bar (`@vllnt/ui/launcher-dock`)
+  with shortcut display, hide-on-scroll, hide-while-editing, and opt-in glass.
+- **Shared site shell & registry parts** (#770, #871, #872): `themeCookie`
+  across `SiteShell` / `SiteFrame` / `SiteThemeProvider` / `SiteShellStatic`,
+  `themeCookieScript` / `themeCookieString` from `@vllnt/ui/theme-cookie`,
+  `data-shell-slot` + `data-*` passthrough, `ShellLinkEvents`, switcher
+  `description`/`status`/`health`/`mark`/`renderNetworkLabel`, and individual
+  site shell parts installable via the shadcn registry.
+
+---
+
 # Upgrading from 0.3.0 to 0.4.0
 
 `@vllnt/ui` 0.4.0 keeps the 0.3.0 API: every one of the 1,343 names the root
@@ -790,71 +1011,3 @@ update:
   animation; loaders marked `data-motion="essential"` keep spinning, slower.
 - `TabsContent` is a tab stop only when it holds nothing focusable, and the
   `ScrollArea` viewport only while it scrolls.
-
-# Upgrading from 0.4.0 to 0.5.0
-
-## Vite and other non-Next bundlers: alias `next/*.js` too
-
-The built files now import `next/link.js`, `next/navigation.js` and
-`next/image.js`, with the extension, so Node ESM can resolve them (#820). If you
-alias these modules to stubs, as the README's "Without Next.js" recipe does,
-make each alias also match the `.js` form, or the build fails to resolve
-`next/navigation.js`:
-
-```ts
-{ find: /^next\/link(\.js)?$/, replacement: stub("link.js") },
-{ find: /^next\/image(\.js)?$/, replacement: stub("image.js") },
-{ find: /^next\/navigation(\.js)?$/, replacement: stub("navigation.js") },
-```
-
-## `FlowDiagram` needs `import "@vllnt/ui/flow-diagram.css"`
-
-`FlowDiagram` needs the `@xyflow/react` stylesheet. In 0.4.0 the built component
-imported it. A `.css` import cannot load under Node ESM, which the Pages Router
-uses for this package on the server, so `next build` failed on the root entry
-unless you set `transpilePackages: ["@vllnt/ui"]` (#820). In 0.5.0 the built
-component no longer imports it, and `@vllnt/ui/styles.css` does not load it
-either, so apps without `FlowDiagram` stop paying 18.6 KB of render-blocking CSS
-on every page. The stylesheet ships as its own export.
-
-- If you render `FlowDiagram`, add this line once, next to your
-  `@vllnt/ui/styles.css` import, or the diagram renders unstyled:
-
-  ```ts
-  import "@vllnt/ui/flow-diagram.css";
-  ```
-
-  In a CSS entry, `@import "@vllnt/ui/flow-diagram.css";` works the same. You
-  can drop `transpilePackages` for this package.
-- If you do not render `FlowDiagram`, nothing changes.
-- Apps that copy the component source with the shadcn registry are not
-  affected: the copied `flow-diagram-content.tsx` still imports the stylesheet.
-
-## Opt into a neutral or custom Callout
-
-Existing Callout usages carry forward as written. Use `variant="neutral"` for a
-transparent surface with a theme-driven border and text color. Pass a `header`
-node to give the header and children your own markup and typography, or pass
-`header={null}` for a custom body alone. Omit `header` to keep the shorthand
-layout and its optional string `title`.
-
-# Upgrading from 0.5.0 to the next release
-
-## Set up the framework adapter
-
-Next.js apps: wrap the root layout in `NextAdapter` from
-`@vllnt/ui/adapters/next`, or links do full page reloads, active states read the
-browser path, and images skip `/_next/image`.
-
-The components moved to the adapter are:
-
-- **B1:** `Breadcrumb`, `ContentCard` (`BlogCard`), `Pagination`,
-  `ProfileSection` and `SiteFooter`.
-- **B2:** `LangProvider`, `CategoryFilter`, `Sidebar` and `NavbarSaas`.
-- **B3:** `SearchBar` and `ViewSwitcher`.
-- **B4:** `SiteHeader`, including its network panel and switcher.
-
-With no provider, the server and the first hydration render have no pathname;
-active navigation follows the browser URL after hydration. `SiteHeader` still
-honours an explicit `currentHref`, and network rows still honour `current`.
-The `next` peer dependency and its optional metadata are unchanged.
