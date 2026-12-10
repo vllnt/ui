@@ -3133,6 +3133,10 @@
       {
         "id": "maps-globe3d--drag-globe",
         "name": "Drag Globe"
+      },
+      {
+        "id": "maps-globe3d--demo",
+        "name": "Demo"
       }
     ],
     "title": "Globe 3D"
@@ -6701,6 +6705,10 @@
       {
         "id": "layout-siteheader--with-header-footer",
         "name": "With Header Footer"
+      },
+      {
+        "id": "layout-siteheader--demo",
+        "name": "Demo"
       }
     ],
     "title": "Site Header"
@@ -6733,6 +6741,10 @@
       {
         "id": "layout-siteheaderstatic--open-lists",
         "name": "Open Lists"
+      },
+      {
+        "id": "layout-siteheaderstatic--demo",
+        "name": "Demo"
       }
     ],
     "title": "Site Header Static"
@@ -6777,6 +6789,10 @@
       {
         "id": "layout-siteshell--reach-theme-from-footer",
         "name": "Reach Theme From Footer"
+      },
+      {
+        "id": "layout-siteshell--demo",
+        "name": "Demo"
       }
     ],
     "title": "Site Shell"
@@ -6797,6 +6813,10 @@
       {
         "id": "layout-siteshellstatic--use-mobile-menu",
         "name": "Use Mobile Menu"
+      },
+      {
+        "id": "layout-siteshellstatic--demo",
+        "name": "Demo"
       }
     ],
     "title": "Site Shell Static"
@@ -7466,6 +7486,10 @@
       {
         "id": "content-terminal--default",
         "name": "Default"
+      },
+      {
+        "id": "content-terminal--demo",
+        "name": "Demo"
       }
     ],
     "title": "Terminal"
