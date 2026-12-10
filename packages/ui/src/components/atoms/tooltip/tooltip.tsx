@@ -40,10 +40,12 @@ const DelayContext = /* @__PURE__ */ React.createContext<number | undefined>(
 /** Whether the provider made the tooltips inside close the moment the pointer leaves their trigger. */
 const HoverableContext = /* @__PURE__ */ React.createContext(true);
 
-/** Closes the tooltip. Holds a function while its content is not hoverable. */
-const CloseContext = /* @__PURE__ */ React.createContext<(() => void) | null>(
-  null,
-);
+/** Closes the tooltip on trigger activation or pointer leave. */
+const CloseContext = /* @__PURE__ */ React.createContext<null | {
+  activate?: (event: KeyboardEvent) => void;
+  leave?: () => void;
+  prepare?: () => void;
+}>(null);
 
 type TooltipProviderProps = {
   children?: React.ReactNode;
@@ -102,40 +104,58 @@ type TooltipProps = React.ComponentProps<typeof TooltipRoot> & {
 const Tooltip = /* @__PURE__ */ named(
   "Tooltip",
   ({
+    closeOnPress,
     controller,
     delayDuration,
     disableHoverableContent,
     onOpenChange,
+    toggleable,
     ...props
   }: TooltipProps) => {
     const provided = React.use(DelayContext);
     const hoverable = React.use(HoverableContext);
     const dismiss = useDismissRoot(onOpenChange);
     const closesOnLeave = disableHoverableContent ?? !hoverable;
-    /** A tooltip that closes itself needs a controller, and makes its own when the caller gives none. */
+    // An embedded listbox opener can consume Enter without clicking.
+    // Prepare its controller on focus and let ordinary triggers use the SDK.
+    const [hasListboxTrigger, setHasListboxTrigger] = React.useState(false);
+    const closesOnEnter = !toggleable && closeOnPress !== false;
+    const needsController =
+      closesOnLeave || (closesOnEnter && hasListboxTrigger);
     const own = React.useMemo(
       () =>
-        closesOnLeave && !controller ? createTooltipController() : undefined,
-      [closesOnLeave, controller],
+        needsController && !controller ? createTooltipController() : undefined,
+      [controller, needsController],
     );
     const active = controller ?? own;
     const close = React.useMemo(
-      () =>
-        closesOnLeave && active
-          ? () => {
-              active.close();
-            }
-          : null,
-      [active, closesOnLeave],
+      () => ({
+        activate:
+          closesOnEnter && active
+            ? (event: KeyboardEvent) => {
+                active.close({ event, reason: "trigger-press" });
+              }
+            : undefined,
+        leave: closesOnLeave && active ? () => active.close() : undefined,
+        prepare:
+          closesOnEnter && !active
+            ? () => {
+                setHasListboxTrigger(true);
+              }
+            : undefined,
+      }),
+      [active, closesOnEnter, closesOnLeave],
     );
 
     return (
       <DismissContext value={dismiss.ref}>
         <CloseContext value={close}>
           <TooltipRoot
+            closeOnPress={closeOnPress}
             controller={active}
             delay={delayDuration ?? provided ?? DEFAULT_DELAY_DURATION}
             onOpenChange={dismiss.handleOpenChange}
+            toggleable={toggleable}
             {...props}
           />
         </CloseContext>
@@ -159,16 +179,45 @@ const triggerState = (state: { open: boolean }): DataAttributes => ({
 
 const TooltipTrigger = /* @__PURE__ */ named(
   "TooltipTrigger",
-  ({ asChild, children, onPointerLeave, ...props }: TriggerProps) => {
+  ({
+    asChild,
+    children,
+    onFocusCapture,
+    onKeyDown,
+    onPointerLeave,
+    ...props
+  }: TriggerProps) => {
     const slot = asChildProps({ asChild, children });
     const close = React.use(CloseContext);
 
     return (
       <TooltipTriggerPart
+        onFocusCapture={(event) => {
+          onFocusCapture?.(event);
+          if (
+            slot.render &&
+            event.target instanceof Element &&
+            event.currentTarget.contains(event.target) &&
+            event.target.closest("[aria-haspopup=listbox], [role=combobox]")
+          ) {
+            close?.prepare?.();
+          }
+        }}
+        onKeyDown={(event) => {
+          onKeyDown?.(event);
+          // Nested controls can handle Enter and move focus without a click.
+          if (
+            event.key === "Enter" &&
+            event.target instanceof Node &&
+            event.currentTarget.contains(event.target)
+          ) {
+            close?.activate?.(event.nativeEvent);
+          }
+        }}
         onPointerLeave={(event) => {
           onPointerLeave?.(event);
           // A finger "leaves" right before its click, so closing here would undo a toggleable tap.
-          if (event.pointerType !== "touch") close?.();
+          if (event.pointerType !== "touch") close?.leave?.();
         }}
         render={withDataAttributes("button", triggerState, slot.render)}
         {...props}
@@ -257,29 +306,28 @@ const TooltipContent = /* @__PURE__ */ named(
     ...props
   }: ContentProps) => {
     const slot = asChildProps({ asChild, children });
-    const popper = usePopper(
-      {
-        align,
-        alignOffset,
-        avoidCollisions,
-        collisionBoundary,
-        collisionPadding,
-        hideWhenDetached,
-        side,
-        sideOffset,
-        sticky,
-        updatePositionStrategy,
-      },
-      0,
-      ref,
-    );
+    // Registry consumers on 0.4.0 accept the shared placement fields.
+    // The current hook also uses subpixel for SDK coordinate snapping.
+    const placement = {
+      align,
+      alignOffset,
+      avoidCollisions,
+      collisionBoundary,
+      collisionPadding,
+      hideWhenDetached,
+      side,
+      sideOffset,
+      sticky,
+      subpixel: !props.container && !props.anchor,
+      updatePositionStrategy,
+    };
+    const popper = usePopper(placement, 0, ref);
     useRegisterDismissHandlers({
       onEscapeKeyDown,
       onFocusOutside,
       onInteractOutside,
       onPointerDownOutside,
     });
-
     return (
       <TooltipContentPart
         align={align}

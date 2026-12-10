@@ -358,7 +358,10 @@ function overlayPart(Part: LoosePart, look: OverlayLook) {
     forceMount: _forceMount,
     material = look.material,
     ...props
-  }: LooseProps & { forceMount?: true; material?: Material }) {
+  }: LooseProps & {
+    forceMount?: true;
+    material?: Material;
+  }) {
     const slot = asChildProps({ asChild, children });
 
     return (

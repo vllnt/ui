@@ -3,6 +3,7 @@
 import * as React from "react";
 
 import {
+  createHoverCardController,
   HoverCard as HoverCardRoot,
   HoverCardContent as HoverCardContentPart,
   HoverCardTrigger as HoverCardTriggerPart,
@@ -45,24 +46,36 @@ const ContentIdContext = /* @__PURE__ */ React.createContext<
   string | undefined
 >(undefined);
 
+const ControllerContext = /* @__PURE__ */ React.createContext<
+  ReturnType<typeof createHoverCardController> | undefined
+>(undefined);
+
 const HoverCard = /* @__PURE__ */ named(
   "HoverCard",
   ({
+    controller,
     onOpenChange,
     openDelay = DEFAULT_OPEN_DELAY,
     ...props
   }: HoverCardProps) => {
     const contentId = React.useId();
     const dismiss = useDismissRoot(onOpenChange);
+    const active = React.useMemo(
+      () => controller ?? createHoverCardController(),
+      [controller],
+    );
 
     return (
       <ContentIdContext value={contentId}>
         <DismissContext value={dismiss.ref}>
-          <HoverCardRoot
-            delay={openDelay}
-            onOpenChange={dismiss.handleOpenChange}
-            {...props}
-          />
+          <ControllerContext value={active}>
+            <HoverCardRoot
+              controller={active}
+              delay={openDelay}
+              onOpenChange={dismiss.handleOpenChange}
+              {...props}
+            />
+          </ControllerContext>
         </DismissContext>
       </ContentIdContext>
     );
@@ -103,12 +116,27 @@ function triggerRender(
 
 const HoverCardTrigger = /* @__PURE__ */ named(
   "HoverCardTrigger",
-  ({ asChild, children, ...props }: TriggerProps) => {
+  ({ asChild, children, onKeyDown, ...props }: TriggerProps) => {
     const contentId = React.use(ContentIdContext);
+    const controller = React.use(ControllerContext);
     const slot = asChildProps({ asChild, children });
 
     return (
       <HoverCardTriggerPart
+        onKeyDown={(event) => {
+          onKeyDown?.(event);
+          // Nested controls can handle Enter and move focus without a click.
+          if (
+            event.key === "Enter" &&
+            event.target instanceof Node &&
+            event.currentTarget.contains(event.target)
+          ) {
+            controller?.close({
+              event: event.nativeEvent,
+              reason: "trigger-press",
+            });
+          }
+        }}
         render={triggerRender(contentId, slot.render)}
         {...props}
       >

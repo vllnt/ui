@@ -10,10 +10,8 @@ test("activating the skip link scrolls to and focuses main", async ({
   await mount(<SiteMainPage />);
   const skipLink = page.getByRole("link", { name: "Skip to main content" });
   const main = page.getByRole("main");
-  // Playwright disposes this test's isolated context, including its history.
-  const historyLength = await page.evaluate(() => history.length);
-
-  expect(new URL(page.url()).hash).toBe("");
+  const start = page.url();
+  expect(new URL(start).hash).toBe("");
   await expect(skipLink).toHaveAttribute("href", "#main");
   await expect(main).not.toBeFocused();
   await expect(main).not.toBeInViewport();
@@ -23,9 +21,15 @@ test("activating the skip link scrolls to and focuses main", async ({
   await page.keyboard.press("Enter");
 
   await expect(page).toHaveURL(/#main$/);
-  expect(await page.evaluate(() => history.length)).toBe(historyLength + 1);
   await expect(main).toBeInViewport();
   await expect(main).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Read more" })).toBeFocused();
+
+  // Chromium can evict an older entry when the shared CT page reaches its
+  // history limit. Back and Forward verify the new entry even at that limit.
+  await page.goBack();
+  await expect(page).toHaveURL(start);
+  await page.goForward();
+  await expect(page).toHaveURL(/#main$/);
 });

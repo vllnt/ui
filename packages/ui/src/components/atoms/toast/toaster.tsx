@@ -8,15 +8,7 @@ import { named } from "../../../lib/named";
 
 import { setDefaultToastDuration } from "./toast-options";
 import { setToasterPosition } from "./toast-routing";
-import type { ToasterProps } from "./toaster-region";
-
-// The region is most of the toast code: it loads once the Toaster mounts, not
-// with the page's first bundle. Toasts shown before then wait in the queue.
-const ToasterRegion = /* @__PURE__ */ React.lazy(() =>
-  import("./toaster-region").then((module) => ({
-    default: module.ToasterRegion,
-  })),
-);
+import { type ToasterProps, ToasterRegion } from "./toaster-region";
 
 const noop = (): void => undefined;
 
@@ -53,14 +45,13 @@ const Toaster = /* @__PURE__ */ named(
       return null;
     }
 
+    // A placed SDK region owns the queue as soon as the Toaster mounts.
     return (
-      <React.Suspense fallback={null}>
-        <ToasterRegion
-          position={position}
-          theme={themeProperty ?? (theme as ToasterProps["theme"])}
-          {...props}
-        />
-      </React.Suspense>
+      <ToasterRegion
+        position={position}
+        theme={themeProperty ?? (theme as ToasterProps["theme"])}
+        {...props}
+      />
     );
   },
 );

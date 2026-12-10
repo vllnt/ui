@@ -77,6 +77,9 @@ export const Demo: Story = {
     const help = await entered(
       await page.findByRole("dialog", { name: "Keyboard Shortcuts" }),
     );
+    // The SDK mounts the dialog before Chromium starts its enter animation.
+    await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    await entered(help);
     await expect(within(help).getByText("Open search")).toBeVisible();
     await demo.wait(900);
     await demo.click(within(help).getByRole("button", { name: "Close shortcuts help" }));

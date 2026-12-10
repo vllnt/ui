@@ -259,7 +259,7 @@ describe.each(CASES)("$name outside handling", (overlay) => {
 const pressOutside = (target: Element, init: PointerEventInit = {}) => {
   fireEvent.pointerDown(target, { button: 0, pointerType: "mouse", ...init });
   fireEvent.pointerUp(target, { button: 0, pointerType: "mouse", ...init });
-  fireEvent.click(target, init);
+  fireEvent.click(target, { detail: 1, ...init });
 };
 
 /** Lets the release, the click and the timers a press starts run out. */
@@ -371,19 +371,20 @@ describe.each(CASES.filter((overlay) => overlay.closesOnOutsidePress))(
     });
 
     it("does not click the page behind the veil", async () => {
-      const clicked = vi.fn();
-      document.addEventListener("click", clicked);
       render(overlay.render({}));
+      // jsdom dispatches to the named element even when the veil covers it.
+      const outside = screen.getByText("outside");
+      const clicked = vi.fn();
+      outside.addEventListener("click", clicked);
+      expect(outside).toBeInTheDocument();
 
-      pressOutside(
-        screen.getByRole("button", { hidden: true, name: "outside" }),
-      );
+      pressOutside(outside);
 
       await waitFor(() => {
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
       });
+      expect(outside).toBeInTheDocument();
       expect(clicked).not.toHaveBeenCalled();
-      document.removeEventListener("click", clicked);
     });
   },
 );

@@ -43,8 +43,13 @@ describe("Carousel accessibility", () => {
     });
   });
 
-  it("names the previous and next buttons and keeps the disabled one focusable", () => {
-    render(<Example />);
+  it("names the previous and next buttons and keeps the disabled one focusable", async () => {
+    const restore = mockLayout(4);
+    try {
+      await renderMeasured();
+    } finally {
+      restore();
+    }
     const previous = screen.getByRole("button", { name: "Previous slide" });
     const next = screen.getByRole("button", { name: "Next slide" });
     expect(previous).toHaveAttribute("aria-disabled", "true");

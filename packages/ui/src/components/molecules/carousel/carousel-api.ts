@@ -152,7 +152,7 @@ type CarouselCore = {
   store: CarouselStore;
   timers: CarouselTimers;
   track: {
-    count: number;
+    count?: number;
     inView: number[];
     previous: number;
     selected: number;
@@ -235,29 +235,45 @@ function createPluginSet(getApi: () => CarouselApi): CarouselPluginSet {
   };
 }
 
-/**
- * Emits `init` and `reInit` on a later task. A call that comes before the
- * event ran starts the wait again, so a burst of changes emits once, after the
- * last one, when the slides have laid out again.
- */
+function scheduleCarouselEvent(
+  event: CarouselEvent,
+  emit: () => void,
+): () => void {
+  if (event !== "reInit") {
+    const timer = setTimeout(emit, 0);
+    return () => {
+      clearTimeout(timer);
+    };
+  }
+
+  // Let the SDK measure the new options before notifying listeners.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const frame = requestAnimationFrame(() => {
+    timer = setTimeout(emit, 0);
+  });
+  return () => {
+    cancelAnimationFrame(frame);
+    clearTimeout(timer);
+  };
+}
+
+/** A call that arrives before the event runs reschedules it. */
 function createTimers(emit: (event: CarouselEvent) => void): CarouselTimers {
-  const pending = new Map<CarouselEvent, ReturnType<typeof setTimeout>>();
+  const pending = new Map<CarouselEvent, () => void>();
   return {
     cancel() {
-      pending.forEach((timer) => {
-        clearTimeout(timer);
+      pending.forEach((cancel) => {
+        cancel();
       });
       pending.clear();
     },
     later(event) {
-      clearTimeout(pending.get(event));
-      pending.set(
-        event,
-        setTimeout(() => {
-          pending.delete(event);
-          emit(event);
-        }, 0),
-      );
+      pending.get(event)?.();
+      const cancel = scheduleCarouselEvent(event, () => {
+        pending.delete(event);
+        emit(event);
+      });
+      pending.set(event, cancel);
     },
   };
 }
@@ -273,9 +289,8 @@ function markInit(
   });
 }
 
-function createCore(getApi: () => CarouselApi): CarouselCore {
-  const events = createEvents();
-  const config: CarouselCore["config"] = {
+function createConfig(): CarouselCore["config"] {
+  return {
     delivered: new WeakSet(),
     given: {},
     heard: new WeakSet(),
@@ -284,9 +299,30 @@ function createCore(getApi: () => CarouselApi): CarouselCore {
     ready: false,
     started: false,
   };
+}
+
+/** An unmeasured carousel has no initial count. A measured one can empty. */
+function recordPageCount(
+  track: CarouselCore["track"],
+  count: null | number,
+): void {
+  if (count !== null || track.count !== undefined) {
+    track.count = count ?? 0;
+  }
+}
+
+function createCore(getApi: () => CarouselApi): CarouselCore {
+  const events = createEvents();
+  const config = createConfig();
+  const controller = createCarouselController();
+  const track: CarouselCore["track"] = {
+    inView: [],
+    previous: 0,
+    selected: 0,
+  };
   return {
     config,
-    controller: createCarouselController(),
+    controller,
     events,
     nodes: {},
     plugins: createPluginSet(getApi),
@@ -294,10 +330,14 @@ function createCore(getApi: () => CarouselApi): CarouselCore {
     timers: createTimers((event) => {
       if (event === "init") {
         markInit(config, events);
+      } else if (event === "reInit") {
+        // The SDK measures before React publishes the new count to the root.
+        // Record the geometry listeners can already read through the API.
+        recordPageCount(track, controller.getPageCount());
       }
       events.emit(getApi(), event);
     }),
-    track: { count: 0, inView: [], previous: 0, selected: 0 },
+    track,
   };
 }
 
@@ -533,6 +573,11 @@ function startOf(
     const first = !config.started;
     if (first) {
       config.started = true;
+      // An empty carousel starts at zero pages. Existing slides may still
+      // be waiting for their first measurement.
+      if (api.slideNodes().length === 0) {
+        track.count = 0;
+      }
       track.selected = controller.getPage() - 1;
       track.previous = track.selected;
     }
@@ -571,8 +616,8 @@ function trackHandleOf(
 }
 
 /**
- * No pages means ui-sdk has not measured a slide, which counts as zero. A
- * change of pages or options shares its `reInit` with the one `api.reInit`
+ * The first measurement establishes the initial page count. A later change
+ * of pages or options shares its `reInit` with the one `api.reInit`
  * asks for, so the event runs once. Once `api.reInit` set options, each change
  * of the `opts` prop folds into them, so the latest call wins and `opts` that
  * go back to an earlier value apply again.
@@ -584,11 +629,11 @@ function updateOf({
   track,
 }: CarouselCore): CarouselApiHandle["update"] {
   return (pageCount, options, given) => {
-    const count = pageCount ?? 0;
     const changed =
       config.started &&
-      (track.count !== count || !areOptionsEqual(config.options, options));
-    track.count = count;
+      ((track.count !== undefined && track.count !== (pageCount ?? 0)) ||
+        !areOptionsEqual(config.options, options));
+    recordPageCount(track, pageCount);
     config.options = options;
     config.given = given;
     const { applied } = store.get();

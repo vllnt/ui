@@ -162,7 +162,7 @@ toast.promise(save(), {
 
 ### Behavior
 
-- The toast code loads once a `Toaster` mounts: `toast()` itself is a few KB. A toast shown before then waits and appears when the `Toaster` does.
+- Mount one `Toaster` with the app shell. It registers the notification region when it mounts, and displays any toasts queued before then.
 - The stack is a labelled `region`. Pressing Alt+T (or your `hotkey`) moves focus to it, and Escape on a focused toast closes it.
 - Toasts are announced through a polite live region, which ui-sdk keeps in the page (`[data-ui-sdk-announcer]`). Pass `priority: "assertive"` to interrupt. The region keeps a toast's text after the toast closes, until the next announcement replaces it, so scope a text query to `[data-slot="toast"]`. A toast that closes within about 200 ms of showing may still be announced after it has gone. `toast.promise` announces its loading title, and again when the promise settles, and never announces its result.
 - The stack opens while the pointer or keyboard focus is in it, so a focused toast is always visible.

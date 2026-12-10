@@ -173,7 +173,7 @@ test("a breakpoint follows the window, and the change runs reInit", async ({
 
   await page.setViewportSize(MOBILE);
   await expect.poll(async () => (await stateOf(page))?.canPrevious).toBe(false);
-  expect(await logOf(page)).toContain("reInit");
+  await expect.poll(() => logOf(page)).toContain("reInit");
 
   await page.setViewportSize(DESKTOP);
   await expect.poll(async () => (await stateOf(page))?.canPrevious).toBe(true);

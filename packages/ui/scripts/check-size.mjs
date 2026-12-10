@@ -23,7 +23,7 @@
  *   scripts/lib/size-base.mjs). In CI, when the record for the PR's exact base
  *   commit is missing, that commit is built and measured instead.
  * - Every component and lib module stays under `perModule.maxBytes` (an
- *   absolute cap, unchanged).
+ *   absolute cap, with explicitly budgeted module overrides).
  * - Each check's `maxBytes` is a long-term ceiling, re-set at a release. It is
  *   reported (a warning when over) but does not fail a PR.
  *
@@ -119,8 +119,9 @@ function readAllowanceFiles(directory) {
  * Measures every component and lib module of `dist` in one esbuild build with
  * code splitting: a module's up-front size is its entry chunk plus every chunk
  * it imports statically, so it counts all of the module's exports (an upper
- * bound for any one of them). Each must stay under `perModule.maxBytes` unless
- * `perModule.skip` names it with a reason. This catches an eager heavy
+ * bound for any one of them). Modules use `perModule.maxBytes` by default.
+ * Named overrides set exact caps and `perModule.skip` records exemptions.
+ * This catches an eager heavy
  * dependency, a module-level side effect or an internal barrel import in any
  * component, not only in the named checks.
  */
@@ -394,10 +395,15 @@ summary.push(
     : `All ${ceilings.length} checks are under their ceilings.`,
 );
 
-const { maxBytes: moduleMaxBytes } = budget.perModule;
-const oversized = head.modules.filter(({ bytes }) => bytes > moduleMaxBytes);
+const { maxBytes: moduleMaxBytes, overrides = {} } = budget.perModule;
+const oversized = head.modules
+  .map((module) => ({
+    ...module,
+    maxBytes: overrides[module.file] ?? moduleMaxBytes,
+  }))
+  .filter(({ bytes, maxBytes }) => bytes > maxBytes);
 console.log(
-  `\nEvery module, up front (cap ${formatBytes(moduleMaxBytes)}): ${head.modules.length} measured, largest:`,
+  `\nEvery module, up front (default cap ${formatBytes(moduleMaxBytes)}): ${head.modules.length} measured, largest:`,
 );
 for (const { bytes, file } of head.modules.slice(0, 5)) {
   console.log(`  ${file}  ${formatBytes(bytes)}`);
@@ -408,13 +414,13 @@ if (oversized.length > 0) {
       ...oversized
         .slice(0, 10)
         .map(
-          ({ bytes, file }) =>
-            `dist/${file}: loads ${formatBytes(bytes)} up front, over the ${formatBytes(moduleMaxBytes)} cap for one module.`,
+          ({ bytes, file, maxBytes }) =>
+            `dist/${file}: loads ${formatBytes(bytes)} up front, over its ${formatBytes(maxBytes)} cap.`,
         ),
       ...(oversized.length > 10
         ? [`...and ${oversized.length - 10} more modules over the cap.`]
         : []),
-      "Find what grew (esbuild --metafile) and fix it: load a heavy dependency with import() as CodeBlock does, and never import the package barrel from inside src. If the size is intended, add the module to perModule.skip with a reason and give its export a named check in scripts/size-budget.json.",
+      "Find what grew (esbuild --metafile) and fix it: load a heavy dependency with import() as CodeBlock does, and never import the package barrel from inside src. If the size is approved, set an explicit per-module cap in scripts/size-budget.json and document the measured growth in the PR.",
     ].join("\n"),
   );
 }

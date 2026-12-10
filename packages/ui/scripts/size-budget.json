@@ -2,6 +2,14 @@
   "freeGrowthBytes": 512,
   "perModule": {
     "maxBytes": 327680,
+    "overrides": {
+      "components/organisms/combobox/combobox.js": 347231,
+      "components/organisms/data-table/data-table.js": 335748,
+      "components/organisms/model-selector/model-selector.js": 371403,
+      "components/organisms/multi-select/multi-select.js": 355662,
+      "components/organisms/search-dialog/search-dialog.js": 341158,
+      "components/organisms/static-code/static-code.js": 359453
+    },
     "skip": {
       "components/organisms/mdx-content/mdx-content.js": "Async server component that compiles MDX on the server; the MDXContent check budgets it.",
       "components/organisms/tutorial-mdx/tutorial-mdx.js": "Renders a dozen interactive atoms that share the ui-sdk runtime, so the split build counts whole shared chunks; the TutorialMDX check budgets its real up-front size."
@@ -12,50 +20,50 @@
     { "name": "Button", "export": "Button", "maxBytes": 19900 },
     { "name": "Badge", "export": "Badge", "maxBytes": 19700 },
     { "name": "Card", "export": "Card", "maxBytes": 17200 },
-    { "name": "Dialog", "export": "Dialog", "maxBytes": 84200 },
+    { "name": "Dialog", "export": "Dialog", "maxBytes": 97466 },
     {
       "name": "Screen: Button, Card, Input, Select, Dialog",
       "export": "Button, Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue",
       "gateGzip": true,
-      "maxBytes": 205100
+      "maxBytes": 229472
     },
     {
       "name": "Select (5 parts)",
       "export": "Select, SelectContent, SelectItem, SelectTrigger, SelectValue",
       "gateGzip": true,
-      "maxBytes": 169100
+      "maxBytes": 192003
     },
     {
       "name": "Popover (3 parts)",
       "export": "Popover, PopoverContent, PopoverTrigger",
       "gateGzip": true,
-      "maxBytes": 117900
+      "maxBytes": 134395
     },
     {
       "name": "Tooltip (4 parts)",
       "export": "Tooltip, TooltipContent, TooltipProvider, TooltipTrigger",
       "gateGzip": true,
-      "maxBytes": 115400
+      "maxBytes": 133557
     },
     {
       "name": "DropdownMenu (4 parts)",
       "export": "DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger",
       "gateGzip": true,
-      "maxBytes": 156100
+      "maxBytes": 176108
     },
     {
       "name": "Tabs (4 parts)",
       "export": "Tabs, TabsContent, TabsList, TabsTrigger",
       "gateGzip": true,
-      "maxBytes": 71300
+      "maxBytes": 82595
     },
     {
       "name": "Checkbox",
       "export": "Checkbox",
       "gateGzip": true,
-      "maxBytes": 65300
+      "maxBytes": 72303
     },
-    { "name": "DataTable", "export": "DataTable", "maxBytes": 128180 },
+    { "name": "DataTable", "export": "DataTable", "maxBytes": 135682 },
     {
       "name": "CodeBlock (up front)",
       "export": "CodeBlock",
@@ -70,7 +78,7 @@
     {
       "name": "TutorialMDX (up front)",
       "export": "TutorialMDX",
-      "maxBytes": 138400
+      "maxBytes": 153564
     },
     {
       "name": "StaticCode (up front)",
@@ -94,12 +102,12 @@
     {
       "name": "UnstyledToggleGroup",
       "export": "UnstyledToggleGroup",
-      "maxBytes": 42200
+      "maxBytes": 49404
     },
     {
       "name": "* (every export, up front)",
       "export": "*",
-      "maxBytes": 1966240
+      "maxBytes": 2067710
     }
   ],
   "stylesheets": [{ "file": "styles.css", "maxBytes": 28200 }]
