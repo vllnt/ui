@@ -129,7 +129,7 @@ type ComponentMeta = {
 };
 
 // Advance the baseline and refresh its export snapshot after publishing a stable release.
-const PUBLISHED_VERSION = "0.4.0";
+const PUBLISHED_VERSION = "0.5.0";
 const publishedExports = readPublishedExports(PUBLISHED_VERSION);
 const stableUpgradeTarget = `${PACKAGE_NAME}@^${PUBLISHED_VERSION}`;
 const stableInstallDocs =
@@ -137,12 +137,7 @@ const stableInstallDocs =
   `If your app is older, run npm install ${stableUpgradeTarget} or pnpm add ${stableUpgradeTarget}.`;
 
 // The stable export exists, but its signature lacks an option the shim uses.
-const STABLE_TYPE_GAPS = new Map([
-  [
-    "toggle-group",
-    { version: "0.4.0", reason: 'toggleVariants variant "unstyled"' },
-  ],
-]);
+const STABLE_TYPE_GAPS = new Map<string, { version: string; reason: string }>();
 
 const readComponentMeta = (directory: string): ComponentMeta => {
   const metaPath = join(directory, "meta.json");

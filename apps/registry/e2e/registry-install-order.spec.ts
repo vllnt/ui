@@ -111,7 +111,17 @@ function typecheck(cwd: string) {
   );
 }
 
-test("adding Callout preserves the canary installed by Blog Card", async ({
+const registryManifest = z.object({
+  items: z.array(
+    z.object({
+      dependencies: z.array(z.string()).optional(),
+      name: z.string(),
+    }),
+  ),
+  version: z.string(),
+});
+
+test("adding Callout preserves the @vllnt/ui version installed by Blog Card", async ({
   baseURL,
 }) => {
   test.setTimeout(120_000);
@@ -132,7 +142,20 @@ test("adding Callout preserves the canary installed by Blog Card", async ({
       ).toBe(0);
     }
 
-    expect(versions[0]).toMatch(/-canary\./);
+    const manifest = registryManifest.parse(
+      JSON.parse(
+        await readFile(new URL("../registry.json", import.meta.url), "utf8"),
+      ),
+    );
+    const blogCard = manifest.items.find((entry) => entry.name === "blog-card");
+    const expectsCanary =
+      blogCard?.dependencies?.includes("@vllnt/ui@canary") ?? false;
+
+    if (expectsCanary) {
+      expect(versions[0]).toMatch(/-canary\./);
+    } else {
+      expect(versions[0]).toBe(manifest.version);
+    }
     expect(versions[1]).toBe(versions[0]);
   } finally {
     await rm(cwd, { force: true, recursive: true });

@@ -139,7 +139,7 @@ test("checked-in bases, availability and stable install pin remain coherent", ()
   assert.equal(native.availability, "package");
   assert.equal(native.installation.available, true);
   assert.equal(native.installation.command, "pnpm add @vllnt/ui-native@canary");
-  assert.match(read("apps/registry/scripts/inline-component-source.ts"), /PUBLISHED_VERSION = "0\.4\.0"/);
+  assert.match(read("apps/registry/scripts/inline-component-source.ts"), /PUBLISHED_VERSION = "0\.5\.0"/);
 });
 test("workflow guards precede mutations and channels stay explicit", () => {
   const web = read(".github/workflows/publish.yml");

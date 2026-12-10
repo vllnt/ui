@@ -1,12 +1,12 @@
 # Roadmap
 
 > **Goal:** the design-system foundation for building UI fast — the @vllnt/ui component registry (web + native), the `@vllnt/ui-cli` DX gate, and `@vllnt/front-studio` + `@vllnt/ui-toolbar` (verify · review · author, API-first) — for humans and agents alike.
-> **Now:** `@vllnt/ui@0.5.0` on canary (`v050-foundations-shell`: opt-in glass · spatial foundations · shared site shell · component contracts · framework adapter), then `component-sidebar` `.5`/`.6`. `0.4.0` shipped stable on 2026-12-03.
-> **Next:** `0.6.0` after 0.5.0 stable (`v060-genui-spatial`: generative and streaming UI · spatial input and 3D, with `ai-elements-parity`) · `native-parity` pilot validation · `agent-ui-cli` (MVP).
+> **Now:** `@vllnt/ui@0.5.0` shipped stable on 2026-12-10 with GitHub Release `v0.5.0` (`v050-foundations-shell`: opt-in glass · spatial foundations · shared site shell · component contracts · framework adapter, plus empirical anti-regression system `#1241`/`#1242`); next up: `component-sidebar` `.5`/`.6`. (`0.4.0` shipped stable on 2026-12-03.)
+> **Next:** `0.6.0` (`v060-genui-spatial`: generative and streaming UI · spatial input and 3D, with `ai-elements-parity`) · `native-parity` pilot validation · `agent-ui-cli` (MVP).
 > **Horizon (gated):** the front-studio line (`studio` → `studio-hub` — after the CLI ships + a real need).
 > **Visibility track:** SEO/GEO phases — `search-consolidation` → `ai-toolchain-registration` → `visibility-measurement` → `seo-content-engine` → `backlink-authority`. Diagnosis: infra is DONE (`agent-surface`) but GSC shows indexed-yet-buried (141 pages, 2 clicks/90d, 0 AI-query visibility) + a dead `.com` twin outranking the live `.ai`. Full plan: [strategy dossier](https://claude.ai/code/artifact/6e2359db-a626-4226-aa54-a9e53ecfd766).
 > **Last updated:** 2026-12-10
-> **Channels:** `@latest` = `0.4.0` · `@canary` = `0.5.0-canary.<sha>` (auto-publishes on every merge to main). Tracking: [milestone v0.5.0](https://github.com/vllnt/ui/milestone/3) · [milestone v0.6.0](https://github.com/vllnt/ui/milestone/4)
+> **Channels:** `@latest` = `0.5.0` · `@canary` = `0.5.0-canary.<sha>` (auto-publishes on every merge to main). Tracking: [milestone v0.5.0](https://github.com/vllnt/ui/milestone/3) · [milestone v0.6.0](https://github.com/vllnt/ui/milestone/4)
 
 Convention: phases are kebab-case outcome slugs, ordered DONE → ACTIVE → PLANNED. Tasks carry stable `<slug>.<n>` IDs; functional tasks pair with a `Validate`/`E2E` task. History is never deleted. Shipped 0.3.0 detail lives in `CHANGELOG.md` and the 197 closed issues; phases below summarize it.
 
