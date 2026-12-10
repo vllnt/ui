@@ -1664,6 +1664,10 @@
       {
         "id": "content-codeblock--dark",
         "name": "Dark"
+      },
+      {
+        "id": "content-codeblock--demo",
+        "name": "Demo"
       }
     ],
     "title": "Code Block"
@@ -6331,6 +6335,10 @@
       {
         "id": "utility-sharedialog--default",
         "name": "Default"
+      },
+      {
+        "id": "utility-sharedialog--demo",
+        "name": "Demo"
       }
     ],
     "title": "Share Dialog"

@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, fn } from "storybook/test";
 
 import { withWrapper } from "../../../../.storybook/decorators";
+import { demoPlay } from "../../../../.storybook/demo";
 
 import { CodeBlock } from "./code-block";
 
@@ -66,4 +68,56 @@ export const Dark: Story = {
     title: "greet.ts",
   },
   decorators: [withWrapper("dark bg-background p-4")],
+};
+
+const DEMO_CODE = `function greet(name: string): string {
+  return \`Hello, \${name}!\`;
+}
+
+console.log(greet("World"));`;
+
+/** Copies the snippet from the header button and shows the live confirmation. */
+export const Demo: Story = {
+  args: {
+    children: DEMO_CODE,
+    language: "typescript",
+    showLineNumbers: true,
+    title: "greet.ts",
+    wrap: true,
+  },
+  parameters: { demo: { durationMs: 3700 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const button = canvas.getByRole("button", { name: "Copy code" });
+    const writeText = fn().mockResolvedValue(undefined);
+    // Only the scripted click needs to work without clipboard permission.
+    const stubClipboard = (event: MouseEvent): void => {
+      if (event.isTrusted) return;
+      const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: { writeText },
+      });
+      queueMicrotask(() => {
+        if (original) Object.defineProperty(navigator, "clipboard", original);
+        else Reflect.deleteProperty(navigator, "clipboard");
+      });
+    };
+    button.addEventListener("click", stubClipboard, true);
+    try {
+      await demo.click(button);
+      await expect(writeText).toHaveBeenCalledWith(DEMO_CODE);
+      await expect(await canvas.findByRole("status")).toHaveTextContent(
+        "Copied",
+      );
+    } finally {
+      button.removeEventListener("click", stubClipboard, true);
+    }
+  }),
+  render: (args) => (
+    <div className="w-full max-w-md">
+      <CodeBlock {...args} />
+    </div>
+  ),
+  // The scripted click triggers the copy confirmation during visual captures.
+  tags: ["demo", "visual-skip"],
 };

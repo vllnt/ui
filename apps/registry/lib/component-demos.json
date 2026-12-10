@@ -174,6 +174,12 @@
     "title": "Choropleth Map demo"
   },
   {
+    "component": "code-block",
+    "durationMs": 3700,
+    "id": "content-codeblock--demo",
+    "title": "Code Block demo"
+  },
+  {
     "component": "collapsible",
     "durationMs": 5500,
     "id": "content-collapsible--demo",
@@ -766,6 +772,12 @@
     "durationMs": 6000,
     "id": "account-billing-settingslist--demo",
     "title": "Settings List demo"
+  },
+  {
+    "component": "share-dialog",
+    "durationMs": 6100,
+    "id": "utility-sharedialog--demo",
+    "title": "Share Dialog demo"
   },
   {
     "component": "share-dialog-people",
