@@ -137,6 +137,9 @@
     "definitions:generate": "tsx scripts/generate-definitions.ts",
     "definitions:check": "tsx scripts/generate-definitions.ts --check",
     "check:dist-imports": "node scripts/check-dist-imports.mjs",
+    "check:api-regression": "node scripts/check-api-regression.mjs",
+    "check:next-consumer": "node scripts/check-next-consumer.mjs",
+    "check:demo-regression": "node scripts/check-demo-regression.mjs",
     "check:use-client": "tsx scripts/check-use-client.ts",
     "check:client-js": "node scripts/check-client-js.mjs",
     "size": "node scripts/check-css-size.mjs && node scripts/check-size.mjs && node scripts/check-client-js.mjs"

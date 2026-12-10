@@ -375,6 +375,7 @@ export default defineConfig(
     'eslint.config.js',
     'eslint-rules/**',
     'scripts/**',
+    'test/fixtures/**',
     'playwright-ct.config.ts',
     'playwright-ct.next-themes.config.ts',
     'playwright/**',
