@@ -1,14 +1,18 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor } from "storybook/test";
 
+import { demoPlay } from "../../../../.storybook/demo";
 import {
   isStoryGate,
   playWithMotionPreferences,
 } from "../../../../.storybook/motion-play";
 import type {} from "../../../../.storybook/vitest-gate-commands";
+import { Button } from "../../atoms/button/button";
 
 import {
   ParallelTimeline,
+  type ParallelTimelineEra,
   type ParallelTimelineTrack,
 } from "./parallel-timeline";
 
@@ -125,4 +129,70 @@ export const ScrollWithKeyboard: Story = {
     }
   }),
   tags: ["visual-skip"],
+};
+
+const COMMON_ERA: ParallelTimelineEra[] = [
+  { color: "amber", end: 500, id: "common-era", name: "Common Era", start: 1 },
+];
+
+function ParallelTimelineDemo() {
+  const [commonEra, setCommonEra] = useState(false);
+  const [includeIndia, setIncludeIndia] = useState(false);
+
+  const visibleTracks = includeIndia ? TRACKS : TRACKS.slice(0, 2);
+  const spanLabel = commonEra ? "1 CE – 500 CE" : "500 BCE – 500 CE";
+
+  return (
+    <div className="mx-auto grid max-w-2xl gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          aria-pressed={commonEra}
+          onClick={() => setCommonEra((value) => !value)}
+          size="sm"
+          type="button"
+          variant={commonEra ? "default" : "outline"}
+        >
+          Common Era
+        </Button>
+        <Button
+          aria-pressed={includeIndia}
+          onClick={() => setIncludeIndia((value) => !value)}
+          size="sm"
+          type="button"
+          variant={includeIndia ? "default" : "outline"}
+        >
+          Compare India
+        </Button>
+        <span className="text-xs text-muted-foreground" role="status">
+          {`${visibleTracks.length.toString()} tracks · ${spanLabel}`}
+        </span>
+      </div>
+      <ParallelTimeline
+        endYear={500}
+        eras={commonEra ? COMMON_ERA : []}
+        startYear={commonEra ? 1 : -500}
+        tickCount={5}
+        tracks={visibleTracks}
+      />
+    </div>
+  );
+}
+
+/** Narrows the timeline window to the Common Era and adds a third track. */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 4700 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const status = canvas.getByRole("status");
+    await expect(status).toHaveTextContent("2 tracks · 500 BCE – 500 CE");
+    await demo.click(canvas.getByRole("button", { name: "Common Era" }));
+    await expect(
+      canvas.queryByText("Qin unifies China"),
+    ).not.toBeInTheDocument();
+    await expect(status).toHaveTextContent("2 tracks · 1 CE – 500 CE");
+    await demo.click(canvas.getByRole("button", { name: "Compare India" }));
+    await expect(canvas.getByText("Gupta Empire begins")).toBeVisible();
+    await expect(status).toHaveTextContent("3 tracks · 1 CE – 500 CE");
+  }),
+  render: () => <ParallelTimelineDemo />,
+  tags: ["demo", "visual-skip"],
 };
