@@ -186,6 +186,12 @@
     "title": "Chronological Timeline demo"
   },
   {
+    "component": "code-block",
+    "durationMs": 3700,
+    "id": "content-codeblock--demo",
+    "title": "Code Block demo"
+  },
+  {
     "component": "code-playground",
     "durationMs": 4700,
     "id": "content-codeplayground--demo",
@@ -796,6 +802,12 @@
     "durationMs": 6000,
     "id": "account-billing-settingslist--demo",
     "title": "Settings List demo"
+  },
+  {
+    "component": "share-dialog",
+    "durationMs": 6100,
+    "id": "utility-sharedialog--demo",
+    "title": "Share Dialog demo"
   },
   {
     "component": "share-dialog-people",
