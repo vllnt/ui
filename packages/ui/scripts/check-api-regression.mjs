@@ -159,15 +159,27 @@ function collectDeclarationExportsFromDts(entryDtsFile) {
   if (!moduleSymbol) {
     throw new Error(`Unable to inspect TypeScript exports of ${entryDtsFile}`);
   }
-  return checker
-    .getExportsOfModule(moduleSymbol)
-    .map((symbol) => symbol.name)
-    .sort();
+  const declarationExports = [];
+  const valueDeclarationExports = [];
+  for (const symbol of checker.getExportsOfModule(moduleSymbol)) {
+    declarationExports.push(symbol.name);
+    const target =
+      (symbol.flags & ts.SymbolFlags.Alias) !== 0
+        ? checker.getAliasedSymbol(symbol)
+        : symbol;
+    if ((target.flags & ts.SymbolFlags.Value) !== 0) {
+      valueDeclarationExports.push(symbol.name);
+    }
+  }
+  declarationExports.sort();
+  valueDeclarationExports.sort();
+  return { declarationExports, valueDeclarationExports };
 }
 
 /**
  * Extracts runtime (`dist/index.js`) and TypeScript declaration (`dist/index.d.ts`)
- * root exports from a built or unpacked `@vllnt/ui` directory.
+ * root exports from a built or unpacked `@vllnt/ui` directory, including the
+ * subset of declaration exports that carry runtime values.
  */
 export function extractExportsFromDist(packageDir) {
   const indexJs = join(packageDir, "dist/index.js");
@@ -181,15 +193,13 @@ export function extractExportsFromDist(packageDir) {
   }
 
   const runtimeExports = collectRuntimeExportsFromJs(indexJs);
-  const declarationExports = collectDeclarationExportsFromDts(indexDts);
-  const allExports = [
-    ...new Set([...runtimeExports, ...declarationExports]),
-  ].sort();
+  const { declarationExports, valueDeclarationExports } =
+    collectDeclarationExportsFromDts(indexDts);
 
   return {
-    allExports,
     declarationExports,
     runtimeExports,
+    valueDeclarationExports,
   };
 }
 
@@ -350,23 +360,50 @@ export function verifyApiContract({
     }
   };
 
-  // 1. Stable exports contract (zero unintentional removals since stableVersion)
+  // 1a. Stable exports contract checked directly against dist/index.d.ts (no union masking)
   const intentionalRemovals = new Set(
     baseline.intentionalBreakingRemovals ?? [],
   );
-  const currentExportSet = new Set(extractedExports.allExports);
+  const declarationExportSet = new Set(extractedExports.declarationExports);
   const missingStableExports = stableExports.filter(
-    (name) => !intentionalRemovals.has(name) && !currentExportSet.has(name),
+    (name) => !intentionalRemovals.has(name) && !declarationExportSet.has(name),
   );
   record(
     "stable-exports",
     missingStableExports.length === 0,
     missingStableExports.length === 0
-      ? `All ${stableExports.length} ${baseline.stableVersion} exports preserved (${currentExportSet.size} total exports).`
-      : `Missing ${missingStableExports.length} ${baseline.stableVersion} export(s): ${missingStableExports.slice(0, 10).join(", ")}${missingStableExports.length > 10 ? "…" : ""}`,
+      ? `All ${stableExports.length} ${baseline.stableVersion} exports preserved in dist/index.d.ts (${declarationExportSet.size} total declarations).`
+      : `Missing ${missingStableExports.length} ${baseline.stableVersion} export(s) from dist/index.d.ts: ${missingStableExports.slice(0, 10).join(", ")}${missingStableExports.length > 10 ? "…" : ""}`,
     missingStableExports.length > 0
       ? { missing: missingStableExports }
       : undefined,
+  );
+
+  // 1b. Strict runtime <-> declaration parity: every value declaration must exist
+  // in dist/index.js, and every runtime export must exist in dist/index.d.ts.
+  const runtimeExportSet = new Set(extractedExports.runtimeExports);
+  const valueDeclarationExports =
+    extractedExports.valueDeclarationExports ?? [];
+  const missingRuntimeValues = valueDeclarationExports.filter(
+    (name) => !runtimeExportSet.has(name),
+  );
+  const undeclaredRuntimeExports = extractedExports.runtimeExports.filter(
+    (name) => !declarationExportSet.has(name),
+  );
+  const parityOk =
+    missingRuntimeValues.length === 0 && undeclaredRuntimeExports.length === 0;
+  record(
+    "runtime-declaration-parity",
+    parityOk,
+    parityOk
+      ? `Runtime/declaration parity verified (${runtimeExportSet.size} runtime exports match ${valueDeclarationExports.length} value declarations).`
+      : `Runtime/declaration mismatch — missing from dist/index.js: [${missingRuntimeValues.slice(0, 8).join(", ")}], missing from dist/index.d.ts: [${undeclaredRuntimeExports.slice(0, 8).join(", ")}]`,
+    parityOk
+      ? undefined
+      : {
+          missingRuntimeValues,
+          undeclaredRuntimeExports,
+        },
   );
 
   // 2. Required static package.json exports
@@ -500,8 +537,8 @@ export function verifyApiContract({
 }
 
 /**
- * Executes 5 planted-regression mutations against a clean baseline snapshot
- * and asserts 5/5 (100%) are caught with the expected failing check IDs.
+ * Executes 6 planted-regression mutations against a clean baseline snapshot
+ * and asserts 6/6 (100%) are caught with the expected failing check IDs.
  */
 export function runApiRegressionMutations({
   packageDir = defaultPackageDir,
@@ -533,24 +570,50 @@ export function runApiRegressionMutations({
 
   const mutations = [
     {
-      description: "Drop 0.4.0 public runtime & type exports (Button, ButtonProps)",
-      expectedCheckIds: ["stable-exports"],
-      id: "api-drop-stable-export",
+      description:
+        "Drop Button from dist/index.js runtimeExports only (keep dist/index.d.ts intact)",
+      expectedCheckIds: ["runtime-declaration-parity"],
+      id: "api-drop-runtime-export",
+      run() {
+        return verifyApiContract({
+          baseline,
+          distFilesOverride: base.distFiles,
+          exportsOverride: {
+            declarationExports: [...base.extractedExports.declarationExports],
+            runtimeExports: base.extractedExports.runtimeExports.filter(
+              (name) => name !== "Button",
+            ),
+            valueDeclarationExports: [
+              ...base.extractedExports.valueDeclarationExports,
+            ],
+          },
+          manifestOverride: base.manifest,
+          packageDir,
+          stableExports,
+          stylesCssOverride: base.stylesCss,
+          subpathsOverride: base.subpaths,
+        });
+      },
+    },
+    {
+      description:
+        "Drop Button and ButtonProps from dist/index.d.ts declarationExports only (keep dist/index.js intact)",
+      expectedCheckIds: ["stable-exports", "runtime-declaration-parity"],
+      id: "api-drop-declaration-export",
       run() {
         const dropped = new Set(["Button", "ButtonProps"]);
         return verifyApiContract({
           baseline,
           distFilesOverride: base.distFiles,
           exportsOverride: {
-            allExports: base.extractedExports.allExports.filter(
-              (name) => !dropped.has(name),
-            ),
             declarationExports: base.extractedExports.declarationExports.filter(
               (name) => !dropped.has(name),
             ),
-            runtimeExports: base.extractedExports.runtimeExports.filter(
-              (name) => !dropped.has(name),
-            ),
+            runtimeExports: [...base.extractedExports.runtimeExports],
+            valueDeclarationExports:
+              base.extractedExports.valueDeclarationExports.filter(
+                (name) => !dropped.has(name),
+              ),
           },
           manifestOverride: base.manifest,
           packageDir,
@@ -656,10 +719,11 @@ export function runApiRegressionMutations({
   const cases = mutations.map((mutation) => {
     const result = mutation.run();
     const failedCheckIds = result.failures.map((failure) => failure.checkId);
+    const failedCheckIdSet = new Set(failedCheckIds);
     const caught =
       !result.ok &&
       mutation.expectedCheckIds.every((expectedId) =>
-        failedCheckIds.includes(expectedId),
+        failedCheckIdSet.has(expectedId),
       );
     return {
       caught,
@@ -739,7 +803,9 @@ function parseCliArgs(argv) {
 
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
-    if (arg === "--json") {
+    if (arg === "--") {
+      continue;
+    } else if (arg === "--json") {
       json = true;
     } else if (arg === "--no-mutations") {
       withMutations = false;

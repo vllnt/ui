@@ -19,7 +19,7 @@ function makePassingMutations(count) {
     caught: true,
     description: `Planted mutation #${index + 1}`,
     id: `mutation-${index + 1}`,
-    layer: index < 5 ? 1 : index < 7 ? 2 : 3,
+    layer: index < 6 ? 1 : index < 8 ? 2 : 3,
   }));
 }
 
@@ -34,7 +34,7 @@ function makePassingInvariants(mode) {
 }
 
 describe("verify-anti-regression ledger & CLI", () => {
-  it("passes when all required CI pillars pass and 7/7 mutations are caught", () => {
+  it("passes when all required CI pillars pass and 8/8 mutations are caught", () => {
     const report = buildAntiRegressionReport({
       commitSha: "891e19d88d9c359410791ac072231f9a6215012f",
       invariants: makePassingInvariants("ci"),
@@ -44,11 +44,11 @@ describe("verify-anti-regression ledger & CLI", () => {
 
     assert.equal(report.verdict, "PASS");
     assert.equal(report.evaluation.ok, true);
-    assert.equal(report.mutations.caught, 7);
+    assert.equal(report.mutations.caught, 8);
     assert.equal(report.mutations.catchRate, 1);
   });
 
-  it("passes when all required full pillars pass and 11/11 mutations are caught", () => {
+  it("passes when all required full pillars pass and 12/12 mutations are caught", () => {
     const report = buildAntiRegressionReport({
       commitSha: "891e19d88d9c359410791ac072231f9a6215012f",
       invariants: makePassingInvariants("full"),
@@ -58,14 +58,14 @@ describe("verify-anti-regression ledger & CLI", () => {
 
     assert.equal(report.verdict, "PASS");
     assert.equal(report.evaluation.ok, true);
-    assert.equal(report.mutations.caught, 11);
+    assert.equal(report.mutations.caught, 12);
     assert.equal(report.mutations.catchRate, 1);
   });
 
   it("fails closed when a planted mutation escapes", () => {
-    const mutations = makePassingMutations(11);
-    mutations[9] = {
-      ...mutations[9],
+    const mutations = makePassingMutations(12);
+    mutations[10] = {
+      ...mutations[10],
       caught: false,
       id: "hostile-scroll-jump",
     };
@@ -98,10 +98,10 @@ describe("verify-anti-regression ledger & CLI", () => {
       ),
       mode: "full",
       mutations: {
-        cases: makePassingMutations(11),
+        cases: makePassingMutations(12),
         catchRate: 1,
-        caught: 11,
-        total: 11,
+        caught: 12,
+        total: 12,
       },
     });
     assert.equal(missingPillar.ok, false);
@@ -120,10 +120,10 @@ describe("verify-anti-regression ledger & CLI", () => {
       ),
       mode: "ci",
       mutations: {
-        cases: makePassingMutations(7),
+        cases: makePassingMutations(8),
         catchRate: 1,
-        caught: 7,
-        total: 7,
+        caught: 8,
+        total: 8,
       },
     });
     assert.equal(failedPillar.ok, false);
@@ -139,10 +139,10 @@ describe("verify-anti-regression ledger & CLI", () => {
       invariants: makePassingInvariants("full"),
       mode: "full",
       mutations: {
-        cases: makePassingMutations(7),
+        cases: makePassingMutations(8),
         catchRate: 1,
-        caught: 7,
-        total: 7,
+        caught: 8,
+        total: 8,
       },
     });
     assert.equal(underCount.ok, false);
@@ -157,6 +157,7 @@ describe("verify-anti-regression ledger & CLI", () => {
     assert.equal(parseCliArgs([]).mode, "ci");
     assert.equal(parseCliArgs(["--full"]).mode, "full");
     assert.equal(parseCliArgs(["--mode=full"]).mode, "full");
+    assert.equal(parseCliArgs(["--", "--mode=full"]).mode, "full");
     assert.throws(() => parseCliArgs(["--mode=bogus"]), /Invalid --mode/);
 
     const help = spawnSync(

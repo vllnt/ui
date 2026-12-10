@@ -33,8 +33,8 @@ export const REQUIRED_PILLARS_BY_MODE = {
 };
 
 export const MINIMUM_MUTATIONS_BY_MODE = {
-  ci: 7, // 5 Layer 1 API + 2 Layer 2 Next consumer
-  full: 11, // 5 Layer 1 API + 2 Layer 2 Next consumer + 4 Layer 3 Demo hostile
+  ci: 8, // 6 Layer 1 API + 2 Layer 2 Next consumer
+  full: 12, // 6 Layer 1 API + 2 Layer 2 Next consumer + 4 Layer 3 Demo hostile
 };
 
 /**
@@ -196,7 +196,9 @@ export function parseCliArgs(argv) {
 
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
-    if (arg === "--help" || arg === "-h") {
+    if (arg === "--") {
+      continue;
+    } else if (arg === "--help" || arg === "-h") {
       help = true;
     } else if (arg === "--full") {
       mode = "full";

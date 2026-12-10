@@ -11,9 +11,9 @@ export type ApiRegressionBaseline = {
 };
 
 export type ExtractedExports = {
-  allExports: string[];
   declarationExports: string[];
   runtimeExports: string[];
+  valueDeclarationExports: string[];
 };
 
 export type ApiContractCheck = {

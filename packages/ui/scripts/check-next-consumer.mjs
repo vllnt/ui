@@ -597,6 +597,10 @@ async function runUpgradeCheck(tarballPath, browser) {
       join(upgradeDir, "app/css.d.ts"),
     );
     await cp(
+      join(packageDirectory, "test/fixtures/next-consumer/app/icon.svg"),
+      join(upgradeDir, "app/icon.svg"),
+    );
+    await cp(
       join(packageDirectory, "test/fixtures/next-consumer/app/about/page.tsx"),
       join(upgradeDir, "app/about/page.tsx"),
     );
@@ -633,7 +637,7 @@ export default function RootLayout({ children }: { children: ReactNode }): React
   );
 }
 `;
-    // 0.4.0 Callout lacked variant="neutral"; use variant="info" in the shared baseline page,
+    // 0.4.0 Callout lacked variant="neutral"; use variant="note" in the shared baseline page,
     // and keep showcase compatible with both 0.4.0 and 0.5.0.
     const showcaseSource = await readFile(
       join(upgradeDir, "app/showcase.tsx"),
@@ -789,6 +793,22 @@ export async function checkNextConsumer(
       consumerDir,
     );
 
+    await writeFile(
+      join(consumerDir, "assert-isolated-install.mjs"),
+      `import assert from "node:assert/strict";
+import { realpathSync } from "node:fs";
+import { sep } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const entry = realpathSync(fileURLToPath(import.meta.resolve("@vllnt/ui")));
+assert.ok(
+  entry.startsWith(process.cwd() + sep),
+  \`Packed @vllnt/ui must resolve inside isolated consumer (\${process.cwd()}), got \${entry}.\`,
+);
+`,
+    );
+    runSync(process.execPath, ["assert-isolated-install.mjs"], consumerDir);
+
     const tscBin = join(consumerDir, "node_modules/.bin/tsc");
     const nextBin = join(consumerDir, "node_modules/.bin/next");
 
@@ -802,7 +822,7 @@ export async function checkNextConsumer(
     server = await startNextServer(consumerDir, port);
 
     const chromium = await ensureChromium();
-    browser = await chromium.launch({ headless: true });
+    browser = await chromium.launch({ channel: "chromium", headless: true });
 
     const matrixResults = [];
     for (const entry of VIEWPORT_THEME_MATRIX) {
@@ -898,7 +918,9 @@ function parseCliArgs(argv) {
 
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
-    if (arg === "--no-mutations") {
+    if (arg === "--") {
+      continue;
+    } else if (arg === "--no-mutations") {
       withMutations = false;
     } else if (arg === "--with-upgrade") {
       withUpgrade = true;

@@ -193,7 +193,7 @@ function startStorybookServer(storybookDir) {
       }
       if (!existsSync(filePath) || !statSync(filePath).isFile()) {
         res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
-        res.end(`Not found: ${pathname}`);
+        res.end("Not found");
         return;
       }
       const contentType =
@@ -208,9 +208,10 @@ function startStorybookServer(storybookDir) {
       const port = typeof address === "object" && address ? address.port : 0;
       resolveServer({
         close: () =>
-          new Promise((done, fail) =>
-            server.close((error) => (error ? fail(error) : done())),
-          ),
+          new Promise((done, fail) => {
+            server.closeAllConnections?.();
+            server.close((error) => (error ? fail(error) : done()));
+          }),
         origin: `http://127.0.0.1:${port}`,
         port,
       });
@@ -219,14 +220,26 @@ function startStorybookServer(storybookDir) {
 }
 
 function startHostServer() {
+  const targets = new Map();
+  let nextTargetId = 0;
+
   return new Promise((resolveServer, reject) => {
     const server = createServer((req, res) => {
       const requestUrl = new URL(req.url ?? "/", "http://localhost");
-      const src = requestUrl.searchParams.get("src") ?? "about:blank";
-      const width = Number(requestUrl.searchParams.get("w") ?? "1100");
-      const height = Number(requestUrl.searchParams.get("h") ?? String(IFRAME_HEIGHT));
+      if (requestUrl.pathname === "/favicon.ico") {
+        res.writeHead(204);
+        res.end();
+        return;
+      }
+      const match = /^\/probe\/(target-\d+)$/.exec(requestUrl.pathname);
+      const target = match ? targets.get(match[1]) : undefined;
+      if (!target) {
+        res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+        res.end("Not found");
+        return;
+      }
 
-      const escapedSrc = src
+      const escapedSrc = target.iframeUrl
         .replaceAll("&", "&amp;")
         .replaceAll('"', "&quot;")
         .replaceAll("<", "&lt;")
@@ -240,13 +253,13 @@ function startHostServer() {
     <style>
       body { margin: 0; padding: 16px; font-family: ui-monospace, monospace; background: #fff; color: #000; }
       #host-input { display: block; margin-bottom: 12px; padding: 6px 10px; border: 1px solid #333; width: 320px; }
-      #demo-frame { display: block; border: 1px solid #ccc; width: ${width}px; height: ${height}px; }
+      #demo-frame { display: block; border: 1px solid #ccc; width: ${target.width}px; height: ${target.height}px; }
     </style>
   </head>
   <body>
     <label for="host-input">Host focus sentinel</label>
     <input id="host-input" type="text" value="keep focus here" />
-    <iframe id="demo-frame" title="Embedded demo" width="${width}" height="${height}" src="${escapedSrc}"></iframe>
+    <iframe id="demo-frame" title="Embedded demo" width="${target.width}" height="${target.height}" src="${escapedSrc}"></iframe>
     <script>
       window.__hostBlurCount = 0;
       window.__hostBlurs = [];
@@ -271,13 +284,39 @@ function startHostServer() {
     server.listen(0, "localhost", () => {
       const address = server.address();
       const port = typeof address === "object" && address ? address.port : 0;
+      const origin = `http://localhost:${port}`;
       resolveServer({
         close: () =>
-          new Promise((done, fail) =>
-            server.close((error) => (error ? fail(error) : done())),
-          ),
-        origin: `http://localhost:${port}`,
+          new Promise((done, fail) => {
+            targets.clear();
+            server.closeAllConnections?.();
+            server.close((error) => (error ? fail(error) : done()));
+          }),
+        origin,
         port,
+        registerTarget({ allowedOrigin, height, iframeUrl, width }) {
+          if (
+            typeof iframeUrl !== "string" ||
+            !iframeUrl.startsWith(allowedOrigin)
+          ) {
+            throw new Error(
+              `Refusing to register iframe URL outside ${allowedOrigin}.`,
+            );
+          }
+          if (!Number.isInteger(width) || width <= 0) {
+            throw new Error(`Invalid probe width: ${String(width)}`);
+          }
+          if (!Number.isInteger(height) || height <= 0) {
+            throw new Error(`Invalid probe height: ${String(height)}`);
+          }
+          nextTargetId += 1;
+          const id = `target-${nextTargetId}`;
+          targets.set(id, { height, iframeUrl, width });
+          return { id, url: `${origin}/probe/${id}` };
+        },
+        unregisterTarget(id) {
+          targets.delete(id);
+        },
       });
     });
   });
@@ -319,7 +358,7 @@ function isAllowedRequestUrl(urlString, allowedOrigins) {
 async function probeEmbeddedTarget(
   browser,
   {
-    hostOrigin,
+    hostServer,
     sbOrigin,
     iframeUrl,
     width,
@@ -329,7 +368,14 @@ async function probeEmbeddedTarget(
     isHostile = false,
   },
 ) {
+  const hostOrigin = hostServer.origin;
   const allowedOrigins = new Set([hostOrigin, sbOrigin]);
+  const registered = hostServer.registerTarget({
+    allowedOrigin: sbOrigin,
+    height: IFRAME_HEIGHT,
+    iframeUrl,
+    width,
+  });
   const context = await browser.newContext({
     reducedMotion: reducedMotion ? "reduce" : "no-preference",
     viewport: { height: 760, width: Math.max(width + 64, 520) },
@@ -381,8 +427,7 @@ async function probeEmbeddedTarget(
   };
 
   try {
-    const hostUrl = `${hostOrigin}/?src=${encodeURIComponent(iframeUrl)}&w=${width}&h=${IFRAME_HEIGHT}`;
-    await page.goto(hostUrl, { waitUntil: "domcontentloaded" });
+    await page.goto(registered.url, { waitUntil: "domcontentloaded" });
 
     // Ensure parent input starts focused cleanly before demo steps execute.
     await page.evaluate(() => {
@@ -410,18 +455,13 @@ async function probeEmbeddedTarget(
       { timeout: 20_000 },
     );
 
-    const baselineRootClasses = await frame.evaluate(() =>
-      [...document.documentElement.classList].filter(
-        (cls) => !isStorybookClass(cls),
-      ),
-    ).catch(async () => {
-      // Inline helper without external reference
-      return await frame.evaluate(() =>
+    const baselineRootClassSet = new Set(
+      await frame.evaluate(() =>
         [...document.documentElement.classList].filter(
           (cls) => !cls.startsWith("sb-"),
         ),
-      );
-    });
+      ),
+    );
 
     // Wait for playback completion according to motion mode.
     if (!reducedMotion) {
@@ -623,8 +663,7 @@ async function probeEmbeddedTarget(
       (key) => !isStorybookStorageKey(key),
     );
     const extraRootClasses = isolation.rootClasses.filter(
-      (cls) =>
-        !isStorybookRootClass(cls) && !baselineRootClasses.includes(cls),
+      (cls) => !isStorybookRootClass(cls) && !baselineRootClassSet.has(cls),
     );
     if (
       badLocalKeys.length > 0 ||
@@ -730,6 +769,7 @@ async function probeEmbeddedTarget(
       ok: failures.length === 0,
     };
   } finally {
+    hostServer.unregisterTarget(registered.id);
     await context.close();
   }
 }
@@ -774,13 +814,17 @@ export async function checkDemoRegression({
     });
   }
 
-  const sbServer = await startStorybookServer(storybookDir);
-  const hostServer = await startHostServer();
+  let sbServer;
+  let hostServer;
   let browser;
 
   try {
+    [sbServer, hostServer] = await Promise.all([
+      startStorybookServer(storybookDir),
+      startHostServer(),
+    ]);
     const chromium = await ensureChromium();
-    browser = await chromium.launch({ headless: true });
+    browser = await chromium.launch({ channel: "chromium", headless: true });
 
     const demoResults = [];
     for (const demo of selectedDemos) {
@@ -791,7 +835,7 @@ export async function checkDemoRegression({
         DEMO_WIDTHS.map(async (width) => {
           const result = await probeEmbeddedTarget(browser, {
             durationMs: demo.durationMs,
-            hostOrigin: hostServer.origin,
+            hostServer,
             iframeUrl,
             reducedMotion: false,
             sbOrigin: sbServer.origin,
@@ -806,7 +850,7 @@ export async function checkDemoRegression({
         DEMO_WIDTHS.map(async (width) => {
           const result = await probeEmbeddedTarget(browser, {
             durationMs: demo.durationMs,
-            hostOrigin: hostServer.origin,
+            hostServer,
             iframeUrl,
             reducedMotion: true,
             sbOrigin: sbServer.origin,
@@ -847,7 +891,7 @@ export async function checkDemoRegression({
         const hostileUrl = `${sbServer.origin}/__hostile__/${spec.id}.html`;
         const probeResult = await probeEmbeddedTarget(browser, {
           durationMs: 2000,
-          hostOrigin: hostServer.origin,
+          hostServer,
           iframeUrl: hostileUrl,
           isHostile: true,
           reducedMotion: false,
@@ -898,7 +942,10 @@ export async function checkDemoRegression({
     try {
       await browser?.close();
     } finally {
-      await Promise.allSettled([sbServer.close(), hostServer.close()]);
+      await Promise.allSettled([
+        sbServer?.close(),
+        hostServer?.close(),
+      ]);
     }
   }
 }
@@ -912,7 +959,9 @@ function parseCliArgs(argv) {
 
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
-    if (arg === "--sample") {
+    if (arg === "--") {
+      continue;
+    } else if (arg === "--sample") {
       mode = "sample";
     } else if (arg === "--all") {
       mode = "all";

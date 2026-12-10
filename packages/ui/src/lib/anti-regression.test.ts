@@ -39,9 +39,9 @@ function buildLiveSourceSnapshot(): {
   baseline: ApiRegressionBaseline;
   distributionFiles: Map<string, string>;
   extractedExports: {
-    allExports: string[];
     declarationExports: string[];
     runtimeExports: string[];
+    valueDeclarationExports: string[];
   };
   manifest: PackageManifest;
   stableExports: string[];
@@ -79,15 +79,17 @@ function buildLiveSourceSnapshot(): {
     ],
   ]);
 
+  const valueExports = context.stableExports.filter(
+    (name) => !name.endsWith("Props"),
+  );
+
   return {
     baseline: context.baseline,
     distributionFiles,
     extractedExports: {
-      allExports: [...context.stableExports],
       declarationExports: [...context.stableExports],
-      runtimeExports: context.stableExports.filter(
-        (name) => !name.endsWith("Props"),
-      ),
+      runtimeExports: [...valueExports],
+      valueDeclarationExports: [...valueExports],
     },
     manifest,
     stableExports: context.stableExports,
@@ -167,7 +169,7 @@ describe("anti-regression Layer 1 contract lock", () => {
     expect(contract.failures).toEqual([]);
   });
 
-  it("catches every planted Layer 1 regression with exact diagnostics (5/5 = 100%)", () => {
+  it("catches every planted Layer 1 regression with exact diagnostics (6/6 = 100%)", () => {
     const snapshot = buildLiveSourceSnapshot();
 
     const mutationResult = runApiRegressionMutations({
@@ -183,8 +185,8 @@ describe("anti-regression Layer 1 contract lock", () => {
       stableExports: snapshot.stableExports,
     });
 
-    expect(mutationResult.total).toBe(5);
-    expect(mutationResult.caught).toBe(5);
+    expect(mutationResult.total).toBe(6);
+    expect(mutationResult.caught).toBe(6);
     expect(mutationResult.catchRate).toBe(1);
     expect(mutationResult.ok).toBe(true);
 
@@ -192,8 +194,11 @@ describe("anti-regression Layer 1 contract lock", () => {
       mutationResult.cases.map((entry) => [entry.id, entry]),
     );
 
-    expect(byId.get("api-drop-stable-export")?.failedCheckIds).toContain(
-      "stable-exports",
+    expect(byId.get("api-drop-runtime-export")?.failedCheckIds).toContain(
+      "runtime-declaration-parity",
+    );
+    expect(byId.get("api-drop-declaration-export")?.failedCheckIds).toEqual(
+      expect.arrayContaining(["stable-exports", "runtime-declaration-parity"]),
     );
     expect(byId.get("api-drop-static-export")?.failedCheckIds).toContain(
       "static-exports",

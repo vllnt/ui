@@ -680,8 +680,21 @@ try {
     withMutations: true,
   });
   if (!apiRegression.ok) {
+    const contractMessages = apiRegression.contract.failures.map(
+      (f) => f.message,
+    );
+    const escapedMutations = (apiRegression.mutations?.cases ?? [])
+      .filter((entry) => !entry.caught)
+      .map((entry) => entry.id);
+    const parts = [];
+    if (contractMessages.length > 0) {
+      parts.push(`contract failures: ${contractMessages.join("; ")}`);
+    }
+    if (escapedMutations.length > 0) {
+      parts.push(`escaped mutations: ${escapedMutations.join(", ")}`);
+    }
     throw new Error(
-      `Packed package failed Layer 1 API regression checks: ${apiRegression.contract.failures.map((f) => f.message).join("; ")}`,
+      `Packed package failed Layer 1 API regression checks (${parts.join(" | ") || "unknown failure"})`,
     );
   }
   await assertResolvableRelativeSpecifiers(packedDirectory);
