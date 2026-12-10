@@ -25,10 +25,11 @@ const nativeMetadata = {
 
 describe("registry choice dependencies", () => {
   it.each(["checkbox", "checkbox-group", "radio-group"])(
-    "installs a preset with input-mode choice targets for %s",
+    "installs stable @vllnt/ui with 0.5.0 input-mode choice targets for %s",
     (name) => {
       const item = registry.items.find((entry) => entry.name === name);
-      expect(item?.dependencies).toContain("@vllnt/ui@canary");
+      expect(item?.dependencies).toContain("@vllnt/ui");
+      expect(item?.dependencies).not.toContain("@vllnt/ui@canary");
     },
   );
 });

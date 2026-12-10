@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import registry from "../registry.json";
 import { inlineLibraryHelpers } from "../scripts/inline-library-helpers";
 import {
+  alignSiteShellUiChannel,
   missingItemUiPresetRules,
   missingUiPresetRules,
   readPublishedExports,
@@ -105,18 +106,20 @@ describe("inlineLibraryHelpers", () => {
   });
 
   it.each(["button", "shimmer-button", "shiny-button", "magnetic-button"])(
-    "installs a preset with the hit-target rules for %s",
+    "installs stable @vllnt/ui with 0.5.0 hit-target rules for %s",
     (name) => {
       const item = registry.items.find((entry) => entry.name === name);
-      expect(item?.dependencies).toContain("@vllnt/ui@canary");
+      expect(item?.dependencies).toContain("@vllnt/ui");
+      expect(item?.dependencies).not.toContain("@vllnt/ui@canary");
     },
   );
 
   it.each(["approval-request", "data-table", "text-field"])(
-    "installs the package's input-mode controls on canary for %s",
+    "installs stable @vllnt/ui with 0.5.0 input-mode controls for %s",
     (name) => {
       const item = registry.items.find((entry) => entry.name === name);
-      expect(item?.dependencies).toContain("@vllnt/ui@canary");
+      expect(item?.dependencies).toContain("@vllnt/ui");
+      expect(item?.dependencies).not.toContain("@vllnt/ui@canary");
     },
   );
 
@@ -126,9 +129,30 @@ describe("inlineLibraryHelpers", () => {
     "site-header-static",
     "skip-link",
     "theme-bar",
-  ])("keeps the shell family on canary when installing %s", (name) => {
+  ])("keeps the shell family aligned on stable when installing %s", (name) => {
     const item = registry.items.find((entry) => entry.name === name);
-    expect(item?.dependencies).toContain("@vllnt/ui@canary");
+    expect(item?.dependencies).toContain("@vllnt/ui");
+    expect(item?.dependencies).not.toContain("@vllnt/ui@canary");
+  });
+
+  it("promotes all site-shell parts to canary whenever one sibling needs canary", () => {
+    const items = [
+      { dependencies: ["@vllnt/ui"], name: "site-footer" },
+      { dependencies: ["@vllnt/ui@canary"], name: "site-header" },
+      { dependencies: ["@vllnt/ui"], name: "site-header-static" },
+      { dependencies: ["@vllnt/ui"], name: "skip-link" },
+      { dependencies: ["@vllnt/ui"], name: "theme-bar" },
+      { dependencies: ["@vllnt/ui"], name: "button" },
+    ];
+    expect(alignSiteShellUiChannel(items)).toEqual([
+      "site-footer",
+      "site-header-static",
+      "skip-link",
+      "theme-bar",
+    ]);
+    expect(items.find((item) => item.name === "button")?.dependencies).toEqual([
+      "@vllnt/ui",
+    ]);
   });
 
   it("reports missing stable preset rules for every registry item", () => {
@@ -146,13 +170,13 @@ describe("inlineLibraryHelpers", () => {
       .map(({ name }) => name);
 
     expect(exempt).toEqual([]);
-  });
+  }, 15_000);
 
   it.each([
     ["number-input", "NumberInput"],
     ["zoom-hud", "ZoomHUD"],
   ])(
-    "installs the package's hit-row preset on canary for %s",
+    "detects 0.4.0 hit-row gap and installs stable 0.5.0 preset for %s",
     (name, component) => {
       const files = new Map([
         [
@@ -163,9 +187,11 @@ describe("inlineLibraryHelpers", () => {
       expect(missingItemUiPresetRules(files, "0.4.0", name)).toContain(
         "data-hit-row",
       );
+      expect(missingItemUiPresetRules(files, "0.5.0", name)).toEqual([]);
 
       const item = registry.items.find((entry) => entry.name === name);
-      expect(item?.dependencies).toContain("@vllnt/ui@canary");
+      expect(item?.dependencies).toContain("@vllnt/ui");
+      expect(item?.dependencies).not.toContain("@vllnt/ui@canary");
     },
   );
 

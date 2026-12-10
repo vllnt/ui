@@ -126,8 +126,8 @@ describe("anti-regression Layer 1 contract lock", () => {
   it("keeps anti-regression-baseline.json aligned with live styles.css, tokens.json, package.json, and barrel subpaths", () => {
     const snapshot = buildLiveSourceSnapshot();
 
-    expect(snapshot.baseline.stableVersion).toBe("0.4.0");
-    expect(snapshot.stableExports).toHaveLength(1635);
+    expect(snapshot.baseline.stableVersion).toBe("0.5.0");
+    expect(snapshot.stableExports).toHaveLength(1696);
     expect(snapshot.baseline.requiredSubpaths).toEqual(snapshot.subpaths);
 
     const declaredCssProperties = new Set(
