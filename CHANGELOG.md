@@ -98,14 +98,15 @@ fixes for both 0.4.0 known limitations (`#820` Pages Router ESM builds and
   `next build` of a Pages Router app that imports `@vllnt/ui` no longer fails
   with `ERR_MODULE_NOT_FOUND` for `next/link` or `ERR_UNKNOWN_FILE_EXTENSION`
   for a `.css` file (#820). The Pages Router loads the package through Node ESM,
-  which needs `next/link.js` (`next` has no `exports` map) and cannot load a
-  `.css` file. The built files now import `next/link.js`, `next/navigation.js`
-  and `next/image.js`, and `FlowDiagram`'s `@xyflow/react` stylesheet ships as
+  which requires explicit `.js` specifiers for `next/*` and cannot load a `.css`
+  file from JS. `FlowDiagram`'s `@xyflow/react` stylesheet now ships as
   `@vllnt/ui/flow-diagram.css` instead of an import in the component (see
-  `MIGRATION.md`). A Vite or other non-Next build that aliases `next/*` to
-  stubs must also match the `.js` form, as the README recipe now does.
-  `check:dist-imports` now fails on a `next/*` import without `.js` and on any
-  `.css` import left in `dist`.
+  `MIGRATION.md`), and #737 subsequently removed `next/*` imports from the root
+  entry entirely, isolating `next/link.js`, `next/navigation.js` and
+  `next/image.js` to `@vllnt/ui/adapters/next`. Vite and other non-Next builds
+  no longer need `next/*` alias stubs. `check:dist-imports` enforces that
+  `next/*` imports appear only in `./adapters/next` (with `.js` extensions) and
+  fails on any `.css` import left in `dist`.
 - **FlowDiagram fills the fullscreen dialog** - the canvas was 0 px high in
   fullscreen, so the dialog showed only its header and the close button. It now
   fills the dialog body under the title, at any window size. The diagram in the

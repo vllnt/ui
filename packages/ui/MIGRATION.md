@@ -83,9 +83,11 @@ export default function RootLayout({
 ```
 
 `NextAdapter` supplies `next/link`, `next/image`, `usePathname`,
-`useSearchParams`, and `useRouter` (`push`/`replace`). Because it calls the App
-Router's `useSearchParams`, keep a `Suspense` boundary where static rendering
-needs one.
+`useSearchParams`, and `useRouter` (`push`/`replace`). Only components that read
+query parameters (such as `SearchBar` and `ViewSwitcher`) invoke
+`useSearchParams`; wrap those components in a `Suspense` boundary on statically
+rendered routes (routes without them continue to prerender statically without
+an extra `Suspense`).
 
 Without `NextAdapter`, the components below still work, but links render as
 plain `<a>` tags (full page reloads, no prefetching), images render as lazy
