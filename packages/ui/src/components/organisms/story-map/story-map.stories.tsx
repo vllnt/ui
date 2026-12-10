@@ -1,7 +1,16 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor } from "storybook/test";
 
-import { StoryMap, StoryMapChapter } from "./story-map";
+import { demoPlay } from "../../../../.storybook/demo";
+import { Button } from "../../atoms/button/button";
+
+import {
+  type GeoPosition,
+  StoryMap,
+  StoryMapChapter,
+  type StoryMapColor,
+} from "./story-map";
 
 const meta = {
   component: StoryMap,
@@ -125,4 +134,122 @@ export const FollowChaptersOnScroll: Story = {
   },
   render: Default.render,
   tags: ["visual-skip"],
+};
+
+type DemoChapter = {
+  center: GeoPosition;
+  color: StoryMapColor;
+  id: string;
+  label: string;
+  subtitle: string;
+  summary: string;
+  title: string;
+  zoom: number;
+};
+
+const DEMO_CHAPTERS: readonly DemoChapter[] = [
+  {
+    center: [12.49, 41.89],
+    color: "red",
+    id: "demo-rome",
+    label: "Rome",
+    subtitle: "476 CE",
+    summary: "Odoacer deposed the last Western Roman Emperor in Ravenna.",
+    title: "The Fall of Rome",
+    zoom: 3,
+  },
+  {
+    center: [28.98, 41.01],
+    color: "purple",
+    id: "demo-constantinople",
+    label: "Constantinople",
+    subtitle: "476 – 1453",
+    summary: "The Eastern capital endured for nearly a millennium.",
+    title: "Constantinople Endures",
+    zoom: 4,
+  },
+  {
+    center: [36.2, 36.15],
+    color: "amber",
+    id: "demo-crusades",
+    label: "Levant",
+    subtitle: "1096 – 1291",
+    summary: "Expeditions linked Western Europe and the eastern Mediterranean.",
+    title: "The Crusades",
+    zoom: 4,
+  },
+];
+
+function StoryMapDemo() {
+  const [activeId, setActiveId] = useState(DEMO_CHAPTERS[0]!.id);
+  const activeChapter =
+    DEMO_CHAPTERS.find((chapter) => chapter.id === activeId) ??
+    DEMO_CHAPTERS[0]!;
+
+  return (
+    <div className="mx-auto grid max-w-2xl gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        {DEMO_CHAPTERS.map((chapter) => (
+          <Button
+            aria-pressed={chapter.id === activeId}
+            key={chapter.id}
+            onClick={() => setActiveId(chapter.id)}
+            size="sm"
+            type="button"
+            variant={chapter.id === activeId ? "default" : "outline"}
+          >
+            {chapter.label}
+          </Button>
+        ))}
+        <span className="text-xs text-muted-foreground" role="status">
+          {`${activeChapter.label} · ${activeChapter.subtitle}`}
+        </span>
+      </div>
+      <StoryMap className="[&_[data-story-map-stage-mobile]]:aspect-auto [&_[data-story-map-stage-mobile]]:h-[120px] [&_[data-story-map-stage]]:h-[270px]">
+        {DEMO_CHAPTERS.map((chapter) => (
+          <StoryMapChapter
+            center={chapter.center}
+            className={
+              chapter.id === activeId
+                ? "min-h-[180px] py-4 md:min-h-[270px]"
+                : "hidden"
+            }
+            color={chapter.color}
+            id={chapter.id}
+            key={`${chapter.id}-${chapter.id === activeId ? "active" : "idle"}`}
+            subtitle={chapter.subtitle}
+            title={chapter.title}
+            zoom={chapter.zoom}
+          >
+            <p>{chapter.summary}</p>
+          </StoryMapChapter>
+        ))}
+      </StoryMap>
+    </div>
+  );
+}
+
+/** Switches chapters so the map zooms to each site and updates progress. */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 4700 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const progress = canvas.getByRole("progressbar", { name: "Story progress" });
+    const status = canvas.getByRole("status");
+    await waitFor(() => expect(progress).toHaveAttribute("aria-valuenow", "33"));
+    await demo.click(canvas.getByRole("button", { name: "Constantinople" }));
+    await expect(
+      canvas.getByRole("heading", { name: "Constantinople Endures" }),
+    ).toBeVisible();
+    await waitFor(() => expect(progress).toHaveAttribute("aria-valuenow", "67"));
+    await demo.click(canvas.getByRole("button", { name: "Levant" }));
+    await expect(
+      canvas.getByRole("heading", { name: "The Crusades" }),
+    ).toBeVisible();
+    await waitFor(() =>
+      expect(progress).toHaveAttribute("aria-valuenow", "100"),
+    );
+    await expect(status).toHaveTextContent("Levant · 1096 – 1291");
+  }),
+  render: () => <StoryMapDemo />,
+  tags: ["demo", "visual-skip"],
 };

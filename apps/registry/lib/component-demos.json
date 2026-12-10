@@ -126,6 +126,12 @@
     "title": "Calendar demo"
   },
   {
+    "component": "canvas-view",
+    "durationMs": 4700,
+    "id": "layout-canvasview--demo",
+    "title": "Canvas View demo"
+  },
+  {
     "component": "card-flip",
     "durationMs": 7500,
     "id": "effects-cardflip--demo",
@@ -172,6 +178,18 @@
     "durationMs": 7000,
     "id": "maps-choroplethmap--demo",
     "title": "Choropleth Map demo"
+  },
+  {
+    "component": "chronological-timeline",
+    "durationMs": 4700,
+    "id": "educational-chronologicaltimeline--demo",
+    "title": "Chronological Timeline demo"
+  },
+  {
+    "component": "code-playground",
+    "durationMs": 4700,
+    "id": "content-codeplayground--demo",
+    "title": "Code Playground demo"
   },
   {
     "component": "collapsible",
@@ -588,6 +606,12 @@
     "title": "Pagination demo"
   },
   {
+    "component": "parallel-timeline",
+    "durationMs": 4700,
+    "id": "educational-paralleltimeline--demo",
+    "title": "Parallel Timeline demo"
+  },
+  {
     "component": "password-input",
     "durationMs": 6500,
     "id": "form-passwordinput--demo",
@@ -816,6 +840,12 @@
     "title": "Site Footer demo"
   },
   {
+    "component": "site-frame",
+    "durationMs": 4700,
+    "id": "layout-siteframe--demo",
+    "title": "Site Frame demo"
+  },
+  {
     "component": "slider",
     "durationMs": 6500,
     "id": "core-slider--demo",
@@ -850,6 +880,12 @@
     "durationMs": 6000,
     "id": "learning-stepper--demo",
     "title": "Stepper demo"
+  },
+  {
+    "component": "story-map",
+    "durationMs": 4700,
+    "id": "educational-storymap--demo",
+    "title": "Story Map demo"
   },
   {
     "component": "subscription-card",
@@ -928,6 +964,12 @@
     "durationMs": 8000,
     "id": "canvas-threadbubble--demo",
     "title": "Thread Bubble demo"
+  },
+  {
+    "component": "ticker-tape",
+    "durationMs": 3700,
+    "id": "data-tickertape--demo",
+    "title": "Ticker Tape demo"
   },
   {
     "component": "tilt-card",
