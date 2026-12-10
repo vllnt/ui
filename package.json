@@ -37,7 +37,8 @@
     "doctor:json": "react-doctor . --offline --json > .react-doctor.json",
     "doctor:errors": "react-doctor . --offline --fail-on error",
     "doctor:staged": "git diff --cached --name-only --diff-filter=ACM | grep -E '\\.(tsx|jsx|ts)$' | react-doctor . --offline --changed-files-from /dev/stdin --fail-on error",
-    "doctor:score": "react-doctor . --offline --score"
+    "doctor:score": "react-doctor . --offline --score",
+    "verify:anti-regression": "node scripts/verify-anti-regression.mjs"
   },
   "devDependencies": {
     "madge": "^8.0.0",

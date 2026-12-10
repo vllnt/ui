@@ -1,0 +1,10 @@
+{
+  "name": "next-consumer-app-router",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit"
+  }
+}

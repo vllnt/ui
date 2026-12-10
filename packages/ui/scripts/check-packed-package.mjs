@@ -15,6 +15,8 @@ import { dirname, join, resolve } from "node:path";
 
 import { PACKAGES, planComponentDocs } from "../../../scripts/agent-docs.mjs";
 import { collectSubpaths, LIBRARY_SUBPATHS } from "./subpaths.ts";
+import { checkApiRegression } from "./check-api-regression.mjs";
+import { checkNextConsumer } from "./check-next-consumer.mjs";
 import { checkViteConsumer } from "./check-vite-consumer.mjs";
 
 const packageDirectory = resolve(import.meta.dirname, "..");
@@ -674,8 +676,20 @@ try {
     );
   }
 
+  const apiRegression = checkApiRegression(packedDirectory, {
+    withMutations: true,
+  });
+  if (!apiRegression.ok) {
+    throw new Error(
+      `Packed package failed Layer 1 API regression checks: ${apiRegression.contract.failures.map((f) => f.message).join("; ")}`,
+    );
+  }
   await assertResolvableRelativeSpecifiers(packedDirectory);
   await checkViteConsumer(tarballPath, manifest);
+  await checkNextConsumer(tarballPath, manifest, {
+    withMutations: true,
+    withUpgrade: false,
+  });
   await assertNodeResolution(manifest, packedDirectory);
   await assertTailwindMergeFree();
   await assertSubpathTypes(packedDirectory);
