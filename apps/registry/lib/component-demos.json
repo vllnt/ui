@@ -408,6 +408,12 @@
     "title": "Geography Quiz Map demo"
   },
   {
+    "component": "globe-3d",
+    "durationMs": 3700,
+    "id": "maps-globe3d--demo",
+    "title": "Globe 3D demo"
+  },
+  {
     "component": "historical-figure-card",
     "durationMs": 5500,
     "id": "educational-historicalfigurecard--demo",
@@ -846,6 +852,30 @@
     "title": "Site Frame demo"
   },
   {
+    "component": "site-header",
+    "durationMs": 6400,
+    "id": "layout-siteheader--demo",
+    "title": "Site Header demo"
+  },
+  {
+    "component": "site-header-static",
+    "durationMs": 5800,
+    "id": "layout-siteheaderstatic--demo",
+    "title": "Site Header Static demo"
+  },
+  {
+    "component": "site-shell",
+    "durationMs": 5800,
+    "id": "layout-siteshell--demo",
+    "title": "Site Shell demo"
+  },
+  {
+    "component": "site-shell-static",
+    "durationMs": 5800,
+    "id": "layout-siteshellstatic--demo",
+    "title": "Site Shell Static demo"
+  },
+  {
     "component": "slider",
     "durationMs": 6500,
     "id": "core-slider--demo",
@@ -922,6 +952,12 @@
     "durationMs": 6000,
     "id": "form-tagsinput--demo",
     "title": "Tags Input demo"
+  },
+  {
+    "component": "terminal",
+    "durationMs": 4800,
+    "id": "content-terminal--demo",
+    "title": "Terminal demo"
   },
   {
     "component": "text-animate",

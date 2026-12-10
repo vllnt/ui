@@ -1,4 +1,8 @@
+import { type ComponentProps, useState } from "react";
+
 import { expect, within } from "storybook/test";
+
+import { demoPlay, stayOnPage } from "../../../../.storybook/demo";
 
 import { SiteHeaderStatic } from "./site-header-static";
 
@@ -147,4 +151,90 @@ export const OpenLists: Story = {
   // Its play function changes the story on load: the visual diff would
   // capture it mid-play.
   tags: ["visual-skip"],
+};
+
+const DEMO_NETWORK = {
+  groups: [
+    {
+      id: "current",
+      items: [
+        { current: true, href: "https://docs.example.com", label: "Docs" },
+      ],
+    },
+    {
+      heading: "Products",
+      id: "products",
+      items: [
+        { current: false, href: "https://app.example.com", label: "App" },
+        { current: false, href: "https://blog.example.com", label: "Blog" },
+      ],
+    },
+  ],
+  label: "Acme network",
+};
+
+const DEMO_DESTINATIONS: Readonly<Record<string, string>> = {
+  "/": "Docs",
+  "/about": "About",
+  "/guides": "Guides",
+  "/pricing": "Pricing",
+  "/start": "Get started",
+  "app.example.com": "App",
+  "blog.example.com": "Blog",
+  "docs.example.com": "Docs",
+};
+
+function SiteHeaderStaticDemo(
+  args: ComponentProps<typeof SiteHeaderStatic>,
+) {
+  const [selected, setSelected] = useState("Choose a site");
+  const navigate = stayOnPage((url) => {
+    const label =
+      DEMO_DESTINATIONS[url.hostname] ?? DEMO_DESTINATIONS[url.pathname];
+    if (label) setSelected(`Opened ${label}`);
+  });
+
+  return (
+    <div
+      onAuxClickCapture={(event) => {
+        if (event.button === 1) navigate(event);
+      }}
+      onClickCapture={navigate}
+    >
+      <SiteHeaderStatic {...args} network={DEMO_NETWORK} />
+      <p
+        className="px-5 pt-56 text-sm text-muted-foreground"
+        role="status"
+      >
+        {selected}
+      </p>
+    </div>
+  );
+}
+
+/** Opens the native network popover and selects sites without leaving the page. */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 5800 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const title = canvas.getByRole("button", { name: /Acme network/ });
+    const panel = document.getElementById(
+      title.getAttribute("aria-controls") ?? "",
+    );
+    if (!panel) throw new Error("Network popover missing");
+
+    await demo.click(title);
+    await expect(panel.matches(":popover-open")).toBe(true);
+    await expect(
+      within(panel).getByRole("link", { name: "Blog" }),
+    ).toBeVisible();
+
+    await demo.click(within(panel).getByRole("link", { name: "App" }));
+    await expect(canvas.getByRole("status")).toHaveTextContent("Opened App");
+
+    await demo.click(within(panel).getByRole("link", { name: "Blog" }));
+    await expect(canvas.getByRole("status")).toHaveTextContent("Opened Blog");
+  }),
+  render: (args) => <SiteHeaderStaticDemo {...args} />,
+  // Opening the native popover and clicking links mutates the story on load.
+  tags: ["demo", "visual-skip"],
 };

@@ -1,4 +1,8 @@
+import { useState } from "react";
+
 import { expect } from "storybook/test";
+
+import { demoPlay, stayOnPage } from "../../../../.storybook/demo";
 
 import type { NetworkSwitcherItem } from "./network-list";
 import type { SiteHeaderProps } from "./nav-parts";
@@ -338,4 +342,96 @@ export const WithHeaderFooter: Story = {
       canvas.getByRole("button", { name: /Search everything/ }),
     ).toBeVisible();
   },
+};
+
+const DEMO_NETWORK = {
+  groups: [
+    {
+      id: "current",
+      items: [
+        { current: true, href: "https://docs.example.com", label: "Acme Docs" },
+      ],
+    },
+    {
+      heading: "Products",
+      id: "products",
+      items: [
+        { current: false, href: "https://app.example.com", label: "Acme App" },
+        {
+          current: false,
+          href: "https://cloud.example.com",
+          label: "Acme Cloud",
+        },
+        {
+          current: false,
+          href: "https://blog.example.com",
+          label: "Acme Blog",
+        },
+      ],
+    },
+  ],
+  label: "Acme network",
+  search: SEARCH,
+} satisfies SiteHeaderProps["network"];
+
+const DEMO_DESTINATIONS: Readonly<Record<string, string>> = {
+  "/": "Acme Docs",
+  "/about": "About",
+  "/guides": "Guides",
+  "/pricing": "Pricing",
+  "/start": "Get started",
+  "app.example.com": "Acme App",
+  "blog.example.com": "Acme Blog",
+  "cloud.example.com": "Acme Cloud",
+  "docs.example.com": "Acme Docs",
+  "status.example.com": "Status",
+};
+
+function SiteHeaderDemo(args: SiteHeaderProps) {
+  const [selected, setSelected] = useState("Select a site");
+  const navigate = stayOnPage((url) => {
+    const label =
+      DEMO_DESTINATIONS[url.hostname] ?? DEMO_DESTINATIONS[url.pathname];
+    if (label) setSelected(`Opened ${label}`);
+  });
+
+  return (
+    <div
+      onAuxClickCapture={(event) => {
+        if (event.button === 1) navigate(event);
+      }}
+      onClickCapture={navigate}
+    >
+      <SiteHeader {...args} network={DEMO_NETWORK} />
+      <p
+        className="px-5 pt-72 text-sm text-muted-foreground"
+        data-testid="site-header-demo-status"
+      >
+        {selected}
+      </p>
+    </div>
+  );
+}
+
+/** Opens the network switcher, filters sites by query, and picks a match. */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 6400 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    await demo.click(canvas.getByRole("button", { name: /Acme network/ }));
+    await demo.type(
+      canvas.getByRole("searchbox", { name: "Search sites" }),
+      "cloud",
+    );
+    const cloud = canvas.getByRole("link", { name: "Acme Cloud" });
+    await expect(cloud).toBeVisible();
+    await expect(canvas.queryByRole("link", { name: "Acme App" })).toBeNull();
+
+    await demo.click(cloud);
+    await expect(
+      canvas.getByTestId("site-header-demo-status"),
+    ).toHaveTextContent("Opened Acme Cloud");
+  }),
+  render: (args) => <SiteHeaderDemo {...args} />,
+  // Opening the switcher and filtering mutates the story on load.
+  tags: ["demo", "visual-skip"],
 };

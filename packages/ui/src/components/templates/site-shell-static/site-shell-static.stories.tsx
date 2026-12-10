@@ -1,4 +1,8 @@
-import { expect } from "storybook/test";
+import { useState } from "react";
+
+import { expect, within } from "storybook/test";
+
+import { demoPlay, stayOnPage } from "../../../../.storybook/demo";
 import { pressStoryKey } from "../../../../.storybook/story-keyboard";
 
 import { SiteFooter } from "../../molecules/site-footer/site-footer";
@@ -82,4 +86,158 @@ export const UseMobileMenu: Story = {
   },
   // The play toggles the native popover while Visual Diff would capture it.
   tags: ["visual-skip"],
+};
+
+const DEMO_NETWORK = {
+  groups: [
+    {
+      id: "current",
+      items: [
+        { current: true, href: "https://docs.example.com", label: "Docs" },
+      ],
+    },
+    {
+      heading: "Products",
+      id: "products",
+      items: [
+        { current: false, href: "https://blog.example.com", label: "Blog" },
+      ],
+    },
+  ],
+  label: "Acme network",
+};
+
+const INITIAL_DEMO_PAGE = {
+  href: "/guides",
+  summary: "Static shell with native header popovers.",
+  title: "Guides",
+} as const;
+
+const DEMO_PAGES: Readonly<
+  Record<
+    string,
+    { readonly href: string; readonly summary: string; readonly title: string }
+  >
+> = {
+  "/": INITIAL_DEMO_PAGE,
+  "/about": {
+    href: "/about",
+    summary: "Company overview and architecture notes.",
+    title: "About",
+  },
+  "/changelog": {
+    href: "/changelog",
+    summary: "Recent releases and migration notes.",
+    title: "Changelog",
+  },
+  "/guides": INITIAL_DEMO_PAGE,
+  "/pricing": {
+    href: "/pricing",
+    summary: "Simple plans for product teams.",
+    title: "Pricing",
+  },
+  "blog.example.com": {
+    href: "/blog",
+    summary: "Release notes and engineering updates.",
+    title: "Blog",
+  },
+  "docs.example.com": INITIAL_DEMO_PAGE,
+};
+
+function SiteShellStaticDemo() {
+  const [page, setPage] = useState<{
+    readonly href: string;
+    readonly summary: string;
+    readonly title: string;
+  }>(INITIAL_DEMO_PAGE);
+  const navigate = stayOnPage((url) => {
+    const next = DEMO_PAGES[url.hostname] ?? DEMO_PAGES[url.pathname];
+    if (next) setPage(next);
+  });
+
+  return (
+    <div
+      onAuxClickCapture={(event) => {
+        if (event.button === 1) navigate(event);
+      }}
+      onClickCapture={navigate}
+    >
+      <SiteShellStatic
+        footer={
+          <SiteFooter
+            brand="Acme"
+            columns={[
+              {
+                heading: "Product",
+                id: "product",
+                links: [
+                  { href: "/pricing", label: "Pricing" },
+                  { href: "/changelog", label: "Changelog" },
+                ],
+              },
+            ]}
+            navLabel="Footer"
+            otherSite="other site"
+            tagline="Tools for builders."
+          />
+        }
+        header={
+          <SiteHeaderStatic
+            brand="Acme Docs"
+            currentHref={page.href}
+            homeHref="/"
+            items={[
+              { bar: "tablet", href: "/guides", label: "Guides" },
+              { href: "/about", label: "About" },
+            ]}
+            labels={{
+              home: "Acme Docs home",
+              menu: "Menu",
+              open: "Open menu",
+              primary: "Primary",
+            }}
+            network={DEMO_NETWORK}
+          />
+        }
+        mainClassName=""
+        skipLabel="Skip to content"
+      >
+        <div className="mx-auto max-w-3xl px-5 py-4 text-sm">
+          <h1 className="text-lg font-semibold">{page.title}</h1>
+          <p className="mt-1 text-muted-foreground" role="status">
+            {page.summary}
+          </p>
+        </div>
+      </SiteShellStatic>
+    </div>
+  );
+}
+
+/** Navigates between shell landmarks using the native header popover and footer links. */
+export const Demo: Story = {
+  parameters: { demo: { durationMs: 5800 } },
+  play: demoPlay(async (demo, { canvas }) => {
+    const title = canvas.getByRole("button", { name: /Acme network/ });
+    const panel = document.getElementById(
+      title.getAttribute("aria-controls") ?? "",
+    );
+    if (!panel) throw new Error("Network popover missing");
+
+    await demo.click(title);
+    await expect(panel.matches(":popover-open")).toBe(true);
+
+    await demo.click(within(panel).getByRole("link", { name: "Blog" }));
+    await expect(canvas.getByRole("status")).toHaveTextContent(
+      "Release notes and engineering updates.",
+    );
+
+    await demo.click(title);
+    await expect(panel.matches(":popover-open")).toBe(false);
+    await expect(
+      canvas.getByRole("heading", { level: 1, name: "Blog" }),
+    ).toBeVisible();
+  }),
+  render: () => <SiteShellStaticDemo />,
+  // Opening the popover and updating shell content mutates the story on load.
+  tags: ["demo", "visual-skip"],
 };
