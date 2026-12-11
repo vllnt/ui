@@ -1,0 +1,15 @@
+import type { Json } from "./json-patch";
+
+export type MessageRef = { messageId: string };
+export type PartRef = MessageRef & { partId: string };
+export type CallRef = { callId: string };
+
+export type Decision =
+  | { action: "approve" | "cancel" | "deny"; reason?: string }
+  | { action: "edit"; input: Json }
+  | { action: "retry" };
+
+export type AgentUiProblem = {
+  readonly code?: string;
+  readonly message: string;
+};

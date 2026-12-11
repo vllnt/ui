@@ -191,6 +191,7 @@ export {
   AIToolCallDisplay,
   type AIToolCallDisplayProps,
   type AIToolCallStatus,
+  type StreamedAIToolCallDisplayProps,
 } from "./molecules/ai-tool-call-display/ai-tool-call-display";
 export {
   ApprovalRequest,
