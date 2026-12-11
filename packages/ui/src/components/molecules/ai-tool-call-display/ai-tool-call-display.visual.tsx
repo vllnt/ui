@@ -158,6 +158,28 @@ test.describe("AIToolCallDisplay Visual", () => {
     });
   }
 
+  test("lets denial take precedence over ready output", async ({ mount, page }) => {
+    const output = "Private logs";
+    const formatted = "Formatted private logs";
+    const component = await mount(toolFrame({
+      output,
+      phase: "ready",
+      result: <p>{formatted}</p>,
+      status: "denied",
+      toolName: "fetch_logs",
+    }));
+
+    await expect(component.getByText("denied", { exact: true })).toBeVisible();
+    await expect(component.getByRole("status")).toHaveText("fetch_logs: Tool output was denied.");
+    const result = component.getByRole("region", { name: "Tool result" });
+    await expect(result).toBeVisible();
+    await expect(result).toHaveText("Tool output was denied.");
+    await expect(component.getByText(output, { exact: true })).toHaveCount(0);
+    await expect(component.getByText(formatted, { exact: true })).toHaveCount(0);
+    await page.addScriptTag({ path: axePath });
+    await expectAccessibleFrame(page);
+  });
+
   test("shows denial and failure without a second live region", async ({ mount, page }) => {
     const toolName = "fetch_logs";
     const component = await mount(toolFrame({ output: "Private logs", status: "denied", toolName }));

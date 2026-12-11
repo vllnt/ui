@@ -71,7 +71,7 @@ const statusIconMap: Record<DisplayStatus, React.ReactNode> = {
 };
 
 const cardClassName =
-  "min-w-0 max-w-full rounded-2xl border border-border/70 bg-card p-4 shadow-sm";
+  "min-w-0 max-w-full rounded-2xl border border-border bg-card p-4 shadow-sm";
 const summaryClassName = `cursor-pointer text-xs font-medium uppercase tracking-wide text-muted-foreground ${FOCUS_RING}`;
 const payloadClassName = `mt-3 overflow-x-auto whitespace-pre-wrap text-xs leading-5 text-foreground ${FOCUS_RING}`;
 
@@ -168,7 +168,7 @@ function ToolOutput({
   return (
     <>
       <details
-        className="mt-3 rounded-xl border border-border/60 bg-muted/20 p-3"
+        className="mt-3 rounded-xl border border-border bg-muted/20 p-3"
         open={phase !== undefined || status !== "complete"}
       >
         <summary className={summaryClassName}>Tool output</summary>
@@ -245,7 +245,7 @@ const AIToolCallDisplay = /* @__PURE__ */ named(
 
         {input ? (
           <details
-            className="mt-4 rounded-xl border border-border/60 bg-muted/20 p-3"
+            className="mt-4 rounded-xl border border-border bg-muted/20 p-3"
             open={outputPhase !== undefined || status !== "complete"}
           >
             <summary className={summaryClassName}>Tool input</summary>
