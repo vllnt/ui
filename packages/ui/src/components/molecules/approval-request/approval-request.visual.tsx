@@ -105,6 +105,38 @@ test.describe("ApprovalRequest Visual", () => {
     await expect.poll(() => denied).toBe(1);
   });
 
+  test("a mismatched approval stays pending on a later Approve click until a fresh response", async ({ mount }) => {
+    const submitted: string[] = [];
+    const acknowledgement = acknowledgeApproval({
+      decision: { action: "approve" },
+      interruptId: "current",
+      type: "resume",
+    });
+    const request = {
+      ...baseProps,
+      interruptId: "current",
+      onApprove: () => { submitted.push("approve"); },
+      onDeny: () => { submitted.push("deny"); },
+    };
+    const card = await mount(<ApprovalRequest {...request} />);
+    const status = card.getByRole("status");
+    await card.getByRole("button", { name: "Deny" }).click();
+    await expect.poll(() => submitted).toEqual(["deny"]);
+    await card.update(<ApprovalRequest {...request} acknowledgement={acknowledgement} />);
+    await expect(status).toHaveText("Pending");
+
+    const approve = card.getByRole("button", { name: "Approve" });
+    await approve.click();
+    await expect.poll(() => submitted).toEqual(["deny", "approve"]);
+    await card.update(<ApprovalRequest {...request} acknowledgement={acknowledgement} disabled />);
+    await expect(status).toHaveText("Pending");
+    await expect(approve).toBeDisabled();
+
+    await card.update(<ApprovalRequest {...request} acknowledgement={{ ...acknowledgement, seq: 2 }} />);
+    await expect(status).toHaveText("Approved");
+    await expect(status).toBeFocused();
+  });
+
   test("remember checkbox toggles from the label and the keyboard", async ({
     mount,
   }) => {
@@ -239,6 +271,7 @@ test.describe("ApprovalRequest host composition", () => {
     const status = card.getByRole("status");
     await expect(status).toHaveText("Nom enregistre");
     await expect(status).toBeFocused();
+    await expect(card.getByText("rapport-final.csv", { exact: true })).toBeVisible();
     expect(submitted).toEqual([
       { decision: { action: "edit", input: { filename: "rapport-final.csv" } }, interruptId: "export-1", type: "resume" },
     ]);

@@ -148,10 +148,19 @@ function HostActions({
 
 export function ApprovalRequestHost({ editable, ...props }: HostProps) {
   const host = useHostDecision(props);
+  const decision = host.acknowledgement?.decision;
+  const input = decision?.action === "edit" ? decision.input : null;
+  const filename =
+    input &&
+    typeof input === "object" &&
+    "filename" in input &&
+    typeof input.filename === "string"
+      ? input.filename
+      : original;
   return (
     <ApprovalRequest
       acknowledgement={host.acknowledgement}
-      action={original}
+      action={filename}
       actions={<HostActions editable={editable} {...host} />}
       disabled={host.disabled}
       interruptId={interruptId}

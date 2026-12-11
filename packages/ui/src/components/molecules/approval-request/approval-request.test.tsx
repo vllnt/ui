@@ -192,6 +192,48 @@ describe("ApprovalRequest", () => {
       expect(screen.getByRole("status")).toHaveTextContent("Edited");
     });
 
+    it("keeps a rejected slot acknowledgement ignored until the host clears it", () => {
+      const acknowledgement = {
+        decision: { action: "edit", input: { filename: "final.csv" } },
+        interruptId: "current",
+      } as const;
+      const { rerender } = render(
+        <ApprovalRequest
+          {...request}
+          acknowledgement={acknowledgement}
+          submittedDecision={{ action: "retry" }}
+        />,
+      );
+      const status = screen.getByRole("status");
+      expect(status).toHaveTextContent("Pending");
+      rerender(
+        <ApprovalRequest {...request} acknowledgement={acknowledgement} />,
+      );
+      expect(status).toHaveTextContent("Pending");
+
+      const submittedDecision = acknowledgement.decision;
+      rerender(
+        <ApprovalRequest
+          {...request}
+          acknowledgement={{ ...acknowledgement }}
+          submittedDecision={submittedDecision}
+        />,
+      );
+      expect(status).toHaveTextContent("Pending");
+      rerender(
+        <ApprovalRequest {...request} submittedDecision={submittedDecision} />,
+      );
+      expect(status).toHaveTextContent("Pending");
+      rerender(
+        <ApprovalRequest
+          {...request}
+          acknowledgement={acknowledgement}
+          submittedDecision={submittedDecision}
+        />,
+      );
+      expect(status).toHaveTextContent("Edited");
+    });
+
     it("blocks a second stock submission before disabled commits", () => {
       const onDeny = vi.fn();
       function Host() {

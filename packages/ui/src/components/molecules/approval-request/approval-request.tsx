@@ -82,6 +82,8 @@ export type ApprovalRequestProps = Omit<
   acknowledgement?: {
     decision: Decision;
     interruptId: string;
+    /** The resume event sequence distinguishes fresh confirmations of the same decision. */
+    seq?: number;
   };
   /** What the request asks for, shown in a monospace block (a command, a path, a URL). */
   action: string;
@@ -304,15 +306,28 @@ type DecisionProps = Pick<
 >;
 type StockAction = "approve" | "deny";
 
-function resolveInterruptStatus(
-  interruptId: string,
+function useInterruptStatus(
+  interruptId: string | undefined,
   acknowledgement: ApprovalRequestProps["acknowledgement"],
   submitted: Decision | undefined,
 ): StatusWord {
-  if (acknowledgement?.interruptId !== interruptId) return "pending";
-  return !submitted ||
-    decisionKey(submitted) === decisionKey(acknowledgement.decision)
-    ? acknowledgedStatuses[acknowledgement.decision.action]
+  const [rejectedKey, setRejectedKey] = React.useState<string>();
+  const confirmed =
+    acknowledgement?.interruptId === interruptId ? acknowledgement : undefined;
+  const confirmedKey = confirmed && decisionKey(confirmed.decision);
+  const acknowledgementKey =
+    confirmed && JSON.stringify([interruptId, confirmed.seq, confirmedKey]);
+  // An earlier mismatch stays rejected across submissions until the response changes.
+  const rejected =
+    acknowledgementKey !== undefined &&
+    (acknowledgementKey === rejectedKey ||
+      (submitted !== undefined && confirmedKey !== decisionKey(submitted)));
+  const nextRejectedKey = rejected ? acknowledgementKey : undefined;
+  if (nextRejectedKey !== rejectedKey) {
+    setRejectedKey(nextRejectedKey);
+  }
+  return confirmed && !rejected
+    ? acknowledgedStatuses[confirmed.decision.action]
     : "pending";
 }
 
@@ -334,10 +349,12 @@ function useApprovalDecision({
   const submitted =
     submittedDecision ??
     (stock?.interruptId === interruptId ? stock?.decision : undefined);
-  const word =
-    interruptId === undefined
-      ? status
-      : resolveInterruptStatus(interruptId, acknowledgement, submitted);
+  const interruptStatus = useInterruptStatus(
+    interruptId,
+    acknowledgement,
+    submitted,
+  );
+  const word = interruptId === undefined ? status : interruptStatus;
   const focus = useApprovalFocus(
     word === "pending",
     disabled,

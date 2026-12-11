@@ -42,14 +42,17 @@ import { ApprovalRequest } from '@vllnt/ui'
 Pass `interruptId` for an agent interrupt. The stock buttons request a decision.
 The host validates and sends it, then supplies the confirmed `resume` event as
 `acknowledgement`. The interrupt ID and submitted decision, including any edit
-input, must match. A mismatch leaves the request pending. A host-confirmed
+input, must match. A mismatched acknowledgement leaves the request pending and
+stays ignored until the host clears it or supplies a different response. Pass
+the event's `seq` to distinguish a fresh confirmation of the same decision.
+When passing only the interrupt ID and decision, render with the old
+acknowledgement cleared before passing the same value again. A host-confirmed
 snapshot can hydrate a settled request by passing its acknowledgement on mount.
 
 Use `actions` to add a labelled editor and retry button above the stock buttons.
 Keep the draft in host state and pass the slot submission as `submittedDecision`
-alongside its acknowledgement. Clear an unmatched response before clearing its
-submission. Set `disabled` while waiting for a
-response. The fieldset disables native form controls in the slot. Custom
+alongside its acknowledgement. Set `disabled` while waiting for a response.
+The fieldset disables native form controls in the slot. Custom
 controls can use the same in-flight flag. The stock buttons also block a second
 activation before React commits `disabled`. The host coordinates submissions
 from custom controls.
@@ -71,7 +74,7 @@ Props: `ApprovalRequestProps`
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
-| `acknowledgement` | `{ interruptId: string; decision: Decision }` | No | Host-confirmed decision for this interrupt |
+| `acknowledgement` | `{ interruptId: string; decision: Decision; seq?: number }` | No | Host-confirmed decision for this interrupt |
 | `action` | `string` | Yes | - |
 | `actions` | `ReactNode` | No | Host-owned controls while pending |
 | `detail` | `string` | No | - |
