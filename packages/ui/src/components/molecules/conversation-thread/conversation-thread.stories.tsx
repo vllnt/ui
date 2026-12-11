@@ -4,6 +4,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, waitFor, within } from "storybook/test";
 
 import { demoPlay } from "../../../../.storybook/demo";
+import { withWrapper } from "../../../../.storybook/decorators";
 
 import {
   ConversationEmpty,
@@ -16,6 +17,7 @@ import {
   ConversationTitle,
   type ConversationMessage,
 } from "./conversation-thread";
+import { AgentConversation } from "./conversation-thread.visual.fixture";
 
 const sampleMessages: ConversationMessage[] = [
   {
@@ -51,6 +53,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+const withThreadViewport = withWrapper("h-[calc(100dvh-2rem)]");
+
 function DefaultConversation() {
   return (
     <ConversationThread messages={sampleMessages}>
@@ -67,10 +71,12 @@ function DefaultConversation() {
 }
 
 export const Default: Story = {
+  decorators: [withThreadViewport],
   render: () => <DefaultConversation />,
 };
 
 export const EmptyState: Story = {
+  decorators: [withThreadViewport],
   render: () => (
     <ConversationThread messages={[]}>
       <ConversationHeader>
@@ -122,13 +128,25 @@ function StreamingThreadDemo() {
 }
 
 export const Streaming: Story = {
+  decorators: [withThreadViewport],
   render: () => <StreamingThreadDemo />,
+};
+
+/** Renders snapshot parts in order. The Default story shows the built-in ThinkingBlock path. */
+export const RenderByKind: Story = {
+  render: () => <AgentConversation />,
+};
+
+/** Adds a composer beneath the same scrollable message log. */
+export const AgentLayout: Story = {
+  render: () => <AgentConversation showComposer />,
 };
 
 const sendSuggestion = fn();
 
 /** A suggestion chip in the empty state sends its text through `onSend`. */
 export const SendSuggestion: Story = {
+  decorators: [withThreadViewport],
   play: async ({ canvas, userEvent }) => {
     sendSuggestion.mockClear();
     await userEvent.click(
