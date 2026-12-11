@@ -148,7 +148,11 @@ function HostActions({
 
 export function ApprovalRequestHost({ editable, ...props }: HostProps) {
   const host = useHostDecision(props);
-  const decision = host.acknowledgement?.decision;
+  const { acknowledgement, disabled, send, submittedDecision } = host;
+  const decision =
+    acknowledgement?.interruptId === interruptId
+      ? acknowledgement.decision
+      : undefined;
   const input = decision?.action === "edit" ? decision.input : null;
   const filename =
     input &&
@@ -159,10 +163,10 @@ export function ApprovalRequestHost({ editable, ...props }: HostProps) {
       : original;
   return (
     <ApprovalRequest
-      acknowledgement={host.acknowledgement}
+      acknowledgement={acknowledgement}
       action={filename}
       actions={<HostActions editable={editable} {...host} />}
-      disabled={host.disabled}
+      disabled={disabled}
       interruptId={interruptId}
       labels={{
         approve: "Autoriser",
@@ -172,17 +176,17 @@ export function ApprovalRequestHost({ editable, ...props }: HostProps) {
           approved: "Autorisee",
           denied: "Refusee",
           edited: "Nom enregistre",
-          pending: host.disabled ? "Envoi en cours" : "En attente",
+          pending: disabled ? "Envoi en cours" : "En attente",
           retried: "Relancee",
         },
       }}
       onApprove={() => {
-        void host.send({ action: "approve" });
+        void send({ action: "approve" });
       }}
       onDeny={() => {
-        void host.send({ action: "deny" });
+        void send({ action: "deny" });
       }}
-      submittedDecision={host.submittedDecision}
+      submittedDecision={submittedDecision}
       title="Exporter le rapport"
     />
   );

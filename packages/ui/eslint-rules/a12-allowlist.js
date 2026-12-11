@@ -27,7 +27,6 @@ export default [
   "src/components/atoms/status-indicator/status-indicator.tsx",
   "src/components/atoms/watchlist/watchlist.tsx",
   "src/components/molecules/activity-log/activity-log.tsx",
-  "src/components/molecules/ai-tool-call-display/ai-tool-call-display.tsx",
   "src/components/molecules/annotation/annotation.tsx",
   "src/components/molecules/approval-request/approval-request.tsx",
   "src/components/molecules/exercise/exercise.tsx",

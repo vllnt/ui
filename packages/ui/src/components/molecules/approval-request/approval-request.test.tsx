@@ -4,6 +4,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import type { AgentUiEventV1, Json } from "@vllnt/ui-core/agent";
 import { describe, expect, it, vi } from "vitest";
 
+import { acknowledgeApproval } from "./__tests__/approval-request-acknowledgement";
+import { ApprovalRequestHost } from "./__tests__/approval-request-host";
 import {
   ApprovalRequest,
   type ApprovalRequestPlacement,
@@ -126,6 +128,30 @@ describe("ApprovalRequest", () => {
   });
 
   describe("host-confirmed interrupts", () => {
+    it("keeps the current filename when another interrupt confirms an edit", async () => {
+      render(
+        <ApprovalRequestHost
+          editable
+          onDecision={(request) => {
+            return Promise.resolve(
+              acknowledgeApproval({ ...request, interruptId: "export-2" }),
+            );
+          }}
+        />,
+      );
+      const editor = screen.getByRole("textbox", { name: "Nom du fichier" });
+      fireEvent.change(editor, {
+        target: { value: "rapport-final.csv" },
+      });
+      fireEvent.click(
+        screen.getByRole("button", { name: "Enregistrer le nom" }),
+      );
+
+      expect(await screen.findByText("En attente")).toBeVisible();
+      expect(screen.getByRole("code")).toHaveTextContent(/^rapport\.csv$/);
+      expect(editor).toHaveValue("rapport-final.csv");
+    });
+
     type Resume = Extract<AgentUiEventV1, { type: "resume" }>;
 
     const envelope = { seq: 1, streamId: "approval-test", version: 1 } as const;
