@@ -1,6 +1,7 @@
-import { createRef } from "react";
+import { createRef, useState } from "react";
 
 import { fireEvent, render, screen } from "@testing-library/react";
+import type { AgentUiEventV1, Json } from "@vllnt/ui-core/agent";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -121,6 +122,230 @@ describe("ApprovalRequest", () => {
       expect(
         screen.queryByText("Always allow this command"),
       ).not.toBeInTheDocument();
+    });
+  });
+
+  describe("host-confirmed interrupts", () => {
+    type Resume = Extract<AgentUiEventV1, { type: "resume" }>;
+
+    const envelope = { seq: 1, streamId: "approval-test", version: 1 } as const;
+    const request = {
+      action: "rapport.csv",
+      actions: <button type="button">Retry</button>,
+      interruptId: "current",
+      onApprove: vi.fn(),
+      onDeny: vi.fn(),
+      title: "Export report",
+    };
+
+    it.each([
+      { confirmed: "approve", pressed: "Deny" },
+      { confirmed: "deny", pressed: "Approve" },
+    ] satisfies { confirmed: "approve" | "deny"; pressed: string }[])(
+      "keeps $pressed pending after an acknowledgement to $confirmed",
+      ({ confirmed, pressed }) => {
+        const { rerender } = render(<ApprovalRequest {...request} />);
+        fireEvent.click(screen.getByRole("button", { name: pressed }));
+        rerender(
+          <ApprovalRequest
+            {...request}
+            acknowledgement={{
+              decision: { action: confirmed },
+              interruptId: "current",
+            }}
+          />,
+        );
+        expect(screen.getByRole("status")).toHaveTextContent("Pending");
+        expect(screen.getByRole("button", { name: pressed })).toBeEnabled();
+      },
+    );
+
+    it("only settles the submitted edit when all JSON input values match", () => {
+      const submittedDecision: Resume["decision"] = {
+        action: "edit",
+        input: { filename: "updated.csv", options: [true, { format: "csv" }] },
+      };
+      const view = (decision: Resume["decision"]) => (
+        <ApprovalRequest
+          {...request}
+          acknowledgement={{ decision, interruptId: "current" }}
+          submittedDecision={submittedDecision}
+        />
+      );
+      const { rerender } = render(
+        view({
+          action: "edit",
+          input: { filename: "other.csv", options: [true, { format: "csv" }] },
+        }),
+      );
+      expect(screen.getByRole("status")).toHaveTextContent("Pending");
+      expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
+      rerender(
+        view({
+          action: "edit",
+          input: Object.fromEntries<Json>([
+            ["options", [true, { format: "csv" }]],
+            ["filename", "updated.csv"],
+          ]),
+        }),
+      );
+      expect(screen.getByRole("status")).toHaveTextContent("Edited");
+    });
+
+    it("keeps a rejected slot acknowledgement ignored until the host clears it", () => {
+      const acknowledgement = {
+        decision: { action: "edit", input: { filename: "final.csv" } },
+        interruptId: "current",
+      } as const;
+      const { rerender } = render(
+        <ApprovalRequest
+          {...request}
+          acknowledgement={acknowledgement}
+          submittedDecision={{ action: "retry" }}
+        />,
+      );
+      const status = screen.getByRole("status");
+      expect(status).toHaveTextContent("Pending");
+      rerender(
+        <ApprovalRequest {...request} acknowledgement={acknowledgement} />,
+      );
+      expect(status).toHaveTextContent("Pending");
+
+      const submittedDecision = acknowledgement.decision;
+      rerender(
+        <ApprovalRequest
+          {...request}
+          acknowledgement={{ ...acknowledgement }}
+          submittedDecision={submittedDecision}
+        />,
+      );
+      expect(status).toHaveTextContent("Pending");
+      rerender(
+        <ApprovalRequest {...request} submittedDecision={submittedDecision} />,
+      );
+      expect(status).toHaveTextContent("Pending");
+      rerender(
+        <ApprovalRequest
+          {...request}
+          acknowledgement={acknowledgement}
+          submittedDecision={submittedDecision}
+        />,
+      );
+      expect(status).toHaveTextContent("Edited");
+    });
+
+    it("blocks a second stock submission before disabled commits", () => {
+      const onDeny = vi.fn();
+      function Host() {
+        const [disabled, setDisabled] = useState(false);
+        return (
+          <ApprovalRequest
+            {...request}
+            disabled={disabled}
+            onApprove={() => {
+              setDisabled(true);
+              const deny = screen.getByRole("button", { name: "Deny" });
+              expect(deny).toBeEnabled();
+              deny.click();
+            }}
+            onDeny={onDeny}
+          />
+        );
+      }
+
+      render(<Host />);
+      fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+      expect(screen.getByRole("button", { name: "Deny" })).toBeDisabled();
+      expect(onDeny).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      { decision: { action: "edit", input: null }, word: "Edited" },
+      { decision: { action: "retry" }, word: "Retried" },
+    ] satisfies { decision: Resume["decision"]; word: string }[])(
+      "uses a neutral word and a colored border for $word",
+      ({ decision, word }) => {
+        render(
+          <ApprovalRequest
+            {...request}
+            acknowledgement={{ decision, interruptId: "current" }}
+          />,
+        );
+        const badge = screen.getByRole("status");
+        expect(badge).toHaveTextContent(word);
+        expect(badge).toHaveClass("text-foreground", "border-success/40");
+        expect(badge).not.toHaveClass("text-success");
+      },
+    );
+
+    it("keeps actions pending after a callback and ignores legacy status and another interrupt's acknowledgement", () => {
+      const { rerender } = render(<ApprovalRequest {...request} />);
+      fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+      expect(request.onApprove).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole("status")).toHaveTextContent("Pending");
+
+      const acknowledgement: Resume = {
+        ...envelope,
+        decision: { action: "approve" },
+        interruptId: "previous",
+        type: "resume",
+      };
+      rerender(
+        <ApprovalRequest
+          {...request}
+          acknowledgement={acknowledgement}
+          status="approved"
+        />,
+      );
+      expect(screen.getByRole("status")).toHaveTextContent("Pending");
+      expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled();
+    });
+
+    const decisions: readonly [Resume["decision"], string][] = [
+      [{ action: "approve" }, "Approved"],
+      [{ action: "deny" }, "Denied"],
+      [{ action: "cancel" }, "Cancelled"],
+      [{ action: "edit", input: { filename: "updated.csv" } }, "Edited"],
+      [{ action: "retry" }, "Retried"],
+    ];
+
+    it.each(decisions)(
+      "shows the host-confirmed %j decision as %s",
+      (decision, word) => {
+        const acknowledgement: Resume = {
+          ...envelope,
+          decision,
+          interruptId: "current",
+          type: "resume",
+        };
+        render(
+          <ApprovalRequest {...request} acknowledgement={acknowledgement} />,
+        );
+        expect(screen.getByRole("status")).toHaveTextContent(word);
+        expect(screen.queryByRole("button")).not.toBeInTheDocument();
+      },
+    );
+
+    it("leaves focus with a user who moved away before acknowledgement", () => {
+      const view = (acknowledgement?: Resume) => (
+        <>
+          <ApprovalRequest {...request} acknowledgement={acknowledgement} />
+          <button type="button">Next request</button>
+        </>
+      );
+      const { rerender } = render(view());
+      screen.getByRole("button", { name: "Approve" }).focus();
+      const next = screen.getByRole("button", { name: "Next request" });
+      next.focus();
+      rerender(
+        view({
+          ...envelope,
+          decision: { action: "approve" },
+          interruptId: "current",
+          type: "resume",
+        }),
+      );
+      expect(next).toHaveFocus();
     });
   });
 
