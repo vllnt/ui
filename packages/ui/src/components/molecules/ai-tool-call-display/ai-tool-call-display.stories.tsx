@@ -29,6 +29,31 @@ export const ErrorState: Story = {
   },
 };
 
+export const StreamedOutput: Story = {
+  render: ({ toolName }) => (
+    <div className="grid w-full max-w-md gap-3">
+      <AIToolCallDisplay phase="loading" toolName={toolName} />
+      <AIToolCallDisplay
+        output="Received two warnings…"
+        phase="streaming"
+        toolName={toolName}
+      />
+      <AIToolCallDisplay
+        output='{"errors":0,"warnings":2}'
+        phase="ready"
+        result={<p>0 errors and 2 warnings</p>}
+        toolName={toolName}
+      />
+      <AIToolCallDisplay
+        errorMessage="The deployment logs are unavailable. Try again later."
+        phase="error"
+        toolName={toolName}
+      />
+      <AIToolCallDisplay status="denied" toolName={toolName} />
+    </div>
+  ),
+};
+
 /**
  * A finished call starts with its payloads folded. Opens the tool input, then
  * the tool output, and folds the input again. It ends with only the output

@@ -165,6 +165,7 @@ const uiRules = [
     // no-redundant-roles forbids spelling role="region" on it.
     files: [
       '**/ai-artifact/ai-artifact.tsx',
+      '**/ai-tool-call-display/ai-tool-call-display.tsx',
       '**/bottom-activity-strip/bottom-activity-strip.tsx',
       '**/canvas-view/canvas-view.tsx',
       '**/code-block/code-block.tsx',
