@@ -10,25 +10,34 @@ import { assertFile, checkPackedPackage } from "../../../scripts/packed-package.
 const themeRuntimeExports = ["createNativeTheme", "darkTheme", "lightTheme"];
 const rootOnlyExports = ["componentContracts", "designTokens", "tamaguiThemes", "tamaguiTokens"];
 
-/**
- * Imports `@vllnt/ui-core/theme` from a consumer folder next to the packed
- * package, so Node and TypeScript resolve it through the published export map.
- */
-async function assertThemeSubpathResolves(packedDirectory) {
+// Resolve both subpaths from a consumer using only the extracted tarball.
+async function assertSubpathsResolve(packedDirectory) {
   const consumer = join(dirname(packedDirectory), "consumer");
   const linked = join(consumer, "node_modules/@vllnt/ui-core");
   await mkdir(dirname(linked), { recursive: true });
   await symlink(packedDirectory, linked, "dir");
 
   const runtimeEntry = join(consumer, "runtime.mjs");
-  await writeFile(runtimeEntry, 'export * from "@vllnt/ui-core/theme";\n');
-  const runtime = await import(pathToFileURL(runtimeEntry).href);
-  const missing = themeRuntimeExports.filter((name) => !(name in runtime));
+  await writeFile(runtimeEntry, [
+    'export * as theme from "@vllnt/ui-core/theme";',
+    'export * as agent from "@vllnt/ui-core/agent";',
+    "",
+  ].join("\n"));
+  const { theme, agent } = await import(pathToFileURL(runtimeEntry).href);
+  const missing = themeRuntimeExports.filter((name) => !(name in theme));
   if (missing.length > 0) {
     throw new Error(`Packed ./theme runtime is missing: ${missing.join(", ")}.`);
   }
-  if (!isDeepStrictEqual(runtime.createNativeTheme("dark").colors, runtime.darkTheme.colors)) {
+  if (!isDeepStrictEqual(theme.createNativeTheme("dark").colors, theme.darkTheme.colors)) {
     throw new Error("Packed ./theme createNativeTheme does not return the dark theme colors.");
+  }
+  const snapshot = agent.createAgentUiSnapshot("pack");
+  const state = { ready: true };
+  const result = agent.reduceAgentUiEvent(snapshot, {
+    version: 1, streamId: "pack", seq: 1, type: "state.snapshot", value: state,
+  });
+  if (!isDeepStrictEqual(result, { ok: true, snapshot: { ...snapshot, lastSeq: 1, state } })) {
+    throw new Error("Packed ./agent did not fold the smoke event.");
   }
 
   const typesEntry = join(consumer, "types.ts");
@@ -36,15 +45,28 @@ async function assertThemeSubpathResolves(packedDirectory) {
     typesEntry,
     [
       'import { createNativeTheme, type NativeTheme, type ThemeColorScheme } from "@vllnt/ui-core/theme";',
+      'import { createAgentUiSnapshot, reduceAgentUiEvent, type AgentUiEventV1, type AgentUiPart, type FoldResult } from "@vllnt/ui-core/agent";',
       'const scheme: ThemeColorScheme = "dark";',
       "const theme: NativeTheme = createNativeTheme(scheme);",
       "export const background: string = theme.colors.background;",
+      'const event: AgentUiEventV1 = { version: 1, streamId: "pack", seq: 1, type: "state.patch", ops: [] };',
+      'export const folded: FoldResult = reduceAgentUiEvent(createAgentUiSnapshot("pack"), event);',
+      'const envelope = { version: 1, streamId: "pack" } as const;',
+      'export const mappedEvents = [',
+      '  { ...envelope, seq: 2, type: "resume", interruptId: "approval", decision: { action: "approve", reason: "Reviewed" } },',
+      '  { ...envelope, seq: 3, type: "source.add", messageId: "m", partId: "link", url: "https://example.com/" },',
+      '  { ...envelope, seq: 4, type: "source.add", messageId: "m", partId: "doc", title: "Notes", filename: "notes.txt" },',
+      '  { ...envelope, seq: 5, type: "tool.error", callId: "call", stage: "input", error: { message: "Invalid" }, failedInput: { unexpected: true } },',
+      '] satisfies readonly AgentUiEventV1[];',
+      'export const source = { kind: "source", partId: "link", url: "https://example.com/" } satisfies AgentUiPart;',
+      'export const failure = { status: "error", stage: "input", error: { message: "Invalid" }, failedInput: { unexpected: true } } satisfies Extract<AgentUiPart, { kind: "tool" }>["result"];',
       "",
     ].join("\n"),
   );
   const program = ts.createProgram([typesEntry], {
     module: ts.ModuleKind.NodeNext,
     moduleResolution: ts.ModuleResolutionKind.NodeNext,
+    exactOptionalPropertyTypes: true,
     noEmit: true,
     strict: true,
     types: [],
@@ -52,7 +74,7 @@ async function assertThemeSubpathResolves(packedDirectory) {
   const diagnostics = ts.getPreEmitDiagnostics(program);
   if (diagnostics.length > 0) {
     throw new Error(
-      `Packed ./theme types do not resolve:\n${ts.formatDiagnostics(diagnostics, {
+      `Packed subpath types do not resolve:\n${ts.formatDiagnostics(diagnostics, {
         getCanonicalFileName: (fileName) => fileName,
         getCurrentDirectory: () => consumer,
         getNewLine: () => "\n",
@@ -62,25 +84,33 @@ async function assertThemeSubpathResolves(packedDirectory) {
 }
 
 /**
- * Bundlers without tree-shaking (Metro) load every file `./theme` imports.
- * Fails when that file closure reaches the web tokens, contracts or Tamagui tables.
+ * Bundlers without tree-shaking (Metro) load every file an entry imports.
+ * Check the complete runtime and declaration graphs for unwanted modules.
  */
-async function assertThemeSubpathIsLean(themeEntry) {
-  const pending = [themeEntry];
+async function assertGraphExcludes(entry, forbidden) {
+  const pending = [entry];
   const seen = new Set();
   while (pending.length > 0) {
     const file = pending.pop();
     if (seen.has(file)) continue;
     seen.add(file);
     const source = await readFile(file, "utf8");
-    const heavy = rootOnlyExports.filter((name) => source.includes(name));
-    if (heavy.length > 0) {
+    const found = forbidden.filter((name) => source.includes(name));
+    if (found.length > 0) {
       throw new Error(
-        `Packed ./theme loads ${basename(file)}, which holds ${heavy.join(", ")}; keep the native tokens out of the root-only modules.`,
+        `Packed ${basename(entry)} reaches ${found.join(", ")} in ${basename(file)}.`,
       );
     }
     for (const { fileName } of ts.preProcessFile(source, true, true).importedFiles) {
-      pending.push(join(dirname(file), fileName));
+      if (file.endsWith(".d.ts")) {
+        const { resolvedModule } = ts.resolveModuleName(fileName, file, {
+          moduleResolution: ts.ModuleResolutionKind.Bundler,
+        }, ts.sys);
+        if (!resolvedModule) throw new Error(`Could not resolve ${fileName} from packed ${basename(file)}.`);
+        pending.push(resolvedModule.resolvedFileName);
+      } else {
+        pending.push(join(dirname(file), fileName));
+      }
     }
   }
 }
@@ -91,6 +121,11 @@ await checkPackedPackage({
   name: "core",
   packageDirectory: resolve(import.meta.dirname, ".."),
   async verify(manifest, packedDirectory) {
+    for (const field of ["dependencies", "peerDependencies", "optionalDependencies", "bundleDependencies", "bundledDependencies"]) {
+      if (manifest[field] !== undefined) {
+        throw new Error(`Packed core must have no runtime dependencies; found ${field}.`);
+      }
+    }
     const tokensExport = manifest.exports?.["./tokens.json"];
     const contractsExport = manifest.exports?.["./contracts.json"];
     if (tokensExport !== "./tokens.json") {
@@ -103,12 +138,15 @@ await checkPackedPackage({
     await assertFile(join(packedDirectory, contractsExport), "contracts export");
 
     const themeExport = manifest.exports?.["./theme"];
-    for (const condition of ["types", "react-native", "import", "default"]) {
-      const target = themeExport?.[condition];
-      if (typeof target !== "string" || !target.startsWith("./dist/")) {
-        throw new Error(`Packed exports["./theme"].${condition} must target dist; received ${target}.`);
+    const agentExport = manifest.exports?.["./agent"];
+    for (const [subpath, entry] of [["./theme", themeExport], ["./agent", agentExport]]) {
+      for (const condition of ["types", "react-native", "import", "default"]) {
+        const target = entry?.[condition];
+        if (typeof target !== "string" || !target.startsWith("./dist/")) {
+          throw new Error(`Packed exports["${subpath}"].${condition} must target dist; received ${target}.`);
+        }
+        await assertFile(join(packedDirectory, target), `exports["${subpath}"].${condition}`);
       }
-      await assertFile(join(packedDirectory, target), `exports["./theme"].${condition}`);
     }
 
     // Every emitted file, shared chunks included, may only import its siblings.
@@ -128,11 +166,20 @@ await checkPackedPackage({
       }
     }
 
-    await assertThemeSubpathResolves(packedDirectory);
-    await assertThemeSubpathIsLean(join(packedDirectory, themeExport.import));
+    await assertSubpathsResolve(packedDirectory);
+    await assertGraphExcludes(join(packedDirectory, themeExport.import), rootOnlyExports);
+    const agentExports = ["AgentUiEventV1", "createAgentUiSnapshot", "reduceAgentUiEvent"];
+    const tokenExports = [...rootOnlyExports, ...themeRuntimeExports, "nativeTokens"];
+    for (const condition of ["types", "react-native", "import", "default"]) {
+      await assertGraphExcludes(join(packedDirectory, agentExport[condition]), tokenExports);
+      await assertGraphExcludes(join(packedDirectory, themeExport[condition]), agentExports);
+    }
+    for (const condition of ["types", "import"]) {
+      await assertGraphExcludes(join(packedDirectory, manifest.exports["."][condition]), agentExports);
+    }
 
     console.log(
-      `Packed core package resolves runtime, types, tokens, contracts and the ./theme subpath (ESM and types) from published files, with relative-only dist imports (${manifest.version}).`,
+      `Packed core resolves ./agent and ./theme in Node ESM and TypeScript, with isolated agent graphs, relative-only dist imports and zero runtime dependencies (${manifest.version}).`,
     );
   },
 });

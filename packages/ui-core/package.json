@@ -36,6 +36,12 @@
       "import": "./src/theme.ts",
       "default": "./src/theme.ts"
     },
+    "./agent": {
+      "types": "./src/agent.ts",
+      "react-native": "./src/agent.ts",
+      "import": "./src/agent.ts",
+      "default": "./src/agent.ts"
+    },
     "./tokens.json": "./tokens.json",
     "./contracts.json": "./component-contracts.json"
   },
@@ -58,6 +64,12 @@
         "react-native": "./dist/theme.js",
         "import": "./dist/theme.js",
         "default": "./dist/theme.js"
+      },
+      "./agent": {
+        "types": "./dist/agent.d.ts",
+        "react-native": "./dist/agent.js",
+        "import": "./dist/agent.js",
+        "default": "./dist/agent.js"
       },
       "./tokens.json": "./tokens.json",
       "./contracts.json": "./component-contracts.json"
