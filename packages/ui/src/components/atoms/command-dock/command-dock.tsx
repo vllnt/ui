@@ -180,28 +180,3 @@ export const CommandDock = /* @__PURE__ */ named(
     );
   },
 );
-
-/**
- * @deprecated Use CommandDock. The release after next removes JarvisDock (see vllnt/ui#682).
- */
-export const JarvisDock = CommandDock;
-
-/**
- * @deprecated Use CommandDockAction. The release after next removes JarvisDockAction (see vllnt/ui#682).
- */
-export type JarvisDockAction = CommandDockAction;
-
-/**
- * @deprecated Use CommandDockLabels. The release after next removes JarvisDockLabels (see vllnt/ui#682).
- */
-export type JarvisDockLabels = CommandDockLabels;
-
-/**
- * @deprecated Use CommandDockProps. The release after next removes JarvisDockProps (see vllnt/ui#682).
- */
-export type JarvisDockProps = CommandDockProps;
-
-/**
- * @deprecated Use CommandDockTone. The release after next removes JarvisDockTone (see vllnt/ui#682).
- */
-export type JarvisDockTone = CommandDockTone;

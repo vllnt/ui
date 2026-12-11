@@ -6,7 +6,6 @@ import registryData from "@/registry.json";
 import componentSlugs from "./component-slugs.json";
 import { registry } from "./registry";
 import {
-  RENAMED_COMPONENTS,
   renamedComponentPathname,
   renamedComponentRedirect,
 } from "./renamed-components";
@@ -64,30 +63,16 @@ describe("renamedComponentRedirect", () => {
   });
 });
 
-describe("deprecated registry alias of a renamed component", () => {
+describe("CommandDock registry listing", () => {
   const items = new Map(registryData.items.map((item) => [item.name, item]));
   const listed = registry.items.map((item) => item.name);
 
-  it.each([...RENAMED_COMPONENTS])(
-    "%s stays installable, deprecated, and points at the files of %s",
-    (oldName, newName) => {
-      const alias = items.get(oldName);
-      const current = items.get(newName);
-
-      expect(alias?.stability).toBe("deprecated");
-      expect(alias?.replacedBy).toBe(newName);
-      expect(current?.stability).toBe("stable");
-      expect(alias?.files).toEqual(current?.files);
-    },
-  );
-
-  it.each([...RENAMED_COMPONENTS])(
-    "%s is not listed, counted or given a slug next to %s",
-    (oldName, newName) => {
-      expect(listed).not.toContain(oldName);
-      expect(listed).toContain(newName);
-      expect(componentSlugs).not.toContain(oldName);
-      expect(componentSlugs).toContain(newName);
-    },
-  );
+  it("installs, lists and indexes only the current slug", () => {
+    expect(items.has("jarvis-dock")).toBe(false);
+    expect(items.get("command-dock")?.stability).toBe("stable");
+    expect(listed).not.toContain("jarvis-dock");
+    expect(listed).toContain("command-dock");
+    expect(componentSlugs).not.toContain("jarvis-dock");
+    expect(componentSlugs).toContain("command-dock");
+  });
 });

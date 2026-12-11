@@ -31,7 +31,7 @@ All paths are relative to the archive root. There is no top-level folder.
 | `metadata/exports.json` | Every public `@vllnt/ui` export name, sorted | `packages/ui/src/index.ts` |
 | `content/components/<slug>/{en,fr}.mdx` | Component docs pages | `apps/registry/content/components` |
 | `components/<folder>/{meta,examples,props}.json` | Per-component metadata files, only where they exist | `packages/ui/src/components/<level>/<folder>` |
-| `source/web/<name>.tsx` | Web source shown on the component page, for each registry item that has its own source file (a deprecated alias such as `jarvis-dock`, replaced by `command-dock`, has none) | `packages/ui/src/components` |
+| `source/web/<name>.tsx` | Web source shown on the component page for each registry item with its own source file | `packages/ui/src/components` |
 | `source/native/<name>.tsx` | Native source, one per native registry component | `packages/ui-native/src/components` |
 | `native/registry.json`, `native/parity.json` | Native registry and parity contract, as committed | `packages/ui-native` |
 | `DESIGN.md` | Design guide (`/DESIGN.md`) | repo root |

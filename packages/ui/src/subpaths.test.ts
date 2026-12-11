@@ -85,6 +85,25 @@ describe("subpath exports", () => {
     ]);
   });
 
+  it("exports only the current CommandDock API from the root and subpath", () => {
+    const flat = renderFlatRoot(
+      'export * from "./components/index.js";\n',
+      componentsIndex,
+      (specifier) => `./${specifier.slice(2)}.js`,
+    );
+
+    expect(flat).toContain(
+      'export { CommandDock } from "./components/atoms/command-dock/command-dock.js";',
+    );
+    expect(exportedNames("command-dock")).toEqual([
+      "CommandDock",
+      "CommandDockAction",
+      "CommandDockLabels",
+      "CommandDockProps",
+      "CommandDockTone",
+    ]);
+  });
+
   it("adds utils for cn and cx", () => {
     expect(exportedNames("utils")).toEqual(["cn", "cx"]);
   });

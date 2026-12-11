@@ -2,11 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
-import {
-  CommandDock as BarrelCommandDock,
-  JarvisDock,
-  type JarvisDockProps,
-} from "../../index";
+import { CommandDock as BarrelCommandDock } from "../../index";
 
 import { CommandDock, type CommandDockAction } from "./command-dock";
 
@@ -31,10 +27,17 @@ const buildActions = (
 ];
 
 describe("CommandDock", () => {
+  it("exports the component from the package barrel", () => {
+    expect(BarrelCommandDock).toBe(CommandDock);
+  });
+
   it("renders labelled buttons and the palette trigger only when onOpenPalette is provided", () => {
     const { container, rerender } = render(
       <CommandDock actions={buildActions()} />,
     );
+    expect(
+      screen.getByRole("navigation", { name: "Command dock" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("Summon")).toBeInTheDocument();
     expect(screen.getByText("Review")).toBeInTheDocument();
     expect(
@@ -71,24 +74,6 @@ describe("CommandDock", () => {
     render(<CommandDock actions={buildActions()} onOpenPalette={handleOpen} />);
     fireEvent.click(screen.getByLabelText("Open command palette"));
     expect(handleOpen).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe("JarvisDock (deprecated alias of CommandDock)", () => {
-  it("is the same component, exported from the package barrel", () => {
-    expect(JarvisDock).toBe(CommandDock);
-    expect(BarrelCommandDock).toBe(CommandDock);
-  });
-
-  it("renders the same markup as CommandDock, and its props type is the CommandDock one", () => {
-    const props: JarvisDockProps = {
-      actions: buildActions(),
-      onOpenPalette: vi.fn(),
-    };
-    const current = render(<CommandDock {...props} />);
-    const deprecated = render(<JarvisDock {...props} />);
-    expect(deprecated.container.innerHTML).toBe(current.container.innerHTML);
-    expect(screen.getAllByLabelText("Command dock")).toHaveLength(2);
   });
 });
 
