@@ -1,4 +1,4 @@
-import type { AgentUiProblem } from "./agent";
+import type { AgentUiProblem } from "./agent-types";
 
 /** A display can receive the selected data keys progressively. */
 export type StreamedProps<TData, TPartialKeys extends keyof TData> =

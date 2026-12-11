@@ -33,30 +33,37 @@ export type AIToolCallDisplayProps = React.ComponentPropsWithoutRef<"div"> & {
   description?: string;
   /** Optional execution duration label. */
   duration?: string;
-  /** Readable failure message for the streamed error phase. */
-  errorMessage?: string;
   /** Serialized tool arguments or input payload. */
   input?: string;
   /** Serialized tool result or output payload. */
   output?: string;
-  /** Host-rendered result for a ready frame or a completed call. */
-  result?: React.ReactNode;
   /** Current tool execution state. */
-  status?: "denied" | AIToolCallStatus;
+  status?: AIToolCallStatus;
   /** Name of the tool. */
   toolName: string;
+};
+
+export type StreamedAIToolCallDisplayProps = Omit<
+  AIToolCallDisplayProps,
+  "status"
+> & {
+  /** Readable failure message for the streamed error phase. */
+  errorMessage?: string;
+  /** Host-rendered result for a ready frame or a completed call. */
+  result?: React.ReactNode;
+  /** Denial takes precedence over the phase. Supply other statuses without a phase. */
+  status?: "denied" | AIToolCallStatus;
 } & (
     | { output: string; phase: "ready" }
     | { phase?: "error" | "loading" | "streaming" }
   );
 
-const statusIconMap: Record<
-  NonNullable<AIToolCallDisplayProps["status"]>,
-  React.ReactNode
-> = {
+type DisplayStatus = NonNullable<StreamedAIToolCallDisplayProps["status"]>;
+const failureIcon = <AlertCircle className="size-4" />;
+const statusIconMap: Record<DisplayStatus, React.ReactNode> = {
   complete: <CheckCircle2 className="size-4" />,
-  denied: <AlertCircle className="size-4" />,
-  error: <AlertCircle className="size-4" />,
+  denied: failureIcon,
+  error: failureIcon,
   queued: <Clock3 className="size-4" />,
   running: (
     <Wrench className="size-4 animate-pulse motion-reduce:animate-none" />
@@ -82,7 +89,7 @@ const phaseStatus = {
   ready: "complete",
   streaming: "running",
 } satisfies Record<
-  NonNullable<AIToolCallDisplayProps["phase"]>,
+  NonNullable<StreamedAIToolCallDisplayProps["phase"]>,
   AIToolCallStatus
 >;
 
@@ -148,12 +155,12 @@ function ToolOutput({
   output?: string;
   phase?: keyof typeof outputMessages;
   result: React.ReactNode;
-  status: NonNullable<AIToolCallDisplayProps["status"]>;
+  status: DisplayStatus;
   toolName: string;
 }) {
   const message =
     phase === "error"
-      ? errorMessage || output || outputMessages.error
+      ? errorMessage?.trim() || outputMessages.error
       : phase && outputMessages[phase];
   const finalResult = status === "complete" ? result : undefined;
   if (!phase && !output && finalResult == null) return null;
@@ -165,15 +172,17 @@ function ToolOutput({
         open={phase !== undefined || status !== "complete"}
       >
         <summary className={summaryClassName}>Tool output</summary>
-        {phase && message ? (
+        {phase || finalResult != null ? (
           <PayloadScroll
             busy={phase === "loading" || phase === "streaming"}
             label="Tool result"
           >
-            {renderStreamedOutput({ message, output, phase, result })}
+            {phase && message
+              ? renderStreamedOutput({ message, output, phase, result })
+              : finalResult}
           </PayloadScroll>
         ) : (
-          (finalResult ?? <pre className={payloadClassName}>{output}</pre>)
+          <pre className={payloadClassName}>{output}</pre>
         )}
       </details>
       {message ? (
@@ -200,8 +209,11 @@ const AIToolCallDisplay = /* @__PURE__ */ named(
     status: statusProperty,
     toolName,
     ...props
-  }: AIToolCallDisplayProps & { ref?: React.Ref<HTMLDivElement> }) => {
-    const status = statusProperty ?? (phase ? phaseStatus[phase] : "queued");
+  }: StreamedAIToolCallDisplayProps & { ref?: React.Ref<HTMLDivElement> }) => {
+    const status =
+      phase && statusProperty !== "denied"
+        ? phaseStatus[phase]
+        : (statusProperty ?? "queued");
     const outputPhase = status === "denied" ? status : phase;
 
     return (

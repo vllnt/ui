@@ -1,4 +1,4 @@
 {
   "reason": "Adds streamed tool output, including the persistent disclosure, scroll region, status announcements, and final result slot.",
-  "bytes": { "* (every export, up front)": 1642 }
+  "bytes": { "* (every export, up front)": 1652 }
 }

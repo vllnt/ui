@@ -5,7 +5,7 @@ import type { Page } from "playwright/test";
 
 import { expectRendered, test } from "../../../../playwright/ct";
 
-import { AIToolCallDisplay, type AIToolCallDisplayProps } from "./ai-tool-call-display";
+import { AIToolCallDisplay, type StreamedAIToolCallDisplayProps } from "./ai-tool-call-display";
 
 const axePath = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 
@@ -19,7 +19,7 @@ async function expectAccessibleFrame(page: Page) {
   expect(violations).toEqual([]);
 }
 
-function toolFrame(props: AIToolCallDisplayProps) {
+function toolFrame(props: StreamedAIToolCallDisplayProps) {
   return (
     <main className="bg-background p-3 text-foreground">
       <AIToolCallDisplay input='{"query":"deploy logs"}' {...props} />
@@ -117,12 +117,46 @@ test.describe("AIToolCallDisplay Visual", () => {
     await expect(result).toHaveText('{"matches":5}');
     await expectAccessibleFrame(page);
 
-    await component.update(toolFrame({ output: '{"matches":5}', phase: "ready", result: <p>Formatted result</p>, toolName }));
+    await component.update(toolFrame({ output: '{"matches":5}', phase: "ready", result: <p>Formatted result</p>, status: "error", toolName }));
     await expect(disclosure).toBeFocused();
     await expect(result).toHaveText("Formatted result");
+    await expect(component.getByText("complete", { exact: true })).toBeVisible();
     await expect(status).toContainText("Tool output is ready.");
     await expectAccessibleFrame(page);
   });
+
+  test("contains a wide completed result without a phase at 390 px", async ({ mount, page }) => {
+    await page.setViewportSize({ height: 844, width: 390 });
+    const output = "wide_tool_result_".repeat(30);
+    const component = await mount(toolFrame({
+      result: <pre>{output}</pre>,
+      status: "complete",
+      toolName: "fetch_logs",
+    }));
+    await component.getByText("Tool output", { exact: true }).click();
+    await expect(component.getByText(output, { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    const result = component.getByRole("region", { name: "Tool result" });
+    expect(await result.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+    await page.addScriptTag({ path: axePath });
+    await expectAccessibleFrame(page);
+  });
+
+  for (const { errorMessage, label } of [
+    { errorMessage: undefined, label: "missing" },
+    { errorMessage: " \t\n ", label: "blank" },
+  ]) {
+    test(`uses a generic error message when the failure message is ${label}`, async ({ mount }) => {
+      const toolName = "fetch_logs";
+      const output = '{"partial":"log records"}';
+      const component = await mount(toolFrame({ output, phase: "streaming", toolName }));
+      await component.update(toolFrame({ errorMessage, output, phase: "error", toolName }));
+
+      await expect(component.locator('[data-slot="alert"]')).toHaveText("The tool failed.");
+      await expect(component.getByRole("status")).toHaveText("fetch_logs: The tool failed.");
+      await expect(component.getByText(output, { exact: true })).toHaveCount(0);
+    });
+  }
 
   test("shows denial and failure without a second live region", async ({ mount, page }) => {
     const toolName = "fetch_logs";

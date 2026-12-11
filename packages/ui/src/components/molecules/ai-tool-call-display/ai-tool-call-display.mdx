@@ -37,6 +37,8 @@ import { AIToolCallDisplay } from '@vllnt/ui'
 
 Set `phase` from the first frame and keep the component keyed by the tool call ID. Pass preliminary text as `output` while streaming. A ready frame requires the serialized output, which also serves as the fallback when no `result` slot is supplied. Pass trusted React content from your app to `result` after validating the tool output. Use `phase="error"` with `errorMessage` for a failed call, or `status="denied"` for a denied call.
 
+Use `StreamedAIToolCallDisplayProps` to type these frames. The phase determines the badge and announcement when supplied. A denied status takes precedence over the phase and hides the output. The error phase trims `errorMessage` and displays a generic failure message if it is missing or blank. A completed call can also render a `result` slot without setting a phase.
+
 <Canvas of={Stories.StreamedOutput} sourceState="shown" />
 
 ## API Reference
@@ -51,17 +53,24 @@ Props: `AIToolCallDisplayProps`
 | ---- | ---- | -------- | ----------- |
 | `description` | `string` | No | - |
 | `duration` | `string` | No | - |
-| `errorMessage` | `string` | No | Readable failure message for the error phase. |
 | `input` | `string` | No | - |
-| `output` | `string` | In the ready phase | Serialized output or preliminary text. |
-| `phase` | `"loading" \| "streaming" \| "ready" \| "error"` | No | Enables streamed output. |
-| `result` | `ReactNode` | No | Host-rendered content for a ready frame or completed call. |
-| `status` | `"complete" \| "denied" \| "error" \| "queued" \| "running"` | No | The execution status. |
+| `output` | `string` | No | - |
+| `status` | `"complete" \| "error" \| "queued" \| "running"` | No | `complete`, `error`, `queued`, `running` |
 | `toolName` | `string` | Yes | - |
 
 Also accepts all native `<div>` element props.
 
 {/* api-table:end */}
+
+### StreamedAIToolCallDisplayProps
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `errorMessage` | `string` | No | Readable failure message for the error phase. |
+| `output` | `string` | In the ready phase | Serialized output or preliminary text. |
+| `phase` | `"loading" \| "streaming" \| "ready" \| "error"` | No | Enables streamed output. |
+| `result` | `ReactNode` | No | Host-rendered content for a ready frame or completed call. |
+| `status` | `AIToolCallStatus \| "denied"` | No | Execution status, with support for denial. |
 
 ## Notes
 

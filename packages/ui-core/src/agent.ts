@@ -1,20 +1,14 @@
+import type {
+  AgentUiProblem,
+  CallRef,
+  Decision,
+  MessageRef,
+  PartRef,
+} from "./agent-types";
 import { applyJsonPatch, type Json, type PatchOp } from "./json-patch";
 
+export type { AgentUiProblem, Decision } from "./agent-types";
 export type { Json, PatchOp } from "./json-patch";
-
-type MessageRef = { messageId: string };
-type PartRef = MessageRef & { partId: string };
-type CallRef = { callId: string };
-
-export type Decision =
-  | { action: "approve" | "cancel" | "deny"; reason?: string }
-  | { action: "edit"; input: Json }
-  | { action: "retry" };
-
-export type AgentUiProblem = {
-  readonly code?: string;
-  readonly message: string;
-};
 
 type TextPartEvent<TKind extends "reasoning" | "text"> = PartRef &
   (
