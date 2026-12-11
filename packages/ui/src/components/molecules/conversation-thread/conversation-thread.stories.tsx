@@ -4,6 +4,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, waitFor, within } from "storybook/test";
 
 import { demoPlay } from "../../../../.storybook/demo";
+import { withWrapper } from "../../../../.storybook/decorators";
 
 import {
   ConversationEmpty,
@@ -52,6 +53,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+const withThreadViewport = withWrapper("h-[calc(100dvh-2rem)]");
+
 function DefaultConversation() {
   return (
     <ConversationThread messages={sampleMessages}>
@@ -68,10 +71,12 @@ function DefaultConversation() {
 }
 
 export const Default: Story = {
+  decorators: [withThreadViewport],
   render: () => <DefaultConversation />,
 };
 
 export const EmptyState: Story = {
+  decorators: [withThreadViewport],
   render: () => (
     <ConversationThread messages={[]}>
       <ConversationHeader>
@@ -123,6 +128,7 @@ function StreamingThreadDemo() {
 }
 
 export const Streaming: Story = {
+  decorators: [withThreadViewport],
   render: () => <StreamingThreadDemo />,
 };
 
@@ -140,6 +146,7 @@ const sendSuggestion = fn();
 
 /** A suggestion chip in the empty state sends its text through `onSend`. */
 export const SendSuggestion: Story = {
+  decorators: [withThreadViewport],
   play: async ({ canvas, userEvent }) => {
     sendSuggestion.mockClear();
     await userEvent.click(
