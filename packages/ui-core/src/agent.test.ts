@@ -165,6 +165,7 @@ describe("agent V1 replay", () => {
     frames.reject({ type: "text.delta", ...part, delta: "already finished" });
     frames.step(finish, { messages: [message([settled], "complete")] });
     frames.reject(finish);
+    frames.reject({ ...finish, status: "aborted" });
     frames.reject({ messageId, role: "user", type: "message.start" });
     frames.reject({ messageId, partId: "new", type: "text.start" });
     const previousParts = frames.snapshot.messages[0]?.parts;
@@ -172,6 +173,7 @@ describe("agent V1 replay", () => {
     expect(frames.snapshot.messages[0]?.parts).toBe(previousParts);
     frames.reject({ type: "text.start", ...part });
     const citation = {
+      filename: "notes.txt",
       kind: "source",
       mediaType: "text/plain",
       partId: "source",
@@ -179,6 +181,7 @@ describe("agent V1 replay", () => {
     } as const;
     frames.step(
       {
+        filename: citation.filename,
         mediaType: citation.mediaType,
         messageId,
         partId: citation.partId,
@@ -187,10 +190,24 @@ describe("agent V1 replay", () => {
       },
       { messages: [message([settled, citation])] },
     );
+    const untitled = {
+      kind: "source",
+      partId: "url-source",
+      url: "https://example.com/",
+    } as const;
+    frames.step(
+      {
+        messageId,
+        partId: untitled.partId,
+        type: "source.add",
+        url: untitled.url,
+      },
+      { messages: [message([settled, citation, untitled])] },
+    );
     const continued = { ...text, partId: "new" };
     frames.step(
       { messageId, partId: "new", type: "text.start" },
-      { messages: [message([settled, citation, continued])] },
+      { messages: [message([settled, citation, untitled, continued])] },
     );
   });
 
@@ -357,9 +374,15 @@ describe("agent V1 replay", () => {
     const pending = { ...draft, callId: "ready" };
     const ready = { ...pending, input: "ready" };
     const inputProblem = { code: "parse-error", message: "Invalid arguments." };
+    const failedInput = { unexpected: true };
     const localFailure = {
       ...draft,
-      result: { error: inputProblem, stage: "input", status: "error" },
+      result: {
+        error: inputProblem,
+        failedInput,
+        stage: "input",
+        status: "error",
+      },
     } as const;
 
     frames.step(start, { messages: [message([])] });
@@ -386,6 +409,7 @@ describe("agent V1 replay", () => {
       {
         callId: "draft",
         error: inputProblem,
+        failedInput,
         stage: "input",
         type: "tool.error",
       },
@@ -422,6 +446,116 @@ describe("agent V1 replay", () => {
     );
     frames.reject({ callId: "ready", output: null, type: "tool.result" });
     frames.reject(start);
+  });
+
+  it("settles a pending tool when an abort follows message completion", () => {
+    const frames = replay();
+    const pending = {
+      argsText: "",
+      callId: "pending",
+      kind: "tool",
+      name: "search",
+      result: { status: "pending" },
+    } as const;
+    const ready = { ...pending, input: "query" };
+    const second = { ...pending, callId: "finished" };
+    const secondReady = { ...second, input: "another query" };
+    const finished = {
+      ...secondReady,
+      result: { output: "answer", status: "complete" },
+    } as const;
+    const approval = {
+      actions: ["approve"],
+      callId: ready.callId,
+      id: "approval",
+      prompt: "Continue?",
+    } as const;
+
+    frames.step(start, { messages: [message([])] });
+    frames.step(
+      {
+        callId: pending.callId,
+        messageId,
+        name: pending.name,
+        type: "tool.start",
+      },
+      { messages: [message([pending])] },
+    );
+    frames.step(
+      { callId: ready.callId, input: ready.input, type: "tool.args.ready" },
+      { messages: [message([ready])] },
+    );
+    frames.step(
+      {
+        callId: second.callId,
+        messageId,
+        name: second.name,
+        type: "tool.start",
+      },
+      { messages: [message([ready, second])] },
+    );
+    frames.step(
+      {
+        callId: secondReady.callId,
+        input: secondReady.input,
+        type: "tool.args.ready",
+      },
+      { messages: [message([ready, secondReady])] },
+    );
+    frames.step(
+      {
+        callId: finished.callId,
+        output: finished.result.output,
+        type: "tool.result",
+      },
+      { messages: [message([ready, finished])] },
+    );
+    frames.step(
+      {
+        actions: approval.actions,
+        callId: approval.callId,
+        interruptId: approval.id,
+        prompt: approval.prompt,
+        type: "interrupt",
+      },
+      { interrupts: [approval], messages: [message([ready, finished])] },
+    );
+    frames.step(finish, {
+      interrupts: [approval],
+      messages: [message([ready, finished], "complete")],
+    });
+
+    const beforeAbort = frames.snapshot;
+    const cancelled = {
+      ...ready,
+      result: {
+        error: { code: "message-aborted", message: "Message was aborted." },
+        stage: "output",
+        status: "error",
+      },
+    } as const;
+    frames.step(
+      { ...finish, status: "aborted" },
+      {
+        interrupts: [approval],
+        messages: [message([cancelled, finished], "aborted")],
+      },
+    );
+    expect(frames.snapshot.messages[0]?.parts[1]).toBe(
+      beforeAbort.messages[0]?.parts[1],
+    );
+    expect(frames.snapshot.interrupts).toBe(beforeAbort.interrupts);
+    const decision = {
+      action: "approve",
+      reason: "Reviewed the remaining action.",
+    } as const;
+    frames.step(
+      { decision, interruptId: approval.id, type: "resume" },
+      {
+        interrupts: [{ ...approval, decision }],
+        messages: [message([cancelled, finished], "aborted")],
+      },
+    );
   });
 
   it("settles message-scoped and stream errors while preserving pending interrupts", () => {

@@ -7,9 +7,9 @@ type PartRef = MessageRef & { partId: string };
 type CallRef = { callId: string };
 
 export type Decision =
-  | { action: "approve" | "retry" }
-  | { action: "cancel" | "deny"; reason?: string }
-  | { action: "edit"; input: Json };
+  | { action: "approve" | "cancel" | "deny"; reason?: string }
+  | { action: "edit"; input: Json }
+  | { action: "retry" };
 
 export type AgentUiProblem = {
   readonly code?: string;
@@ -24,17 +24,26 @@ type TextPartEvent<TKind extends "reasoning" | "text"> = PartRef &
   );
 type Terminal = "aborted" | "complete" | "error";
 
+type SourceDetails = {
+  readonly filename?: string;
+  readonly mediaType?: string;
+} & (
+  | { readonly title: string; readonly url?: never }
+  | { readonly title?: string; readonly url: string }
+);
+
+type ToolFailure = { readonly error: AgentUiProblem } & (
+  | { readonly failedInput?: Json; readonly stage: "input" }
+  | { readonly stage: "output" }
+);
+
 export type AgentUiEventV1 = {
   readonly seq: number;
   readonly streamId: string;
   readonly version: 1;
 } & (
+  | (CallRef & ToolFailure & { type: "tool.error" })
   | (CallRef & { delta: string; type: "tool.args.delta" })
-  | (CallRef & {
-      error: AgentUiProblem;
-      stage: "input" | "output";
-      type: "tool.error";
-    })
   | (CallRef & { input: Json; type: "tool.args.ready" })
   | (CallRef & { output: Json; preliminary?: boolean; type: "tool.result" })
   | (CallRef & { type: "tool.denied" })
@@ -49,12 +58,7 @@ export type AgentUiEventV1 = {
       type: "message.start";
     })
   | (MessageRef & { status: Terminal; type: "message.finish" })
-  | (PartRef & {
-      mediaType?: string;
-      title: string;
-      type: "source.add";
-      url?: string;
-    })
+  | (PartRef & SourceDetails & { type: "source.add" })
   | TextPartEvent<"reasoning">
   | TextPartEvent<"text">
   | {
@@ -85,25 +89,15 @@ type ToolPart = {
   readonly kind: "tool";
   readonly name: string;
   readonly result:
-    | {
-        readonly error: AgentUiProblem;
-        readonly stage: "input" | "output";
-        readonly status: "error";
-      }
+    | (ToolFailure & { readonly status: "error" })
     | { readonly output: Json; readonly status: "complete" | "preliminary" }
     | { readonly status: "denied" | "pending" };
 };
 
 export type AgentUiPart =
+  | (SourceDetails & { readonly kind: "source"; readonly partId: string })
   | StreamedPart
-  | ToolPart
-  | {
-      readonly kind: "source";
-      readonly mediaType?: string;
-      readonly partId: string;
-      readonly title: string;
-      readonly url?: string;
-    };
+  | ToolPart;
 
 export type AgentUiMessage = {
   readonly id: string;
@@ -329,7 +323,11 @@ export function reduceAgentUiEvent(
                   : "Message failed.",
             };
       return changeMessage(messageId, (message) =>
-        message.status === "streaming"
+        (
+          status === "aborted"
+            ? hasActiveWork(message)
+            : message.status === "streaming"
+        )
           ? settleMessage(message, status, problem)
           : undefined,
       );
@@ -378,7 +376,7 @@ export function reduceAgentUiEvent(
       });
     }
     case "source.add": {
-      const { mediaType, messageId, partId, title, url } = event;
+      const { filename, mediaType, messageId, partId, title, url } = event;
       return changeMessage(messageId, (message) => {
         if (
           message.status !== "streaming" ||
@@ -388,8 +386,10 @@ export function reduceAgentUiEvent(
         const part: AgentUiPart = {
           kind: "source",
           partId,
-          title,
-          ...(url === undefined ? {} : { url }),
+          ...(url === undefined
+            ? { title }
+            : { url, ...(title === undefined ? {} : { title }) }),
+          ...(filename === undefined ? {} : { filename }),
           ...(mediaType === undefined ? {} : { mediaType }),
         };
         return { ...message, parts: [...message.parts, part] };
@@ -447,7 +447,9 @@ export function reduceAgentUiEvent(
               result: { status: "denied" },
             },
       );
-    case "tool.error":
+    case "tool.error": {
+      const failedInput =
+        event.stage === "input" ? event.failedInput : undefined;
       return changeTool(event.callId, (part) =>
         (event.stage === "input") === (part.input === undefined)
           ? {
@@ -456,10 +458,12 @@ export function reduceAgentUiEvent(
                 error: event.error,
                 stage: event.stage,
                 status: "error",
+                ...(failedInput === undefined ? {} : { failedInput }),
               },
             }
           : undefined,
       );
+    }
     case "state.snapshot":
       return accept({ state: event.value });
     case "state.patch": {
