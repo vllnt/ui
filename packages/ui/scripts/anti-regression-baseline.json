@@ -2,7 +2,13 @@
   "schemaVersion": 1,
   "stableVersion": "0.5.0",
   "exportsSnapshotPath": "apps/registry/scripts/ui-exports/0.5.0.txt",
-  "intentionalBreakingRemovals": [],
+  "intentionalBreakingRemovals": [
+    "JarvisDock",
+    "JarvisDockAction",
+    "JarvisDockLabels",
+    "JarvisDockProps",
+    "JarvisDockTone"
+  ],
   "requiredStaticExports": [
     ".",
     "./tailwind-preset",

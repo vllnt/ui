@@ -474,7 +474,7 @@ for (const [path, content] of helperFiles) {
 }
 
 // Compute helper files and npm dependencies after writing every shim because
-// an item may install another item's file (jarvis-dock → command-dock).
+// an item may install another item's file.
 let canaryItems = 0;
 for (const item of registry.items) {
   if (RESERVED_REGISTRY_NAMES.has(item.name)) continue;

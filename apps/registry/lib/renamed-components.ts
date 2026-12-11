@@ -3,11 +3,10 @@ import { type NextRequest, NextResponse } from "next/server";
 import { splitLocale } from "@/lib/platform-variant";
 
 /**
- * Component pages that moved: old slug to new slug. The registry keeps a
- * deprecated item under the old slug for one release so installs keep working;
- * the old page redirects permanently to the new one.
+ * Component pages that moved: old slug to new slug. The old page redirects
+ * permanently to the new one.
  */
-export const RENAMED_COMPONENTS: ReadonlyMap<string, string> = new Map([
+const RENAMED_COMPONENTS: ReadonlyMap<string, string> = new Map([
   ["jarvis-dock", "command-dock"],
 ]);
 

@@ -1604,11 +1604,6 @@ export {
   type CommandDockLabels,
   type CommandDockProps,
   type CommandDockTone,
-  JarvisDock,
-  type JarvisDockAction,
-  type JarvisDockLabels,
-  type JarvisDockProps,
-  type JarvisDockTone,
 } from "./atoms/command-dock/command-dock";
 export {
   LauncherDock,

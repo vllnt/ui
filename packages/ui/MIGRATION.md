@@ -1,3 +1,18 @@
+# Upgrading from 0.5.0 to 0.6.0
+
+## 1. Rename your dock imports to `CommandDock`
+
+Replace `JarvisDock` with `CommandDock` in imports and JSX. Rename imported
+types to `CommandDockAction`, `CommandDockLabels`, `CommandDockProps`, and
+`CommandDockTone`. The props stay the same.
+
+```tsx
+import { CommandDock, type CommandDockProps } from "@vllnt/ui";
+```
+
+If you use the shadcn registry, use `/r/command-dock.json` in place of
+`/r/jarvis-dock.json` for new installs.
+
 # Upgrading from 0.4.0 to 0.5.0
 
 `@vllnt/ui` 0.5.0 keeps the flat monochrome default theme from 0.4.0 and removes
