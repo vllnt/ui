@@ -4,7 +4,9 @@ import { FOCUS_RING } from "../../../lib/focus-ring";
 import { named } from "../../../lib/named";
 import { cn } from "../../../lib/utils";
 import { cva } from "../../../lib/variants";
+import { Alert } from "../../atoms/alert/alert";
 import { Badge } from "../../atoms/badge/badge";
+import { Skeleton } from "../../atoms/skeleton/skeleton";
 
 const statusVariants = /* @__PURE__ */ cva(
   "rounded-full px-2 py-0 text-[10px] uppercase tracking-wide",
@@ -15,6 +17,7 @@ const statusVariants = /* @__PURE__ */ cva(
     variants: {
       status: {
         complete: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+        denied: "bg-muted text-foreground",
         error: "bg-red-500/10 text-red-700 dark:text-red-300",
         queued: "bg-muted text-muted-foreground",
         running: "bg-blue-500/10 text-blue-700 dark:text-blue-300",
@@ -30,18 +33,29 @@ export type AIToolCallDisplayProps = React.ComponentPropsWithoutRef<"div"> & {
   description?: string;
   /** Optional execution duration label. */
   duration?: string;
+  /** Readable failure message for the streamed error phase. */
+  errorMessage?: string;
   /** Serialized tool arguments or input payload. */
   input?: string;
   /** Serialized tool result or output payload. */
   output?: string;
+  /** Host-rendered result for a ready frame or a completed call. */
+  result?: React.ReactNode;
   /** Current tool execution state. */
-  status?: AIToolCallStatus;
+  status?: "denied" | AIToolCallStatus;
   /** Name of the tool. */
   toolName: string;
-};
+} & (
+    | { output: string; phase: "ready" }
+    | { phase?: "error" | "loading" | "streaming" }
+  );
 
-const statusIconMap: Record<AIToolCallStatus, React.ReactNode> = {
+const statusIconMap: Record<
+  NonNullable<AIToolCallDisplayProps["status"]>,
+  React.ReactNode
+> = {
   complete: <CheckCircle2 className="size-4" />,
+  denied: <AlertCircle className="size-4" />,
   error: <AlertCircle className="size-4" />,
   queued: <Clock3 className="size-4" />,
   running: (
@@ -49,8 +63,127 @@ const statusIconMap: Record<AIToolCallStatus, React.ReactNode> = {
   ),
 };
 
+const cardClassName =
+  "min-w-0 max-w-full rounded-2xl border border-border/70 bg-card p-4 shadow-sm";
 const summaryClassName = `cursor-pointer text-xs font-medium uppercase tracking-wide text-muted-foreground ${FOCUS_RING}`;
 const payloadClassName = `mt-3 overflow-x-auto whitespace-pre-wrap text-xs leading-5 text-foreground ${FOCUS_RING}`;
+
+const outputMessages = {
+  denied: "Tool output was denied.",
+  error: "The tool failed.",
+  loading: "Waiting for tool output.",
+  ready: "Tool output is ready.",
+  streaming: "Tool output is streaming.",
+};
+
+const phaseStatus = {
+  error: "error",
+  loading: "queued",
+  ready: "complete",
+  streaming: "running",
+} satisfies Record<
+  NonNullable<AIToolCallDisplayProps["phase"]>,
+  AIToolCallStatus
+>;
+
+function renderStreamedOutput({
+  message,
+  output,
+  phase,
+  result,
+}: {
+  message: string;
+  output?: string;
+  phase: keyof typeof outputMessages;
+  result?: React.ReactNode;
+}) {
+  if (phase === "error") {
+    return (
+      <Alert role={undefined} variant="destructive">
+        {message}
+      </Alert>
+    );
+  }
+  if (phase === "denied") return message;
+  const text = output ? (
+    <pre className="whitespace-pre-wrap">{output}</pre>
+  ) : undefined;
+  if (phase === "ready") return result ?? text ?? "No output returned.";
+  return text ?? <Skeleton aria-hidden="true" className="h-5 w-full" />;
+}
+
+function PayloadScroll({
+  busy,
+  children,
+  label,
+}: {
+  busy?: boolean;
+  children: React.ReactNode;
+  label: string;
+}) {
+  return (
+    <section
+      aria-busy={busy}
+      aria-label={label}
+      className={cn(
+        "mt-3 min-h-5 max-h-48 overflow-auto text-xs leading-5 text-foreground [overflow-wrap:anywhere]",
+        FOCUS_RING,
+      )}
+      tabIndex={0}
+    >
+      {children}
+    </section>
+  );
+}
+
+function ToolOutput({
+  errorMessage,
+  output,
+  phase,
+  result,
+  status,
+  toolName,
+}: {
+  errorMessage?: string;
+  output?: string;
+  phase?: keyof typeof outputMessages;
+  result: React.ReactNode;
+  status: NonNullable<AIToolCallDisplayProps["status"]>;
+  toolName: string;
+}) {
+  const message =
+    phase === "error"
+      ? errorMessage || output || outputMessages.error
+      : phase && outputMessages[phase];
+  const finalResult = status === "complete" ? result : undefined;
+  if (!phase && !output && finalResult == null) return null;
+
+  return (
+    <>
+      <details
+        className="mt-3 rounded-xl border border-border/60 bg-muted/20 p-3"
+        open={phase !== undefined || status !== "complete"}
+      >
+        <summary className={summaryClassName}>Tool output</summary>
+        {phase && message ? (
+          <PayloadScroll
+            busy={phase === "loading" || phase === "streaming"}
+            label="Tool result"
+          >
+            {renderStreamedOutput({ message, output, phase, result })}
+          </PayloadScroll>
+        ) : (
+          (finalResult ?? <pre className={payloadClassName}>{output}</pre>)
+        )}
+      </details>
+      {message ? (
+        <span className="sr-only" role="status">
+          {toolName}: {message}
+        </span>
+      ) : null}
+    </>
+  );
+}
 
 const AIToolCallDisplay = /* @__PURE__ */ named(
   "AIToolCallDisplay",
@@ -58,30 +191,33 @@ const AIToolCallDisplay = /* @__PURE__ */ named(
     className,
     description,
     duration,
+    errorMessage,
     input,
     output,
+    phase,
     ref,
-    status = "queued",
+    result,
+    status: statusProperty,
     toolName,
     ...props
   }: AIToolCallDisplayProps & { ref?: React.Ref<HTMLDivElement> }) => {
+    const status = statusProperty ?? (phase ? phaseStatus[phase] : "queued");
+    const outputPhase = status === "denied" ? status : phase;
+
     return (
-      <div
-        className={cn(
-          "rounded-2xl border border-border/70 bg-card p-4 shadow-sm",
-          className,
-        )}
-        ref={ref}
-        {...props}
-      >
+      <div className={cn(cardClassName, className)} ref={ref} {...props}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
             <div className="flex items-center gap-2 text-sm font-medium text-foreground">
               {statusIconMap[status]}
-              <span>{toolName}</span>
+              <span className="min-w-0 [overflow-wrap:anywhere]">
+                {toolName}
+              </span>
             </div>
             {description ? (
-              <p className="text-sm text-muted-foreground">{description}</p>
+              <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
+                {description}
+              </p>
             ) : null}
           </div>
 
@@ -98,22 +234,27 @@ const AIToolCallDisplay = /* @__PURE__ */ named(
         {input ? (
           <details
             className="mt-4 rounded-xl border border-border/60 bg-muted/20 p-3"
-            open={status !== "complete"}
+            open={outputPhase !== undefined || status !== "complete"}
           >
             <summary className={summaryClassName}>Tool input</summary>
-            <pre className={payloadClassName}>{input}</pre>
+            {outputPhase ? (
+              <PayloadScroll label="Tool arguments">
+                <pre className="whitespace-pre-wrap">{input}</pre>
+              </PayloadScroll>
+            ) : (
+              <pre className={payloadClassName}>{input}</pre>
+            )}
           </details>
         ) : null}
 
-        {output ? (
-          <details
-            className="mt-3 rounded-xl border border-border/60 bg-muted/20 p-3"
-            open={status !== "complete"}
-          >
-            <summary className={summaryClassName}>Tool output</summary>
-            <pre className={payloadClassName}>{output}</pre>
-          </details>
-        ) : null}
+        <ToolOutput
+          errorMessage={errorMessage}
+          output={output}
+          phase={outputPhase}
+          result={result}
+          status={status}
+          toolName={toolName}
+        />
       </div>
     );
   },

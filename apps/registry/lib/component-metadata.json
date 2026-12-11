@@ -302,6 +302,10 @@
         "name": "Error State"
       },
       {
+        "id": "ai-toolcalldisplay--streamed-output",
+        "name": "Streamed Output"
+      },
+      {
         "id": "ai-toolcalldisplay--demo",
         "name": "Demo"
       }

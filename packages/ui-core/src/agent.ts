@@ -551,3 +551,13 @@ export function reduceAgentUiEvent(
     }
   }
 }
+
+export {
+  type StreamedProps,
+  type StreamedTextData,
+  type StreamedToolData,
+  type TextDisplayData,
+  textPartialKeys,
+  type ToolDisplayData,
+  toolPartialKeys,
+} from "./streamed-props";

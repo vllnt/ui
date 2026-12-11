@@ -33,6 +33,12 @@ import { AIToolCallDisplay } from '@vllnt/ui'
 
 <Canvas of={Stories.Default} sourceState="shown" />
 
+## Streamed output
+
+Set `phase` from the first frame and keep the component keyed by the tool call ID. Pass preliminary text as `output` while streaming. A ready frame requires the serialized output, which also serves as the fallback when no `result` slot is supplied. Pass trusted React content from your app to `result` after validating the tool output. Use `phase="error"` with `errorMessage` for a failed call, or `status="denied"` for a denied call.
+
+<Canvas of={Stories.StreamedOutput} sourceState="shown" />
+
 ## API Reference
 
 <Controls />
@@ -45,9 +51,12 @@ Props: `AIToolCallDisplayProps`
 | ---- | ---- | -------- | ----------- |
 | `description` | `string` | No | - |
 | `duration` | `string` | No | - |
+| `errorMessage` | `string` | No | Readable failure message for the error phase. |
 | `input` | `string` | No | - |
-| `output` | `string` | No | - |
-| `status` | `"complete" \| "error" \| "queued" \| "running"` | No | `complete`, `error`, `queued`, `running` |
+| `output` | `string` | In the ready phase | Serialized output or preliminary text. |
+| `phase` | `"loading" \| "streaming" \| "ready" \| "error"` | No | Enables streamed output. |
+| `result` | `ReactNode` | No | Host-rendered content for a ready frame or completed call. |
+| `status` | `"complete" \| "denied" \| "error" \| "queued" \| "running"` | No | The execution status. |
 | `toolName` | `string` | Yes | - |
 
 Also accepts all native `<div>` element props.
@@ -56,5 +65,5 @@ Also accepts all native `<div>` element props.
 
 ## Notes
 
-- Statuses map: \`queued\` · \`running\` (pulsing) · \`complete\` · \`error\`.
+- Statuses map: \`queued\` · \`running\` (pulsing) · \`complete\` · \`error\` · \`denied\`.
 - Pair with \`AIMessageBubble\` to render tool calls inline within the assistant turn.
