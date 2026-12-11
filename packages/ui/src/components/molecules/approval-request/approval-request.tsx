@@ -20,6 +20,19 @@ export type ApprovalRequestStatus =
   | "expired"
   | "pending";
 
+type Json =
+  | boolean
+  | null
+  | number
+  | readonly Json[]
+  | string
+  | { readonly [key: string]: Json };
+
+type Decision =
+  | { action: "approve" | "cancel" | "deny"; reason?: string }
+  | { action: "edit"; input: Json }
+  | { action: "retry" };
+
 type StatusWord = "cancelled" | "edited" | "retried" | ApprovalRequestStatus;
 
 const acknowledgedStatuses = {
@@ -65,9 +78,9 @@ export type ApprovalRequestProps = Omit<
   React.ComponentPropsWithoutRef<"fieldset">,
   "children" | "title"
 > & {
-  /** Host-confirmed agent `resume` event. Its interrupt ID must match `interruptId`. */
+  /** Host-confirmed decision for this interrupt. It must match any submitted decision. */
   acknowledgement?: {
-    decision: { action: keyof typeof acknowledgedStatuses };
+    decision: Decision;
     interruptId: string;
   };
   /** What the request asks for, shown in a monospace block (a command, a path, a URL). */
@@ -76,7 +89,7 @@ export type ApprovalRequestProps = Omit<
   actions?: React.ReactNode;
   /** Extra context under the title. */
   detail?: string;
-  /** In interrupt mode, the request stays pending until the host confirms this ID. */
+  /** In interrupt mode, the request stays pending until the host confirms the decision. */
   interruptId?: string;
   /** Visible words for the badges and buttons. English defaults. */
   labels?: ApprovalRequestLabels;
@@ -92,6 +105,8 @@ export type ApprovalRequestProps = Omit<
   risk?: ApprovalRequestRisk;
   /** Request status when `interruptId` is absent. Default `pending`. */
   status?: ApprovalRequestStatus;
+  /** Host-tracked decision for a submission from the `actions` slot. Keep it through acknowledgement. */
+  submittedDecision?: Decision;
   /** Short name of the request. Labels the group. */
   title: string;
 };
@@ -124,6 +139,7 @@ const surfaceVariants = /* @__PURE__ */ cva(
 const dangerStyle = "border-destructive/40 bg-destructive/10 text-destructive";
 const neutralStyle = "border-border bg-muted text-muted-foreground";
 const successStyle = "border-success/40 bg-success/10 text-success";
+const changeStyle = "border-success/40 text-foreground";
 
 const riskStyles: Record<ApprovalRequestRisk, string> = {
   high: dangerStyle,
@@ -135,10 +151,10 @@ const statusStyles: Record<StatusWord, string> = {
   approved: successStyle,
   cancelled: neutralStyle,
   denied: dangerStyle,
-  edited: successStyle,
+  edited: changeStyle,
   expired: neutralStyle,
   pending: "border-info/40 bg-info/10 text-info",
-  retried: successStyle,
+  retried: changeStyle,
 };
 
 function resolveLabel(custom: string | undefined, fallback: string): string {
@@ -216,33 +232,157 @@ function ApprovalRequestSummary({
   );
 }
 
-function useApprovalFocus(isPending: boolean, disabled: boolean | undefined) {
+function useApprovalFocus(
+  pending: boolean,
+  disabled: boolean | undefined,
+  submitted: boolean,
+) {
   const statusReference = React.useRef<HTMLSpanElement>(null);
   const focusedControl = React.useRef<HTMLElement>(null);
+  const wasDisabled = React.useRef(false);
+
+  React.useEffect(() => {
+    if (!pending) return;
+    const group = statusReference.current?.closest("fieldset");
+    if (!group) return;
+    const document = group.ownerDocument;
+    const leave = (event: Event) => {
+      const target =
+        event.type === "pointerdown" ? focusedControl.current : group;
+      if (event.target instanceof Node && !target?.contains(event.target)) {
+        focusedControl.current = null;
+      }
+    };
+    document.addEventListener("pointerdown", leave, true);
+    document.addEventListener("focusin", leave, true);
+    return () => {
+      document.removeEventListener("pointerdown", leave, true);
+      document.removeEventListener("focusin", leave, true);
+    };
+  }, [pending]);
 
   React.useLayoutEffect(() => {
+    if (pending && disabled) {
+      wasDisabled.current = true;
+      return;
+    }
+    const recover = wasDisabled.current || (!pending && submitted);
+    wasDisabled.current = false;
     const badge = statusReference.current;
     const control = focusedControl.current;
-    if (!badge || !control || (isPending && disabled)) return;
+    if (!recover || !badge || !control) return;
+    focusedControl.current = null;
     const document = badge.ownerDocument;
     if (document.activeElement !== document.body) return;
 
-    if (isPending) control.focus();
+    if (pending) control.focus();
     if (document.activeElement === document.body) badge.focus();
-  }, [disabled, isPending]);
+  }, [disabled, pending, submitted]);
 
   return { focusedControl, statusReference };
 }
 
-function resolveStatus(
-  status: ApprovalRequestStatus,
-  interruptId: string | undefined,
+function decisionKey(decision: Decision): string {
+  return JSON.stringify(decision, (_, value: Json) =>
+    value && typeof value === "object" && !Array.isArray(value)
+      ? Object.fromEntries(
+          Object.entries(value).sort(([key], [other]) =>
+            key < other ? -1 : 1,
+          ),
+        )
+      : value,
+  );
+}
+
+type DecisionProps = Pick<
+  ApprovalRequestProps,
+  | "acknowledgement"
+  | "disabled"
+  | "interruptId"
+  | "status"
+  | "submittedDecision"
+>;
+type StockAction = "approve" | "deny";
+
+function resolveInterruptStatus(
+  interruptId: string,
   acknowledgement: ApprovalRequestProps["acknowledgement"],
+  submitted: Decision | undefined,
 ): StatusWord {
-  if (interruptId === undefined) return status;
-  return acknowledgement?.interruptId === interruptId
+  if (acknowledgement?.interruptId !== interruptId) return "pending";
+  return !submitted ||
+    decisionKey(submitted) === decisionKey(acknowledgement.decision)
     ? acknowledgedStatuses[acknowledgement.decision.action]
     : "pending";
+}
+
+function useApprovalDecision({
+  acknowledgement,
+  disabled,
+  interruptId,
+  status = "pending",
+  submittedDecision,
+}: DecisionProps) {
+  const [stock, setStock] = React.useState<{
+    decision: { action: StockAction };
+    interruptId?: string;
+  }>();
+  const dispatching = React.useRef(false);
+  React.useLayoutEffect(() => {
+    dispatching.current = false;
+  });
+  const submitted =
+    submittedDecision ??
+    (stock?.interruptId === interruptId ? stock?.decision : undefined);
+  const word =
+    interruptId === undefined
+      ? status
+      : resolveInterruptStatus(interruptId, acknowledgement, submitted);
+  const focus = useApprovalFocus(
+    word === "pending",
+    disabled,
+    submitted !== undefined,
+  );
+
+  function submit(action: StockAction, callback: () => void) {
+    if (disabled || dispatching.current) return;
+    dispatching.current = true;
+    setStock({ decision: { action }, interruptId });
+    callback();
+  }
+
+  return { ...focus, submit, word };
+}
+
+function ApprovalRequestButtons({
+  labels,
+  onApprove,
+  onDeny,
+  submit,
+}: Pick<ApprovalRequestProps, "labels" | "onApprove" | "onDeny"> & {
+  submit: (action: StockAction, callback: () => void) => void;
+}) {
+  return (
+    <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <Button
+        onClick={() => {
+          submit("deny", onDeny);
+        }}
+        type="button"
+        variant="outline"
+      >
+        {resolveLabel(labels?.deny, "Deny")}
+      </Button>
+      <Button
+        onClick={() => {
+          submit("approve", onApprove);
+        }}
+        type="button"
+      >
+        {resolveLabel(labels?.approve, "Approve")}
+      </Button>
+    </div>
+  );
 }
 
 /**
@@ -286,16 +426,19 @@ export const ApprovalRequest = /* @__PURE__ */ named(
     remember,
     risk = "low",
     status = "pending",
+    submittedDecision,
     title,
     ...props
   }: ApprovalRequestProps & { ref?: React.Ref<HTMLFieldSetElement> }) => {
     const titleId = React.useId();
-    const word = resolveStatus(status, interruptId, acknowledgement);
-    const isPending = word === "pending";
-    const { focusedControl, statusReference } = useApprovalFocus(
-      isPending,
-      disabled,
-    );
+    const { focusedControl, statusReference, submit, word } =
+      useApprovalDecision({
+        acknowledgement,
+        disabled,
+        interruptId,
+        status,
+        submittedDecision,
+      });
 
     return (
       <fieldset
@@ -303,7 +446,7 @@ export const ApprovalRequest = /* @__PURE__ */ named(
         className={cn(surfaceVariants({ placement }), className)}
         disabled={disabled}
         onFocusCapture={(event) => {
-          focusedControl.current = event.target;
+          if (word === "pending") focusedControl.current = event.target;
           onFocusCapture?.(event);
         }}
         ref={reference}
@@ -319,19 +462,17 @@ export const ApprovalRequest = /* @__PURE__ */ named(
           title={title}
           word={word}
         />
-        {isPending ? (
+        {word === "pending" ? (
           <>
             <hr className="border-border" />
             {remember ? <RememberRow {...remember} /> : null}
             {actions}
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <Button onClick={onDeny} type="button" variant="outline">
-                {resolveLabel(labels?.deny, "Deny")}
-              </Button>
-              <Button onClick={onApprove} type="button">
-                {resolveLabel(labels?.approve, "Approve")}
-              </Button>
-            </div>
+            <ApprovalRequestButtons
+              labels={labels}
+              onApprove={onApprove}
+              onDeny={onDeny}
+              submit={submit}
+            />
           </>
         ) : null}
       </fieldset>

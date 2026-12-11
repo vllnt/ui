@@ -1,0 +1,6 @@
+{
+  "reason": "ApprovalRequest verifies the full acknowledged decision, blocks duplicate stock submissions, and restores focus within the active request.",
+  "bytes": {
+    "* (every export, up front)": 1900
+  }
+}

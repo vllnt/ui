@@ -41,17 +41,23 @@ import { ApprovalRequest } from '@vllnt/ui'
 
 Pass `interruptId` for an agent interrupt. The stock buttons request a decision.
 The host validates and sends it, then supplies the confirmed `resume` event as
-`acknowledgement`. A matching ID and its decision settle the request. With an
-interrupt ID, the status stays pending until that confirmation arrives.
+`acknowledgement`. The interrupt ID and submitted decision, including any edit
+input, must match. A mismatch leaves the request pending. A host-confirmed
+snapshot can hydrate a settled request by passing its acknowledgement on mount.
 
 Use `actions` to add a labelled editor and retry button above the stock buttons.
-Keep the draft in host state. Set `disabled` while sending or waiting for a
+Keep the draft in host state and pass the slot submission as `submittedDecision`
+alongside its acknowledgement. Clear an unmatched response before clearing its
+submission. Set `disabled` while waiting for a
 response. The fieldset disables native form controls in the slot. Custom
-controls can use the same in-flight flag. Release it on rejection and keep
-the same controls mounted so focus can return to the control that started the
-request. When an acknowledgement removes the focused controls, focus moves to
-the status badge. A host that replaces a request with a new interrupt can key
-each instance by its ID.
+controls can use the same in-flight flag. The stock buttons also block a second
+activation before React commits `disabled`. The host coordinates submissions
+from custom controls.
+
+Release `disabled` on rejection and keep the controls mounted so focus can
+return to the control that started the request. After acknowledgement, focus
+moves to the status badge if the user stayed with the request. Key each request
+by its interrupt ID when replacing the active request.
 
 <Canvas of={Stories.Edit} sourceState="shown" />
 
@@ -65,7 +71,7 @@ Props: `ApprovalRequestProps`
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
-| `acknowledgement` | `{ interruptId: string; decision: { action: "approve" \| "cancel" \| "deny" \| "edit" \| "retry" } }` | No | Host-confirmed decision for this interrupt |
+| `acknowledgement` | `{ interruptId: string; decision: Decision }` | No | Host-confirmed decision for this interrupt |
 | `action` | `string` | Yes | - |
 | `actions` | `ReactNode` | No | Host-owned controls while pending |
 | `detail` | `string` | No | - |
@@ -77,6 +83,7 @@ Props: `ApprovalRequestProps`
 | `remember` | [`ApprovalRequestRemember`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/approval-request/approval-request.tsx) | No | `ApprovalRequestRemember` object |
 | `risk` | `"high" \| "low" \| "medium"` | No | `high`, `low`, `medium` |
 | `status` | `"approved" \| "denied" \| "expired" \| "pending"` | No | `approved`, `denied`, `expired`, `pending` |
+| `submittedDecision` | `Decision` from `@vllnt/ui-core/agent` | No | Decision submitted by host-owned slot controls |
 | `title` | `string` | Yes | - |
 
 Also accepts the other native `<fieldset>` element props.

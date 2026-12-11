@@ -282,6 +282,28 @@ test.describe("ApprovalRequest host composition", () => {
     expect(submitted).toEqual(["edit", "retry"]);
   });
 
+  test("leaves focus outside after a pointer departure during submission", async ({ mount, page }) => {
+    const acknowledgement = Promise.withResolvers<void>();
+    const card = await mount(
+      <ApprovalRequestHost
+        onDecision={async (request) => {
+          await acknowledgement.promise;
+          return acknowledgeApproval(request);
+        }}
+      />,
+    );
+    const approve = card.getByRole("button", { name: "Autoriser" });
+    await approve.focus();
+    await page.keyboard.press("Enter");
+    await expect(approve).toBeDisabled();
+    await page.mouse.click(10, 400);
+    await expect(page.locator("body")).toBeFocused();
+
+    acknowledgement.resolve();
+    await expect(card.getByRole("status")).toHaveText("Autorisee");
+    await expect(page.locator("body")).toBeFocused();
+  });
+
   for (const dark of [false, true]) {
     test(`390 px with WCAG 2.2 AA in ${dark ? "dark" : "light"} mode`, async ({ mount, page }) => {
       await page.setViewportSize({ height: 844, width: 390 });
@@ -300,8 +322,8 @@ test.describe("ApprovalRequest host composition", () => {
       );
       await expect(card.getByRole("alert")).toBeVisible();
 
-      const check = async () => {
-        const results = await card.evaluate(async (root) => {
+      const check = async (subject = card) => {
+        const results = await subject.evaluate(async (root) => {
           const audit = await window.axe.run(root, {
             runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
           });
@@ -326,6 +348,13 @@ test.describe("ApprovalRequest host composition", () => {
       acknowledgement.resolve();
       await expect(status).toHaveText("Autorisee");
       await check();
+
+      await card.unmount();
+      for (const decision of [{ action: "edit", input: null }, { action: "retry" }] as const) {
+        const settled = await mount(<ApprovalRequestHost initialAcknowledgement={decision} />);
+        await check(settled);
+        await settled.unmount();
+      }
     });
   }
 });

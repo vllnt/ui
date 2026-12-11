@@ -44,11 +44,14 @@ function useHostDecision({
   );
   const [disabled, setDisabled] = useState(initialDisabled);
   const [error, setError] = useState(initialError);
+  const [submittedDecision, setSubmittedDecision] = useState<Decision>();
   const sending = useRef(false);
 
   async function send(decision: Decision) {
-    if (sending.current || disabled || acknowledgement) return;
+    if (sending.current || disabled) return;
     sending.current = true;
+    setSubmittedDecision(decision);
+    setAcknowledgement(undefined);
     setDisabled(true);
     try {
       const confirmed = await onDecision({
@@ -56,7 +59,7 @@ function useHostDecision({
         interruptId,
         type: "resume",
       });
-      if (confirmed?.interruptId === interruptId) setAcknowledgement(confirmed);
+      if (confirmed) setAcknowledgement(confirmed);
       else setError("host");
     } catch {
       setError("host");
@@ -66,7 +69,14 @@ function useHostDecision({
     }
   }
 
-  return { acknowledgement, disabled, error, send, setError };
+  return {
+    acknowledgement,
+    disabled,
+    error,
+    send,
+    setError,
+    submittedDecision,
+  };
 }
 
 function HostActions({
@@ -163,6 +173,7 @@ export function ApprovalRequestHost({ editable, ...props }: HostProps) {
       onDeny={() => {
         void host.send({ action: "deny" });
       }}
+      submittedDecision={host.submittedDecision}
       title="Exporter le rapport"
     />
   );
