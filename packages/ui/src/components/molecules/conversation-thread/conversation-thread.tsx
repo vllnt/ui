@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  Fragment,
   type ReactNode,
   type RefObject,
   use,
@@ -64,6 +65,8 @@ export type ConversationMessagesProps = {
   /** Overlay children: ConversationEmpty, ConversationScrollButton, ConversationLoading. */
   children?: ReactNode;
   className?: string;
+  /** Replaces the default message row and its actions. The log keys rows by message ID. */
+  renderMessage?: (message: ConversationMessage) => ReactNode;
 };
 
 export type ConversationEmptyProps = {
@@ -396,6 +399,7 @@ export const ConversationMessages = /* @__PURE__ */ named(
     children,
     className,
     ref: reference,
+    renderMessage,
   }: ConversationMessagesProps & { ref?: React.Ref<HTMLDivElement> }) => {
     const { handleScroll, messages, messagesEndRef, scrollContainerRef } =
       useConversationThreadContext();
@@ -412,9 +416,13 @@ export const ConversationMessages = /* @__PURE__ */ named(
           tabIndex={0}
         >
           <div className="flex flex-col p-4">
-            {messages.map((message) => (
-              <MessageItem key={message.id} message={message} />
-            ))}
+            {messages.map((message) =>
+              renderMessage ? (
+                <Fragment key={message.id}>{renderMessage(message)}</Fragment>
+              ) : (
+                <MessageItem key={message.id} message={message} />
+              ),
+            )}
             <div aria-hidden="true" ref={messagesEndRef} />
           </div>
         </div>

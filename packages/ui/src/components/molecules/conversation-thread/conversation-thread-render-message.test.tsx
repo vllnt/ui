@@ -1,0 +1,47 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { expect, it } from "vitest";
+
+import {
+  type ConversationMessage,
+  ConversationMessages,
+  ConversationThread,
+} from "./conversation-thread";
+
+const answer: ConversationMessage = {
+  content: "Default answer",
+  id: "answer",
+  role: "assistant",
+};
+const question: ConversationMessage = {
+  content: "Default question",
+  id: "question",
+  role: "user",
+};
+
+function thread(messages: ConversationMessage[]) {
+  return (
+    <ConversationThread messages={messages}>
+      <ConversationMessages
+        renderMessage={(message) => (
+          <input aria-label={message.id} defaultValue={message.content} />
+        )}
+      />
+    </ConversationThread>
+  );
+}
+
+it("keys custom rows by message ID when an earlier row is inserted", () => {
+  const { rerender } = render(thread([answer]));
+  const log = within(screen.getByRole("log"));
+  const editor = log.getByRole("textbox", { name: "answer" });
+  fireEvent.change(editor, { target: { value: "Draft feedback" } });
+
+  rerender(thread([question, { ...answer, content: "Updated answer" }]));
+
+  expect(log.getAllByRole("textbox")).toEqual([
+    log.getByRole("textbox", { name: "question" }),
+    editor,
+  ]);
+  expect(editor).toHaveValue("Draft feedback");
+  expect(log.queryByText("Updated answer")).not.toBeInTheDocument();
+});

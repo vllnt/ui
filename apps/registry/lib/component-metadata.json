@@ -2054,6 +2054,14 @@
         "name": "Streaming"
       },
       {
+        "id": "ai-conversationthread--render-by-kind",
+        "name": "Render By Kind"
+      },
+      {
+        "id": "ai-conversationthread--agent-layout",
+        "name": "Agent Layout"
+      },
+      {
         "id": "ai-conversationthread--send-suggestion",
         "name": "Send Suggestion"
       },

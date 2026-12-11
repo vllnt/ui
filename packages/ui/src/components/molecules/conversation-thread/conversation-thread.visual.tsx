@@ -1,3 +1,7 @@
+import { createRequire } from "node:module";
+
+import { expect } from "@playwright/experimental-ct-react";
+
 import { expectRendered, test } from "../../../../playwright/ct";
 
 import {
@@ -11,6 +15,9 @@ import {
   ConversationLoading,
   type ConversationMessage,
 } from "./conversation-thread";
+import { AgentConversation } from "./conversation-thread.visual.fixture";
+
+const axePath = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 
 test("visual - empty state with suggestions", async ({ mount, page }) => {
   const component = await mount(
@@ -125,4 +132,84 @@ test("visual - tool calls", async ({ mount, page }) => {
   );
 
   await expectRendered(component);
+});
+
+test("appending agent frames preserves focus and open disclosures", async ({
+  mount,
+}) => {
+  const component = await mount(
+    <AgentConversation frame="streaming" showComposer />,
+  );
+  const log = component.getByRole("log", { name: "Conversation messages" });
+  await expect(log.getByText(/Utilisez un bouton natif/)).toBeVisible();
+  await expect(log.getByRole("link")).toHaveCount(0);
+
+  const toolInput = log.getByText("Tool input", { exact: true });
+  await toolInput.click();
+  const reasoning = log.getByRole("button", { name: "Reasoned" });
+  await reasoning.focus();
+  await reasoning.press("Enter");
+  await expect(reasoning).toHaveAttribute("aria-expanded", "true");
+  await expect(log.getByText(/"motif": "disclosure"/)).toBeVisible();
+
+  await component.update(<AgentConversation frame="settled" showComposer />);
+  await expect(reasoning).toBeFocused();
+  await expect(reasoning).toHaveAttribute("aria-expanded", "true");
+  await expect(
+    log.getByText("Verifier le bouton et son lien avec le panneau."),
+  ).toBeVisible();
+  await expect(log.getByText(/"motif": "disclosure"/)).toBeVisible();
+  await expect(log.getByRole("link", { name: /Guide ARIA/ })).toBeVisible();
+  await expect(log).toHaveText(
+    /Verifier le bouton.*Consulter le guide ARIA.*Indiquez son etat avec aria-expanded.*Guide ARIA sur les panneaux repliables/s,
+  );
+
+  const composer = component.getByRole("textbox", { name: "Votre message" });
+  await composer.fill("Et pour refermer le panneau ?");
+  await component.getByRole("button", { name: "Envoyer" }).click();
+  await expect(log.getByText("Et pour refermer le panneau ?")).toBeVisible();
+  await expect(composer).toHaveValue("");
+});
+
+test("agent layout has one live region and passes axe at 390px", async ({
+  mount,
+  page,
+}) => {
+  await page.setViewportSize({ height: 844, width: 390 });
+  const component = await mount(
+    <AgentConversation frame="streaming" showComposer />,
+  );
+  await page.addScriptTag({ path: axePath });
+
+  for (const frame of ["streaming", "settled"] as const) {
+    await test.step(frame, async () => {
+      await component.update(<AgentConversation frame={frame} showComposer />);
+      const log = component.getByRole("log");
+      const liveRegions = component.locator(
+        '[aria-live]:not([aria-live="off"]), [role="alert"], [role="log"], [role="status"]',
+      );
+      await expect(liveRegions).toHaveCount(1);
+      await expect(liveRegions).toHaveAttribute("role", "log");
+      await expect(liveRegions).toHaveAttribute("aria-live", "polite");
+      expect(
+        await log.evaluate((node) => node.scrollWidth - node.clientWidth),
+      ).toBe(0);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(390);
+      const violations = await component.evaluate(async (element) => {
+        const result = await window.axe.run(element, {
+          runOnly: {
+            type: "tag",
+            values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
+          },
+        });
+        return result.violations.map(({ id, nodes }) => ({
+          id,
+          targets: nodes.map(({ target }) => target),
+        }));
+      });
+      expect(violations).toEqual([]);
+    });
+  }
 });

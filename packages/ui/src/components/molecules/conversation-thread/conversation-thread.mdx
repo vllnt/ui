@@ -102,6 +102,14 @@ import {
 | `toolCalls` | `ToolCall[]` | No | Tool calls made during generation |
 | `isStreaming` | `boolean` | No | Whether this message is still being written |
 
+### ConversationMessages
+
+`renderMessage?: (message: ConversationMessage) => ReactNode` replaces the entire
+default message row, including its retry and feedback actions. The log preserves
+message order and keys each rendered row by `message.id`. For a row with ordered
+parts, use stable IDs as the part keys. Pass `aria-live={undefined}` to nested
+`AIStreamingText` so announcement behavior comes from the enclosing log.
+
 ### ConversationSuggestions
 
 | Prop | Type | Required | Description |

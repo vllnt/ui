@@ -16,6 +16,7 @@ import {
   ConversationTitle,
   type ConversationMessage,
 } from "./conversation-thread";
+import { AgentConversation } from "./conversation-thread.visual.fixture";
 
 const sampleMessages: ConversationMessage[] = [
   {
@@ -123,6 +124,16 @@ function StreamingThreadDemo() {
 
 export const Streaming: Story = {
   render: () => <StreamingThreadDemo />,
+};
+
+/** Renders snapshot parts in order. The Default story shows the built-in ThinkingBlock path. */
+export const RenderByKind: Story = {
+  render: () => <AgentConversation />,
+};
+
+/** Adds a composer beneath the same scrollable message log. */
+export const AgentLayout: Story = {
+  render: () => <AgentConversation showComposer />,
 };
 
 const sendSuggestion = fn();
