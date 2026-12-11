@@ -656,6 +656,34 @@
         "name": "Custom Labels"
       },
       {
+        "id": "ai-approvalrequest--host-approve",
+        "name": "Host Approve"
+      },
+      {
+        "id": "ai-approvalrequest--host-deny",
+        "name": "Host Deny"
+      },
+      {
+        "id": "ai-approvalrequest--edit",
+        "name": "Edit"
+      },
+      {
+        "id": "ai-approvalrequest--retry",
+        "name": "Retry"
+      },
+      {
+        "id": "ai-approvalrequest--in-flight",
+        "name": "In Flight"
+      },
+      {
+        "id": "ai-approvalrequest--host-rejection",
+        "name": "Host Rejection"
+      },
+      {
+        "id": "ai-approvalrequest--settled",
+        "name": "Settled"
+      },
+      {
         "id": "ai-approvalrequest--demo",
         "name": "Demo"
       }

@@ -1,12 +1,18 @@
+import { createRequire } from "node:module";
+
 import { expect } from "@playwright/experimental-ct-react";
+
 import { expectRendered, test } from "../../../../playwright/ct";
 
+import { acknowledgeApproval } from "./__tests__/approval-request-acknowledgement";
+import { ApprovalRequestHost } from "./__tests__/approval-request-host";
 import {
   ApprovalRequest,
   type ApprovalRequestProps,
 } from "./approval-request";
 
 const noop = (): void => {};
+const axePath = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 
 const baseProps: ApprovalRequestProps = {
   action: "pnpm db:migrate --env production",
@@ -167,4 +173,159 @@ test.describe("ApprovalRequest Visual", () => {
     await expectRendered(page);
     expect(errors).toEqual([]);
   });
+});
+
+test.describe("ApprovalRequest host composition", () => {
+  for (const { name, key, action, word } of [
+    { action: "approve", key: "Enter", name: "Autoriser", word: "Autorisee" },
+    { action: "deny", key: "Space", name: "Refuser", word: "Refusee" },
+  ]) {
+    test(`keyboard ${action} waits for acknowledgement and handles double activation`, async ({ mount, page }) => {
+      const acknowledgement = Promise.withResolvers<void>();
+      const submitted: string[] = [];
+      const card = await mount(
+        <ApprovalRequestHost
+          onDecision={async (request) => {
+            submitted.push(request.decision.action);
+            await acknowledgement.promise;
+            return acknowledgeApproval(request);
+          }}
+        />,
+      );
+      const button = card.getByRole("button", { name });
+      const status = card.getByRole("status");
+      await button.focus();
+      await page.keyboard.press(key);
+      await page.keyboard.press(key);
+      await expect(status).toHaveText("Envoi en cours");
+      await expect(button).toBeDisabled();
+      await expect.poll(() => [...submitted]).toEqual([action]);
+      acknowledgement.resolve();
+      await expect(status).toHaveText(word);
+      await expect(status).toBeFocused();
+      await expect(card.getByRole("button")).toHaveCount(0);
+      expect(submitted).toEqual([action]);
+    });
+  }
+
+  test("keyboard edit preserves an invalid draft, then submits corrected input", async ({ mount, page }) => {
+    const submitted: unknown[] = [];
+    const card = await mount(
+      <ApprovalRequestHost
+        editable
+        onDecision={(request) => {
+          submitted.push(request);
+          return Promise.resolve(acknowledgeApproval(request));
+        }}
+      />,
+    );
+    const editor = card.getByRole("textbox", { name: "Nom du fichier" });
+    const save = card.getByRole("button", { name: "Enregistrer le nom" });
+    await editor.focus();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.type("rapport.txt");
+    await page.keyboard.press("Tab");
+    await expect(save).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(card.getByRole("alert")).toHaveText("Le nom doit se terminer par .csv.");
+    await expect(editor).toHaveValue("rapport.txt");
+    await expect(editor).toBeFocused();
+    expect(submitted).toHaveLength(0);
+
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.type("rapport-final.csv");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Enter");
+    const status = card.getByRole("status");
+    await expect(status).toHaveText("Nom enregistre");
+    await expect(status).toBeFocused();
+    expect(submitted).toEqual([
+      { decision: { action: "edit", input: { filename: "rapport-final.csv" } }, interruptId: "export-1", type: "resume" },
+    ]);
+  });
+
+  test("host rejection re-enables the draft and returns focus for a keyboard retry", async ({ mount, page }) => {
+    const rejection = Promise.withResolvers<void>();
+    const submitted: string[] = [];
+    const card = await mount(
+      <ApprovalRequestHost
+        editable
+        onDecision={async (request) => {
+          submitted.push(request.decision.action);
+          if (request.decision.action === "retry") return acknowledgeApproval(request);
+          await rejection.promise;
+          return null;
+        }}
+      />,
+    );
+    const editor = card.getByRole("textbox", { name: "Nom du fichier" });
+    const save = card.getByRole("button", { name: "Enregistrer le nom" });
+    await editor.fill("rapport-final.csv");
+    await page.keyboard.press("Tab");
+    await expect(save).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(editor).toBeDisabled();
+    rejection.resolve();
+
+    await expect(card.getByRole("alert")).toContainText("Le service a refuse la demande.");
+    await expect(card.getByRole("status")).toHaveText("En attente");
+    await expect(editor).toBeEnabled();
+    await expect(editor).toHaveValue("rapport-final.csv");
+    await expect(save).toBeFocused();
+    await expect(card.getByRole("button", { name: "Autoriser" })).toBeEnabled();
+    await expect(card.getByRole("button", { name: "Refuser" })).toBeEnabled();
+    await page.keyboard.press("Tab");
+    await expect(card.getByRole("button", { name: "Reessayer" })).toBeFocused();
+    await page.keyboard.press("Space");
+    await expect(card.getByRole("status")).toHaveText("Relancee");
+    await expect(card.getByRole("status")).toBeFocused();
+    expect(submitted).toEqual(["edit", "retry"]);
+  });
+
+  for (const dark of [false, true]) {
+    test(`390 px with WCAG 2.2 AA in ${dark ? "dark" : "light"} mode`, async ({ mount, page }) => {
+      await page.setViewportSize({ height: 844, width: 390 });
+      await page.evaluate((enabled) => document.documentElement.classList.toggle("dark", enabled), dark);
+      await page.addScriptTag({ path: axePath });
+      const acknowledgement = Promise.withResolvers<void>();
+      const card = await mount(
+        <ApprovalRequestHost
+          editable
+          initialError="host"
+          onDecision={async (request) => {
+            await acknowledgement.promise;
+            return acknowledgeApproval(request);
+          }}
+        />,
+      );
+      await expect(card.getByRole("alert")).toBeVisible();
+
+      const check = async () => {
+        const results = await card.evaluate(async (root) => {
+          const audit = await window.axe.run(root, {
+            runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
+          });
+          return {
+            overflows: root.scrollWidth > root.clientWidth || document.documentElement.scrollWidth > innerWidth,
+            violations: audit.violations.map(({ id, nodes }) => ({ id, targets: nodes.map(({ target }) => target) })),
+          };
+        });
+        expect(results).toEqual({ overflows: false, violations: [] });
+      };
+
+      await check();
+      const editor = card.getByRole("textbox", { name: "Nom du fichier" });
+      await editor.fill("rapport.txt");
+      await card.getByRole("button", { name: "Enregistrer le nom" }).click();
+      await expect(editor).toHaveAttribute("aria-invalid", "true");
+      await check();
+      await card.getByRole("button", { name: "Autoriser" }).click();
+      const status = card.getByRole("status");
+      await expect(status).toHaveText("Envoi en cours");
+      await check();
+      acknowledgement.resolve();
+      await expect(status).toHaveText("Autorisee");
+      await check();
+    });
+  }
 });

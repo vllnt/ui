@@ -20,6 +20,16 @@ export type ApprovalRequestStatus =
   | "expired"
   | "pending";
 
+type StatusWord = "cancelled" | "edited" | "retried" | ApprovalRequestStatus;
+
+const acknowledgedStatuses = {
+  approve: "approved",
+  cancel: "cancelled",
+  deny: "denied",
+  edit: "edited",
+  retry: "retried",
+} satisfies Record<string, StatusWord>;
+
 /**
  * Surface treatment. It changes the look and nothing else: the host supplies
  * any Dialog, overlay or positioning.
@@ -47,18 +57,27 @@ export type ApprovalRequestLabels = {
   deny?: string;
   /** Risk words. Defaults `Low risk`, `Medium risk`, `High risk`. */
   risk?: Partial<Record<ApprovalRequestRisk, string>>;
-  /** Status words. Defaults `Pending`, `Approved`, `Denied`, `Expired`. */
-  status?: Partial<Record<ApprovalRequestStatus, string>>;
+  /** Status words, including acknowledgement labels for cancel, edit and retry. */
+  status?: Partial<Record<StatusWord, string>>;
 };
 
 export type ApprovalRequestProps = Omit<
   React.ComponentPropsWithoutRef<"fieldset">,
   "children" | "title"
 > & {
+  /** Host-confirmed agent `resume` event. Its interrupt ID must match `interruptId`. */
+  acknowledgement?: {
+    decision: { action: keyof typeof acknowledgedStatuses };
+    interruptId: string;
+  };
   /** What the request asks for, shown in a monospace block (a command, a path, a URL). */
   action: string;
+  /** Host-owned controls rendered above Approve and Deny while pending. */
+  actions?: React.ReactNode;
   /** Extra context under the title. */
   detail?: string;
+  /** In interrupt mode, the request stays pending until the host confirms this ID. */
+  interruptId?: string;
   /** Visible words for the badges and buttons. English defaults. */
   labels?: ApprovalRequestLabels;
   /** Called when the user clicks Approve. The button exists while `status` is `pending`. */
@@ -71,34 +90,18 @@ export type ApprovalRequestProps = Omit<
   remember?: ApprovalRequestRemember;
   /** Risk of the requested action. Default `low`. */
   risk?: ApprovalRequestRisk;
-  /** Request status. Default `pending`. */
+  /** Request status when `interruptId` is absent. Default `pending`. */
   status?: ApprovalRequestStatus;
   /** Short name of the request. Labels the group. */
   title: string;
 };
 
-type ApprovalRequestFooterProps = {
-  approveLabel: string;
-  denyLabel: string;
-  onApprove: () => void;
-  onDeny: () => void;
-};
-
-const DEFAULT_APPROVE_LABEL = "Approve";
-const DEFAULT_DENY_LABEL = "Deny";
 const DEFAULT_REMEMBER_LABEL = "Remember my choice";
 
 const DEFAULT_RISK_LABELS: Record<ApprovalRequestRisk, string> = {
   high: "High risk",
   low: "Low risk",
   medium: "Medium risk",
-};
-
-const DEFAULT_STATUS_LABELS: Record<ApprovalRequestStatus, string> = {
-  approved: "Approved",
-  denied: "Denied",
-  expired: "Expired",
-  pending: "Pending",
 };
 
 const surfaceVariants = /* @__PURE__ */ cva(
@@ -118,32 +121,25 @@ const surfaceVariants = /* @__PURE__ */ cva(
   },
 );
 
-const riskVariants = /* @__PURE__ */ cva("", {
-  defaultVariants: {
-    risk: "low",
-  },
-  variants: {
-    risk: {
-      high: "border-destructive/40 bg-destructive/10 text-destructive",
-      low: "border-border bg-muted text-muted-foreground",
-      medium: "border-warning/40 bg-warning/10 text-warning",
-    },
-  },
-});
+const dangerStyle = "border-destructive/40 bg-destructive/10 text-destructive";
+const neutralStyle = "border-border bg-muted text-muted-foreground";
+const successStyle = "border-success/40 bg-success/10 text-success";
 
-const statusVariants = /* @__PURE__ */ cva("", {
-  defaultVariants: {
-    status: "pending",
-  },
-  variants: {
-    status: {
-      approved: "border-success/40 bg-success/10 text-success",
-      denied: "border-destructive/40 bg-destructive/10 text-destructive",
-      expired: "border-border bg-muted text-muted-foreground",
-      pending: "border-info/40 bg-info/10 text-info",
-    },
-  },
-});
+const riskStyles: Record<ApprovalRequestRisk, string> = {
+  high: dangerStyle,
+  low: neutralStyle,
+  medium: "border-warning/40 bg-warning/10 text-warning",
+};
+
+const statusStyles: Record<StatusWord, string> = {
+  approved: successStyle,
+  cancelled: neutralStyle,
+  denied: dangerStyle,
+  edited: successStyle,
+  expired: neutralStyle,
+  pending: "border-info/40 bg-info/10 text-info",
+  retried: successStyle,
+};
 
 function resolveLabel(custom: string | undefined, fallback: string): string {
   return custom !== undefined && custom.trim() !== "" ? custom : fallback;
@@ -175,22 +171,78 @@ function RememberRow({
   );
 }
 
-function ApprovalRequestFooter({
-  approveLabel,
-  denyLabel,
-  onApprove,
-  onDeny,
-}: ApprovalRequestFooterProps): React.JSX.Element {
+function ApprovalRequestSummary({
+  action,
+  detail,
+  id,
+  labels,
+  ref,
+  risk,
+  title,
+  word,
+}: Pick<ApprovalRequestProps, "action" | "detail" | "labels" | "title"> & {
+  id: string;
+  ref: React.Ref<HTMLSpanElement>;
+  risk: ApprovalRequestRisk;
+  word: StatusWord;
+}) {
   return (
-    <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-      <Button onClick={onDeny} type="button" variant="outline">
-        {denyLabel}
-      </Button>
-      <Button onClick={onApprove} type="button">
-        {approveLabel}
-      </Button>
-    </div>
+    <>
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge className={riskStyles[risk]} variant="outline">
+          {resolveLabel(labels?.risk?.[risk], DEFAULT_RISK_LABELS[risk])}
+        </Badge>
+        <Badge
+          className={statusStyles[word]}
+          ref={ref}
+          role="status"
+          tabIndex={-1}
+          variant="outline"
+        >
+          {resolveLabel(
+            labels?.status?.[word],
+            word.charAt(0).toUpperCase() + word.slice(1),
+          )}
+        </Badge>
+      </div>
+      <p className="text-base font-semibold leading-snug" id={id}>
+        {title}
+      </p>
+      {detail ? <p className="text-muted-foreground">{detail}</p> : null}
+      <code className="block whitespace-pre-wrap break-words rounded-md border bg-muted px-3 py-2 font-mono text-sm text-foreground">
+        {action}
+      </code>
+    </>
   );
+}
+
+function useApprovalFocus(isPending: boolean, disabled: boolean | undefined) {
+  const statusReference = React.useRef<HTMLSpanElement>(null);
+  const focusedControl = React.useRef<HTMLElement>(null);
+
+  React.useLayoutEffect(() => {
+    const badge = statusReference.current;
+    const control = focusedControl.current;
+    if (!badge || !control || (isPending && disabled)) return;
+    const document = badge.ownerDocument;
+    if (document.activeElement !== document.body) return;
+
+    if (isPending) control.focus();
+    if (document.activeElement === document.body) badge.focus();
+  }, [disabled, isPending]);
+
+  return { focusedControl, statusReference };
+}
+
+function resolveStatus(
+  status: ApprovalRequestStatus,
+  interruptId: string | undefined,
+  acknowledgement: ApprovalRequestProps["acknowledgement"],
+): StatusWord {
+  if (interruptId === undefined) return status;
+  return acknowledgement?.interruptId === interruptId
+    ? acknowledgedStatuses[acknowledgement.decision.action]
+    : "pending";
 }
 
 /**
@@ -218,12 +270,17 @@ function ApprovalRequestFooter({
 export const ApprovalRequest = /* @__PURE__ */ named(
   "ApprovalRequest",
   ({
+    acknowledgement,
     action,
+    actions,
     className,
     detail,
+    disabled,
+    interruptId,
     labels,
     onApprove,
     onDeny,
+    onFocusCapture,
     placement = "inline",
     ref: reference,
     remember,
@@ -233,50 +290,48 @@ export const ApprovalRequest = /* @__PURE__ */ named(
     ...props
   }: ApprovalRequestProps & { ref?: React.Ref<HTMLFieldSetElement> }) => {
     const titleId = React.useId();
-    const isPending = status === "pending";
+    const word = resolveStatus(status, interruptId, acknowledgement);
+    const isPending = word === "pending";
+    const { focusedControl, statusReference } = useApprovalFocus(
+      isPending,
+      disabled,
+    );
 
     return (
       <fieldset
         aria-labelledby={titleId}
         className={cn(surfaceVariants({ placement }), className)}
+        disabled={disabled}
+        onFocusCapture={(event) => {
+          focusedControl.current = event.target;
+          onFocusCapture?.(event);
+        }}
         ref={reference}
         {...props}
       >
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge className={riskVariants({ risk })} variant="outline">
-            {resolveLabel(labels?.risk?.[risk], DEFAULT_RISK_LABELS[risk])}
-          </Badge>
-          <Badge
-            className={statusVariants({ status })}
-            role="status"
-            variant="outline"
-          >
-            {resolveLabel(
-              labels?.status?.[status],
-              DEFAULT_STATUS_LABELS[status],
-            )}
-          </Badge>
-        </div>
-        <p className="text-base font-semibold leading-snug" id={titleId}>
-          {title}
-        </p>
-        {detail ? <p className="text-muted-foreground">{detail}</p> : null}
-        <code className="block whitespace-pre-wrap break-words rounded-md border bg-muted px-3 py-2 font-mono text-sm text-foreground">
-          {action}
-        </code>
+        <ApprovalRequestSummary
+          action={action}
+          detail={detail}
+          id={titleId}
+          labels={labels}
+          ref={statusReference}
+          risk={risk}
+          title={title}
+          word={word}
+        />
         {isPending ? (
           <>
             <hr className="border-border" />
             {remember ? <RememberRow {...remember} /> : null}
-            <ApprovalRequestFooter
-              approveLabel={resolveLabel(
-                labels?.approve,
-                DEFAULT_APPROVE_LABEL,
-              )}
-              denyLabel={resolveLabel(labels?.deny, DEFAULT_DENY_LABEL)}
-              onApprove={onApprove}
-              onDeny={onDeny}
-            />
+            {actions}
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button onClick={onDeny} type="button" variant="outline">
+                {resolveLabel(labels?.deny, "Deny")}
+              </Button>
+              <Button onClick={onApprove} type="button">
+                {resolveLabel(labels?.approve, "Approve")}
+              </Button>
+            </div>
           </>
         ) : null}
       </fieldset>
