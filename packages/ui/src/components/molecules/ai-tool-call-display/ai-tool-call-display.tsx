@@ -47,6 +47,8 @@ export type StreamedAIToolCallDisplayProps = Omit<
   AIToolCallDisplayProps,
   "status"
 > & {
+  /** Set false when the host announces tool milestones itself. */
+  announce?: boolean;
   /** Readable failure message for the streamed error phase. */
   errorMessage?: string;
   /** Host-rendered result for a ready frame or a completed call. */
@@ -143,7 +145,34 @@ function PayloadScroll({
   );
 }
 
+function ToolInput({
+  input,
+  open,
+  streamed,
+}: {
+  input: string;
+  open: boolean;
+  streamed: boolean;
+}) {
+  return (
+    <details
+      className="mt-4 rounded-xl border border-border bg-muted/20 p-3"
+      open={open}
+    >
+      <summary className={summaryClassName}>Tool input</summary>
+      {streamed ? (
+        <PayloadScroll label="Tool arguments">
+          <pre className="whitespace-pre-wrap">{input}</pre>
+        </PayloadScroll>
+      ) : (
+        <pre className={payloadClassName}>{input}</pre>
+      )}
+    </details>
+  );
+}
+
 function ToolOutput({
+  announce,
   errorMessage,
   output,
   phase,
@@ -151,6 +180,7 @@ function ToolOutput({
   status,
   toolName,
 }: {
+  announce: boolean;
   errorMessage?: string;
   output?: string;
   phase?: keyof typeof outputMessages;
@@ -185,7 +215,7 @@ function ToolOutput({
           <pre className={payloadClassName}>{output}</pre>
         )}
       </details>
-      {message ? (
+      {announce && message ? (
         <span className="sr-only" role="status">
           {toolName}: {message}
         </span>
@@ -197,6 +227,7 @@ function ToolOutput({
 const AIToolCallDisplay = /* @__PURE__ */ named(
   "AIToolCallDisplay",
   ({
+    announce = true,
     className,
     description,
     duration,
@@ -244,22 +275,15 @@ const AIToolCallDisplay = /* @__PURE__ */ named(
         </div>
 
         {input ? (
-          <details
-            className="mt-4 rounded-xl border border-border bg-muted/20 p-3"
+          <ToolInput
+            input={input}
             open={outputPhase !== undefined || status !== "complete"}
-          >
-            <summary className={summaryClassName}>Tool input</summary>
-            {outputPhase ? (
-              <PayloadScroll label="Tool arguments">
-                <pre className="whitespace-pre-wrap">{input}</pre>
-              </PayloadScroll>
-            ) : (
-              <pre className={payloadClassName}>{input}</pre>
-            )}
-          </details>
+            streamed={outputPhase !== undefined}
+          />
         ) : null}
 
         <ToolOutput
+          announce={announce}
           errorMessage={errorMessage}
           output={output}
           phase={outputPhase}

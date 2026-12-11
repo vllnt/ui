@@ -31,3 +31,14 @@ codebase, ready to adapt:
 Explore every variant and state in the interactive Storybook:
 
 <Stories />
+
+## Replay a recorded agent conversation
+
+[Open the interactive replay](https://storybook.vllnt.com/?path=/story/ai-conversationthread--agent-replay). The recording uses synthetic export events. Use **Previous**, **Next** and **Reset** to inspect it event by event. Change **Scenario** to try an edit, retry, tool failure or host rejection. At the approval prompt, press Tab to reach **Approve**, then Enter to submit the decision. The composer shows where a follow-up goes in the layout.
+
+1. Feed the ordered `AgentUiEventV1` records from `@vllnt/ui-core/agent` into `reduceAgentUiEvent`. Start with `createAgentUiSnapshot(streamId)` and keep one reducer state per logical stream. Publish each accepted new snapshot. A duplicate keeps the previous snapshot, and a rejected event leaves the cursor in place. The demo keeps those snapshots so **Previous** can revisit any frame.
+2. Pass the snapshot's user and assistant messages to `ConversationThread`. Use `ConversationMessages.renderMessage` to render their parts in order with stable IDs. Use `AIStreamingText` for text, `Reasoning` for displayable reasoning and `AISourceCitation` for sources. Keep `AIChatInput` outside the scrolling log.
+3. Pass partial arguments and provisional output to `AIToolCallDisplay` with `phase="loading"` or `phase="streaming"`. Use `phase="ready"` with the final `output`, or `phase="error"` with a readable `errorMessage`. Keep the tool row keyed by call ID so its disclosure survives each update.
+4. Render an interrupt with `ApprovalRequest`. Send the user's decision to the host and pass it as `submittedDecision`. Pass `acknowledgement` only when a matching `resume` has been accepted by the reducer. Put app-owned edit and retry controls in `actions`. On host rejection, keep the interrupt pending, show the error and allow another attempt.
+
+In a composed conversation, set `announce={false}` on `ConversationMessages`, `AIToolCallDisplay` and `ApprovalRequest`, and `aria-live="off"` on each `AIStreamingText`. Use one polite live region outside the busy log for milestones such as approval, failure and completion. Keep its text steady while arguments or answer text arrive in chunks.

@@ -39,6 +39,8 @@ Set `phase` from the first frame and keep the component keyed by the tool call I
 
 Use `StreamedAIToolCallDisplayProps` to type these frames. The phase determines the badge and announcement when supplied. A denied status takes precedence over the phase and hides the output. The error phase trims `errorMessage` and displays a generic failure message if it is missing or blank. A completed call can also render a `result` slot without setting a phase.
 
+Set `announce={false}` when the host announces tool milestones through a shared live region.
+
 <Canvas of={Stories.StreamedOutput} sourceState="shown" />
 
 ## API Reference

@@ -96,7 +96,7 @@ Also accepts the other native `<fieldset>` element props.
 ## Behavior
 
 - The root is a `<fieldset>`, so it exposes `role="group"` named by the title. `disabled` disables the buttons and the checkbox, for example while the host sends the decision.
-- Risk and status are always words (a Badge with text), never colour alone. The status badge is a `role="status"` region, so a change from pending to approved, denied or expired is announced.
+- Risk and status are always words (a Badge with text), never colour alone. The status badge announces changes by default. Set `announce={false}` when the host announces approval milestones itself.
 - While `status` is `pending` the buttons are real `type="button"` buttons. In every other status the buttons and the remember checkbox are not rendered and the status word stays. `onApprove` and `onDeny` are only called from those buttons.
 - Words come from `labels` and fall back to English defaults: `Low risk`, `Medium risk`, `High risk`, `Pending`, `Approved`, `Denied`, `Expired`, `Approve`, `Deny`, `Remember my choice`. A missing, empty or blank entry keeps the default, so no state is ever shown without a word.
 - `placement` only changes the surface (`inline` card, `hud` compact popover surface, `dialog` roomy surface with a shadow). The host supplies any Dialog, overlay or positioning.

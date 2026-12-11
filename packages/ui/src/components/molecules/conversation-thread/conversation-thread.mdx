@@ -71,11 +71,14 @@ import {
 
 | Element | Role | Attribute |
 |---------|------|-----------|
-| Message list | `log` | `aria-live="polite"`, `aria-label="Conversation messages"` |
+| Message list | `log` | `aria-live="polite"` by default, `aria-label="Conversation messages"` |
 | Typing indicator | `status` | `aria-label="Assistant is typing"` |
 | Scroll button | `button` | `aria-label="Scroll to bottom"` |
 | Retry button | `button` | `aria-label="Retry message"` |
 | Feedback buttons | `button` | `aria-label="Positive/Negative feedback"` |
+
+Set `announce={false}` on `ConversationMessages` when the host announces
+milestones through a separate live region. The log keeps its role and label.
 
 ## API Reference
 

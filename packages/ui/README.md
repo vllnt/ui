@@ -491,6 +491,8 @@ import {
 | `AISourceCitation` | `{ AISourceCitation }` | Inline citation reference |
 | `ModelSelector` | `{ ModelSelector }` | Model picker (provider-agnostic) |
 
+The [recorded agent conversation](https://storybook.vllnt.com/?path=/story/ai-conversationthread--agent-replay) shows how to render ordered tool and approval events with `ConversationThread`, `AIToolCallDisplay` and `ApprovalRequest`.
+
 ### Financial
 
 | Component | Import | Notes |

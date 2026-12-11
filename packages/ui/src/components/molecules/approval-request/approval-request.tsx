@@ -89,6 +89,8 @@ export type ApprovalRequestProps = Omit<
   action: string;
   /** Host-owned controls rendered above Approve and Deny while pending. */
   actions?: React.ReactNode;
+  /** Set false when the host announces the approval status itself. */
+  announce?: boolean;
   /** Extra context under the title. */
   detail?: string;
   /** In interrupt mode, the request stays pending until the host confirms the decision. */
@@ -191,6 +193,7 @@ function RememberRow({
 
 function ApprovalRequestSummary({
   action,
+  announce,
   detail,
   id,
   labels,
@@ -199,6 +202,7 @@ function ApprovalRequestSummary({
   title,
   word,
 }: Pick<ApprovalRequestProps, "action" | "detail" | "labels" | "title"> & {
+  announce: boolean;
   id: string;
   ref: React.Ref<HTMLSpanElement>;
   risk: ApprovalRequestRisk;
@@ -211,6 +215,7 @@ function ApprovalRequestSummary({
           {resolveLabel(labels?.risk?.[risk], DEFAULT_RISK_LABELS[risk])}
         </Badge>
         <Badge
+          aria-live={announce ? undefined : "off"}
           className={statusStyles[word]}
           ref={ref}
           role="status"
@@ -430,6 +435,7 @@ export const ApprovalRequest = /* @__PURE__ */ named(
     acknowledgement,
     action,
     actions,
+    announce = true,
     className,
     detail,
     disabled,
@@ -471,6 +477,7 @@ export const ApprovalRequest = /* @__PURE__ */ named(
       >
         <ApprovalRequestSummary
           action={action}
+          announce={announce}
           detail={detail}
           id={titleId}
           labels={labels}
