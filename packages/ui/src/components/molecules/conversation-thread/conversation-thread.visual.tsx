@@ -134,7 +134,7 @@ test("visual - tool calls", async ({ mount, page }) => {
   await expectRendered(component);
 });
 
-test("appending agent frames preserves focus and open disclosures", async ({
+test("colliding agent IDs preserve focus and open disclosures across frames", async ({
   mount,
 }) => {
   const component = await mount(
@@ -161,7 +161,7 @@ test("appending agent frames preserves focus and open disclosures", async ({
   await expect(log.getByText(/"motif": "disclosure"/)).toBeVisible();
   await expect(log.getByRole("link", { name: /Guide ARIA/ })).toBeVisible();
   await expect(log).toHaveText(
-    /Verifier le bouton.*Consulter le guide ARIA.*Indiquez son etat avec aria-expanded.*Guide ARIA sur les panneaux repliables/s,
+    /Verifier le bouton.*Consulter le guide ARIA.*Indiquez son etat avec aria-expanded.*Guide ARIA/s,
   );
 
   const composer = component.getByRole("textbox", { name: "Votre message" });
@@ -170,6 +170,66 @@ test("appending agent frames preserves focus and open disclosures", async ({
   await expect(log.getByText("Et pour refermer le panneau ?")).toBeVisible();
   await expect(composer).toHaveValue("");
 });
+
+test("the log defers intermediate deltas and exposes the settled answer", async ({
+  mount,
+  page,
+}) => {
+  const component = await mount(<AgentConversation frame="streaming" />);
+  const session = await page.context().newCDPSession(page);
+  try {
+    for (const [frame, answer, busy] of [
+      ["streaming", "Utilisez un bouton natif.", true],
+      ["advancing", "Utilisez un bouton natif. Indiquez son etat", true],
+      ["settled", "Utilisez un bouton natif. Indiquez son etat avec aria-expanded.", false],
+    ] as const) {
+      await component.update(<AgentConversation frame={frame} />);
+      await expect(component.getByText(answer, { exact: !busy })).toBeVisible();
+      const { nodes } = await session.send("Accessibility.getFullAXTree");
+      const log = nodes.find((node) => node.role?.value === "log");
+      const liveProperty = log?.properties?.find(({ name }) => name === "live");
+      const busyProperty = log?.properties?.find(({ name }) => name === "busy");
+      expect(liveProperty?.value.value).toBe("polite");
+      expect(Boolean(busyProperty?.value.value)).toBe(busy);
+      expect(nodes).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            name: expect.objectContaining({ value: answer }),
+            role: expect.objectContaining({ value: "StaticText" }),
+          }),
+        ]),
+      );
+    }
+  } finally {
+    await session.detach();
+  }
+});
+
+for (const [width, height] of [[1280, 720], [390, 844]] as const) {
+  for (const theme of ["light", "dark"] as const) {
+    test(`agent layout opens with context at ${width}px in ${theme}`, async ({
+      mount,
+      page,
+    }, testInfo) => {
+      await page.setViewportSize({ height, width });
+      await page.evaluate((dark) => {
+        document.documentElement.classList.toggle("dark", dark);
+        document.body.classList.add("bg-background", "p-4");
+      }, theme === "dark");
+      const component = await mount(<AgentConversation showComposer />);
+      for (const target of [
+        component.getByText(/Comment rendre un panneau/),
+        component.getByRole("button", { name: "Reasoned" }),
+        component.getByText(/Utilisez un bouton natif/),
+        component.getByRole("textbox", { name: "Votre message" }),
+        component.getByRole("button", { name: "Envoyer" }),
+      ]) {
+        await expect(target).toBeInViewport({ ratio: 1 });
+      }
+      await page.screenshot({ path: testInfo.outputPath("opening-frame.png") });
+    });
+  }
+}
 
 test("agent layout has one live region and passes axe at 390px", async ({
   mount,

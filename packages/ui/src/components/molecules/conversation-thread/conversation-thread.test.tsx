@@ -175,6 +175,40 @@ describe("ConversationThread", () => {
     ).toBeInTheDocument();
   });
 
+  it.each([
+    { behavior: "smooth", reducedMotion: false },
+    { behavior: "instant", reducedMotion: true },
+  ])(
+    "scrolls $behavior with reduced motion=$reducedMotion",
+    ({ behavior, reducedMotion }) => {
+      vi.stubGlobal("matchMedia", () => ({
+        addEventListener: vi.fn(),
+        matches: reducedMotion,
+        removeEventListener: vi.fn(),
+      }));
+      try {
+        renderThread({}, <ConversationScrollButton />);
+        const log = screen.getByRole("log");
+        Object.defineProperty(log, "scrollHeight", { value: 1000 });
+        const scrollIntoView = vi.fn();
+        Object.defineProperty(
+          log.lastElementChild?.lastElementChild,
+          "scrollIntoView",
+          {
+            value: scrollIntoView,
+          },
+        );
+        fireEvent.scroll(log);
+        fireEvent.click(
+          screen.getByRole("button", { name: "Scroll to bottom" }),
+        );
+        expect(scrollIntoView).toHaveBeenCalledWith({ behavior });
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    },
+  );
+
   it("throws when compound component used outside ConversationThread", () => {
     const consoleError = vi.spyOn(console, "error").mockImplementation(vi.fn());
     expect(() => render(<ConversationMessages />)).toThrow(

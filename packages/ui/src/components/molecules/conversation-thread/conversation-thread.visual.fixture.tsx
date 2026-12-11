@@ -50,8 +50,9 @@ const question = { messageId: "question", partId: "question-text" };
 const answer = { messageId: "answer" };
 const reasoning = { ...answer, partId: "reasoning" };
 const text = { ...answer, partId: "answer-text" };
-const tool = { callId: "guide" };
-const sourceTitle = "Guide ARIA sur les panneaux repliables";
+// The core allows a part and a tool call to use the same ID.
+const tool = { callId: reasoning.partId };
+const sourceTitle = "Guide ARIA";
 
 const streaming = appendEvents(createAgentUiSnapshot("atelier"), [
   { ...question, role: "user", type: "message.start" },
@@ -78,10 +79,14 @@ const streaming = appendEvents(createAgentUiSnapshot("atelier"), [
   { ...text, delta: "Utilisez un bouton natif.", type: "text.delta" },
 ]);
 
-const settled = appendEvents(streaming, [
+const advancing = appendEvents(streaming, [
+  { ...text, delta: " Indiquez son etat", type: "text.delta" },
+]);
+
+const settled = appendEvents(advancing, [
   {
     ...text,
-    delta: " Indiquez son etat avec aria-expanded.",
+    delta: " avec aria-expanded.",
     type: "text.delta",
   },
   { ...text, type: "text.finish" },
@@ -103,7 +108,7 @@ function renderTool({
   result,
 }: Extract<AgentUiPart, { kind: "tool" }>) {
   const descriptions = {
-    complete: "Guide disponible",
+    complete: undefined,
     denied: "Acces refuse",
     error: "La consultation a echoue",
     pending: "Consultation en cours",
@@ -120,19 +125,19 @@ function renderTool({
     ComponentProps<typeof AIToolCallDisplay>["status"]
   >;
   const output =
-    "output" in result
+    result.status === "preliminary"
       ? result.output
       : "error" in result
         ? result.error.message
         : undefined;
   return (
     <AIToolCallDisplay
-      className="rounded-lg shadow-none"
+      className="rounded-lg p-3 shadow-none"
       description={descriptions[result.status]}
       input={
         input === undefined ? argsText : JSON.stringify(input, undefined, 2)
       }
-      key={callId}
+      key={`tool:${callId}`}
       output={
         typeof output === "string"
           ? output
@@ -148,7 +153,7 @@ function renderPart(part: AgentUiPart) {
   switch (part.kind) {
     case "reasoning":
       return (
-        <Reasoning isStreaming={part.streaming} key={part.partId}>
+        <Reasoning isStreaming={part.streaming} key={`part:${part.partId}`}>
           {part.text}
         </Reasoning>
       );
@@ -156,7 +161,7 @@ function renderPart(part: AgentUiPart) {
       return (
         <AISourceCitation
           href={part.url}
-          key={part.partId}
+          key={`part:${part.partId}`}
           source="W3C WAI"
           title={part.title ?? part.url ?? "Source"}
         />
@@ -166,7 +171,7 @@ function renderPart(part: AgentUiPart) {
         <AIStreamingText
           aria-live={undefined}
           isStreaming={part.streaming}
-          key={part.partId}
+          key={`part:${part.partId}`}
           text={part.text}
         />
       );
@@ -193,8 +198,9 @@ function AgentComposer({ onSend }: { onSend: (message: string) => void }) {
       submitLabel="Envoyer"
       textareaProps={{
         className:
-          "resize-none border-transparent bg-transparent focus-visible:ring-inset focus-visible:ring-offset-0",
+          "min-h-16 resize-none border-transparent bg-transparent focus-visible:ring-inset focus-visible:ring-offset-0",
         placeholder: "Poser une autre question…",
+        rows: 2,
       }}
       value={draft}
     />
@@ -205,10 +211,10 @@ export function AgentConversation({
   frame = "settled",
   showComposer = false,
 }: {
-  frame?: "settled" | "streaming";
+  frame?: "advancing" | "settled" | "streaming";
   showComposer?: boolean;
 }) {
-  const snapshot = frame === "streaming" ? streaming : settled;
+  const snapshot = { advancing, settled, streaming }[frame];
   const [followUps, setFollowUps] = useState<ConversationMessage[]>([]);
   const partsByMessage = new Map(
     snapshot.messages.map((message) => [message.id, message.parts]),
@@ -221,9 +227,9 @@ export function AgentConversation({
   );
 
   return (
-    <div className="h-[36rem] w-full max-w-2xl bg-background text-foreground">
+    <div className="h-[min(48rem,calc(100dvh-2rem))] w-full max-w-2xl bg-background text-foreground">
       <ConversationThread
-        isStreaming={frame === "streaming"}
+        isStreaming={frame !== "settled"}
         messages={[...messages, ...followUps]}
       >
         <ConversationHeader>
@@ -237,7 +243,7 @@ export function AgentConversation({
                 className="break-words rounded-lg shadow-none"
                 messageRole={role}
               >
-                <div className="space-y-3">
+                <div className="space-y-2">
                   {partsByMessage.get(id)?.map(renderPart) ?? content}
                 </div>
               </AIMessageBubble>

@@ -1,11 +1,12 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import {
   type ConversationMessage,
   ConversationMessages,
   ConversationThread,
 } from "./conversation-thread";
+import { AgentConversation } from "./conversation-thread.visual.fixture";
 
 const answer: ConversationMessage = {
   content: "Default answer",
@@ -44,4 +45,22 @@ it("keys custom rows by message ID when an earlier row is inserted", () => {
   ]);
   expect(editor).toHaveValue("Draft feedback");
   expect(log.queryByText("Updated answer")).not.toBeInTheDocument();
+});
+
+it("renders colliding agent part and tool IDs without duplicate React keys", () => {
+  const logError = vi.spyOn(console, "error");
+  try {
+    render(<AgentConversation />);
+    expect(
+      screen.getByRole("button", { name: "Reasoned" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Consulter le guide ARIA")).toBeInTheDocument();
+    expect(
+      logError.mock.calls.map(([message]) => String(message)),
+    ).not.toContainEqual(
+      expect.stringContaining("Encountered two children with the same key"),
+    );
+  } finally {
+    logError.mockRestore();
+  }
 });

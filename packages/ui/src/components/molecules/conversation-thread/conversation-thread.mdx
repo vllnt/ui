@@ -108,7 +108,9 @@ import {
 default message row, including its retry and feedback actions. The log preserves
 message order and keys each rendered row by `message.id`. For a row with ordered
 parts, use stable IDs as the part keys. Pass `aria-live={undefined}` to nested
-`AIStreamingText` so announcement behavior comes from the enclosing log.
+`AIStreamingText` so announcement behavior comes from the enclosing log. Set
+`isStreaming` on `ConversationThread` while a response is arriving. The log
+marks itself busy to defer announcements until the response settles.
 
 ### ConversationSuggestions
 
