@@ -1,0 +1,386 @@
+import {
+  createAgentUiSnapshot,
+  reduceAgentUiEvent,
+} from "@vllnt/ui-core/agent";
+import { readUIMessageStream, type UIMessage, type UIMessageChunk } from "ai";
+import { describe, expect, it, vi } from "vitest";
+
+import {
+  createAISdkChunkNormalizer,
+  projectAISdkMessages,
+  respondToAISdkApproval,
+} from "./ai-sdk";
+
+function stream(chunks: readonly UIMessageChunk[]) {
+  return new ReadableStream<UIMessageChunk>({
+    start(controller) {
+      chunks.forEach((chunk) => {
+        controller.enqueue(chunk);
+      });
+      controller.close();
+    },
+  });
+}
+
+async function sdkMessage(
+  chunks: readonly UIMessageChunk[],
+  previous?: UIMessage,
+) {
+  const frames = readUIMessageStream({
+    ...(previous === undefined ? {} : { message: previous }),
+    stream: stream(chunks),
+    terminateOnError: true,
+  });
+  let last: UIMessage | undefined;
+  await frames.pipeTo(
+    new WritableStream<UIMessage>({
+      write(frame) {
+        last = frame;
+      },
+    }),
+  );
+  if (!last) throw new Error("The SDK produced no message.");
+  return last;
+}
+
+const firstTurn: UIMessageChunk[] = [
+  { messageId: "m", type: "start" },
+  { id: "text", type: "text-start" },
+  { delta: "Hel", id: "text", type: "text-delta" },
+  { id: "reason", type: "reasoning-start" },
+  { delta: "Context", id: "reason", type: "reasoning-delta" },
+  { delta: "lo", id: "text", type: "text-delta" },
+  { id: "text", type: "text-end" },
+  { id: "reason", type: "reasoning-end" },
+  { sourceId: "src", type: "source-url", url: "https://example.com/notes" },
+  {
+    inputEncoding: "text",
+    toolCallId: "static",
+    toolName: "lookup",
+    type: "tool-input-start",
+  },
+  { inputTextDelta: "ask ", toolCallId: "static", type: "tool-input-delta" },
+  { inputTextDelta: "me", toolCallId: "static", type: "tool-input-delta" },
+  {
+    input: "ask me",
+    toolCallId: "static",
+    toolName: "lookup",
+    type: "tool-input-available",
+  },
+  {
+    dynamic: true,
+    input: {},
+    toolCallId: "dynamic",
+    toolName: "search",
+    type: "tool-input-available",
+  },
+  {
+    output: ["one"],
+    preliminary: true,
+    toolCallId: "dynamic",
+    type: "tool-output-available",
+  },
+  {
+    approvalDescriptor: { opaque: true },
+    approvalId: "approval",
+    toolCallId: "static",
+    type: "tool-approval-request",
+  },
+  { type: "finish" },
+];
+
+function assertRecordedReplay(chunks: readonly UIMessageChunk[]) {
+  const normalizer = createAISdkChunkNormalizer("chat");
+  return chunks.reduce((replay, chunk) => {
+    const result = normalizer.push(chunk);
+    expect(result.problem).toBeUndefined();
+    const current = result.events.reduce((previous, event) => {
+      expect(event.seq).toBe(previous.lastSeq + 1);
+      const frame = reduceAgentUiEvent(previous, event);
+      expect(frame.ok).toBe(true);
+      return frame.snapshot;
+    }, replay);
+    expect(result.snapshot).toEqual(current);
+    return current;
+  }, createAgentUiSnapshot("chat"));
+}
+
+describe("AI SDK adapters", () => {
+  it("projects real SDK parts, and preserves delta boundaries and encoding in replay", async () => {
+    const message = await sdkMessage(firstTurn);
+    const projection = projectAISdkMessages([message], { streamId: "chat" });
+    const replay = assertRecordedReplay(firstTurn);
+
+    expect(projection.problems).toEqual([]);
+    expect(replay.messages[0]?.parts).toMatchObject([
+      { kind: "text", partId: "text", streaming: false, text: "Hello" },
+      {
+        kind: "reasoning",
+        partId: "reason",
+        streaming: false,
+        text: "Context",
+      },
+      { kind: "source", partId: "src", url: "https://example.com/notes" },
+      { argsText: "ask me", encoding: "text", input: "ask me", name: "lookup" },
+      {
+        input: {},
+        name: "search",
+        result: { output: ["one"], status: "preliminary" },
+      },
+    ]);
+    expect(projection.snapshot.messages[0]?.parts).toMatchObject([
+      { partId: "m:0", text: "Hello" },
+      { partId: "m:1", text: "Context" },
+      { partId: "m:2", url: "https://example.com/notes" },
+      { argsText: "", input: "ask me", name: "lookup" },
+      {
+        input: {},
+        name: "search",
+        result: { output: ["one"], status: "preliminary" },
+      },
+    ]);
+    expect(projection.snapshot.interrupts).toEqual(replay.interrupts);
+    expect(replay.interrupts).toEqual([
+      {
+        actions: ["approve", "deny"],
+        callId: "static",
+        id: "approval",
+        prompt: "Approve lookup?",
+      },
+    ]);
+  });
+
+  it("rehydrates a continuation, reopens a reused assistant ID and replaces preliminary output", async () => {
+    const initial = await sdkMessage(firstTurn);
+    const { snapshot } = projectAISdkMessages([initial], { streamId: "chat" });
+    const continuation: UIMessageChunk[] = [
+      { messageId: "m", type: "start" },
+      { messageId: "m", type: "start" },
+      {
+        approvalId: "approval",
+        approved: false,
+        reason: "Skip",
+        type: "tool-approval-response",
+      },
+      { toolCallId: "static", type: "tool-output-denied" },
+      {
+        output: ["one", "two"],
+        toolCallId: "dynamic",
+        type: "tool-output-available",
+      },
+      { id: "text", type: "text-start" },
+      { delta: " again", id: "text", type: "text-delta" },
+      { id: "text", type: "text-end" },
+      { type: "finish" },
+    ];
+    const normalizer = createAISdkChunkNormalizer(snapshot);
+    const frames = continuation.map(normalizer.push);
+    const finalMessage = await sdkMessage(continuation, initial);
+    const projected = projectAISdkMessages([finalMessage], {
+      streamId: "chat",
+    }).snapshot;
+    const final = frames.at(-1)?.snapshot;
+    expect(frames.flatMap(({ problem }) => problem ?? [])).toEqual([]);
+    expect(frames[0]?.events[0]?.seq).toBe(snapshot.lastSeq + 1);
+    expect(frames[1]?.events).toEqual([]);
+    expect(final?.messages).toHaveLength(1);
+    expect(final?.messages[0]?.parts.map((part) => part.kind)).toEqual(
+      projected.messages[0]?.parts.map((part) => part.kind),
+    );
+    expect(final?.messages[0]?.parts.slice(3)).toMatchObject([
+      { result: { status: "denied" } },
+      { result: { output: ["one", "two"], status: "complete" } },
+      { partId: "text", text: " again" },
+    ]);
+    expect(final?.messages[0]?.parts[0]).toBe(snapshot.messages[0]?.parts[0]);
+    expect(final?.interrupts[0]?.decision).toEqual({
+      action: "deny",
+      reason: "Skip",
+    });
+    expect(projected.interrupts[0]?.decision).toBeUndefined();
+    const continuous = assertRecordedReplay([...firstTurn, ...continuation]);
+    expect(continuous.messages[0]?.parts[0]).toMatchObject({
+      partId: "text",
+      text: "Hello",
+    });
+    expect(continuous.messages[0]?.parts.at(-1)).toMatchObject({
+      text: " again",
+    });
+    expect(continuous.messages[0]?.parts.at(-1)).not.toMatchObject({
+      partId: "text",
+    });
+  });
+
+  it("keeps a local approval pending until host acknowledgement", async () => {
+    const message = await sdkMessage([
+      ...firstTurn,
+      {
+        approvalId: "approval",
+        approved: true,
+        type: "tool-approval-response",
+      },
+    ]);
+    const addToolApprovalResponse = vi.fn(() => Promise.resolve());
+    await respondToAISdkApproval({ addToolApprovalResponse }, "approval", {
+      action: "approve",
+      reason: "Looks good",
+    });
+    expect(addToolApprovalResponse).toHaveBeenCalledWith({
+      approved: true,
+      id: "approval",
+      reason: "Looks good",
+    });
+    expect(
+      projectAISdkMessages([message], { streamId: "chat" }).snapshot
+        .interrupts[0]?.decision,
+    ).toBeUndefined();
+    const confirmed: UIMessage = {
+      ...message,
+      parts: [
+        ...message.parts,
+        {
+          data: { approved: true, id: "approval" },
+          type: "data-agent-approval-ack",
+        },
+      ],
+    };
+    expect(
+      projectAISdkMessages([confirmed], { streamId: "chat" }).snapshot
+        .interrupts[0]?.decision,
+    ).toEqual({ action: "approve" });
+  });
+
+  it("validates unknown data and unsupported outputs and reports orphan updates", async () => {
+    const chunks: UIMessageChunk[] = [
+      { type: "start" },
+      {
+        sourceId: "unsafe",
+        title: "Plain source",
+        type: "source-url",
+        url: "javascript:alert(1)",
+      },
+      {
+        errorText: "Invalid query",
+        input: { query: false },
+        toolCallId: "bad",
+        toolName: "query",
+        type: "tool-input-error",
+      },
+      {
+        input: {},
+        toolCallId: "fails",
+        toolName: "lookup",
+        type: "tool-input-available",
+      },
+      {
+        errorText: "Unavailable",
+        toolCallId: "fails",
+        type: "tool-output-error",
+      },
+      {
+        input: {},
+        toolCallId: "fallback",
+        toolName: "lookup",
+        type: "tool-input-available",
+      },
+      {
+        output: new Date(0),
+        toolCallId: "fallback",
+        type: "tool-output-available",
+      },
+      {
+        data: { count: 0 },
+        transient: true,
+        type: "data-agent-state-snapshot",
+      },
+      {
+        data: [{ op: "replace", path: "/count", value: 1 }],
+        type: "data-agent-state-patch",
+      },
+      { type: "finish" },
+    ];
+    const replay = assertRecordedReplay(chunks);
+    expect(replay.messages).toMatchObject([
+      {
+        id: "assistant:1",
+        parts: [
+          { title: "Plain source" },
+          {
+            result: {
+              failedInput: { query: false },
+              stage: "input",
+              status: "error",
+            },
+          },
+          {
+            result: {
+              error: { message: "Unavailable" },
+              stage: "output",
+              status: "error",
+            },
+          },
+          {
+            result: {
+              output: "Tool output is unavailable.",
+              status: "complete",
+            },
+          },
+        ],
+        status: "complete",
+      },
+    ]);
+    expect(replay.messages[0]?.parts[0]).not.toHaveProperty("url");
+    expect(replay.state).toEqual({ count: 1 });
+
+    const sdk = await sdkMessage(chunks);
+    const projection = projectAISdkMessages([sdk], { streamId: "chat" });
+    expect(projection.snapshot.messages[0]?.parts[1]).toMatchObject({
+      result: { error: { message: "Invalid query" }, status: "error" },
+    });
+    expect(projection.problems).toMatchObject([{ code: "invalid-patch" }]);
+
+    const normalizer = createAISdkChunkNormalizer(replay);
+    const orphan = normalizer.push({
+      output: 42,
+      toolCallId: "unknown",
+      type: "tool-output-available",
+    });
+    expect(orphan).toMatchObject({
+      events: [],
+      problem: { code: "unknown-ai-sdk-tool" },
+    });
+    expect(orphan.snapshot).toBe(replay);
+    const malformed = normalizer.push({
+      data: [{ op: "replace", path: "/count" }],
+      type: "data-agent-state-patch",
+    });
+    expect(malformed).toMatchObject({
+      events: [],
+      problem: { code: "invalid-ai-sdk-data" },
+    });
+    expect(malformed.snapshot).toBe(replay);
+  });
+
+  it("settles a partially streamed message on error and abort", () => {
+    const partial: UIMessageChunk[] = [
+      { id: "t", type: "text-start" },
+      { delta: "Partial", id: "t", type: "text-delta" },
+    ];
+    const failed = assertRecordedReplay([
+      ...partial,
+      { errorText: "Network error", type: "error" },
+    ]);
+    expect(failed).toMatchObject({
+      error: { message: "Network error" },
+      messages: [{ status: "error" }],
+    });
+    const aborted = assertRecordedReplay([
+      ...partial,
+      { type: "abort" },
+      { type: "finish" },
+    ]);
+    expect(aborted.messages).toMatchObject([
+      { parts: [{ streaming: false, text: "Partial" }], status: "aborted" },
+    ]);
+  });
+});

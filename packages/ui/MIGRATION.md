@@ -25,15 +25,18 @@ The full list of changes is in [CHANGELOG.md](./CHANGELOG.md).
 
 ## 1. Check your peer dependencies
 
-Peer dependency ranges are unchanged from 0.4.0:
+Peer dependency ranges are unchanged from 0.4.0 to 0.5.0. The 0.6.0 canary
+adds two optional peers for the AI SDK adapter.
 
-| Peer          | 0.4.0                | 0.5.0                                                             |
+| Peer          | 0.4.0                | Current range                                                     |
 | ------------- | -------------------- | ----------------------------------------------------------------- |
 | `react`       | `>=19.0.0`           | `>=19.0.0` (unchanged)                                            |
 | `react-dom`   | `>=19.0.0`           | `>=19.0.0` (unchanged)                                            |
 | `next`        | `>=15.0.0`, optional | `>=15.0.0`, optional (only needed for `@vllnt/ui/adapters/next`)  |
 | `next-themes` | `>=0.4.0`, required  | `>=0.4.0` (unchanged)                                             |
 | `tailwindcss` | `^3.4.0`             | `^3.4.0` (unchanged; Tailwind v4 is not supported yet)            |
+| `ai`          | —                    | `7.1.1`, optional (0.6.0 canary, only for the AI SDK adapter)      |
+| `@ai-sdk/react` | —                  | `4.0.196`, optional (0.6.0 canary, only for the AI SDK adapter)    |
 
 ```bash
 pnpm add @vllnt/ui@0.5.0

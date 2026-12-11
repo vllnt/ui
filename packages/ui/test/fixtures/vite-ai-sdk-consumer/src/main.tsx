@@ -1,0 +1,105 @@
+"use client";
+
+import { useChat } from "@ai-sdk/react";
+import {
+  projectAISdkMessages,
+  respondToAISdkApproval,
+} from "@vllnt/ui/adapters/ai-sdk";
+import { AIToolCallDisplay } from "@vllnt/ui/ai-tool-call-display";
+import { ApprovalRequest } from "@vllnt/ui/approval-request";
+import { Button } from "@vllnt/ui/button";
+import type { ChatTransport, UIMessage, UIMessageChunk } from "ai";
+import { useState } from "react";
+import { createRoot } from "react-dom/client";
+
+const request: UIMessageChunk[] = [
+  { messageId: "reply", type: "start" },
+  { input: { id: 7 }, toolCallId: "lookup", toolName: "Lookup", type: "tool-input-available" },
+  { output: "Found record", toolCallId: "lookup", type: "tool-output-available" },
+  { dynamic: true, input: { id: 7 }, toolCallId: "publish", toolName: "Publish record", type: "tool-input-available" },
+  { approvalId: "publish-7", toolCallId: "publish", type: "tool-approval-request" },
+  { type: "finish" },
+];
+
+const transport: ChatTransport<UIMessage> = {
+  async reconnectToStream() {
+    return null;
+  },
+  async sendMessages({ messages }) {
+    const part = messages.at(-1)?.parts.find(
+      (item) => item.type === "dynamic-tool" && item.state === "approval-responded",
+    );
+    const response: UIMessageChunk[] = part?.type === "dynamic-tool" && part.state === "approval-responded"
+      ? [
+          { messageId: "reply", type: "start" },
+          { data: part.approval, type: "data-agent-approval-ack" },
+          part.approval.approved
+            ? { output: "Published record", toolCallId: "publish", type: "tool-output-available" }
+            : { toolCallId: "publish", type: "tool-output-denied" },
+          { type: "finish" },
+        ]
+      : request;
+    return new ReadableStream<UIMessageChunk>({
+      start(controller) {
+        for (const chunk of response) controller.enqueue(chunk);
+        controller.close();
+      },
+    });
+  },
+};
+
+function Fixture() {
+  const chat = useChat({ id: "consumer", transport });
+  const [submitted, setSubmitted] = useState(false);
+  const { problems, snapshot } = projectAISdkMessages(chat.messages, {
+    ...(chat.error === undefined ? {} : { error: chat.error }),
+    status: chat.status,
+    streamId: chat.id,
+  });
+  if (problems[0]) throw new Error(problems[0].message);
+  const approval = snapshot.interrupts[0];
+  const decision = approval?.decision;
+
+  async function respond(action: "approve" | "deny") {
+    if (!approval) return;
+    await respondToAISdkApproval(chat, approval.id, { action });
+    setSubmitted(true);
+  }
+
+  return (
+    <main>
+      <h1>Vite AI SDK consumer</h1>
+      <Button onClick={() => void chat.sendMessage({ text: "Look up record" })}>
+        Start response
+      </Button>
+      {snapshot.messages.flatMap((message) => message.parts).map((part) =>
+        part.kind === "tool" ? (
+          <AIToolCallDisplay
+            key={part.callId}
+            status={part.result.status === "preliminary" || part.result.status === "pending" ? "running" : part.result.status}
+            toolName={part.name}
+            {...(part.result.status === "complete" ? { output: JSON.stringify(part.result.output) } : {})}
+          />
+        ) : null,
+      )}
+      {approval && (
+        <ApprovalRequest
+          action={approval.prompt}
+          disabled={submitted && !decision}
+          interruptId={approval.id}
+          onApprove={() => void respond("approve")}
+          onDeny={() => void respond("deny")}
+          title="Publish approval"
+          {...(decision ? { acknowledgement: { decision, interruptId: approval.id } } : {})}
+        />
+      )}
+      {submitted && !decision && (
+        <Button onClick={() => void chat.sendMessage()}>Continue response</Button>
+      )}
+    </main>
+  );
+}
+
+const root = document.querySelector("#root");
+if (!root) throw new Error("Missing consumer root.");
+createRoot(root).render(<Fixture />);
