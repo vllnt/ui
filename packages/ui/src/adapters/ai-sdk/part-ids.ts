@@ -1,6 +1,7 @@
 import type { AgentUiPart } from "@vllnt/ui-core/agent";
 
 type PartKind = AgentUiPart["kind"];
+type TextKind = "reasoning" | "text";
 export type PartIdBinding = readonly [
   kind: PartKind,
   wireId: string,
@@ -22,24 +23,36 @@ export function sourceKey({
   return JSON.stringify([url, title, filename, mediaType]);
 }
 
-/** The ID namespace shared by every part in one message. */
+/** Per-message tool and content ID namespaces. */
 export class PartIds {
   readonly sourceConflicts: Set<string>;
   readonly #bindings: PartIdBinding[];
   readonly #byWireId = new Map<string, PartIdBinding>();
-  readonly #used = new Set<string>();
+  readonly #content = new Set<string>();
+  readonly #tools = new Set<string>();
+  readonly #ordinals = { reasoning: 0, text: 0 };
 
   constructor(
     bindings: readonly PartIdBinding[] = [],
     sourceConflicts?: readonly string[],
   ) {
     this.sourceConflicts = new Set(sourceConflicts);
-    this.#bindings = [...bindings];
+    this.#bindings = [];
     bindings.forEach((binding) => {
-      const [kind, wireId, coreId] = binding;
-      this.#byWireId.set(`${kind}:${wireId}`, binding);
-      this.#used.add(coreId);
+      this.#bind(binding);
     });
+  }
+
+  #pool(kind: PartKind) {
+    return kind === "tool" ? this.#tools : this.#content;
+  }
+
+  #bind(binding: PartIdBinding) {
+    const [kind, wireId, coreId] = binding;
+    this.#bindings.push(binding);
+    this.#byWireId.set(`${kind}:${wireId}`, binding);
+    this.#pool(kind).add(coreId);
+    if (kind === "text" || kind === "reasoning") this.#ordinals[kind] += 1;
   }
 
   static fromParts(
@@ -89,30 +102,54 @@ export class PartIds {
     return this.#byWireId.get(`source:${wireId}`)?.[3];
   }
 
-  allocate(kind: PartKind, wireId: string, source?: string) {
+  allocate(kind: "source" | "tool", wireId: string, source?: string) {
     const key = `${kind}:${wireId}`;
     const existing = this.#byWireId.get(key)?.[2];
     if (existing !== undefined) return existing;
-    let coreId = wireId;
+    return this.#reserve(kind, wireId, { preferredId: wireId, source });
+  }
+
+  allocateText(kind: TextKind, messageId: string, wireId?: string) {
+    const preferredId = `${messageId}:${kind}:${String(this.#ordinals[kind])}`;
+    return this.#reserve(kind, wireId ?? preferredId, { preferredId });
+  }
+
+  #reserve(
+    kind: PartKind,
+    wireId: string,
+    { preferredId, source }: { preferredId: string; source?: string },
+  ) {
+    const pool = this.#pool(kind);
+    let coreId = preferredId;
     // eslint-disable-next-line functional/no-loop-statements -- Probe without growing the call stack.
-    for (let suffix = 2; this.#used.has(coreId); suffix += 1) {
-      coreId = `${wireId}:${String(suffix)}`;
+    for (let suffix = 2; pool.has(coreId); suffix += 1) {
+      coreId = `${preferredId}:${String(suffix)}`;
     }
-    const binding: PartIdBinding =
+    this.#bind(
       source === undefined
         ? [kind, wireId, coreId]
-        : [kind, wireId, coreId, source];
-    this.#bindings.push(binding);
-    this.#byWireId.set(key, binding);
-    this.#used.add(coreId);
+        : [kind, wireId, coreId, source],
+    );
     return coreId;
   }
 
   // A rejected core event batch also rolls back its reserved IDs.
   rollback(size: number) {
     this.#bindings.splice(size).forEach(([kind, wireId, coreId]) => {
-      this.#byWireId.delete(`${kind}:${wireId}`);
-      this.#used.delete(coreId);
+      const key = `${kind}:${wireId}`;
+      this.#byWireId.delete(key);
+      this.#pool(kind).delete(coreId);
+      if (kind === "text" || kind === "reasoning") {
+        this.#ordinals[kind] -= 1;
+        // A continuation may reuse the wire ID of an ended part.
+        const previous = [...this.#bindings]
+          .reverse()
+          .find(
+            ([boundKind, boundWireId]) =>
+              boundKind === kind && boundWireId === wireId,
+          );
+        if (previous) this.#byWireId.set(key, previous);
+      }
     });
   }
 }

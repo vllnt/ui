@@ -121,107 +121,28 @@ function sourceDetails(source: Source) {
   return { ...(filename === undefined ? {} : { filename }), mediaType, title };
 }
 
-export type PreparedSource = {
-  readonly details: ReturnType<typeof sourceDetails>;
-  readonly key: string;
-  readonly sourceId: string;
-};
-
-export function prepareSource(source: Source): PreparedSource {
-  return {
-    details: sourceDetails(source),
-    key: sourceKey(source),
-    sourceId: source.sourceId,
-  };
-}
-
-function sourceEvents(
-  sources: readonly PreparedSource[],
+export function sourceEvent(
+  source: Source,
   { ids, messageId }: { ids: PartIds; messageId: string },
-) {
-  const conflicts = new Map<string, string>();
-  const events = sources.flatMap(({ details, key, sourceId }): EventBody[] => {
-    if (ids.get("source", sourceId) !== undefined) {
-      if (ids.sourceKey(sourceId) !== key) {
-        const conflict = JSON.stringify([sourceId, key]);
-        if (!ids.sourceConflicts.has(conflict))
-          conflicts.set(conflict, sourceId);
-      }
-      return [];
-    }
-    const partId = ids.allocate("source", sourceId, key);
-    return [{ messageId, partId, ...details, type: "source.add" }];
-  });
-  return { conflicts, events };
-}
-
-/** Accept sources in canonical order, keeping the first content for each wire ID. */
-export function applySourceEvents<T extends { problem?: AgentUiProblem }>(
-  sources: readonly PreparedSource[],
-  context: { ids: PartIds; messageId: string },
-  apply: (events: readonly EventBody[]) => T,
-): T {
-  const { ids, messageId } = context;
-  const size = ids.size;
-  const { conflicts, events } = sourceEvents(sources, context);
-  const result = apply(events);
-  if (result.problem) {
-    ids.rollback(size);
-    return result;
+): AgentUiProblem | EventBody | undefined {
+  const { sourceId } = source;
+  const key = sourceKey(source);
+  if (ids.get("source", sourceId) === undefined) {
+    return {
+      ...sourceDetails(source),
+      messageId,
+      partId: ids.allocate("source", sourceId, key),
+      type: "source.add",
+    };
   }
-  if (conflicts.size === 0) return result;
-  conflicts.forEach((_, conflict) => ids.sourceConflicts.add(conflict));
+  if (ids.sourceKey(sourceId) === key) return undefined;
+  const conflict = JSON.stringify([sourceId, key]);
+  if (ids.sourceConflicts.has(conflict)) return undefined;
+  ids.sourceConflicts.add(conflict);
   return {
-    ...result,
-    problem: {
-      code: "conflicting-ai-sdk-source",
-      message: Array.from(
-        conflicts.values(),
-        (id) => `Conflicting source "${id}" in message "${messageId}".`,
-      ).join(" "),
-    },
+    code: "conflicting-ai-sdk-source",
+    message: `Conflicting source "${sourceId}" in message "${messageId}".`,
   };
-}
-
-function citationSource(citation: unknown): Source | undefined {
-  if (!plainObject(citation) || !plainObject(citation.source)) return undefined;
-  const { filename, id, mediaType, sourceType, title, type, url } =
-    citation.source;
-  if (type !== "source" || typeof id !== "string" || id.trim() === "")
-    return undefined;
-  if (sourceType === "url" && typeof url === "string") {
-    return {
-      ...(typeof title === "string" ? { title } : {}),
-      sourceId: id,
-      type: "source-url",
-      url,
-    };
-  }
-  if (
-    sourceType === "document" &&
-    typeof mediaType === "string" &&
-    typeof title === "string"
-  ) {
-    return {
-      ...(typeof filename === "string" ? { filename } : {}),
-      mediaType,
-      sourceId: id,
-      title,
-      type: "source-document",
-    };
-  }
-  return undefined;
-}
-
-export function readCitations(citations: unknown): PreparedSource[] {
-  if (!Array.isArray(citations)) return [];
-  return Array.from(citations, citationSource).flatMap((source) => {
-    if (source === undefined) return [];
-    const candidate = prepareSource(source);
-    return source.type === "source-url" && !("url" in candidate.details)
-      ? []
-      : [candidate];
-  });
 }
 
 export function toolResult(

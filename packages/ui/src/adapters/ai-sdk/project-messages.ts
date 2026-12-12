@@ -9,13 +9,10 @@ import type { DynamicToolUIPart, ToolUIPart, UIMessage } from "ai";
 import {
   applicationEvent,
   applyEvents,
-  applySourceEvents,
   approvalRequest,
   type EventBody,
   jsonValue,
-  type PreparedSource,
-  prepareSource,
-  readCitations,
+  sourceEvent,
   toolResult,
 } from "./events";
 import { PartIds } from "./part-ids";
@@ -131,15 +128,19 @@ function hydrateText(
 
 function hydratePart(
   part: Part,
-  { index, messageId }: { index: number; messageId: string },
+  messageId: string,
   ids: PartIds,
-): EventBody[] {
+): AgentUiProblem | EventBody[] {
   if (part.type === "text" || part.type === "reasoning") {
-    const fallback = `${messageId}:${String(index)}`;
-    const id = "id" in part && typeof part.id === "string" ? part.id : fallback;
-    if (ids.get(part.type, id) !== undefined) return [];
-    const ref = { messageId, partId: ids.allocate(part.type, id) };
-    return hydrateText(part, ref);
+    return hydrateText(part, {
+      messageId,
+      partId: ids.allocateText(part.type, messageId),
+    });
+  }
+  if ("sourceId" in part) {
+    const event = sourceEvent(part, { ids, messageId });
+    if (!event) return [];
+    return "type" in event ? [event] : event;
   }
   if ("toolCallId" in part && ids.get("tool", part.toolCallId) === undefined)
     return hydrateTool(part, {
@@ -217,41 +218,22 @@ function applyPart(
   return next;
 }
 
-function applySourceParts(
-  frame: AgentUiSnapshot,
-  context: { ids: PartIds; messageId: string; problems: AgentUiProblem[] },
-  sources: readonly PreparedSource[],
-) {
-  const result = applySourceEvents(sources, context, (events) =>
-    applyEvents(frame, events),
-  );
-  if (result.problem) context.problems.push(result.problem);
-  return result.snapshot;
-}
-
 function hydrateParts(
   message: UIMessage,
   snapshot: AgentUiSnapshot,
-  { isTrustedApprovalAck, problems, status }: ProjectionContext,
+  { isTrustedApprovalAck, problems }: ProjectionContext,
 ) {
   const { id: messageId, parts } = message;
-  const context = { ids: new PartIds(), messageId, problems };
-  const citations: PreparedSource[][] = [];
-  const current = parts.reduce((frame, part, index) => {
-    if ("sourceId" in part)
-      return applySourceParts(frame, context, [prepareSource(part)]);
-    const next = applyPart(frame, context, () =>
-      "data" in part
-        ? hydrateData(part, message, isTrustedApprovalAck)
-        : hydratePart(part, { index, messageId }, context.ids),
-    );
-    if (next !== frame && part.type === "text" && part.citations)
-      citations.push(readCitations(part.citations));
-    return next;
-  }, snapshot);
-  return status === "streaming"
-    ? current
-    : applySourceParts(current, context, citations.flat());
+  const ids = new PartIds();
+  return parts.reduce(
+    (frame, part) =>
+      applyPart(frame, { ids, problems }, () =>
+        "data" in part
+          ? hydrateData(part, message, isTrustedApprovalAck)
+          : hydratePart(part, messageId, ids),
+      ),
+    snapshot,
+  );
 }
 
 function hydrateMessage(

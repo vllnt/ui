@@ -115,10 +115,13 @@ function toolInput(toolCallId: string, input: string): UIMessageChunk {
   };
 }
 
-function requestApproval(toolCallId: string): UIMessageChunk {
+function requestApproval(
+  toolCallId: string,
+  approvalId = "next-approval",
+): UIMessageChunk {
   return {
     approvalDescriptor: { opaque: true },
-    approvalId: "next-approval",
+    approvalId,
     toolCallId,
     type: "tool-approval-request",
   };
@@ -182,10 +185,10 @@ describe("AI SDK adapters", () => {
 
     expect(projection.problems).toEqual([]);
     expect(replay.messages[0]?.parts).toMatchObject([
-      { kind: "text", partId: "text", streaming: false, text: "Hello" },
+      { kind: "text", partId: "m:text:0", streaming: false, text: "Hello" },
       {
         kind: "reasoning",
-        partId: "reason",
+        partId: "m:reasoning:0",
         streaming: false,
         text: "Context",
       },
@@ -202,8 +205,8 @@ describe("AI SDK adapters", () => {
       },
     ]);
     expect(projection.snapshot.messages[0]?.parts).toMatchObject([
-      { partId: "m:0", text: "Hello" },
-      { partId: "reason", text: "Context" },
+      { partId: "m:text:0", text: "Hello" },
+      { partId: "m:reasoning:0", text: "Context" },
       { partId: "src", url: "https://example.com/notes" },
       { argsText: "", input: "ask me", name: "lookup" },
       {
@@ -263,7 +266,7 @@ describe("AI SDK adapters", () => {
     expect(final?.messages[0]?.parts.slice(3)).toMatchObject([
       { result: { status: "denied" } },
       { result: { output: ["one", "two"], status: "complete" } },
-      { partId: "next-text", text: " again" },
+      { partId: "m:text:1", text: " again" },
     ]);
     expect(final?.messages[0]?.parts[0]).toBe(snapshot.messages[0]?.parts[0]);
     expect(final?.interrupts[0]?.decision).toEqual({
@@ -273,11 +276,11 @@ describe("AI SDK adapters", () => {
     expect(projected.interrupts[0]?.decision).toBeUndefined();
     const continuous = assertRecordedReplay([...firstTurn, ...continuation]);
     expect(continuous.messages[0]?.parts[0]).toMatchObject({
-      partId: "text",
+      partId: "m:text:0",
       text: "Hello",
     });
     expect(continuous.messages[0]?.parts.at(-1)).toMatchObject({
-      partId: "next-text",
+      partId: "m:text:1",
       text: " again",
     });
   });
@@ -329,15 +332,20 @@ describe("AI SDK adapters", () => {
     ).toEqual({ action: "approve" });
   });
 
-  it("continues text and reasoning with their original IDs after restoring a snapshot", () => {
-    const initial = assertRecordedReplay([
+  it("continues text and reasoning after restoring wire mappings", () => {
+    const record = createAISdkChunkNormalizer("chat");
+    const opening: UIMessageChunk[] = [
       { messageId: "m", type: "start" },
       { id: "source:notes", type: "text-start" },
       { delta: "Before", id: "source:notes", type: "text-delta" },
       { id: "source:context", type: "reasoning-start" },
       { delta: "Some", id: "source:context", type: "reasoning-delta" },
-    ]);
-    const normalizer = createAISdkChunkNormalizer(initial);
+    ];
+    opening.forEach((chunk) => {
+      expect(record.push(chunk).problem).toBeUndefined();
+    });
+    const checkpoint = structuredClone(record.checkpoint());
+    const normalizer = createAISdkChunkNormalizer(checkpoint);
     const chunks: UIMessageChunk[] = [
       { delta: " and after", id: "source:notes", type: "text-delta" },
       { delta: " context", id: "source:context", type: "reasoning-delta" },
@@ -351,448 +359,135 @@ describe("AI SDK adapters", () => {
       undefined,
       undefined,
     ]);
-    expect(initial.messages[0]?.parts).toMatchObject([
-      { kind: "text", partId: "source:notes", streaming: true },
-      { kind: "reasoning", partId: "source:context", streaming: true },
+    expect(checkpoint.snapshot.messages[0]?.parts).toMatchObject([
+      { kind: "text", partId: "m:text:0", streaming: true },
+      { kind: "reasoning", partId: "m:reasoning:0", streaming: true },
     ]);
     expect(results.at(-1)?.snapshot.messages[0]?.parts).toMatchObject([
-      { partId: "source:notes", streaming: false, text: "Before and after" },
-      { partId: "source:context", streaming: false, text: "Some context" },
+      { partId: "m:text:0", streaming: false, text: "Before and after" },
+      { partId: "m:reasoning:0", streaming: false, text: "Some context" },
     ]);
   });
 
-  it("shares one ID table across all part kinds and restores it from a checkpoint", async () => {
-    const normalizer = createAISdkChunkNormalizer("chat");
-    // Match the first text part's projection key. The SDK drops text wire IDs.
-    const id = "m:1";
-    const source = {
-      sourceId: id,
-      type: "source-url",
-      url: "https://example.com",
-    } as const;
-    const chunks: UIMessageChunk[] = [
-      { messageId: "m", type: "start" },
-      source,
-      { id, type: "text-start" },
-      { id, type: "reasoning-start" },
-      { delta: "Answer", id, type: "text-delta" },
-      { delta: "Context", id, type: "reasoning-delta" },
-      { toolCallId: id, toolName: "search", type: "tool-input-start" },
-    ];
-    chunks.forEach((chunk) => {
-      expect(normalizer.push(chunk).problem).toBeUndefined();
-    });
-
-    const checkpoint = structuredClone(normalizer.checkpoint());
-    const resumed = createAISdkChunkNormalizer(checkpoint);
-    const continuation: UIMessageChunk[] = [
-      { delta: " continued", id, type: "text-delta" },
-      { delta: " added", id, type: "reasoning-delta" },
-      { id, type: "text-end" },
-      { id, type: "reasoning-end" },
-      {
-        input: {},
-        toolCallId: id,
-        toolName: "search",
-        type: "tool-input-available",
-      },
-      { type: "finish" },
-      { messageId: "m", type: "start" },
-      source,
-      { output: ["result"], toolCallId: id, type: "tool-output-available" },
-      { type: "finish" },
-    ];
-    continuation.forEach((chunk) => {
-      const result = resumed.push(chunk);
-      expect(result.problem).toBeUndefined();
-      expect(result).toEqual(normalizer.push(chunk));
-    });
-    const expected = [
-      { kind: "source", partId: id, url: source.url },
-      { kind: "text", partId: "m:1:2", text: "Answer continued" },
-      { kind: "reasoning", partId: "m:1:3", text: "Context added" },
-      { callId: "m:1:4", kind: "tool", result: { output: ["result"] } },
-    ];
-    expect(resumed.checkpoint().snapshot.messages[0]?.parts).toMatchObject(
-      expected,
-    );
-    const message = await sdkMessage([...chunks, ...continuation]);
-    const projected = projectAISdkMessages([message], { streamId: "chat" });
-    expect(projected.problems).toEqual([]);
-    expect(projected.snapshot.messages[0]?.parts).toMatchObject(expected);
-  });
-
-  it.each(["x", "m:0"])(
-    "keeps distinct source IDs after text %s",
-    async (id) => {
-      const chunks: UIMessageChunk[] = [
+  it.each([{ sourceFirst: true }, { sourceFirst: false }])(
+    "keeps tool IDs independent of content IDs across restore and continuation ($sourceFirst)",
+    async ({ sourceFirst }) => {
+      const id = "m:text:0";
+      const next = "m:text:1";
+      const source = { ...sourceA, sourceId: id };
+      const nextSource = { ...sourceB, sourceId: next };
+      const opening: UIMessageChunk[] = [
         { messageId: "m", type: "start" },
+        ...(sourceFirst ? [source] : []),
         { id, type: "text-start" },
-        { delta: "References", id, type: "text-delta" },
+        { id, type: "reasoning-start" },
+        ...(sourceFirst ? [] : [source]),
+        toolInput(id, "first"),
+      ];
+      const ending: UIMessageChunk[] = [
+        { delta: "First", id, type: "text-delta" },
+        { delta: "Context", id, type: "reasoning-delta" },
         { id, type: "text-end" },
-        {
-          sourceId: id,
-          type: "source-url",
-          url: "https://example.com/collided",
-        },
-        {
-          sourceId: `:${id}`,
-          type: "source-url",
-          url: "https://example.com/free",
-        },
+        { id, type: "reasoning-end" },
+        { output: "Done", toolCallId: id, type: "tool-output-available" },
         { type: "finish" },
       ];
-      const message = await sdkMessage(chunks);
-      // Also cover callers that supply the original text ID alongside SDK parts.
-      if (id === "x")
-        message.parts = message.parts.map((part) =>
-          part.type === "text" ? { ...part, id } : part,
-        );
-      const projected = projectAISdkMessages([message], { streamId: "chat" });
-      expect(projected.problems).toEqual([]);
-      const expected = [
-        { kind: "text", partId: id },
-        { kind: "source", partId: `${id}:2` },
-        { kind: "source", partId: `:${id}` },
-      ];
-      expect(assertRecordedReplay(chunks).messages[0]?.parts).toMatchObject(
-        expected,
-      );
-      expect(projected.snapshot.messages[0]?.parts).toMatchObject(expected);
-    },
-  );
-
-  it.each(["complete", "incomplete"] as const)(
-    "keeps a reused wire tool ID local to its message after a %s tool",
-    async (status) => {
-      const first: UIMessageChunk[] = [
-        { messageId: "first", type: "start" },
-        sourceA,
-        ...(status === "complete"
-          ? [
-              toolInput("a", "first"),
-              {
-                output: "Done",
-                toolCallId: "a",
-                type: "tool-output-available",
-              } as const,
-            ]
-          : [
-              {
-                toolCallId: "a",
-                toolName: "lookup",
-                type: "tool-input-start",
-              } as const,
-            ]),
-        { type: "finish" },
-      ];
-      const second: UIMessageChunk[] = [
-        { messageId: "second", type: "start" },
-        ...(status === "complete"
-          ? [
-              {
-                toolCallId: "a",
-                toolName: "lookup",
-                type: "tool-input-start",
-              } as const,
-            ]
-          : []),
-        toolInput("a", "second"),
-        requestApproval("a"),
-        { type: "finish" },
-      ];
-      const messages = await Promise.all([
-        sdkMessage(first),
-        sdkMessage(second),
-      ]);
-      const projection = projectAISdkMessages(messages, { streamId: "chat" });
-      expect(projection.problems).toEqual([]);
-      expect(historyPartIds(projection.snapshot)).toEqual([
-        ["a", "a:2"],
-        ["a"],
-      ]);
-      expectPendingApproval(projection.snapshot, "a");
-
-      const replay = assertRecordedReplay([...first, ...second]);
-      expect(historyPartIds(replay)).toEqual(
-        historyPartIds(projection.snapshot),
-      );
-      expect(replay.interrupts).toEqual(projection.snapshot.interrupts);
-      expect(replay.messages[1]?.parts[0]).toMatchObject({ input: "second" });
-    },
-  );
-
-  it("allocates a tool before an inline citation attached at text-end", async () => {
-    const first: UIMessageChunk[] = [
-      { messageId: "first", type: "start" },
-      toolInput("a:2", "first"),
-      { type: "finish" },
-    ];
-    const tool = [toolInput("a", "second"), requestApproval("a")];
-    const textEnd: UIMessageChunk = {
-      citations: [
-        {
-          source: {
-            id: "a",
-            sourceType: "url",
-            type: "source",
-            url: sourceA.url,
-          },
-        },
-      ],
-      id: "second:0",
-      type: "text-end",
-    };
-    const opening: UIMessageChunk[] = [
-      { messageId: "second", type: "start" },
-      { id: "second:0", type: "text-start" },
-    ];
-    const second: UIMessageChunk[] = [
-      ...opening,
-      ...tool,
-      textEnd,
-      { type: "finish" },
-    ];
-    const messages = await Promise.all([sdkMessage(first), sdkMessage(second)]);
-    // The SDK stores the citation on the text part and discards its arrival position.
-    expect(
-      await sdkMessage([...opening, textEnd, ...tool, { type: "finish" }]),
-    ).toEqual(messages[1]);
-
-    const replay = assertRecordedReplay([...first, ...second]);
-    expect(historyPartIds(replay)).toEqual([["a:2"], ["second:0", "a", "a:2"]]);
-    expectPendingApproval(replay, "a");
-
-    const projection = projectAISdkMessages(messages, { streamId: "chat" });
-    expect(projection.problems).toEqual([]);
-    expect(historyPartIds(projection.snapshot)).toEqual(historyPartIds(replay));
-    expect(projection.snapshot.interrupts).toEqual(replay.interrupts);
-  });
-
-  it("allocates inline citations after tools from later steps", async () => {
-    const chunks: UIMessageChunk[] = [
-      { messageId: "m", type: "start" },
-      { type: "start-step" },
-      { id: "m:1", type: "text-start" },
-      {
-        citations: [
-          {
-            source: {
-              id: "a",
-              sourceType: "url",
-              type: "source",
-              url: sourceA.url,
-            },
-          },
-        ],
-        id: "m:1",
-        type: "text-end",
-      },
-      { type: "finish-step" },
-      { type: "start-step" },
-      toolInput("a", "lookup"),
-      requestApproval("a"),
-      { type: "finish-step" },
-      { type: "finish" },
-    ];
-    const projection = projectAISdkMessages([await sdkMessage(chunks)], {
-      streamId: "chat",
-    });
-    const replay = assertRecordedReplay(chunks);
-    expect(projection.problems).toEqual([]);
-    expect(historyPartIds(replay)).toEqual([["m:1", "a", "a:2"]]);
-    expect(historyPartIds(projection.snapshot)).toEqual(historyPartIds(replay));
-    expectPendingApproval(replay, "a");
-    expect(sourceParts(replay)).toEqual([
-      { kind: "source", partId: "a:2", url: sourceA.url },
-    ]);
-    expect(projection.snapshot.interrupts).toEqual(replay.interrupts);
-    expect(sourceParts(projection.snapshot)).toEqual(sourceParts(replay));
-  });
-
-  it.each(["a:2", "a"])(
-    "agrees on a citation followed by a tool with prior call %s",
-    async (priorCallId) => {
-      const first: UIMessageChunk[] = [
-        { messageId: "first", type: "start" },
-        toolInput(priorCallId, "first"),
-        {
-          output: "Done",
-          toolCallId: priorCallId,
-          type: "tool-output-available",
-        },
-        { type: "finish" },
-      ];
-      const second: UIMessageChunk[] = [
-        { messageId: "second", type: "start" },
-        { type: "start-step" },
-        { id: "second:1", type: "text-start" },
-        citeUrl("second:1", "a", sourceA.url),
-        toolInput("a", "second"),
-        requestApproval("a"),
-        { type: "finish-step" },
-        { type: "finish" },
-      ];
-      const messages = await Promise.all([
-        sdkMessage(first),
-        sdkMessage(second),
-      ]);
-      const projection = projectAISdkMessages(messages, { streamId: "chat" });
-      const normalizer = createAISdkChunkNormalizer("chat");
-      const problems = [...first, ...second].flatMap(
-        (chunk) => normalizer.push(chunk).problem ?? [],
-      );
-      const { snapshot } = normalizer.checkpoint();
-      const duplicate = priorCallId === "a";
-      expect(problems.map(({ code }) => code)).toEqual(
-        duplicate ? ["invalid-transition", "unknown-ai-sdk-tool"] : [],
-      );
-      expect(projection.problems.map(({ code }) => code)).toEqual(
-        duplicate ? ["invalid-transition"] : [],
-      );
-      expect(historyPartIds(snapshot)).toEqual(
-        duplicate
-          ? [["a"], ["second:1", "a"]]
-          : [["a:2"], ["second:1", "a", "a:2"]],
-      );
-      expect(historyPartIds(projection.snapshot)).toEqual(
-        historyPartIds(snapshot),
-      );
-      expect(sourceParts(snapshot)).toEqual([
-        { kind: "source", partId: duplicate ? "a" : "a:2", url: sourceA.url },
-      ]);
-      expect(sourceParts(projection.snapshot)).toEqual(sourceParts(snapshot));
-      if (duplicate) expect(snapshot.interrupts).toEqual([]);
-      else expectPendingApproval(snapshot, "a");
-      expect(projection.snapshot.interrupts).toEqual(snapshot.interrupts);
-    },
-  );
-
-  it.each([
-    { field: "URL", source: { ...sourceA, url: "https://example.com/b" } },
-    { field: "title", source: { ...sourceA, title: "Standalone" } },
-  ])(
-    "reports a conflicting $field and keeps the standalone source",
-    async ({ source }) => {
-      const other = { ...sourceA, sourceId: "other" };
-      const chunks: UIMessageChunk[] = [
+      const continuation: UIMessageChunk[] = [
         { messageId: "m", type: "start" },
-        { type: "start-step" },
-        { id: "m:1", type: "text-start" },
-        citeUrl("m:1", "a", sourceA.url),
-        { id: "m:2", type: "text-start" },
-        citeUrl("m:2", other.sourceId, other.url),
         source,
-        source,
-        toolInput("a", "lookup"),
-        requestApproval("a"),
-        { type: "finish-step" },
-        { type: "start-step" },
-        other,
+        { id: next, type: "text-start" },
+        { delta: "Second", id: next, type: "text-delta" },
+        { id: next, type: "text-end" },
+        { id, type: "reasoning-start" },
+        { delta: "More", id, type: "reasoning-delta" },
+        { id, type: "reasoning-end" },
+        nextSource,
+        toolInput(next, "second"),
+        requestApproval(next),
         { type: "finish" },
       ];
-      const projection = projectAISdkMessages([await sdkMessage(chunks)], {
-        streamId: "chat",
+      const initial = await sdkMessage([...opening, ...ending]);
+      const combined = await sdkMessage(continuation, initial);
+      const projection = projectAISdkMessages([combined], { streamId: "chat" });
+      const uninterrupted = createAISdkChunkNormalizer("chat");
+      opening.forEach((chunk) => {
+        expect(uninterrupted.push(chunk).problem).toBeUndefined();
       });
-      const normalizer = createAISdkChunkNormalizer("chat");
-      const results = chunks.map(normalizer.push);
-      const { snapshot } = normalizer.checkpoint();
-      expect(results.flatMap(({ problem }) => problem ?? [])).toEqual([
-        {
-          code: "conflicting-ai-sdk-source",
-          message: 'Conflicting source "a" in message "m".',
-        },
-      ]);
-      expect(projection.problems).toEqual(
-        results.flatMap(({ problem }) => problem ?? []),
+      const replay = createAISdkChunkNormalizer(
+        structuredClone(uninterrupted.checkpoint()),
       );
-      expect(results.find(({ problem }) => problem)).toBe(results.at(-1));
-      expect(results.at(-1)?.events).toMatchObject([
-        { messageId: "m", type: "message.finish" },
-      ]);
+      [...ending, ...continuation].forEach((chunk) => {
+        const result = replay.push(chunk);
+        expect(result.problem).toBeUndefined();
+        expect(result).toEqual(uninterrupted.push(chunk));
+      });
+      const { snapshot } = replay.checkpoint();
+      const expected = [
+        ...(sourceFirst
+          ? [id, `${id}:2`, "m:reasoning:0"]
+          : [id, "m:reasoning:0", `${id}:2`]),
+        id,
+        next,
+        "m:reasoning:1",
+        `${next}:2`,
+        next,
+      ];
+      expect(historyPartIds(snapshot)).toEqual([expected]);
       expect(sourceParts(snapshot)).toEqual([
         {
           kind: "source",
-          partId: "a",
-          ...("title" in source ? { title: source.title } : {}),
+          partId: sourceFirst ? id : `${id}:2`,
           url: source.url,
         },
-        { kind: "source", partId: other.sourceId, url: other.url },
+        { kind: "source", partId: `${next}:2`, url: nextSource.url },
       ]);
-      expect(sourceParts(projection.snapshot)).toEqual(sourceParts(snapshot));
-      expect(historyPartIds(snapshot)).toEqual([
-        ["m:1", "m:2", "a", "a:2", other.sourceId],
-      ]);
-      expect(historyPartIds(projection.snapshot)).toEqual(
-        historyPartIds(snapshot),
-      );
-      expectPendingApproval(snapshot, "a:2");
+      expectPendingApproval(snapshot, next);
+      expect(projection.problems).toEqual([]);
+      expect(projection.snapshot.messages).toEqual(snapshot.messages);
       expect(projection.snapshot.interrupts).toEqual(snapshot.interrupts);
     },
   );
 
-  it("keeps the tool and approval when text spans steps before a clashing tool", async () => {
+  it("rejects a duplicate tool ID across messages without binding it to the later message", async () => {
     const first: UIMessageChunk[] = [
       { messageId: "first", type: "start" },
-      toolInput("a:2", "first"),
-      { output: "Done", toolCallId: "a:2", type: "tool-output-available" },
+      sourceA,
+      toolInput("a", "first"),
+      { output: "Done", toolCallId: "a", type: "tool-output-available" },
       { type: "finish" },
     ];
     const second: UIMessageChunk[] = [
       { messageId: "second", type: "start" },
-      { type: "start-step" },
-      { id: "second:1", type: "text-start" },
-      { type: "finish-step" },
-      { type: "start-step" },
-      citeUrl("second:1", "a", sourceA.url),
-      toolInput("a", "second"),
-      requestApproval("a"),
-      { type: "finish-step" },
+      toolInput("a", "duplicate"),
+      sourceB,
+      toolInput("new", "second"),
+      requestApproval("new"),
       { type: "finish" },
     ];
     const messages = await Promise.all([sdkMessage(first), sdkMessage(second)]);
     const projection = projectAISdkMessages(messages, { streamId: "chat" });
-    const replay = assertRecordedReplay([...first, ...second]);
-    expect(projection.problems).toEqual([]);
-    expect(historyPartIds(replay)).toEqual([["a:2"], ["second:1", "a", "a:2"]]);
-    expect(historyPartIds(projection.snapshot)).toEqual(historyPartIds(replay));
-    expectPendingApproval(replay, "a");
-    expect(projection.snapshot.interrupts).toEqual(replay.interrupts);
-    expect(sourceParts(replay)).toEqual([
-      { kind: "source", partId: "a:2", url: sourceA.url },
-    ]);
-    expect(sourceParts(projection.snapshot)).toEqual(sourceParts(replay));
-  });
-
-  it("keeps the standalone URL when a conflicting citation spans steps", async () => {
-    const chunks: UIMessageChunk[] = [
-      { messageId: "m", type: "start" },
-      { type: "start-step" },
-      { id: "m:1", type: "text-start" },
-      { type: "finish-step" },
-      { type: "start-step" },
-      citeUrl("m:1", "a", sourceA.url),
-      sourceB,
-      { type: "finish" },
-    ];
-    const projection = projectAISdkMessages([await sdkMessage(chunks)], {
-      streamId: "chat",
-    });
     const normalizer = createAISdkChunkNormalizer("chat");
-    const problems = chunks.flatMap(
-      (chunk) => normalizer.push(chunk).problem ?? [],
-    );
-    const { snapshot } = normalizer.checkpoint();
-    expect(problems).toEqual([sourceConflict("m", "a")]);
-    expect(projection.problems).toEqual(problems);
-    expect(historyPartIds(projection.snapshot)).toEqual(
-      historyPartIds(snapshot),
-    );
-    expect(sourceParts(snapshot)).toEqual([
-      { kind: "source", partId: "a", url: sourceB.url },
+    const results = [...first, ...second].map(normalizer.push);
+    const checkpoint = normalizer.checkpoint();
+    expect(
+      checkpoint.partIds[1]?.[1].map((binding) => binding.slice(0, 3)),
+    ).toEqual([
+      ["source", "a", "a"],
+      ["tool", "new", "new"],
     ]);
-    expect(sourceParts(projection.snapshot)).toEqual(sourceParts(snapshot));
-    expect(projection.snapshot.interrupts).toEqual(snapshot.interrupts);
+    expect(results.flatMap(({ problem }) => problem ?? [])).toMatchObject([
+      { code: "invalid-transition" },
+    ]);
+    expect(projection.problems).toMatchObject([{ code: "invalid-transition" }]);
+    expect(historyPartIds(checkpoint.snapshot)).toEqual([
+      ["a", "a"],
+      ["a", "new"],
+    ]);
+    expect(projection.snapshot.messages).toEqual(checkpoint.snapshot.messages);
+    expectPendingApproval(checkpoint.snapshot, "new");
+    expect(projection.snapshot.interrupts).toEqual(
+      checkpoint.snapshot.interrupts,
+    );
   });
 
   it("reports repeated standalone conflicts once, including after restore", async () => {
@@ -832,181 +527,120 @@ describe("AI SDK adapters", () => {
   });
 
   it.each([
-    { boundary: "finish", terminal: { type: "finish" } },
-    { boundary: "abort", terminal: { type: "abort" } },
     {
-      boundary: "next message",
-      terminal: { messageId: "next", type: "start" },
+      cite: true,
+      continueMessage: true,
+      scenario: "an approval continuation",
+      standalone: false,
     },
-  ] satisfies { boundary: string; terminal: UIMessageChunk }[])(
-    "keeps message citation order through steps and restore until $boundary",
-    async ({ terminal }) => {
+    {
+      cite: true,
+      continueMessage: true,
+      scenario: "a standalone source after an approval continuation",
+      standalone: true,
+    },
+    {
+      cite: false,
+      continueMessage: false,
+      scenario: "an SDK text part without its wire ID",
+      standalone: false,
+    },
+  ])(
+    "keeps tool and source parity for $scenario",
+    async ({ cite, continueMessage, standalone }) => {
+      const earlier: UIMessageChunk[] = [
+        { messageId: "earlier", type: "start" },
+        toolInput("a:2", "earlier"),
+        { output: "Done", toolCallId: "a:2", type: "tool-output-available" },
+        { type: "finish" },
+      ];
+      const textId = cite ? "text" : "a";
+      const ack = { approved: true, id: "approved" };
       const opening: UIMessageChunk[] = [
         { messageId: "m", type: "start" },
-        { type: "start-step" },
-        { id: "m:1", type: "text-start" },
-        { id: "m:2", type: "text-start" },
-        citeUrl("m:2", "a", sourceA.url),
-      ];
-      const ending: UIMessageChunk[] = [
-        { type: "finish-step" },
-        { type: "start-step" },
-        citeUrl("m:1", "ref", sourceA.url),
-        { ...sourceB, sourceId: "ref" },
-        toolInput("a", "lookup"),
-        requestApproval("a"),
-        { type: "finish-step" },
-      ];
-      const chunks = [...opening, ...ending];
-      const normalizer = createAISdkChunkNormalizer("chat");
-      opening.forEach((chunk) => {
-        expect(normalizer.push(chunk).problem).toBeUndefined();
-      });
-      const resumed = createAISdkChunkNormalizer(
-        structuredClone(normalizer.checkpoint()),
-      );
-      ending.forEach((chunk) => {
-        const result = resumed.push(chunk);
-        expect(result.problem).toBeUndefined();
-        expect(result).toEqual(normalizer.push(chunk));
-      });
-      const message = await sdkMessage(chunks);
-      const streaming = projectAISdkMessages([message], {
-        status: "streaming",
-        streamId: "chat",
-      });
-      const standalone = { kind: "source", partId: "ref", url: sourceB.url };
-      expect(streaming.problems).toEqual([]);
-      expect(sourceParts(streaming.snapshot)).toEqual([standalone]);
-      expect(sourceParts(resumed.checkpoint().snapshot)).toEqual([standalone]);
-
-      const result = resumed.push(terminal);
-      expect(result).toEqual(normalizer.push(terminal));
-      expect(result.problem).toEqual(sourceConflict("m", "ref"));
-      const messages =
-        terminal.type === "start"
+        { id: textId, type: "text-start" },
+        { delta: "Answer", id: textId, type: "text-delta" },
+        cite
+          ? citeUrl(textId, "a", sourceA.url)
+          : { id: textId, type: "text-end" },
+        ...(continueMessage
           ? [
-              message,
-              { id: "next", parts: [], role: "assistant" } satisfies UIMessage,
+              toolInput("prior", "first"),
+              requestApproval("prior", ack.id),
+              { type: "finish" } as const,
             ]
-          : [message];
-      const projection = projectAISdkMessages(messages, {
-        ...(terminal.type === "abort" && { status: "aborted" }),
+          : []),
+      ];
+      const continuation: UIMessageChunk[] = [
+        ...(continueMessage
+          ? [
+              { messageId: "m", type: "start" } as const,
+              {
+                data: ack,
+                id: "confirmed",
+                type: "data-agent-approval-ack",
+              } as const,
+            ]
+          : []),
+        ...(standalone ? [sourceB] : []),
+        toolInput("a", "second"),
+        requestApproval("a"),
+        { type: "finish" },
+      ];
+      const prior = await sdkMessage(earlier);
+      const message = continueMessage
+        ? await sdkMessage(continuation, await sdkMessage(opening))
+        : await sdkMessage([...opening, ...continuation]);
+      const projection = projectAISdkMessages([prior, message], {
+        isTrustedApprovalAck: (id, data) =>
+          id === "m" && JSON.stringify(data) === JSON.stringify(ack),
         streamId: "chat",
       });
-      expect(projection.problems).toEqual([result.problem]);
-      expect(historyPartIds(result.snapshot)[0]).toEqual([
-        "m:1",
-        "m:2",
-        "ref",
-        "a",
-        "a:2",
+      const normalizer = createAISdkChunkNormalizer("chat");
+      const results = [...earlier, ...opening, ...continuation].map(
+        normalizer.push,
+      );
+      const { snapshot } = normalizer.checkpoint();
+
+      const expectedSources = standalone
+        ? [{ kind: "source", partId: "a", url: sourceB.url }]
+        : [];
+      if (standalone) {
+        expect(sourceParts(snapshot)).toEqual(expectedSources);
+        expect(sourceParts(projection.snapshot)).toEqual(expectedSources);
+      }
+      const nextApproval = { callId: "a", id: "next-approval" };
+      expect(snapshot.interrupts).toContainEqual(
+        expect.objectContaining(nextApproval),
+      );
+      expect(projection.snapshot.interrupts).toEqual(snapshot.interrupts);
+      expect(results.flatMap(({ problem }) => problem ?? [])).toEqual([]);
+      expect(projection.problems).toEqual([]);
+      expect(historyPartIds(snapshot)).toEqual([
+        ["a:2"],
+        [
+          "m:text:0",
+          ...(continueMessage ? ["prior"] : []),
+          ...(standalone ? ["a"] : []),
+          "a",
+        ],
       ]);
       expect(historyPartIds(projection.snapshot)).toEqual(
-        historyPartIds(result.snapshot),
+        historyPartIds(snapshot),
       );
-      expectPendingApproval(result.snapshot, "a");
-      expect(projection.snapshot.interrupts).toEqual(
-        result.snapshot.interrupts,
-      );
-      expect(sourceParts(result.snapshot)).toEqual([
-        standalone,
-        { kind: "source", partId: "a:2", url: sourceA.url },
-      ]);
-      expect(sourceParts(projection.snapshot)).toEqual(
-        sourceParts(result.snapshot),
-      );
+      expect(sourceParts(snapshot)).toEqual(expectedSources);
     },
   );
 
-  it("restores buffered citations and allocates them in text part order", async () => {
-    const second = "https://example.com/b";
-    const opening: UIMessageChunk[] = [
-      { messageId: "m", type: "start" },
-      { type: "start-step" },
-      { id: "m:1", type: "text-start" },
-      { id: "m:2", type: "text-start" },
-      citeUrl("m:2", "b", second),
-    ];
-    const ending: UIMessageChunk[] = [
-      citeUrl("m:1", "a", sourceA.url),
-      toolInput("b", "lookup"),
-      requestApproval("b"),
-      { type: "finish" },
-    ];
+  it("normalizes empty checkpoint bindings through restore", () => {
     const normalizer = createAISdkChunkNormalizer("chat");
-    opening.forEach((chunk) => {
-      expect(normalizer.push(chunk).problem).toBeUndefined();
-    });
-    const checkpoint = JSON.parse(
-      JSON.stringify(normalizer.checkpoint()),
-    ) as ReturnType<typeof normalizer.checkpoint>;
-    expect(sourceParts(checkpoint.snapshot)).toEqual([]);
-    const streaming = projectAISdkMessages([await sdkMessage(opening)], {
-      status: "streaming",
-      streamId: "chat",
-    });
-    expect(sourceParts(streaming.snapshot)).toEqual([]);
-    const resumed = createAISdkChunkNormalizer(checkpoint);
-    ending.forEach((chunk) => {
-      const result = resumed.push(chunk);
-      expect(result.problem).toBeUndefined();
-      expect(result).toEqual(normalizer.push(chunk));
-    });
-    const { snapshot } = resumed.checkpoint();
-    const projection = projectAISdkMessages(
-      [await sdkMessage([...opening, ...ending])],
-      { streamId: "chat" },
+    normalizer.push({ messageId: "empty", type: "start" });
+    normalizer.push({ type: "finish" });
+    const checkpoint = structuredClone(normalizer.checkpoint());
+    expect(checkpoint.partIds).toEqual([]);
+    expect(createAISdkChunkNormalizer(checkpoint).checkpoint()).toEqual(
+      checkpoint,
     );
-    expect(projection.problems).toEqual([]);
-    expect(historyPartIds(snapshot)).toEqual([["m:1", "m:2", "b", "a", "b:2"]]);
-    expect(historyPartIds(projection.snapshot)).toEqual(
-      historyPartIds(snapshot),
-    );
-    expect(sourceParts(snapshot)).toEqual([
-      { kind: "source", partId: "a", url: sourceA.url },
-      { kind: "source", partId: "b:2", url: second },
-    ]);
-    expect(sourceParts(projection.snapshot)).toEqual(sourceParts(snapshot));
-    expectPendingApproval(snapshot, "b");
-    expect(projection.snapshot.interrupts).toEqual(snapshot.interrupts);
-  });
-
-  it("releases a rejected tool ID so the next source can claim it", async () => {
-    const first: UIMessageChunk[] = [
-      { messageId: "first", type: "start" },
-      sourceA,
-      toolInput("a", "first"),
-      { type: "finish" },
-    ];
-    const second: UIMessageChunk[] = [
-      { messageId: "second", type: "start" },
-      { ...sourceA, sourceId: "earlier" },
-      toolInput("a:2", "rejected"),
-      { ...sourceA, sourceId: "a:2" },
-      toolInput("a", "second"),
-      requestApproval("a"),
-      { type: "finish" },
-    ];
-    const messages = await Promise.all([sdkMessage(first), sdkMessage(second)]);
-    const projection = projectAISdkMessages(messages, { streamId: "chat" });
-    expect(projection.problems).toMatchObject([{ code: "invalid-transition" }]);
-    expect(historyPartIds(projection.snapshot)).toEqual([
-      ["a", "a:2"],
-      ["earlier", "a:2", "a"],
-    ]);
-    expectPendingApproval(projection.snapshot, "a");
-
-    const normalizer = createAISdkChunkNormalizer("chat");
-    const results = [...first, ...second].map(normalizer.push);
-    expect(results.flatMap(({ problem }) => problem?.code ?? [])).toEqual([
-      "invalid-transition",
-    ]);
-    const { snapshot } = normalizer.checkpoint();
-    expect(historyPartIds(snapshot)).toEqual(
-      historyPartIds(projection.snapshot),
-    );
-    expect(snapshot.interrupts).toEqual(projection.snapshot.interrupts);
   });
 
   it("submits a denial through the real Chat and keeps it pending locally", async () => {
@@ -1087,72 +721,35 @@ describe("AI SDK adapters", () => {
     expect(snapshot.interrupts[0]?.decision).toBeUndefined();
   });
 
-  it("projects and replays citations once per source ID and message", async () => {
-    const citation = {
-      source: {
-        id: "0",
-        sourceType: "url",
-        type: "source",
-        url: "https://example.com/reference",
-      },
-      startIndex: 0,
-    } as const;
+  it("projects and replays standalone document sources", async () => {
     const document = {
-      source: {
-        filename: "notes.pdf",
-        id: "document",
-        mediaType: "application/pdf",
-        sourceType: "document",
-        title: "Notes",
-        type: "source",
-      },
+      filename: "notes.pdf",
+      mediaType: "application/pdf",
+      sourceId: "document",
+      title: "Notes",
+      type: "source-document",
     } as const;
     const chunks: UIMessageChunk[] = [
       { messageId: "source", type: "start" },
-      { id: "source:0", type: "text-start" },
-      { delta: "References", id: "source:0", type: "text-delta" },
-      {
-        citations: [
-          { source: { ...citation.source, url: "javascript:alert(1)" } },
-          citation,
-          citation,
-          document,
-        ],
-        id: "source:0",
-        type: "text-end",
-      },
-      { sourceId: "0", type: "source-url", url: citation.source.url },
+      document,
+      document,
       { type: "finish" },
     ];
-    const message = await sdkMessage(chunks);
-    const snapshots = [
-      assertRecordedReplay(chunks),
-      projectAISdkMessages([message], { streamId: "chat" }).snapshot,
-    ];
-    snapshots.forEach((frame) => {
-      expect(frame.messages[0]?.parts).toMatchObject([
-        { kind: "text", partId: "source:0", text: "References" },
-        { kind: "source", partId: "0", url: citation.source.url },
-        { filename: "notes.pdf", kind: "source", title: "Notes" },
-      ]);
-      const normalizer = createAISdkChunkNormalizer(frame);
-      normalizer.push({ messageId: "source", type: "start" });
-      const duplicate = normalizer.push({
-        sourceId: "0",
-        type: "source-url",
-        url: citation.source.url,
-      });
-      expect(duplicate.events).toEqual([]);
-      normalizer.push({ messageId: "another-message", type: "start" });
-      const next = normalizer.push({
-        sourceId: "0",
-        type: "source-url",
-        url: citation.source.url,
-      });
-      expect(next.events).toMatchObject([
-        { messageId: "another-message", type: "source.add" },
-      ]);
+    const projection = projectAISdkMessages([await sdkMessage(chunks)], {
+      streamId: "chat",
     });
+    expect(projection.problems).toEqual([]);
+    const replay = assertRecordedReplay(chunks);
+    expect(projection.snapshot.messages).toEqual(replay.messages);
+    expect(sourceParts(replay)).toEqual([
+      {
+        filename: "notes.pdf",
+        kind: "source",
+        mediaType: "application/pdf",
+        partId: "document",
+        title: "Notes",
+      },
+    ]);
   });
 
   it("hydrates streaming text input without adding JSON quotes", () => {

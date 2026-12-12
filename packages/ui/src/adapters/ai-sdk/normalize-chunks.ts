@@ -18,28 +18,20 @@ import {
   allocateId,
   applicationEvent,
   applyEvents,
-  applySourceEvents,
   approvalResponse,
   type EventBody,
-  type PreparedSource,
-  prepareSource,
-  readCitations,
+  sourceEvent,
 } from "./events";
 import { type PartIdBinding, PartIds } from "./part-ids";
 
 export type AISdkChunkResult = {
   events: readonly AgentUiEventV1[];
-  /** Source conflicts leave committed events valid. */
   problem?: AgentUiProblem;
   snapshot: AgentUiSnapshot;
 };
 
-/** The frame, part IDs, reported source conflicts, and pending citations. */
+/** The frame and its wire-to-core ID mappings. */
 export type AISdkChunkCheckpoint = {
-  readonly citations?: readonly (readonly [
-    string,
-    readonly PreparedSource[],
-  ])[];
   readonly partIds: readonly (readonly [string, readonly PartIdBinding[]])[];
   readonly snapshot: AgentUiSnapshot;
   readonly sourceConflicts?: readonly (readonly [string, readonly string[]])[];
@@ -60,7 +52,6 @@ const resetStepProblem: AgentUiProblem = {
 class ChunkNormalizer {
   #snapshot: AgentUiSnapshot;
   #active: string | undefined;
-  readonly #citations: Map<string, readonly PreparedSource[]>;
   readonly #partIds: Map<string, PartIds>;
 
   constructor(snapshot: AgentUiSnapshot, checkpoint?: AISdkChunkCheckpoint) {
@@ -70,7 +61,6 @@ class ChunkNormalizer {
         message.role === "assistant" && message.status === "streaming",
     );
     this.#active = message?.id;
-    this.#citations = new Map(checkpoint?.citations);
     const bindings = new Map(checkpoint?.partIds);
     const conflicts = new Map(checkpoint?.sourceConflicts);
     this.#partIds = new Map(
@@ -82,12 +72,15 @@ class ChunkNormalizer {
   }
 
   checkpoint = (): AISdkChunkCheckpoint => ({
-    citations: [...this.#citations],
-    partIds: Array.from(this.#partIds, ([id, ids]) => [id, ids.checkpoint()]),
+    partIds: this.#snapshot.messages.flatMap(({ id }) => {
+      const ids = this.#partIds.get(id);
+      return ids?.size ? [[id, ids.checkpoint()]] : [];
+    }),
     snapshot: this.#snapshot,
-    sourceConflicts: [...this.#partIds].flatMap(([id, ids]) =>
-      ids.sourceConflicts.size > 0 ? [[id, [...ids.sourceConflicts]]] : [],
-    ),
+    sourceConflicts: this.#snapshot.messages.flatMap(({ id }) => {
+      const conflicts = this.#partIds.get(id)?.sourceConflicts;
+      return conflicts?.size ? [[id, [...conflicts]]] : [];
+    }),
   });
 
   #commit(events: readonly EventBody[]): AISdkChunkResult {
@@ -125,34 +118,6 @@ class ChunkNormalizer {
     return result;
   }
 
-  #withSources(
-    messageId: string,
-    sources: readonly PreparedSource[],
-    apply: (events: readonly EventBody[]) => AISdkChunkResult,
-  ) {
-    const current = this.#partIds.get(messageId);
-    const ids = current ?? new PartIds();
-    const result = applySourceEvents(sources, { ids, messageId }, apply);
-    if (!current && ids.size > 0) this.#partIds.set(messageId, ids);
-    return result;
-  }
-
-  #finishMessage(events: readonly EventBody[]) {
-    if (this.#citations.size === 0) return this.#commit(events);
-    const message = this.#snapshot.messages.find(
-      ({ id }) => id === this.#active,
-    );
-    if (!message) return this.#commit(events);
-    const citations = message.parts.flatMap((part) =>
-      part.kind === "text" ? (this.#citations.get(part.partId) ?? []) : [],
-    );
-    return this.#withSources(message.id, citations, (sources) => {
-      const result = this.#commit([...sources, ...events]);
-      if (!result.problem) this.#citations.clear();
-      return result;
-    });
-  }
-
   #withinMessage(messageId: string, events: readonly EventBody[]) {
     if (this.#active === messageId) return this.#commit(events);
     const start: EventBody = {
@@ -160,7 +125,7 @@ class ChunkNormalizer {
       role: "assistant",
       type: "message.start",
     };
-    const result = this.#finishMessage([
+    const result = this.#commit([
       ...(this.#active === undefined
         ? []
         : [
@@ -186,14 +151,14 @@ class ChunkNormalizer {
     const messageId = this.#active;
     const result =
       status === "error"
-        ? this.#finishMessage([
+        ? this.#commit([
             {
               error: { message },
               ...(messageId === undefined ? {} : { messageId }),
               type: "error",
             },
           ])
-        : this.#finishMessage(
+        : this.#commit(
             messageId === undefined
               ? []
               : [{ messageId, status, type: "message.finish" }],
@@ -230,34 +195,45 @@ class ChunkNormalizer {
         });
   }
 
+  #textIsStreaming(messageId: string, partId: string) {
+    return this.#snapshot.messages
+      .find(({ id }) => id === messageId)
+      ?.parts.some(
+        (part) =>
+          (part.kind === "text" || part.kind === "reasoning") &&
+          part.partId === partId &&
+          part.streaming,
+      );
+  }
+
   #pushText(chunk: TextChunk) {
     const messageId = this.#messageId();
     const kind = chunk.type.startsWith("text-") ? "text" : "reasoning";
     return this.#withPartIds(messageId, (ids) => {
       const current = ids.get(kind, chunk.id);
       const start = chunk.type.endsWith("-start");
-      if (start && current !== undefined) {
+      if (
+        start &&
+        current !== undefined &&
+        this.#textIsStreaming(messageId, current)
+      ) {
         return this.#idle({
           code: "duplicate-ai-sdk-part",
           message: `Part "${chunk.id}" has already started in this message.`,
         });
       }
-      const partId = start ? ids.allocate(kind, chunk.id) : current;
+      const partId = start
+        ? ids.allocateText(kind, messageId, chunk.id)
+        : current;
       if (partId === undefined) {
         return this.#idle({
           code: "unknown-ai-sdk-part",
           message: `Unknown ${kind} part "${chunk.id}".`,
         });
       }
-      const result = this.#withinMessage(messageId, [
+      return this.#withinMessage(messageId, [
         textEvent(chunk, messageId, partId),
       ]);
-      const citations =
-        !result.problem && chunk.type === "text-end"
-          ? readCitations(chunk.citations)
-          : [];
-      if (citations.length > 0) this.#citations.set(partId, citations);
-      return result;
     });
   }
 
@@ -304,9 +280,12 @@ class ChunkNormalizer {
     if ("toolCallId" in chunk) return this.#pushTool(chunk);
     if ("sourceId" in chunk) {
       const messageId = this.#messageId();
-      return this.#withSources(messageId, [prepareSource(chunk)], (events) =>
-        this.#withinMessage(messageId, events),
-      );
+      return this.#withPartIds(messageId, (ids) => {
+        const event = sourceEvent(chunk, { ids, messageId });
+        return event && "type" in event
+          ? this.#withinMessage(messageId, [event])
+          : this.#idle(event);
+      });
     }
     if ("id" in chunk && chunk.type !== "steering-message")
       return this.#pushText(chunk);
