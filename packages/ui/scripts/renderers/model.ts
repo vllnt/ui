@@ -2,6 +2,7 @@ import type { ComponentContract, ContractProps, ContractValue } from "@vllnt/ui-
 import { z } from "zod";
 
 import { badgeRecipe } from "../../src/components/atoms/badge/badge.recipe.ts";
+import { buttonInteraction, buttonLayout, buttonRecipe } from "../../src/components/atoms/button/button.recipe.ts";
 import { headingBase, headingSize } from "../../src/components/atoms/heading/heading.recipe.ts";
 import type { DefinitionWebRender } from "../../src/lib/component-definition.ts";
 
@@ -18,8 +19,14 @@ const headingRecipe = {
   variants: { size: headingSize },
 };
 
-const recipes = new Map<string, typeof badgeRecipe | typeof headingRecipe>([
+const buttonStyle = {
+  ...buttonRecipe,
+  base: { layout: buttonLayout, interaction: buttonInteraction },
+};
+
+const recipes = new Map<string, typeof badgeRecipe | typeof buttonStyle | typeof headingRecipe>([
   ["badge", badgeRecipe],
+  ["button", buttonStyle],
   ["heading", headingRecipe],
 ]);
 
@@ -33,8 +40,28 @@ const leadingAttributes = z.unknown()
   )
   .pipe(z.object({ "aria-hidden": z.literal("true") }).catchall(z.string()));
 
+const buttonRoot = z.strictObject({
+  tag: z.literal("button"),
+  slot: z.strictObject({
+    prop: z.literal("asChild"),
+    targets: z.strictObject({
+      wc: z.literal("light-dom-element"),
+      vue: z.literal("default-slot-vnode"),
+      svelte: z.literal("snippet-with-root-props"),
+      solid: z.literal("child-element"),
+    }),
+  }),
+  disabled: z.literal("forward"),
+  form: z.strictObject({
+    type: z.literal("type"),
+    attributes: z.tuple([z.literal("form"), z.literal("name"), z.literal("value")]),
+  }),
+  keyboard: z.literal("native"),
+  unstyled: z.literal("unstyled"),
+});
+
 const webRenderSchema = z.strictObject({
-  root: z.union([z.literal("span"), z.strictObject({ headingLevel: z.string() })]),
+  root: z.union([z.literal("span"), z.strictObject({ headingLevel: z.string() }), buttonRoot]),
   content: z.literal("children"),
   leading: z.strictObject({
     when: z.string(),
@@ -47,6 +74,24 @@ const webRenderSchema = z.strictObject({
 /** Common props with web restatements taking precedence, as in `ContractPropsFor`. */
 export function webContractProps(contract: ComponentContract): ContractProps {
   return { ...contract.props, ...contract.platforms.web?.props };
+}
+
+/** Props consumed by the native button and its slot. */
+function buttonSemanticProps(id: string, props: ContractProps, root: z.infer<typeof buttonRoot>) {
+  const { children, disabled } = props;
+  const slot = props[root.slot.prop];
+  const type = props[root.form.type];
+  if (children?.type !== "node") {
+    throw new Error(`${id}: a button root needs a node children prop.`);
+  }
+  if (slot?.type !== "boolean" || slot.default !== false || disabled?.type !== "boolean" || disabled.default !== false) {
+    throw new Error(`${id}: a button root needs boolean asChild and disabled props defaulting to false.`);
+  }
+  if (type?.type !== "enum" || type.default !== "button" || type.values?.length !== 3 ||
+      !["button", "submit", "reset"].every((value) => type.values?.includes(value))) {
+    throw new Error(`${id}: a button root needs the button, submit and reset types with button as the default.`);
+  }
+  return ["children", root.slot.prop, "disabled", root.form.type];
 }
 
 /** Resolve the inputs a web emitter can consume from an opted-in definition. */
@@ -68,7 +113,7 @@ export function buildRendererModel(id: string, contract: ComponentContract, inpu
     throw new Error(`${id}: webRender.leading.when must name a boolean web contract prop (got "${leading.when}").`);
   }
 
-  const headingLevel = root === "span" ? undefined : root.headingLevel;
+  const headingLevel = root !== "span" && "headingLevel" in root ? root.headingLevel : undefined;
   if (headingLevel !== undefined) {
     const property = props[headingLevel];
     const values = property?.values;
@@ -82,8 +127,11 @@ export function buildRendererModel(id: string, contract: ComponentContract, inpu
     }
   }
 
+  const button = root !== "span" && "tag" in root ? root : undefined;
+  const semanticProps = button ? buttonSemanticProps(id, props, button) : [];
+
   for (const [name, property] of Object.entries(props)) {
-    if (name === headingLevel) continue;
+    if (name === headingLevel || semanticProps.includes(name)) continue;
     if (property.type !== "enum" && property.type !== "boolean") {
       throw new Error(`${id}: web prop "${name}" has unsupported contract type "${property.type}".`);
     }
@@ -92,6 +140,7 @@ export function buildRendererModel(id: string, contract: ComponentContract, inpu
       throw new Error(`${id}: web prop "${name}" is missing from the recipe variants.`);
     }
     const keys = Object.keys(axis);
+    if (button && name === "variant") keys.push(button.unstyled);
     const variants = numericVariants?.includes(name) ? keys.map(Number) : keys;
     const values = property.type === "boolean" ? ["false", "true"] : property.values ?? [];
     if (variants.length !== values.length || variants.some((value) => !values.includes(value))) {

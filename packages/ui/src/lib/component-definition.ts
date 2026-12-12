@@ -27,6 +27,28 @@ type WebPropertyMatching<TContract extends ComponentContract, TProperty> = {
 }[keyof WebProps<TContract>] &
   string;
 
+/** A native button, or one child element carrying the same props and its own semantics. */
+type DefinitionButtonRoot = {
+  readonly disabled: "forward";
+  readonly form: {
+    readonly attributes: readonly ["form", "name", "value"];
+    readonly type: "type";
+  };
+  readonly keyboard: "native";
+  readonly slot: {
+    readonly prop: "asChild";
+    readonly targets: {
+      readonly solid: "child-element";
+      readonly svelte: "snippet-with-root-props";
+      readonly vue: "default-slot-vnode";
+      readonly wc: "light-dom-element";
+    };
+  };
+  readonly tag: "button";
+  /** Bypass the recipe and use the caller's classes. */
+  readonly unstyled: "unstyled";
+};
+
 /** The DOM shape a generated web renderer can draw from plain data. */
 export type DefinitionWebRender<
   TWhen extends string = string,
@@ -42,16 +64,18 @@ export type DefinitionWebRender<
     readonly tag: "span";
     readonly when: TWhen;
   };
-  /** A fixed span or an h1–h6 element selected by a numeric contract prop. */
-  readonly root: "span" | { readonly headingLevel: TLevel };
+  readonly root:
+    | "span"
+    | DefinitionButtonRoot
+    | { readonly headingLevel: TLevel };
 };
 
-/** Props a story or a case passes: the contract's web props with their contract values, plus text children. */
+/** Story and case args take contract values, text children, and the inherited className. */
 export type DefinitionArguments<TContract extends ComponentContract> = {
   readonly [TName in keyof WebProps<TContract>]?: WebProps<TContract>[TName] extends ContractProperty
     ? ContractPropertyValue<WebProps<TContract>[TName]>
     : never;
-} & { readonly children?: string };
+} & { readonly children?: string; readonly className?: string };
 
 /** One component drawn inside a story's row. */
 export type DefinitionRowItem<TArguments> = {

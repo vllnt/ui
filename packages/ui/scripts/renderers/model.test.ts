@@ -4,8 +4,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 
+import type { ContractProps } from "@vllnt/ui-core";
+
 import { definition } from "../../src/components/atoms/badge/badge.definition.ts";
 import { badgeRecipe } from "../../src/components/atoms/badge/badge.recipe.ts";
+import { definition as buttonDefinition } from "../../src/components/atoms/button/button.definition.ts";
+import { buttonRecipe } from "../../src/components/atoms/button/button.recipe.ts";
 import { definition as headingDefinition } from "../../src/components/atoms/heading/heading.definition.ts";
 import { headingSize } from "../../src/components/atoms/heading/heading.recipe.ts";
 import { loadDefinitions } from "../lib/definition-generator.ts";
@@ -19,10 +23,10 @@ function scratch(context: TestContext): string {
   return directory;
 }
 
-test("discovers Badge and Heading and binds their source recipes", async () => {
+test("discovers Badge, Button and Heading and binds their source recipes", async () => {
   const definitions = await loadDefinitions(join(import.meta.dirname, "../../src/components"));
   const models = definitions.flatMap(({ renderer }) => renderer ? [renderer] : []);
-  assert.deepEqual(models.map(({ id }) => id), ["badge", "heading"]);
+  assert.deepEqual(models.map(({ id }) => id), ["badge", "button", "heading"]);
   assert.equal(models[0]?.recipe, badgeRecipe);
   assert.deepEqual(models[0]?.webRender, {
     root: "span",
@@ -35,10 +39,18 @@ test("discovers Badge and Heading and binds their source recipes", async () => {
     },
   });
   assert.equal(models[0]?.props.variant?.default, undefined);
-  assert.deepEqual(models[1]?.webRender, headingDefinition.webRender);
-  assert.equal(models[1]?.recipe.variants.size, headingSize);
-  assert.equal(models[1]?.props.level?.default, 2);
-  assert.equal(models[1]?.props.size?.default, undefined);
+  assert.deepEqual(models[1]?.webRender, buttonDefinition.webRender);
+  assert.equal(models[1]?.recipe.variants, buttonRecipe.variants);
+  assert.equal(models[1]?.props.children?.type, "node");
+  assert.equal(models[1]?.props.asChild?.default, false);
+  assert.equal(models[1]?.props.disabled?.default, false);
+  assert.equal(models[1]?.props.type?.default, "button");
+  assert.deepEqual(models[1]?.props.type?.values, ["button", "submit", "reset"]);
+  assert.ok(models[1]?.props.variant?.values?.includes("unstyled"));
+  assert.deepEqual(models[2]?.webRender, headingDefinition.webRender);
+  assert.equal(models[2]?.recipe.variants.size, headingSize);
+  assert.equal(models[2]?.props.level?.default, 2);
+  assert.equal(models[2]?.props.size?.default, undefined);
 });
 
 test("accepts an omitted leading part and uses the effective web props", () => {
@@ -66,6 +78,45 @@ for (const [name, input, message] of invalidShapes) {
 }
 
 const { contract: headingContract, webRender: headingRender } = headingDefinition;
+const { contract: buttonContract, webRender: buttonRender } = buttonDefinition;
+
+test("rejects button roots missing native semantics or a target slot binding", () => {
+  const { root } = buttonRender;
+  const { solid: _solid, ...otherSlots } = root.slot.targets;
+  for (const override of [
+    { tag: "div" },
+    { keyboard: "synthetic" },
+    { disabled: "aria-only" },
+    { form: { ...root.form, attributes: ["name", "value"] } },
+    { slot: { ...root.slot, targets: otherSlots } },
+    { unstyled: "ghost" },
+  ]) {
+    assert.throws(() => buildRendererModel("button", buttonContract, {
+      ...buttonRender,
+      root: { ...root, ...override },
+    }), /webRender\.root: Invalid input/);
+  }
+});
+
+test("rejects button contracts that drift from the root or recipe", () => {
+  const { web } = buttonContract.platforms;
+  const { props } = web;
+  const invalidProps: readonly [ContractProps, RegExp][] = [
+    [{ children: { ...props.children, type: "text" } }, /needs a node children prop/],
+    [{ asChild: { ...props.asChild, default: true } }, /needs boolean asChild and disabled props/],
+    [{ disabled: { ...props.disabled, type: "text" } }, /needs boolean asChild and disabled props/],
+    [{ type: { ...props.type, default: "submit" } }, /with button as the default/],
+    [{ type: { ...props.type, values: ["button", "submit"] } }, /needs the button, submit and reset types/],
+    [{ variant: { ...props.variant, values: props.variant.values.filter((value) => value !== "unstyled") } }, /recipe values for "variant" must match/],
+    [{ size: { ...props.size, default: "lg" } }, /recipe default for "size" must match/],
+  ];
+  for (const [override, message] of invalidProps) {
+    assert.throws(() => buildRendererModel("button", {
+      ...buttonContract,
+      platforms: { web: { ...web, props: { ...props, ...override } } },
+    }, buttonRender), message);
+  }
+});
 
 test("rejects heading roots outside the closed model", () => {
   for (const root of ["h3", { tag: "h3" }, { headingLevel: 2 }]) {
@@ -143,7 +194,7 @@ test("rejects an unknown own attribute even when schema parsing would discard it
 });
 
 test("rejects an opted-in definition without a recipe binding", () => {
-  assert.throws(() => buildRendererModel("button", contract, webRender), /button: webRender needs a build-time recipe binding/);
+  assert.throws(() => buildRendererModel("card", contract, webRender), /card: webRender needs a build-time recipe binding/);
 });
 
 test("rejects a renderer without a web contract", () => {

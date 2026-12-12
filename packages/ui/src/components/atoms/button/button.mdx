@@ -1,11 +1,12 @@
-import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+{/* Generated from button.definition.ts by scripts/generate-definitions.ts. Do not edit: change the definition, then run `pnpm -F @vllnt/ui definitions:generate`. */}
+import { Meta, Primary, Controls, Canvas } from '@storybook/addon-docs/blocks'
 import * as Stories from './button.stories'
 
 <Meta of={Stories} />
 
 # Button
 
-Interactive button with multiple variants and sizes.
+Triggers an action when pressed. Use it for actions, not for navigation between pages (on web, render a link through asChild instead).
 
 <Primary />
 
@@ -24,7 +25,7 @@ import { Button } from '@vllnt/ui'
 ## Usage
 
 ```tsx
-<Button>Click me</Button>
+<Button>Save changes</Button>
 ```
 
 <Canvas of={Stories.Default} sourceState="shown" />
@@ -35,13 +36,16 @@ import { Button } from '@vllnt/ui'
 
 {/* api-table:start */}
 
-Props: `ButtonProps`
+| Prop | Type | Required | Default | Description |
+| ---- | ---- | -------- | ------- | ----------- |
+| `asChild` | `boolean` | No | `false` | Use a single child element as the root. A button responds to the disabled attribute. A link keeps its link semantics and keyboard behavior and can still navigate when given the attribute. |
+| `children` | `ReactNode` | No | - | Renderable content such as text, an icon, or both. With asChild, provide one element to become the root. |
+| `disabled` | `boolean` | No | `false` | Forwarded to the root element. Native buttons are removed from the tab order and cannot be activated while disabled. |
+| `size` | `"default" \| "icon" \| "icon-lg" \| "lg" \| "sm"` | No | `"default"` | Height and padding. "icon" and "icon-lg" are square icon-only buttons; "icon-lg" is the 44 px touch target. |
+| `type` | `"button" \| "submit" \| "reset"` | No | `"button"` | The generated renderer model defaults its own native root to button. React leaves an omitted type to the browser, where it has submit behavior in a form. Explicit submit and reset use native form actions. The form attribute can target an external form, and the submitter's name and value are included with its form data. |
+| `variant` | `"default" \| "destructive" \| "ghost" \| "link" \| "outline" \| "secondary" \| "unstyled"` | No | `"default"` | Visual emphasis. "unstyled" adds no classes: the button draws only its className, and size has no effect. |
 
-| Prop | Type | Required | Description |
-| ---- | ---- | -------- | ----------- |
-| `asChild` | `boolean` | No | `true` or `false` |
-
-Also accepts all native `HTMLButtonElement` attributes and the variant props of `buttonVariants`.
+Also accepts button element attributes, including `form`, `name`, `value`, event handlers and ARIA attributes, forwarded to the native button or the slotted element.
 
 {/* api-table:end */}
 
@@ -77,6 +81,8 @@ Also accepts all native `HTMLButtonElement` attributes and the variant props of 
 | `secondary` | - |
 | `unstyled` | - |
 
+`unstyled` keeps the same root, content, attributes, and behavior. It skips the recipe, including the hit area, focus ring, and disabled appearance. Supply your own focus-visible and disabled styles.
+
 <Canvas of={Stories.VariantDestructive} sourceState="shown" />
 
 <Canvas of={Stories.VariantGhost} sourceState="shown" />
@@ -87,22 +93,24 @@ Also accepts all native `HTMLButtonElement` attributes and the variant props of 
 
 <Canvas of={Stories.VariantSecondary} sourceState="shown" />
 
-`unstyled` adds no classes: the button keeps its behaviour (`asChild`, `disabled`, ref, every native attribute) and draws only what `className` gives it. `size` has no effect with it. It also drops the focus ring and the disabled look, so give `className` its own `focus-visible:` and `disabled:` styles.
-
 <Canvas of={Stories.VariantUnstyled} sourceState="shown" />
+
+## Keyboard and forms
+
+The browser activates an enabled native button on Enter and Space. A slotted link with an `href` keeps its own behavior and activates on Enter. The renderers use the browser's keyboard behavior for either root.
+
+The model specifies `type="button"` for the renderer-owned root when omitted. Explicit `submit` and `reset` use native form behavior, including the `form` attribute for an external form and `name` and `value` for the submitter. A supplied root retains its native defaults and semantics.
+
+With `asChild`, apply the Button classes and forwarded props to the single supplied element. Its own attributes take precedence and its classes follow the Button classes.
 
 ## Hit area and input mode
 
-- A button accepts presses across at least `--target-min`, a transparent box around it, so its look and the layout never change. The theme sets it from `data-input` on `<html>`: `"pointer"` 24 px, `"touch"` 44 px, `"spatial"` 60 px. With no `data-input`, or a value that is none of these, a coarse pointer (a phone) means touch and anything else pointer.
-- Inside `ButtonGroup`, `Toolbar`, `ToggleGroup` and `Calendar` the box stays 24 px in every mode, so a button never takes a press meant for its neighbour. Put `HIT_AREA_DENSE` on your own row of buttons closer than 44 px apart (for example icon buttons with `gap-1`).
-- A parent with `overflow: hidden` clips the larger box.
+A styled button extends its hit area to at least `--target-min`. The theme sets it from `data-input` on `<html>` to 24 px for `pointer`, 44 px for `touch`, or 60 px for `spatial`. Without a recognized value, a coarse pointer uses the touch size and other pointers use 24 px.
 
-## UnstyledButton: without tailwind-merge
+ButtonGroup, Toolbar, ToggleGroup, and Calendar keep the hit area at 24 px in every mode. Use `HIT_AREA_DENSE` on a row of buttons closer than 44 px apart. A parent with `overflow: hidden` clips the larger hit area.
 
-`UnstyledButton` (also from `@vllnt/ui/button`) is a `button` with no classes of its own. It joins `className` with `cx`, so its module never imports `tailwind-merge` and adds none to a client bundle. `Button` merges classes with `cn`, which brings `tailwind-merge` (about 7 kB gzip). `type` defaults to `"button"`. It has no `asChild`; use `Button variant="unstyled"` for that. Give `className` its own `focus-visible:` and `disabled:` styles.
+## UnstyledButton
 
-```tsx
-import { UnstyledButton } from "@vllnt/ui/button";
+`UnstyledButton` from `@vllnt/ui/button` joins `className` with `cx`, so importing it avoids the `tailwind-merge` runtime. Its `type` defaults to `"button"`. Use `Button variant="unstyled"` for `asChild` composition. Supply your own `focus-visible:` and `disabled:` styles.
 
-<UnstyledButton className="rounded-sm px-3 focus-visible:ring-2">A</UnstyledButton>
-```
+`<UnstyledButton className="rounded-sm px-3 focus-visible:ring-2">A</UnstyledButton>`
