@@ -112,11 +112,15 @@ export async function checkTabOrder(page: Page) {
   }
 }
 
+async function assertClickCount(page: Page) {
+  const clicks = await page.evaluate(() => window.rendererFixture.activity.clicks);
+  assert.equal(clicks, 1, "[click] The Badge click must bubble exactly once.");
+}
+
 export async function checkDelegatedClick(page: Page) {
   const fixture = page.getByRole("region", { name: updateId, exact: true });
   await fixture.getByText("Queued", { exact: true }).click();
-  const { clicks } = await page.evaluate(() => window.rendererFixture.activity);
-  assert.equal(clicks, 1, "[click] The Badge click must bubble exactly once.");
+  await assertClickCount(page);
   return fixture;
 }
 
@@ -157,6 +161,9 @@ async function exerciseUpdate(page: Page, { theme, glass }: Environment) {
   }, { updateId, theme, glass });
   const aria = await fixture.ariaSnapshot();
   await checkAxe(page);
+  // Give delayed host handlers time to run with the updated Badge still mounted.
+  await page.evaluate(() => new Promise<void>((done) => setTimeout(done, 150)));
+  await assertClickCount(page);
   return { ...updated, aria };
 }
 
@@ -240,7 +247,11 @@ export async function runParity(
       assert.deepEqual(candidateUpdate, referenceUpdate, `[${label}] Badge update diverged`);
       await compareShots(first.page, await captureShot(first.page),
         await captureShot(second.page), directory, `${label}-updated`);
-      for (const page of pages) await page.evaluate(() => window.rendererFixture.unmount());
+      for (const page of pages) {
+        await assertClickCount(page);
+        await page.evaluate(() => window.rendererFixture.unmount());
+        await assertClickCount(page);
+      }
       first.checkErrors();
       second.checkErrors();
       results.push({

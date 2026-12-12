@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { cp, readFile, writeFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
 
@@ -8,13 +9,14 @@ import postcss from "postcss";
 
 import { cases } from "./cases.ts";
 import type { Consumer } from "./contract.ts";
-import { parityVerdict, verifyRevision, type EnvironmentResult } from "./evidence.ts";
+import { parityVerdict, type EnvironmentResult } from "./evidence.ts";
 import { sha256 } from "./react.ts";
 import {
   captureShot, checkDelegatedClick, checkTabOrder, compareShots, createContext,
-  environments, inspect, openFixture,
+  environments, inspect, openFixture, runParity,
 } from "./run.ts";
 import { serve } from "./serve.ts";
+import { archiveRevision, gitIn, verifyRevision } from "./snapshot.ts";
 
 const negatives = [
   { id: "story/WithDot", fault: "dot-aria", expected: /\[dot-aria\]/ },
@@ -70,7 +72,35 @@ window.rendererAdapter = {
 };
 `;
 
-export async function testEvidence() {
+const delayedRedispatchingAdapter = `
+const original = window.rendererAdapter;
+const hosts = new WeakMap();
+window.rendererAdapter = {
+  async mount(container, props) {
+    const host = document.createElement("parity-redispatch-host");
+    host.style.display = "contents";
+    container.append(host);
+    const state = { host, clicked: false };
+    hosts.set(container, state);
+    const root = await original.mount(host, props);
+    root.addEventListener("click", () => { state.clicked = true; });
+    return root;
+  },
+  async update(container, props) {
+    const { host, clicked } = hosts.get(container);
+    const root = await original.update(host, props);
+    if (clicked) setTimeout(() => host.dispatchEvent(new MouseEvent("click", { bubbles: true })), 100);
+    return root;
+  },
+  async unmount(container) {
+    const { host } = hosts.get(container);
+    await original.unmount(host);
+    host.remove();
+  },
+};
+`;
+
+export async function testEvidence(directory: string) {
   await test("manifest rejects incomplete, duplicate, skipped or extra environments and cases", () => {
     const ids = cases.map(({ id }) => id);
     const rows: EnvironmentResult[] = environments.map((environment) => ({
@@ -111,6 +141,35 @@ export async function testEvidence() {
     status = "";
     sha = "different";
     assert.throws(() => verifyRevision(git, initial), /\[checkout\].*HEAD changed/);
+  });
+
+  await test("archive and manifest hash ignore transient edits to the live fixture", async () => {
+    const checkout = join(directory, "race-checkout");
+    const exportDirectory = join(directory, "race-export");
+    await mkdir(checkout);
+    await mkdir(exportDirectory);
+    const git = gitIn(checkout);
+    git("init", "--template=", "--initial-branch=parity-test");
+    const fixture = join(checkout, "fixture.css");
+    const committed = "main { display: grid; }\n";
+    const transient = "main { display: none; }\n";
+    await writeFile(fixture, committed);
+    git("add", "fixture.css");
+    git("-c", "user.name=Parity Self-Test", "-c", "user.email=0+parity@users.noreply.github.com",
+      "-c", "commit.gpgsign=false", "commit", "-m", "test: commit parity fixture");
+    const sha = verifyRevision(git);
+    await writeFile(fixture, transient);
+    try {
+      const { root, snapshotSha256 } = await archiveRevision(checkout, sha, exportDirectory);
+      assert.equal(await readFile(fixture, "utf8"), transient);
+      assert.equal(await readFile(join(root, "fixture.css"), "utf8"), committed);
+      assert.equal(snapshotSha256, sha256(execFileSync("git", ["archive", "--format=tar", sha], {
+        cwd: checkout,
+      })));
+    } finally {
+      await writeFile(fixture, committed);
+    }
+    assert.equal(verifyRevision(git, sha), sha);
   });
 }
 
@@ -183,6 +242,42 @@ export async function selfTest(browser: Browser, reference: Consumer, dist: stri
       const { page, checkErrors } = await openFixture(reference, environment, [update], context);
       await inspect(page);
       await assert.rejects(() => checkDelegatedClick(page), /\[click\]/);
+      checkErrors();
+    } finally {
+      await context.close();
+    }
+  });
+
+  await test("rejects an inert host redispatching a click after the update", async () => {
+    const update = cases.find(({ id }) => id === "edge/attributes-and-update");
+    assert.ok(update);
+    const modified = join(directory, "delayed-redispatch");
+    await cp(dist, modified, { recursive: true });
+    const adapter = join(modified, "adapter.js");
+    await writeFile(adapter, (await readFile(adapter, "utf8")) + "\n" + delayedRedispatchingAdapter);
+    const server = await serve(modified);
+    try {
+      await assert.rejects(
+        () => runParity(browser, reference, { ...reference, url: server.url }, [update], directory),
+        { message: /\[click\]/, actual: 2, expected: 1 },
+      );
+    } finally {
+      await server.close();
+    }
+  });
+
+  await test("rejects transparent and background-matching dots with intact markup and dimensions", async () => {
+    const context = await createContext(browser, environment);
+    try {
+      const { page, checkErrors } = await openFixture(reference, environment, [fixture], context);
+      await inspect(page);
+      for (const color of ["transparent", "oklch(var(--secondary))"]) {
+        const style = await page.addStyleTag({
+          content: `[data-badge-dot] { color: ${color} !important; }`,
+        });
+        await assert.rejects(() => inspect(page), /\[dot-contrast\]/);
+        await style.evaluate((node) => { node.parentNode?.removeChild(node); });
+      }
       checkErrors();
     } finally {
       await context.close();

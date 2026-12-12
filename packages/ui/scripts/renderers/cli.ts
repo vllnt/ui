@@ -7,8 +7,10 @@ let args: string[] | undefined;
 if (extra.length === 0) {
   if (test && (target === "model" || target === "styles")) {
     args = ["--test", join(import.meta.dirname, `${target}.test.ts`)];
-  } else if ((test && target === "parity") || (command === "verify" && target === "react")) {
+  } else if (test && target === "parity") {
     args = [join(import.meta.dirname, "parity/main.ts"), command];
+  } else if (command === "verify" && target === "react") {
+    args = [join(import.meta.dirname, "parity/verify.ts")];
   }
 }
 

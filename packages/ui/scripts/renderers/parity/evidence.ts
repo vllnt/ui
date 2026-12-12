@@ -41,13 +41,3 @@ export function parityVerdict(results: readonly EnvironmentResult[]) {
   }
   return "passed";
 }
-
-export function verifyRevision(git: (...args: string[]) => string, expected?: string) {
-  const actual = git("rev-parse", "HEAD");
-  assert.equal(git("status", "--porcelain=v1", "--untracked-files=all"), "",
-    "[checkout] Renderer verification requires a clean checkout.");
-  if (expected !== undefined) {
-    assert.equal(actual, expected, "[checkout] HEAD changed during renderer verification.");
-  }
-  return actual;
-}

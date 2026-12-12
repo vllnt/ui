@@ -132,8 +132,7 @@ export function inspectRoot(root: HTMLElement, fixture: Fixture) {
     "typography", `${id} got ${computed.display}, ${computed.fontSize}/${computed.lineHeight}, ${computed.fontFamily}`);
   const box = root.getBoundingClientRect();
   check(box.width > 0 && box.height > 0 && computed.visibility === "visible", "visibility", id);
-  const ratio = textContrast(root);
-  check(ratio >= 4.5, "contrast", `${id} ${ratio.toFixed(2)}:1`);
+  const ratio = inspectContrast(root, input.dot ? dot : null, fixture);
 
   return {
     tag: root.localName,
@@ -177,11 +176,12 @@ function luminance(channels: ArrayLike<number>) {
 }
 
 /** Composite the resolved CSS fills in their document order, including translucent Badge fills. */
-function textContrast(root: HTMLElement) {
+function inspectContrast(root: HTMLElement, dot: Element | null, { id, input }: Fixture) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 1;
-  const context = canvas.getContext("2d", { willReadFrequently: true });
-  check(context, "contrast", "Could not initialize sRGB canvas.");
+  const canvasContext = canvas.getContext("2d", { willReadFrequently: true });
+  check(canvasContext, "contrast", "Could not initialize sRGB canvas.");
+  const context = canvasContext;
   const ancestors: Element[] = [];
   for (let node: Element | null = root; node; node = node.parentElement) {
     ancestors.unshift(node);
@@ -193,11 +193,38 @@ function textContrast(root: HTMLElement) {
     context.fillStyle = style.backgroundColor;
     context.fillRect(0, 0, 1, 1);
   }
-  const background = context.getImageData(0, 0, 1, 1).data;
-  check(background[3] === 255, "contrast", "Fixture needs an opaque page backdrop.");
-  context.fillStyle = getComputedStyle(root).color;
-  context.fillRect(0, 0, 1, 1);
-  const a = luminance(background);
-  const b = luminance(context.getImageData(0, 0, 1, 1).data);
-  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  const background = context.getImageData(0, 0, 1, 1);
+  check(background.data[3] === 255, "contrast", "Fixture needs an opaque page backdrop.");
+  const backdropLuminance = luminance(background.data);
+
+  function fill(color: string, opacity: number) {
+    context.clearRect(0, 0, 1, 1);
+    context.fillStyle = color;
+    context.globalAlpha = opacity;
+    context.fillRect(0, 0, 1, 1);
+    const alpha = context.getImageData(0, 0, 1, 1).data[3] ?? 0;
+    context.putImageData(background, 0, 0);
+    context.fillRect(0, 0, 1, 1);
+    const foregroundLuminance = luminance(context.getImageData(0, 0, 1, 1).data);
+    const ratio = (Math.max(backdropLuminance, foregroundLuminance) + 0.05) /
+      (Math.min(backdropLuminance, foregroundLuminance) + 0.05);
+    return { alpha, ratio };
+  }
+
+  const rootStyle = getComputedStyle(root);
+  const text = fill(rootStyle.color, 1);
+  check(text.alpha > 0 && text.ratio >= 4.5, "contrast", `${id} ${text.ratio.toFixed(2)}:1`);
+  if (dot) {
+    const style = getComputedStyle(dot);
+    const { alpha, ratio } = fill(style.backgroundColor, Number(style.opacity));
+    // These Badge combinations intentionally reuse the surface token for the
+    // aria-hidden decoration. The status is carried by the contrasting label.
+    const sharedFill = !input.className && (
+      (input.tone === "primary" && input.variant === "default") ||
+      (input.tone === "danger" && input.variant === "destructive")
+    ) && alpha === 255 && style.backgroundColor === rootStyle.backgroundColor;
+    check(alpha > 0 && (ratio > 1 || sharedFill), "dot-contrast",
+      `${id} fill ${style.backgroundColor}, ${ratio.toFixed(3)}:1 against the Badge surface`);
+  }
+  return text.ratio;
 }

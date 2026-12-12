@@ -11,7 +11,14 @@ type Mounted = {
 
 const mounted = new Map<string, Mounted>();
 const groups = new Map<string, HTMLElement>();
+const clickContainers = new Set<HTMLElement>();
 const activity = { clicks: 0, keys: [] as Array<{ key: string; prevented: boolean }> };
+function trackClick(event: MouseEvent) {
+  if (event.composedPath().some((node) => node instanceof HTMLElement && clickContainers.has(node))) {
+    activity.clicks++;
+  }
+}
+
 window.addEventListener("keydown", (event) => {
   activity.keys.push({ key: event.key, prevented: event.defaultPrevented });
 });
@@ -69,13 +76,7 @@ const api = {
   async mount(fixtures: Fixture[]) {
     const main = document.querySelector("main");
     check(main, "fixture", "Consumer lacks a main element.");
-    if (fixtures.some(({ update }) => update)) {
-      main.addEventListener("click", ({ target }) => {
-        for (const { fixture, container } of mounted.values()) {
-          if (fixture.update && target instanceof Node && container.contains(target)) activity.clicks++;
-        }
-      });
-    }
+    main.addEventListener("click", trackClick);
     for (const fixture of fixtures) {
       let parent = main;
       if (fixture.group) {
@@ -92,6 +93,7 @@ const api = {
         : fixture.update ? element("div", layout) : layout;
       if (fixture.sentence) line.append(fixture.sentence[0]);
       const container = element("span", line, { "data-mount": "" });
+      clickContainers.add(container);
       if (fixture.sentence) line.append(fixture.sentence[1]);
       if (fixture.update) {
         element("button", layout, { type: "button", "data-after": "" }).textContent = "Next";
@@ -133,6 +135,8 @@ const api = {
       check(!root.isConnected && container.childNodes.length === 0, "teardown", fixture.id);
     }
     mounted.clear();
+    clickContainers.clear();
+    document.querySelector("main")?.removeEventListener("click", trackClick);
   },
   /** Exercise single faults against the same checks used for the normal run. */
   mutate(id: string, fault: "dot-aria" | "surface" | "tab-order") {
