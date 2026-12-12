@@ -25,15 +25,18 @@ The full list of changes is in [CHANGELOG.md](./CHANGELOG.md).
 
 ## 1. Check your peer dependencies
 
-Peer dependency ranges are unchanged from 0.4.0:
+Peer dependency ranges are unchanged from 0.4.0 to 0.5.0. The 0.6.0 canary
+adds two optional peers for the AI SDK adapter.
 
-| Peer          | 0.4.0                | 0.5.0                                                             |
+| Peer          | 0.4.0                | Current range                                                     |
 | ------------- | -------------------- | ----------------------------------------------------------------- |
 | `react`       | `>=19.0.0`           | `>=19.0.0` (unchanged)                                            |
 | `react-dom`   | `>=19.0.0`           | `>=19.0.0` (unchanged)                                            |
 | `next`        | `>=15.0.0`, optional | `>=15.0.0`, optional (only needed for `@vllnt/ui/adapters/next`)  |
 | `next-themes` | `>=0.4.0`, required  | `>=0.4.0` (unchanged)                                             |
 | `tailwindcss` | `^3.4.0`             | `^3.4.0` (unchanged; Tailwind v4 is not supported yet)            |
+| `ai`          | —                    | `7.1.1`, optional (0.6.0 canary, only for the AI SDK adapter)      |
+| `@ai-sdk/react` | —                  | `4.0.196`, optional (0.6.0 canary, only for the AI SDK adapter)    |
 
 ```bash
 pnpm add @vllnt/ui@0.5.0
@@ -239,7 +242,7 @@ next major version:
 `@vllnt/ui` 0.4.0 keeps the 0.3.0 API: every one of the 1,343 names the root
 entry exports in 0.3.0 is still exported (0.4.0 adds 234, 1,577 in all). What
 changes is the look (a flat, monochrome default theme, with glass opt-in), the
-engine under the interactive components (Vercel's ui-sdk instead of Radix, cmdk
+engine under the interactive components (ui-sdk instead of Radix, cmdk
 and vaul), six components that got a new implementation, a few peer ranges, the
 runtime dependencies and some accessibility behaviour. Work through the steps
 below in order; most apps only need steps 1 to 4.
@@ -393,7 +396,7 @@ Two more changes to dependencies:
 
 ## 5. From Radix to ui-sdk
 
-The interactive components are built on Vercel's ui-sdk instead of Radix, cmdk
+The interactive components are built on ui-sdk instead of Radix, cmdk
 and vaul. Exports, props and class names stay the same, and the Radix-facing DOM
 is kept (`data-state` values, `--radix-*` CSS variables,
 `data-radix-scroll-area-viewport`), so most apps change nothing. Check these:

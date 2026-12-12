@@ -85,6 +85,70 @@ For another router, pass its link, image or navigation implementations to
 keep the browser defaults. See [MIGRATION.md](./MIGRATION.md#set-up-the-framework-adapter)
 for the adapter contract and migration details.
 
+#### AI SDK adapter
+
+Use `@vllnt/ui/adapters/ai-sdk` with the tested pair `ai@7.1.1` and
+`@ai-sdk/react@4.0.196`. Install the matching `@vllnt/ui-core` canary for
+the public agent types. These installs are only needed by adapter consumers.
+Strict library declaration checking also needs `@types/node` and
+`@types/json-schema` for the SDK's declarations. Include `node` in
+`compilerOptions.types`.
+
+Pass `useChat().messages` to `projectAISdkMessages(messages, { streamId,
+status, error })` to rebuild the current conversation frame. Keep `streamId`
+stable for the conversation. For playback that needs wire IDs and exact
+deltas, pass the chunks from your chat transport to
+`createAISdkChunkNormalizer`. Use one path per conversation so each host
+event is applied once.
+
+Within a message, text, reasoning, tools, and sources share one ID namespace.
+The first part to claim an ID keeps it. If a different kind or wire ID needs
+the same ID, the adapter uses the first free suffix (`:2`, `:3`, and so on).
+Projection uses the message ID and part index when the SDK omits a part ID.
+The chunk path keeps the original text ID and requires a new part ID when a
+continuation starts another text or reasoning part under the same message ID.
+Tool call IDs are stream-wide in the core protocol, so a tool start whose
+allocated call ID is already used in another message produces a replay problem.
+
+For chunk playback, save `normalizer.checkpoint()` with the host cursor and pass
+it back to `createAISdkChunkNormalizer` when resuming. The checkpoint keeps the
+wire-to-core mappings, reported source conflicts, and any citations buffered for
+the active message. When seeding with a bare core snapshot, the adapter treats the
+stored IDs as wire IDs. Only the rendered source content is available for
+comparison from a bare snapshot.
+
+`respondToAISdkApproval` submits approve or deny through
+`addToolApprovalResponse`. The SDK updates its local message immediately.
+Keep the UI pending until the host confirms the decision with a
+`tool-approval-response` chunk on the chunk path or a persisted
+`data-agent-approval-ack` part with `{ id, approved, reason? }` on the messages
+path. Use the SDK approval ID for `id`. The messages adapter accepts these
+parts only on assistant messages and only when `isTrustedApprovalAck(messageId,
+data)` confirms their provenance. Match the message and payload against the
+acknowledgement received from the trusted transport or loaded from authenticated
+host history. A message role or a payload shape alone cannot prove provenance.
+
+Within each message, both paths allocate IDs for ordinary parts in part order,
+including tools and standalone sources. They allocate inline citations when the
+message ends, in the order the text parts started and then in the order of each
+part's citation array. Standalone sources can appear as they arrive. Inline
+citations appear when projection sees a settled message or replay sees
+`finish`, `abort`, `error`, or the start of a different message.
+
+If a later response reuses an assistant message ID after `finish`, replay
+keeps the IDs it already emitted. Projection rebuilds from the combined SDK
+message, so a later part that shares a wire ID with an earlier citation can
+receive a different ID in the two paths.
+
+Each message keeps the first source for a wire ID in that order. An identical
+duplicate is a no-op. If source content differs, the adapter drops the
+conflicting entry and reports each distinct conflict once per message as
+`conflicting-ai-sdk-source` in projection's `problems` or replay's `problem`.
+A replay result can carry both this diagnostic
+and committed events. The adapter renders a source list. Apps rendering inline
+attribution should use the original SDK citation objects for targets, offsets
+and excerpts.
+
 Plain Node ESM import is not supported.
 
 ## Setup
@@ -166,6 +230,7 @@ export function Example() {
 | `@vllnt/ui` | All components, types, and utilities |
 | `@vllnt/ui/<component>` | One component directory, for example `@vllnt/ui/button`, `@vllnt/ui/toggle-group`, `@vllnt/ui/dropdown-menu`: the same names the root exports from it |
 | `@vllnt/ui/adapters/next` | `NextAdapter` — connects components to `next/link`, `next/image`, and App Router navigation |
+| `@vllnt/ui/adapters/ai-sdk` | Projects AI SDK chat messages and stream chunks into agent UI state |
 | `@vllnt/ui/utils` | `cn`, `cx` |
 | `@vllnt/ui/theme-cookie` | `themeCookieScript`, `themeCookieString`: the theme cookie script and writer for a page with no React (imports no React) |
 | `@vllnt/ui/tailwind-preset` | Tailwind CSS preset config |

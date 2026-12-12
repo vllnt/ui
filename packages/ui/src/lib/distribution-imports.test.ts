@@ -49,11 +49,23 @@ function checkFixture(files: Readonly<Record<string, string>>) {
     join(directory, "package.json"),
     JSON.stringify({
       name: "@vllnt/ui",
-      peerDependencies: { next: ">=15", "next-themes": ">=0.4" },
+      peerDependencies: {
+        "@ai-sdk/react": "4.0.196",
+        ai: "7.1.1",
+        next: ">=15",
+        "next-themes": ">=0.4",
+      },
       publishConfig: {
         exports: {
           ".": { import: "./dist/index.js", types: "./dist/index.d.ts" },
-          "./*": { import: "./dist/subpaths/*.js" },
+          "./*": {
+            import: "./dist/subpaths/*.js",
+            types: "./dist/subpaths/*.d.ts",
+          },
+          "./adapters/ai-sdk": {
+            import: "./dist/adapters/ai-sdk.js",
+            types: "./dist/adapters/ai-sdk.d.ts",
+          },
           "./adapters/next": {
             import: "./dist/adapters/next.js",
             types: "./dist/adapters/next.d.ts",
@@ -354,5 +366,46 @@ describe("the published dist Next.js boundary", () => {
     });
     expect(result.status).toBe(1);
     expect(result.output).toContain("has no .js extension");
+  });
+});
+
+describe("the published dist AI SDK boundary", () => {
+  it("allows SDK and core agent declarations in the adapter's exclusive graph", () => {
+    const result = checkFixture({
+      "dist/adapters/ai-sdk.d.ts": [
+        'export type { UseChatHelpers } from "@ai-sdk/react";',
+        'export type { UIMessage } from "ai";',
+        'export type { AgentUiEvent } from "@vllnt/ui-core/agent";',
+      ].join("\n"),
+    });
+    expect(result.status).toBe(0);
+  });
+
+  it.each([
+    "ai",
+    "@ai-sdk/react",
+    "@vllnt/ui-core/agent",
+    "three",
+    "@react-three/fiber",
+  ])("rejects %s in a component declaration graph", (specifier) => {
+    const result = checkFixture({
+      "dist/shared.d.ts": `export type Leak = typeof import("${specifier}");`,
+      "dist/subpaths/button.d.ts": 'export * from "../shared.js";',
+    });
+    expect(result.status).toBe(1);
+    expect(result.output).toContain(
+      `dist/shared.d.ts: "${specifier}" is reachable from a package export other than ./adapters/ai-sdk.`,
+    );
+  });
+
+  it("rejects a runtime re-export of the SDK adapter", () => {
+    const result = checkFixture({
+      "dist/adapters/ai-sdk.js": "export const Adapter = {};",
+      "dist/index.js": 'export * from "@vllnt/ui/adapters/ai-sdk";',
+    });
+    expect(result.status).toBe(1);
+    expect(result.output).toContain(
+      'dist/adapters/ai-sdk.js: "./adapters/ai-sdk"',
+    );
   });
 });
