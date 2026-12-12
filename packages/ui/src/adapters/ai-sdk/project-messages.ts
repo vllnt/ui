@@ -1,5 +1,6 @@
 import type { UseChatHelpers } from "@ai-sdk/react";
 import {
+  type AgentUiPart,
   type AgentUiProblem,
   type AgentUiSnapshot,
   createAgentUiSnapshot,
@@ -10,9 +11,11 @@ import {
   applicationEvent,
   applyEvents,
   approvalRequest,
+  citationEvents,
+  contentPartId,
   type EventBody,
   jsonValue,
-  sourceEvent,
+  sourceEvents,
   toolResult,
 } from "./events";
 
@@ -21,30 +24,32 @@ type ToolPart = DynamicToolUIPart | ToolUIPart;
 
 export type AISdkProjectionOptions = {
   error?: UseChatHelpers<UIMessage>["error"];
+  /** Verify the host issued this acknowledgement for this message. */
+  isTrustedApprovalAck?: (messageId: string, data: unknown) => boolean;
   status?: "aborted" | UseChatHelpers<UIMessage>["status"];
   streamId: string;
+};
+
+type ProjectionContext = AISdkProjectionOptions & {
+  problems: AgentUiProblem[];
 };
 
 function hydrateInput(part: ToolPart): EventBody[] {
   const callId = part.toolCallId;
   const input = jsonValue(part.input);
   if (part.state === "input-streaming") {
-    const delta =
-      part.rawInput ??
-      (input === undefined ? undefined : JSON.stringify(input));
+    const inputText =
+      part.inputEncoding === "text" && typeof input === "string"
+        ? input
+        : JSON.stringify(input);
+    const delta = part.rawInput ?? inputText;
     return delta === undefined
       ? []
       : [{ callId, delta, type: "tool.args.delta" }];
   }
   if (part.state === "output-error" && part.input === undefined) {
-    return [
-      {
-        callId,
-        error: { message: part.errorText },
-        stage: "input",
-        type: "tool.error",
-      },
-    ];
+    const error = { message: part.errorText };
+    return [{ callId, error, stage: "input", type: "tool.error" }];
   }
   return [
     {
@@ -125,15 +130,34 @@ function hydrateText(
 
 function hydratePart(
   part: Part,
-  messageId: string,
-  index: number,
+  { index, messageId }: { index: number; messageId: string },
+  parts: readonly AgentUiPart[],
 ): EventBody[] {
-  const ref = { messageId, partId: `${messageId}:${String(index)}` };
-  if (part.type === "text" || part.type === "reasoning")
-    return hydrateText(part, ref);
-  if ("sourceId" in part) return [sourceEvent(part, ref)];
+  if (part.type === "text" || part.type === "reasoning") {
+    const fallback = `${messageId}:${String(index)}`;
+    const id = part.type === "reasoning" ? (part.id ?? fallback) : fallback;
+    const ref = { messageId, partId: contentPartId(id, parts, index) };
+    return [
+      ...hydrateText(part, ref),
+      ...(part.type === "text"
+        ? citationEvents(part.citations, messageId, parts)
+        : []),
+    ];
+  }
+  if ("sourceId" in part) return sourceEvents([part], messageId, parts);
   if ("toolCallId" in part) return hydrateTool(part, messageId);
   return [];
+}
+
+function responseError(
+  error: Error | undefined,
+  messageId?: string,
+): EventBody {
+  return {
+    error: { message: error?.message ?? "The response failed." },
+    ...(messageId === undefined ? {} : { messageId }),
+    type: "error",
+  };
 }
 
 function terminalEvent(
@@ -142,15 +166,7 @@ function terminalEvent(
   error: Error | undefined,
 ): EventBody[] {
   if (status === "streaming") return [];
-  if (status === "error") {
-    return [
-      {
-        error: { message: error?.message ?? "The response failed." },
-        messageId,
-        type: "error",
-      },
-    ];
-  }
+  if (status === "error") return [responseError(error, messageId)];
   return [
     {
       messageId,
@@ -160,61 +176,91 @@ function terminalEvent(
   ];
 }
 
-function hydrateMessage(
-  { id: messageId, parts, role }: UIMessage,
-  terminal: readonly EventBody[],
+function hydrateData(
+  part: Extract<Part, { data: unknown }>,
+  message: UIMessage,
+  isTrustedApprovalAck: AISdkProjectionOptions["isTrustedApprovalAck"],
+): AgentUiProblem | EventBody[] {
+  if (
+    part.type === "data-agent-approval-ack" &&
+    (message.role !== "assistant" ||
+      !isTrustedApprovalAck?.(message.id, part.data))
+  )
+    return [];
+  const event = applicationEvent(part.type, part.data);
+  if (!event) return [];
+  return "type" in event ? [event] : event;
+}
+
+function applyProjection(
   snapshot: AgentUiSnapshot,
+  events: AgentUiProblem | EventBody[],
+  problems: AgentUiProblem[],
 ) {
-  const problems: AgentUiProblem[] = [];
-  const apply = (current: AgentUiSnapshot, events: readonly EventBody[]) => {
-    const result = applyEvents(current, events);
-    if (result.problem) problems.push(result.problem);
-    return result.snapshot;
-  };
-  const start = apply(snapshot, [{ messageId, role, type: "message.start" }]);
+  if (!Array.isArray(events)) {
+    problems.push(events);
+    return snapshot;
+  }
+  const result = applyEvents(snapshot, events);
+  if (result.problem) problems.push(result.problem);
+  return result.snapshot;
+}
+
+function hydrateMessage(
+  message: UIMessage,
+  snapshot: AgentUiSnapshot,
+  { error, isTrustedApprovalAck, problems, status }: ProjectionContext,
+) {
+  const { id: messageId, parts, role } = message;
+  const opening: EventBody = { messageId, role, type: "message.start" };
+  const start = applyProjection(snapshot, [opening], problems);
+  const messageIndex = start.messages.findIndex(
+    (item) => item.id === messageId,
+  );
   const current = parts.reduce((frame, part, index) => {
-    if (!("data" in part))
-      return apply(frame, hydratePart(part, messageId, index));
-    const event = applicationEvent(part.type, part.data);
-    if (event && "type" in event) return apply(frame, [event]);
-    if (event) problems.push(event);
-    return frame;
+    const events =
+      "data" in part
+        ? hydrateData(part, message, isTrustedApprovalAck)
+        : hydratePart(
+            part,
+            { index, messageId },
+            frame.messages[messageIndex]?.parts ?? [],
+          );
+    return applyProjection(frame, events, problems);
   }, start);
-  return { problems, snapshot: apply(current, terminal) };
+  return applyProjection(
+    current,
+    terminalEvent(messageId, status, error),
+    problems,
+  );
 }
 
 /**
  * Rebuild a renderable frame from SDK messages. Keys stay stable when parts are
  * appended. Regeneration and edits replace the frame. Record chunks for delta
- * boundaries and exact error stages. Host acknowledgement data settles approval
- * requests. Give persisted state patches unique data IDs.
+ * boundaries and exact error stages. The host predicate must verify assistant
+ * acknowledgements before they settle requests. Give persisted state patches
+ * unique data IDs.
  */
 export function projectAISdkMessages(
   messages: readonly UIMessage[],
-  { error, status = "ready", streamId }: AISdkProjectionOptions,
+  options: AISdkProjectionOptions,
 ): { problems: readonly AgentUiProblem[]; snapshot: AgentUiSnapshot } {
+  const { error, status = "ready", streamId } = options;
   const lastMessageIndex = messages.length - 1;
   const last = messages[lastMessageIndex];
   const latestAssistant = last?.role === "assistant" ? last.id : undefined;
   const problems: AgentUiProblem[] = [];
   const snapshot = messages.reduce((current, message) => {
-    const terminal = terminalEvent(
-      message.id,
-      message.id === latestAssistant ? status : "ready",
-      error,
-    );
-    const frame = hydrateMessage(message, terminal, current);
-    problems.push(...frame.problems);
-    return frame.snapshot;
+    return hydrateMessage(message, current, {
+      ...options,
+      problems,
+      status: message.id === latestAssistant ? status : "ready",
+    });
   }, createAgentUiSnapshot(streamId));
   const final =
     status === "error" && latestAssistant === undefined
-      ? applyEvents(snapshot, [
-          {
-            error: { message: error?.message ?? "The response failed." },
-            type: "error",
-          },
-        ]).snapshot
+      ? applyProjection(snapshot, [responseError(error)], problems)
       : snapshot;
   return { problems, snapshot: final };
 }

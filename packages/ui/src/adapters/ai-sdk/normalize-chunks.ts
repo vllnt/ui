@@ -15,11 +15,14 @@ import {
   toolEvent,
 } from "./chunk-events";
 import {
+  allocateId,
   applicationEvent,
   applyEvents,
   approvalResponse,
+  citationEvents,
+  contentPartId,
   type EventBody,
-  sourceEvent,
+  sourceEvents,
 } from "./events";
 
 export type AISdkChunkResult = {
@@ -34,14 +37,6 @@ type BoundaryChunk = Exclude<
   UIMessageChunk,
   DataChunk | SourceChunk | TextChunk | ToolChunk
 >;
-
-function allocateId(
-  id: string,
-  used: ReadonlySet<string>,
-  seq: number,
-): string {
-  return used.has(id) ? allocateId(`${id}:${String(seq)}`, used, seq + 1) : id;
-}
 
 class ChunkNormalizer {
   #snapshot: AgentUiSnapshot;
@@ -82,13 +77,11 @@ class ChunkNormalizer {
     );
   }
 
-  #partId(messageId: string, id: string) {
-    const { lastSeq, messages } = this.#snapshot;
-    const parts = messages.find((message) => message.id === messageId)?.parts;
-    const ids = new Set(
-      parts?.flatMap((part) => (part.kind === "tool" ? [] : [part.partId])),
+  #parts(messageId: string) {
+    return (
+      this.#snapshot.messages.find((message) => message.id === messageId)
+        ?.parts ?? []
     );
-    return allocateId(id, ids, lastSeq + 1);
   }
 
   #withinMessage(messageId: string, events: readonly EventBody[]) {
@@ -165,8 +158,7 @@ class ChunkNormalizer {
     const messageId = this.#messageId();
     const key = `${chunk.type.split("-")[0]}:${chunk.id}`;
     const current = this.#activeParts.get(key);
-    const start =
-      chunk.type === "text-start" || chunk.type === "reasoning-start";
+    const start = chunk.type.endsWith("-start");
     if (start && current !== undefined) {
       return this.#idle({
         code: "duplicate-ai-sdk-part",
@@ -174,16 +166,21 @@ class ChunkNormalizer {
       });
     }
     const partId = start
-      ? this.#partId(messageId, chunk.id)
+      ? contentPartId(
+          chunk.id,
+          this.#parts(messageId),
+          this.#snapshot.lastSeq + 1,
+        )
       : (current ?? chunk.id);
-    const result = this.#withinMessage(messageId, [
-      textEvent(chunk, messageId, partId),
-    ]);
-    if (!result.problem) {
-      if (start) this.#activeParts.set(key, partId);
-      if (chunk.type === "text-end" || chunk.type === "reasoning-end")
-        this.#activeParts.delete(key);
-    }
+    const events = [textEvent(chunk, messageId, partId)];
+    if (chunk.type === "text-end" && chunk.citations)
+      events.push(
+        ...citationEvents(chunk.citations, messageId, this.#parts(messageId)),
+      );
+    const result = this.#withinMessage(messageId, events);
+    if (result.problem) return result;
+    if (start) this.#activeParts.set(key, partId);
+    if (chunk.type.endsWith("-end")) this.#activeParts.delete(key);
     return result;
   }
 
@@ -233,10 +230,10 @@ class ChunkNormalizer {
     if ("toolCallId" in chunk) return this.#pushTool(chunk);
     if ("sourceId" in chunk) {
       const messageId = this.#messageId();
-      const partId = this.#partId(messageId, chunk.sourceId);
-      return this.#withinMessage(messageId, [
-        sourceEvent(chunk, { messageId, partId }),
-      ]);
+      return this.#withinMessage(
+        messageId,
+        sourceEvents([chunk], messageId, this.#parts(messageId)),
+      );
     }
     if ("id" in chunk && chunk.type !== "steering-message")
       return this.#pushText(chunk);

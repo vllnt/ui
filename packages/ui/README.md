@@ -106,7 +106,15 @@ event is applied once.
 Keep the UI pending until the host confirms the decision with a
 `tool-approval-response` chunk on the chunk path or a persisted
 `data-agent-approval-ack` part with `{ id, approved, reason? }` on the messages
-path. Use the SDK approval ID for `id`.
+path. Use the SDK approval ID for `id`. The messages adapter accepts these
+parts only on assistant messages and only when `isTrustedApprovalAck(messageId,
+data)` confirms their provenance. Match the message and payload against the
+acknowledgement received from the trusted transport or loaded from authenticated
+host history. A message role or a payload shape alone cannot prove provenance.
+
+Both paths project citations and standalone sources into a source list, keeping
+one entry per source ID in each message. Citation offsets and excerpts remain
+in SDK data for apps that render inline attribution.
 
 Plain Node ESM import is not supported.
 

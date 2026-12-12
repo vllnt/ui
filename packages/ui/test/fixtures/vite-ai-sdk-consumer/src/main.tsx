@@ -49,10 +49,18 @@ const transport: ChatTransport<UIMessage> = {
 };
 
 function Fixture() {
-  const chat = useChat({ id: "consumer", transport });
+  const [hostAck, setHostAck] = useState<unknown>();
+  const chat = useChat({
+    id: "consumer",
+    onData(part) {
+      if (part.type === "data-agent-approval-ack") setHostAck(part.data);
+    },
+    transport,
+  });
   const [submitted, setSubmitted] = useState(false);
   const { problems, snapshot } = projectAISdkMessages(chat.messages, {
     ...(chat.error === undefined ? {} : { error: chat.error }),
+    isTrustedApprovalAck: (messageId, data) => messageId === "reply" && data === hostAck,
     status: chat.status,
     streamId: chat.id,
   });

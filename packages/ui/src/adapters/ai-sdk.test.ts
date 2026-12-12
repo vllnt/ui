@@ -1,3 +1,4 @@
+import { Chat } from "@ai-sdk/react";
 import {
   createAgentUiSnapshot,
   reduceAgentUiEvent,
@@ -120,7 +121,11 @@ describe("AI SDK adapters", () => {
         streaming: false,
         text: "Context",
       },
-      { kind: "source", partId: "src", url: "https://example.com/notes" },
+      {
+        kind: "source",
+        partId: "source:src",
+        url: "https://example.com/notes",
+      },
       { argsText: "ask me", encoding: "text", input: "ask me", name: "lookup" },
       {
         input: {},
@@ -130,8 +135,8 @@ describe("AI SDK adapters", () => {
     ]);
     expect(projection.snapshot.messages[0]?.parts).toMatchObject([
       { partId: "m:0", text: "Hello" },
-      { partId: "m:1", text: "Context" },
-      { partId: "m:2", url: "https://example.com/notes" },
+      { partId: "reason", text: "Context" },
+      { partId: "source:src", url: "https://example.com/notes" },
       { argsText: "", input: "ask me", name: "lookup" },
       {
         input: {},
@@ -234,12 +239,13 @@ describe("AI SDK adapters", () => {
       projectAISdkMessages([message], { streamId: "chat" }).snapshot
         .interrupts[0]?.decision,
     ).toBeUndefined();
+    const ack = { approved: true, id: "approval" };
     const confirmed: UIMessage = {
       ...message,
       parts: [
         ...message.parts,
         {
-          data: { approved: true, id: "approval" },
+          data: ack,
           type: "data-agent-approval-ack",
         },
       ],
@@ -247,7 +253,141 @@ describe("AI SDK adapters", () => {
     expect(
       projectAISdkMessages([confirmed], { streamId: "chat" }).snapshot
         .interrupts[0]?.decision,
+    ).toBeUndefined();
+    expect(
+      projectAISdkMessages([confirmed], {
+        isTrustedApprovalAck: (messageId, data) =>
+          messageId === message.id && data === ack,
+        streamId: "chat",
+      }).snapshot.interrupts[0]?.decision,
     ).toEqual({ action: "approve" });
+  });
+
+  it.each(["user", "assistant"] as const)(
+    "keeps a client-authored %s acknowledgement pending when the transport fails",
+    async (role) => {
+      const message = await sdkMessage(firstTurn);
+      const offline = new Error("Offline");
+      const chat = new Chat<UIMessage>({
+        messages: [message],
+        transport: {
+          reconnectToStream: () => Promise.resolve(null),
+          sendMessages: () => Promise.reject(offline),
+        },
+      });
+      await chat.sendMessage({
+        parts: [
+          {
+            data: { approved: true, id: "approval" },
+            type: "data-agent-approval-ack",
+          },
+        ],
+        role,
+      });
+      expect(chat.error).toBe(offline);
+      expect(chat.messages.at(-1)).toMatchObject({ role });
+      const { problems, snapshot } = projectAISdkMessages(chat.messages, {
+        error: offline,
+        isTrustedApprovalAck: () => role === "user",
+        status: chat.status,
+        streamId: chat.id,
+      });
+      expect(problems).toEqual([]);
+      expect(snapshot.interrupts).toMatchObject([{ id: "approval" }]);
+      expect(snapshot.interrupts[0]?.decision).toBeUndefined();
+    },
+  );
+
+  it("projects and replays citations once per source ID and message", async () => {
+    const citation = {
+      source: {
+        id: "reference",
+        sourceType: "url",
+        type: "source",
+        url: "https://example.com/reference",
+      },
+      startIndex: 0,
+    } as const;
+    const document = {
+      source: {
+        filename: "notes.pdf",
+        id: "document",
+        mediaType: "application/pdf",
+        sourceType: "document",
+        title: "Notes",
+        type: "source",
+      },
+    } as const;
+    const chunks: UIMessageChunk[] = [
+      { messageId: "citations", type: "start" },
+      { id: "source:reference", type: "text-start" },
+      { delta: "References", id: "source:reference", type: "text-delta" },
+      {
+        citations: [
+          { source: { ...citation.source, url: "javascript:alert(1)" } },
+          citation,
+          citation,
+          document,
+        ],
+        id: "source:reference",
+        type: "text-end",
+      },
+      { sourceId: "reference", type: "source-url", url: citation.source.url },
+      { type: "finish" },
+    ];
+    const message = await sdkMessage(chunks);
+    const snapshots = [
+      assertRecordedReplay(chunks),
+      projectAISdkMessages([message], { streamId: "chat" }).snapshot,
+    ];
+    snapshots.forEach((frame) => {
+      expect(frame.messages[0]?.parts).toMatchObject([
+        { kind: "text", text: "References" },
+        { kind: "source", url: citation.source.url },
+        { filename: "notes.pdf", kind: "source", title: "Notes" },
+      ]);
+      const normalizer = createAISdkChunkNormalizer(frame);
+      normalizer.push({ messageId: "citations", type: "start" });
+      const duplicate = normalizer.push({
+        sourceId: "reference",
+        type: "source-url",
+        url: citation.source.url,
+      });
+      expect(duplicate.events).toEqual([]);
+      normalizer.push({ messageId: "another-message", type: "start" });
+      const next = normalizer.push({
+        sourceId: "reference",
+        type: "source-url",
+        url: citation.source.url,
+      });
+      expect(next.events).toMatchObject([
+        { messageId: "another-message", type: "source.add" },
+      ]);
+    });
+  });
+
+  it("hydrates streaming text input without adding JSON quotes", () => {
+    const message: UIMessage = {
+      id: "input",
+      parts: [
+        {
+          input: "abc",
+          inputEncoding: "text",
+          state: "input-streaming",
+          toolCallId: "call",
+          type: "tool-lookup",
+        },
+      ],
+      role: "assistant",
+    };
+    const { problems, snapshot } = projectAISdkMessages([message], {
+      status: "streaming",
+      streamId: "chat",
+    });
+    expect(problems).toEqual([]);
+    expect(snapshot.messages[0]?.parts).toMatchObject([
+      { argsText: "abc", encoding: "text", kind: "tool" },
+    ]);
   });
 
   it("validates unknown data and unsupported outputs and reports orphan updates", async () => {

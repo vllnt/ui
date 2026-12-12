@@ -1,5 +1,6 @@
 import {
   type AgentUiEventV1,
+  type AgentUiPart,
   type AgentUiProblem,
   type AgentUiSnapshot,
   type Json,
@@ -13,6 +14,28 @@ type WithoutEnvelope<TEvent> = TEvent extends AgentUiEventV1
   : never;
 
 export type EventBody = WithoutEnvelope<AgentUiEventV1>;
+type Source = Extract<UIMessageChunk, { sourceId: string }>;
+
+export function allocateId(
+  id: string,
+  used: ReadonlySet<string>,
+  seq: number,
+): string {
+  return used.has(id) ? allocateId(`${id}:${String(seq)}`, used, seq + 1) : id;
+}
+
+export function contentPartId(
+  id: string,
+  parts: readonly AgentUiPart[],
+  seq: number,
+): string {
+  // Reserve source IDs so a citation retains its key even after rehydration.
+  const key = id.startsWith("source:") ? `part:${id}` : id;
+  const used = new Set(
+    parts.flatMap((part) => (part.kind === "tool" ? [] : [part.partId])),
+  );
+  return allocateId(key, used, seq);
+}
 
 export function applyEvents(
   snapshot: AgentUiSnapshot,
@@ -101,9 +124,10 @@ function sourceUrl(url: string, title?: string) {
   }
 }
 
-export function sourceEvent(
-  source: Extract<UIMessageChunk, { sourceId: string }>,
-  ref: { messageId: string; partId: string },
+function sourceEvent(
+  source: Source,
+  messageId: string,
+  partId: string,
 ): EventBody {
   const details =
     source.type === "source-url"
@@ -115,7 +139,65 @@ export function sourceEvent(
           mediaType: source.mediaType,
           title: source.title,
         };
-  return { ...ref, ...details, type: "source.add" };
+  return { messageId, partId, ...details, type: "source.add" };
+}
+
+export function sourceEvents(
+  sources: readonly Source[],
+  messageId: string,
+  parts: readonly AgentUiPart[],
+): EventBody[] {
+  const seen = new Set(
+    parts.flatMap((part) => (part.kind === "source" ? [part.partId] : [])),
+  );
+  return sources.flatMap((source) => {
+    const partId = `source:${source.sourceId}`;
+    if (seen.has(partId)) return [];
+    seen.add(partId);
+    return [sourceEvent(source, messageId, partId)];
+  });
+}
+
+function citationSource(citation: unknown): Source | undefined {
+  if (!plainObject(citation) || !plainObject(citation.source)) return undefined;
+  const { filename, id, mediaType, sourceType, title, type, url } =
+    citation.source;
+  if (type !== "source" || typeof id !== "string" || id.trim() === "")
+    return undefined;
+  if (sourceType === "url" && typeof url === "string") {
+    const details = sourceUrl(
+      url,
+      typeof title === "string" ? title : undefined,
+    );
+    if (!("url" in details)) return undefined;
+    return { ...details, sourceId: id, type: "source-url" };
+  }
+  if (
+    sourceType === "document" &&
+    typeof mediaType === "string" &&
+    typeof title === "string"
+  ) {
+    return {
+      ...(typeof filename === "string" ? { filename } : {}),
+      mediaType,
+      sourceId: id,
+      title,
+      type: "source-document",
+    };
+  }
+  return undefined;
+}
+
+export function citationEvents(
+  citations: unknown,
+  messageId: string,
+  parts: readonly AgentUiPart[],
+): EventBody[] {
+  if (!Array.isArray(citations)) return [];
+  const sources = Array.from(citations, citationSource).filter(
+    (source) => source !== undefined,
+  );
+  return sourceEvents(sources, messageId, parts);
 }
 
 export function toolResult(
