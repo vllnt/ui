@@ -14,6 +14,7 @@
   "scripts": {
     "prepare": "git config core.hooksPath .githooks || true",
     "preflight": "node scripts/preflight.mjs",
+    "renderers": "pnpm -F @vllnt/ui exec tsx scripts/renderers/cli.ts",
     "dev": "turbo dev",
     "build": "turbo build --concurrency=2",
     "lint": "turbo lint --concurrency=2",

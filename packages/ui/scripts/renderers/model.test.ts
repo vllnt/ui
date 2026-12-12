@@ -1,0 +1,154 @@
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test, type TestContext } from "node:test";
+
+import { definition } from "../../src/components/atoms/badge/badge.definition.ts";
+import { badgeRecipe } from "../../src/components/atoms/badge/badge.recipe.ts";
+import { loadDefinitions } from "../lib/definition-generator.ts";
+import { buildRendererModel } from "./model.ts";
+
+const { contract, webRender } = definition;
+
+function scratch(context: TestContext): string {
+  const directory = mkdtempSync(join(tmpdir(), "renderer-model-"));
+  context.after(() => rmSync(directory, { force: true, recursive: true }));
+  return directory;
+}
+
+test("discovers Badge as the only enrolled renderer and binds its source recipe", async () => {
+  const definitions = await loadDefinitions(join(import.meta.dirname, "../../src/components"));
+  const models = definitions.flatMap(({ renderer }) => renderer ? [renderer] : []);
+  assert.deepEqual(models.map(({ id }) => id), ["badge"]);
+  assert.equal(models[0]?.recipe, badgeRecipe);
+  assert.deepEqual(models[0]?.webRender, {
+    root: "span",
+    content: "children",
+    leading: {
+      when: "dot",
+      tag: "span",
+      style: "statusDot",
+      attrs: { "data-badge-dot": "", "aria-hidden": "true" },
+    },
+  });
+  assert.equal(models[0]?.props.variant?.default, undefined);
+});
+
+test("accepts an omitted leading part and uses the effective web props", () => {
+  const { props } = buildRendererModel("badge", {
+    ...contract,
+    props: { ...contract.props, dot: { ...contract.props.dot, default: true } },
+    platforms: {
+      web: { props: { dot: contract.props.dot } },
+      native: { props: { dot: { ...contract.props.dot, default: true } } },
+    },
+  }, { root: "span", content: "children" });
+  assert.deepEqual(props, contract.props);
+});
+
+const invalidShapes: readonly [string, unknown, RegExp][] = [
+  ["unknown part", { ...webRender, trailing: webRender.leading }, /webRender: Unrecognized key: "trailing"/],
+  ["unsupported root", { ...webRender, root: "div" }, /webRender\.root: Invalid input/],
+  ["missing content slot", { root: "span" }, /webRender\.content: Invalid input/],
+];
+
+for (const [name, input, message] of invalidShapes) {
+  test(`rejects ${name}`, () => {
+    assert.throws(() => buildRendererModel("badge", contract, input), message);
+  });
+}
+
+const invalidLeadingParts: readonly [string, object, RegExp][] = [
+  ["unknown leading field", { render: "dot" }, /webRender\.leading: Unrecognized key: "render"/],
+  ["unsupported leading tag", { tag: "button" }, /webRender\.leading\.tag/],
+  ["unsupported leading style", { style: "other" }, /webRender\.leading\.style/],
+  ["unsafe attribute", { attrs: { ...webRender.leading.attrs, onclick: "activate" } }, /leading\.attrs: Expected only data attributes/],
+  ["non-string attribute", { attrs: { ...webRender.leading.attrs, "data-badge-dot": true } }, /leading\.attrs\.data-badge-dot/],
+  ["visible decoration", { attrs: { "aria-hidden": "false" } }, /leading\.attrs\.aria-hidden/],
+  ["unknown condition prop", { when: "hidden" }, /leading\.when must name a boolean web contract prop.*hidden/],
+  ["non-boolean condition prop", { when: "tone" }, /leading\.when must name a boolean web contract prop.*tone/],
+];
+
+for (const [name, override, message] of invalidLeadingParts) {
+  test(`rejects ${name}`, () => {
+    const input = { ...webRender, leading: { ...webRender.leading, ...override } };
+    assert.throws(() => buildRendererModel("badge", contract, input), message);
+  });
+}
+
+test("rejects an unknown own attribute even when schema parsing would discard it", () => {
+  const attrs: unknown = JSON.parse('{"aria-hidden":"true","__proto__":"unexpected"}');
+  const input = { ...webRender, leading: { ...webRender.leading, attrs } };
+  assert.throws(() => buildRendererModel("badge", contract, input), /leading\.attrs: Expected only data attributes/);
+});
+
+test("rejects an opted-in definition without a recipe binding", () => {
+  assert.throws(() => buildRendererModel("button", contract, webRender), /button: webRender needs a build-time recipe binding/);
+});
+
+test("rejects a renderer without a web contract", () => {
+  assert.throws(() => buildRendererModel("badge", { ...contract, platforms: {} }, webRender), /badge: webRender needs a web contract/);
+});
+
+test("rejects enum values that differ between the recipe and the effective web contract", () => {
+  assert.throws(() => buildRendererModel("badge", {
+    ...contract,
+    platforms: { web: { props: { size: { ...contract.props.size, values: ["default", "header", "inline", "lg"] } } } },
+  }, webRender), /recipe values for "size" must match the web contract.*"lg".*"sm"/);
+});
+
+test("rejects a recipe default that differs from a declared contract default", () => {
+  assert.throws(() => buildRendererModel("badge", {
+    ...contract,
+    props: { ...contract.props, dot: { ...contract.props.dot, default: true } },
+  }, webRender), /recipe default for "dot" must match/);
+});
+
+test("rejects unsupported contract types", () => {
+  assert.throws(() => buildRendererModel("badge", {
+    ...contract,
+    props: { ...contract.props, label: { type: "node", description: "Label" } },
+  }, webRender), /web prop "label" has unsupported contract type "node"/);
+});
+
+test("rejects contract props absent from the recipe", () => {
+  assert.throws(() => buildRendererModel("badge", {
+    ...contract,
+    props: { ...contract.props, hidden: { type: "boolean", description: "Hidden" } },
+  }, webRender), /web prop "hidden" is missing from the recipe variants/);
+});
+
+test("rejects recipe variants absent from the contract", () => {
+  const { border: _border, ...props } = contract.props;
+  assert.throws(() => buildRendererModel("badge", { ...contract, props }, webRender), /recipe variant "border" is missing from the web contract/);
+});
+
+test("rejects duplicate component ids before loading either definition", async (context) => {
+  const directory = scratch(context);
+  for (const level of ["atoms", "molecules"]) {
+    const component = join(directory, level, "badge");
+    mkdirSync(component, { recursive: true });
+    writeFileSync(join(component, "badge.definition.ts"), 'throw new Error("definition was loaded");');
+  }
+  await assert.rejects(loadDefinitions(directory), /Duplicate component definition id "badge".*atoms.*molecules/);
+});
+
+test("loads a definition without renderer metadata", async (context) => {
+  const directory = scratch(context);
+  const { webRender: _webRender, ...legacy } = definition;
+  writeFileSync(join(directory, "badge.definition.ts"), `export const definition = ${JSON.stringify(legacy)};`);
+  const [entry] = await loadDefinitions(directory);
+  assert.deepEqual(entry?.definition, legacy);
+  assert.equal(entry?.renderer, undefined);
+});
+
+test("rejects functions before serialization can discard them or call toJSON", async (context) => {
+  const directory = scratch(context);
+  const file = join(directory, "badge.definition.ts");
+  writeFileSync(file, `
+    export const definition = ${JSON.stringify(definition)};
+    definition.webRender.leading.attrs.toJSON = () => { throw new Error("serialized"); };
+  `);
+  await assert.rejects(loadDefinitions(directory), /badge\.webRender\.leading\.attrs\.toJSON: expected JSON data, got function/);
+});

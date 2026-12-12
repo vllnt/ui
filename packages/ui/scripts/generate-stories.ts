@@ -22,7 +22,7 @@ import {
   toPascalCase,
   type VariantInfo,
 } from './lib/component-source'
-import { GENERATED_MARK } from './lib/definition-generator.ts'
+import { GENERATED_MARK } from './lib/generated-mark.ts'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)

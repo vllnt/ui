@@ -170,4 +170,14 @@ export const definition = {
     },
   ],
   title: "Core/Badge",
+  webRender: {
+    content: "children",
+    leading: {
+      attrs: { "aria-hidden": "true", "data-badge-dot": "" },
+      style: "statusDot",
+      tag: "span",
+      when: "dot",
+    },
+    root: "span",
+  },
 } satisfies ComponentDefinition<typeof componentContracts.components.badge>;
