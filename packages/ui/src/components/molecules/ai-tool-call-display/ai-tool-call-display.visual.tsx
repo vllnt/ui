@@ -70,6 +70,40 @@ test.describe("AIToolCallDisplay Visual", () => {
     await expect(input).not.toHaveCSS("box-shadow", "none");
   });
 
+  for (const keepOpen of [true, false]) {
+    test(`keeps the output ${keepOpen ? "reopened" : "closed"} when a running call completes without a phase`, async ({ mount }) => {
+      const toolName = "fetch_logs";
+      const component = await mount(toolFrame({
+        output: "Preliminary logs",
+        status: "running",
+        toolName,
+      }));
+      const summary = component.getByText("Tool output", { exact: true });
+      const preliminary = component.getByText("Preliminary logs");
+      await expect(preliminary).toBeVisible();
+      await summary.press("Enter");
+      await expect(preliminary).toBeHidden();
+      if (keepOpen) {
+        await summary.press("Space");
+        await expect(preliminary).toBeVisible();
+      }
+
+      await component.update(toolFrame({ output: "Final logs", status: "complete", toolName }));
+      await expect(summary).toBeFocused();
+      await expect(component.getByText("Final logs")).toBeVisible({ visible: keepOpen });
+    });
+  }
+
+  test("folds untouched output when a running call completes without a phase", async ({ mount }) => {
+    const toolName = "fetch_logs";
+    const component = await mount(toolFrame({ output: "Logs", status: "running", toolName }));
+    const payload = component.getByText("Logs", { exact: true });
+    await expect(payload).toBeVisible();
+
+    await component.update(toolFrame({ output: "Logs", status: "complete", toolName }));
+    await expect(payload).toBeHidden();
+  });
+
   test("keeps the output disclosure and scroll area across streamed frames at 390 px", async ({ mount, page }) => {
     await page.setViewportSize({ height: 844, width: 390 });
     await page.emulateMedia({ reducedMotion: "reduce" });
