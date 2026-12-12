@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { FOCUS_RING } from "../../../lib/focus-ring";
@@ -42,5 +42,32 @@ describe("AIToolCallDisplay", () => {
       expect(element).toBeVisible();
       expect(element).toHaveClass(FOCUS_RING);
     });
+  });
+
+  it("keeps reopened output when completion arrives in the same task", () => {
+    const toolName = "fetch_logs";
+    const { rerender } = render(
+      <AIToolCallDisplay
+        output="Preliminary logs"
+        status="running"
+        toolName={toolName}
+      />,
+    );
+    const summary = screen.getByText("Tool output");
+    const preliminary = screen.getByText("Preliminary logs");
+
+    fireEvent.click(summary);
+    expect(preliminary).not.toBeVisible();
+    fireEvent.click(summary);
+    expect(preliminary).toBeVisible();
+    rerender(
+      <AIToolCallDisplay
+        output="Final logs"
+        status="complete"
+        toolName={toolName}
+      />,
+    );
+
+    expect(screen.getByText("Final logs")).toBeVisible();
   });
 });

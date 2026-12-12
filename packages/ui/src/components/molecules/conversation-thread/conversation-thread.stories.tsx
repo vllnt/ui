@@ -6,6 +6,9 @@ import { expect, fn, waitFor, within } from "storybook/test";
 import { demoPlay } from "../../../../.storybook/demo";
 import { withWrapper } from "../../../../.storybook/decorators";
 
+import { AgentReplay as AgentReplayExample } from "./agent-replay.visual.fixture";
+import { toolStartFrame } from "./agent-replay.visual.events";
+
 import {
   ConversationEmpty,
   ConversationHeader,
@@ -140,6 +143,12 @@ export const RenderByKind: Story = {
 /** Adds a composer beneath the same scrollable message log. */
 export const AgentLayout: Story = {
   render: () => <AgentConversation showComposer />,
+};
+
+/** Step through a recorded export and choose how the host responds to an approval. */
+export const AgentReplay: Story = {
+  parameters: { layout: "fullscreen" },
+  render: () => <AgentReplayExample initialFrame={toolStartFrame} />,
 };
 
 const sendSuggestion = fn();

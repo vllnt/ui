@@ -64,6 +64,8 @@ export type ConversationTitleProps = {
 };
 
 export type ConversationMessagesProps = {
+  /** Set false when the host announces conversation milestones itself. */
+  announce?: boolean;
   /** Overlay children: ConversationEmpty, ConversationScrollButton, ConversationLoading. */
   children?: ReactNode;
   className?: string;
@@ -401,6 +403,7 @@ export const ConversationTitle = /* @__PURE__ */ named(
 export const ConversationMessages = /* @__PURE__ */ named(
   "ConversationMessages",
   ({
+    announce = true,
     children,
     className,
     ref: reference,
@@ -419,7 +422,7 @@ export const ConversationMessages = /* @__PURE__ */ named(
         <div
           aria-busy={isStreaming || undefined}
           aria-label="Conversation messages"
-          aria-live="polite"
+          aria-live={announce ? "polite" : "off"}
           className={`absolute inset-0 overflow-y-auto ${FOCUS_RING_INSET}`}
           onScroll={handleScroll}
           ref={scrollContainerRef}

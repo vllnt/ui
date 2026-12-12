@@ -2094,6 +2094,10 @@
         "name": "Agent Layout"
       },
       {
+        "id": "ai-conversationthread--agent-replay",
+        "name": "Agent Replay"
+      },
+      {
         "id": "ai-conversationthread--send-suggestion",
         "name": "Send Suggestion"
       },
