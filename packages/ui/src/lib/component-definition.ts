@@ -20,17 +20,18 @@ type WebProps<TContract extends ComponentContract> = ContractPropsFor<
   "web"
 >;
 
-type BooleanWebProperty<TContract extends ComponentContract> = {
-  [TName in keyof WebProps<TContract>]: WebProps<TContract>[TName] extends {
-    readonly type: "boolean";
-  }
+type WebPropertyMatching<TContract extends ComponentContract, TProperty> = {
+  [TName in keyof WebProps<TContract>]: WebProps<TContract>[TName] extends TProperty
     ? TName
     : never;
 }[keyof WebProps<TContract>] &
   string;
 
 /** The DOM shape a generated web renderer can draw from plain data. */
-export type DefinitionWebRender<TWhen extends string = string> = {
+export type DefinitionWebRender<
+  TWhen extends string = string,
+  TLevel extends string = string,
+> = {
   readonly content: "children";
   readonly leading?: {
     readonly attrs: {
@@ -41,7 +42,8 @@ export type DefinitionWebRender<TWhen extends string = string> = {
     readonly tag: "span";
     readonly when: TWhen;
   };
-  readonly root: "span";
+  /** A fixed span or an h1–h6 element selected by a numeric contract prop. */
+  readonly root: "span" | { readonly headingLevel: TLevel };
 };
 
 /** Props a story or a case passes: the contract's web props with their contract values, plus text children. */
@@ -67,8 +69,10 @@ export type DefinitionStory<TArguments> = {
    * keys its shots by that id, so renaming a story starts it over in Visual Diff.
    */
   readonly name: string;
-  /** Draws the component once per item, in a wrapping row, instead of once with the args. */
+  /** Draws the component once per item instead of once with the args. */
   readonly row?: readonly DefinitionRowItem<TArguments>[];
+  /** Renders the items vertically. Defaults to a wrapping row. */
+  readonly rowLayout?: "stack";
 };
 
 /** A regression test, as data: render the component with `args`, then check its root element. */
@@ -139,5 +143,11 @@ export type ComponentDefinition<
   /** The Storybook title, such as `Core/Badge`. The first part of every story id. */
   readonly title: string;
   /** Opts in to generated web renderers with a build-time recipe binding. */
-  readonly webRender?: DefinitionWebRender<BooleanWebProperty<TContract>>;
+  readonly webRender?: DefinitionWebRender<
+    WebPropertyMatching<TContract, { readonly type: "boolean" }>,
+    WebPropertyMatching<
+      TContract,
+      { readonly type: "enum"; readonly values: readonly number[] }
+    >
+  >;
 };

@@ -16,6 +16,7 @@ const recipes = readdirSync(import.meta.dirname, { recursive: true })
 describe("style recipes", () => {
   it("finds the recipes", () => {
     expect(recipes).toContain(join("atoms", "badge", "badge.recipe.ts"));
+    expect(recipes).toContain(join("atoms", "heading", "heading.recipe.ts"));
   });
 
   it.each(recipes)("%s imports nothing", (file) => {

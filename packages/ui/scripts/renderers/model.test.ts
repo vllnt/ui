@@ -6,6 +6,8 @@ import { test, type TestContext } from "node:test";
 
 import { definition } from "../../src/components/atoms/badge/badge.definition.ts";
 import { badgeRecipe } from "../../src/components/atoms/badge/badge.recipe.ts";
+import { definition as headingDefinition } from "../../src/components/atoms/heading/heading.definition.ts";
+import { headingSize } from "../../src/components/atoms/heading/heading.recipe.ts";
 import { loadDefinitions } from "../lib/definition-generator.ts";
 import { buildRendererModel } from "./model.ts";
 
@@ -17,10 +19,10 @@ function scratch(context: TestContext): string {
   return directory;
 }
 
-test("discovers Badge as the only enrolled renderer and binds its source recipe", async () => {
+test("discovers Badge and Heading and binds their source recipes", async () => {
   const definitions = await loadDefinitions(join(import.meta.dirname, "../../src/components"));
   const models = definitions.flatMap(({ renderer }) => renderer ? [renderer] : []);
-  assert.deepEqual(models.map(({ id }) => id), ["badge"]);
+  assert.deepEqual(models.map(({ id }) => id), ["badge", "heading"]);
   assert.equal(models[0]?.recipe, badgeRecipe);
   assert.deepEqual(models[0]?.webRender, {
     root: "span",
@@ -33,6 +35,10 @@ test("discovers Badge as the only enrolled renderer and binds its source recipe"
     },
   });
   assert.equal(models[0]?.props.variant?.default, undefined);
+  assert.deepEqual(models[1]?.webRender, headingDefinition.webRender);
+  assert.equal(models[1]?.recipe.variants.size, headingSize);
+  assert.equal(models[1]?.props.level?.default, 2);
+  assert.equal(models[1]?.props.size?.default, undefined);
 });
 
 test("accepts an omitted leading part and uses the effective web props", () => {
@@ -58,6 +64,59 @@ for (const [name, input, message] of invalidShapes) {
     assert.throws(() => buildRendererModel("badge", contract, input), message);
   });
 }
+
+const { contract: headingContract, webRender: headingRender } = headingDefinition;
+
+test("rejects heading roots outside the closed model", () => {
+  for (const root of ["h3", { tag: "h3" }, { headingLevel: 2 }]) {
+    assert.throws(
+      () => buildRendererModel("heading", headingContract, { ...headingRender, root }),
+      /webRender\.root: Invalid input/,
+    );
+  }
+  assert.throws(
+    () => buildRendererModel("heading", headingContract, {
+      ...headingRender,
+      root: { headingLevel: "level", prefix: "div" },
+    }),
+    /webRender\.root: Unrecognized key: "prefix"/,
+  );
+  assert.throws(
+    () => buildRendererModel("heading", headingContract, { ...headingRender, root: "span" }),
+    /web prop "level" is missing from the recipe/,
+  );
+  assert.throws(
+    () => buildRendererModel("heading", headingContract, { ...headingRender, root: { headingLevel: "unknown" } }),
+    /root\.headingLevel must name a numeric web contract enum/,
+  );
+});
+
+test("rejects level enums that cannot select exactly h1 through h6", () => {
+  for (const values of [[1, 2, 3, 4, 5], [1, 2, 3, 4, 5, 7], [1, 2, 3, 4, 5, 5], ["1", "2", "3", "4", "5", "6"]]) {
+    assert.throws(() => buildRendererModel("heading", {
+      ...headingContract,
+      props: { level: { ...headingContract.props.level, values } },
+    }, headingRender), /root\.headingLevel must name a numeric web contract enum/);
+  }
+});
+
+test("rejects missing, out-of-range and string heading defaults", () => {
+  const { default: _default, ...level } = headingContract.props.level;
+  for (const override of [level, { ...level, default: 0 }, { ...level, default: "2" }]) {
+    assert.throws(() => buildRendererModel("heading", {
+      ...headingContract,
+      props: { level: override },
+    }, headingRender), /root\.headingLevel needs a numeric contract default/);
+  }
+});
+
+test("rejects size values that differ from the numeric recipe scales", () => {
+  const { web } = headingContract.platforms;
+  assert.throws(() => buildRendererModel("heading", {
+    ...headingContract,
+    platforms: { web: { props: { size: { ...web.props.size, values: ["1", "2", "3", "4", "5", "6"] } } } },
+  }, headingRender), /recipe values for "size" must match the web contract/);
+});
 
 const invalidLeadingParts: readonly [string, object, RegExp][] = [
   ["unknown leading field", { render: "dot" }, /webRender\.leading: Unrecognized key: "render"/],
