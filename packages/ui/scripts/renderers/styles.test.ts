@@ -142,24 +142,44 @@ test("bundles only the allowed neutral sources and rejects an injected React mod
   );
 });
 
-function rulesForSelector(stylesheet: postcss.Root, selector: string) {
+function enclosingConditions(rule: postcss.Rule) {
+  const conditions: string[] = [];
+  for (
+    let scope = rule.parent;
+    scope?.type === "atrule";
+    scope = scope.parent
+  ) {
+    conditions.unshift(`@${scope.name} ${scope.params}`);
+  }
+  return conditions;
+}
+
+function addTokenReferences(value: string, tokens: Set<string>) {
+  for (const [, name] of value.matchAll(/\bvar\(\s*(--[\w-]+)\s*(?=[,)])/g)) {
+    if (name) tokens.add(name);
+  }
+}
+
+function rulesForSelector(
+  stylesheet: postcss.Root,
+  selector: string,
+  tokens?: Set<string>,
+) {
   const rules: string[] = [];
   stylesheet.walkRules((rule) => {
     const matching = rule.selectors.filter(
       (part) => part === selector || part.startsWith(selector + ":"),
     );
     if (!matching.length) return;
-    const scopes: string[] = [];
-    for (
-      let scope = rule.parent;
-      scope?.type === "atrule";
-      scope = scope.parent
-    ) {
-      scopes.unshift(scope.name + " " + scope.params);
+    if (tokens) {
+      rule.walkDecls((declaration) => {
+        addTokenReferences(declaration.value, tokens);
+      });
     }
+    const conditions = enclosingConditions(rule);
+    const declarations = rule.nodes.map((node) => node.toString()).join(";");
     for (const part of matching) {
-      const declarations = rule.nodes.map((node) => node.toString()).join(";");
-      rules.push([...scopes, part, declarations].join("\n"));
+      rules.push([...conditions, part, declarations].join("\n"));
     }
   });
   return rules;
@@ -170,8 +190,9 @@ function assertUtilityParity(
   react: postcss.Root,
   selectors: readonly string[],
 ) {
+  const tokens = new Set<string>();
   for (const selector of selectors) {
-    const expected = rulesForSelector(react, selector);
+    const expected = rulesForSelector(react, selector, tokens);
     assert.notEqual(
       expected.length,
       0,
@@ -183,6 +204,98 @@ function assertUtilityParity(
       "Renderer CSS differs for " + selector,
     );
   }
+  return tokens;
+}
+
+function tokenDefinitions(stylesheet: postcss.Root) {
+  const definitions = new Map<
+    string,
+    {
+      scope: string;
+      value: string;
+      important: boolean;
+    }[]
+  >();
+  stylesheet.walkRules((rule) => {
+    // Shared tokens live on the document, in dark mode and in data-attribute
+    // scopes. Utility and component-local overrides have their own rules.
+    const scopes = rule.selectors.filter((selector) =>
+      /^(?:html|body)(?![\w-])|^:root\b|^\.dark(?![\w\\-])|^\[|^\*|^::?(?:before|after|backdrop)$/.test(
+        selector,
+      ),
+    );
+    if (!scopes.length) return;
+    const conditions = enclosingConditions(rule);
+    rule.walkDecls(/^--/, ({ prop, value, important }) => {
+      const entries = definitions.get(prop) ?? [];
+      for (const selector of scopes) {
+        entries.push({
+          scope: [...conditions, selector].join("\n"),
+          value,
+          important: Boolean(important),
+        });
+      }
+      definitions.set(prop, entries);
+    });
+  });
+  return definitions;
+}
+
+function assertTokenParity(
+  renderer: postcss.Root,
+  react: postcss.Root,
+  references: ReadonlySet<string>,
+) {
+  const expected = tokenDefinitions(react);
+  const actual = tokenDefinitions(renderer);
+  const tokens = new Set(references);
+  for (const token of tokens) {
+    const definitions = expected.get(token) ?? [];
+    assert.deepEqual(
+      actual.get(token) ?? [],
+      definitions,
+      "Renderer CSS token differs for " + token,
+    );
+    // Set iteration visits newly discovered references once, even across cycles.
+    for (const { value } of definitions) addTokenReferences(value, tokens);
+  }
+  return tokens.size;
+}
+
+test("follows token aliases and fallbacks through theme and density scopes", () => {
+  const react = postcss.parse(`
+    :root { --surface: var(--theme-surface); }
+    html[data-theme="example"] {
+      --theme-surface: var(--density-surface, var(--fallback-surface));
+      --fallback-surface: white;
+    }
+    @media (pointer: coarse) {
+      [data-density="compact"] { --density-surface: black; }
+    }
+  `);
+  const renderer = react.clone();
+  const tokens = new Set(["--surface"]);
+  assert.equal(assertTokenParity(renderer, react, tokens), 4);
+  renderer.walkDecls("--density-surface", (declaration) => {
+    declaration.remove();
+  });
+  assert.throws(
+    () => assertTokenParity(renderer, react, tokens),
+    /Renderer CSS token differs for --density-surface/,
+  );
+});
+
+function badgeMarkup(id: string, tone: "neutral" | "danger-tint") {
+  const { rootClass, dotClass } = resolveBadgeStyles({ dot: true, tone });
+  return (
+    '<span id="' +
+    id +
+    '" style="transition-property:none" class="' +
+    rootClass +
+    '"><span data-badge-dot class="' +
+    dotClass +
+    '" aria-hidden="true"></span>Active</span>'
+  );
 }
 
 test("builds standalone CSS within budget with React utility parity and live theme scopes", async (context) => {
@@ -221,9 +334,10 @@ test("builds standalone CSS within budget with React utility parity and live the
     (classes) => classes.map((token) => "." + CSS.escape(token)),
     [...utilityClasses],
   );
-  assertUtilityParity(renderer, react, selectors);
+  const tokens = assertUtilityParity(renderer, react, selectors);
+  const tokenCount = assertTokenParity(renderer, react, tokens);
   console.log(
-    `Compared ${selectors.length} utility selectors against independently compiled React CSS.`,
+    `Compared ${selectors.length} utility selectors and ${tokenCount} referenced custom properties against independently compiled React CSS.`,
   );
 
   const missingUtility = renderer.clone();
@@ -236,27 +350,41 @@ test("builds standalone CSS within budget with React utility parity and live the
     /Renderer CSS differs/,
   );
 
-  const { rootClass, dotClass } = resolveBadgeStyles({
-    dot: true,
-    tone: "neutral",
+  const missingToken = renderer.clone();
+  let removedDarkToken = false;
+  missingToken.walkDecls("--destructive", (declaration) => {
+    if (
+      declaration.parent?.type === "rule" &&
+      declaration.parent.selectors.includes(".dark")
+    ) {
+      declaration.remove();
+      removedDarkToken = true;
+    }
   });
+  assert.ok(removedDarkToken, "Expected a .dark --destructive declaration");
+  const unaffectedUtilities = assertUtilityParity(
+    missingToken,
+    react,
+    selectors,
+  );
+  assert.throws(
+    () => assertTokenParity(missingToken, react, unaffectedUtilities),
+    /Renderer CSS token differs for --destructive\b/,
+  );
+  console.log("Rejected a renderer stylesheet missing .dark --destructive.");
+
   await page.setContent(
-    '<span id="badge" class="' +
-      rootClass +
-      '"><span id="dot" class="' +
-      dotClass +
-      '" aria-hidden="true"></span>Active</span>',
+    badgeMarkup("badge", "neutral") + badgeMarkup("danger-tint", "danger-tint"),
   );
   await page.addStyleTag({ content: css });
   const badge = page.locator("#badge");
-  await badge.evaluate((element) => {
-    element.style.transitionProperty = "none";
-  });
   const state = () =>
     page.evaluate(() => {
       const root = document.documentElement;
       const badge = getComputedStyle(document.getElementById("badge") ?? root);
-      const dot = getComputedStyle(document.getElementById("dot") ?? root);
+      const dot = getComputedStyle(
+        document.querySelector("#badge [data-badge-dot]") ?? root,
+      );
       const body = getComputedStyle(document.body);
       return {
         background: body.backgroundColor,
@@ -285,6 +413,19 @@ test("builds standalone CSS within budget with React utility parity and live the
   assert.equal(dark.background, "oklch(0 0 0)");
   assert.notEqual(dark.badgeBackground, dark.background);
   assert.notEqual(dark.dotColor, light.dotColor);
+  const dangerTint = page.locator("#danger-tint");
+  assert.equal(
+    await dangerTint.evaluate(
+      (element) => getComputedStyle(element).backgroundColor,
+    ),
+    "oklch(0.7 0.18 25.721 / 0.1)",
+  );
+  assert.equal(
+    await dangerTint
+      .locator("[data-badge-dot]")
+      .evaluate((element) => getComputedStyle(element).color),
+    "oklch(0.7 0.18 25.721)",
+  );
 
   await badge.evaluate((element) => {
     element.style.setProperty("--secondary", "0.5 0 0");
