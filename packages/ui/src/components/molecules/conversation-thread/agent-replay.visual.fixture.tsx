@@ -427,11 +427,9 @@ function ReplayThread({
     if (response?.type !== "state.snapshot" && response?.type !== "resume") {
       return;
     }
-    // The rejection frame leaves the interrupt pending for another attempt.
-    if (response.type === "resume") {
-      setFrames(recordReplay(scenario, decision));
-      setSubmittedDecision(decision);
-    }
+    // Keep the decision for the recorded resume even if this frame rejects it.
+    setFrames(recordReplay(scenario, decision));
+    setSubmittedDecision(decision);
     setCursor(response.seq);
   }
 

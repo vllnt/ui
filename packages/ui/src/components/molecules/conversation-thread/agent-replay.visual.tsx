@@ -378,6 +378,42 @@ test("an edit after host rejection stays acknowledged through the final frame", 
   await expect(approval.getByText("spring-summary.csv")).toBeVisible();
 });
 
+test("Deny in the host rejection scenario is acknowledged when replay steps forward", async ({
+  mount,
+}) => {
+  const root = await mount(
+    <AgentReplay
+      initialFrame={frameIndex("rejection", "interrupt")}
+      initialScenario="rejection"
+    />,
+  );
+  const approval = root.getByRole("group", { name: "Approve the CSV export?" });
+  const status = announcement(root);
+  const next = root.getByRole("button", { name: "Next" });
+  await approval.getByRole("button", { name: "Deny" }).press("Enter");
+  await expect(status).toHaveText(rejectionMessage);
+  await expect(approval.getByText("Pending")).toBeVisible();
+
+  await next.press("Enter");
+  await expect(status).toHaveAttribute("data-event", "resume");
+  await expect(status).toHaveText("Export denied.");
+  await expect(approval.getByText("Denied")).toBeVisible();
+
+  const frames = recordReplay("rejection", { action: "deny" });
+  for (const frame of frames.slice(frameIndex("rejection", "resume") + 1)) {
+    await next.press("Enter");
+    await expect(status).toHaveAttribute(
+      "data-frame",
+      String(frame.snapshot.lastSeq),
+    );
+  }
+  await expect(status).toHaveAttribute("data-event", "message.finish");
+  await expect(status).toHaveText("Export declined.");
+  await expect(approval.getByText("Denied")).toBeVisible();
+  await expect(approval.getByRole("button")).toHaveCount(0);
+  await expect(next).toHaveAttribute("aria-disabled", "true");
+});
+
 test("the approval recording shows a tool result and state patch before the interrupt", async ({
   mount,
 }) => {

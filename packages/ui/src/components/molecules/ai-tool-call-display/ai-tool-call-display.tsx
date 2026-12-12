@@ -205,13 +205,18 @@ function ToolOutput({
     <>
       <details
         className="mt-3 rounded-xl border border-border bg-muted/20 p-3"
-        onToggle={(event) => {
-          const toggledOpen = event.currentTarget.open;
-          if (toggledOpen !== open) setUserOpen(toggledOpen);
-        }}
         open={open}
       >
-        <summary className={summaryClassName}>Tool output</summary>
+        <summary
+          className={summaryClassName}
+          onClick={(event) => {
+            // A host update can arrive before the browser dispatches toggle.
+            event.preventDefault();
+            setUserOpen(!open);
+          }}
+        >
+          Tool output
+        </summary>
         {phase || finalResult != null ? (
           <PayloadScroll
             busy={phase === "loading" || phase === "streaming"}
