@@ -1,3 +1,7 @@
+"use client";
+
+import { useState } from "react";
+
 import { AlertCircle, CheckCircle2, Clock3, Wrench } from "lucide-react";
 
 import { FOCUS_RING } from "../../../lib/focus-ring";
@@ -9,18 +13,18 @@ import { Badge } from "../../atoms/badge/badge";
 import { Skeleton } from "../../atoms/skeleton/skeleton";
 
 const statusVariants = /* @__PURE__ */ cva(
-  "rounded-full px-2 py-0 text-[10px] uppercase tracking-wide",
+  "rounded-full px-2 py-0 text-[length:var(--font-size-label)] leading-[var(--line-height-label)] uppercase tracking-wide",
   {
     defaultVariants: {
       status: "queued",
     },
     variants: {
       status: {
-        complete: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+        complete: "border-success/30 bg-success/10 text-foreground",
         denied: "bg-muted text-foreground",
-        error: "bg-red-500/10 text-red-700 dark:text-red-300",
+        error: "border-destructive/30 bg-destructive/10 text-foreground",
         queued: "bg-muted text-muted-foreground",
-        running: "bg-blue-500/10 text-blue-700 dark:text-blue-300",
+        running: "border-info/30 bg-info/10 text-foreground",
       },
     },
   },
@@ -158,6 +162,8 @@ function ToolOutput({
   status: DisplayStatus;
   toolName: string;
 }) {
+  const [userOpen, setUserOpen] = useState<boolean>();
+  const open = userOpen ?? (phase !== undefined || status !== "complete");
   const message =
     phase === "error"
       ? errorMessage?.trim() || outputMessages.error
@@ -169,7 +175,11 @@ function ToolOutput({
     <>
       <details
         className="mt-3 rounded-xl border border-border bg-muted/20 p-3"
-        open={phase !== undefined || status !== "complete"}
+        onToggle={(event) => {
+          const toggledOpen = event.currentTarget.open;
+          if (toggledOpen !== open) setUserOpen(toggledOpen);
+        }}
+        open={open}
       >
         <summary className={summaryClassName}>Tool output</summary>
         {phase || finalResult != null ? (
