@@ -137,12 +137,7 @@ function hydratePart(
     const id = "id" in part && typeof part.id === "string" ? part.id : fallback;
     if (ids.get(part.type, id) !== undefined) return [];
     const ref = { messageId, partId: ids.allocate(part.type, id) };
-    return [
-      ...hydrateText(part, ref),
-      ...(part.type === "text"
-        ? citationEvents(part.citations, messageId, ids)
-        : []),
-    ];
+    return hydrateText(part, ref);
   }
   if ("sourceId" in part) return sourceEvents(part, { messageId }, ids);
   if ("toolCallId" in part && ids.get("tool", part.toolCallId) === undefined)
@@ -210,25 +205,56 @@ function applyProjection(
   return result.snapshot;
 }
 
+function applyPart(
+  frame: AgentUiSnapshot,
+  { ids, problems }: { ids: PartIds; problems: AgentUiProblem[] },
+  build: () => AgentUiProblem | EventBody[],
+) {
+  const size = ids.size;
+  const next = applyProjection(frame, build(), problems);
+  if (next === frame && ids.size !== size) ids.rollback(size);
+  return next;
+}
+
+function hydrateParts(
+  message: UIMessage,
+  snapshot: AgentUiSnapshot,
+  { isTrustedApprovalAck, problems }: ProjectionContext,
+) {
+  const { id: messageId, parts } = message;
+  const context = { ids: new PartIds(), problems };
+  const citations: unknown[] = [];
+  // SDK text parts omit the position of text-end. Add their citations at the step boundary.
+  const flushCitations = (frame: AgentUiSnapshot) =>
+    applyPart(frame, context, () =>
+      citations
+        .splice(0)
+        .flatMap((group) => citationEvents(group, messageId, context.ids)),
+    );
+  const current = parts.reduce((frame, part, index) => {
+    if (part.type === "step-start") return flushCitations(frame);
+    const next = applyPart(frame, context, () =>
+      "data" in part
+        ? hydrateData(part, message, isTrustedApprovalAck)
+        : hydratePart(part, { index, messageId }, context.ids),
+    );
+    if (next !== frame && part.type === "text" && part.citations)
+      citations.push(part.citations);
+    return next;
+  }, snapshot);
+  return flushCitations(current);
+}
+
 function hydrateMessage(
   message: UIMessage,
   snapshot: AgentUiSnapshot,
-  { error, isTrustedApprovalAck, problems, status }: ProjectionContext,
+  context: ProjectionContext,
 ) {
-  const { id: messageId, parts, role } = message;
+  const { id: messageId, role } = message;
+  const { error, problems, status } = context;
   const opening: EventBody = { messageId, role, type: "message.start" };
   const start = applyProjection(snapshot, [opening], problems);
-  const ids = new PartIds();
-  const current = parts.reduce((frame, part, index) => {
-    const size = ids.size;
-    const events =
-      "data" in part
-        ? hydrateData(part, message, isTrustedApprovalAck)
-        : hydratePart(part, { index, messageId }, ids);
-    const next = applyProjection(frame, events, problems);
-    if (next === frame && ids.size !== size) ids.rollback(size);
-    return next;
-  }, start);
+  const current = hydrateParts(message, start, context);
   return applyProjection(
     current,
     terminalEvent(messageId, status, error),
@@ -237,11 +263,10 @@ function hydrateMessage(
 }
 
 /**
- * Rebuild a renderable frame from SDK messages. Keys stay stable when parts are
- * appended. Regeneration and edits replace the frame. Record chunks for delta
- * boundaries and exact error stages. The host predicate must verify assistant
- * acknowledgements before they settle requests. Give persisted state patches
- * unique data IDs.
+ * Rebuild a renderable frame from SDK messages. Record chunks for arrival
+ * order, delta boundaries, and exact error stages. The host predicate must
+ * verify assistant acknowledgements before they settle requests. Give persisted
+ * state patches unique data IDs.
  */
 export function projectAISdkMessages(
   messages: readonly UIMessage[],

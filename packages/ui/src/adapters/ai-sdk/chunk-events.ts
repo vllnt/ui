@@ -18,12 +18,12 @@ type NamedToolChunk = Extract<ToolChunk, { toolName: string }>;
 
 export function findTool(
   snapshot: AgentUiSnapshot,
-  callId: string,
+  { callId, messageId }: { callId: string; messageId: string },
 ): ToolPart | undefined {
   const matches = (part: AgentUiPart): part is ToolPart =>
     part.kind === "tool" && part.callId === callId;
   return snapshot.messages
-    .find(({ parts }) => parts.some(matches))
+    .find(({ id }) => id === messageId)
     ?.parts.find(matches);
 }
 

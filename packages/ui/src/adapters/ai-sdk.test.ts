@@ -106,6 +106,50 @@ function assertRecordedReplay(chunks: readonly UIMessageChunk[]) {
   }, createAgentUiSnapshot("chat"));
 }
 
+function toolInput(toolCallId: string, input: string): UIMessageChunk {
+  return {
+    input,
+    toolCallId,
+    toolName: "lookup",
+    type: "tool-input-available",
+  };
+}
+
+function requestApproval(toolCallId: string): UIMessageChunk {
+  return {
+    approvalDescriptor: { opaque: true },
+    approvalId: "next-approval",
+    toolCallId,
+    type: "tool-approval-request",
+  };
+}
+
+function historyPartIds(snapshot: ReturnType<typeof createAgentUiSnapshot>) {
+  return snapshot.messages.map(({ parts }) =>
+    parts.map((part) => (part.kind === "tool" ? part.callId : part.partId)),
+  );
+}
+
+function expectPendingApproval(
+  snapshot: ReturnType<typeof createAgentUiSnapshot>,
+  callId: string,
+) {
+  expect(snapshot.interrupts).toEqual([
+    {
+      actions: ["approve", "deny"],
+      callId,
+      id: "next-approval",
+      prompt: "Approve lookup?",
+    },
+  ]);
+}
+
+const sourceA = {
+  sourceId: "a",
+  type: "source-url",
+  url: "https://example.com/a",
+} as const;
+
 describe("AI SDK adapters", () => {
   it("projects real SDK parts, and preserves delta boundaries and encoding in replay", async () => {
     const message = await sdkMessage(firstTurn);
@@ -393,6 +437,187 @@ describe("AI SDK adapters", () => {
       expect(projected.snapshot.messages[0]?.parts).toMatchObject(expected);
     },
   );
+
+  it.each(["complete", "incomplete"] as const)(
+    "keeps a reused wire tool ID local to its message after a %s tool",
+    async (status) => {
+      const first: UIMessageChunk[] = [
+        { messageId: "first", type: "start" },
+        sourceA,
+        ...(status === "complete"
+          ? [
+              toolInput("a", "first"),
+              {
+                output: "Done",
+                toolCallId: "a",
+                type: "tool-output-available",
+              } as const,
+            ]
+          : [
+              {
+                toolCallId: "a",
+                toolName: "lookup",
+                type: "tool-input-start",
+              } as const,
+            ]),
+        { type: "finish" },
+      ];
+      const second: UIMessageChunk[] = [
+        { messageId: "second", type: "start" },
+        ...(status === "complete"
+          ? [
+              {
+                toolCallId: "a",
+                toolName: "lookup",
+                type: "tool-input-start",
+              } as const,
+            ]
+          : []),
+        toolInput("a", "second"),
+        requestApproval("a"),
+        { type: "finish" },
+      ];
+      const messages = await Promise.all([
+        sdkMessage(first),
+        sdkMessage(second),
+      ]);
+      const projection = projectAISdkMessages(messages, { streamId: "chat" });
+      expect(projection.problems).toEqual([]);
+      expect(historyPartIds(projection.snapshot)).toEqual([
+        ["a", "a:2"],
+        ["a"],
+      ]);
+      expectPendingApproval(projection.snapshot, "a");
+
+      const replay = assertRecordedReplay([...first, ...second]);
+      expect(historyPartIds(replay)).toEqual(
+        historyPartIds(projection.snapshot),
+      );
+      expect(replay.interrupts).toEqual(projection.snapshot.interrupts);
+      expect(replay.messages[1]?.parts[0]).toMatchObject({ input: "second" });
+    },
+  );
+
+  it("allocates a tool before an inline citation attached at text-end", async () => {
+    const first: UIMessageChunk[] = [
+      { messageId: "first", type: "start" },
+      toolInput("a:2", "first"),
+      { type: "finish" },
+    ];
+    const tool = [toolInput("a", "second"), requestApproval("a")];
+    const textEnd: UIMessageChunk = {
+      citations: [
+        {
+          source: {
+            id: "a",
+            sourceType: "url",
+            type: "source",
+            url: sourceA.url,
+          },
+        },
+      ],
+      id: "second:0",
+      type: "text-end",
+    };
+    const opening: UIMessageChunk[] = [
+      { messageId: "second", type: "start" },
+      { id: "second:0", type: "text-start" },
+    ];
+    const second: UIMessageChunk[] = [
+      ...opening,
+      ...tool,
+      textEnd,
+      { type: "finish" },
+    ];
+    const messages = await Promise.all([sdkMessage(first), sdkMessage(second)]);
+    // The SDK stores the citation on the text part and discards its arrival position.
+    expect(
+      await sdkMessage([...opening, textEnd, ...tool, { type: "finish" }]),
+    ).toEqual(messages[1]);
+
+    const replay = assertRecordedReplay([...first, ...second]);
+    expect(historyPartIds(replay)).toEqual([["a:2"], ["second:0", "a", "a:2"]]);
+    expectPendingApproval(replay, "a");
+
+    const projection = projectAISdkMessages(messages, { streamId: "chat" });
+    expect(projection.problems).toEqual([]);
+    expect(historyPartIds(projection.snapshot)).toEqual(historyPartIds(replay));
+    expect(projection.snapshot.interrupts).toEqual(replay.interrupts);
+  });
+
+  it("places a step's inline citations before the next step's tools", async () => {
+    const chunks: UIMessageChunk[] = [
+      { messageId: "m", type: "start" },
+      { type: "start-step" },
+      { id: "m:1", type: "text-start" },
+      {
+        citations: [
+          {
+            source: {
+              id: "a",
+              sourceType: "url",
+              type: "source",
+              url: sourceA.url,
+            },
+          },
+        ],
+        id: "m:1",
+        type: "text-end",
+      },
+      { type: "finish-step" },
+      { type: "start-step" },
+      toolInput("a", "lookup"),
+      requestApproval("a"),
+      { type: "finish-step" },
+      { type: "finish" },
+    ];
+    const projection = projectAISdkMessages([await sdkMessage(chunks)], {
+      streamId: "chat",
+    });
+    const replay = assertRecordedReplay(chunks);
+    expect(projection.problems).toEqual([]);
+    expect(historyPartIds(replay)).toEqual([["m:1", "a", "a:2"]]);
+    expect(historyPartIds(projection.snapshot)).toEqual(historyPartIds(replay));
+    expectPendingApproval(replay, "a:2");
+    expect(projection.snapshot.interrupts).toEqual(replay.interrupts);
+  });
+
+  it("releases a rejected tool ID so the next source can claim it", async () => {
+    const first: UIMessageChunk[] = [
+      { messageId: "first", type: "start" },
+      sourceA,
+      toolInput("a", "first"),
+      { type: "finish" },
+    ];
+    const second: UIMessageChunk[] = [
+      { messageId: "second", type: "start" },
+      { ...sourceA, sourceId: "earlier" },
+      toolInput("a:2", "rejected"),
+      { ...sourceA, sourceId: "a:2" },
+      toolInput("a", "second"),
+      requestApproval("a"),
+      { type: "finish" },
+    ];
+    const messages = await Promise.all([sdkMessage(first), sdkMessage(second)]);
+    const projection = projectAISdkMessages(messages, { streamId: "chat" });
+    expect(projection.problems).toMatchObject([{ code: "invalid-transition" }]);
+    expect(historyPartIds(projection.snapshot)).toEqual([
+      ["a", "a:2"],
+      ["earlier", "a:2", "a"],
+    ]);
+    expectPendingApproval(projection.snapshot, "a");
+
+    const normalizer = createAISdkChunkNormalizer("chat");
+    const results = [...first, ...second].map(normalizer.push);
+    expect(results.flatMap(({ problem }) => problem?.code ?? [])).toEqual([
+      "invalid-transition",
+    ]);
+    const { snapshot } = normalizer.checkpoint();
+    expect(historyPartIds(snapshot)).toEqual(
+      historyPartIds(projection.snapshot),
+    );
+    expect(snapshot.interrupts).toEqual(projection.snapshot.interrupts);
+  });
 
   it("submits a denial through the real Chat and keeps it pending locally", async () => {
     const message = await sdkMessage(firstTurn);

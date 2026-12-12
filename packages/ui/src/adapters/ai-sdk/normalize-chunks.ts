@@ -160,36 +160,29 @@ class ChunkNormalizer {
     return result;
   }
 
-  #findTool(wireId: string) {
-    // A tool update can arrive after its message has finished.
-    const ids = [...this.#partIds.values()].find(
-      (ids) => ids.get("tool", wireId) !== undefined,
-    );
-    const callId = ids?.get("tool", wireId);
-    return callId === undefined ? undefined : findTool(this.#snapshot, callId);
-  }
-
   #pushTool(chunk: ToolChunk) {
-    const tool = this.#findTool(chunk.toolCallId);
+    const messageId = this.#messageId();
+    const { toolCallId } = chunk;
     if ("toolName" in chunk) {
-      const messageId = this.#messageId();
-      if (tool)
-        return this.#commit(
-          namedToolEvents(chunk, { callId: tool.callId, messageId }, true),
-        );
       return this.#withPartIds(messageId, (ids) => {
-        const callId = ids.allocate("tool", chunk.toolCallId);
+        const existing = ids.get("tool", toolCallId);
+        const callId = existing ?? ids.allocate("tool", toolCallId);
         return this.#withinMessage(
           messageId,
-          namedToolEvents(chunk, { callId, messageId }, false),
+          namedToolEvents(chunk, { callId, messageId }, existing !== undefined),
         );
       });
     }
+    const callId = this.#partIds.get(messageId)?.get("tool", toolCallId);
+    const tool =
+      callId === undefined
+        ? undefined
+        : findTool(this.#snapshot, { callId, messageId });
     return tool
       ? this.#commit([toolEvent(chunk, tool)])
       : this.#idle({
           code: "unknown-ai-sdk-tool",
-          message: `Unknown tool call "${chunk.toolCallId}".`,
+          message: `Unknown tool call "${toolCallId}".`,
         });
   }
 

@@ -127,7 +127,10 @@ acknowledgement received from the trusted transport or loaded from authenticated
 host history. A message role or a payload shape alone cannot prove provenance.
 
 Both paths project citations and standalone sources into a source list, keeping
-one entry per source ID in each message. Citation offsets and excerpts remain
+one entry per source ID in each message. The SDK attaches inline citations to
+text parts and discards their arrival position. Projection allocates ordered
+parts before inline citations within each SDK step. Use chunk replay when
+collisions need to resolve in wire order. Citation offsets and excerpts remain
 in SDK data for apps that render inline attribution.
 
 Plain Node ESM import is not supported.
