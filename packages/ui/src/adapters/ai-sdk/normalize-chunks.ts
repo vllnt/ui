@@ -20,10 +20,10 @@ import {
   applyEvents,
   approvalResponse,
   citationEvents,
-  contentPartId,
   type EventBody,
   sourceEvents,
 } from "./events";
+import { type PartIdBinding, PartIds } from "./part-ids";
 
 export type AISdkChunkResult = {
   events: readonly AgentUiEventV1[];
@@ -33,7 +33,7 @@ export type AISdkChunkResult = {
 
 /** The frame and wire-to-core part IDs needed to resume an ordered SDK stream. */
 export type AISdkChunkCheckpoint = {
-  readonly activePartIds: readonly (readonly [string, string])[];
+  readonly partIds: readonly (readonly [string, readonly PartIdBinding[]])[];
   readonly snapshot: AgentUiSnapshot;
 };
 
@@ -47,11 +47,11 @@ type BoundaryChunk = Exclude<
 class ChunkNormalizer {
   #snapshot: AgentUiSnapshot;
   #active: string | undefined;
-  readonly #activeParts: Map<string, string>;
+  readonly #partIds: Map<string, PartIds>;
 
   constructor(
     snapshot: AgentUiSnapshot,
-    activePartIds?: AISdkChunkCheckpoint["activePartIds"],
+    partIds?: AISdkChunkCheckpoint["partIds"],
   ) {
     this.#snapshot = snapshot;
     const message = snapshot.messages.find(
@@ -59,18 +59,18 @@ class ChunkNormalizer {
         message.role === "assistant" && message.status === "streaming",
     );
     this.#active = message?.id;
-    this.#activeParts = new Map(
-      activePartIds ??
-        message?.parts.flatMap<[string, string]>((part) =>
-          "streaming" in part && part.streaming
-            ? [[`${part.kind}:${part.partId}`, part.partId]]
-            : [],
-        ),
+    this.#partIds = new Map(
+      partIds
+        ? partIds.map(([id, bindings]) => [id, new PartIds(bindings)])
+        : snapshot.messages.map(({ id, parts }) => [
+            id,
+            PartIds.fromParts(parts),
+          ]),
     );
   }
 
   checkpoint = (): AISdkChunkCheckpoint => ({
-    activePartIds: [...this.#activeParts],
+    partIds: Array.from(this.#partIds, ([id, ids]) => [id, ids.checkpoint()]),
     snapshot: this.#snapshot,
   });
 
@@ -100,11 +100,13 @@ class ChunkNormalizer {
     );
   }
 
-  #parts(messageId: string) {
-    return (
-      this.#snapshot.messages.find((message) => message.id === messageId)
-        ?.parts ?? []
-    );
+  #withPartIds(messageId: string, apply: (ids: PartIds) => AISdkChunkResult) {
+    const ids = this.#partIds.get(messageId) ?? new PartIds();
+    const size = ids.size;
+    const result = apply(ids);
+    if (result.problem) ids.rollback(size);
+    else if (ids.size !== size) this.#partIds.set(messageId, ids);
+    return result;
   }
 
   #withinMessage(messageId: string, events: readonly EventBody[]) {
@@ -129,7 +131,6 @@ class ChunkNormalizer {
     ]);
     if (!result.problem) {
       this.#active = messageId;
-      this.#activeParts.clear();
     }
     return result;
   }
@@ -155,19 +156,34 @@ class ChunkNormalizer {
           );
     if (!result.problem) {
       this.#active = undefined;
-      this.#activeParts.clear();
     }
     return result;
   }
 
+  #findTool(wireId: string) {
+    // A tool update can arrive after its message has finished.
+    const ids = [...this.#partIds.values()].find(
+      (ids) => ids.get("tool", wireId) !== undefined,
+    );
+    const callId = ids?.get("tool", wireId);
+    return callId === undefined ? undefined : findTool(this.#snapshot, callId);
+  }
+
   #pushTool(chunk: ToolChunk) {
-    const tool = findTool(this.#snapshot, chunk.toolCallId);
+    const tool = this.#findTool(chunk.toolCallId);
     if ("toolName" in chunk) {
       const messageId = this.#messageId();
-      const events = namedToolEvents(chunk, tool, messageId);
-      return events[0]?.type === "tool.start"
-        ? this.#withinMessage(messageId, events)
-        : this.#commit(events);
+      if (tool)
+        return this.#commit(
+          namedToolEvents(chunk, { callId: tool.callId, messageId }, true),
+        );
+      return this.#withPartIds(messageId, (ids) => {
+        const callId = ids.allocate("tool", chunk.toolCallId);
+        return this.#withinMessage(
+          messageId,
+          namedToolEvents(chunk, { callId, messageId }, false),
+        );
+      });
     }
     return tool
       ? this.#commit([toolEvent(chunk, tool)])
@@ -179,29 +195,28 @@ class ChunkNormalizer {
 
   #pushText(chunk: TextChunk) {
     const messageId = this.#messageId();
-    const key = `${chunk.type.split("-")[0]}:${chunk.id}`;
-    const current = this.#activeParts.get(key);
-    const start = chunk.type.endsWith("-start");
-    if (start && current !== undefined) {
-      return this.#idle({
-        code: "duplicate-ai-sdk-part",
-        message: `Part "${chunk.id}" is already streaming.`,
-      });
-    }
-    const parts = this.#parts(messageId);
-    const partId = start
-      ? contentPartId(chunk.id, parts, this.#snapshot.lastSeq + 1)
-      : (current ?? chunk.id);
-    const events = [textEvent(chunk, messageId, partId)];
-    if (chunk.type === "text-end")
-      events.push(
-        ...citationEvents(chunk.citations, { messageId, partId }, parts),
-      );
-    const result = this.#withinMessage(messageId, events);
-    if (result.problem) return result;
-    if (start) this.#activeParts.set(key, partId);
-    if (chunk.type.endsWith("-end")) this.#activeParts.delete(key);
-    return result;
+    const kind = chunk.type.startsWith("text-") ? "text" : "reasoning";
+    return this.#withPartIds(messageId, (ids) => {
+      const current = ids.get(kind, chunk.id);
+      const start = chunk.type.endsWith("-start");
+      if (start && current !== undefined) {
+        return this.#idle({
+          code: "duplicate-ai-sdk-part",
+          message: `Part "${chunk.id}" has already started in this message.`,
+        });
+      }
+      const partId = start ? ids.allocate(kind, chunk.id) : current;
+      if (partId === undefined) {
+        return this.#idle({
+          code: "unknown-ai-sdk-part",
+          message: `Unknown ${kind} part "${chunk.id}".`,
+        });
+      }
+      const events = [textEvent(chunk, messageId, partId)];
+      if (chunk.type === "text-end")
+        events.push(...citationEvents(chunk.citations, messageId, ids));
+      return this.#withinMessage(messageId, events);
+    });
   }
 
   #pushBoundary(chunk: BoundaryChunk): AISdkChunkResult {
@@ -250,9 +265,8 @@ class ChunkNormalizer {
     if ("toolCallId" in chunk) return this.#pushTool(chunk);
     if ("sourceId" in chunk) {
       const messageId = this.#messageId();
-      return this.#withinMessage(
-        messageId,
-        sourceEvents([chunk], { messageId }, this.#parts(messageId)),
+      return this.#withPartIds(messageId, (ids) =>
+        this.#withinMessage(messageId, sourceEvents(chunk, { messageId }, ids)),
       );
     }
     if ("id" in chunk && chunk.type !== "steering-message")
@@ -277,7 +291,7 @@ export function createAISdkChunkNormalizer(
     typeof initial === "string" ? createAgentUiSnapshot(initial) : initial;
   const normalizer =
     "snapshot" in seed
-      ? new ChunkNormalizer(seed.snapshot, seed.activePartIds)
+      ? new ChunkNormalizer(seed.snapshot, seed.partIds)
       : new ChunkNormalizer(seed);
   return { checkpoint: normalizer.checkpoint, push: normalizer.push };
 }

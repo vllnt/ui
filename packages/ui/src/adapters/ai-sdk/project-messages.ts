@@ -1,6 +1,5 @@
 import type { UseChatHelpers } from "@ai-sdk/react";
 import {
-  type AgentUiPart,
   type AgentUiProblem,
   type AgentUiSnapshot,
   createAgentUiSnapshot,
@@ -12,12 +11,12 @@ import {
   applyEvents,
   approvalRequest,
   citationEvents,
-  contentPartId,
   type EventBody,
   jsonValue,
   sourceEvents,
   toolResult,
 } from "./events";
+import { PartIds } from "./part-ids";
 
 type Part = UIMessage["parts"][number];
 type ToolPart = DynamicToolUIPart | ToolUIPart;
@@ -34,8 +33,7 @@ type ProjectionContext = AISdkProjectionOptions & {
   problems: AgentUiProblem[];
 };
 
-function hydrateInput(part: ToolPart): EventBody[] {
-  const callId = part.toolCallId;
+function hydrateInput(part: ToolPart, callId: string): EventBody[] {
   const input = jsonValue(part.input);
   if (part.state === "input-streaming") {
     const inputText =
@@ -60,8 +58,7 @@ function hydrateInput(part: ToolPart): EventBody[] {
   ];
 }
 
-function hydrateResult(part: ToolPart): EventBody[] {
-  const callId = part.toolCallId;
+function hydrateResult(part: ToolPart, callId: string): EventBody[] {
   switch (part.state) {
     case "output-available":
       return [toolResult(callId, part.output, part.preliminary)];
@@ -86,10 +83,12 @@ function hydrateResult(part: ToolPart): EventBody[] {
   }
 }
 
-function hydrateTool(part: ToolPart, messageId: string): EventBody[] {
+function hydrateTool(
+  part: ToolPart,
+  { callId, messageId }: { callId: string; messageId: string },
+): EventBody[] {
   const name =
     part.type === "dynamic-tool" ? part.toolName : part.type.slice(5);
-  const callId = part.toolCallId;
   const encoding =
     part.state === "input-streaming" ? part.inputEncoding : undefined;
   const approval = part.approval;
@@ -101,7 +100,7 @@ function hydrateTool(part: ToolPart, messageId: string): EventBody[] {
       type: "tool.start",
       ...(encoding && { encoding }),
     },
-    ...hydrateInput(part),
+    ...hydrateInput(part, callId),
     ...(approval
       ? [
           approvalRequest(
@@ -111,7 +110,7 @@ function hydrateTool(part: ToolPart, messageId: string): EventBody[] {
           ),
         ]
       : []),
-    ...hydrateResult(part),
+    ...hydrateResult(part, callId),
   ];
 }
 
@@ -131,21 +130,26 @@ function hydrateText(
 function hydratePart(
   part: Part,
   { index, messageId }: { index: number; messageId: string },
-  parts: readonly AgentUiPart[],
+  ids: PartIds,
 ): EventBody[] {
   if (part.type === "text" || part.type === "reasoning") {
     const fallback = `${messageId}:${String(index)}`;
-    const id = part.type === "reasoning" ? (part.id ?? fallback) : fallback;
-    const ref = { messageId, partId: contentPartId(id, parts, index) };
+    const id = "id" in part && typeof part.id === "string" ? part.id : fallback;
+    if (ids.get(part.type, id) !== undefined) return [];
+    const ref = { messageId, partId: ids.allocate(part.type, id) };
     return [
       ...hydrateText(part, ref),
       ...(part.type === "text"
-        ? citationEvents(part.citations, ref, parts)
+        ? citationEvents(part.citations, messageId, ids)
         : []),
     ];
   }
-  if ("sourceId" in part) return sourceEvents([part], { messageId }, parts);
-  if ("toolCallId" in part) return hydrateTool(part, messageId);
+  if ("sourceId" in part) return sourceEvents(part, { messageId }, ids);
+  if ("toolCallId" in part && ids.get("tool", part.toolCallId) === undefined)
+    return hydrateTool(part, {
+      callId: ids.allocate("tool", part.toolCallId),
+      messageId,
+    });
   return [];
 }
 
@@ -214,19 +218,16 @@ function hydrateMessage(
   const { id: messageId, parts, role } = message;
   const opening: EventBody = { messageId, role, type: "message.start" };
   const start = applyProjection(snapshot, [opening], problems);
-  const messageIndex = start.messages.findIndex(
-    (item) => item.id === messageId,
-  );
+  const ids = new PartIds();
   const current = parts.reduce((frame, part, index) => {
+    const size = ids.size;
     const events =
       "data" in part
         ? hydrateData(part, message, isTrustedApprovalAck)
-        : hydratePart(
-            part,
-            { index, messageId },
-            frame.messages[messageIndex]?.parts ?? [],
-          );
-    return applyProjection(frame, events, problems);
+        : hydratePart(part, { index, messageId }, ids);
+    const next = applyProjection(frame, events, problems);
+    if (next === frame && ids.size !== size) ids.rollback(size);
+    return next;
   }, start);
   return applyProjection(
     current,

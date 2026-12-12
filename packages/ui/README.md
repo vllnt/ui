@@ -101,10 +101,19 @@ deltas, pass the chunks from your chat transport to
 `createAISdkChunkNormalizer`. Use one path per conversation so each host
 event is applied once.
 
+Within a message, text, reasoning, tools, and sources share one ID namespace.
+The first part to claim an ID keeps it. If a different kind or wire ID needs
+the same ID, the adapter uses the first free suffix (`:2`, `:3`, and so on).
+Projection uses the message ID and part index when the SDK omits a part ID.
+The chunk path keeps the original text ID and requires a new part ID when a
+continuation starts another text or reasoning part under the same message ID.
+Tool call IDs are stream-wide in the core protocol, so a tool start whose
+allocated call ID is already used in another message produces a replay problem.
+
 For chunk playback, save `normalizer.checkpoint()` with the host cursor and pass
-the checkpoint back to `createAISdkChunkNormalizer` when resuming. The checkpoint
-keeps the wire-to-core ID mapping for active parts that collided with an existing
-part. You can also seed the normalizer with a core snapshot for settled history.
+it back to `createAISdkChunkNormalizer` when resuming. The checkpoint keeps the
+wire-to-core mappings for the entire history. When seeding with a bare core
+snapshot, the adapter treats the stored IDs as wire IDs.
 
 `respondToAISdkApproval` submits approve or deny through
 `addToolApprovalResponse`. The SDK updates its local message immediately.

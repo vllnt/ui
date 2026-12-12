@@ -123,7 +123,7 @@ describe("AI SDK adapters", () => {
       },
       {
         kind: "source",
-        partId: "source:src",
+        partId: "src",
         url: "https://example.com/notes",
       },
       { argsText: "ask me", encoding: "text", input: "ask me", name: "lookup" },
@@ -136,7 +136,7 @@ describe("AI SDK adapters", () => {
     expect(projection.snapshot.messages[0]?.parts).toMatchObject([
       { partId: "m:0", text: "Hello" },
       { partId: "reason", text: "Context" },
-      { partId: "source:src", url: "https://example.com/notes" },
+      { partId: "src", url: "https://example.com/notes" },
       { argsText: "", input: "ask me", name: "lookup" },
       {
         input: {},
@@ -173,9 +173,9 @@ describe("AI SDK adapters", () => {
         toolCallId: "dynamic",
         type: "tool-output-available",
       },
-      { id: "text", type: "text-start" },
-      { delta: " again", id: "text", type: "text-delta" },
-      { id: "text", type: "text-end" },
+      { id: "next-text", type: "text-start" },
+      { delta: " again", id: "next-text", type: "text-delta" },
+      { id: "next-text", type: "text-end" },
       { type: "finish" },
     ];
     const normalizer = createAISdkChunkNormalizer(snapshot);
@@ -195,7 +195,7 @@ describe("AI SDK adapters", () => {
     expect(final?.messages[0]?.parts.slice(3)).toMatchObject([
       { result: { status: "denied" } },
       { result: { output: ["one", "two"], status: "complete" } },
-      { partId: "text", text: " again" },
+      { partId: "next-text", text: " again" },
     ]);
     expect(final?.messages[0]?.parts[0]).toBe(snapshot.messages[0]?.parts[0]);
     expect(final?.interrupts[0]?.decision).toEqual({
@@ -209,10 +209,8 @@ describe("AI SDK adapters", () => {
       text: "Hello",
     });
     expect(continuous.messages[0]?.parts.at(-1)).toMatchObject({
+      partId: "next-text",
       text: " again",
-    });
-    expect(continuous.messages[0]?.parts.at(-1)).not.toMatchObject({
-      partId: "text",
     });
   });
 
@@ -295,15 +293,23 @@ describe("AI SDK adapters", () => {
     ]);
   });
 
-  it("continues collided text and reasoning IDs from a saved adapter checkpoint", () => {
+  it("shares one ID table across all part kinds and restores it from a checkpoint", async () => {
     const normalizer = createAISdkChunkNormalizer("chat");
+    // Match the first text part's projection key. The SDK drops text wire IDs.
+    const id = "m:1";
+    const source = {
+      sourceId: id,
+      type: "source-url",
+      url: "https://example.com",
+    } as const;
     const chunks: UIMessageChunk[] = [
       { messageId: "m", type: "start" },
-      { sourceId: "shared", type: "source-url", url: "https://example.com" },
-      { id: "source:shared", type: "text-start" },
-      { id: "source:shared", type: "reasoning-start" },
-      { delta: "Answer", id: "source:shared", type: "text-delta" },
-      { delta: "Context", id: "source:shared", type: "reasoning-delta" },
+      source,
+      { id, type: "text-start" },
+      { id, type: "reasoning-start" },
+      { delta: "Answer", id, type: "text-delta" },
+      { delta: "Context", id, type: "reasoning-delta" },
+      { toolCallId: id, toolName: "search", type: "tool-input-start" },
     ];
     chunks.forEach((chunk) => {
       expect(normalizer.push(chunk).problem).toBeUndefined();
@@ -312,10 +318,20 @@ describe("AI SDK adapters", () => {
     const checkpoint = structuredClone(normalizer.checkpoint());
     const resumed = createAISdkChunkNormalizer(checkpoint);
     const continuation: UIMessageChunk[] = [
-      { delta: " continued", id: "source:shared", type: "text-delta" },
-      { delta: " added", id: "source:shared", type: "reasoning-delta" },
-      { id: "source:shared", type: "text-end" },
-      { id: "source:shared", type: "reasoning-end" },
+      { delta: " continued", id, type: "text-delta" },
+      { delta: " added", id, type: "reasoning-delta" },
+      { id, type: "text-end" },
+      { id, type: "reasoning-end" },
+      {
+        input: {},
+        toolCallId: id,
+        toolName: "search",
+        type: "tool-input-available",
+      },
+      { type: "finish" },
+      { messageId: "m", type: "start" },
+      { ...source, url: "https://example.com/duplicate" },
+      { output: ["result"], toolCallId: id, type: "tool-output-available" },
       { type: "finish" },
     ];
     continuation.forEach((chunk) => {
@@ -323,11 +339,78 @@ describe("AI SDK adapters", () => {
       expect(result.problem).toBeUndefined();
       expect(result).toEqual(normalizer.push(chunk));
     });
-    expect(resumed.checkpoint().snapshot.messages[0]?.parts).toMatchObject([
-      { kind: "source", partId: "source:shared" },
-      { kind: "text", partId: "source:shared:3", text: "Answer continued" },
-      { kind: "reasoning", partId: "source:shared:4", text: "Context added" },
-    ]);
+    const expected = [
+      { kind: "source", partId: id, url: source.url },
+      { kind: "text", partId: "m:1:2", text: "Answer continued" },
+      { kind: "reasoning", partId: "m:1:3", text: "Context added" },
+      { callId: "m:1:4", kind: "tool", result: { output: ["result"] } },
+    ];
+    expect(resumed.checkpoint().snapshot.messages[0]?.parts).toMatchObject(
+      expected,
+    );
+    const message = await sdkMessage([...chunks, ...continuation]);
+    const projected = projectAISdkMessages([message], { streamId: "chat" });
+    expect(projected.problems).toEqual([]);
+    expect(projected.snapshot.messages[0]?.parts).toMatchObject(expected);
+  });
+
+  it.each(["x", "m:0"])(
+    "keeps distinct source IDs after text %s",
+    async (id) => {
+      const chunks: UIMessageChunk[] = [
+        { messageId: "m", type: "start" },
+        { id, type: "text-start" },
+        { delta: "References", id, type: "text-delta" },
+        { id, type: "text-end" },
+        {
+          sourceId: id,
+          type: "source-url",
+          url: "https://example.com/collided",
+        },
+        {
+          sourceId: `:${id}`,
+          type: "source-url",
+          url: "https://example.com/free",
+        },
+        { type: "finish" },
+      ];
+      const message = await sdkMessage(chunks);
+      // Also cover callers that supply the original text ID alongside SDK parts.
+      if (id === "x")
+        message.parts = message.parts.map((part) =>
+          part.type === "text" ? { ...part, id } : part,
+        );
+      const projected = projectAISdkMessages([message], { streamId: "chat" });
+      expect(projected.problems).toEqual([]);
+      const expected = [
+        { kind: "text", partId: id },
+        { kind: "source", partId: `${id}:2` },
+        { kind: "source", partId: `:${id}` },
+      ];
+      expect(assertRecordedReplay(chunks).messages[0]?.parts).toMatchObject(
+        expected,
+      );
+      expect(projected.snapshot.messages[0]?.parts).toMatchObject(expected);
+    },
+  );
+
+  it("submits a denial through the real Chat and keeps it pending locally", async () => {
+    const message = await sdkMessage(firstTurn);
+    const chat = new Chat<UIMessage>({ messages: [message] });
+    await respondToAISdkApproval(chat, "approval", {
+      action: "deny",
+      reason: "Skip",
+    });
+    expect(
+      chat.messages[0]?.parts.find((part) => part.type === "tool-lookup"),
+    ).toMatchObject({
+      approval: { approved: false, id: "approval", reason: "Skip" },
+      state: "approval-responded",
+    });
+    expect(
+      projectAISdkMessages(chat.messages, { streamId: chat.id }).snapshot
+        .interrupts[0]?.decision,
+    ).toBeUndefined();
   });
 
   it.each(["user", "assistant"] as const)(
@@ -434,7 +517,7 @@ describe("AI SDK adapters", () => {
     snapshots.forEach((frame) => {
       expect(frame.messages[0]?.parts).toMatchObject([
         { kind: "text", partId: "source:0", text: "References" },
-        { kind: "source", partId: ":source:0", url: citation.source.url },
+        { kind: "source", partId: "0", url: citation.source.url },
         { filename: "notes.pdf", kind: "source", title: "Notes" },
       ]);
       const normalizer = createAISdkChunkNormalizer(frame);

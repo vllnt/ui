@@ -1,6 +1,5 @@
 import {
   type AgentUiEventV1,
-  type AgentUiPart,
   type AgentUiProblem,
   type AgentUiSnapshot,
   type Json,
@@ -8,6 +7,8 @@ import {
   reduceAgentUiEvent,
 } from "@vllnt/ui-core/agent";
 import type { UIMessageChunk } from "ai";
+
+import type { PartIds } from "./part-ids";
 
 type WithoutEnvelope<TEvent> = TEvent extends AgentUiEventV1
   ? Omit<TEvent, "seq" | "streamId" | "version">
@@ -22,17 +23,6 @@ export function allocateId(
   seq: number,
 ): string {
   return used.has(id) ? allocateId(`${id}:${String(seq)}`, used, seq + 1) : id;
-}
-
-export function contentPartId(
-  id: string,
-  parts: readonly AgentUiPart[],
-  seq: number,
-): string {
-  const used = new Set(
-    parts.flatMap((part) => (part.kind === "tool" ? [] : [part.partId])),
-  );
-  return allocateId(id, used, seq);
 }
 
 export function applyEvents(
@@ -122,57 +112,29 @@ function sourceUrl(url: string, title?: string) {
   }
 }
 
-function sourceEvent(
-  source: Source,
-  messageId: string,
-  partId: string,
-): EventBody {
-  const details =
-    source.type === "source-url"
-      ? sourceUrl(source.url, source.title)
-      : {
-          ...(source.filename === undefined
-            ? {}
-            : { filename: source.filename }),
-          mediaType: source.mediaType,
-          title: source.title,
-        };
-  return { messageId, partId, ...details, type: "source.add" };
-}
-
-function sourcePartId(
-  id: string,
-  used: ReadonlyMap<string, "content" | "source">,
-): string {
-  return used.get(id) === "content" ? sourcePartId(`:${id}`, used) : id;
+function sourceDetails(source: Source) {
+  if (source.type === "source-url") {
+    const { title, url } = source;
+    return sourceUrl(url, title);
+  }
+  const { filename, mediaType, title } = source;
+  return { ...(filename === undefined ? {} : { filename }), mediaType, title };
 }
 
 export function sourceEvents(
-  sources: readonly Source[],
-  { messageId, textPartId }: { messageId: string; textPartId?: string },
-  parts: readonly AgentUiPart[],
+  source: Source,
+  {
+    messageId,
+    requireSafeUrl,
+  }: { messageId: string; requireSafeUrl?: boolean },
+  ids: PartIds,
 ): EventBody[] {
-  const used = new Map<string, "content" | "source">(
-    parts.flatMap((part) =>
-      part.kind === "tool"
-        ? []
-        : [[part.partId, part.kind === "source" ? "source" : "content"]],
-    ),
-  );
-  if (textPartId !== undefined) used.set(textPartId, "content");
-  return sources.flatMap((source) => {
-    const partId = sourcePartId(`source:${source.sourceId}`, used);
-    if (used.has(partId)) return [];
-    const event = sourceEvent(source, messageId, partId);
-    if (
-      textPartId !== undefined &&
-      source.type === "source-url" &&
-      !("url" in event)
-    )
-      return [];
-    used.set(partId, "source");
-    return [event];
-  });
+  const { sourceId, type } = source;
+  if (ids.get("source", sourceId) !== undefined) return [];
+  const details = sourceDetails(source);
+  if (requireSafeUrl && type === "source-url" && !("url" in details)) return [];
+  const partId = ids.allocate("source", sourceId);
+  return [{ messageId, partId, ...details, type: "source.add" }];
 }
 
 function citationSource(citation: unknown): Source | undefined {
@@ -207,14 +169,15 @@ function citationSource(citation: unknown): Source | undefined {
 
 export function citationEvents(
   citations: unknown,
-  { messageId, partId }: { messageId: string; partId: string },
-  parts: readonly AgentUiPart[],
+  messageId: string,
+  ids: PartIds,
 ): EventBody[] {
   if (!Array.isArray(citations)) return [];
-  const sources = Array.from(citations, citationSource).filter(
-    (source) => source !== undefined,
+  return Array.from(citations, citationSource).flatMap((source) =>
+    source === undefined
+      ? []
+      : sourceEvents(source, { messageId, requireSafeUrl: true }, ids),
   );
-  return sourceEvents(sources, { messageId, textPartId: partId }, parts);
 }
 
 export function toolResult(

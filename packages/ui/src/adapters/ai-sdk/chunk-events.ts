@@ -29,8 +29,8 @@ export function findTool(
 
 function inputEvent(
   chunk: Exclude<NamedToolChunk, { type: "tool-input-start" }>,
+  callId: string,
 ): EventBody {
-  const callId = chunk.toolCallId;
   const input = jsonValue(chunk.input);
   return chunk.type === "tool-input-available"
     ? {
@@ -49,12 +49,11 @@ function inputEvent(
 
 export function namedToolEvents(
   chunk: NamedToolChunk,
-  tool: ToolPart | undefined,
-  messageId: string,
+  ref: { callId: string; messageId: string },
+  exists: boolean,
 ): EventBody[] {
   const start: EventBody = {
-    callId: chunk.toolCallId,
-    messageId,
+    ...ref,
     name: chunk.toolName,
     type: "tool.start",
   };
@@ -66,21 +65,23 @@ export function namedToolEvents(
       },
     ];
   }
-  return tool ? [inputEvent(chunk)] : [start, inputEvent(chunk)];
+  return exists
+    ? [inputEvent(chunk, ref.callId)]
+    : [start, inputEvent(chunk, ref.callId)];
 }
 
 export function toolEvent(
   chunk: Exclude<ToolChunk, NamedToolChunk>,
   tool: ToolPart,
 ): EventBody {
-  const callId = chunk.toolCallId;
+  const { callId, name } = tool;
   switch (chunk.type) {
     case "tool-input-delta":
       return { callId, delta: chunk.inputTextDelta, type: "tool.args.delta" };
     case "tool-approval-request":
       return approvalRequest(
         { callId, interruptId: chunk.approvalId },
-        tool.name,
+        name,
         chunk.reason,
       );
     case "tool-output-available":
