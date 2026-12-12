@@ -5,6 +5,11 @@ import type { AgentUiEventV1, Json } from "@vllnt/ui-core/agent";
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  acknowledgeApproval,
+  type ResumeRequest,
+} from "./__tests__/approval-request-acknowledgement";
+import { ApprovalRequestHost } from "./__tests__/approval-request-host";
+import {
   ApprovalRequest,
   type ApprovalRequestPlacement,
   type ApprovalRequestRisk,
@@ -126,6 +131,57 @@ describe("ApprovalRequest", () => {
   });
 
   describe("host-confirmed interrupts", () => {
+    it.each([
+      {
+        mismatch: "another interrupt",
+        response: { interruptId: "export-2" },
+      },
+      {
+        mismatch: "different edit input",
+        response: {
+          decision: { action: "edit", input: { filename: "other.csv" } },
+        },
+      },
+    ] satisfies { mismatch: string; response: Partial<ResumeRequest> }[])(
+      "keeps the current filename after an acknowledgement with $mismatch",
+      async ({ response }) => {
+        render(
+          <ApprovalRequestHost
+            editable
+            onDecision={(request) => {
+              return Promise.resolve(
+                acknowledgeApproval({ ...request, ...response }),
+              );
+            }}
+          />,
+        );
+        const editor = screen.getByRole("textbox", { name: "Nom du fichier" });
+        fireEvent.change(editor, { target: { value: "rapport-final.csv" } });
+        fireEvent.click(
+          screen.getByRole("button", { name: "Enregistrer le nom" }),
+        );
+
+        expect(await screen.findByText("En attente")).toBeVisible();
+        expect(screen.getByRole("code")).toHaveTextContent(/^rapport\.csv$/);
+        expect(editor).toHaveValue("rapport-final.csv");
+      },
+    );
+
+    it("displays the confirmed filename from a hydrated acknowledgement", () => {
+      render(
+        <ApprovalRequestHost
+          initialAcknowledgement={{
+            action: "edit",
+            input: { filename: "rapport-valide.csv" },
+          }}
+        />,
+      );
+      expect(screen.getByRole("status")).toHaveTextContent("Nom enregistre");
+      expect(screen.getByRole("code")).toHaveTextContent(
+        /^rapport-valide\.csv$/,
+      );
+    });
+
     type Resume = Extract<AgentUiEventV1, { type: "resume" }>;
 
     const envelope = { seq: 1, streamId: "approval-test", version: 1 } as const;

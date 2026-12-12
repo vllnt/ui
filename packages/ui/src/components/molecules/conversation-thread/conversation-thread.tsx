@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  Fragment,
   type ReactNode,
   type RefObject,
   use,
@@ -14,7 +15,9 @@ import {
 
 import { ArrowDown, RefreshCw, ThumbsDown, ThumbsUp } from "lucide-react";
 
+import { FOCUS_RING_INSET } from "../../../lib/focus-ring";
 import { named } from "../../../lib/named";
+import { usePrefersReducedMotion } from "../../../lib/use-prefers-reduced-motion";
 import { cn } from "../../../lib/utils";
 import { ThinkingBlock } from "../../atoms/thinking-block/thinking-block";
 
@@ -64,6 +67,8 @@ export type ConversationMessagesProps = {
   /** Overlay children: ConversationEmpty, ConversationScrollButton, ConversationLoading. */
   children?: ReactNode;
   className?: string;
+  /** Replaces the default message row and its actions. The log keys rows by message ID. */
+  renderMessage?: (message: ConversationMessage) => ReactNode;
 };
 
 export type ConversationEmptyProps = {
@@ -220,13 +225,16 @@ function useConversationScroll(
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const isAtBottomRef = useRef(true);
   const [isAtBottom, setIsAtBottom] = useState(true);
+  const reducedMotion = usePrefersReducedMotion();
 
   const scrollToBottom = useCallback(() => {
     const element = messagesEndRef.current;
     if (element && typeof element.scrollIntoView === "function") {
-      element.scrollIntoView({ behavior: "smooth" });
+      element.scrollIntoView({
+        behavior: reducedMotion ? "instant" : "smooth",
+      });
     }
-  }, []);
+  }, [reducedMotion]);
 
   const scrollToBottomInstant = useCallback(() => {
     const element = messagesEndRef.current;
@@ -396,25 +404,36 @@ export const ConversationMessages = /* @__PURE__ */ named(
     children,
     className,
     ref: reference,
+    renderMessage,
   }: ConversationMessagesProps & { ref?: React.Ref<HTMLDivElement> }) => {
-    const { handleScroll, messages, messagesEndRef, scrollContainerRef } =
-      useConversationThreadContext();
+    const {
+      handleScroll,
+      isStreaming,
+      messages,
+      messagesEndRef,
+      scrollContainerRef,
+    } = useConversationThreadContext();
 
     return (
       <div className={cn("relative min-h-0 flex-1", className)} ref={reference}>
         <div
+          aria-busy={isStreaming || undefined}
           aria-label="Conversation messages"
           aria-live="polite"
-          className="absolute inset-0 overflow-y-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className={`absolute inset-0 overflow-y-auto ${FOCUS_RING_INSET}`}
           onScroll={handleScroll}
           ref={scrollContainerRef}
           role="log"
           tabIndex={0}
         >
           <div className="flex flex-col p-4">
-            {messages.map((message) => (
-              <MessageItem key={message.id} message={message} />
-            ))}
+            {messages.map((message) =>
+              renderMessage ? (
+                <Fragment key={message.id}>{renderMessage(message)}</Fragment>
+              ) : (
+                <MessageItem key={message.id} message={message} />
+              ),
+            )}
             <div aria-hidden="true" ref={messagesEndRef} />
           </div>
         </div>
