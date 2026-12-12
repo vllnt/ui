@@ -15,9 +15,11 @@ import {
   sourceEvent,
   toolResult,
 } from "./events";
-import { PartIds } from "./part-ids";
+import { availableId, SourceBindings, sourceKey } from "./part-ids";
 
 type Part = UIMessage["parts"][number];
+type SourcePart = Extract<Part, { sourceId: string }>;
+type TextPart = Extract<Part, { type: "reasoning" | "text" }>;
 type ToolPart = DynamicToolUIPart | ToolUIPart;
 
 export type AISdkProjectionOptions = {
@@ -30,6 +32,17 @@ export type AISdkProjectionOptions = {
 
 type ProjectionContext = AISdkProjectionOptions & {
   problems: AgentUiProblem[];
+  toolIds: Set<string>;
+};
+
+type MessageProjection = Pick<
+  ProjectionContext,
+  "isTrustedApprovalAck" | "problems" | "toolIds"
+> & {
+  contentIds: Set<string>;
+  message: UIMessage;
+  ordinals: Record<TextPart["type"], number>;
+  sources: SourceBindings;
 };
 
 function hydrateInput(part: ToolPart, callId: string): EventBody[] {
@@ -114,7 +127,7 @@ function hydrateTool(
 }
 
 function hydrateText(
-  part: Extract<Part, { type: "reasoning" | "text" }>,
+  part: TextPart,
   ref: { messageId: string; partId: string },
 ): EventBody[] {
   const events: EventBody[] = [
@@ -124,30 +137,6 @@ function hydrateText(
   if (part.state !== "streaming")
     events.push({ ...ref, type: `${part.type}.finish` });
   return events;
-}
-
-function hydratePart(
-  part: Part,
-  messageId: string,
-  ids: PartIds,
-): AgentUiProblem | EventBody[] {
-  if (part.type === "text" || part.type === "reasoning") {
-    return hydrateText(part, {
-      messageId,
-      partId: ids.allocateText(part.type, messageId),
-    });
-  }
-  if ("sourceId" in part) {
-    const event = sourceEvent(part, { ids, messageId });
-    if (!event) return [];
-    return "type" in event ? [event] : event;
-  }
-  if ("toolCallId" in part && ids.get("tool", part.toolCallId) === undefined)
-    return hydrateTool(part, {
-      callId: ids.allocate("tool", part.toolCallId),
-      messageId,
-    });
-  return [];
 }
 
 function responseError(
@@ -179,8 +168,8 @@ function terminalEvent(
 
 function hydrateData(
   part: Extract<Part, { data: unknown }>,
-  message: UIMessage,
-  isTrustedApprovalAck: AISdkProjectionOptions["isTrustedApprovalAck"],
+  { isTrustedApprovalAck, message }: MessageProjection,
+  snapshot: AgentUiSnapshot,
 ): AgentUiProblem | EventBody[] {
   if (
     part.type === "data-agent-approval-ack" &&
@@ -190,7 +179,15 @@ function hydrateData(
     return [];
   const event = applicationEvent(part.type, part.data);
   if (!event) return [];
-  return "type" in event ? [event] : event;
+  if (!("type" in event)) return event;
+  if (
+    event.type === "resume" &&
+    snapshot.interrupts.some(
+      (interrupt) => interrupt.id === event.interruptId && interrupt.decision,
+    )
+  )
+    return [];
+  return [event];
 }
 
 function applyProjection(
@@ -207,31 +204,107 @@ function applyProjection(
   return result.snapshot;
 }
 
-function applyPart(
-  frame: AgentUiSnapshot,
-  { ids, problems }: { ids: PartIds; problems: AgentUiProblem[] },
-  build: () => AgentUiProblem | EventBody[],
+function applyIdentifiedPart(
+  snapshot: AgentUiSnapshot,
+  {
+    id,
+    ids,
+    problems,
+  }: { id: string; ids: Set<string>; problems: AgentUiProblem[] },
+  events: EventBody[],
 ) {
-  const size = ids.size;
-  const next = applyProjection(frame, build(), problems);
-  if (next === frame && ids.size !== size) ids.rollback(size);
+  const next = applyProjection(snapshot, events, problems);
+  if (next !== snapshot) ids.add(id);
   return next;
+}
+
+function projectSource(
+  snapshot: AgentUiSnapshot,
+  part: SourcePart,
+  { contentIds, message, problems, sources }: MessageProjection,
+) {
+  const { sourceId } = part;
+  const key = sourceKey(part);
+  const binding = sources.observe(sourceId, key);
+  if (binding === "duplicate") return snapshot;
+  if (binding === "conflict") {
+    problems.push({
+      code: "conflicting-ai-sdk-source",
+      message: `Conflicting source "${sourceId}" in message "${message.id}".`,
+    });
+    return snapshot;
+  }
+  const partId = availableId(sourceId, contentIds);
+  const next = applyIdentifiedPart(
+    snapshot,
+    { id: partId, ids: contentIds, problems },
+    [sourceEvent(part, { messageId: message.id, partId })],
+  );
+  if (next !== snapshot) sources.bind(sourceId, key);
+  return next;
+}
+
+function projectText(
+  snapshot: AgentUiSnapshot,
+  part: TextPart,
+  { contentIds, message, ordinals, problems }: MessageProjection,
+) {
+  const { id: messageId } = message;
+  const { type } = part;
+  const ordinal = ordinals[type]++;
+  const partId = availableId(
+    `${messageId}:${type}:${String(ordinal)}`,
+    contentIds,
+  );
+  return applyIdentifiedPart(
+    snapshot,
+    { id: partId, ids: contentIds, problems },
+    hydrateText(part, { messageId, partId }),
+  );
+}
+
+function projectPart(
+  snapshot: AgentUiSnapshot,
+  part: Part,
+  context: MessageProjection,
+) {
+  const { message, problems, toolIds } = context;
+  if ("toolCallId" in part) {
+    const callId = availableId(part.toolCallId, toolIds);
+    return applyIdentifiedPart(
+      snapshot,
+      { id: callId, ids: toolIds, problems },
+      hydrateTool(part, { callId, messageId: message.id }),
+    );
+  }
+  if (part.type === "text" || part.type === "reasoning")
+    return projectText(snapshot, part, context);
+  if ("sourceId" in part) return projectSource(snapshot, part, context);
+  if ("data" in part)
+    return applyProjection(
+      snapshot,
+      hydrateData(part, context, snapshot),
+      problems,
+    );
+  return snapshot;
 }
 
 function hydrateParts(
   message: UIMessage,
   snapshot: AgentUiSnapshot,
-  { isTrustedApprovalAck, problems }: ProjectionContext,
+  { isTrustedApprovalAck, problems, toolIds }: ProjectionContext,
 ) {
-  const { id: messageId, parts } = message;
-  const ids = new PartIds();
-  return parts.reduce(
-    (frame, part) =>
-      applyPart(frame, { ids, problems }, () =>
-        "data" in part
-          ? hydrateData(part, message, isTrustedApprovalAck)
-          : hydratePart(part, messageId, ids),
-      ),
+  const context: MessageProjection = {
+    contentIds: new Set<string>(),
+    isTrustedApprovalAck,
+    message,
+    ordinals: { reasoning: 0, text: 0 },
+    problems,
+    sources: new SourceBindings(),
+    toolIds,
+  };
+  return message.parts.reduce(
+    (frame, part) => projectPart(frame, part, context),
     snapshot,
   );
 }
@@ -254,8 +327,7 @@ function hydrateMessage(
 }
 
 /**
- * Rebuild a renderable frame from SDK messages. Record chunks for delta
- * boundaries and exact error stages. The host predicate must
+ * Rebuild a renderable frame from SDK messages. The host predicate must
  * verify assistant acknowledgements before they settle requests. Give persisted
  * state patches unique data IDs.
  */
@@ -268,11 +340,13 @@ export function projectAISdkMessages(
   const last = messages[lastMessageIndex];
   const latestAssistant = last?.role === "assistant" ? last.id : undefined;
   const problems: AgentUiProblem[] = [];
+  const toolIds = new Set<string>();
   const snapshot = messages.reduce((current, message) => {
     return hydrateMessage(message, current, {
       ...options,
       problems,
       status: message.id === latestAssistant ? status : "ready",
+      toolIds,
     });
   }, createAgentUiSnapshot(streamId));
   const final =

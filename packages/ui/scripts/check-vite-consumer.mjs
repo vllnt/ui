@@ -31,10 +31,11 @@ async function checkBrowser(page, withSdk) {
       await page.getByRole("button", { name: "Start response" }).click();
       await page.getByText("Lookup", { exact: true }).waitFor();
       await page.getByText("Publish record", { exact: true }).waitFor();
+      const approval = page.getByRole("group", { name: "Publish approval" });
+      await approval.getByText("Approve Publish record?", { exact: true }).waitFor();
       await page.getByRole("button", { name: decision, exact: true }).click();
       const continuation = page.getByRole("button", { name: "Continue response" });
       await continuation.waitFor();
-      const approval = page.getByRole("group", { name: "Publish approval" });
       await approval.getByText("Pending", { exact: true }).waitFor();
       await continuation.click();
       const finalStatus = decision === "Approve" ? "Approved" : "Denied";

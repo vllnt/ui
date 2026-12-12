@@ -6,53 +6,33 @@ import {
   type PatchOp,
   reduceAgentUiEvent,
 } from "@vllnt/ui-core/agent";
-import type { UIMessageChunk } from "ai";
-
-import { type PartIds, sourceKey } from "./part-ids";
+import type { UIMessage } from "ai";
 
 type WithoutEnvelope<TEvent> = TEvent extends AgentUiEventV1
   ? Omit<TEvent, "seq" | "streamId" | "version">
   : never;
 
 export type EventBody = WithoutEnvelope<AgentUiEventV1>;
-type Source = Extract<UIMessageChunk, { sourceId: string }>;
-
-export function allocateId(
-  id: string,
-  used: ReadonlySet<string>,
-  seq: number,
-): string {
-  return used.has(id) ? allocateId(`${id}:${String(seq)}`, used, seq + 1) : id;
-}
+type Source = Extract<UIMessage["parts"][number], { sourceId: string }>;
 
 export function applyEvents(
   snapshot: AgentUiSnapshot,
   bodies: readonly EventBody[],
-): {
-  events: AgentUiEventV1[];
-  problem?: AgentUiProblem;
-  snapshot: AgentUiSnapshot;
-} {
-  const events: AgentUiEventV1[] = [];
-  return bodies.reduce<{
-    events: AgentUiEventV1[];
-    problem?: AgentUiProblem;
-    snapshot: AgentUiSnapshot;
-  }>(
+): { problem?: AgentUiProblem; snapshot: AgentUiSnapshot } {
+  return bodies.reduce<{ problem?: AgentUiProblem; snapshot: AgentUiSnapshot }>(
     (current, body) => {
       if (current.problem) return current;
-      const event: AgentUiEventV1 = {
+      const result = reduceAgentUiEvent(current.snapshot, {
         ...body,
         seq: current.snapshot.lastSeq + 1,
         streamId: snapshot.streamId,
         version: 1,
-      };
-      const result = reduceAgentUiEvent(current.snapshot, event);
-      if (!result.ok) return { events: [], problem: result.error, snapshot };
-      events.push(event);
-      return { events, snapshot: result.snapshot };
+      });
+      return result.ok
+        ? { snapshot: result.snapshot }
+        : { problem: result.error, snapshot };
     },
-    { events, snapshot },
+    { snapshot },
   );
 }
 
@@ -123,26 +103,9 @@ function sourceDetails(source: Source) {
 
 export function sourceEvent(
   source: Source,
-  { ids, messageId }: { ids: PartIds; messageId: string },
-): AgentUiProblem | EventBody | undefined {
-  const { sourceId } = source;
-  const key = sourceKey(source);
-  if (ids.get("source", sourceId) === undefined) {
-    return {
-      ...sourceDetails(source),
-      messageId,
-      partId: ids.allocate("source", sourceId, key),
-      type: "source.add",
-    };
-  }
-  if (ids.sourceKey(sourceId) === key) return undefined;
-  const conflict = JSON.stringify([sourceId, key]);
-  if (ids.sourceConflicts.has(conflict)) return undefined;
-  ids.sourceConflicts.add(conflict);
-  return {
-    code: "conflicting-ai-sdk-source",
-    message: `Conflicting source "${sourceId}" in message "${messageId}".`,
-  };
+  { messageId, partId }: { messageId: string; partId: string },
+): EventBody {
+  return { ...sourceDetails(source), messageId, partId, type: "source.add" };
 }
 
 export function toolResult(
@@ -168,12 +131,12 @@ export function approvalRequest(
     actions: ["approve", "deny"],
     callId,
     interruptId,
-    prompt: reason || `Approve ${toolName}?`,
+    prompt: `Approve ${toolName}?${reason ? ` ${reason}` : ""}`,
     type: "interrupt",
   };
 }
 
-export function approvalResponse(
+function approvalResponse(
   interruptId: string,
   approved: boolean,
   reason?: string,

@@ -14,10 +14,13 @@ import { createRoot } from "react-dom/client";
 
 const request: UIMessageChunk[] = [
   { messageId: "reply", type: "start" },
+  { type: "start-step" },
   { input: { id: 7 }, toolCallId: "lookup", toolName: "Lookup", type: "tool-input-available" },
   { output: "Found record", toolCallId: "lookup", type: "tool-output-available" },
-  { dynamic: true, input: { id: 7 }, toolCallId: "publish", toolName: "Publish record", type: "tool-input-available" },
-  { approvalId: "publish-7", toolCallId: "publish", type: "tool-approval-request" },
+  { type: "finish-step" },
+  { type: "start-step" },
+  { dynamic: true, input: { id: 7 }, toolCallId: "lookup", toolName: "Publish record", type: "tool-input-available" },
+  { approvalId: "publish-7", toolCallId: "lookup", type: "tool-approval-request" },
   { type: "finish" },
 ];
 
@@ -34,8 +37,8 @@ const transport: ChatTransport<UIMessage> = {
           { messageId: "reply", type: "start" },
           { data: part.approval, type: "data-agent-approval-ack" },
           part.approval.approved
-            ? { output: "Published record", toolCallId: "publish", type: "tool-output-available" }
-            : { toolCallId: "publish", type: "tool-output-denied" },
+            ? { output: "Published record", toolCallId: part.toolCallId, type: "tool-output-available" }
+            : { toolCallId: part.toolCallId, type: "tool-output-denied" },
           { type: "finish" },
         ]
       : request;

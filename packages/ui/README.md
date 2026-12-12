@@ -96,44 +96,62 @@ Strict library declaration checking also needs `@types/node` and
 
 Pass `useChat().messages` to `projectAISdkMessages(messages, { streamId,
 status, error })` to rebuild the current conversation frame. Keep `streamId`
-stable for the conversation. For playback that needs exact
-delta boundaries, pass the chunks from your chat transport to
-`createAISdkChunkNormalizer`. Use one path per conversation so each host
-event is applied once.
+stable for the conversation. Project the merged message when a continuation
+reuses its assistant message ID.
 
-Both paths allocate text and reasoning IDs by their respective ordinals, for
-example `message-id:text:0`. Text, reasoning, and standalone sources share a
-content namespace and claim IDs in part order. Sources prefer their wire IDs.
-Tools use a separate namespace and prefer their tool call IDs. On a collision
-within a namespace, the adapter uses the first free suffix (`:2`, `:3`, and so
-on). The core requires tool call IDs to be unique across the conversation.
-Replay keeps the ID mappings and ordinals when a continuation reuses the
-assistant message ID.
-
-For chunk playback, save `normalizer.checkpoint()` with the host cursor and pass
-it back to `createAISdkChunkNormalizer` when resuming. The checkpoint keeps the
-wire-to-core mappings and reported standalone source conflicts. A bare core
-snapshot can seed settled history. Use a checkpoint to resume in-flight text
-and reasoning, since the core stores their ordinal IDs without the wire IDs.
+Text and reasoning IDs come from their respective ordinals within the message,
+for example `message-id:text:0`. Text, reasoning, and standalone sources share
+a content namespace and claim IDs in part order. Sources prefer their original
+SDK IDs. Each tool invocation has its own call ID across the conversation, even
+if the SDK reuses an ID in a later step. Tools use a separate namespace and
+prefer their SDK call IDs. On a collision, the adapter uses the first free
+suffix (`:2`, `:3`, and so on).
 
 `respondToAISdkApproval` submits approve or deny through
 `addToolApprovalResponse`. The SDK updates its local message immediately.
-Keep the UI pending until the host confirms the decision with a
-`tool-approval-response` chunk on the chunk path or a persisted
-`data-agent-approval-ack` part with `{ id, approved, reason? }` on the messages
-path. Use the SDK approval ID for `id`. The messages adapter accepts these
-parts only on assistant messages and only when `isTrustedApprovalAck(messageId,
-data)` confirms their provenance. Match the message and payload against the
-acknowledgement received from the trusted transport or loaded from authenticated
-host history. A message role or a payload shape alone cannot prove provenance.
+Keep the UI pending until the host confirms the decision with a persisted
+`data-agent-approval-ack` part with `{ id, approved, reason? }`. Use the SDK
+approval ID for `id`. The adapter accepts these parts only on assistant messages
+and only when `isTrustedApprovalAck(messageId, data)` confirms their provenance.
+Match the message and payload against the acknowledgement received from the
+trusted transport or loaded from authenticated host history. A message role or
+a payload shape alone cannot prove provenance. The first accepted decision
+settles the request, and repeated acknowledgements leave it settled.
 
-Standalone sources keep the first entry for each wire ID per message.
-Duplicate entries are a no-op, and differing content reports
-`conflicting-ai-sdk-source` once per distinct conflict. The adapter currently
-omits inline citations from projection and replay. [Track inline citation
-support in #1259](https://github.com/vllnt/ui/issues/1259).
+Standalone sources keep the first entry for each SDK source ID per message.
+Duplicate entries are a no-op. Differing content reports
+`conflicting-ai-sdk-source` once per distinct conflict.
 
-Plain Node ESM import is not supported.
+Live chunk replay and inline citations are not supported yet. Follow
+[live chunk replay in #1260](https://github.com/vllnt/ui/issues/1260) and
+[inline citations in #1259](https://github.com/vllnt/ui/issues/1259).
+
+#### Bring your own SDK
+
+The AI SDK adapter is optional. It is one example of mapping a stream to the
+public agent events in `@vllnt/ui-core/agent`. A custom transport or another SDK
+can emit the same typed events with a stable stream ID and consecutive sequence
+numbers starting at 1. Fold them in order and use the snapshot to render your UI.
+
+```ts
+import {
+  type AgentUiEventV1,
+  createAgentUiSnapshot,
+  reduceAgentUiEvent,
+} from "@vllnt/ui-core/agent";
+
+function snapshotFromEvents(streamId: string, events: Iterable<AgentUiEventV1>) {
+  let snapshot = createAgentUiSnapshot(streamId);
+  for (const event of events) {
+    const result = reduceAgentUiEvent(snapshot, event);
+    if (!result.ok) throw new Error(result.error.message);
+    snapshot = result.snapshot;
+  }
+  return snapshot;
+}
+```
+
+Plain Node ESM import of `@vllnt/ui` is not supported.
 
 ## Setup
 
@@ -214,7 +232,7 @@ export function Example() {
 | `@vllnt/ui` | All components, types, and utilities |
 | `@vllnt/ui/<component>` | One component directory, for example `@vllnt/ui/button`, `@vllnt/ui/toggle-group`, `@vllnt/ui/dropdown-menu`: the same names the root exports from it |
 | `@vllnt/ui/adapters/next` | `NextAdapter` — connects components to `next/link`, `next/image`, and App Router navigation |
-| `@vllnt/ui/adapters/ai-sdk` | Projects AI SDK chat messages and stream chunks into agent UI state |
+| `@vllnt/ui/adapters/ai-sdk` | Projects AI SDK chat messages into agent UI state and submits tool approval decisions |
 | `@vllnt/ui/utils` | `cn`, `cx` |
 | `@vllnt/ui/theme-cookie` | `themeCookieScript`, `themeCookieString`: the theme cookie script and writer for a page with no React (imports no React) |
 | `@vllnt/ui/tailwind-preset` | Tailwind CSS preset config |
