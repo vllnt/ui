@@ -20,17 +20,79 @@ type WebProps<TContract extends ComponentContract> = ContractPropsFor<
   "web"
 >;
 
-type BooleanWebProperty<TContract extends ComponentContract> = {
-  [TName in keyof WebProps<TContract>]: WebProps<TContract>[TName] extends {
-    readonly type: "boolean";
-  }
+type WebPropertyMatching<TContract extends ComponentContract, TProperty> = {
+  [TName in keyof WebProps<TContract>]: WebProps<TContract>[TName] extends TProperty
     ? TName
     : never;
 }[keyof WebProps<TContract>] &
   string;
 
+/** A native button, or one child element carrying the same props and its own semantics. */
+type DefinitionButtonRoot = {
+  readonly disabled: "forward";
+  readonly form: {
+    readonly attributes: readonly ["form", "name", "value"];
+    /** The default for a renderer-created button. */
+    readonly defaultType: "button";
+    readonly type: "type";
+  };
+  readonly keyboard: "native";
+  readonly slot: {
+    /** Authored child attributes win over forwarded values, including during host updates. */
+    readonly attributePrecedence: "child";
+    readonly prop: "asChild";
+    readonly targets: {
+      readonly solid: "child-element";
+      readonly svelte: "snippet-with-root-props";
+      readonly vue: "default-slot-vnode";
+      readonly wc: "light-dom-element";
+    };
+  };
+  readonly tag: "button";
+  readonly targets: {
+    readonly solid: "direct-button";
+    readonly svelte: "direct-button";
+    readonly vue: "direct-button";
+    readonly wc: {
+      readonly attributes: {
+        readonly disabled: "presence";
+        /** Keep these inert input attributes on the host and mirror them to the semantic root. */
+        readonly mirror: readonly ["disabled", "type", "form", "name", "value"];
+        /** Remove the forwarded value without clearing authored child attributes or the owned type default. */
+        readonly mirroredRemoval: "clear-mirror";
+        /** Transfer all other forwarded attributes off the host so IDs, roles and ARIA live solely on the root. */
+        readonly move: readonly [
+          "aria-*",
+          "data-*",
+          "remaining-button-and-global",
+        ];
+        /** Edit or remove transferred attributes on the root. The observer transfers new host writes. */
+        readonly movedUpdates: "root";
+        /** Read initial attributes and observe additions, changes and removals after connect. */
+        readonly observe: "host-attribute-mutations";
+      };
+      readonly click: {
+        /** Let the root's native click bubble through the host without redispatch. */
+        readonly dispatch: "native-bubble-only";
+        /** Forward host.click() to the effective root's click() once. */
+        readonly hostClick: "forward-to-root-once";
+        /** A disabled effective root suppresses host.click(), including in a disabled fieldset. */
+        readonly whenDisabled: "no-op";
+      };
+      readonly host: "non-interactive";
+      /** The light-DOM root owns form association, the role and the focus stop. */
+      readonly root: "light-dom-button";
+    };
+  };
+  /** Bypass the recipe and use the caller's classes. */
+  readonly unstyled: "unstyled";
+};
+
 /** The DOM shape a generated web renderer can draw from plain data. */
-export type DefinitionWebRender<TWhen extends string = string> = {
+export type DefinitionWebRender<
+  TWhen extends string = string,
+  TLevel extends string = string,
+> = {
   readonly content: "children";
   readonly leading?: {
     readonly attrs: {
@@ -41,15 +103,18 @@ export type DefinitionWebRender<TWhen extends string = string> = {
     readonly tag: "span";
     readonly when: TWhen;
   };
-  readonly root: "span";
+  readonly root:
+    | "span"
+    | DefinitionButtonRoot
+    | { readonly headingLevel: TLevel };
 };
 
-/** Props a story or a case passes: the contract's web props with their contract values, plus text children. */
+/** Story and case args take contract values, text children, and the inherited className. */
 export type DefinitionArguments<TContract extends ComponentContract> = {
   readonly [TName in keyof WebProps<TContract>]?: WebProps<TContract>[TName] extends ContractProperty
     ? ContractPropertyValue<WebProps<TContract>[TName]>
     : never;
-} & { readonly children?: string };
+} & { readonly children?: string; readonly className?: string };
 
 /** One component drawn inside a story's row. */
 export type DefinitionRowItem<TArguments> = {
@@ -67,8 +132,10 @@ export type DefinitionStory<TArguments> = {
    * keys its shots by that id, so renaming a story starts it over in Visual Diff.
    */
   readonly name: string;
-  /** Draws the component once per item, in a wrapping row, instead of once with the args. */
+  /** Draws the component once per item instead of once with the args. */
   readonly row?: readonly DefinitionRowItem<TArguments>[];
+  /** Renders the items vertically. Defaults to a wrapping row. */
+  readonly rowLayout?: "stack";
 };
 
 /** A regression test, as data: render the component with `args`, then check its root element. */
@@ -139,5 +206,11 @@ export type ComponentDefinition<
   /** The Storybook title, such as `Core/Badge`. The first part of every story id. */
   readonly title: string;
   /** Opts in to generated web renderers with a build-time recipe binding. */
-  readonly webRender?: DefinitionWebRender<BooleanWebProperty<TContract>>;
+  readonly webRender?: DefinitionWebRender<
+    WebPropertyMatching<TContract, { readonly type: "boolean" }>,
+    WebPropertyMatching<
+      TContract,
+      { readonly type: "enum"; readonly values: readonly number[] }
+    >
+  >;
 };

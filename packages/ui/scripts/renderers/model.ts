@@ -2,14 +2,38 @@ import type { ComponentContract, ContractProps, ContractValue } from "@vllnt/ui-
 import { z } from "zod";
 
 import { badgeRecipe } from "../../src/components/atoms/badge/badge.recipe.ts";
+import { buttonInteraction, buttonLayout, buttonRecipe } from "../../src/components/atoms/button/button.recipe.ts";
+import { headingBase, headingSize } from "../../src/components/atoms/heading/heading.recipe.ts";
 import type { DefinitionWebRender } from "../../src/lib/component-definition.ts";
+import { FOCUS_RING } from "../../src/lib/focus-ring.ts";
+import { HIT_AREA } from "../../src/lib/hit-area.ts";
 
 type RendererRecipe = {
+  readonly base: string;
+  readonly numericVariants?: readonly string[];
   readonly variants: Readonly<Record<string, Readonly<Record<string, string>>>>;
   readonly defaultVariants: Readonly<Record<string, ContractValue>>;
 };
 
-const recipes = new Map<string, typeof badgeRecipe>([["badge", badgeRecipe]]);
+const headingRecipe = {
+  base: headingBase,
+  defaultVariants: {},
+  numericVariants: ["size"],
+  variants: { size: headingSize },
+};
+
+const buttonStyle = {
+  ...buttonRecipe,
+  base: [HIT_AREA, buttonLayout, FOCUS_RING, buttonInteraction].join(" "),
+};
+
+const recipes = new Map<string, typeof badgeRecipe | typeof buttonStyle | typeof headingRecipe>([
+  ["badge", badgeRecipe],
+  ["button", buttonStyle],
+  ["heading", headingRecipe],
+]);
+
+const headingLevels = [1, 2, 3, 4, 5, 6];
 
 const leadingAttributes = z.unknown()
   .refine(
@@ -19,8 +43,52 @@ const leadingAttributes = z.unknown()
   )
   .pipe(z.object({ "aria-hidden": z.literal("true") }).catchall(z.string()));
 
+const buttonRoot = z.strictObject({
+  tag: z.literal("button"),
+  slot: z.strictObject({
+    attributePrecedence: z.literal("child"),
+    prop: z.literal("asChild"),
+    targets: z.strictObject({
+      wc: z.literal("light-dom-element"),
+      vue: z.literal("default-slot-vnode"),
+      svelte: z.literal("snippet-with-root-props"),
+      solid: z.literal("child-element"),
+    }),
+  }),
+  disabled: z.literal("forward"),
+  form: z.strictObject({
+    type: z.literal("type"),
+    defaultType: z.literal("button"),
+    attributes: z.tuple([z.literal("form"), z.literal("name"), z.literal("value")]),
+  }),
+  keyboard: z.literal("native"),
+  targets: z.strictObject({
+    solid: z.literal("direct-button"),
+    svelte: z.literal("direct-button"),
+    vue: z.literal("direct-button"),
+    wc: z.strictObject({
+      root: z.literal("light-dom-button"),
+      host: z.literal("non-interactive"),
+      attributes: z.strictObject({
+        mirror: z.tuple([z.literal("disabled"), z.literal("type"), z.literal("form"), z.literal("name"), z.literal("value")]),
+        move: z.tuple([z.literal("aria-*"), z.literal("data-*"), z.literal("remaining-button-and-global")]),
+        disabled: z.literal("presence"),
+        observe: z.literal("host-attribute-mutations"),
+        mirroredRemoval: z.literal("clear-mirror"),
+        movedUpdates: z.literal("root"),
+      }),
+      click: z.strictObject({
+        dispatch: z.literal("native-bubble-only"),
+        hostClick: z.literal("forward-to-root-once"),
+        whenDisabled: z.literal("no-op"),
+      }),
+    }),
+  }),
+  unstyled: z.literal("unstyled"),
+});
+
 const webRenderSchema = z.strictObject({
-  root: z.literal("span"),
+  root: z.union([z.literal("span"), z.strictObject({ headingLevel: z.string() }), buttonRoot]),
   content: z.literal("children"),
   leading: z.strictObject({
     when: z.string(),
@@ -33,6 +101,27 @@ const webRenderSchema = z.strictObject({
 /** Common props with web restatements taking precedence, as in `ContractPropsFor`. */
 export function webContractProps(contract: ComponentContract): ContractProps {
   return { ...contract.props, ...contract.platforms.web?.props };
+}
+
+/** Props consumed by the native button and its slot. */
+function buttonSemanticProps(id: string, props: ContractProps, root: z.infer<typeof buttonRoot>) {
+  const { children, disabled } = props;
+  const slot = props[root.slot.prop];
+  const type = props[root.form.type];
+  if (children?.type !== "node") {
+    throw new Error(`${id}: a button root needs a node children prop.`);
+  }
+  if (slot?.type !== "boolean" || slot.default !== false || disabled?.type !== "boolean" || disabled.default !== false) {
+    throw new Error(`${id}: a button root needs boolean asChild and disabled props defaulting to false.`);
+  }
+  if (type?.type !== "enum" || type.values?.length !== 3 ||
+      !["button", "submit", "reset"].every((value) => type.values?.includes(value))) {
+    throw new Error(`${id}: a button root needs the button, submit and reset types.`);
+  }
+  if (type.default !== undefined) {
+    throw new Error(`${id}: React omits the button type by default. Set the renderer default in webRender.root.form.`);
+  }
+  return ["children", root.slot.prop, "disabled", root.form.type];
 }
 
 /** Resolve the inputs a web emitter can consume from an opted-in definition. */
@@ -48,13 +137,31 @@ export function buildRendererModel(id: string, contract: ComponentContract, inpu
   if (!contract.platforms.web) throw new Error(`${id}: webRender needs a web contract.`);
 
   const props = webContractProps(contract);
-  const { variants: recipeVariants, defaultVariants }: RendererRecipe = recipe;
-  const { leading } = parsed.data;
+  const { variants: recipeVariants, defaultVariants, numericVariants }: RendererRecipe = recipe;
+  const { leading, root } = parsed.data;
   if (leading && (!Object.hasOwn(props, leading.when) || props[leading.when]?.type !== "boolean")) {
     throw new Error(`${id}: webRender.leading.when must name a boolean web contract prop (got "${leading.when}").`);
   }
 
+  const headingLevel = root !== "span" && "headingLevel" in root ? root.headingLevel : undefined;
+  if (headingLevel !== undefined) {
+    const property = props[headingLevel];
+    const values = property?.values;
+    if (!Object.hasOwn(props, headingLevel) || property?.type !== "enum" ||
+        values?.length !== headingLevels.length ||
+        !headingLevels.every((level) => values.includes(level))) {
+      throw new Error(`${id}: webRender.root.headingLevel must name a numeric web contract enum from 1 to 6 (got "${headingLevel}").`);
+    }
+    if (typeof property.default !== "number" || !headingLevels.includes(property.default)) {
+      throw new Error(`${id}: webRender.root.headingLevel needs a numeric contract default from 1 to 6.`);
+    }
+  }
+
+  const button = root !== "span" && "tag" in root ? root : undefined;
+  const semanticProps = button ? buttonSemanticProps(id, props, button) : [];
+
   for (const [name, property] of Object.entries(props)) {
+    if (name === headingLevel || semanticProps.includes(name)) continue;
     if (property.type !== "enum" && property.type !== "boolean") {
       throw new Error(`${id}: web prop "${name}" has unsupported contract type "${property.type}".`);
     }
@@ -62,7 +169,9 @@ export function buildRendererModel(id: string, contract: ComponentContract, inpu
     if (!axis) {
       throw new Error(`${id}: web prop "${name}" is missing from the recipe variants.`);
     }
-    const variants = Object.keys(axis);
+    const keys = Object.keys(axis);
+    if (button && name === "variant") keys.push(button.unstyled);
+    const variants = numericVariants?.includes(name) ? keys.map(Number) : keys;
     const values = property.type === "boolean" ? ["false", "true"] : property.values ?? [];
     if (variants.length !== values.length || variants.some((value) => !values.includes(value))) {
       throw new Error(`${id}: recipe values for "${name}" must match the web contract (expected ${JSON.stringify(values)}, got ${JSON.stringify(variants)}).`);

@@ -4,6 +4,8 @@ import { dirname, join, resolve } from "node:path";
 import { build } from "esbuild";
 import { defineConfig } from "tsup";
 
+import * as buttonRecipeBindings from "./src/components/atoms/button/button.recipe";
+
 const outputDirectory = resolve(import.meta.dirname, "dist");
 const relativeSpecifierPattern =
   /(\b(?:from|import)\s*(?:\(\s*)?)(["'])(\.\.?\/[^"'?#]+)\2/g;
@@ -47,6 +49,13 @@ function resolveDependencyDeepSpecifier(specifier: string): string | undefined {
 
 const stylesheetImportPattern = /^import\s*(["'])([^"']+\.css)\1;?[ \t]*\r?\n/gm;
 const shippedStylesheetPattern = /^@import\s+["']([^"']+\.css)["']/gm;
+
+const buttonRecipeImport =
+  /^import\s*\{[^}]*\}\s*from\s*"\.\/button\.recipe";\r?\n/m;
+const buttonRecipeReference = new RegExp(
+  `\\b(${Object.keys(buttonRecipeBindings).join("|")})\\b`,
+  "g",
+);
 
 /**
  * The stylesheets the package's own CSS files load with `@import`. Node ESM
@@ -151,6 +160,35 @@ export default defineConfig({
     "!src/lib/component-definition.ts",
     "!src/adapters/ai-sdk.ts",
     "!src/adapters/ai-sdk/**",
+    "!src/components/atoms/button/button.recipe.ts",
+  ],
+  esbuildPlugins: [
+    {
+      name: "inline-button-recipe",
+      setup(build) {
+        // A separate Button recipe adds bytes to shared chunks at their caps.
+        // Substituting every recipe would duplicate Badge's config and rebuild
+        // Heading's size map on each render, so bake only Button's values in.
+        build.onLoad(
+          { filter: /[/\\]atoms[/\\]button[/\\]button\.tsx$/ },
+          async ({ path }) => {
+            const source = await readFile(path, "utf8");
+            const component = source.replace(buttonRecipeImport, "");
+            if (component === source) {
+              throw new Error("Expected Button to import its style recipe.");
+            }
+            return {
+              contents: component.replace(
+                buttonRecipeReference,
+                (_match, name: keyof typeof buttonRecipeBindings) =>
+                  JSON.stringify(buttonRecipeBindings[name]),
+              ),
+              loader: "tsx",
+            };
+          },
+        );
+      },
+    },
   ],
   format: ["esm"],
   dts: {
