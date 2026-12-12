@@ -31,8 +31,7 @@
     "name": "type",
     "type": "\"button\" | \"submit\" | \"reset\"",
     "required": false,
-    "defaultValue": "\"button\"",
-    "description": "HTML button type. Set explicitly to \"submit\" inside <form>, otherwise the implicit submit behaviour can surprise users."
+    "description": "HTML button type. Omitting it leaves native submit behavior inside a form. Set type=\"button\" for actions that should not submit."
   },
   {
     "name": "...rest",
