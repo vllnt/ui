@@ -39,6 +39,8 @@ export const definition = {
           "The browser activates an enabled native button on Enter and Space. A slotted link with an `href` keeps its own behavior and activates on Enter. The renderers use the browser's keyboard behavior for either root.",
           'The model specifies `type="button"` for the renderer-owned root when omitted. Explicit `submit` and `reset` use native form behavior, including the `form` attribute for an external form and `name` and `value` for the submitter. A supplied root retains its native defaults and semantics.',
           "With `asChild`, apply the Button classes and forwarded props to the single supplied element. Its own attributes take precedence and its classes follow the Button classes.",
+          "The renderer model specifies a direct button for Vue, Svelte, and Solid and a light-DOM button for Web Components. The custom element host keeps `disabled`, `type`, `form`, `name`, and `value` as inputs and mirrors them to the root. It moves other forwarded button and global attributes, including `aria-*` and `data-*`, off the host. The root owns the role, accessible name, and focus stop.",
+          'The Web Component reads host attributes on connect and observes later changes. `disabled` is true whenever the attribute is present, even as `disabled="false"`. Removing it clears the mirrored value. Edit or remove transferred attributes on the root. Later host writes are transferred again. Authored slot attributes take precedence throughout.',
         ],
       },
       {
@@ -83,9 +85,14 @@ export const definition = {
     content: "children",
     root: {
       disabled: "forward",
-      form: { attributes: ["form", "name", "value"], type: "type" },
+      form: {
+        attributes: ["form", "name", "value"],
+        defaultType: "button",
+        type: "type",
+      },
       keyboard: "native",
       slot: {
+        attributePrecedence: "child",
         prop: "asChild",
         targets: {
           solid: "child-element",
@@ -95,6 +102,23 @@ export const definition = {
         },
       },
       tag: "button",
+      targets: {
+        solid: "direct-button",
+        svelte: "direct-button",
+        vue: "direct-button",
+        wc: {
+          attributes: {
+            disabled: "presence",
+            mirror: ["disabled", "type", "form", "name", "value"],
+            mirroredRemoval: "clear-mirror",
+            move: ["aria-*", "data-*", "remaining-button-and-global"],
+            movedUpdates: "root",
+            observe: "host-attribute-mutations",
+          },
+          host: "non-interactive",
+          root: "light-dom-button",
+        },
+      },
       unstyled: "unstyled",
     },
   },

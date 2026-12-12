@@ -5,8 +5,11 @@ import { badgeRecipe } from "../../src/components/atoms/badge/badge.recipe.ts";
 import { buttonInteraction, buttonLayout, buttonRecipe } from "../../src/components/atoms/button/button.recipe.ts";
 import { headingBase, headingSize } from "../../src/components/atoms/heading/heading.recipe.ts";
 import type { DefinitionWebRender } from "../../src/lib/component-definition.ts";
+import { FOCUS_RING } from "../../src/lib/focus-ring.ts";
+import { HIT_AREA } from "../../src/lib/hit-area.ts";
 
 type RendererRecipe = {
+  readonly base: string;
   readonly numericVariants?: readonly string[];
   readonly variants: Readonly<Record<string, Readonly<Record<string, string>>>>;
   readonly defaultVariants: Readonly<Record<string, ContractValue>>;
@@ -21,7 +24,7 @@ const headingRecipe = {
 
 const buttonStyle = {
   ...buttonRecipe,
-  base: { layout: buttonLayout, interaction: buttonInteraction },
+  base: [HIT_AREA, buttonLayout, FOCUS_RING, buttonInteraction].join(" "),
 };
 
 const recipes = new Map<string, typeof badgeRecipe | typeof buttonStyle | typeof headingRecipe>([
@@ -43,6 +46,7 @@ const leadingAttributes = z.unknown()
 const buttonRoot = z.strictObject({
   tag: z.literal("button"),
   slot: z.strictObject({
+    attributePrecedence: z.literal("child"),
     prop: z.literal("asChild"),
     targets: z.strictObject({
       wc: z.literal("light-dom-element"),
@@ -54,9 +58,27 @@ const buttonRoot = z.strictObject({
   disabled: z.literal("forward"),
   form: z.strictObject({
     type: z.literal("type"),
+    defaultType: z.literal("button"),
     attributes: z.tuple([z.literal("form"), z.literal("name"), z.literal("value")]),
   }),
   keyboard: z.literal("native"),
+  targets: z.strictObject({
+    solid: z.literal("direct-button"),
+    svelte: z.literal("direct-button"),
+    vue: z.literal("direct-button"),
+    wc: z.strictObject({
+      root: z.literal("light-dom-button"),
+      host: z.literal("non-interactive"),
+      attributes: z.strictObject({
+        mirror: z.tuple([z.literal("disabled"), z.literal("type"), z.literal("form"), z.literal("name"), z.literal("value")]),
+        move: z.tuple([z.literal("aria-*"), z.literal("data-*"), z.literal("remaining-button-and-global")]),
+        disabled: z.literal("presence"),
+        observe: z.literal("host-attribute-mutations"),
+        mirroredRemoval: z.literal("clear-mirror"),
+        movedUpdates: z.literal("root"),
+      }),
+    }),
+  }),
   unstyled: z.literal("unstyled"),
 });
 
@@ -87,9 +109,12 @@ function buttonSemanticProps(id: string, props: ContractProps, root: z.infer<typ
   if (slot?.type !== "boolean" || slot.default !== false || disabled?.type !== "boolean" || disabled.default !== false) {
     throw new Error(`${id}: a button root needs boolean asChild and disabled props defaulting to false.`);
   }
-  if (type?.type !== "enum" || type.default !== "button" || type.values?.length !== 3 ||
+  if (type?.type !== "enum" || type.values?.length !== 3 ||
       !["button", "submit", "reset"].every((value) => type.values?.includes(value))) {
-    throw new Error(`${id}: a button root needs the button, submit and reset types with button as the default.`);
+    throw new Error(`${id}: a button root needs the button, submit and reset types.`);
+  }
+  if (type.default !== undefined) {
+    throw new Error(`${id}: React omits the button type by default. Set the renderer default in webRender.root.form.`);
   }
   return ["children", root.slot.prop, "disabled", root.form.type];
 }

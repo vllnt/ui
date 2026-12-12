@@ -42,7 +42,7 @@ import { Button } from '@vllnt/ui'
 | `children` | `ReactNode` | No | - | Renderable content such as text, an icon, or both. With asChild, provide one element to become the root. |
 | `disabled` | `boolean` | No | `false` | Forwarded to the root element. Native buttons are removed from the tab order and cannot be activated while disabled. |
 | `size` | `"default" \| "icon" \| "icon-lg" \| "lg" \| "sm"` | No | `"default"` | Height and padding. "icon" and "icon-lg" are square icon-only buttons; "icon-lg" is the 44 px touch target. |
-| `type` | `"button" \| "submit" \| "reset"` | No | `"button"` | The generated renderer model defaults its own native root to button. React leaves an omitted type to the browser, where it has submit behavior in a form. Explicit submit and reset use native form actions. The form attribute can target an external form, and the submitter's name and value are included with its form data. |
+| `type` | `"button" \| "submit" \| "reset"` | No | - | When omitted, React relies on the browser default, which submits an associated form. Explicit submit and reset use native form actions. The form attribute can target an external form, and the submitter's name and value are included with its form data. |
 | `variant` | `"default" \| "destructive" \| "ghost" \| "link" \| "outline" \| "secondary" \| "unstyled"` | No | `"default"` | Visual emphasis. "unstyled" adds no classes: the button draws only its className, and size has no effect. |
 
 Also accepts button element attributes, including `form`, `name`, `value`, event handlers and ARIA attributes, forwarded to the native button or the slotted element.
@@ -102,6 +102,10 @@ The browser activates an enabled native button on Enter and Space. A slotted lin
 The model specifies `type="button"` for the renderer-owned root when omitted. Explicit `submit` and `reset` use native form behavior, including the `form` attribute for an external form and `name` and `value` for the submitter. A supplied root retains its native defaults and semantics.
 
 With `asChild`, apply the Button classes and forwarded props to the single supplied element. Its own attributes take precedence and its classes follow the Button classes.
+
+The renderer model specifies a direct button for Vue, Svelte, and Solid and a light-DOM button for Web Components. The custom element host keeps `disabled`, `type`, `form`, `name`, and `value` as inputs and mirrors them to the root. It moves other forwarded button and global attributes, including `aria-*` and `data-*`, off the host. The root owns the role, accessible name, and focus stop.
+
+The Web Component reads host attributes on connect and observes later changes. `disabled` is true whenever the attribute is present, even as `disabled="false"`. Removing it clears the mirrored value. Edit or remove transferred attributes on the root. Later host writes are transferred again. Authored slot attributes take precedence throughout.
 
 ## Hit area and input mode
 

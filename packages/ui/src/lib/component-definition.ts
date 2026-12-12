@@ -32,10 +32,14 @@ type DefinitionButtonRoot = {
   readonly disabled: "forward";
   readonly form: {
     readonly attributes: readonly ["form", "name", "value"];
+    /** The default for a renderer-created button. */
+    readonly defaultType: "button";
     readonly type: "type";
   };
   readonly keyboard: "native";
   readonly slot: {
+    /** Authored child attributes win over forwarded values, including during host updates. */
+    readonly attributePrecedence: "child";
     readonly prop: "asChild";
     readonly targets: {
       readonly solid: "child-element";
@@ -45,6 +49,33 @@ type DefinitionButtonRoot = {
     };
   };
   readonly tag: "button";
+  readonly targets: {
+    readonly solid: "direct-button";
+    readonly svelte: "direct-button";
+    readonly vue: "direct-button";
+    readonly wc: {
+      readonly attributes: {
+        readonly disabled: "presence";
+        /** Keep these inert input attributes on the host and mirror them to the semantic root. */
+        readonly mirror: readonly ["disabled", "type", "form", "name", "value"];
+        /** Remove the forwarded value without clearing authored child attributes or the owned type default. */
+        readonly mirroredRemoval: "clear-mirror";
+        /** Transfer all other forwarded attributes off the host so IDs, roles and ARIA live solely on the root. */
+        readonly move: readonly [
+          "aria-*",
+          "data-*",
+          "remaining-button-and-global",
+        ];
+        /** Edit or remove transferred attributes on the root. The observer transfers new host writes. */
+        readonly movedUpdates: "root";
+        /** Read initial attributes and observe additions, changes and removals after connect. */
+        readonly observe: "host-attribute-mutations";
+      };
+      readonly host: "non-interactive";
+      /** The light-DOM root owns form association, the role and the focus stop. */
+      readonly root: "light-dom-button";
+    };
+  };
   /** Bypass the recipe and use the caller's classes. */
   readonly unstyled: "unstyled";
 };

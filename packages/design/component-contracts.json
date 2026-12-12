@@ -80,8 +80,7 @@
             "type": {
               "type": "enum",
               "values": ["button", "submit", "reset"],
-              "default": "button",
-              "description": "The generated renderer model defaults its own native root to button. React leaves an omitted type to the browser, where it has submit behavior in a form. Explicit submit and reset use native form actions. The form attribute can target an external form, and the submitter's name and value are included with its form data."
+              "description": "When omitted, React relies on the browser default, which submits an associated form. Explicit submit and reset use native form actions. The form attribute can target an external form, and the submitter's name and value are included with its form data."
             },
             "variant": {
               "type": "enum",
