@@ -19,6 +19,7 @@ const axeFrames = new Set([
   "tool.error",
   "interrupt",
   "resume",
+  "state.patch",
   "state.snapshot",
 ]);
 const widths = [1280, 390] as const;
@@ -132,6 +133,8 @@ for (const width of widths) {
           expect(snapshot.lastSeq).toBe(index);
           if (event) await next.press("Enter");
           await expect(status).toHaveCount(1);
+          await expect(status).toHaveAttribute("aria-live", "polite");
+          await expect(status).toHaveRole("status");
           await expect(status).toHaveAttribute("data-frame", String(index));
           await expect(root.locator("[data-message-id]")).toHaveCount(
             snapshot.messages.length,
@@ -150,9 +153,38 @@ for (const width of widths) {
           const final = snapshot.lastSeq === frames.length - 1;
           if (axeFrames.has(event.type) || final) await checkAxe(page);
           if (
+            width === 390 &&
+            scenario === "approval" &&
+            event.type === "tool.start"
+          ) {
+            await expect(
+              root.getByText("Export the community garden's planting notes."),
+            ).toBeInViewport({ ratio: 0.99 });
+          }
+          if (
+            width === 390 &&
+            scenario === "rejection" &&
+            event.type === "state.snapshot"
+          ) {
+            const approval = root.getByRole("group", {
+              name: "Approve the CSV export?",
+            });
+            await expect(
+              approval.getByText("Approve the CSV export?"),
+            ).toBeInViewport({ ratio: 0.99 });
+            await expect(approval.getByText("Pending")).toBeInViewport({
+              ratio: 0.99,
+            });
+          }
+          if (
             (scenario === "approval" &&
-              ["tool.start", "interrupt", "resume"].includes(event.type)) ||
+              ["tool.start", "state.patch", "interrupt", "resume"].includes(
+                event.type,
+              )) ||
             (scenario === "failure" && event.type === "tool.error") ||
+            (width === 390 &&
+              scenario === "rejection" &&
+              event.type === "state.snapshot") ||
             (scenario === "approval" && final)
           ) {
             await screenshot(
@@ -304,6 +336,72 @@ test("host rejection leaves approval pending and preserves the keyboard path", a
   await expect(approval.getByText(rejectionMessage)).toHaveCount(0);
 });
 
+test("an edit after host rejection stays acknowledged through the final frame", async ({
+  mount,
+  page,
+}) => {
+  await setViewport(page, 390, true);
+  const root = await mount(
+    <AgentReplay
+      initialFrame={frameIndex("rejection", "interrupt")}
+      initialScenario="rejection"
+    />,
+  );
+  const approval = root.getByRole("group", { name: "Approve the CSV export?" });
+  const next = root.getByRole("button", { name: "Next" });
+  const status = announcement(root);
+  await approval.getByRole("button", { name: "Approve" }).press("Enter");
+  await expect(approval.getByText(rejectionMessage)).toBeVisible();
+  await approval
+    .getByRole("textbox", { name: "Filename" })
+    .fill("spring-summary.csv");
+  await approval.getByRole("button", { name: "Save filename" }).press("Enter");
+  await expect(approval.getByText("Edited")).toBeFocused();
+  await expect(status).toHaveAttribute("data-event", "resume");
+
+  const frames = recordReplay("rejection");
+  for (const {
+    snapshot: { lastSeq },
+  } of frames.slice(frameIndex("rejection", "resume") + 1)) {
+    await next.press("Enter");
+    await expect(status).toHaveAttribute("data-frame", String(lastSeq));
+    await expect
+      .soft(approval.getByText("Edited"))
+      .toBeVisible({ timeout: 500 });
+  }
+
+  const deny = approval.getByRole("button", { name: "Deny" });
+  if (await deny.count()) await deny.press("Enter");
+  await next.press("Enter");
+  await expect(status).toHaveAttribute("data-frame", String(frames.length - 1));
+  await expect(deny).toHaveCount(0);
+  await expect(approval.getByText("spring-summary.csv")).toBeVisible();
+});
+
+test("the approval recording shows a tool result and state patch before the interrupt", async ({
+  mount,
+}) => {
+  const initialFrame = frameIndex("approval", "tool.args.ready");
+  const root = await mount(<AgentReplay initialFrame={initialFrame} />);
+  const next = root.getByRole("button", { name: "Next" });
+  const status = announcement(root);
+  for (const type of ["tool.result", "state.patch", "interrupt", "resume"]) {
+    await next.press("Enter");
+    await expect(status).toHaveAttribute("data-event", type, { timeout: 1000 });
+    if (type === "tool.result") {
+      await expect(root.getByText("Planting log checked.")).toBeVisible();
+    }
+    if (type === "state.patch") {
+      await expect(root.getByText("Prepared rows: 12")).toBeVisible();
+      await expect(root.getByRole("button", { name: "Approve" })).toHaveCount(
+        0,
+      );
+    }
+  }
+  const approval = root.getByRole("group", { name: "Approve the CSV export?" });
+  await expect(approval.getByText("Approved")).toBeVisible();
+});
+
 test("argument and result updates retain the tool disclosure and the user's choice", async ({
   mount,
 }) => {
@@ -324,7 +422,7 @@ test("argument and result updates retain the tool disclosure and the user's choi
   await expect(args).toHaveText('{"filename":"field-notes.csv"}');
   for (
     let frame = frameIndex("approval", "tool.args.ready");
-    frame <= frameIndex("approval", "tool.result") + 1;
+    frame <= frameIndex("approval", "resume") + 1;
     frame++
   ) {
     await next.press("Enter");

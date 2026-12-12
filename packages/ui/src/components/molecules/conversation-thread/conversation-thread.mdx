@@ -115,6 +115,11 @@ parts, use stable IDs as the part keys. Pass `aria-live={undefined}` to nested
 `isStreaming` on `ConversationThread` while a response is arriving. The log
 marks itself busy to defer announcements until the response settles.
 
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `announce` | `boolean` | No | Announces new messages by default. Set false to use a shared live region. |
+| `renderMessage` | `(message: ConversationMessage) => ReactNode` | No | Renders a custom message row. |
+
 ### ConversationSuggestions
 
 | Prop | Type | Required | Description |

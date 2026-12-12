@@ -77,6 +77,7 @@ Props: `ApprovalRequestProps`
 | `acknowledgement` | `{ interruptId: string; decision: Decision; seq?: number }` | No | Host-confirmed decision for this interrupt |
 | `action` | `string` | Yes | - |
 | `actions` | `ReactNode` | No | Host-owned controls while pending |
+| `announce` | `boolean` | No | Announces status changes by default. Set false to use a shared live region. |
 | `detail` | `string` | No | - |
 | `interruptId` | `string` | No | Enables host-confirmed status |
 | `labels` | [`ApprovalRequestLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/approval-request/approval-request.tsx) | No | `ApprovalRequestLabels` object |

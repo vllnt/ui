@@ -31,6 +31,7 @@ const question = { messageId: "request", partId: "request-text" };
 const answer = { messageId: "answer" };
 const reasoning = { ...answer, partId: "plan" };
 const text = { ...answer, partId: "reply" };
+const preparedState = { preparedRows: 12 };
 
 const prefix: readonly Event[] = [
   { ...question, role: "user", type: "message.start" },
@@ -107,12 +108,6 @@ function outcome(decision: Decision): readonly Event[] {
     ];
   }
   return [
-    {
-      ...tool,
-      output: "Planting log checked.",
-      preliminary: true,
-      type: "tool.result",
-    },
     { ...tool, output: "12 planting notes exported.", type: "tool.result" },
     {
       ...answer,
@@ -136,8 +131,22 @@ type ReplayFrame = {
 const rejection: Event = {
   announcement: rejectionMessage,
   type: "state.snapshot",
-  value: { approvalError: rejectionMessage },
+  value: { ...preparedState, approvalError: rejectionMessage },
 };
+
+const preparation: readonly Event[] = [
+  {
+    ...tool,
+    output: "Planting log checked.",
+    preliminary: true,
+    type: "tool.result",
+  },
+  {
+    announcement: "The planting log is ready to export.",
+    ops: [{ op: "add", path: "", value: preparedState }],
+    type: "state.patch",
+  },
+];
 
 function record(initial: ReplayFrame, events: readonly Event[]): ReplayFrame[] {
   return events.reduce(
@@ -195,6 +204,7 @@ function approval(
   if (scenario === "rejection") actions.push("edit");
 
   return [
+    ...preparation,
     {
       ...tool,
       actions,

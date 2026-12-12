@@ -139,6 +139,7 @@ function EditFilename({
 
 type ApprovalHost = {
   onDecision: (decision: Decision) => void;
+  resumeSeq?: number;
   submittedDecision?: Decision;
 };
 
@@ -146,6 +147,7 @@ function ReplayApproval({
   error,
   interrupt,
   onDecision,
+  resumeSeq,
   submittedDecision,
 }: ApprovalHost & {
   error?: string;
@@ -163,7 +165,9 @@ function ReplayApproval({
 
   return (
     <ApprovalRequest
-      acknowledgement={decision ? { decision, interruptId: id } : undefined}
+      acknowledgement={
+        decision ? { decision, interruptId: id, seq: resumeSeq } : undefined
+      }
       action={action}
       actions={
         <>
@@ -185,6 +189,7 @@ function ReplayApproval({
         </>
       }
       announce={false}
+      className="gap-2 p-3 sm:gap-3 sm:p-4"
       interruptId={id}
       onApprove={() => {
         onDecision({ action: "approve" });
@@ -244,7 +249,7 @@ function ReplayControls({
   const { announcement, event, snapshot } = frame;
   const cursor = snapshot.lastSeq;
   return (
-    <div className="shrink-0 space-y-2 border-b border-border p-3">
+    <div className="shrink-0 space-y-1 border-b border-border p-2 sm:space-y-2 sm:p-3">
       <div
         aria-label="Replay controls"
         className="flex flex-wrap items-center gap-2"
@@ -290,6 +295,7 @@ function ReplayControls({
         </span>
       </div>
       <p
+        aria-live="polite"
         className="min-h-10 text-sm text-muted-foreground"
         data-event={event?.type}
         data-frame={cursor}
@@ -312,6 +318,13 @@ function ReplayMessage({
 }) {
   const { interrupts, messages, state } = snapshot;
   const parts = messages.find((message) => message.id === id)?.parts;
+  const preparedRows =
+    state &&
+    typeof state === "object" &&
+    "preparedRows" in state &&
+    typeof state.preparedRows === "number"
+      ? state.preparedRows
+      : undefined;
   const approvalError =
     state &&
     typeof state === "object" &&
@@ -321,7 +334,7 @@ function ReplayMessage({
       : undefined;
 
   return (
-    <div className="mb-4 min-w-0" data-message-id={id}>
+    <div className="mb-2 min-w-0 sm:mb-4" data-message-id={id}>
       <AIMessageBubble
         author={role === "user" ? "You" : "Assistant"}
         className="break-words rounded-lg shadow-none"
@@ -336,6 +349,11 @@ function ReplayMessage({
             return (
               <div className="min-w-0 space-y-2" key={`tool:${part.callId}`}>
                 <ReplayTool part={part} />
+                {preparedRows === undefined ? null : (
+                  <p className="rounded-lg border border-border px-3 py-2 text-sm">
+                    Prepared rows: {preparedRows}
+                  </p>
+                )}
                 {interrupt ? (
                   <ReplayApproval
                     error={approvalError}
@@ -355,7 +373,7 @@ function ReplayMessage({
 function ReplayComposer() {
   return (
     <AIChatInput
-      className="shrink-0 rounded-lg shadow-none"
+      className="shrink-0 rounded-lg p-2 shadow-none sm:p-3"
       inputLabel="Follow-up message"
       textareaProps={{
         className:
@@ -366,6 +384,15 @@ function ReplayComposer() {
       }}
       value=""
     />
+  );
+}
+
+function toConversationMessages(snapshot: AgentUiSnapshot) {
+  return snapshot.messages.flatMap(
+    ({ id, role, status }): ConversationMessage[] =>
+      role === "assistant" || role === "user"
+        ? [{ content: "", id, isStreaming: status === "streaming", role }]
+        : [],
   );
 }
 
@@ -382,28 +409,37 @@ function ReplayThread({
   const current = frames[cursor];
   if (!current) throw new Error(`Missing replay frame ${cursor}`);
   const { snapshot } = current;
-  const messages = snapshot.messages.flatMap(
-    ({ id, role, status }): ConversationMessage[] =>
-      role === "assistant" || role === "user"
-        ? [{ content: "", id, isStreaming: status === "streaming", role }]
-        : [],
-  );
+  const resumeSeq = frames.find(({ event }) => event?.type === "resume")?.event
+    ?.seq;
+  const messages = toConversationMessages(snapshot);
 
   function seek(next: number) {
     if (next < 0 || next >= frames.length || next === cursor) return;
-    setSubmittedDecision(undefined);
-    if (next === 0) setFrames(recordReplay(scenario));
+    if (next === 0) {
+      setSubmittedDecision(undefined);
+      setFrames(recordReplay(scenario));
+    }
     setCursor(next);
   }
 
   function receiveHostResponse(decision: Decision) {
-    // Fold the recorded host response after the button submits the decision.
-    const next = recordReplay(scenario, decision);
-    setFrames(next);
-    setSubmittedDecision(decision);
-    setCursor(cursor + 1);
+    const response = frames[cursor + 1]?.event;
+    if (response?.type !== "state.snapshot" && response?.type !== "resume") {
+      return;
+    }
+    // The rejection frame leaves the interrupt pending for another attempt.
+    if (response.type === "resume") {
+      setFrames(recordReplay(scenario, decision));
+      setSubmittedDecision(decision);
+    }
+    setCursor(response.seq);
   }
 
+  const host = {
+    onDecision: receiveHostResponse,
+    resumeSeq,
+    submittedDecision,
+  };
   return (
     <ConversationThread
       isStreaming={messages.some((message) => message.isStreaming)}
@@ -417,12 +453,7 @@ function ReplayThread({
       <ConversationMessages
         announce={false}
         renderMessage={({ id, role }) => (
-          <ReplayMessage
-            host={{ onDecision: receiveHostResponse, submittedDecision }}
-            id={id}
-            role={role}
-            snapshot={snapshot}
-          />
+          <ReplayMessage host={host} id={id} role={role} snapshot={snapshot} />
         )}
       >
         <ConversationEmpty>
@@ -452,9 +483,9 @@ export function AgentReplay({
   return (
     <section
       aria-label="Agent replay"
-      className="mx-auto flex h-[min(48rem,100dvh)] w-full max-w-3xl min-w-0 flex-col bg-background text-foreground"
+      className="mx-auto flex h-dvh w-full max-w-3xl min-w-0 flex-col bg-background text-foreground"
     >
-      <ConversationHeader className="flex-wrap justify-between gap-2">
+      <ConversationHeader className="flex-wrap justify-between gap-2 py-2 sm:py-3">
         <ConversationTitle>Agent replay</ConversationTitle>
         <NativeSelect
           aria-label="Scenario"
