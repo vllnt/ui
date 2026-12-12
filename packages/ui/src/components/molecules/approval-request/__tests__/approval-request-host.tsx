@@ -154,7 +154,12 @@ export function ApprovalRequestHost({ editable, ...props }: HostProps) {
       ? acknowledgement.decision
       : undefined;
   const input = decision?.action === "edit" ? decision.input : null;
+  const matchesSubmission =
+    submittedDecision === undefined ||
+    (submittedDecision.action === "edit" &&
+      JSON.stringify(input) === JSON.stringify(submittedDecision.input));
   const filename =
+    matchesSubmission &&
     input &&
     typeof input === "object" &&
     "filename" in input &&

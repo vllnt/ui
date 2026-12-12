@@ -177,7 +177,6 @@ function ToolOutput({
         className="mt-3 rounded-xl border border-border bg-muted/20 p-3"
         onToggle={(event) => {
           const toggledOpen = event.currentTarget.open;
-          // The browser also fires toggle when React applies the default.
           if (toggledOpen !== open) setUserOpen(toggledOpen);
         }}
         open={open}
