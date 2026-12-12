@@ -1,0 +1,62 @@
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("./JetBrainsMono-Regular.woff2") format("woff2");
+  font-weight: 400;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("./JetBrainsMono-Medium.woff2") format("woff2");
+  font-weight: 500;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("./JetBrainsMono-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+}
+body {
+  background: oklch(var(--background));
+  color: oklch(var(--foreground));
+  font: var(--font-size-body)/1.5 var(--font-sans);
+  margin: 0;
+}
+main {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem;
+}
+[data-row] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+[data-row="stack"] {
+  flex-direction: column;
+  align-items: flex-start;
+}
+[data-mount] {
+  display: contents;
+}
+[data-case] {
+  min-width: 0;
+}
+[data-controls] {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+}
+button {
+  min-height: var(--target-min);
+  padding-inline: 0.5rem;
+  border: 1px solid oklch(var(--input));
+  border-radius: var(--radius-control);
+}
+button:focus-visible {
+  outline: 2px solid oklch(var(--ring));
+  outline-offset: 2px;
+}
+*, ::before, ::after {
+  animation: none !important;
+  transition: none !important;
+  caret-color: transparent !important;
+}
