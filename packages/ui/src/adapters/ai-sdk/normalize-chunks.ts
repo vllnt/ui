@@ -19,20 +19,27 @@ import {
   applicationEvent,
   applyEvents,
   approvalResponse,
-  citationEvents,
   type EventBody,
+  type PreparedSource,
+  prepareSource,
+  readCitations,
   sourceEvents,
 } from "./events";
 import { type PartIdBinding, PartIds } from "./part-ids";
 
 export type AISdkChunkResult = {
   events: readonly AgentUiEventV1[];
+  /** Source conflicts leave committed events valid. */
   problem?: AgentUiProblem;
   snapshot: AgentUiSnapshot;
 };
 
-/** The frame and wire-to-core part IDs needed to resume an ordered SDK stream. */
+/** The frame, part IDs, and citations pending the next step boundary. */
 export type AISdkChunkCheckpoint = {
+  readonly citations?: readonly (readonly [
+    string,
+    readonly PreparedSource[],
+  ])[];
   readonly partIds: readonly (readonly [string, readonly PartIdBinding[]])[];
   readonly snapshot: AgentUiSnapshot;
 };
@@ -44,32 +51,36 @@ type BoundaryChunk = Exclude<
   DataChunk | SourceChunk | TextChunk | ToolChunk
 >;
 
+const resetStepProblem: AgentUiProblem = {
+  code: "ai-sdk-rehydrate",
+  message: "The provider reset the step. Rehydrate from SDK messages.",
+};
+
 class ChunkNormalizer {
   #snapshot: AgentUiSnapshot;
   #active: string | undefined;
+  readonly #citations: Map<string, readonly PreparedSource[]>;
   readonly #partIds: Map<string, PartIds>;
 
-  constructor(
-    snapshot: AgentUiSnapshot,
-    partIds?: AISdkChunkCheckpoint["partIds"],
-  ) {
+  constructor(snapshot: AgentUiSnapshot, checkpoint?: AISdkChunkCheckpoint) {
     this.#snapshot = snapshot;
     const message = snapshot.messages.find(
       (message) =>
         message.role === "assistant" && message.status === "streaming",
     );
     this.#active = message?.id;
+    this.#citations = new Map(checkpoint?.citations);
+    const bindings = new Map(checkpoint?.partIds);
     this.#partIds = new Map(
-      partIds
-        ? partIds.map(([id, bindings]) => [id, new PartIds(bindings)])
-        : snapshot.messages.map(({ id, parts }) => [
-            id,
-            PartIds.fromParts(parts),
-          ]),
+      snapshot.messages.map(({ id, parts }) => [
+        id,
+        PartIds.fromParts(parts, bindings.get(id)),
+      ]),
     );
   }
 
   checkpoint = (): AISdkChunkCheckpoint => ({
+    citations: [...this.#citations],
     partIds: Array.from(this.#partIds, ([id, ids]) => [id, ids.checkpoint()]),
     snapshot: this.#snapshot,
   });
@@ -104,9 +115,37 @@ class ChunkNormalizer {
     const ids = this.#partIds.get(messageId) ?? new PartIds();
     const size = ids.size;
     const result = apply(ids);
-    if (result.problem) ids.rollback(size);
+    if (result.events.length === 0) ids.rollback(size);
     else if (ids.size !== size) this.#partIds.set(messageId, ids);
     return result;
+  }
+
+  #withSources(
+    messageId: string,
+    sources: readonly PreparedSource[],
+    apply: (events: readonly EventBody[]) => AISdkChunkResult,
+  ) {
+    return this.#withPartIds(messageId, (ids) => {
+      const { events, problem } = sourceEvents(sources, messageId, ids);
+      const result = apply(events);
+      return problem && !result.problem ? { ...result, problem } : result;
+    });
+  }
+
+  #finishStep(events: readonly EventBody[] = []) {
+    if (this.#citations.size === 0) return this.#commit(events);
+    const message = this.#snapshot.messages.find(
+      ({ id }) => id === this.#active,
+    );
+    if (!message) return this.#commit(events);
+    const citations = message.parts.flatMap((part) =>
+      part.kind === "text" ? (this.#citations.get(part.partId) ?? []) : [],
+    );
+    return this.#withSources(message.id, citations, (sources) => {
+      const result = this.#commit([...sources, ...events]);
+      if (!result.problem) this.#citations.clear();
+      return result;
+    });
   }
 
   #withinMessage(messageId: string, events: readonly EventBody[]) {
@@ -116,7 +155,7 @@ class ChunkNormalizer {
       role: "assistant",
       type: "message.start",
     };
-    const result = this.#commit([
+    const result = this.#finishStep([
       ...(this.#active === undefined
         ? []
         : [
@@ -129,7 +168,7 @@ class ChunkNormalizer {
       start,
       ...events,
     ]);
-    if (!result.problem) {
+    if (result.events.length > 0) {
       this.#active = messageId;
     }
     return result;
@@ -142,19 +181,19 @@ class ChunkNormalizer {
     const messageId = this.#active;
     const result =
       status === "error"
-        ? this.#commit([
+        ? this.#finishStep([
             {
               error: { message },
               ...(messageId === undefined ? {} : { messageId }),
               type: "error",
             },
           ])
-        : this.#commit(
+        : this.#finishStep(
             messageId === undefined
               ? []
               : [{ messageId, status, type: "message.finish" }],
           );
-    if (!result.problem) {
+    if (result.events.length > 0) {
       this.#active = undefined;
     }
     return result;
@@ -205,10 +244,15 @@ class ChunkNormalizer {
           message: `Unknown ${kind} part "${chunk.id}".`,
         });
       }
-      const events = [textEvent(chunk, messageId, partId)];
-      if (chunk.type === "text-end")
-        events.push(...citationEvents(chunk.citations, messageId, ids));
-      return this.#withinMessage(messageId, events);
+      const result = this.#withinMessage(messageId, [
+        textEvent(chunk, messageId, partId),
+      ]);
+      const citations =
+        !result.problem && chunk.type === "text-end"
+          ? readCitations(chunk.citations)
+          : [];
+      if (citations.length > 0) this.#citations.set(partId, citations);
+      return result;
     });
   }
 
@@ -227,18 +271,17 @@ class ChunkNormalizer {
           approvalResponse(chunk.approvalId, chunk.approved, chunk.reason),
         ]);
       case "reset-step":
-        return this.#idle({
-          code: "ai-sdk-rehydrate",
-          message: "The provider reset the step. Rehydrate from SDK messages.",
-        });
+        this.#citations.clear();
+        return this.#idle(resetStepProblem);
       case "custom":
       case "file":
       case "reasoning-file":
       case "steering-message":
-      case "start-step":
-      case "finish-step":
       case "message-metadata":
         return this.#idle();
+      case "start-step":
+      case "finish-step":
+        return this.#finishStep();
     }
   }
 
@@ -258,8 +301,8 @@ class ChunkNormalizer {
     if ("toolCallId" in chunk) return this.#pushTool(chunk);
     if ("sourceId" in chunk) {
       const messageId = this.#messageId();
-      return this.#withPartIds(messageId, (ids) =>
-        this.#withinMessage(messageId, sourceEvents(chunk, { messageId }, ids)),
+      return this.#withSources(messageId, [prepareSource(chunk)], (events) =>
+        this.#withinMessage(messageId, events),
       );
     }
     if ("id" in chunk && chunk.type !== "steering-message")
@@ -284,7 +327,7 @@ export function createAISdkChunkNormalizer(
     typeof initial === "string" ? createAgentUiSnapshot(initial) : initial;
   const normalizer =
     "snapshot" in seed
-      ? new ChunkNormalizer(seed.snapshot, seed.partIds)
+      ? new ChunkNormalizer(seed.snapshot, seed)
       : new ChunkNormalizer(seed);
   return { checkpoint: normalizer.checkpoint, push: normalizer.push };
 }

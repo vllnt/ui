@@ -10,9 +10,11 @@ import {
   applicationEvent,
   applyEvents,
   approvalRequest,
-  citationEvents,
   type EventBody,
   jsonValue,
+  type PreparedSource,
+  prepareSource,
+  readCitations,
   sourceEvents,
   toolResult,
 } from "./events";
@@ -139,7 +141,6 @@ function hydratePart(
     const ref = { messageId, partId: ids.allocate(part.type, id) };
     return hydrateText(part, ref);
   }
-  if ("sourceId" in part) return sourceEvents(part, { messageId }, ids);
   if ("toolCallId" in part && ids.get("tool", part.toolCallId) === undefined)
     return hydrateTool(part, {
       callId: ids.allocate("tool", part.toolCallId),
@@ -216,33 +217,48 @@ function applyPart(
   return next;
 }
 
+function applySourceParts(
+  frame: AgentUiSnapshot,
+  context: { ids: PartIds; messageId: string; problems: AgentUiProblem[] },
+  sources: readonly PreparedSource[],
+) {
+  return applyPart(frame, context, () => {
+    const { events, problem } = sourceEvents(
+      sources,
+      context.messageId,
+      context.ids,
+    );
+    if (problem) context.problems.push(problem);
+    return events;
+  });
+}
+
 function hydrateParts(
   message: UIMessage,
   snapshot: AgentUiSnapshot,
-  { isTrustedApprovalAck, problems }: ProjectionContext,
+  { isTrustedApprovalAck, problems, status }: ProjectionContext,
 ) {
   const { id: messageId, parts } = message;
-  const context = { ids: new PartIds(), problems };
-  const citations: unknown[] = [];
-  // SDK text parts omit the position of text-end. Add their citations at the step boundary.
-  const flushCitations = (frame: AgentUiSnapshot) =>
-    applyPart(frame, context, () =>
-      citations
-        .splice(0)
-        .flatMap((group) => citationEvents(group, messageId, context.ids)),
-    );
+  const context = { ids: new PartIds(), messageId, problems };
+  const citations: PreparedSource[][] = [];
   const current = parts.reduce((frame, part, index) => {
-    if (part.type === "step-start") return flushCitations(frame);
+    if (part.type === "step-start")
+      return applySourceParts(frame, context, citations.splice(0).flat());
+    if ("sourceId" in part)
+      return applySourceParts(frame, context, [prepareSource(part)]);
     const next = applyPart(frame, context, () =>
       "data" in part
         ? hydrateData(part, message, isTrustedApprovalAck)
         : hydratePart(part, { index, messageId }, context.ids),
     );
     if (next !== frame && part.type === "text" && part.citations)
-      citations.push(part.citations);
+      citations.push(readCitations(part.citations));
     return next;
   }, snapshot);
-  return flushCitations(current);
+  // UIMessage has no finish-step marker. Wait for the next step or terminal status.
+  return status === "streaming"
+    ? current
+    : applySourceParts(current, context, citations.flat());
 }
 
 function hydrateMessage(
@@ -263,8 +279,8 @@ function hydrateMessage(
 }
 
 /**
- * Rebuild a renderable frame from SDK messages. Record chunks for arrival
- * order, delta boundaries, and exact error stages. The host predicate must
+ * Rebuild a renderable frame from SDK messages. Record chunks for delta
+ * boundaries, explicit step ends, and exact error stages. The host predicate must
  * verify assistant acknowledgements before they settle requests. Give persisted
  * state patches unique data IDs.
  */

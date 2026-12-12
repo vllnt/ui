@@ -8,7 +8,7 @@ import {
 } from "@vllnt/ui-core/agent";
 import type { UIMessageChunk } from "ai";
 
-import type { PartIds } from "./part-ids";
+import { type PartIds, sourceKey } from "./part-ids";
 
 type WithoutEnvelope<TEvent> = TEvent extends AgentUiEventV1
   ? Omit<TEvent, "seq" | "streamId" | "version">
@@ -121,20 +121,47 @@ function sourceDetails(source: Source) {
   return { ...(filename === undefined ? {} : { filename }), mediaType, title };
 }
 
+export type PreparedSource = {
+  readonly details: ReturnType<typeof sourceDetails>;
+  readonly key: string;
+  readonly sourceId: string;
+};
+
+export function prepareSource(source: Source): PreparedSource {
+  return {
+    details: sourceDetails(source),
+    key: sourceKey(source),
+    sourceId: source.sourceId,
+  };
+}
+
+/** Accept sources in canonical order, keeping the first content for each wire ID. */
 export function sourceEvents(
-  source: Source,
-  {
-    messageId,
-    requireSafeUrl,
-  }: { messageId: string; requireSafeUrl?: boolean },
+  sources: readonly PreparedSource[],
+  messageId: string,
   ids: PartIds,
-): EventBody[] {
-  const { sourceId, type } = source;
-  if (ids.get("source", sourceId) !== undefined) return [];
-  const details = sourceDetails(source);
-  if (requireSafeUrl && type === "source-url" && !("url" in details)) return [];
-  const partId = ids.allocate("source", sourceId);
-  return [{ messageId, partId, ...details, type: "source.add" }];
+): { events: EventBody[]; problem?: AgentUiProblem } {
+  const conflicts = new Set<string>();
+  const events = sources.flatMap(({ details, key, sourceId }): EventBody[] => {
+    if (ids.get("source", sourceId) !== undefined) {
+      if (ids.sourceKey(sourceId) !== key) conflicts.add(sourceId);
+      return [];
+    }
+    const partId = ids.allocate("source", sourceId, key);
+    return [{ messageId, partId, ...details, type: "source.add" }];
+  });
+  const problem =
+    conflicts.size === 0
+      ? undefined
+      : {
+          code: "conflicting-ai-sdk-source",
+          message: [...conflicts]
+            .map(
+              (id) => `Conflicting source "${id}" in message "${messageId}".`,
+            )
+            .join(" "),
+        };
+  return { events, ...(problem && { problem }) };
 }
 
 function citationSource(citation: unknown): Source | undefined {
@@ -167,17 +194,15 @@ function citationSource(citation: unknown): Source | undefined {
   return undefined;
 }
 
-export function citationEvents(
-  citations: unknown,
-  messageId: string,
-  ids: PartIds,
-): EventBody[] {
+export function readCitations(citations: unknown): PreparedSource[] {
   if (!Array.isArray(citations)) return [];
-  return Array.from(citations, citationSource).flatMap((source) =>
-    source === undefined
+  return Array.from(citations, citationSource).flatMap((source) => {
+    if (source === undefined) return [];
+    const candidate = prepareSource(source);
+    return source.type === "source-url" && !("url" in candidate.details)
       ? []
-      : sourceEvents(source, { messageId, requireSafeUrl: true }, ids),
-  );
+      : [candidate];
+  });
 }
 
 export function toolResult(

@@ -112,8 +112,10 @@ allocated call ID is already used in another message produces a replay problem.
 
 For chunk playback, save `normalizer.checkpoint()` with the host cursor and pass
 it back to `createAISdkChunkNormalizer` when resuming. The checkpoint keeps the
-wire-to-core mappings for the entire history. When seeding with a bare core
-snapshot, the adapter treats the stored IDs as wire IDs.
+wire-to-core mappings for the entire history and any citations buffered for the
+current step. When seeding with a bare core snapshot, the adapter treats the
+stored IDs as wire IDs. Only the rendered source content is available for
+comparison from a bare snapshot.
 
 `respondToAISdkApproval` submits approve or deny through
 `addToolApprovalResponse`. The SDK updates its local message immediately.
@@ -126,12 +128,23 @@ data)` confirms their provenance. Match the message and payload against the
 acknowledgement received from the trusted transport or loaded from authenticated
 host history. A message role or a payload shape alone cannot prove provenance.
 
-Both paths project citations and standalone sources into a source list, keeping
-one entry per source ID in each message. The SDK attaches inline citations to
-text parts and discards their arrival position. Projection allocates ordered
-parts before inline citations within each SDK step. Use chunk replay when
-collisions need to resolve in wire order. Citation offsets and excerpts remain
-in SDK data for apps that render inline attribution.
+Within each SDK step, both paths allocate IDs for ordinary parts in part order,
+including tools and standalone sources. They allocate inline citations last,
+in text-part order and then in the order of each part's citation array. Replay
+flushes the buffer at `finish-step` or the next step or message boundary.
+`UIMessage` exposes step starts, so a streaming projection publishes the last
+step's citations when the next step starts or the message settles. If a text
+part spans step boundaries in a merged stream, projection groups its
+citations with the text part's start step because the SDK omits text-end
+boundaries from messages.
+
+Each message keeps the first source for a wire ID in that order. An identical
+duplicate is a no-op. If source content differs, the adapter drops the
+conflicting entry and reports `conflicting-ai-sdk-source` in projection's
+`problems` or replay's `problem`. A replay result can carry both this diagnostic
+and committed events. The adapter renders a source list. Apps rendering inline
+attribution should use the original SDK citation objects for targets, offsets
+and excerpts.
 
 Plain Node ESM import is not supported.
 

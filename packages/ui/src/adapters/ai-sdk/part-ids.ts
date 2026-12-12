@@ -5,27 +5,62 @@ export type PartIdBinding = readonly [
   kind: PartKind,
   wireId: string,
   coreId: string,
+  sourceKey?: string,
 ];
+
+export function sourceKey({
+  filename,
+  mediaType,
+  title,
+  url,
+}: {
+  filename?: string;
+  mediaType?: string;
+  title?: string;
+  url?: string;
+}) {
+  return JSON.stringify([url, title, filename, mediaType]);
+}
 
 /** The ID namespace shared by every part in one message. */
 export class PartIds {
   readonly #bindings: PartIdBinding[];
-  readonly #coreIds = new Map<string, string>();
+  readonly #byWireId = new Map<string, PartIdBinding>();
   readonly #used = new Set<string>();
 
   constructor(bindings: readonly PartIdBinding[] = []) {
     this.#bindings = [...bindings];
-    bindings.forEach(([kind, wireId, coreId]) => {
-      this.#coreIds.set(`${kind}:${wireId}`, coreId);
+    bindings.forEach((binding) => {
+      const [kind, wireId, coreId] = binding;
+      this.#byWireId.set(`${kind}:${wireId}`, binding);
       this.#used.add(coreId);
     });
   }
 
-  static fromParts(parts: readonly AgentUiPart[]) {
+  static fromParts(
+    parts: readonly AgentUiPart[],
+    bindings?: readonly PartIdBinding[],
+  ) {
+    if (bindings)
+      return new PartIds(
+        bindings.map((binding) => {
+          const [kind, wireId, coreId, key] = binding;
+          if (kind !== "source" || key !== undefined) return binding;
+          // Older checkpoints store source content in the snapshot.
+          const source = parts.find(
+            (part) => part.kind === "source" && part.partId === coreId,
+          );
+          return source?.kind === "source"
+            ? [kind, wireId, coreId, sourceKey(source)]
+            : binding;
+        }),
+      );
     return new PartIds(
       parts.map((part) => {
-        const id = part.kind === "tool" ? part.callId : part.partId;
-        return [part.kind, id, id];
+        if (part.kind === "tool") return ["tool", part.callId, part.callId];
+        if (part.kind === "source")
+          return ["source", part.partId, part.partId, sourceKey(part)];
+        return [part.kind, part.partId, part.partId];
       }),
     );
   }
@@ -39,20 +74,28 @@ export class PartIds {
   }
 
   get(kind: PartKind, wireId: string) {
-    return this.#coreIds.get(`${kind}:${wireId}`);
+    return this.#byWireId.get(`${kind}:${wireId}`)?.[2];
   }
 
-  allocate(kind: PartKind, wireId: string) {
+  sourceKey(wireId: string) {
+    return this.#byWireId.get(`source:${wireId}`)?.[3];
+  }
+
+  allocate(kind: PartKind, wireId: string, source?: string) {
     const key = `${kind}:${wireId}`;
-    const existing = this.#coreIds.get(key);
+    const existing = this.#byWireId.get(key)?.[2];
     if (existing !== undefined) return existing;
     let coreId = wireId;
     // eslint-disable-next-line functional/no-loop-statements -- Probe without growing the call stack.
     for (let suffix = 2; this.#used.has(coreId); suffix += 1) {
       coreId = `${wireId}:${String(suffix)}`;
     }
-    this.#bindings.push([kind, wireId, coreId]);
-    this.#coreIds.set(key, coreId);
+    const binding: PartIdBinding =
+      source === undefined
+        ? [kind, wireId, coreId]
+        : [kind, wireId, coreId, source];
+    this.#bindings.push(binding);
+    this.#byWireId.set(key, binding);
     this.#used.add(coreId);
     return coreId;
   }
@@ -60,7 +103,7 @@ export class PartIds {
   // A rejected core event batch also rolls back its reserved IDs.
   rollback(size: number) {
     this.#bindings.splice(size).forEach(([kind, wireId, coreId]) => {
-      this.#coreIds.delete(`${kind}:${wireId}`);
+      this.#byWireId.delete(`${kind}:${wireId}`);
       this.#used.delete(coreId);
     });
   }
