@@ -254,11 +254,12 @@ function renderStory(component: string, story: DefinitionStory<Args>): string {
       ? `export const ${story.name}: Story = {};`
       : `export const ${story.name}: Story = { args: ${args} };`;
   }
+  const layout = story.rowLayout === "stack" ? "space-y-2" : "flex flex-wrap items-center gap-2";
   return [
     `export const ${story.name}: Story = {`,
     ...(args === undefined ? [] : [`  args: ${args},`]),
     `  render: (arguments_) => (`,
-    `    <div className="flex flex-wrap items-center gap-2">`,
+    `    <div className="${layout}">`,
     ...story.row.flatMap((item) => rowItem(component, item)),
     `    </div>`,
     `  ),`,

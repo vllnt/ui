@@ -1,11 +1,12 @@
-import { Meta, Primary, Controls, Story, Canvas, Source } from '@storybook/addon-docs/blocks'
+{/* Generated from heading.definition.ts by scripts/generate-definitions.ts. Do not edit: change the definition, then run `pnpm -F @vllnt/ui definitions:generate`. */}
+import { Meta, Primary, Controls, Canvas } from '@storybook/addon-docs/blocks'
 import * as Stories from './heading.stories'
 
 <Meta of={Stories} />
 
 # Heading
 
-Semantic heading (h1–h6) with theme-overridable font-family, weight, and size design tokens.
+A section title, ranked h1 to h6, with theme-overridable typography.
 
 <Primary />
 
@@ -35,24 +36,43 @@ import { Heading } from '@vllnt/ui'
 
 {/* api-table:start */}
 
-Props: `HeadingProps`
-
-| Prop | Type | Required | Description |
-| ---- | ---- | -------- | ----------- |
-| `level` | `1 \| 2 \| 3 \| 4 \| 5 \| 6` | No | `1` or `2` or `3` or `4` or `5` or `6` |
-| `size` | `1 \| 2 \| 3 \| 4 \| 5 \| 6` | No | `1` or `2` or `3` or `4` or `5` or `6` |
+| Prop | Type | Required | Default | Description |
+| ---- | ---- | -------- | ------- | ----------- |
+| `level` | `1 \| 2 \| 3 \| 4 \| 5 \| 6` | No | `2` | The heading rank, 1 (page title) to 6. |
+| `size` | `1 \| 2 \| 3 \| 4 \| 5 \| 6` | No | - | The visual scale step. Defaults to level. |
 
 Also accepts all native `HTMLHeadingElement` attributes.
 
 {/* api-table:end */}
 
-## Examples
+## Variants
 
-### Levels
+### level
+
+| Value | Default |
+| ----- | ------- |
+| `1` | - |
+| `2` | Yes |
+| `3` | - |
+| `4` | - |
+| `5` | - |
+| `6` | - |
+
+Choose the level that fits the document outline. Each level uses its corresponding typography tokens by default.
 
 <Canvas of={Stories.Levels} sourceState="shown" />
 
-### Decoupled Size
+### size
+
+| Value |
+| ----- |
+| `1` |
+| `2` |
+| `3` |
+| `4` |
+| `5` |
+| `6` |
+
+Set `size` to change the visual scale while keeping the same heading rank.
 
 <Canvas of={Stories.DecoupledSize} sourceState="shown" />
-
