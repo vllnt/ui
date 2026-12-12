@@ -135,33 +135,52 @@ export function prepareSource(source: Source): PreparedSource {
   };
 }
 
-/** Accept sources in canonical order, keeping the first content for each wire ID. */
-export function sourceEvents(
+function sourceEvents(
   sources: readonly PreparedSource[],
-  messageId: string,
-  ids: PartIds,
-): { events: EventBody[]; problem?: AgentUiProblem } {
-  const conflicts = new Set<string>();
+  { ids, messageId }: { ids: PartIds; messageId: string },
+) {
+  const conflicts = new Map<string, string>();
   const events = sources.flatMap(({ details, key, sourceId }): EventBody[] => {
     if (ids.get("source", sourceId) !== undefined) {
-      if (ids.sourceKey(sourceId) !== key) conflicts.add(sourceId);
+      if (ids.sourceKey(sourceId) !== key) {
+        const conflict = JSON.stringify([sourceId, key]);
+        if (!ids.sourceConflicts.has(conflict))
+          conflicts.set(conflict, sourceId);
+      }
       return [];
     }
     const partId = ids.allocate("source", sourceId, key);
     return [{ messageId, partId, ...details, type: "source.add" }];
   });
-  const problem =
-    conflicts.size === 0
-      ? undefined
-      : {
-          code: "conflicting-ai-sdk-source",
-          message: [...conflicts]
-            .map(
-              (id) => `Conflicting source "${id}" in message "${messageId}".`,
-            )
-            .join(" "),
-        };
-  return { events, ...(problem && { problem }) };
+  return { conflicts, events };
+}
+
+/** Accept sources in canonical order, keeping the first content for each wire ID. */
+export function applySourceEvents<T extends { problem?: AgentUiProblem }>(
+  sources: readonly PreparedSource[],
+  context: { ids: PartIds; messageId: string },
+  apply: (events: readonly EventBody[]) => T,
+): T {
+  const { ids, messageId } = context;
+  const size = ids.size;
+  const { conflicts, events } = sourceEvents(sources, context);
+  const result = apply(events);
+  if (result.problem) {
+    ids.rollback(size);
+    return result;
+  }
+  if (conflicts.size === 0) return result;
+  conflicts.forEach((_, conflict) => ids.sourceConflicts.add(conflict));
+  return {
+    ...result,
+    problem: {
+      code: "conflicting-ai-sdk-source",
+      message: Array.from(
+        conflicts.values(),
+        (id) => `Conflicting source "${id}" in message "${messageId}".`,
+      ).join(" "),
+    },
+  };
 }
 
 function citationSource(citation: unknown): Source | undefined {

@@ -24,11 +24,16 @@ export function sourceKey({
 
 /** The ID namespace shared by every part in one message. */
 export class PartIds {
+  readonly sourceConflicts: Set<string>;
   readonly #bindings: PartIdBinding[];
   readonly #byWireId = new Map<string, PartIdBinding>();
   readonly #used = new Set<string>();
 
-  constructor(bindings: readonly PartIdBinding[] = []) {
+  constructor(
+    bindings: readonly PartIdBinding[] = [],
+    sourceConflicts?: readonly string[],
+  ) {
+    this.sourceConflicts = new Set(sourceConflicts);
     this.#bindings = [...bindings];
     bindings.forEach((binding) => {
       const [kind, wireId, coreId] = binding;
@@ -40,6 +45,7 @@ export class PartIds {
   static fromParts(
     parts: readonly AgentUiPart[],
     bindings?: readonly PartIdBinding[],
+    sourceConflicts?: readonly string[],
   ) {
     if (bindings)
       return new PartIds(
@@ -54,6 +60,7 @@ export class PartIds {
             ? [kind, wireId, coreId, sourceKey(source)]
             : binding;
         }),
+        sourceConflicts,
       );
     return new PartIds(
       parts.map((part) => {
@@ -62,6 +69,7 @@ export class PartIds {
           return ["source", part.partId, part.partId, sourceKey(part)];
         return [part.kind, part.partId, part.partId];
       }),
+      sourceConflicts,
     );
   }
 

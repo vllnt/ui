@@ -9,13 +9,13 @@ import type { DynamicToolUIPart, ToolUIPart, UIMessage } from "ai";
 import {
   applicationEvent,
   applyEvents,
+  applySourceEvents,
   approvalRequest,
   type EventBody,
   jsonValue,
   type PreparedSource,
   prepareSource,
   readCitations,
-  sourceEvents,
   toolResult,
 } from "./events";
 import { PartIds } from "./part-ids";
@@ -222,15 +222,11 @@ function applySourceParts(
   context: { ids: PartIds; messageId: string; problems: AgentUiProblem[] },
   sources: readonly PreparedSource[],
 ) {
-  return applyPart(frame, context, () => {
-    const { events, problem } = sourceEvents(
-      sources,
-      context.messageId,
-      context.ids,
-    );
-    if (problem) context.problems.push(problem);
-    return events;
-  });
+  const result = applySourceEvents(sources, context, (events) =>
+    applyEvents(frame, events),
+  );
+  if (result.problem) context.problems.push(result.problem);
+  return result.snapshot;
 }
 
 function hydrateParts(
@@ -242,8 +238,6 @@ function hydrateParts(
   const context = { ids: new PartIds(), messageId, problems };
   const citations: PreparedSource[][] = [];
   const current = parts.reduce((frame, part, index) => {
-    if (part.type === "step-start")
-      return applySourceParts(frame, context, citations.splice(0).flat());
     if ("sourceId" in part)
       return applySourceParts(frame, context, [prepareSource(part)]);
     const next = applyPart(frame, context, () =>
@@ -255,7 +249,6 @@ function hydrateParts(
       citations.push(readCitations(part.citations));
     return next;
   }, snapshot);
-  // UIMessage has no finish-step marker. Wait for the next step or terminal status.
   return status === "streaming"
     ? current
     : applySourceParts(current, context, citations.flat());
@@ -280,7 +273,7 @@ function hydrateMessage(
 
 /**
  * Rebuild a renderable frame from SDK messages. Record chunks for delta
- * boundaries, explicit step ends, and exact error stages. The host predicate must
+ * boundaries and exact error stages. The host predicate must
  * verify assistant acknowledgements before they settle requests. Give persisted
  * state patches unique data IDs.
  */

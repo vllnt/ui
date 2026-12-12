@@ -18,12 +18,12 @@ import {
   allocateId,
   applicationEvent,
   applyEvents,
+  applySourceEvents,
   approvalResponse,
   type EventBody,
   type PreparedSource,
   prepareSource,
   readCitations,
-  sourceEvents,
 } from "./events";
 import { type PartIdBinding, PartIds } from "./part-ids";
 
@@ -34,7 +34,7 @@ export type AISdkChunkResult = {
   snapshot: AgentUiSnapshot;
 };
 
-/** The frame, part IDs, and citations pending the next step boundary. */
+/** The frame, part IDs, reported source conflicts, and pending citations. */
 export type AISdkChunkCheckpoint = {
   readonly citations?: readonly (readonly [
     string,
@@ -42,6 +42,7 @@ export type AISdkChunkCheckpoint = {
   ])[];
   readonly partIds: readonly (readonly [string, readonly PartIdBinding[]])[];
   readonly snapshot: AgentUiSnapshot;
+  readonly sourceConflicts?: readonly (readonly [string, readonly string[]])[];
 };
 
 type SourceChunk = Extract<UIMessageChunk, { sourceId: string }>;
@@ -71,10 +72,11 @@ class ChunkNormalizer {
     this.#active = message?.id;
     this.#citations = new Map(checkpoint?.citations);
     const bindings = new Map(checkpoint?.partIds);
+    const conflicts = new Map(checkpoint?.sourceConflicts);
     this.#partIds = new Map(
       snapshot.messages.map(({ id, parts }) => [
         id,
-        PartIds.fromParts(parts, bindings.get(id)),
+        PartIds.fromParts(parts, bindings.get(id), conflicts.get(id)),
       ]),
     );
   }
@@ -83,6 +85,9 @@ class ChunkNormalizer {
     citations: [...this.#citations],
     partIds: Array.from(this.#partIds, ([id, ids]) => [id, ids.checkpoint()]),
     snapshot: this.#snapshot,
+    sourceConflicts: [...this.#partIds].flatMap(([id, ids]) =>
+      ids.sourceConflicts.size > 0 ? [[id, [...ids.sourceConflicts]]] : [],
+    ),
   });
 
   #commit(events: readonly EventBody[]): AISdkChunkResult {
@@ -125,14 +130,14 @@ class ChunkNormalizer {
     sources: readonly PreparedSource[],
     apply: (events: readonly EventBody[]) => AISdkChunkResult,
   ) {
-    return this.#withPartIds(messageId, (ids) => {
-      const { events, problem } = sourceEvents(sources, messageId, ids);
-      const result = apply(events);
-      return problem && !result.problem ? { ...result, problem } : result;
-    });
+    const current = this.#partIds.get(messageId);
+    const ids = current ?? new PartIds();
+    const result = applySourceEvents(sources, { ids, messageId }, apply);
+    if (!current && ids.size > 0) this.#partIds.set(messageId, ids);
+    return result;
   }
 
-  #finishStep(events: readonly EventBody[] = []) {
+  #finishMessage(events: readonly EventBody[]) {
     if (this.#citations.size === 0) return this.#commit(events);
     const message = this.#snapshot.messages.find(
       ({ id }) => id === this.#active,
@@ -155,7 +160,7 @@ class ChunkNormalizer {
       role: "assistant",
       type: "message.start",
     };
-    const result = this.#finishStep([
+    const result = this.#finishMessage([
       ...(this.#active === undefined
         ? []
         : [
@@ -181,14 +186,14 @@ class ChunkNormalizer {
     const messageId = this.#active;
     const result =
       status === "error"
-        ? this.#finishStep([
+        ? this.#finishMessage([
             {
               error: { message },
               ...(messageId === undefined ? {} : { messageId }),
               type: "error",
             },
           ])
-        : this.#finishStep(
+        : this.#finishMessage(
             messageId === undefined
               ? []
               : [{ messageId, status, type: "message.finish" }],
@@ -271,17 +276,15 @@ class ChunkNormalizer {
           approvalResponse(chunk.approvalId, chunk.approved, chunk.reason),
         ]);
       case "reset-step":
-        this.#citations.clear();
         return this.#idle(resetStepProblem);
       case "custom":
       case "file":
       case "reasoning-file":
       case "steering-message":
       case "message-metadata":
-        return this.#idle();
       case "start-step":
       case "finish-step":
-        return this.#finishStep();
+        return this.#idle();
     }
   }
 

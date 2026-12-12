@@ -112,8 +112,8 @@ allocated call ID is already used in another message produces a replay problem.
 
 For chunk playback, save `normalizer.checkpoint()` with the host cursor and pass
 it back to `createAISdkChunkNormalizer` when resuming. The checkpoint keeps the
-wire-to-core mappings for the entire history and any citations buffered for the
-current step. When seeding with a bare core snapshot, the adapter treats the
+wire-to-core mappings, reported source conflicts, and any citations buffered for
+the active message. When seeding with a bare core snapshot, the adapter treats the
 stored IDs as wire IDs. Only the rendered source content is available for
 comparison from a bare snapshot.
 
@@ -128,20 +128,23 @@ data)` confirms their provenance. Match the message and payload against the
 acknowledgement received from the trusted transport or loaded from authenticated
 host history. A message role or a payload shape alone cannot prove provenance.
 
-Within each SDK step, both paths allocate IDs for ordinary parts in part order,
-including tools and standalone sources. They allocate inline citations last,
-in text-part order and then in the order of each part's citation array. Replay
-flushes the buffer at `finish-step` or the next step or message boundary.
-`UIMessage` exposes step starts, so a streaming projection publishes the last
-step's citations when the next step starts or the message settles. If a text
-part spans step boundaries in a merged stream, projection groups its
-citations with the text part's start step because the SDK omits text-end
-boundaries from messages.
+Within each message, both paths allocate IDs for ordinary parts in part order,
+including tools and standalone sources. They allocate inline citations when the
+message ends, in the order the text parts started and then in the order of each
+part's citation array. Standalone sources can appear as they arrive. Inline
+citations appear when projection sees a settled message or replay sees
+`finish`, `abort`, `error`, or the start of a different message.
+
+If a later response reuses an assistant message ID after `finish`, replay
+keeps the IDs it already emitted. Projection rebuilds from the combined SDK
+message, so a later part that shares a wire ID with an earlier citation can
+receive a different ID in the two paths.
 
 Each message keeps the first source for a wire ID in that order. An identical
 duplicate is a no-op. If source content differs, the adapter drops the
-conflicting entry and reports `conflicting-ai-sdk-source` in projection's
-`problems` or replay's `problem`. A replay result can carry both this diagnostic
+conflicting entry and reports each distinct conflict once per message as
+`conflicting-ai-sdk-source` in projection's `problems` or replay's `problem`.
+A replay result can carry both this diagnostic
 and committed events. The adapter renders a source list. Apps rendering inline
 attribution should use the original SDK citation objects for targets, offsets
 and excerpts.
