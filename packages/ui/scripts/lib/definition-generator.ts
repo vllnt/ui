@@ -23,7 +23,9 @@ import type {
   DefinitionPropertyDocumentation,
   DefinitionRowItem,
   DefinitionStory,
+  DefinitionWebRender,
 } from "../../src/lib/component-definition.ts";
+import { buildRendererModel, webContractProps } from "../renderers/model.ts";
 
 /** Marks a generated file on its first line; the older story and docs scaffolders skip such files. */
 export const GENERATED_MARK = "Generated from";
@@ -40,13 +42,21 @@ type LoadedDefinition = {
   readonly docs: DefinitionDocumentation;
   readonly stories: readonly DefinitionStory<Args>[];
   readonly title: string;
+  readonly webRender?: DefinitionWebRender;
+};
+
+type DefinitionEntry = {
+  readonly definition: LoadedDefinition;
+  readonly file: string;
+  readonly id: string;
+  readonly renderer?: ReturnType<typeof buildRendererModel>;
 };
 
 /** A generated file: where it goes and what it holds. */
 export type GeneratedFile = { readonly content: string; readonly path: string };
 
 /** Every `*.definition.ts` under `componentsDirectory`, sorted. */
-export function findDefinitionFiles(componentsDirectory: string): string[] {
+function findDefinitionFiles(componentsDirectory: string): string[] {
   const walk = (directory: string): string[] =>
     readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
       const path = join(directory, entry.name);
@@ -59,21 +69,71 @@ export function findDefinitionFiles(componentsDirectory: string): string[] {
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-/** Imports a definition file and returns its `definition` export, as plain data. */
-async function loadDefinition(file: string): Promise<LoadedDefinition> {
+/** Reject values JSON would drop, transform or execute before making the plain data copy. */
+function checkJsonData(value: unknown, path: string, ancestors = new Set<object>()): void {
+  if (value === null || typeof value === "string" || typeof value === "boolean") return;
+  if (typeof value === "number" && Number.isFinite(value)) return;
+  if (typeof value !== "object") {
+    throw new Error(`${path}: expected JSON data, got ${typeof value}.`);
+  }
+
+  const array = Array.isArray(value);
+  const prototype: unknown = Object.getPrototypeOf(value);
+  if (prototype !== (array ? Array.prototype : Object.prototype) && prototype !== null) {
+    throw new Error(`${path}: expected a plain JSON object or array.`);
+  }
+  if (ancestors.has(value)) throw new Error(`${path}: circular reference in JSON data.`);
+
+  const keys = Reflect.ownKeys(value).filter((key) => !array || key !== "length");
+  if (array && keys.length !== value.length) {
+    throw new Error(`${path}: expected a JSON array without holes or extra properties.`);
+  }
+  ancestors.add(value);
+  for (const key of keys) {
+    const property = Object.getOwnPropertyDescriptor(value, key);
+    if (typeof key !== "string" || !property?.enumerable || !Object.hasOwn(property, "value")) {
+      throw new Error(`${path}.${String(key)}: expected an enumerable JSON data property.`);
+    }
+    if (array && (!/^(0|[1-9]\d*)$/.test(key) || Number(key) >= value.length)) {
+      throw new Error(`${path}.${key}: expected a JSON array index.`);
+    }
+    checkJsonData(property.value, `${path}.${key}`, ancestors);
+  }
+  ancestors.delete(value);
+}
+
+async function loadDefinition(file: string, id: string): Promise<DefinitionEntry> {
   const module: unknown = await import(pathToFileURL(file).href);
-  const definition = isRecord(module) ? module.definition : undefined;
-  if (!isRecord(definition)) throw new Error(`${file} must export \`definition\`.`);
-  return JSON.parse(JSON.stringify(definition));
+  const data = isRecord(module) ? module.definition : undefined;
+  if (!isRecord(data)) throw new Error(`${file} must export \`definition\`.`);
+  checkJsonData(data, id);
+  const definition: LoadedDefinition = JSON.parse(JSON.stringify(data));
+  const renderer = definition.webRender === undefined
+    ? undefined
+    : buildRendererModel(id, definition.contract, definition.webRender);
+  const problems = checkDefinition(definition, id);
+  if (problems.length > 0) throw new Error(problems.join("\n"));
+  return { definition, file, id, renderer };
+}
+
+/** Discover and validate the entire input set before generation can write any files. */
+export async function loadDefinitions(componentsDirectory: string): Promise<DefinitionEntry[]> {
+  const filesById = new Map<string, string>();
+  for (const file of findDefinitionFiles(componentsDirectory)) {
+    const id = basename(file, DEFINITION_SUFFIX);
+    const previous = filesById.get(id);
+    if (previous !== undefined) {
+      throw new Error(`Duplicate component definition id "${id}": ${previous} and ${file}.`);
+    }
+    filesById.set(id, file);
+  }
+  return Promise.all([...filesById].map(([id, file]) => loadDefinition(file, id)));
 }
 
 /** Problems that the definition's types cannot catch, as sentences. */
 function checkDefinition(definition: LoadedDefinition, id: string): string[] {
   const { contract, docs, stories } = definition;
-  const props: Readonly<Record<string, ContractProperty>> = {
-    ...contract.props,
-    ...contract.platforms.web?.props,
-  };
+  const props = webContractProps(contract);
   const storyNames = new Set(stories.map((story) => story.name));
   const problems: string[] = [];
   if (storyNames.size !== stories.length) problems.push(`${id}: story names must be unique.`);
@@ -211,7 +271,7 @@ function renderStory(component: string, story: DefinitionStory<Args>): string {
 function renderStories(id: string, definition: LoadedDefinition): string {
   const { contract } = definition;
   const component = contract.name;
-  const props = { ...contract.props, ...contract.platforms.web?.props };
+  const props = webContractProps(contract);
   const metaArgs = Object.entries(definition.args ?? {}).map(
     ([key, value]) => `    ${key}: ${JSON.stringify(value)},`,
   );
@@ -265,7 +325,7 @@ function renderTests(id: string, definition: LoadedDefinition): string {
   const component = contract.name;
   const children = definition.args?.children;
   const childrenText = typeof children === "string" ? children : undefined;
-  const props = { ...contract.props, ...contract.platforms.web?.props };
+  const props = webContractProps(contract);
   const valueCases = Object.keys(props)
     .sort()
     .flatMap((name) => {
@@ -379,7 +439,7 @@ function renderDocs(id: string, definition: LoadedDefinition): string {
   const { contract, docs } = definition;
   const component = contract.name;
   const web = contract.platforms.web;
-  const props = { ...contract.props, ...web?.props };
+  const props = webContractProps(contract);
   const apiRows = Object.keys(props)
     .sort()
     .flatMap((name) => {
@@ -457,14 +517,10 @@ function renderDocs(id: string, definition: LoadedDefinition): string {
 
 /**
  * The files one definition generates, next to it: `<id>.stories.tsx`, `<id>.generated.test.tsx`
- * and `<id>.mdx`. Throws when the definition has a problem its types cannot catch.
+ * and `<id>.mdx`.
  */
-export async function generateFromDefinition(file: string): Promise<GeneratedFile[]> {
-  const id = basename(file, DEFINITION_SUFFIX);
+export function generateFromDefinition({ definition, file, id }: DefinitionEntry): GeneratedFile[] {
   const directory = dirname(file);
-  const definition = await loadDefinition(file);
-  const problems = checkDefinition(definition, id);
-  if (problems.length > 0) throw new Error(problems.join("\n"));
   return [
     { content: renderStories(id, definition), path: join(directory, `${id}.stories.tsx`) },
     { content: renderTests(id, definition), path: join(directory, `${id}.generated.test.tsx`) },
