@@ -4,10 +4,10 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  GENERATED_MARK,
   generateFromDefinition,
   loadDefinitions,
 } from "../../scripts/lib/definition-generator";
+import { GENERATED_MARK } from "../../scripts/lib/generated-mark";
 
 /**
  * The repository holds the generated files. This test regenerates every one from its

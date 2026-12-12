@@ -26,9 +26,7 @@ import type {
   DefinitionWebRender,
 } from "../../src/lib/component-definition.ts";
 import { buildRendererModel, webContractProps } from "../renderers/model.ts";
-
-/** Marks a generated file on its first line; the older story and docs scaffolders skip such files. */
-export const GENERATED_MARK = "Generated from";
+import { GENERATED_MARK } from "./generated-mark.ts";
 
 const DEFINITION_SUFFIX = ".definition.ts";
 
