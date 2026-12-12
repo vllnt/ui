@@ -10,14 +10,14 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { findDefinitionFiles, generateFromDefinition } from "./lib/definition-generator.ts";
+import { generateFromDefinition, loadDefinitions } from "./lib/definition-generator.ts";
 
 const packageDirectory = join(dirname(fileURLToPath(import.meta.url)), "..");
 const check = process.argv.includes("--check");
 const stale: string[] = [];
 
-for (const file of findDefinitionFiles(join(packageDirectory, "src/components"))) {
-  for (const { content, path } of await generateFromDefinition(file)) {
+for (const entry of await loadDefinitions(join(packageDirectory, "src/components"))) {
+  for (const { content, path } of generateFromDefinition(entry)) {
     // Compare without \r, so a CRLF checkout (Windows autocrlf) is not reported as stale.
     const current = existsSync(path) ? readFileSync(path, "utf8").replaceAll("\r", "") : undefined;
     if (current === content) continue;

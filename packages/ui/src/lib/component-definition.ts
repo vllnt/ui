@@ -20,6 +20,30 @@ type WebProps<TContract extends ComponentContract> = ContractPropsFor<
   "web"
 >;
 
+type BooleanWebProperty<TContract extends ComponentContract> = {
+  [TName in keyof WebProps<TContract>]: WebProps<TContract>[TName] extends {
+    readonly type: "boolean";
+  }
+    ? TName
+    : never;
+}[keyof WebProps<TContract>] &
+  string;
+
+/** The DOM shape a generated web renderer can draw from plain data. */
+export type DefinitionWebRender<TWhen extends string = string> = {
+  readonly content: "children";
+  readonly leading?: {
+    readonly attrs: {
+      readonly "aria-hidden": "true";
+      readonly [attribute: `data-${string}`]: string;
+    };
+    readonly style: "statusDot";
+    readonly tag: "span";
+    readonly when: TWhen;
+  };
+  readonly root: "span";
+};
+
 /** Props a story or a case passes: the contract's web props with their contract values, plus text children. */
 export type DefinitionArguments<TContract extends ComponentContract> = {
   readonly [TName in keyof WebProps<TContract>]?: WebProps<TContract>[TName] extends ContractProperty
@@ -114,4 +138,6 @@ export type ComponentDefinition<
   readonly stories: readonly DefinitionStory<DefinitionArguments<TContract>>[];
   /** The Storybook title, such as `Core/Badge`. The first part of every story id. */
   readonly title: string;
+  /** Opts in to generated web renderers with a build-time recipe binding. */
+  readonly webRender?: DefinitionWebRender<BooleanWebProperty<TContract>>;
 };

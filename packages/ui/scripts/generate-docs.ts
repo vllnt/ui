@@ -29,8 +29,8 @@ import { basename, dirname, join, relative, sep } from 'path'
 import { fileURLToPath, pathToFileURL } from 'url'
 
 import { type ApiRefresh, refreshApiTable, refreshPropsLine, refreshTypeDefinitions, wrapApiTable } from './lib/api-region.ts'
-import { GENERATED_MARK } from './lib/definition-generator.ts'
 import { importBlockNames } from './lib/docs-imports.ts'
+import { GENERATED_MARK } from './lib/generated-mark.ts'
 import {
   type ComponentDirectory,
   cvaVariantNames,
