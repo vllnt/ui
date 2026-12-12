@@ -1136,9 +1136,25 @@ export const componentContracts = {
     },
     "heading": {
       "name": "Heading",
-      "description": "A section title, ranked h1 to h6.",
+      "description": "A section title, ranked h1 to h6, with theme-overridable typography.",
       "platforms": {
-        "web": {},
+        "web": {
+          "inherits": "all native `HTMLHeadingElement` attributes",
+          "props": {
+            "size": {
+              "type": "enum",
+              "values": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6
+              ],
+              "description": "The visual scale step. Defaults to level."
+            }
+          }
+        },
         "native": {}
       },
       "props": {
@@ -1152,6 +1168,7 @@ export const componentContracts = {
             5,
             6
           ],
+          "default": 2,
           "description": "The heading rank, 1 (page title) to 6."
         }
       },
