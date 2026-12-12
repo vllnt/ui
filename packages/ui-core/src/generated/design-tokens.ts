@@ -996,16 +996,21 @@ export const componentContracts = {
       "description": "Triggers an action when pressed. Use it for actions, not for navigation between pages (on web, render a link through asChild instead).",
       "platforms": {
         "web": {
-          "inherits": "button element attributes (type, onClick, aria-*, and the rest), forwarded to the <button>",
+          "inherits": "button element attributes, including `form`, `name`, `value`, event handlers and ARIA attributes, forwarded to the native button or the slotted element",
           "props": {
             "asChild": {
               "type": "boolean",
               "default": false,
-              "description": "Render the single child element (for example a router link) with the Button styles instead of a <button>."
+              "description": "Use a single child element as the root. A button responds to the disabled attribute. A link keeps its link semantics and keyboard behavior and can still navigate when given the attribute."
             },
             "children": {
               "type": "node",
-              "description": "The label: text, an icon, or both."
+              "description": "Renderable content such as text, an icon, or both. With asChild, provide one element to become the root."
+            },
+            "disabled": {
+              "type": "boolean",
+              "default": false,
+              "description": "Forwarded to the root element. Native buttons are removed from the tab order and cannot be activated while disabled."
             },
             "size": {
               "type": "enum",
@@ -1018,6 +1023,15 @@ export const componentContracts = {
               ],
               "default": "default",
               "description": "Height and padding. \"icon\" and \"icon-lg\" are square icon-only buttons; \"icon-lg\" is the 44 px touch target."
+            },
+            "type": {
+              "type": "enum",
+              "values": [
+                "button",
+                "submit",
+                "reset"
+              ],
+              "description": "When omitted, React relies on the browser default, which submits an associated form. Explicit submit and reset use native form actions. The form attribute can target an external form, and the submitter's name and value are included with its form data."
             },
             "variant": {
               "type": "enum",

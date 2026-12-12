@@ -214,10 +214,16 @@ function jsxElement(name: string, attributes: string, children: ContractValue | 
 
 /* ------------------------------------------------------------------ stories */
 
-function argTypes(props: Readonly<Record<string, ContractProperty>>): string[] {
+function slotProp(definition: LoadedDefinition): string | undefined {
+  const root = definition.webRender?.root;
+  return typeof root === "object" && "slot" in root ? root.slot.prop : undefined;
+}
+
+function argTypes(props: Readonly<Record<string, ContractProperty>>, slot: string | undefined): string[] {
   return Object.keys(props)
     .sort()
     .flatMap((name) => {
+      if (name === slot) return [`    ${name}: { control: false },`];
       const property = props[name];
       if (property?.type === "boolean") return [`    ${name}: { control: "boolean" },`];
       if (property?.type !== "enum") return [];
@@ -283,7 +289,7 @@ function renderStories(id: string, definition: LoadedDefinition): string {
     `const meta = {`,
     ...(metaArgs.length > 0 ? [`  args: {`, ...metaArgs, `  },`] : []),
     `  argTypes: {`,
-    ...argTypes(props),
+    ...argTypes(props, slotProp(definition)),
     `  },`,
     `  component: ${component},`,
     `  title: ${JSON.stringify(definition.title)},`,
@@ -325,13 +331,15 @@ function renderTests(id: string, definition: LoadedDefinition): string {
   const children = definition.args?.children;
   const childrenText = typeof children === "string" ? children : undefined;
   const props = webContractProps(contract);
+  const slot = slotProp(definition);
   const valueCases = Object.keys(props)
     .sort()
     .flatMap((name) => {
       const property = props[name];
       const values: readonly ContractValue[] =
         property?.type === "enum" ? (property.values ?? []) : property?.type === "boolean" ? [true, false] : [];
-      return values.map(
+      // A text-only generated case cannot supply the element required by the slot.
+      return values.filter((value) => name !== slot || value !== true).map(
         (value) =>
           `    [${JSON.stringify(`${name}=${JSON.stringify(value)}`)}, ${caseElement(component, { [name]: value }, childrenText)}],`,
       );
