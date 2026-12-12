@@ -14,11 +14,11 @@ const uiDirectory = resolve(import.meta.dirname, "../..");
 const stylesPath = join(uiDirectory, "styles.css");
 
 /** Compile the web base, tokens and utilities for a supplied content configuration. */
-export async function compileStyles(config: Config) {
-  const source = await readFile(stylesPath, "utf8");
+export async function compileStyles(config: Config, sourcePath = stylesPath) {
+  const source = await readFile(sourcePath, "utf8");
   const { css } = await postcss([tailwindcss(config), autoprefixer()]).process(
     source,
-    { from: stylesPath },
+    { from: sourcePath },
   );
   const { code } = await transform(css, { loader: "css", minify: true });
   return code;

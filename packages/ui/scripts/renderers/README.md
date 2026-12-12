@@ -5,3 +5,11 @@
 Load the compiled `styles.css` once per page. It applies Tailwind's global reset, the UI border and body defaults, and the shared tokens. It uses the document's light theme by default and picks up `.dark`, scoped token overrides and the standard glass opt-in and fallbacks. The font stack prefers JetBrains Mono when the host supplies the font. The app supplies CSS for any additional caller classes.
 
 The build copies the project license, the library's third-party notices and Tailwind's license next to the stylesheet. Carry these files with the stylesheet and resolver bundle when packaging.
+
+## Badge renderer parity
+
+From the repository root, run `pnpm renderers verify react` to build and pack the web library, bundle an isolated React consumer, and verify the reference in Chromium. The consumer unpacks the tarball in the UI cache and links the installed React runtime and Badge dependency. Its CSS comes from the packed stylesheet and Tailwind preset. Chromium and the workspace dependencies must already be installed.
+
+The harness checks the exact case manifest from `packages/ui/test/fixtures/renderers/react/cases.json` across desktop and narrow viewports, both themes and both glass settings. The reference-only run compares two independent mounts of the same production consumer. Target consumers provide a browser adapter implementing `mount`, `update` and `unmount`, plus a served production build and its package hash. The shared fixture page and expectations drive both sides.
+
+Run `pnpm renderers test parity` to exercise the same assertions against four deliberate faults. It reuses the existing web build when available. Set `RENDERER_PARITY_EVIDENCE` to a scratch directory to retain the result manifest and failure diagnostics in a new SHA-prefixed directory for each run. The manifest is also printed to stdout. The report identifies dirty checkouts, and reference-only results grant no target support.
