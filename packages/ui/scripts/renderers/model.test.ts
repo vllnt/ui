@@ -117,30 +117,59 @@ test("documents Button's omitted React type without overriding its native behavi
   assert.equal(Reflect.get(buttonContract.platforms.web.props.type, "default"), undefined);
   const docs = readFileSync(new URL("../../src/components/atoms/button/button.mdx", import.meta.url), "utf8");
   assert.match(docs, /^\| `type` .* \| No \| - \|/m);
+  const metadata = readFileSync(new URL("../../src/components/atoms/button/props.json", import.meta.url), "utf8");
+  const type = JSON.parse(metadata).find((prop: { name: string }) => prop.name === "type");
+  assert.ok(type);
+  assert.equal(type.defaultValue, undefined);
 });
 
 test("carries Button's native roots and Web Component attribute ownership", () => {
   const { webRender: { root } } = buildRendererModel("button", buttonContract, buttonRender);
   assert.ok(typeof root === "object" && "tag" in root);
-  assert.deepEqual(root.targets, {
+  const { wc, ...directTargets } = root.targets;
+  assert.deepEqual(directTargets, {
     solid: "direct-button",
     svelte: "direct-button",
     vue: "direct-button",
-    wc: {
-      attributes: {
-        disabled: "presence",
-        mirror: ["disabled", "type", "form", "name", "value"],
-        mirroredRemoval: "clear-mirror",
-        move: ["aria-*", "data-*", "remaining-button-and-global"],
-        movedUpdates: "root",
-        observe: "host-attribute-mutations",
-      },
-      host: "non-interactive",
-      root: "light-dom-button",
-    },
+  });
+  assert.equal(wc.host, "non-interactive");
+  assert.equal(wc.root, "light-dom-button");
+  assert.deepEqual(wc.attributes, {
+    disabled: "presence",
+    mirror: ["disabled", "type", "form", "name", "value"],
+    mirroredRemoval: "clear-mirror",
+    move: ["aria-*", "data-*", "remaining-button-and-global"],
+    movedUpdates: "root",
+    observe: "host-attribute-mutations",
   });
   assert.equal(root.slot.attributePrecedence, "child");
   assert.equal(root.form.defaultType, "button");
+});
+
+test("requires one native Web Component activation per enabled click and none for disabled host clicks", () => {
+  const { webRender: { root } } = buildRendererModel("button", buttonContract, buttonRender);
+  assert.ok(typeof root === "object" && "tag" in root);
+  assert.deepEqual(root.targets.wc.click, {
+    dispatch: "native-bubble-only",
+    hostClick: "forward-to-root-once",
+    whenDisabled: "no-op",
+  });
+});
+
+test("rejects Web Component click policies that redispatch, forward twice or activate when disabled", () => {
+  const { root } = buttonRender;
+  const { wc } = root.targets;
+  for (const click of [
+    undefined,
+    { ...wc.click, dispatch: "bubble-and-redispatch" },
+    { ...wc.click, hostClick: "forward-to-root-twice" },
+    { ...wc.click, whenDisabled: "forward" },
+  ]) {
+    assert.throws(() => buildRendererModel("button", buttonContract, {
+      ...buttonRender,
+      root: { ...root, targets: { ...root.targets, wc: { ...wc, click } } },
+    }), /webRender\.root: Invalid input/, JSON.stringify(click));
+  }
 });
 
 test("rejects button roots missing native semantics or a target slot binding", () => {

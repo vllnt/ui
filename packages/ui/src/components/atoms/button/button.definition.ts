@@ -41,6 +41,7 @@ export const definition = {
           "With `asChild`, apply the Button classes and forwarded props to the single supplied element. Its own attributes take precedence and its classes follow the Button classes.",
           "The renderer model specifies a direct button for Vue, Svelte, and Solid and a light-DOM button for Web Components. The custom element host keeps `disabled`, `type`, `form`, `name`, and `value` as inputs and mirrors them to the root. It moves other forwarded button and global attributes, including `aria-*` and `data-*`, off the host. The root owns the role, accessible name, and focus stop.",
           'The Web Component reads host attributes on connect and observes later changes. `disabled` is true whenever the attribute is present, even as `disabled="false"`. Removing it clears the mirrored value. Edit or remove transferred attributes on the root. Later host writes are transferred again. Authored slot attributes take precedence throughout.',
+          "The root's native click bubbles through the Web Component host once. The host never redispatches it. Calling `host.click()` calls `click()` on the rendered button or slotted root once when enabled and does nothing when disabled.",
         ],
       },
       {
@@ -114,6 +115,11 @@ export const definition = {
             move: ["aria-*", "data-*", "remaining-button-and-global"],
             movedUpdates: "root",
             observe: "host-attribute-mutations",
+          },
+          click: {
+            dispatch: "native-bubble-only",
+            hostClick: "forward-to-root-once",
+            whenDisabled: "no-op",
           },
           host: "non-interactive",
           root: "light-dom-button",

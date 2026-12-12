@@ -77,6 +77,11 @@ const buttonRoot = z.strictObject({
         mirroredRemoval: z.literal("clear-mirror"),
         movedUpdates: z.literal("root"),
       }),
+      click: z.strictObject({
+        dispatch: z.literal("native-bubble-only"),
+        hostClick: z.literal("forward-to-root-once"),
+        whenDisabled: z.literal("no-op"),
+      }),
     }),
   }),
   unstyled: z.literal("unstyled"),

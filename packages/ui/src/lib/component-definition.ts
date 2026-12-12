@@ -71,6 +71,14 @@ type DefinitionButtonRoot = {
         /** Read initial attributes and observe additions, changes and removals after connect. */
         readonly observe: "host-attribute-mutations";
       };
+      readonly click: {
+        /** Let the root's native click bubble through the host without redispatch. */
+        readonly dispatch: "native-bubble-only";
+        /** Forward host.click() to the effective root's click() once. */
+        readonly hostClick: "forward-to-root-once";
+        /** A disabled effective root suppresses host.click(), including in a disabled fieldset. */
+        readonly whenDisabled: "no-op";
+      };
       readonly host: "non-interactive";
       /** The light-DOM root owns form association, the role and the focus stop. */
       readonly root: "light-dom-button";
