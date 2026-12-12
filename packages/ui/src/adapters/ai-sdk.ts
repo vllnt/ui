@@ -2,6 +2,7 @@ import type { UseChatHelpers } from "@ai-sdk/react";
 import type { UIMessage } from "ai";
 
 export {
+  type AISdkChunkCheckpoint,
   type AISdkChunkResult,
   createAISdkChunkNormalizer,
 } from "./ai-sdk/normalize-chunks";

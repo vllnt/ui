@@ -263,6 +263,73 @@ describe("AI SDK adapters", () => {
     ).toEqual({ action: "approve" });
   });
 
+  it("continues text and reasoning with their original IDs after restoring a snapshot", () => {
+    const initial = assertRecordedReplay([
+      { messageId: "m", type: "start" },
+      { id: "source:notes", type: "text-start" },
+      { delta: "Before", id: "source:notes", type: "text-delta" },
+      { id: "source:context", type: "reasoning-start" },
+      { delta: "Some", id: "source:context", type: "reasoning-delta" },
+    ]);
+    const normalizer = createAISdkChunkNormalizer(initial);
+    const chunks: UIMessageChunk[] = [
+      { delta: " and after", id: "source:notes", type: "text-delta" },
+      { delta: " context", id: "source:context", type: "reasoning-delta" },
+      { id: "source:notes", type: "text-end" },
+      { id: "source:context", type: "reasoning-end" },
+    ];
+    const results = chunks.map(normalizer.push);
+    expect(results.map(({ problem }) => problem?.code)).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    expect(initial.messages[0]?.parts).toMatchObject([
+      { kind: "text", partId: "source:notes", streaming: true },
+      { kind: "reasoning", partId: "source:context", streaming: true },
+    ]);
+    expect(results.at(-1)?.snapshot.messages[0]?.parts).toMatchObject([
+      { partId: "source:notes", streaming: false, text: "Before and after" },
+      { partId: "source:context", streaming: false, text: "Some context" },
+    ]);
+  });
+
+  it("continues collided text and reasoning IDs from a saved adapter checkpoint", () => {
+    const normalizer = createAISdkChunkNormalizer("chat");
+    const chunks: UIMessageChunk[] = [
+      { messageId: "m", type: "start" },
+      { sourceId: "shared", type: "source-url", url: "https://example.com" },
+      { id: "source:shared", type: "text-start" },
+      { id: "source:shared", type: "reasoning-start" },
+      { delta: "Answer", id: "source:shared", type: "text-delta" },
+      { delta: "Context", id: "source:shared", type: "reasoning-delta" },
+    ];
+    chunks.forEach((chunk) => {
+      expect(normalizer.push(chunk).problem).toBeUndefined();
+    });
+
+    const checkpoint = structuredClone(normalizer.checkpoint());
+    const resumed = createAISdkChunkNormalizer(checkpoint);
+    const continuation: UIMessageChunk[] = [
+      { delta: " continued", id: "source:shared", type: "text-delta" },
+      { delta: " added", id: "source:shared", type: "reasoning-delta" },
+      { id: "source:shared", type: "text-end" },
+      { id: "source:shared", type: "reasoning-end" },
+      { type: "finish" },
+    ];
+    continuation.forEach((chunk) => {
+      const result = resumed.push(chunk);
+      expect(result.problem).toBeUndefined();
+      expect(result).toEqual(normalizer.push(chunk));
+    });
+    expect(resumed.checkpoint().snapshot.messages[0]?.parts).toMatchObject([
+      { kind: "source", partId: "source:shared" },
+      { kind: "text", partId: "source:shared:3", text: "Answer continued" },
+      { kind: "reasoning", partId: "source:shared:4", text: "Context added" },
+    ]);
+  });
+
   it.each(["user", "assistant"] as const)(
     "keeps a client-authored %s acknowledgement pending when the transport fails",
     async (role) => {
@@ -298,10 +365,34 @@ describe("AI SDK adapters", () => {
     },
   );
 
+  it("keeps an acknowledgement added through client message state pending", async () => {
+    const message = await sdkMessage(firstTurn);
+    const chat = new Chat<UIMessage>({ messages: [message] });
+    chat.messages = [
+      {
+        ...message,
+        parts: [
+          ...message.parts,
+          {
+            data: { approved: true, id: "approval" },
+            type: "data-agent-approval-ack",
+          },
+        ],
+      },
+    ];
+    const { problems, snapshot } = projectAISdkMessages(chat.messages, {
+      status: chat.status,
+      streamId: chat.id,
+    });
+    expect(problems).toEqual([]);
+    expect(snapshot.interrupts).toMatchObject([{ id: "approval" }]);
+    expect(snapshot.interrupts[0]?.decision).toBeUndefined();
+  });
+
   it("projects and replays citations once per source ID and message", async () => {
     const citation = {
       source: {
-        id: "reference",
+        id: "0",
         sourceType: "url",
         type: "source",
         url: "https://example.com/reference",
@@ -319,9 +410,9 @@ describe("AI SDK adapters", () => {
       },
     } as const;
     const chunks: UIMessageChunk[] = [
-      { messageId: "citations", type: "start" },
-      { id: "source:reference", type: "text-start" },
-      { delta: "References", id: "source:reference", type: "text-delta" },
+      { messageId: "source", type: "start" },
+      { id: "source:0", type: "text-start" },
+      { delta: "References", id: "source:0", type: "text-delta" },
       {
         citations: [
           { source: { ...citation.source, url: "javascript:alert(1)" } },
@@ -329,10 +420,10 @@ describe("AI SDK adapters", () => {
           citation,
           document,
         ],
-        id: "source:reference",
+        id: "source:0",
         type: "text-end",
       },
-      { sourceId: "reference", type: "source-url", url: citation.source.url },
+      { sourceId: "0", type: "source-url", url: citation.source.url },
       { type: "finish" },
     ];
     const message = await sdkMessage(chunks);
@@ -342,21 +433,21 @@ describe("AI SDK adapters", () => {
     ];
     snapshots.forEach((frame) => {
       expect(frame.messages[0]?.parts).toMatchObject([
-        { kind: "text", text: "References" },
-        { kind: "source", url: citation.source.url },
+        { kind: "text", partId: "source:0", text: "References" },
+        { kind: "source", partId: ":source:0", url: citation.source.url },
         { filename: "notes.pdf", kind: "source", title: "Notes" },
       ]);
       const normalizer = createAISdkChunkNormalizer(frame);
-      normalizer.push({ messageId: "citations", type: "start" });
+      normalizer.push({ messageId: "source", type: "start" });
       const duplicate = normalizer.push({
-        sourceId: "reference",
+        sourceId: "0",
         type: "source-url",
         url: citation.source.url,
       });
       expect(duplicate.events).toEqual([]);
       normalizer.push({ messageId: "another-message", type: "start" });
       const next = normalizer.push({
-        sourceId: "reference",
+        sourceId: "0",
         type: "source-url",
         url: citation.source.url,
       });

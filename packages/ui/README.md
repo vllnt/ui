@@ -101,6 +101,11 @@ deltas, pass the chunks from your chat transport to
 `createAISdkChunkNormalizer`. Use one path per conversation so each host
 event is applied once.
 
+For chunk playback, save `normalizer.checkpoint()` with the host cursor and pass
+the checkpoint back to `createAISdkChunkNormalizer` when resuming. The checkpoint
+keeps the wire-to-core ID mapping for active parts that collided with an existing
+part. You can also seed the normalizer with a core snapshot for settled history.
+
 `respondToAISdkApproval` submits approve or deny through
 `addToolApprovalResponse`. The SDK updates its local message immediately.
 Keep the UI pending until the host confirms the decision with a

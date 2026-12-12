@@ -140,11 +140,11 @@ function hydratePart(
     return [
       ...hydrateText(part, ref),
       ...(part.type === "text"
-        ? citationEvents(part.citations, messageId, parts)
+        ? citationEvents(part.citations, ref, parts)
         : []),
     ];
   }
-  if ("sourceId" in part) return sourceEvents([part], messageId, parts);
+  if ("sourceId" in part) return sourceEvents([part], { messageId }, parts);
   if ("toolCallId" in part) return hydrateTool(part, messageId);
   return [];
 }

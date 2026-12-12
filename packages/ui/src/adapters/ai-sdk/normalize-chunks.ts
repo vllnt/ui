@@ -31,6 +31,12 @@ export type AISdkChunkResult = {
   snapshot: AgentUiSnapshot;
 };
 
+/** The frame and wire-to-core part IDs needed to resume an ordered SDK stream. */
+export type AISdkChunkCheckpoint = {
+  readonly activePartIds: readonly (readonly [string, string])[];
+  readonly snapshot: AgentUiSnapshot;
+};
+
 type SourceChunk = Extract<UIMessageChunk, { sourceId: string }>;
 type DataChunk = Extract<UIMessageChunk, { data: unknown }>;
 type BoundaryChunk = Exclude<
@@ -41,15 +47,32 @@ type BoundaryChunk = Exclude<
 class ChunkNormalizer {
   #snapshot: AgentUiSnapshot;
   #active: string | undefined;
-  readonly #activeParts = new Map<string, string>();
+  readonly #activeParts: Map<string, string>;
 
-  constructor(snapshot: AgentUiSnapshot) {
+  constructor(
+    snapshot: AgentUiSnapshot,
+    activePartIds?: AISdkChunkCheckpoint["activePartIds"],
+  ) {
     this.#snapshot = snapshot;
-    this.#active = snapshot.messages.find(
+    const message = snapshot.messages.find(
       (message) =>
         message.role === "assistant" && message.status === "streaming",
-    )?.id;
+    );
+    this.#active = message?.id;
+    this.#activeParts = new Map(
+      activePartIds ??
+        message?.parts.flatMap<[string, string]>((part) =>
+          "streaming" in part && part.streaming
+            ? [[`${part.kind}:${part.partId}`, part.partId]]
+            : [],
+        ),
+    );
   }
+
+  checkpoint = (): AISdkChunkCheckpoint => ({
+    activePartIds: [...this.#activeParts],
+    snapshot: this.#snapshot,
+  });
 
   #commit(events: readonly EventBody[]): AISdkChunkResult {
     const result = applyEvents(this.#snapshot, events);
@@ -165,17 +188,14 @@ class ChunkNormalizer {
         message: `Part "${chunk.id}" is already streaming.`,
       });
     }
+    const parts = this.#parts(messageId);
     const partId = start
-      ? contentPartId(
-          chunk.id,
-          this.#parts(messageId),
-          this.#snapshot.lastSeq + 1,
-        )
+      ? contentPartId(chunk.id, parts, this.#snapshot.lastSeq + 1)
       : (current ?? chunk.id);
     const events = [textEvent(chunk, messageId, partId)];
-    if (chunk.type === "text-end" && chunk.citations)
+    if (chunk.type === "text-end")
       events.push(
-        ...citationEvents(chunk.citations, messageId, this.#parts(messageId)),
+        ...citationEvents(chunk.citations, { messageId, partId }, parts),
       );
     const result = this.#withinMessage(messageId, events);
     if (result.problem) return result;
@@ -232,7 +252,7 @@ class ChunkNormalizer {
       const messageId = this.#messageId();
       return this.#withinMessage(
         messageId,
-        sourceEvents([chunk], messageId, this.#parts(messageId)),
+        sourceEvents([chunk], { messageId }, this.#parts(messageId)),
       );
     }
     if ("id" in chunk && chunk.type !== "steering-message")
@@ -244,14 +264,20 @@ class ChunkNormalizer {
 /**
  * Normalize one ordered SDK chunk stream. Seed a continuation with settled
  * history to keep its cursor. Each push validates its batch before committing.
- * Keep the instance across continuation responses. On reconnect, rehydrate or
- * resume from a known source checkpoint.
+ * Keep the instance across continuation responses. Save checkpoint() with the
+ * host cursor to resume in-flight parts, including IDs mapped after a collision.
  *
  * Push chunks from the trusted host transport. A wire approval response settles
  * the matching request. The SDK's local message mutations are a separate input.
  */
-export function createAISdkChunkNormalizer(initial: AgentUiSnapshot | string) {
-  const snapshot =
+export function createAISdkChunkNormalizer(
+  initial: AgentUiSnapshot | AISdkChunkCheckpoint | string,
+) {
+  const seed =
     typeof initial === "string" ? createAgentUiSnapshot(initial) : initial;
-  return { push: new ChunkNormalizer(snapshot).push };
+  const normalizer =
+    "snapshot" in seed
+      ? new ChunkNormalizer(seed.snapshot, seed.activePartIds)
+      : new ChunkNormalizer(seed);
+  return { checkpoint: normalizer.checkpoint, push: normalizer.push };
 }

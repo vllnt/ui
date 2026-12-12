@@ -29,12 +29,10 @@ export function contentPartId(
   parts: readonly AgentUiPart[],
   seq: number,
 ): string {
-  // Reserve source IDs so a citation retains its key even after rehydration.
-  const key = id.startsWith("source:") ? `part:${id}` : id;
   const used = new Set(
     parts.flatMap((part) => (part.kind === "tool" ? [] : [part.partId])),
   );
-  return allocateId(key, used, seq);
+  return allocateId(id, used, seq);
 }
 
 export function applyEvents(
@@ -142,19 +140,38 @@ function sourceEvent(
   return { messageId, partId, ...details, type: "source.add" };
 }
 
+function sourcePartId(
+  id: string,
+  used: ReadonlyMap<string, "content" | "source">,
+): string {
+  return used.get(id) === "content" ? sourcePartId(`:${id}`, used) : id;
+}
+
 export function sourceEvents(
   sources: readonly Source[],
-  messageId: string,
+  { messageId, textPartId }: { messageId: string; textPartId?: string },
   parts: readonly AgentUiPart[],
 ): EventBody[] {
-  const seen = new Set(
-    parts.flatMap((part) => (part.kind === "source" ? [part.partId] : [])),
+  const used = new Map<string, "content" | "source">(
+    parts.flatMap((part) =>
+      part.kind === "tool"
+        ? []
+        : [[part.partId, part.kind === "source" ? "source" : "content"]],
+    ),
   );
+  if (textPartId !== undefined) used.set(textPartId, "content");
   return sources.flatMap((source) => {
-    const partId = `source:${source.sourceId}`;
-    if (seen.has(partId)) return [];
-    seen.add(partId);
-    return [sourceEvent(source, messageId, partId)];
+    const partId = sourcePartId(`source:${source.sourceId}`, used);
+    if (used.has(partId)) return [];
+    const event = sourceEvent(source, messageId, partId);
+    if (
+      textPartId !== undefined &&
+      source.type === "source-url" &&
+      !("url" in event)
+    )
+      return [];
+    used.set(partId, "source");
+    return [event];
   });
 }
 
@@ -165,12 +182,12 @@ function citationSource(citation: unknown): Source | undefined {
   if (type !== "source" || typeof id !== "string" || id.trim() === "")
     return undefined;
   if (sourceType === "url" && typeof url === "string") {
-    const details = sourceUrl(
+    return {
+      ...(typeof title === "string" ? { title } : {}),
+      sourceId: id,
+      type: "source-url",
       url,
-      typeof title === "string" ? title : undefined,
-    );
-    if (!("url" in details)) return undefined;
-    return { ...details, sourceId: id, type: "source-url" };
+    };
   }
   if (
     sourceType === "document" &&
@@ -190,14 +207,14 @@ function citationSource(citation: unknown): Source | undefined {
 
 export function citationEvents(
   citations: unknown,
-  messageId: string,
+  { messageId, partId }: { messageId: string; partId: string },
   parts: readonly AgentUiPart[],
 ): EventBody[] {
   if (!Array.isArray(citations)) return [];
   const sources = Array.from(citations, citationSource).filter(
     (source) => source !== undefined,
   );
-  return sourceEvents(sources, messageId, parts);
+  return sourceEvents(sources, { messageId, textPartId: partId }, parts);
 }
 
 export function toolResult(
