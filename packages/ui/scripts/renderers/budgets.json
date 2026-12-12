@@ -1,0 +1,9 @@
+{
+  "css": {
+    "maxBytes": 49152,
+    "maxGzipBytes": 12288,
+    "baselineBytes": 31226,
+    "baselineGzipBytes": 5895,
+    "maxGrowthBytes": 512
+  }
+}
