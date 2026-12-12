@@ -163,8 +163,9 @@ export default defineConfig({
     {
       name: "inline-button-recipe",
       setup(build) {
-        // Button is in several shared client chunks with hard size caps.
-        // Bake its recipe values into the ESM entry as in the original build.
+        // A separate Button recipe adds bytes to shared chunks at their caps.
+        // Substituting every recipe would duplicate Badge's config and rebuild
+        // Heading's size map on each render, so bake only Button's values in.
         build.onLoad(
           { filter: /[/\\]atoms[/\\]button[/\\]button\.tsx$/ },
           async ({ path }) => {
