@@ -6,6 +6,7 @@ import axe from "axe-core";
 import type { Browser, BrowserContext, Page } from "playwright";
 
 import type { Consumer, Fixture } from "./contract.ts";
+import type { Environment, EnvironmentResult } from "./evidence.ts";
 import type {} from "./fixture.ts";
 
 export const environments = [
@@ -16,7 +17,6 @@ export const environments = [
     (["off", "on"] as const).map((glass) => ({ viewport, theme, glass, deviceScaleFactor: 1 })),
   ),
 );
-type Environment = (typeof environments)[number];
 
 const shotOptions = { fullPage: true, animations: "disabled", caret: "hide" } as const;
 const updateId = "edge/attributes-and-update";
@@ -112,6 +112,14 @@ export async function checkTabOrder(page: Page) {
   }
 }
 
+export async function checkDelegatedClick(page: Page) {
+  const fixture = page.getByRole("region", { name: updateId, exact: true });
+  await fixture.getByText("Queued", { exact: true }).click();
+  const { clicks } = await page.evaluate(() => window.rendererFixture.activity);
+  assert.equal(clicks, 1, "[click] The Badge click must bubble exactly once.");
+  return fixture;
+}
+
 async function exerciseUpdate(page: Page, { theme, glass }: Environment) {
   await checkTabOrder(page);
   await page.keyboard.press("ArrowRight");
@@ -126,9 +134,7 @@ async function exerciseUpdate(page: Page, { theme, glass }: Environment) {
     "[keys] A key did not bubble or its default was prevented.",
   );
 
-  const fixture = page.getByRole("region", { name: updateId, exact: true });
-  await fixture.getByText("Queued", { exact: true }).click();
-  assert.equal((await activity()).clicks, 1, "[click] The Badge click must bubble exactly once.");
+  const fixture = await checkDelegatedClick(page);
   await page.locator("[data-after]").focus();
   const updated = await page.evaluate(async ({ updateId, theme, glass }) => {
     const focused = document.activeElement;
@@ -205,7 +211,7 @@ export async function runParity(
   browser: Browser, reference: Consumer, candidate: Consumer, cases: Fixture[], directory: string,
 ) {
   assert.equal(candidate.sha, reference.sha, "Comparison requires consumers from the same commit.");
-  const results = [];
+  const results: EnvironmentResult[] = [];
   for (const environment of environments) {
     const { viewport, theme, glass } = environment;
     const label = [viewport.width, viewport.height, theme, glass].join("-");
@@ -237,7 +243,13 @@ export async function runParity(
       for (const page of pages) await page.evaluate(() => window.rendererFixture.unmount());
       first.checkErrors();
       second.checkErrors();
-      results.push({ ...environment, caseIds: cases.map(({ id }) => id), differingPixels: 0 });
+      results.push({
+        ...environment,
+        status: "passed",
+        caseCount: actual.roots.length,
+        caseIds: actual.roots.map(({ id }) => id),
+        differingPixels: 0,
+      });
       console.log(`${label} · ${cases.length} cases · 0 differing pixels · markup, axe and updates passed`);
       failed = false;
     } finally {

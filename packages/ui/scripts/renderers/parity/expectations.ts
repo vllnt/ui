@@ -47,6 +47,10 @@ function attributes(element: Element) {
   return Object.fromEntries(names.map((name) => [name, element.getAttribute(name) ?? ""]));
 }
 
+function contentNodes(element: Element) {
+  return Array.from(element.childNodes).filter((node) => node.nodeType !== Node.COMMENT_NODE);
+}
+
 export function inspectRoot(root: HTMLElement, fixture: Fixture) {
   const { id, input, expect } = fixture;
   check(root.isConnected && root.localName === "span", "root", id);
@@ -92,22 +96,34 @@ export function inspectRoot(root: HTMLElement, fixture: Fixture) {
       "border", id);
   }
 
-  const nodes = Array.from(root.childNodes).filter((node) => node.nodeType !== Node.COMMENT_NODE);
+  const nodes = contentNodes(root);
   const dot = root.firstElementChild;
   if (input.dot) {
     const tone = input.tone;
     const color = tone && dotColors[tone];
     check(dot?.localName === "span" && nodes[0] === dot && nodes.length === 2 &&
-      dot.getAttribute("data-badge-dot") === "" && dot.childNodes.length === 0, "dot-markup", id);
+      dot.getAttribute("data-badge-dot") === "" && contentNodes(dot).length === 0, "dot-markup", id);
     check(dot.getAttribute("aria-hidden") === "true" &&
       dot.getAttributeNames().sort().join(" ") === "aria-hidden class data-badge-dot", "dot-aria", id);
     const expectedDot = color ? [...dotBase, color] : dotBase;
     check([...dot.classList].join(" ") === expectedDot.join(" "), "dot-color", id);
+    const { width, height } = dot.getBoundingClientRect();
+    const style = getComputedStyle(dot);
+    check(
+      width === 6 && height === 6 && style.visibility === "visible" &&
+      Number(style.opacity) > 0 && style.backgroundColor === style.color,
+      "dot-visibility", `${id} got ${width}×${height}, ${style.visibility}, fill ${style.backgroundColor}`,
+    );
   } else {
     check(nodes.length === 1 && !dot, "dot-removal", id);
   }
-  check(nodes.at(-1)?.nodeType === Node.TEXT_NODE && root.textContent === input.children,
+  const label = nodes.at(-1);
+  check(label?.nodeType === Node.TEXT_NODE && root.textContent === input.children,
     "text", id);
+  const labelRange = document.createRange();
+  labelRange.selectNodeContents(label);
+  const labelBox = labelRange.getBoundingClientRect();
+  check(labelBox.width > 0 && labelBox.height > 0, "text-visibility", id);
 
   const computed = getComputedStyle(root);
   const [fontSize, lineHeight] = metrics[input.size ?? "default"];

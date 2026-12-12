@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 
 import { chromium } from "playwright";
 
+import { parityVerdict, verifyRevision } from "./evidence.ts";
 import { buildWeb, prepareReact } from "./react.ts";
 import { runParity } from "./run.ts";
 import { serve } from "./serve.ts";
@@ -12,16 +13,17 @@ import { serve } from "./serve.ts";
 async function run() {
   const mode = process.argv[2];
   if (mode !== "verify" && mode !== "test") throw new Error("Expected verify or test.");
+  const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8" }).trim();
+  const sha = mode === "verify" ? verifyRevision(git) : git("rev-parse", "HEAD");
   const cache = join(homedir(), ".cache", "ui");
   await mkdir(cache, { recursive: true });
   const directory = await mkdtemp(join(cache, "renderer-parity-"));
   process.env.TMPDIR = directory;
-  const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8" }).trim();
-  const sha = git("rev-parse", "HEAD");
-  const dirty = git("status", "--porcelain") !== "";
   const output = process.env.RENDERER_PARITY_EVIDENCE;
   let evidence = directory;
   try {
+    const tests = mode === "test" ? await import("./self-test.ts") : undefined;
+    await tests?.testEvidence();
     if (output) {
       await mkdir(output, { recursive: true });
       evidence = await mkdtemp(join(resolve(output), `${sha}-${mode}-`));
@@ -37,20 +39,16 @@ async function run() {
       const browser = await chromium.launch({ channel: "chromium" });
       try {
         const reference = { sha, target: "react", url: server.url, packageSha256 };
-        if (mode === "test") {
-          const { selfTest } = await import("./self-test.ts");
-          await selfTest(browser, reference, dist, evidence);
+        if (tests) {
+          await tests.selfTest(browser, reference, dist, evidence);
         } else {
           const results = await runParity(browser, reference, reference, cases, evidence);
-          if (git("rev-parse", "HEAD") !== sha || (!dirty && git("status", "--porcelain"))) {
-            throw new Error("The checkout changed during verification.");
-          }
           const report = {
-            status: "passed",
+            status: parityVerdict(results),
             component: "badge",
             mode: "reference-only",
             sha,
-            dirty,
+            dirty: false,
             packages: { react: { sha256: reference.packageSha256, cssSha256 } },
             environment: {
               browser: "Chromium",
@@ -69,6 +67,7 @@ async function run() {
             environments: results,
           };
           const json = JSON.stringify(report, null, 2) + "\n";
+          verifyRevision(git, sha);
           if (output) await writeFile(join(evidence, "result.json"), json);
           console.log(`Renderer parity result ${JSON.stringify(report)}`);
         }

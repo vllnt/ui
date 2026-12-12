@@ -1,14 +1,19 @@
 import assert from "node:assert/strict";
 import { cp, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { test } from "node:test";
 
-import type { Browser } from "playwright";
+import type { Browser, Page } from "playwright";
 import postcss from "postcss";
 
 import { cases } from "./cases.ts";
 import type { Consumer } from "./contract.ts";
+import { parityVerdict, verifyRevision, type EnvironmentResult } from "./evidence.ts";
 import { sha256 } from "./react.ts";
-import { captureShot, checkTabOrder, compareShots, createContext, environments, inspect, openFixture } from "./run.ts";
+import {
+  captureShot, checkDelegatedClick, checkTabOrder, compareShots, createContext,
+  environments, inspect, openFixture,
+} from "./run.ts";
 import { serve } from "./serve.ts";
 
 const negatives = [
@@ -16,6 +21,98 @@ const negatives = [
   { id: "authored/status-fallback", fault: "surface", expected: /\[surface\]/ },
   { id: "edge/attributes-and-update", fault: "tab-order", expected: /\[tab-order\]/ },
 ] as const;
+
+async function withoutUtility(dist: string, directory: string, name: string) {
+  const modified = join(directory, "without-" + name);
+  await cp(dist, modified, { recursive: true });
+  const stylesheet = join(modified, "styles.css");
+  const css = postcss.parse(await readFile(stylesheet, "utf8"));
+  const selector = "." + name.replaceAll(".", "\\.");
+  let removed = 0;
+  css.walkRules((rule) => {
+    if (!rule.selectors.includes(selector)) return;
+    const selectors = rule.selectors.filter((entry) => entry !== selector);
+    if (selectors.length) rule.selectors = selectors;
+    else rule.remove();
+    removed++;
+  });
+  assert.equal(removed, 1, `The negative CSS fixture must remove the real ${name} utility.`);
+  const alteredCss = css.toString();
+  await writeFile(stylesheet, alteredCss);
+  return { server: await serve(modified), alteredCss };
+}
+
+function addDotContent(page: Page, kind: "comment" | "text") {
+  return page.evaluate((kind) => {
+    const dot = document.querySelector("[data-badge-dot]");
+    if (!dot) throw new Error("Missing fixture dot.");
+    dot.append(kind === "comment"
+      ? document.createComment("framework marker")
+      : document.createTextNode("unexpected content"));
+  }, kind);
+}
+
+// Wrap the real React fixture in an inert host that bubbles a second event.
+const redispatchingAdapter = `
+const original = window.rendererAdapter;
+window.rendererAdapter = {
+  ...original,
+  async mount(container, props) {
+    const host = document.createElement("parity-redispatch-host");
+    host.style.display = "contents";
+    container.append(host);
+    const root = await original.mount(host, props);
+    root.addEventListener("click", () => {
+      host.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    return root;
+  },
+};
+`;
+
+export async function testEvidence() {
+  await test("manifest rejects incomplete, duplicate, skipped or extra environments and cases", () => {
+    const ids = cases.map(({ id }) => id);
+    const rows: EnvironmentResult[] = environments.map((environment) => ({
+      ...environment, status: "passed", caseCount: ids.length, caseIds: ids, differingPixels: 0,
+    }));
+    const [first, duplicate, ...others] = rows;
+    const [firstId] = ids;
+    assert.ok(first && duplicate && firstId);
+    const rest = [duplicate, ...others];
+    assert.equal(parityVerdict(rows.toReversed()), "passed");
+    for (const partial of [
+      [], rest, rows.filter(({ viewport }) => viewport.width !== 390),
+      rows.filter(({ theme }) => theme !== "dark"), [...rest, duplicate], [...rows, first],
+    ]) {
+      assert.throws(() => parityVerdict(partial), /\[environment-coverage\]/);
+    }
+    for (const result of [
+      { ...first, caseCount: 0 }, { ...first, caseIds: [] },
+      { ...first, caseIds: ids.slice(1) }, { ...first, caseIds: [...ids, "extra"] },
+      { ...first, caseIds: [...ids.slice(0, -1), firstId] },
+    ]) {
+      assert.throws(() => parityVerdict([result, ...rest]), /\[case-coverage\]/);
+    }
+    assert.throws(() => parityVerdict([{ ...first, status: "skipped" }, ...rest]),
+      /\[environment-status\]/);
+  });
+
+  await test("verification rejects an initially dirty checkout and changes during verification", () => {
+    let sha = "candidate";
+    let status = " M packages/ui/src/components/atoms/badge/badge.tsx";
+    const git = (command: string) => command === "status" ? status : sha;
+    assert.throws(() => verifyRevision(git), /\[checkout\].*clean checkout/);
+    status = "";
+    const initial = verifyRevision(git);
+    assert.equal(verifyRevision(git, initial), initial);
+    status = "?? packages/ui/scripts/renderers/parity/extra.ts";
+    assert.throws(() => verifyRevision(git, initial), /\[checkout\].*clean checkout/);
+    status = "";
+    sha = "different";
+    assert.throws(() => verifyRevision(git, initial), /\[checkout\].*HEAD changed/);
+  });
+}
 
 export async function selfTest(browser: Browser, reference: Consumer, dist: string, directory: string) {
   const environment = environments[0];
@@ -40,23 +137,7 @@ export async function selfTest(browser: Browser, reference: Consumer, dist: stri
 
   const fixture = cases.find(({ id }) => id === "story/WithDot");
   assert.ok(fixture);
-  const modified = join(directory, "without-gap");
-  await cp(dist, modified, { recursive: true });
-  const stylesheet = join(modified, "styles.css");
-  const css = postcss.parse(await readFile(stylesheet, "utf8"));
-  let removed = 0;
-  css.walkRules((rule) => {
-    const selector = ".gap-1\\.5";
-    if (!rule.selectors.includes(selector)) return;
-    const selectors = rule.selectors.filter((entry) => entry !== selector);
-    if (selectors.length) rule.selectors = selectors;
-    else rule.remove();
-    removed++;
-  });
-  assert.equal(removed, 1, "The negative CSS fixture must remove the real gap utility.");
-  const alteredCss = css.toString();
-  await writeFile(stylesheet, alteredCss);
-  const server = await serve(modified);
+  const { server, alteredCss } = await withoutUtility(dist, directory, "gap-1.5");
   const baseline = await createContext(browser, environment);
   const mutation = await createContext(browser, environment);
   try {
@@ -76,4 +157,50 @@ export async function selfTest(browser: Browser, reference: Consumer, dist: stri
     await Promise.all([baseline.close(), mutation.close()]);
     await server.close();
   }
+
+  await test("rejects a zero-sized dot when its size utility is missing", async () => {
+    const { server } = await withoutUtility(dist, directory, "size-1.5");
+    const context = await createContext(browser, environment);
+    try {
+      const { page, checkErrors } = await openFixture({ ...reference, url: server.url }, environment, [fixture], context);
+      await assert.rejects(() => inspect(page), /\[dot-visibility\]/);
+      checkErrors();
+    } finally {
+      await context.close();
+      await server.close();
+    }
+  });
+
+  await test("rejects a click redispatched by an inert host", async () => {
+    const update = cases.find(({ id }) => id === "edge/attributes-and-update");
+    assert.ok(update);
+    const context = await createContext(browser, environment);
+    try {
+      await context.route("**/adapter.js", async (route) => {
+        const response = await route.fetch();
+        await route.fulfill({ response, body: (await response.text()) + "\n" + redispatchingAdapter });
+      });
+      const { page, checkErrors } = await openFixture(reference, environment, [update], context);
+      await inspect(page);
+      await assert.rejects(() => checkDelegatedClick(page), /\[click\]/);
+      checkErrors();
+    } finally {
+      await context.close();
+    }
+  });
+
+  await test("ignores framework comments inside the dot and rejects real children", async () => {
+    const context = await createContext(browser, environment);
+    try {
+      const { page, checkErrors } = await openFixture(reference, environment, [fixture], context);
+      const before = await inspect(page);
+      await addDotContent(page, "comment");
+      assert.deepEqual(await inspect(page), before);
+      await addDotContent(page, "text");
+      await assert.rejects(() => inspect(page), /\[dot-markup\]/);
+      checkErrors();
+    } finally {
+      await context.close();
+    }
+  });
 }

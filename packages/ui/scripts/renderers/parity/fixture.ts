@@ -71,8 +71,8 @@ const api = {
     check(main, "fixture", "Consumer lacks a main element.");
     if (fixtures.some(({ update }) => update)) {
       main.addEventListener("click", ({ target }) => {
-        for (const { fixture, root } of mounted.values()) {
-          if (fixture.update && target instanceof Node && root.contains(target)) activity.clicks++;
+        for (const { fixture, container } of mounted.values()) {
+          if (fixture.update && target instanceof Node && container.contains(target)) activity.clicks++;
         }
       });
     }
