@@ -1,6 +1,7 @@
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 
+import { build } from "esbuild";
 import { defineConfig } from "tsup";
 
 import * as buttonRecipeBindings from "./src/components/atoms/button/button.recipe";
@@ -157,6 +158,8 @@ export default defineConfig({
     // at dev time; nothing ships them, and they import the @vllnt/ui-core devDependency.
     "!src/**/*.definition.ts",
     "!src/lib/component-definition.ts",
+    "!src/adapters/ai-sdk.ts",
+    "!src/adapters/ai-sdk/**",
     "!src/components/atoms/button/button.recipe.ts",
   ],
   esbuildPlugins: [
@@ -192,6 +195,7 @@ export default defineConfig({
     entry: [
       "src/index.ts",
       "src/tailwind-preset.ts",
+      "src/adapters/ai-sdk.ts",
       "src/adapters/next.tsx",
     ],
   },
@@ -200,5 +204,16 @@ export default defineConfig({
   clean: true,
   target: "es2020",
   tsconfig: "tsconfig.build.json",
-  onSuccess: makeEsmSpecifiersResolvable,
+  async onSuccess() {
+    await makeEsmSpecifiersResolvable();
+    // The adapter reuses the core reducer through its public entry. Bundle that
+    // entry only here so the existing core devDependency stays out of web installs.
+    await build({
+      bundle: true,
+      entryPoints: ["src/adapters/ai-sdk.ts"],
+      format: "esm",
+      outfile: join(outputDirectory, "adapters/ai-sdk.js"),
+      target: "es2020",
+    });
+  },
 });

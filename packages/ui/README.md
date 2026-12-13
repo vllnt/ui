@@ -85,7 +85,116 @@ For another router, pass its link, image or navigation implementations to
 keep the browser defaults. See [MIGRATION.md](./MIGRATION.md#set-up-the-framework-adapter)
 for the adapter contract and migration details.
 
-Plain Node ESM import is not supported.
+#### AI SDK adapter
+
+Use `@vllnt/ui/adapters/ai-sdk` with the tested pair `ai@7.1.1` and
+`@ai-sdk/react@4.0.196`. Install the matching `@vllnt/ui-core` canary for
+the public agent types. These installs are only needed by adapter consumers.
+Strict library declaration checking also needs `@types/node` and
+`@types/json-schema` for the SDK's declarations. Include `node` in
+`compilerOptions.types`.
+
+Create one `Chat` per conversation and pass it to `useChat({ chat })`.
+Project the messages returned by the hook and pass the same live `Chat` to
+`respondToAISdkApproval`. The helper checks the live messages at submission
+time because new approval requests can arrive between renders.
+
+```tsx
+import { Chat, useChat } from "@ai-sdk/react";
+import {
+  projectAISdkMessages,
+  respondToAISdkApproval,
+} from "@vllnt/ui/adapters/ai-sdk";
+import { useState } from "react";
+
+function useAgentChat() {
+  const [chat] = useState(() => new Chat({}));
+  const { messages, status, error } = useChat({ chat });
+  const projection = projectAISdkMessages(messages, {
+    streamId: chat.id,
+    status,
+    ...(error === undefined ? {} : { error }),
+  });
+
+  function respond(interruptId: string, action: "approve" | "deny") {
+    const approval = projection.approvals.get(interruptId);
+    if (approval) return respondToAISdkApproval(chat, approval, { action });
+  }
+
+  return { ...projection, respond };
+}
+```
+
+Keep `streamId` stable for the conversation. Project the merged message when
+a continuation reuses its assistant message ID.
+
+Text and reasoning IDs come from their respective ordinals within the message,
+for example `message-id:text:0`. Text, reasoning, and standalone sources share
+a content namespace and claim IDs in part order. Sources prefer their original
+SDK IDs. Each tool invocation has its own call ID across the conversation, even
+if the SDK reuses an ID in a later step. Tools use a separate namespace and
+prefer their SDK call IDs. On a collision, the adapter uses the first free
+suffix (`:2`, `:3`, and so on).
+
+Each approval has its own core interrupt ID. It uses the SDK approval ID when
+free and the same suffix rule on collisions. Pass
+`approvals.get(interrupt.id)` from the current projection to
+`respondToAISdkApproval` to submit approve or deny through
+`addToolApprovalResponse`. The SDK updates its local message immediately.
+Keep the UI pending until the host confirms the decision with a persisted
+`data-agent-approval-ack` part with `{ id, approved, reason? }`. Use the SDK
+approval ID for `id`. The adapter accepts these parts only on assistant messages
+and only when `isTrustedApprovalAck(messageId, data)` confirms their provenance.
+Match the message and payload against the acknowledgement received from the
+trusted transport or loaded from authenticated host history. A message role or
+a payload shape alone cannot prove provenance. When an SDK approval ID is
+reused, persist each acknowledgement after its tool part and before the next
+invocation that requests that ID. The first accepted decision for an invocation
+settles its interrupt, and repeated acknowledgements in that interval leave it
+settled.
+
+`respondToAISdkApproval` submits only when exactly one SDK part with that
+approval ID is in `approval-requested` and it belongs to the selected tool.
+Show the binding's `ambiguity` or the helper's `ambiguous-approval-id` result to
+explain the refusal and identify the waiting tools. While several SDK requests
+are waiting, a host acknowledgement for that ID settles none of them. The host
+can finish or remove one of the requests to resolve ambiguity. A part with
+terminal output no longer counts as waiting. Give each tool call a unique ID.
+
+Standalone sources keep the first entry for each SDK source ID per message.
+Duplicate entries are a no-op. Differing content reports
+`conflicting-ai-sdk-source` once per distinct conflict.
+
+Live chunk replay and inline citations are not supported yet. Follow
+[live chunk replay in #1260](https://github.com/vllnt/ui/issues/1260) and
+[inline citations in #1259](https://github.com/vllnt/ui/issues/1259).
+
+#### Bring your own SDK
+
+The AI SDK adapter is optional. It is one example of mapping a stream to the
+public agent events in `@vllnt/ui-core/agent`. A custom transport or another SDK
+can emit the same typed events with a stable stream ID and consecutive sequence
+numbers starting at 1. Fold them in order and use the snapshot to render your UI.
+
+```ts
+import {
+  type AgentUiEventV1,
+  createAgentUiSnapshot,
+  reduceAgentUiEvent,
+} from "@vllnt/ui-core/agent";
+
+function snapshotFromEvents(streamId: string, events: Iterable<AgentUiEventV1>) {
+  let snapshot = createAgentUiSnapshot(streamId);
+  for (const event of events) {
+    const result = reduceAgentUiEvent(snapshot, event);
+    if (!result.ok) throw new Error(result.error.message);
+    snapshot = result.snapshot;
+  }
+  return snapshot;
+}
+```
+
+Plain Node ESM import of `@vllnt/ui` is not supported.
 
 ## Setup
 
@@ -166,6 +275,7 @@ export function Example() {
 | `@vllnt/ui` | All components, types, and utilities |
 | `@vllnt/ui/<component>` | One component directory, for example `@vllnt/ui/button`, `@vllnt/ui/toggle-group`, `@vllnt/ui/dropdown-menu`: the same names the root exports from it |
 | `@vllnt/ui/adapters/next` | `NextAdapter` — connects components to `next/link`, `next/image`, and App Router navigation |
+| `@vllnt/ui/adapters/ai-sdk` | Projects AI SDK chat messages into agent UI state and submits tool approval decisions |
 | `@vllnt/ui/utils` | `cn`, `cx` |
 | `@vllnt/ui/theme-cookie` | `themeCookieScript`, `themeCookieString`: the theme cookie script and writer for a page with no React (imports no React) |
 | `@vllnt/ui/tailwind-preset` | Tailwind CSS preset config |

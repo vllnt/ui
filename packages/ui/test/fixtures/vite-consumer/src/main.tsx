@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import { Link, ProfileSection, SearchBar, SiteShell } from "@vllnt/ui";
+import { AIToolCallDisplay } from "@vllnt/ui/ai-tool-call-display";
 import { createRoot } from "react-dom/client";
 
 function Fixture() {
@@ -19,6 +20,7 @@ function Fixture() {
         imageAlt="Consumer portrait"
         imageSource="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
       />
+      <AIToolCallDisplay status="complete" toolName="SDK-free tool" />
       <SearchBar placeholder="Search the consumer" />
       <h2 id="destination">Link destination</h2>
     </SiteShell>

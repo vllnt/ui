@@ -22,9 +22,9 @@
  * and on an `@import` in those files that names a package outside
  * `dependencies` or a file that does not resolve.
  *
- * Every published export except `./adapters/next` must stay free of `next`
- * and `next/*` throughout its import graph, including shared chunks and
- * declarations. The adapter is exempt only while no other entry reaches it.
+ * Each optional adapter stays isolated throughout the published import graph,
+ * including shared chunks and declarations. Ordinary exports cannot reach AI
+ * SDK, the core agent entry, 3D packages or either adapter.
  *
  * Every bare import in dist must also name a package an app gets with @vllnt/ui: one in
  * `dependencies` or `peerDependencies`, or a Node builtin. A devDependency (for example
@@ -130,6 +130,9 @@ function moduleSpecifiers(file) {
       isAbsolute(fileName) ? fileName : `./${fileName}`,
     ),
   );
+  for (const { fileName } of source.typeReferenceDirectives) {
+    specifiers.add(fileName);
+  }
   function visit(node) {
     if (
       (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
@@ -166,13 +169,16 @@ function moduleSpecifiers(file) {
 }
 
 /** Every condition of a published export, including wildcard component entries. */
-function exportFiles(value, files) {
+function exportFiles(value, files, wildcard) {
   if (typeof value !== "string") {
     return Object.values(value ?? {}).flatMap((target) =>
-      exportFiles(target, files),
+      exportFiles(target, files, wildcard),
     );
   }
-  const target = resolve(packageDirectory, value);
+  const target = resolve(
+    packageDirectory,
+    wildcard === undefined ? value : value.replaceAll("*", wildcard),
+  );
   if (!target.includes("*")) return files.has(target) ? [target] : [];
   const [prefix, suffix] = target.split("*");
   return [...files.keys()].filter(
@@ -180,11 +186,15 @@ function exportFiles(value, files) {
   );
 }
 
-/** Next.js is allowed only in the graph exclusive to ./adapters/next. */
-function nextImportFailures(files) {
+/** Trace all published entries except the adapter that owns this dependency. */
+function isolationFailures(files, adapter, isRestricted) {
   const exports = manifest.publishConfig?.exports ?? manifest.exports;
+  const adapterFiles = new Set(exportFiles(exports[adapter], files));
+  const nextAdapterHint = adapter === "./adapters/next"
+    ? " Use the adapter from src/lib/ui-adapter.tsx instead."
+    : "";
   const pending = Object.entries(exports)
-    .filter(([name]) => name !== "./adapters/next")
+    .filter(([name]) => name !== adapter)
     .flatMap(([, value]) => exportFiles(value, files));
   const visited = new Set();
   const failures = [];
@@ -192,13 +202,20 @@ function nextImportFailures(files) {
     const file = pending.pop();
     if (visited.has(file)) continue;
     visited.add(file);
+    if (adapterFiles.has(file)) {
+      failures.push({
+        file: relative(packageDirectory, file),
+        label: adapter,
+        problem: "is an opt-in adapter reached by another package export.",
+        specifier: adapter,
+      });
+    }
     for (const specifier of files.get(file) ?? []) {
-      if (isNextImport(specifier)) {
+      if (isRestricted(specifier)) {
         failures.push({
           file: relative(packageDirectory, file),
           label: specifier,
-          problem:
-            "is reachable from a package export other than ./adapters/next. Use the adapter from src/lib/ui-adapter.tsx instead.",
+          problem: `is reachable from a package export other than ${adapter}.${nextAdapterHint}`,
           specifier,
         });
       } else if (specifier.startsWith(".") || isAbsolute(specifier)) {
@@ -206,8 +223,7 @@ function nextImportFailures(files) {
           failures.push({
             file: relative(packageDirectory, file),
             label: specifier,
-            problem:
-              "unsupported specifier form, fails closed. Use the adapter from src/lib/ui-adapter.tsx instead.",
+            problem: `unsupported specifier form, fails closed.${nextAdapterHint}`,
             specifier,
           });
           continue;
@@ -230,11 +246,15 @@ function nextImportFailures(files) {
         ];
         // Fail closed: visit every candidate, including dotted stems and shadowed files.
         pending.push(...candidates.filter((candidate) => files.has(candidate)));
-      } else if (specifier.startsWith(`${manifest.name}/`)) {
+      } else if (packageNameOf(specifier) === manifest.name) {
+        const subpath = specifier.slice(manifest.name.length + 1);
         pending.push(
           ...exportFiles(
-            exports[`./${specifier.slice(manifest.name.length + 1)}`],
+            subpath
+              ? exports[`./${subpath}`] ?? exports["./*"]
+              : exports["."],
             files,
+            subpath || undefined,
           ),
         );
       }
@@ -289,7 +309,10 @@ const stylesheets = ["styles.css", "flow-diagram.css"].flatMap((file) =>
 );
 
 const results = [
-  ...nextImportFailures(builtModules),
+  ...isolationFailures(builtModules, "./adapters/next", isNextImport),
+  ...isolationFailures(builtModules, "./adapters/ai-sdk", (specifier) =>
+    ["ai", "@ai-sdk/react", "@vllnt/ui-core", "three", "@react-three/fiber"].includes(packageNameOf(specifier)),
+  ),
   ...[...importers].map(([specifier, file]) => ({
     file,
     label: specifier,
@@ -324,5 +347,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  `All ${importers.size} deep dependency imports resolve, every bare import is a dependency, peer or Node builtin, Next.js is isolated to ./adapters/next, no .css import is left in dist, and all ${stylesheets.length} @import(s) in the shipped CSS files resolve.`,
+  `All ${importers.size} deep dependency imports resolve, every bare import is a dependency, peer or Node builtin, Next.js and AI SDK adapters are isolated from other JS and declaration exports, no .css import is left in dist, and all ${stylesheets.length} @import(s) in the shipped CSS files resolve.`,
 );
