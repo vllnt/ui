@@ -66,7 +66,7 @@ const styles = cva(${codeLiteral(recipe.base)}, ${codeLiteral({ defaultVariants:
   classes: ({ size, variant }, className) => ({
     rootClass: variant === ${codeLiteral(root.unstyled)} ? cn(className) : cn(styles({ size, variant }), className),
   }),
-  button: ${codeLiteral({ slot: root.slot.prop, mirror: root.targets.wc.attributes.mirror, defaultType: root.form.defaultType })},`;
+  button: ${codeLiteral({ slotProp: root.slot.prop, mirror: root.targets.wc.attributes.mirror, defaultType: root.form.defaultType })},`;
   }
   return `import { element } from ${codeLiteral("./element.js")};
 ${setup}
@@ -93,7 +93,9 @@ export const define${name} = element<${name}Properties>(${codeLiteral(tag)}, ${c
 
 export async function generation(check: boolean) {
   const files = new Map(models.map((model) => [`${model.id}.ts`, component(model)]));
-  files.set("element.ts", await readFile(join(import.meta.dirname, "element.ts"), "utf8"));
+  for (const name of ["element.ts", "root-ownership.ts"]) {
+    files.set(name, await readFile(join(import.meta.dirname, name), "utf8"));
+  }
   files.set("index.ts", models.map(({ id }) => `export * from ${codeLiteral(`./${id}.js`)};`).join("\n") + "\n");
   files.set("recipe-runtime.d.ts", `export declare function cn(...classes: (string | undefined)[]): string;
 export declare function cva(base: string, recipe: object): (options: object) => string;

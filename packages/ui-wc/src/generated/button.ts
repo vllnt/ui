@@ -26,5 +26,5 @@ export const defineButton = element<ButtonProperties>("vllnt-button", {"disabled
   classes: ({ size, variant }, className) => ({
     rootClass: variant === "unstyled" ? cn(className) : cn(styles({ size, variant }), className),
   }),
-  button: {"slot":"asChild","mirror":["disabled","type","form","name","value"],"defaultType":"button"},
+  button: {"slotProp":"asChild","mirror":["disabled","type","form","name","value"],"defaultType":"button"},
 });

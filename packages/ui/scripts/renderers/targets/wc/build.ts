@@ -36,9 +36,13 @@ export async function buildWC(directory: string) {
     platform: "browser",
     metafile: true,
     minify: true,
+    // These keys belong to the bundled view/ownership protocol, never the element or package API.
+    mangleProps: /^(applyRecipe|attrs|attribute|button|classes|defaultType|dotClass|leading|mirror|release|rootClass|slotProp|tag)$/,
+    mangleQuoted: true,
   });
   const sources = new Set(Object.keys(metafile.inputs));
-  assert.deepEqual([...sources].sort(), ["badge", "button", "element", "heading", "index"].map((name) => `src/${name}.ts`).concat("src/recipe-runtime.js").sort());
+  assert.deepEqual([...sources].sort(), ["badge", "button", "element", "heading", "index", "root-ownership"]
+    .map((name) => `src/${name}.ts`).concat("src/recipe-runtime.js").sort());
   const compiled = Object.values(metafile.outputs);
   for (const file of sources) {
     assert.ok(compiled.filter(({ inputs }) => (inputs[file]?.bytesInOutput ?? 0) > 0).length <= 1,

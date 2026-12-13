@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 
 import type { Browser, Page } from "playwright";
 
+import { checkWCOwnership } from "./ownership.test-browser.ts";
+
 const markup = `<form id="local"><input name="field" value="initial"><vllnt-button id="inside" type="submit" name="intent" value="save" aria-label="Save" data-test="old">Save</vllnt-button><vllnt-button id="reset" type="reset">Reset</vllnt-button></form>
 <form id="remote"><input name="field" value="initial"></form><vllnt-button id="outside" type="submit" form="remote">External save</vllnt-button><vllnt-button id="external-reset" type="reset" form="remote">External reset</vllnt-button>
 <vllnt-button id="plain">Plain</vllnt-button><vllnt-button id="slot" as-child class="prior-host-class" aria-label="Host label" title="Host title" type="submit" name="host" value="host"><a href="#saved" class="child-class" aria-label="Child label" title="Child title" name="child" value="child">Details</a></vllnt-button>
@@ -51,55 +53,6 @@ async function setup(page: Page, url: string) {
     root.dispatchEvent(new Event("check-preserved"));
     Object.assign(window, { wcBehavior: { buttons, state, root } });
   }, markup);
-}
-
-async function checkRootUpdates(page: Page) {
-  const observed = await page.evaluate(async () => {
-    const mount = document.querySelector("main")!;
-    const late = document.createElement("vllnt-button");
-    late.setAttribute("as-child", "");
-    late.setAttribute("id", "details");
-    late.setAttribute("aria-label", "Details");
-    late.setAttribute("title", "Host title");
-    mount.append(late);
-    const anchor = document.createElement("a");
-    anchor.href = "#details";
-    anchor.title = "Child title";
-    late.append(anchor);
-    await Promise.resolve();
-    const transfer = {
-      adopted: Reflect.get(late, "root") === anchor,
-      id: anchor.id,
-      label: anchor.getAttribute("aria-label"),
-      title: anchor.title,
-      hasDefaultType: anchor.hasAttribute("type"),
-    };
-    late.setAttribute("aria-label", "Updated details");
-    await Promise.resolve();
-    const cases = [
-      ["vllnt-button", "variant", "destructive", "bg-primary", "bg-destructive"],
-      ["vllnt-badge", "variant", "outline", "bg-primary", "text-foreground"],
-      ["vllnt-heading", "size", "1", "text-[length:var(--font-size-h2)]", "text-[length:var(--font-size-h1)]"],
-    ] as const;
-    const classes = await Promise.all(cases.map(async ([tag, prop, value, oldClass, newClass]) => {
-      const host = document.createElement(tag);
-      mount.append(host);
-      const root: HTMLElement = Reflect.get(host, "root");
-      const initiallyPresent = root.classList.contains(oldClass);
-      root.classList.add("custom");
-      await Promise.resolve();
-      host.setAttribute(prop, value);
-      return { tag, initiallyPresent, oldClass: root.classList.contains(oldClass),
-        newClass: root.classList.contains(newClass), custom: root.classList.contains("custom") };
-    }));
-    return { transfer, updatedLabel: anchor.getAttribute("aria-label"), classes };
-  });
-  assert.deepEqual(observed, {
-    transfer: { adopted: true, id: "details", label: "Details", title: "Child title", hasDefaultType: false },
-    updatedLabel: "Updated details",
-    classes: ["vllnt-button", "vllnt-badge", "vllnt-heading"].map((tag) =>
-      ({ tag, initiallyPresent: true, oldClass: false, newClass: true, custom: true })),
-  }, "[root-updates] Late slot transfer and authored class edits");
 }
 
 async function checkNativeClick(page: Page, replace: boolean) {
@@ -235,7 +188,7 @@ export async function checkWCBehavior(browser: Browser, url: string) {
       if (expected) await assert.rejects(contract(page, fault), expected);
       else {
         await contract(page);
-        await checkRootUpdates(page);
+        await checkWCOwnership(page);
       }
       assert.deepEqual(errors, []);
       console.log(fault ? `WC correctly rejected ${fault}: ${expected}` : "WC upgrade, reconnect, attributes, activation, forms and slots passed");

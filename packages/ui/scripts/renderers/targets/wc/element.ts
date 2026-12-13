@@ -1,13 +1,13 @@
+import { RootOwnership } from "./root-ownership.js";
+
 type Value = string | number | boolean | undefined;
 type Properties = Record<string, readonly (string | number)[] | null>;
-
-const classTokens = (value: string) => value.match(/\S+/g) ?? [];
 
 type View<P> = {
   tag(props: P): string;
   classes(props: P, className: string): { rootClass: string; dotClass?: string };
   leading?: { tag: string; attrs: Record<string, string> };
-  button?: { slot: keyof P; mirror: readonly string[]; defaultType: string };
+  button?: { slotProp: keyof P; mirror: readonly string[]; defaultType: string };
 };
 
 /** One light-DOM implementation shared by the generated registrations. */
@@ -18,7 +18,7 @@ export function element<P extends object>(tag: string, properties: Properties, v
     values,
     attribute: name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`),
   }));
-  const inputs = fields.map(({ attribute }) => attribute);
+  const inputs = new Set(fields.map(({ attribute }) => attribute));
   const mirror = view.button?.mirror ?? [];
 
   return (registry = customElements) => {
@@ -29,29 +29,31 @@ export function element<P extends object>(tag: string, properties: Properties, v
     }
 
     class LightElement extends HTMLElement {
-      static observedAttributes = [...inputs, ...mirror.filter((name) => !inputs.includes(name))];
+      static observedAttributes = [...new Set([...inputs, ...mirror])];
       #root: HTMLElement | null = null;
       #authored = false;
-      #authorClasses = new Set<string>();
-      #hostClass = "";
-      #renderedClass: string | undefined;
-      #ownedAttributes = new Map<string, string>();
+      #ownership: RootOwnership | undefined;
+      #transferred = new Map<string, string>();
       #dot: HTMLElement | undefined;
-      #observer = new MutationObserver(() => this.#update());
+      #observer = new MutationObserver((records) => this.#update(records));
 
       get root() { return this.#root; }
 
       connectedCallback() {
+        const instance = this as unknown as Record<string, Value>;
         for (const { name } of fields) {
           if (!Object.hasOwn(this, name)) continue;
-          const value: unknown = Reflect.get(this, name);
-          Reflect.deleteProperty(this, name);
-          Reflect.set(this, name, value);
+          const value = instance[name];
+          delete instance[name];
+          instance[name] = value;
         }
         this.#update();
       }
 
-      disconnectedCallback() { this.#observer.disconnect(); }
+      disconnectedCallback() {
+        this.#observer.disconnect();
+        this.#releaseRoot();
+      }
 
       attributeChangedCallback() {
         if (this.isConnected && this.#root) this.#update();
@@ -59,82 +61,67 @@ export function element<P extends object>(tag: string, properties: Properties, v
 
       #useRoot(tagName: string, slot: boolean) {
         const previous = this.#root;
-        const authored = Array.from(this.children).find((child): child is HTMLElement =>
+        const attached = previous?.parentElement === this;
+        const candidates = [...this.children];
+        if (slot && attached && !this.#authored) candidates.push(...previous.children);
+        const authored = candidates.find((child): child is HTMLElement =>
           child instanceof HTMLElement && child !== previous && (slot || child.localName === tagName));
-        if (previous?.parentElement === this && (slot || previous.localName === tagName) &&
-          (this.#authored || !authored)) return previous;
+        if (!authored && attached && (slot || previous.localName === tagName)) return previous;
 
         const root = authored ?? this.ownerDocument.createElement(tagName);
-        const ownedAttributes = new Map<string, string>();
-        if (previous?.parentElement === this) {
-          if (!authored) {
-            for (const { name, value } of previous.attributes) root.setAttribute(name, value);
-            root.append(...previous.childNodes);
-          } else if (!this.#authored) {
-            for (const { name, value } of previous.attributes) {
-              // Mirrored values are reapplied from the host, without the fallback's default type.
-              if (name === "class" || mirror.includes(name) || root.hasAttribute(name)) continue;
-              root.setAttribute(name, value);
-              if (this.#ownedAttributes.get(name) === value) ownedAttributes.set(name, value);
-            }
+        this.#releaseRoot();
+        if (attached) {
+          if (!this.#authored || (!view.button && !authored)) {
+            root.remove();
             root.prepend(...previous.childNodes);
           }
           previous.replaceWith(root);
         } else if (!authored) {
           this.append(root);
         }
-        if (authored || !previous) this.#renderedClass = undefined;
-        this.#ownedAttributes = ownedAttributes;
-        this.#root = root;
         this.#authored = Boolean(authored);
-        return root;
+        return (this.#root = root);
       }
 
-      #applyAttribute(root: HTMLElement, name: string, value: string | null) {
-        const current = root.getAttribute(name);
-        if (this.#authored && current !== null && current !== this.#ownedAttributes.get(name)) return;
-        if (value === null) this.#ownedAttributes.delete(name);
-        else this.#ownedAttributes.set(name, value);
-        if (current === value) return;
-        if (value === null) root.removeAttribute(name);
-        else root.setAttribute(name, value);
+      #releaseRoot() {
+        this.#ownership?.release();
+        this.#ownership = undefined;
+        this.#dot?.remove();
       }
 
-      #update() {
-        const props = Object.fromEntries(fields.map(({ name }) => [name, Reflect.get(this, name)])) as P;
-        const { button, leading } = view;
-        const root = this.#useRoot(view.tag(props), Boolean(button && props[button.slot]));
+      #update(records = this.#observer.takeRecords()) {
         this.#observer.disconnect();
+        const instance = this as unknown as Record<string, Value>;
+        const props = Object.fromEntries(fields.map(({ name }) => [name, instance[name]])) as P;
+        const { button, leading } = view;
+        const root = this.#useRoot(view.tag(props), Boolean(button && props[button.slotProp]));
+        if (!this.#ownership) {
+          this.#ownership = new RootOwnership(root, button && this.classList);
+          for (const [name, value] of this.#transferred) this.#ownership.attribute(name, value);
+        }
+        const ownership = this.#ownership;
         for (const node of Array.from(this.childNodes)) {
           if (node !== root) root.append(node);
         }
-        const currentClass = root.getAttribute("class") ?? "";
-        if (currentClass !== this.#renderedClass) {
-          const current = new Set(classTokens(currentClass));
-          const rendered = new Set(classTokens(this.#renderedClass ?? ""));
-          if (this.#renderedClass === undefined) this.#authorClasses.clear();
-          // Classes hidden by the merge are absent from both sets. Keep their authored values.
-          for (const token of rendered) if (!current.has(token)) this.#authorClasses.delete(token);
-          for (const token of current) if (!rendered.has(token)) this.#authorClasses.add(token);
-        }
-        const hostClass = button ? this.getAttribute("class") : null;
-        if (hostClass !== null) this.#hostClass = hostClass;
         if (button) {
-          for (const name of mirror) {
-            this.#applyAttribute(root, name, this.getAttribute(name) ??
-              (name === "type" && !this.#authored ? button.defaultType : null));
-          }
-          for (const name of this.getAttributeNames()) {
-            if (inputs.includes(name) || mirror.includes(name)) continue;
-            if (name !== "class") this.#applyAttribute(root, name, this.getAttribute(name));
-            this.removeAttribute(name);
+          // A caller may cancel a host write before the observer moves it to the root.
+          const names = new Set([...mirror, ...this.getAttributeNames(), ...records.map(({ attributeName }) => attributeName)]);
+          for (const name of names) {
+            // Keep class as an input so DOMTokenList can change individual forwarded tokens.
+            if (!name || name === "class") continue;
+            let value = this.getAttribute(name);
+            if (mirror.includes(name)) {
+              if (name === "type" && !this.#authored) value ??= button.defaultType;
+            } else if (inputs.has(name)) continue;
+            else if (value === null) this.#transferred.delete(name);
+            else {
+              this.#transferred.set(name, value);
+              this.removeAttribute(name);
+            }
+            ownership.attribute(name, value);
           }
         }
-        const className = [this.#hostClass, ...this.#authorClasses].filter(Boolean).join(" ");
-        const { rootClass, dotClass } = view.classes(props, className);
-        this.#renderedClass = rootClass;
-        if (rootClass) root.setAttribute("class", rootClass);
-        else root.removeAttribute("class");
+        const { dotClass } = ownership.applyRecipe((caller) => view.classes(props, caller));
         if (leading && dotClass) {
           if (!this.#dot) {
             this.#dot = this.ownerDocument.createElement(leading.tag);
@@ -147,7 +134,7 @@ export function element<P extends object>(tag: string, properties: Properties, v
         }
         if (this.isConnected) {
           this.#observer.observe(this, { childList: true, attributes: Boolean(button) });
-          this.#observer.observe(root, { attributes: true, attributeFilter: ["class"] });
+          this.#observer.observe(root, { attributeFilter: ["class"] });
         }
       }
     }
