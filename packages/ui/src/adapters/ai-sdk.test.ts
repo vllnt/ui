@@ -140,6 +140,71 @@ async function concurrentApprovalHistory(merged: boolean) {
   return { history: merged ? [publish] : [lookup, publish], publish };
 }
 
+const lookupPart = {
+  input: "first",
+  toolCallId: "a",
+  type: "tool-lookup",
+} as const;
+const approvedLookup = { approved: true, id: "approval-a" } as const;
+const lookupStates = [
+  {
+    ...lookupPart,
+    approval: { id: "approval-a" },
+    state: "approval-requested",
+  },
+  { ...lookupPart, approval: approvedLookup, state: "approval-responded" },
+  {
+    ...lookupPart,
+    approval: approvedLookup,
+    output: "Found",
+    state: "output-available",
+  },
+  {
+    ...lookupPart,
+    approval: approvedLookup,
+    errorText: "Failed",
+    state: "output-error",
+  },
+  {
+    ...lookupPart,
+    approval: { approved: false, id: "approval-a" },
+    state: "output-denied",
+  },
+] as const satisfies readonly UIMessage["parts"][number][];
+
+const approvalStateCases = lookupStates.flatMap((lookup) =>
+  [false, true].map((acknowledged) => ({
+    acknowledged,
+    lookup,
+    state: lookup.state,
+  })),
+);
+
+function withLookupState(
+  history: UIMessage[],
+  { acknowledged, lookup }: (typeof approvalStateCases)[number],
+) {
+  const { approval } = lookup;
+  const ack = {
+    approved: "approved" in approval ? approval.approved : true,
+    id: "approval-a",
+  };
+  const messages = history.map((message) => ({
+    ...message,
+    parts: message.parts.flatMap((part): UIMessage["parts"] => {
+      if (part.type !== "tool-lookup") return [part];
+      return acknowledged
+        ? [lookup, { data: ack, type: "data-agent-approval-ack" }]
+        : [lookup];
+    }),
+  }));
+  return {
+    isTrustedApprovalAck: (id: string, data: unknown) =>
+      id === messages[0]?.id && data === ack,
+    messages,
+  };
+}
+
 function historyPartIds(snapshot: AgentUiSnapshot) {
   return snapshot.messages.map(({ parts }) =>
     parts.map((part) => (part.kind === "tool" ? part.callId : part.partId)),
@@ -330,7 +395,8 @@ describe("AI SDK adapter", () => {
       const chat = new Chat<UIMessage>({ messages: persisted });
       const submit = vi.spyOn(chat, "addToolApprovalResponse");
       const binding = approvalBinding(projection, `${sdkId}:2`);
-      expect(binding).toEqual({ sdkId, toolName: "publish" });
+      expect(binding).toMatchObject({ sdkId, toolName: "publish" });
+      expect(binding.ambiguity).toBeUndefined();
       await respondToAISdkApproval(chat, binding, {
         action: "approve",
         reason: "Publish confirmed",
@@ -340,7 +406,9 @@ describe("AI SDK adapter", () => {
         id: sdkId,
         reason: "Publish confirmed",
       });
-      expect(projectAISdkMessages(chat.messages, options)).toEqual(projection);
+      expect(projectAISdkMessages(chat.messages, options).snapshot).toEqual(
+        projection.snapshot,
+      );
 
       const responded = chat.messages.at(-1);
       if (!responded) throw new Error("Missing assistant response.");
@@ -412,12 +480,12 @@ describe("AI SDK adapter", () => {
 
       const lookup = approvalBinding(projection, "approval-a");
       const publish = approvalBinding(projection, "approval-a:2");
-      expect(lookup).toEqual({
+      expect(lookup).toMatchObject({
         ambiguity,
         sdkId: "approval-a",
         toolName: "lookup",
       });
-      expect(publish).toEqual({
+      expect(publish).toMatchObject({
         ambiguity,
         sdkId: "approval-a",
         toolName: "publish",
@@ -459,6 +527,87 @@ describe("AI SDK adapter", () => {
       ]);
       expect(problems).toEqual([ambiguity]);
     });
+
+    it.each(approvalStateCases)(
+      "matches Chat submission with lookup in $state and first ack=$acknowledged",
+      async (testCase) => {
+        const { history } = await concurrentApprovalHistory(merged);
+        const { isTrustedApprovalAck, messages } = withLookupState(
+          history,
+          testCase,
+        );
+        const chat = new Chat<UIMessage>({ messages });
+        const original = structuredClone(chat.messages);
+        const submit = vi.spyOn(chat, "addToolApprovalResponse");
+        const projection = projectAISdkMessages(chat.messages, {
+          isTrustedApprovalAck,
+          streamId: chat.id,
+        });
+        const publish = approvalBinding(projection, "approval-a:2");
+        const result = await respondToAISdkApproval(chat, publish, {
+          action: "approve",
+        });
+
+        expect(projection.problems).toEqual([]);
+        if (testCase.state === "approval-requested") {
+          expect(submit).not.toHaveBeenCalled();
+          expect(chat.messages).toEqual(original);
+          expect(result).toEqual(ambiguity);
+          expect(publish.ambiguity).toEqual(ambiguity);
+          expect(approvalBinding(projection, "approval-a").ambiguity).toEqual(
+            ambiguity,
+          );
+        } else {
+          expect(submit).toHaveBeenCalledExactlyOnceWith({
+            approved: true,
+            id: "approval-a",
+          });
+          expect(result).toBeUndefined();
+          expect(publish.ambiguity).toBeUndefined();
+          expect(chat.messages).toEqual(
+            original.map((message) => ({
+              ...message,
+              parts: message.parts.map((part) =>
+                part.type === "tool-publish"
+                  ? {
+                      ...part,
+                      approval: {
+                        ...part.approval,
+                        approved: true,
+                        reason: undefined,
+                      },
+                      state: "approval-responded",
+                    }
+                  : part,
+              ),
+            })),
+          );
+        }
+      },
+    );
+  });
+
+  it("refuses a stale binding when only a different tool matches in Chat", async () => {
+    const { history } = await concurrentApprovalHistory(false);
+    const chat = new Chat<UIMessage>({ messages: history });
+    const projection = projectAISdkMessages(chat.messages, {
+      streamId: chat.id,
+    });
+    const binding = approvalBinding(projection, "approval-a:2");
+    chat.messages = chat.messages.slice(0, 1);
+    const original = structuredClone(chat.messages);
+    const submit = vi.spyOn(chat, "addToolApprovalResponse");
+
+    const result = await respondToAISdkApproval(chat, binding, {
+      action: "approve",
+    });
+
+    expect(result).toMatchObject({
+      code: "ambiguous-approval-id",
+      toolNames: ["lookup"],
+    });
+    expect(submit).not.toHaveBeenCalled();
+    expect(chat.messages).toStrictEqual(original);
   });
 
   it("projects real SDK message parts", async () => {
@@ -537,18 +686,14 @@ describe("AI SDK adapter", () => {
   });
 
   it("keeps a local approval pending until host acknowledgement", async () => {
-    const message = await sdkMessage([
-      ...firstTurn,
-      {
-        approvalId: "approval",
-        approved: true,
-        type: "tool-approval-response",
-      },
-    ]);
-    const addToolApprovalResponse = vi.fn(() => Promise.resolve());
-    const projection = projectAISdkMessages([message], { streamId: "chat" });
+    const chat = new Chat<UIMessage>({
+      messages: [await sdkMessage(firstTurn)],
+    });
+    const addToolApprovalResponse = vi.spyOn(chat, "addToolApprovalResponse");
+    const options = { streamId: chat.id };
+    const projection = projectAISdkMessages(chat.messages, options);
     await respondToAISdkApproval(
-      { addToolApprovalResponse },
+      chat,
       approvalBinding(projection, "approval"),
       {
         action: "approve",
@@ -560,7 +705,12 @@ describe("AI SDK adapter", () => {
       id: "approval",
       reason: "Looks good",
     });
-    expect(projection.snapshot.interrupts[0]?.decision).toBeUndefined();
+    const [message] = chat.messages;
+    if (!message) throw new Error("Missing assistant response.");
+    expect(
+      projectAISdkMessages(chat.messages, options).snapshot.interrupts[0]
+        ?.decision,
+    ).toBeUndefined();
     const ack = { approved: true, id: "approval" };
     const confirmed: UIMessage = {
       ...message,

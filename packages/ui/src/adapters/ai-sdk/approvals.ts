@@ -1,4 +1,4 @@
-import type { AgentUiSnapshot } from "@vllnt/ui-core/agent";
+import type { DynamicToolUIPart, ToolUIPart, UIMessage } from "ai";
 
 import { availableId } from "./part-ids";
 
@@ -8,58 +8,102 @@ type AmbiguousApproval = {
   readonly toolNames: readonly string[];
 };
 
+const sdkPart = Symbol();
+
 export type AISdkApproval = {
   readonly ambiguity?: AmbiguousApproval;
   readonly sdkId: string;
+  readonly [sdkPart]: ToolPart;
   readonly toolName: string;
 };
 
-type ApprovalGroup = { count: number; latestId: string };
+type ToolPart = DynamicToolUIPart | ToolUIPart;
+type Part = UIMessage["parts"][number];
+type RequestedApproval = Extract<ToolPart, { state: "approval-requested" }>;
+
+// Match the tool discriminator, state and approval ID used by Chat.
+function isApprovalRequest(
+  part: Part,
+  sdkId: string,
+): part is RequestedApproval {
+  return (
+    (part.type === "dynamic-tool" || part.type.startsWith("tool-")) &&
+    "state" in part &&
+    part.state === "approval-requested" &&
+    part.approval.id === sdkId
+  );
+}
+
+export function approvalToolName(part: ToolPart) {
+  return part.type === "dynamic-tool" ? part.toolName : part.type.slice(5);
+}
+
+function ambiguousApproval(
+  sdkId: string,
+  matches: readonly ToolPart[],
+): AmbiguousApproval {
+  const toolNames = matches.map(approvalToolName);
+  const message =
+    toolNames.length > 1
+      ? `AI SDK approval "${sdkId}" is shared by pending tools ${toolNames.join(", ")}.`
+      : `AI SDK approval "${sdkId}" does not match the selected pending tool.${toolNames[0] === undefined ? "" : ` Waiting tool: ${toolNames[0]}.`}`;
+  return { code: "ambiguous-approval-id", message, toolNames };
+}
+
+export function approvalSubmissionProblem(
+  messages: readonly UIMessage[],
+  { sdkId, [sdkPart]: part }: AISdkApproval,
+) {
+  const matches = messages.flatMap(({ parts }) =>
+    parts.filter((candidate) => isApprovalRequest(candidate, sdkId)),
+  );
+  return matches.length === 1 && matches[0] === part
+    ? undefined
+    : ambiguousApproval(sdkId, matches);
+}
 
 export class ApprovalBindings {
-  readonly #groups = new Map<string, ApprovalGroup>();
   readonly #bindings = new Map<string, AISdkApproval>();
+  readonly #latestIds = new Map<string, string>();
+  readonly #waiting = new Map<string, RequestedApproval[]>();
 
-  allocate(sdkId: string) {
+  allocate(part: ToolPart, sdkId: string) {
+    // Record raw SDK requests even if a later core transition rejects the tool.
+    if (isApprovalRequest(part, sdkId)) {
+      const waiting = this.#waiting.get(sdkId) ?? [];
+      waiting.push(part);
+      this.#waiting.set(sdkId, waiting);
+    }
     return availableId(sdkId, this.#bindings);
   }
 
-  bind(interruptId: string, approval: AISdkApproval) {
-    const { sdkId } = approval;
-    this.#bindings.set(interruptId, approval);
-    const count = (this.#groups.get(sdkId)?.count ?? 0) + 1;
-    this.#groups.set(sdkId, { count, latestId: interruptId });
+  bind(interruptId: string, sdkId: string, part: ToolPart) {
+    this.#bindings.set(interruptId, {
+      sdkId,
+      [sdkPart]: part,
+      toolName: approvalToolName(part),
+    });
+    this.#latestIds.set(sdkId, interruptId);
   }
 
-  resolveAcknowledgement(sdkId: string, snapshot: AgentUiSnapshot) {
-    const group = this.#groups.get(sdkId);
-    if (!group) return;
-    return this.#ambiguity(sdkId, group, snapshot)?.problem ?? group.latestId;
+  resolveAcknowledgement(sdkId: string) {
+    return this.#ambiguity(sdkId) ?? this.#latestIds.get(sdkId);
   }
 
-  project(snapshot: AgentUiSnapshot): ReadonlyMap<string, AISdkApproval> {
-    this.#groups.forEach((group, sdkId) => {
-      const ambiguity = this.#ambiguity(sdkId, group, snapshot);
-      ambiguity?.pending.forEach(({ approval, id }) => {
-        this.#bindings.set(id, { ...approval, ambiguity: ambiguity.problem });
-      });
+  project(): ReadonlyMap<string, AISdkApproval> {
+    this.#bindings.forEach((approval, id) => {
+      const { sdkId, [sdkPart]: part } = approval;
+      if (!isApprovalRequest(part, sdkId)) return;
+      const ambiguity = this.#ambiguity(sdkId);
+      if (ambiguity) this.#bindings.set(id, { ...approval, ambiguity });
     });
     return this.#bindings;
   }
 
-  #ambiguity(sdkId: string, group: ApprovalGroup, snapshot: AgentUiSnapshot) {
-    if (group.count < 2) return;
-    const pending = snapshot.interrupts.flatMap(({ decision, id }) => {
-      const approval = this.#bindings.get(id);
-      return !decision && approval?.sdkId === sdkId ? [{ approval, id }] : [];
-    });
-    if (pending.length < 2) return;
-    const toolNames = pending.map(({ approval }) => approval.toolName);
-    const problem: AmbiguousApproval = {
-      code: "ambiguous-approval-id",
-      message: `AI SDK approval "${sdkId}" is shared by pending tools ${toolNames.join(", ")}.`,
-      toolNames,
-    };
-    return { pending, problem };
+  #ambiguity(sdkId: string) {
+    const waiting = this.#waiting.get(sdkId);
+    return waiting && waiting.length > 1
+      ? ambiguousApproval(sdkId, waiting)
+      : undefined;
   }
 }

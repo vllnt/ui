@@ -124,12 +124,14 @@ invocation that requests that ID. The first accepted decision for an invocation
 settles its interrupt, and repeated acknowledgements in that interval leave it
 settled.
 
-When multiple pending tools share an SDK approval ID, the SDK cannot tell their
-requests apart. Each binding has an `ambiguity` with code `ambiguous-approval-id`
-and the tool names. `respondToAISdkApproval` returns that problem without
-submitting a decision and resolves to `undefined` after a successful submission.
-A trusted acknowledgement for that ID reports the same problem and leaves every
-request pending. Give each tool call a unique ID.
+Pass the current chat and approval binding to `respondToAISdkApproval`. It
+submits only when exactly one SDK part with that approval ID is in
+`approval-requested` and it belongs to the selected tool. Show the binding's
+`ambiguity` or the helper's `ambiguous-approval-id` result to explain the refusal
+and identify the waiting tools. While several SDK requests are waiting, a host
+acknowledgement for that ID settles none of them. The host can finish or remove
+one of the requests to resolve ambiguity. A part with terminal output no longer
+counts as waiting. Give each tool call a unique ID.
 
 Standalone sources keep the first entry for each SDK source ID per message.
 Duplicate entries are a no-op. Differing content reports

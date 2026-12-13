@@ -6,7 +6,11 @@ import {
 } from "@vllnt/ui-core/agent";
 import type { DynamicToolUIPart, ToolUIPart, UIMessage } from "ai";
 
-import { type AISdkApproval, ApprovalBindings } from "./approvals";
+import {
+  type AISdkApproval,
+  ApprovalBindings,
+  approvalToolName,
+} from "./approvals";
 import {
   applicationEvent,
   applyEvents,
@@ -194,7 +198,6 @@ function hydrateData(
   if (event.type !== "resume") return [event];
   const interruptId = approvalBindings.resolveAcknowledgement(
     event.interruptId,
-    snapshot,
   );
   if (interruptId === undefined)
     return {
@@ -287,11 +290,10 @@ function projectTool(
   context: MessageProjection,
 ) {
   const { approvalBindings, message, problems, toolIds } = context;
-  const name =
-    part.type === "dynamic-tool" ? part.toolName : part.type.slice(5);
+  const name = approvalToolName(part);
   const callId = availableId(part.toolCallId, toolIds);
   const binding = part.approval && {
-    interruptId: approvalBindings.allocate(part.approval.id),
+    interruptId: approvalBindings.allocate(part, part.approval.id),
     sdkId: part.approval.id,
   };
   const next = applyIdentifiedPart(
@@ -305,10 +307,7 @@ function projectTool(
     }),
   );
   if (next !== snapshot && binding)
-    approvalBindings.bind(binding.interruptId, {
-      sdkId: binding.sdkId,
-      toolName: name,
-    });
+    approvalBindings.bind(binding.interruptId, binding.sdkId, part);
   return next;
 }
 
@@ -403,7 +402,7 @@ export function projectAISdkMessages(
       ? applyProjection(snapshot, [responseError(error)], problems)
       : snapshot;
   return {
-    approvals: approvalBindings.project(final),
+    approvals: approvalBindings.project(),
     problems,
     snapshot: final,
   };
