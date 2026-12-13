@@ -35,20 +35,16 @@ export interface RendererBuild {
 export async function assertRendererBuildInputs(
   { workingDirectory, metafile }: RendererBuild,
   source: string,
-  peerDirectory?: string,
 ) {
-  const approvedRoots = [join(await realpath(source), "src")];
-  if (peerDirectory) approvedRoots.push(peerDirectory);
+  const sourceRoot = join(await realpath(source), "src");
   const forbidden = [];
   for (const input of Object.keys(metafile.inputs)) {
     const path = await realpath(resolve(workingDirectory, input));
     if (
       badgeInputs.has(path) ||
       path === join(uiDirectory, "styles.css") ||
-      approvedRoots.some((root) =>
-        path.startsWith(root + sep) &&
-        !relative(root, path).split(sep).includes("node_modules"),
-      )
+      (path.startsWith(sourceRoot + sep) &&
+        !relative(sourceRoot, path).split(sep).includes("node_modules"))
     ) {
       continue;
     }

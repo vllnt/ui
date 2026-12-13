@@ -22,13 +22,13 @@ export async function packRenderer(
   builds: readonly [RendererBuild, ...RendererBuild[]],
 ) {
   await readRendererManifest(source, target);
+  for (const build of builds) {
+    await assertRendererBuildInputs(build, source);
+  }
   const { peer } = rendererTargets[target];
   const peerDirectory = peer
     ? await realpath(join(packagesDirectory, `ui-${target}/node_modules`, peer))
     : undefined;
-  for (const build of builds) {
-    await assertRendererBuildInputs(build, source, peerDirectory);
-  }
   await mkdir(scratch);
   const tarball = join(scratch, "renderer.tgz");
   execFileSync("pnpm", ["pack", "--out", tarball], {

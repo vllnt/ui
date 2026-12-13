@@ -116,6 +116,14 @@ const negatives: Negative[] = [
     error: /Forbidden renderer build inputs:.*node_modules\/react\//,
   },
   {
+    name: "the matching Svelte peer inlined by the original esbuild build",
+    importer: "bundled-svelte.js",
+    source: 'export { cubicIn } from "svelte/easing";',
+    bundle: true,
+    error: /Forbidden renderer build inputs:.*node_modules\/svelte\/src\/easing\//,
+    target: "svelte",
+  },
+  {
     name: "a computed dynamic import",
     importer: "badge.js",
     source: "\nexport const load = (name) => import(name);\n",
@@ -207,7 +215,10 @@ test("packs and checks all four private renderer manifests with disposable Badge
           const result = await build({
             absWorkingDir: fixture,
             entryPoints: [input],
-            nodePaths: [join(packagesDirectory, "ui/node_modules")],
+            nodePaths: [
+              join(packagesDirectory, `ui-${target}/node_modules`),
+              join(packagesDirectory, "ui/node_modules"),
+            ],
             bundle: true,
             format: "esm",
             platform: "browser",
@@ -216,7 +227,7 @@ test("packs and checks all four private renderer manifests with disposable Badge
           });
           assert.ok(
             Object.values(result.metafile.outputs).every(({ imports }) => imports.length === 0),
-            "The bundled React fixture must have no external imports.",
+            "The bundled dependency fixture must have no external imports.",
           );
           await writeFile(
             join(fixture, "dist", importer),

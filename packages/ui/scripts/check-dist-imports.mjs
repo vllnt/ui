@@ -98,7 +98,7 @@ function resolvesToFile(specifier) {
 /** Why a specifier in dist fails under Node ESM, or `undefined` when it is fine. */
 function problemInDist(specifier) {
   if (isStylesheet(specifier)) {
-    return "is a stylesheet, which Node ESM cannot load. Add it with @import to styles.css or flow-diagram.css (a new CSS file goes in the lists in tsup.config.ts and this check); the build then drops it from dist.";
+    return "is a stylesheet, which Node ESM cannot load. Add it with @import to a shipped CSS file and list that file in tsup.config.ts so the build drops the import from dist.";
   }
   if (isNextImport(specifier)) {
     if (specifier === "next") return undefined;
@@ -252,14 +252,29 @@ for (const entry of readdirSync(distributionDirectory, { recursive: true })) {
   }
 }
 
+function shippedStylesheets(entry) {
+  const path = resolve(packageDirectory, entry);
+  if (!existsSync(path)) return [];
+  if (!statSync(path).isDirectory()) return isStylesheet(path) ? [path] : [];
+  return readdirSync(path, { recursive: true, withFileTypes: true })
+    .filter((file) => file.isFile() && isStylesheet(file.name))
+    .map((file) => join(file.parentPath, file.name));
+}
+
 const stylesheetExports = Object.values(manifest.publishConfig?.exports ?? manifest.exports)
-  .filter((target) => typeof target === "string" && isStylesheet(target));
-const stylesheets = stylesheetExports.flatMap((file) =>
-  stylesheetImports(
-    readFileSync(join(packageDirectory, file), "utf8"),
+  .filter((target) => typeof target === "string" && isStylesheet(target))
+  .map((target) => resolve(packageDirectory, target));
+const stylesheetFiles = new Set([
+  ...stylesheetExports,
+  ...manifest.files.flatMap(shippedStylesheets),
+]);
+const stylesheets = [...stylesheetFiles].flatMap((path) => {
+  const file = `./${relative(packageDirectory, path)}`;
+  return stylesheetImports(readFileSync(path, "utf8"), file).map((specifier) => ({
     file,
-  ).map((specifier) => ({ file, specifier })),
-);
+    specifier,
+  }));
+});
 
 const rendererFailures = [...builtModules].flatMap(([file, specifiers]) =>
   specifiers

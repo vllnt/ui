@@ -48,6 +48,7 @@ function checkFixture(files: Readonly<Record<string, string>>) {
   writeFileSync(
     join(directory, "package.json"),
     JSON.stringify({
+      files: ["dist", "flow-diagram.css", "styles.css", "themes"],
       name: "@vllnt/ui",
       peerDependencies: {
         "@ai-sdk/react": "4.0.196",
@@ -431,14 +432,16 @@ describe("the published dist renderer boundary", () => {
   });
 
   it.each([
-    '@IMPORT "vue/styles.css";',
-    '@IMPORT URL("vue/styles.css");',
-    "@IMPORT url(vue/styles.css) screen;",
-  ])("rejects a framework CSS dependency in %s", (source) => {
-    const result = checkFixture({ "styles.css": source });
+    ["styles.css", '@IMPORT "vue/styles.css";'],
+    ["styles.css", '@IMPORT URL("vue/styles.css");'],
+    ["styles.css", "@IMPORT url(vue/styles.css) screen;"],
+    ["themes/extra.css", '@IMPORT "vue/styles.css";'],
+    ["dist/nested/extra.css", '@IMPORT "vue/styles.css";'],
+  ])("rejects a framework CSS dependency in %s with %s", (file, source) => {
+    const result = checkFixture({ [file]: source });
     expect(result.status).toBe(1);
     expect(result.output).toContain(
-      './styles.css: "vue/styles.css" reaches a non-React web renderer',
+      `./${file}: "vue/styles.css" reaches a non-React web renderer`,
     );
   });
 });
