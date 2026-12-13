@@ -699,6 +699,16 @@ try {
   }
   await assertResolvableRelativeSpecifiers(packedDirectory);
   await checkViteConsumer(tarballPath, manifest);
+  await checkViteConsumer(tarballPath, manifest, { autoInstallPeers: false });
+  const coreOutput = run("pnpm", ["pack", "--pack-destination", temporaryDirectory],
+    resolve(packageDirectory, "../ui-core"));
+  const coreTarball = coreOutput.split("\n").at(-1);
+  if (!coreTarball?.endsWith(".tgz")) {
+    throw new Error(`Could not identify packed core tarball from: ${coreOutput}`);
+  }
+  await checkViteConsumer(tarballPath, manifest, {
+    coreTarballPath: resolve(packageDirectory, "../ui-core", coreTarball),
+  });
   await checkNextConsumer(tarballPath, manifest, {
     withMutations: true,
     withUpgrade: false,

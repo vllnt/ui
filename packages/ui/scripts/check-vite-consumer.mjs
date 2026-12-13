@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
+import { gzipSync } from "node:zlib";
 
 import { isWebRenderer, webRendererPackages } from "./renderers/module-edges.mjs";
 
@@ -25,8 +26,90 @@ function run(command, args, cwd) {
   assert.equal(result.status, 0, `${command} failed (exit ${result.status}).`);
 }
 
-/** Build and render the real tarball outside the workspace, without Next or non-React web renderers. */
-export async function checkViteConsumer(tarballPath, packedManifest) {
+async function checkBrowser(page, withSdk) {
+  if (withSdk) {
+    await page.getByRole("heading", { name: "Vite AI SDK consumer" }).waitFor();
+    for (const decision of ["Approve", "Deny"]) {
+      await page.getByRole("button", { name: "Start response" }).click();
+      await page.getByText("Lookup", { exact: true }).waitFor();
+      await page.getByText("Publish record", { exact: true }).waitFor();
+      const approval = page.getByRole("group", { name: "Publish approval" });
+      await approval.getByText("Approve Publish record?", { exact: true }).waitFor();
+      await page.getByRole("button", { name: decision, exact: true }).click();
+      const continuation = page.getByRole("button", { name: "Continue response" });
+      await continuation.waitFor();
+      await approval.getByText("Pending", { exact: true }).waitFor();
+      await continuation.click();
+      const finalStatus = decision === "Approve" ? "Approved" : "Denied";
+      await approval.getByText(finalStatus, { exact: true }).waitFor();
+      if (decision === "Approve") {
+        await page.getByText("Tool output", { exact: true }).last().click();
+        await page.getByText('"Published record"', { exact: true }).waitFor();
+      } else {
+        await page.getByText("Tool output was denied.", { exact: true }).waitFor();
+      }
+      await page.reload();
+    }
+    console.log("Vite AI SDK consumer: real useChat rendered both tools and kept both choices pending until the host acknowledged them.");
+    return;
+  }
+
+  await page.getByRole("heading", { name: "Vite consumer without Next" }).waitFor();
+  assert.equal(await page.getByRole("main").getAttribute("id"), "main");
+  assert.equal(await page.locator("header").textContent(), "Consumer header");
+  assert.equal(await page.locator("footer").textContent(), "Consumer footer");
+  const link = page.getByRole("link", { name: "Plain package link" });
+  assert.equal(await link.getAttribute("href"), "#destination");
+  await link.click();
+  await page.waitForURL("**/#destination");
+  const image = page.getByRole("img", { name: "Consumer portrait" });
+  await image.waitFor();
+  await page.waitForFunction(() => {
+    const image = document.querySelector("img");
+    return image?.complete && image.naturalWidth > 0;
+  });
+  await page.getByText("SDK-free tool", { exact: true }).waitFor();
+  await page.getByRole("textbox", { name: "Search the consumer" }).fill("vite");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page.waitForURL("**/?search=vite");
+  assert.equal(await page.getByRole("textbox").inputValue(), "vite");
+  console.log("Vite consumer: render smoke passed (shell, link, image, search and SDK-free tool).");
+}
+
+async function checkBundle(consumer, withSdk) {
+  const dist = join(consumer, "dist");
+  const inputs = JSON.parse(await readFile(join(dist, "bundle-modules.json"), "utf8"));
+  assert.deepEqual(inputs.filter(isWebRenderer), [], "The React bundle must have no non-React web renderer inputs.");
+  const sdkInputs = inputs.filter((path) =>
+    /\/node_modules\/(?:ai|@ai-sdk\/[^/]+)\//.test(path),
+  );
+  if (withSdk) {
+    assert.ok(sdkInputs.some((path) => path.includes("/@ai-sdk/react/")));
+    assert.ok(sdkInputs.some((path) => path.includes("/node_modules/ai/")));
+    assert.ok(inputs.some((path) => path.endsWith("/dist/adapters/ai-sdk.js")));
+  } else {
+    assert.deepEqual(sdkInputs, [], "The ordinary bundle must have zero SDK input modules.");
+    assert.ok(inputs.every((path) =>
+      !/\/node_modules\/(?:three|@react-three\/fiber|@vllnt\/ui-core)\//.test(path) &&
+      !path.endsWith("/dist/adapters/ai-sdk.js"),
+    ), "The ordinary bundle must stay clear of the 3D packages and the AI SDK adapter.");
+  }
+  console.log(`Vite consumer: ${sdkInputs.length} SDK input modules.`);
+  const assets = join(dist, "assets");
+  for (const file of await readdir(assets)) {
+    if (!file.endsWith(".js")) continue;
+    const chunk = await readFile(join(assets, file));
+    console.log(`Vite consumer: ${file} ${chunk.length} B raw, ${gzipSync(chunk).length} B gzip.`);
+  }
+}
+
+/** Build and render the published web package, with optional SDK coverage. */
+export async function checkViteConsumer(
+  tarballPath,
+  packedManifest,
+  { autoInstallPeers = true, coreTarballPath } = {},
+) {
+  const withSdk = coreTarballPath !== undefined;
   const started = performance.now();
   const cacheDirectory = join(homedir(), ".cache", "ui");
   await mkdir(cacheDirectory, { recursive: true });
@@ -38,6 +121,11 @@ export async function checkViteConsumer(tarballPath, packedManifest) {
     await cp(join(packageDirectory, "test/fixtures/vite-consumer"), consumer, {
       recursive: true,
     });
+    if (withSdk) {
+      await cp(join(packageDirectory, "test/fixtures/vite-ai-sdk-consumer"), consumer, {
+        recursive: true,
+      });
+    }
     const manifestPath = join(consumer, "package.json");
     const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
     const workspaceManifest = JSON.parse(
@@ -48,7 +136,9 @@ export async function checkViteConsumer(tarballPath, packedManifest) {
       (name) => !packedManifest.peerDependenciesMeta?.[name]?.optional,
     );
     manifest.dependencies = { "@vllnt/ui": `file:${tarballPath}` };
-    for (const name of [...peers, "vite"]) {
+    const tools = ["typescript", "@types/node", "@types/react", "@types/react-dom"];
+    const sdkPackages = withSdk ? ["ai", "@ai-sdk/react", "zod"] : [];
+    for (const name of [...peers, ...tools, ...sdkPackages, "vite"]) {
       const owner =
         name === "vite" ? resolve(packageDirectory, "../..") : packageDirectory;
       const installed = JSON.parse(
@@ -59,10 +149,15 @@ export async function checkViteConsumer(tarballPath, packedManifest) {
       );
       manifest.dependencies[name] = installed.version;
     }
+    if (withSdk) {
+      manifest.dependencies["@vllnt/ui-core"] = `file:${coreTarballPath}`;
+      // The SDK provider declarations import these types without declaring them.
+      manifest.devDependencies = { "@types/json-schema": "7.0.15" };
+    }
     await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 
     console.log(
-      "Vite consumer: install the packed tarball and real peers outside the workspace.",
+      `Vite consumer: install packed web${withSdk ? " and core with SDK" : ""} (auto peers ${autoInstallPeers}).`,
     );
     run(
       "pnpm",
@@ -71,7 +166,7 @@ export async function checkViteConsumer(tarballPath, packedManifest) {
         "--ignore-workspace",
         "--ignore-scripts",
         "--prefer-offline",
-        "--config.auto-install-peers=false",
+        ...(autoInstallPeers ? [] : ["--config.auto-install-peers=false"]),
       ],
       consumer,
     );
@@ -89,37 +184,23 @@ export async function checkViteConsumer(tarballPath, packedManifest) {
       "Vite consumer must have no non-React web renderers in its lockfile or installed tree.",
     );
 
-    await writeFile(
-      join(consumer, "assert-isolation.mjs"),
-      `import assert from "node:assert/strict";
-import { realpathSync } from "node:fs";
-import { createRequire } from "node:module";
-import { sep } from "node:path";
-import { fileURLToPath } from "node:url";
-
-const entry = realpathSync(fileURLToPath(import.meta.resolve("@vllnt/ui")));
-assert.ok(entry.startsWith(process.cwd() + sep), "Packed UI must live inside the isolated consumer.");
-for (const resolver of [createRequire(import.meta.url), createRequire(entry)]) {
-  for (const specifier of ${JSON.stringify(["next", "next/link", "next/image", "next/navigation", ...webRendererPackages])}) {
-    assert.throws(() => resolver.resolve(specifier), { code: "MODULE_NOT_FOUND" }, specifier + " must not resolve.");
-  }
-}
-console.log("Vite consumer: no Next or non-React web renderers resolve from the app or packed package.");
-`,
-    );
-    run(process.execPath, ["assert-isolation.mjs"], consumer);
-
-    console.log(
-      `Vite consumer: isolated vite build (Vite ${manifest.dependencies.vite}).`,
-    );
-    run("pnpm", ["--ignore-workspace", "run", "build"], consumer);
-    console.log("Vite consumer: isolated vite build passed.");
+    if (!withSdk) {
+      run(
+        process.execPath,
+        ["--experimental-import-meta-resolve", "assert-isolation.mjs", ...webRendererPackages],
+        consumer,
+      );
+    }
+    run(process.execPath, ["node_modules/typescript/bin/tsc", "--skipLibCheck", "false"], consumer);
+    console.log("Vite consumer: typecheck passed with skipLibCheck disabled.");
+    run(process.execPath, ["node_modules/vite/bin/vite.js", "build"], consumer);
+    await checkBundle(consumer, withSdk);
 
     const { chromium } = await import("playwright");
     if (!existsSync(chromium.executablePath())) {
       run(
-        "./node_modules/.bin/playwright",
-        ["install", "--no-shell", "chromium"],
+        "pnpm",
+        ["exec", "playwright", "install", "--no-shell", "chromium"],
         packageDirectory,
       );
     }
@@ -143,36 +224,8 @@ console.log("Vite consumer: no Next or non-React web renderers resolve from the 
       console.error(`Vite consumer: browser error: ${error.message}`);
     });
     await page.goto(server.resolvedUrls.local[0]);
-    await page
-      .getByRole("heading", { name: "Vite consumer without Next" })
-      .waitFor();
-    assert.equal(await page.getByRole("main").getAttribute("id"), "main");
-    assert.equal(await page.locator("header").textContent(), "Consumer header");
-    assert.equal(await page.locator("footer").textContent(), "Consumer footer");
-    const link = page.getByRole("link", { name: "Plain package link" });
-    assert.equal(await link.getAttribute("href"), "#destination");
-    await link.click();
-    await page.waitForURL("**/#destination");
-    const image = page.getByRole("img", { name: "Consumer portrait" });
-    await image.waitFor();
-    await page.waitForFunction(() => {
-      const image = document.querySelector("img");
-      return image?.complete && image.naturalWidth > 0;
-    });
-    await page
-      .getByRole("textbox", { name: "Search the consumer" })
-      .fill("vite");
-    await page.getByRole("button", { name: "Search", exact: true }).click();
-    await page.waitForURL("**/?search=vite");
-    assert.equal(await page.getByRole("textbox").inputValue(), "vite");
-    assert.deepEqual(
-      errors,
-      [],
-      "The built consumer must render without browser errors.",
-    );
-    console.log(
-      "Vite consumer: render smoke passed (shell, plain link, loaded image, search navigation).",
-    );
+    await checkBrowser(page, withSdk);
+    assert.deepEqual(errors, [], "The built consumer must render without browser errors.");
   } finally {
     try {
       await browserContext?.close();
