@@ -1,6 +1,6 @@
 "use client";
 
-import { useChat } from "@ai-sdk/react";
+import { Chat, useChat } from "@ai-sdk/react";
 import {
   projectAISdkMessages,
   respondToAISdkApproval,
@@ -53,18 +53,21 @@ const transport: ChatTransport<UIMessage> = {
 
 function Fixture() {
   const [hostAck, setHostAck] = useState<unknown>();
-  const chat = useChat({
-    id: "consumer",
-    onData(part) {
-      if (part.type === "data-agent-approval-ack") setHostAck(part.data);
-    },
-    transport,
-  });
+  const [chat] = useState(
+    () => new Chat({
+      id: "consumer",
+      onData(part) {
+        if (part.type === "data-agent-approval-ack") setHostAck(part.data);
+      },
+      transport,
+    }),
+  );
+  const { error, messages, sendMessage, status } = useChat({ chat });
   const [submitted, setSubmitted] = useState(false);
-  const { approvals, problems, snapshot } = projectAISdkMessages(chat.messages, {
-    ...(chat.error === undefined ? {} : { error: chat.error }),
+  const { approvals, problems, snapshot } = projectAISdkMessages(messages, {
+    ...(error === undefined ? {} : { error }),
     isTrustedApprovalAck: (messageId, data) => messageId === "reply" && data === hostAck,
-    status: chat.status,
+    status,
     streamId: chat.id,
   });
   if (problems[0]) throw new Error(problems[0].message);
@@ -82,7 +85,7 @@ function Fixture() {
   return (
     <main>
       <h1>Vite AI SDK consumer</h1>
-      <Button onClick={() => void chat.sendMessage({ text: "Look up record" })}>
+      <Button onClick={() => void sendMessage({ text: "Look up record" })}>
         Start response
       </Button>
       {snapshot.messages.flatMap((message) => message.parts).map((part) =>
@@ -107,7 +110,7 @@ function Fixture() {
         />
       )}
       {submitted && !decision && (
-        <Button onClick={() => void chat.sendMessage()}>Continue response</Button>
+        <Button onClick={() => void sendMessage()}>Continue response</Button>
       )}
     </main>
   );

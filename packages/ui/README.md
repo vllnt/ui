@@ -94,10 +94,39 @@ Strict library declaration checking also needs `@types/node` and
 `@types/json-schema` for the SDK's declarations. Include `node` in
 `compilerOptions.types`.
 
-Pass `useChat().messages` to `projectAISdkMessages(messages, { streamId,
-status, error })` to rebuild the current conversation frame. Keep `streamId`
-stable for the conversation. Project the merged message when a continuation
-reuses its assistant message ID.
+Create one `Chat` per conversation and pass it to `useChat({ chat })`.
+Project the messages returned by the hook and pass the same live `Chat` to
+`respondToAISdkApproval`. The helper checks the live messages at submission
+time because new approval requests can arrive between renders.
+
+```tsx
+import { Chat, useChat } from "@ai-sdk/react";
+import {
+  projectAISdkMessages,
+  respondToAISdkApproval,
+} from "@vllnt/ui/adapters/ai-sdk";
+import { useState } from "react";
+
+function useAgentChat() {
+  const [chat] = useState(() => new Chat({}));
+  const { messages, status, error } = useChat({ chat });
+  const projection = projectAISdkMessages(messages, {
+    streamId: chat.id,
+    status,
+    ...(error === undefined ? {} : { error }),
+  });
+
+  function respond(interruptId: string, action: "approve" | "deny") {
+    const approval = projection.approvals.get(interruptId);
+    if (approval) return respondToAISdkApproval(chat, approval, { action });
+  }
+
+  return { ...projection, respond };
+}
+```
+
+Keep `streamId` stable for the conversation. Project the merged message when
+a continuation reuses its assistant message ID.
 
 Text and reasoning IDs come from their respective ordinals within the message,
 for example `message-id:text:0`. Text, reasoning, and standalone sources share
@@ -124,14 +153,13 @@ invocation that requests that ID. The first accepted decision for an invocation
 settles its interrupt, and repeated acknowledgements in that interval leave it
 settled.
 
-Pass the current chat and approval binding to `respondToAISdkApproval`. It
-submits only when exactly one SDK part with that approval ID is in
-`approval-requested` and it belongs to the selected tool. Show the binding's
-`ambiguity` or the helper's `ambiguous-approval-id` result to explain the refusal
-and identify the waiting tools. While several SDK requests are waiting, a host
-acknowledgement for that ID settles none of them. The host can finish or remove
-one of the requests to resolve ambiguity. A part with terminal output no longer
-counts as waiting. Give each tool call a unique ID.
+`respondToAISdkApproval` submits only when exactly one SDK part with that
+approval ID is in `approval-requested` and it belongs to the selected tool.
+Show the binding's `ambiguity` or the helper's `ambiguous-approval-id` result to
+explain the refusal and identify the waiting tools. While several SDK requests
+are waiting, a host acknowledgement for that ID settles none of them. The host
+can finish or remove one of the requests to resolve ambiguity. A part with
+terminal output no longer counts as waiting. Give each tool call a unique ID.
 
 Standalone sources keep the first entry for each SDK source ID per message.
 Duplicate entries are a no-op. Differing content reports

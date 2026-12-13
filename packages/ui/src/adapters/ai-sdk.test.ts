@@ -587,6 +587,35 @@ describe("AI SDK adapter", () => {
     );
   });
 
+  it("refuses an approval when live Chat has a second request absent from the rendered snapshot", async () => {
+    const { history } = await concurrentApprovalHistory(false);
+    const [lookup, publish] = history;
+    if (!lookup || !publish) throw new Error("Missing tool requests.");
+
+    const chat = new Chat<UIMessage>({ messages: [lookup] });
+    const renderedMessages = chat.messages;
+    const projection = projectAISdkMessages(renderedMessages, {
+      streamId: chat.id,
+    });
+    const binding = approvalBinding(projection, "approval-a");
+    expect(binding.ambiguity).toBeUndefined();
+
+    chat.messages = [{ ...lookup, parts: [...lookup.parts, ...publish.parts] }];
+    const original = structuredClone(chat.messages);
+    const submit = vi.spyOn(chat, "addToolApprovalResponse");
+
+    const result = await respondToAISdkApproval(chat, binding, {
+      action: "approve",
+    });
+
+    expect(result).toMatchObject({
+      code: "ambiguous-approval-id",
+      toolNames: ["lookup", "publish"],
+    });
+    expect(submit).not.toHaveBeenCalled();
+    expect(chat.messages).toStrictEqual(original);
+  });
+
   it("refuses a stale binding when only a different tool matches in Chat", async () => {
     const { history } = await concurrentApprovalHistory(false);
     const chat = new Chat<UIMessage>({ messages: history });

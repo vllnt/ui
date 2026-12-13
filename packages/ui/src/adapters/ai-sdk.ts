@@ -1,4 +1,4 @@
-import type { UseChatHelpers } from "@ai-sdk/react";
+import type { Chat } from "@ai-sdk/react";
 import type { UIMessage } from "ai";
 
 import {
@@ -11,9 +11,9 @@ export {
   projectAISdkMessages,
 } from "./ai-sdk/project-messages";
 
-/** Submit a projected approval, or return its ambiguity without calling the SDK. */
+/** Check the live chat before submitting a projected approval. */
 export async function respondToAISdkApproval<TMessage extends UIMessage>(
-  chat: Pick<UseChatHelpers<TMessage>, "addToolApprovalResponse" | "messages">,
+  chat: Chat<TMessage>,
   approval: AISdkApproval,
   decision: { action: "approve" | "deny"; reason?: string },
 ) {
