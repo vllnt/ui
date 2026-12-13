@@ -8,6 +8,7 @@ import { archiveRevision, gitIn, stageDependencies, verifyRevision, within } fro
 const checkout = gitIn(process.cwd())("rev-parse", "--show-toplevel");
 const git = gitIn(checkout);
 const sha = verifyRevision(git);
+const target = process.argv[2] ?? "react";
 const cache = join(homedir(), ".cache", "ui");
 await mkdir(cache, { recursive: true });
 const directory = await mkdtemp(join(cache, "renderer-snapshot-"));
@@ -42,7 +43,7 @@ try {
   delete env.TSX_TSCONFIG_PATH;
   execFileSync(process.execPath, [
     "--import", "tsx", "scripts/renderers/parity/main.ts", "verify",
-    sha, snapshotSha256, run, evidence,
+    sha, snapshotSha256, run, evidence, target,
   ], { cwd: ui, env, stdio: "inherit" });
 
   const report = await readFile(join(run, "result.json"), "utf8");

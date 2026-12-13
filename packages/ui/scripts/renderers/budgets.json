@@ -4,8 +4,8 @@
     "maxGzipBytes": 10240,
     "maxGrowthBytes": 512,
     "baselines": {
-      "@vllnt/ui-wc ./dist/index.js": { "bytes": 19036, "gzipBytes": 6971 },
-      "@vllnt/ui-wc ./dist/badge.js": { "bytes": 19036, "gzipBytes": 6971 },
+      "@vllnt/ui-wc ./dist/index.js": { "bytes": 24459, "gzipBytes": 8957 },
+      "@vllnt/ui-wc ./dist/badge.js": { "bytes": 22312, "gzipBytes": 8302 },
       "@vllnt/ui-vue ./dist/index.js": { "bytes": 18951, "gzipBytes": 6935 },
       "@vllnt/ui-vue ./dist/badge.js": { "bytes": 18951, "gzipBytes": 6934 },
       "@vllnt/ui-svelte ./dist/index.js": { "bytes": 19221, "gzipBytes": 7069 },
@@ -17,8 +17,8 @@
   "css": {
     "maxBytes": 49152,
     "maxGzipBytes": 12288,
-    "baselineBytes": 31226,
-    "baselineGzipBytes": 5895,
+    "baselineBytes": 35155,
+    "baselineGzipBytes": 6667,
     "maxGrowthBytes": 512
   }
 }

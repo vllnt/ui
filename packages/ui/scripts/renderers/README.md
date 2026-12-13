@@ -19,3 +19,13 @@ Run `pnpm renderers test parity` to exercise the same assertions against deliber
 Run `pnpm renderers test isolation` to pack all four private renderer manifests with disposable Badge fixtures. The gate checks the original esbuild inputs, scans packed modules and CSS, and typechecks packed declarations with only the matching peer available. It compiles packed Svelte to check the generated JS and CSS. `budgets.json` sets raw and gzip caps and baseline growth limits for the complete CSS and for the minified JS of each runtime entry.
 
 The reported numbers cover the fixtures. As each renderer gains a production build, pass the built package directory and the original esbuild working directories and metafiles to `packRenderer` to check the actual package.
+
+## Web Components
+
+Run `pnpm renderers generate wc` to refresh the committed sources, `pnpm renderers check wc` to check drift, and `pnpm renderers verify wc` to build from a clean revision and compare the packed consumers. `pnpm renderers measure wc` reports minified raw and gzip bytes and the shared chunk inputs. The verifier exercises upgrade and native activation, and measures both JavaScript and CSS with the existing package gates.
+
+Load the renderer stylesheet once and call `defineBadge()`, `defineHeading()` and `defineButton()` in a deferred browser module. Importing the package alone is safe in Node. Each element has a light-DOM root available as `element.root` after connection. The host uses `display: contents`. Use the native inner element for IDs, ARIA references, listeners and authored classes, for example `<vllnt-badge tone="success" dot><span title="Status">Active</span></vllnt-badge>`. Plain text also works. Boolean attributes use presence, so `dot="false"` sets `dot` and `element.dot = false` clears it.
+
+`<vllnt-button type="submit" form="settings">Save</vllnt-button>` uses the inner button for activation and form association. The host retains its form inputs and moves other forwarded attributes to the root. After transfer, update those attributes on `element.root`. A Button with `as-child` uses the supplied element and its authored attributes take precedence. The generated package is private and client-only.
+
+Set `RENDERER_PARITY_REVIEW` to a directory under the UI cache to retain paired mobile JPEGs from both themes. The pixel gate compares the original lossless screenshots.

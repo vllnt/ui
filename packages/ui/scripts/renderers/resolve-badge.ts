@@ -31,3 +31,6 @@ export function resolveBadgeStyles({
     dotClass: dot ? statusDotVariants({ tone: dotTone }) : undefined,
   };
 }
+
+// The WC build shares the class resolver across all three entry points.
+export { cn, cva };

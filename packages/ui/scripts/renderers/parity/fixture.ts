@@ -83,6 +83,7 @@ const api = {
   setTheme,
   settle,
   sampleDotContrast,
+  measure,
   comparePixels,
   activity,
   async mount(fixtures: Fixture[]) {

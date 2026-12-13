@@ -9,20 +9,22 @@ if (extra.length === 0) {
     args = ["--test", join(import.meta.dirname, `${target}.test.ts`)];
   } else if (test && target === "parity") {
     args = [join(import.meta.dirname, "parity/main.ts"), command];
-  } else if (command === "verify" && target === "react") {
-    args = [join(import.meta.dirname, "parity/verify.ts")];
+  } else if (command === "verify" && (target === "react" || target === "wc")) {
+    args = [join(import.meta.dirname, "parity/verify.ts"), target];
+  } else if (target === "wc" && (command === "generate" || command === "check" || command === "measure" || command === "pack")) {
+    args = [join(import.meta.dirname, "targets/wc/command.ts"), command];
   }
 }
 
 if (!args) {
   const received = process.argv.slice(2).join(" ") || "no command";
   console.error(
-    `Unsupported renderer command (${received}). Usage: pnpm renderers test <model|styles|manifests|isolation|parity> or pnpm renderers verify react`,
+    `Unsupported renderer command (${received}). Usage: pnpm renderers test <model|styles|manifests|isolation|parity>, verify <react|wc>, or <generate|check|measure|pack> wc`,
   );
   process.exitCode = 1;
 } else {
   const env = { ...process.env };
-  if (target === "react" || target === "parity") delete env.NODE_PATH;
+  if (target === "react" || target === "parity" || target === "wc") delete env.NODE_PATH;
   const result = spawnSync(process.execPath, ["--import", "tsx", ...args], { env, stdio: "inherit" });
   if (result.error) console.error(result.error.message);
   process.exitCode = result.status ?? 1;

@@ -42,3 +42,22 @@ declare global {
     rendererAdapter: RendererAdapter<BadgeInput>;
   }
 }
+
+export type AdditionalInput = {
+  component: "heading" | "button";
+  children: string;
+  level?: 1 | 2 | 3 | 4 | 5 | 6;
+  headingSize?: 1 | 2 | 3 | 4 | 5 | 6;
+  size?: "default" | "icon" | "icon-lg" | "lg" | "sm";
+  variant?: "default" | "destructive" | "ghost" | "link" | "outline" | "secondary" | "unstyled";
+  attrs?: Record<string, string>;
+  className?: string;
+  link?: boolean;
+  disabled?: boolean;
+};
+
+declare global {
+  interface Window {
+    rendererAdditional: RendererAdapter<AdditionalInput>;
+  }
+}

@@ -28,6 +28,7 @@ export async function writeRendererStyles(
   outputDirectory: string,
   sources: readonly string[],
   markup: string,
+  suffix = "",
 ) {
   const css = await compileStyles({
     content: [
@@ -37,7 +38,8 @@ export async function writeRendererStyles(
     presets: [{ ...preset, content: [] }],
     safelist: ["dark"],
   });
-  const report = checkRendererCssSize(css);
-  await writeFile(join(outputDirectory, "styles.css"), css);
+  const stylesheet = suffix ? css.trimEnd() + suffix + "\n" : css;
+  const report = checkRendererCssSize(stylesheet);
+  await writeFile(join(outputDirectory, "styles.css"), stylesheet);
   return report;
 }

@@ -174,10 +174,11 @@ const negatives: Negative[] = [
     target: "svelte",
   },
   {
-    name: "795 B of JS growth below the hard cap",
+    name: "791 B of JS growth below the hard cap",
     importer: "badge.js",
     source: `\nexport const sizeProbe = "${"x".repeat(769)}";\n`,
-    error: /JS growth 795 B raw .* exceeds 512 B/,
+    error: /JS growth 791 B raw .* exceeds 512 B/,
+    target: "vue",
   },
 ];
 
