@@ -6,15 +6,15 @@ export {
   projectAISdkMessages,
 } from "./ai-sdk/project-messages";
 
-/** Submit an SDK approval decision. The host transport owns acknowledgement. */
+/** Submit a decision with the SDK approval ID. The host owns acknowledgement. */
 export function respondToAISdkApproval<TMessage extends UIMessage>(
   chat: Pick<UseChatHelpers<TMessage>, "addToolApprovalResponse">,
-  id: string,
+  sdkApprovalId: string,
   decision: { action: "approve" | "deny"; reason?: string },
 ) {
   return chat.addToolApprovalResponse({
     approved: decision.action === "approve",
-    id,
+    id: sdkApprovalId,
     ...(decision.reason === undefined ? {} : { reason: decision.reason }),
   });
 }

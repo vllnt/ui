@@ -61,7 +61,7 @@ function Fixture() {
     transport,
   });
   const [submitted, setSubmitted] = useState(false);
-  const { problems, snapshot } = projectAISdkMessages(chat.messages, {
+  const { approvalIds, problems, snapshot } = projectAISdkMessages(chat.messages, {
     ...(chat.error === undefined ? {} : { error: chat.error }),
     isTrustedApprovalAck: (messageId, data) => messageId === "reply" && data === hostAck,
     status: chat.status,
@@ -73,7 +73,9 @@ function Fixture() {
 
   async function respond(action: "approve" | "deny") {
     if (!approval) return;
-    await respondToAISdkApproval(chat, approval.id, { action });
+    const sdkId = approvalIds.get(approval.id);
+    if (sdkId === undefined) throw new Error("Missing SDK approval ID.");
+    await respondToAISdkApproval(chat, sdkId, { action });
     setSubmitted(true);
   }
 

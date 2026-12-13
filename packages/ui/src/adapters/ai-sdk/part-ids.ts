@@ -1,6 +1,6 @@
 export function availableId(
   preferredId: string,
-  used: ReadonlySet<string>,
+  used: Pick<ReadonlySet<string>, "has">,
 ): string {
   let id = preferredId;
   // eslint-disable-next-line functional/no-loop-statements -- Probe without growing the call stack.

@@ -204,6 +204,143 @@ describe("AI SDK adapter", () => {
     expect(projectAISdkMessages(history, options)).toEqual(projection);
   });
 
+  it.each(["separate messages", "merged continuation", "JSON reload"] as const)(
+    "projects reused SDK approval IDs through %s",
+    async (historyShape) => {
+      const sdkId = "approval-a";
+      const lookup = await sdkMessage([
+        { messageId: "lookup-turn", type: "start" },
+        { type: "start-step" },
+        toolInput("a", "first"),
+        requestApproval("a", sdkId),
+        { approvalId: sdkId, approved: true, type: "tool-approval-response" },
+        {
+          data: { approved: true, id: sdkId, reason: "Lookup confirmed" },
+          type: "data-agent-approval-ack",
+        },
+        { output: "Found", toolCallId: "a", type: "tool-output-available" },
+        { type: "finish-step" },
+        { type: "finish" },
+      ]);
+      const separate = historyShape === "separate messages";
+      const publish = await sdkMessage(
+        [
+          { messageId: separate ? "publish-turn" : lookup.id, type: "start" },
+          { type: "start-step" },
+          {
+            input: "second",
+            toolCallId: "a",
+            toolName: "publish",
+            type: "tool-input-available",
+          },
+          requestApproval("a", sdkId),
+          { type: "finish" },
+        ],
+        separate ? undefined : lookup,
+      );
+      const history = separate ? [lookup, publish] : [publish];
+      const persisted: UIMessage[] =
+        historyShape === "JSON reload"
+          ? JSON.parse(JSON.stringify(history))
+          : history;
+      const options = {
+        isTrustedApprovalAck: (messageId: string) =>
+          messageId === lookup.id || messageId === publish.id,
+        streamId: "chat",
+      };
+      expect(
+        persisted.flatMap(({ parts }) =>
+          parts.filter((part) => "toolCallId" in part),
+        ),
+      ).toMatchObject([
+        {
+          approval: { id: sdkId },
+          state: "output-available",
+          type: "tool-lookup",
+        },
+        {
+          approval: { id: sdkId },
+          state: "approval-requested",
+          type: "tool-publish",
+        },
+      ]);
+
+      const projection = projectAISdkMessages(persisted, options);
+      expect(
+        projection.snapshot.messages.flatMap(({ parts }) => parts),
+      ).toMatchObject([
+        {
+          callId: "a",
+          name: "lookup",
+          result: { output: "Found", status: "complete" },
+        },
+        { callId: "a:2", name: "publish", result: { status: "pending" } },
+      ]);
+      expect(projection.problems).toEqual([]);
+      const [lookupApproval, publishApproval] = projection.snapshot.interrupts;
+      expect(lookupApproval).toMatchObject({
+        callId: "a",
+        decision: { action: "approve", reason: "Lookup confirmed" },
+        id: sdkId,
+      });
+      expect(publishApproval).toEqual({
+        actions: ["approve", "deny"],
+        callId: "a:2",
+        id: `${sdkId}:2`,
+        prompt: "Approve publish?",
+      });
+      expect(projectAISdkMessages(persisted, options)).toEqual(projection);
+
+      const chat = new Chat<UIMessage>({ messages: persisted });
+      const submit = vi.spyOn(chat, "addToolApprovalResponse");
+      const sdkApprovalId = projection.approvalIds.get(`${sdkId}:2`);
+      expect(sdkApprovalId).toBe(sdkId);
+      if (sdkApprovalId === undefined)
+        throw new Error("Missing SDK approval ID.");
+      await respondToAISdkApproval(chat, sdkApprovalId, {
+        action: "approve",
+        reason: "Publish confirmed",
+      });
+      expect(submit).toHaveBeenCalledExactlyOnceWith({
+        approved: true,
+        id: sdkId,
+        reason: "Publish confirmed",
+      });
+      expect(projectAISdkMessages(chat.messages, options)).toEqual(projection);
+
+      const responded = chat.messages.at(-1);
+      if (!responded) throw new Error("Missing assistant response.");
+      expect(responded.parts.at(-1)).toMatchObject({
+        approval: { approved: true, id: sdkId },
+        state: "approval-responded",
+        type: "tool-publish",
+      });
+      const confirmed = await sdkMessage(
+        [
+          { messageId: responded.id, type: "start" },
+          {
+            data: { approved: true, id: sdkId, reason: "Publish confirmed" },
+            type: "data-agent-approval-ack",
+          },
+          { type: "finish" },
+        ],
+        responded,
+      );
+      const acknowledged = projectAISdkMessages(
+        [...chat.messages.slice(0, -1), confirmed],
+        options,
+      );
+      expect(acknowledged.problems).toEqual([]);
+      expect(acknowledged.snapshot.interrupts).toEqual([
+        lookupApproval,
+        {
+          ...publishApproval,
+          decision: { action: "approve", reason: "Publish confirmed" },
+        },
+      ]);
+    },
+  );
+
   it("projects real SDK message parts", async () => {
     const message = await sdkMessage(firstTurn);
     const { problems, snapshot } = projectAISdkMessages([message], {

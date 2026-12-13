@@ -107,7 +107,10 @@ if the SDK reuses an ID in a later step. Tools use a separate namespace and
 prefer their SDK call IDs. On a collision, the adapter uses the first free
 suffix (`:2`, `:3`, and so on).
 
-`respondToAISdkApproval` submits approve or deny through
+Each approval has its own core interrupt ID. It uses the SDK approval ID when
+free and the same suffix rule on collisions. Pass
+`approvalIds.get(interrupt.id)` from the projection to
+`respondToAISdkApproval` to submit approve or deny through
 `addToolApprovalResponse`. The SDK updates its local message immediately.
 Keep the UI pending until the host confirms the decision with a persisted
 `data-agent-approval-ack` part with `{ id, approved, reason? }`. Use the SDK
@@ -115,8 +118,11 @@ approval ID for `id`. The adapter accepts these parts only on assistant messages
 and only when `isTrustedApprovalAck(messageId, data)` confirms their provenance.
 Match the message and payload against the acknowledgement received from the
 trusted transport or loaded from authenticated host history. A message role or
-a payload shape alone cannot prove provenance. The first accepted decision
-settles the request, and repeated acknowledgements leave it settled.
+a payload shape alone cannot prove provenance. When an SDK approval ID is
+reused, persist each acknowledgement after its tool part and before the next
+invocation that requests that ID. The first accepted decision for an invocation
+settles its interrupt, and repeated acknowledgements in that interval leave it
+settled.
 
 Standalone sources keep the first entry for each SDK source ID per message.
 Duplicate entries are a no-op. Differing content reports
