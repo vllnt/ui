@@ -155,8 +155,8 @@ describe("the renderer guard catches", () => {
       {
         field: "devDependencies",
         name: "view-runtime",
-        specifier,
         reason,
+        specifier,
       },
     ]);
   });
