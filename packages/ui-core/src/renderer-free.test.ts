@@ -1,12 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
 
 import ts from "typescript";
 
-import { findRendererDependencies } from "../../../scripts/renderer-dependencies";
+import { findRendererDependencyViolations } from "../../../scripts/renderer-dependencies";
 
 const sourceDirectory = new URL("../src/", import.meta.url);
-const coreDirectory = resolve(import.meta.dirname, "..");
 
 const sourceExtension = /\.[cm]?[jt]sx?$/;
 const testFile = /\.test(?:-d)?\.[cm]?[jt]sx?$/;
@@ -128,9 +126,7 @@ describe("@vllnt/ui-core stays renderer-free", () => {
   it("declares no runtime, peer or optional dependency, and no renderer as a dev dependency", () => {
     expect(isRecord(manifest)).toBe(true);
     if (!isRecord(manifest)) return;
-    expect(
-      findRendererDependencies(manifest, coreDirectory, isRenderer),
-    ).toEqual([]);
+    expect(findRendererDependencyViolations(manifest, isRenderer)).toEqual([]);
     expect(manifest.dependencies).toBeUndefined();
     expect(manifest.peerDependencies).toBeUndefined();
     expect(manifest.optionalDependencies).toBeUndefined();
@@ -138,15 +134,29 @@ describe("@vllnt/ui-core stays renderer-free", () => {
 });
 
 describe("the renderer guard catches", () => {
-  it("a Vue alias in devDependencies", () => {
-    const manifest = { devDependencies: { "view-runtime": "npm:vue@3.5.47" } };
-    expect(
-      findRendererDependencies(manifest, coreDirectory, isRenderer),
-    ).toEqual([
+  it.each([
+    ["npm:vue@3.5.47", "renderer dependency"],
+    ["npm:@vue/compiler-dom@3.5.47", "renderer dependency"],
+    [
+      "https://registry.npmjs.org/vue/-/vue-3.5.47.tgz",
+      "unresolvable specifier",
+    ],
+    ["vue-3.5.47.tgz", "unresolvable specifier"],
+    ["1.2.3+build.tgz", "unresolvable specifier"],
+    ["git+https://example.invalid/vendor/repo.git", "unresolvable specifier"],
+    ["github:vendor/repo", "unresolvable specifier"],
+    ["file:../vendor", "unresolvable specifier"],
+    ["link:../vendor", "unresolvable specifier"],
+    ["portal:../vendor", "unresolvable specifier"],
+    ["patch:vendor@1.2.3#./fix.patch", "unresolvable specifier"],
+  ])("%s in devDependencies", (specifier, reason) => {
+    const manifest = { devDependencies: { "view-runtime": specifier } };
+    expect(findRendererDependencyViolations(manifest, isRenderer)).toEqual([
       {
         field: "devDependencies",
         name: "view-runtime",
-        specifier: "npm:vue@3.5.47",
+        specifier,
+        reason,
       },
     ]);
   });

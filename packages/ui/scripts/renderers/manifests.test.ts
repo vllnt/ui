@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { test } from "node:test";
 
-import { findRendererDependencies } from "../../../../scripts/renderer-dependencies";
+import { findRendererDependencyViolations } from "../../../../scripts/renderer-dependencies";
 
 interface Manifest {
   readonly name?: string;
@@ -80,13 +79,12 @@ for (const { target, peer, tools } of targets) {
 }
 
 const forbiddenRenderer = /(?:ui-(?:wc|vue|svelte|solid)|@(?:vue|sveltejs|solidjs)\/|(?:^|[/"@])(?:vue|svelte|solid-js|babel-preset-solid)(?:[/"@]|$))/;
-const reactDirectory = resolve(import.meta.dirname, "../..");
 
 function assertReactRendererIsolation(react: Manifest): void {
   for (const manifest of [react, react.publishConfig]) {
     if (!manifest) continue;
     assert.deepEqual(
-      findRendererDependencies(manifest, reactDirectory, (name) => forbiddenRenderer.test(name)),
+      findRendererDependencyViolations(manifest, (name) => forbiddenRenderer.test(name)),
       [],
     );
     assert.doesNotMatch(JSON.stringify(manifest.peerDependenciesMeta ?? {}), forbiddenRenderer);
@@ -103,15 +101,40 @@ test("the React package keeps its peers and exposes no new renderer", () => {
   }
 });
 
-for (const [field, specifier] of [
-  ["dependencies", "npm:vue@3.5.47"],
-  ["devDependencies", "npm:vue@3.5.47"],
-  ["optionalDependencies", "npm:@vue/compiler-dom@3.5.47"],
-  ["peerDependencies", "workspace:@vllnt/ui-vue@*"],
-  ["devDependencies", "workspace:../ui-vue"],
-  ["devDependencies", "link:../ui-vue"],
+test("the React manifest allows registry and workspace selectors", () => {
+  assertReactRendererIsolation({
+    devDependencies: {
+      "exact-version": "1.2.3",
+      "caret-range": "^1.2.3",
+      "comparator-range": ">=1 <2",
+      "hyphen-range": "1.2 - 2.3",
+      "alternative-range": "^1.2.3 || ^2",
+      "any-version": "*",
+      "dist-tag": "next",
+      "registry-alias": "npm:@example/tool@next",
+      "workspace-range": "workspace:^1.2.3",
+      "workspace-shorthand": "workspace:^",
+    },
+  });
+});
+
+for (const [field, specifier, reason] of [
+  ["dependencies", "npm:vue@3.5.47", "renderer dependency"],
+  ["devDependencies", "npm:vue@3.5.47", "renderer dependency"],
+  ["optionalDependencies", "npm:@vue/compiler-dom@3.5.47", "renderer dependency"],
+  ["peerDependencies", "workspace:@vllnt/ui-vue@*", "unresolvable specifier"],
+  ["devDependencies", "workspace:../ui-vue", "unresolvable specifier"],
+  ["devDependencies", "https://registry.npmjs.org/vue/-/vue-3.5.47.tgz", "unresolvable specifier"],
+  ["devDependencies", "vue-3.5.47.tgz", "unresolvable specifier"],
+  ["devDependencies", "1.2.3+build.tgz", "unresolvable specifier"],
+  ["devDependencies", "git+https://example.invalid/vendor/repo.git", "unresolvable specifier"],
+  ["devDependencies", "github:vendor/repo", "unresolvable specifier"],
+  ["devDependencies", "file:../vendor", "unresolvable specifier"],
+  ["devDependencies", "link:../vendor", "unresolvable specifier"],
+  ["devDependencies", "portal:../vendor", "unresolvable specifier"],
+  ["devDependencies", "patch:vendor@1.2.3#./fix.patch", "unresolvable specifier"],
 ] as const) {
-  test(`the React manifest rejects ${specifier} aliased in ${field}`, () => {
+  test(`the React manifest rejects ${specifier} in ${field}`, () => {
     const react = readManifest("ui");
     assert.throws(
       () =>
@@ -119,7 +142,7 @@ for (const [field, specifier] of [
           ...react,
           [field]: { ...react[field], "view-runtime": specifier },
         }),
-      /view-runtime/,
+      { actual: [{ field, name: "view-runtime", specifier, reason }] },
     );
   });
 }

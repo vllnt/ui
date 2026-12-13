@@ -1,6 +1,3 @@
-import { existsSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
-
 const dependencyFields = [
   "dependencies",
   "devDependencies",
@@ -8,41 +5,55 @@ const dependencyFields = [
   "peerDependencies",
 ] as const;
 
-// A workspace range such as "workspace:^" keeps the dependency's own name.
-const namedAlias = /^(?:npm:|workspace:(?=.+@))((?:@[^/@]+\/)?[^/@]+)(?:@|$)/;
-const pathAlias = /^(?:link:|workspace:(?=\.{1,2}\/|\/))(.+)/;
+const npmAlias = /^npm:((?:@[\w.-]+\/)?[\w.-]+)@(.+)$/;
+const workspacePrefix = "workspace:";
 
-function dependencyTarget(specifier: string, directory: string): string {
-  const path = pathAlias.exec(specifier)?.[1];
-  if (path) {
-    const manifestPath = resolve(directory, path, "package.json");
-    if (existsSync(manifestPath)) {
-      const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
-        name?: unknown;
-      };
-      if (typeof manifest.name === "string") return manifest.name;
-    }
-    return path;
-  }
-  return namedAlias.exec(specifier)?.[1] ?? specifier;
-}
+const versionPart = String.raw`(?:0|[1-9]\d*|[xX*])`;
+const identifiers = String.raw`[\da-zA-Z-]+(?:\.[\da-zA-Z-]+)*`;
+const version = String.raw`v?${versionPart}(?:\.${versionPart}){0,2}(?:-${identifiers})?(?:\+${identifiers})?`;
+const comparator = String.raw`(?:(?:<=|>=|~>|[<>=~^])[ \t]*)?${version}`;
+const rangeGroup = String.raw`(?:${version}[ \t]+-[ \t]+${version}|${comparator}(?:[ \t]+${comparator})*)`;
+const semverRange = new RegExp(
+  String.raw`^${rangeGroup}(?:[ \t]*\|\|[ \t]*${rangeGroup})*$`,
+);
+const distTag = /^(?!\.)[\w.!~*'()-]+$/;
+// Package managers can treat a tarball filename as a path even if it looks like a version.
+const tarball = /\.(?:tgz|tar(?:\.gz)?)$/i;
 
-export function findRendererDependencies(
+export function findRendererDependencyViolations(
   manifest: Partial<Record<(typeof dependencyFields)[number], unknown>>,
-  directory: string,
   isRenderer: (name: string) => boolean,
 ) {
   return dependencyFields.flatMap((field) => {
     const dependencies = manifest[field];
     if (!dependencies || typeof dependencies !== "object") return [];
 
-    return Object.entries(dependencies as Record<string, unknown>)
-      .filter(
-        ([name, specifier]) =>
-          isRenderer(name) ||
-          (typeof specifier === "string" &&
-            isRenderer(dependencyTarget(specifier, directory))),
-      )
-      .map(([name, specifier]) => ({ field, name, specifier }));
+    return Object.entries(dependencies as Record<string, unknown>).flatMap(
+      ([name, specifier]) => {
+        const entry = { field, name, specifier };
+        if (typeof specifier !== "string") {
+          return [{ ...entry, reason: "unresolvable specifier" }];
+        }
+
+        const value = specifier.trim();
+        const [, target = name, range = value] = npmAlias.exec(value) ?? [];
+        const workspace = value.startsWith(workspacePrefix);
+        const selection = workspace
+          ? value.slice(workspacePrefix.length)
+          : range;
+        const allowed =
+          !tarball.test(selection) &&
+          (semverRange.test(selection) ||
+            (workspace
+              ? selection === "^" || selection === "~"
+              : distTag.test(selection)));
+
+        if (!allowed) return [{ ...entry, reason: "unresolvable specifier" }];
+        if (isRenderer(name) || isRenderer(target)) {
+          return [{ ...entry, reason: "renderer dependency" }];
+        }
+        return [];
+      },
+    );
   });
 }
