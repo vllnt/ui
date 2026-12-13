@@ -48,6 +48,7 @@ function checkFixture(files: Readonly<Record<string, string>>) {
   writeFileSync(
     join(directory, "package.json"),
     JSON.stringify({
+      files: ["dist", "flow-diagram.css", "styles.css", "themes"],
       name: "@vllnt/ui",
       peerDependencies: {
         "@ai-sdk/react": "4.0.196",
@@ -70,6 +71,7 @@ function checkFixture(files: Readonly<Record<string, string>>) {
             import: "./dist/adapters/next.js",
             types: "./dist/adapters/next.d.ts",
           },
+          "./styles.css": "./styles.css",
           "./tailwind-preset": {
             require: { default: "./dist/tailwind-preset.cjs" },
           },
@@ -78,18 +80,25 @@ function checkFixture(files: Readonly<Record<string, string>>) {
       type: "module",
     }),
   );
-  mkdirSync(join(directory, "scripts"));
-  const script = join(directory, "scripts/check-dist-imports.mjs");
-  copyFileSync(
-    join(packageDirectory, "scripts/check-dist-imports.mjs"),
-    script,
-  );
+  mkdirSync(join(directory, "scripts/renderers"), { recursive: true });
+  const scripts = [
+    "scripts/check-dist-imports.mjs",
+    "scripts/renderers/css-imports.mjs",
+    "scripts/renderers/module-edges.mjs",
+  ];
+  scripts.forEach((file) => {
+    copyFileSync(join(packageDirectory, file), join(directory, file));
+  });
   symlinkSync(
     join(packageDirectory, "node_modules"),
     join(directory, "node_modules"),
     "dir",
   );
-  const result = spawnSync(process.execPath, [script], { encoding: "utf8" });
+  const result = spawnSync(
+    process.execPath,
+    [join(directory, "scripts/check-dist-imports.mjs")],
+    { encoding: "utf8" },
+  );
   return { output: result.stdout + result.stderr, status: result.status };
 }
 
@@ -406,6 +415,33 @@ describe("the published dist AI SDK boundary", () => {
     expect(result.status).toBe(1);
     expect(result.output).toContain(
       'dist/adapters/ai-sdk.js: "./adapters/ai-sdk"',
+    );
+  });
+});
+
+describe("the published dist renderer boundary", () => {
+  it.each(["import", "require"])("rejects a computed %s", (loader) => {
+    const file = "dist/index.js";
+    const result = checkFixture({
+      [file]: `export const load = (name) => ${loader}(name);`,
+    });
+    expect(result.status).toBe(1);
+    expect(result.output).toContain(
+      `${file}: "<computed name>" is an unresolvable import edge`,
+    );
+  });
+
+  it.each([
+    ["styles.css", '@IMPORT "vue/styles.css";'],
+    ["styles.css", '@IMPORT URL("vue/styles.css");'],
+    ["styles.css", "@IMPORT url(vue/styles.css) screen;"],
+    ["themes/extra.css", '@IMPORT "vue/styles.css";'],
+    ["dist/nested/extra.css", '@IMPORT "vue/styles.css";'],
+  ])("rejects a framework CSS dependency in %s with %s", (file, source) => {
+    const result = checkFixture({ [file]: source });
+    expect(result.status).toBe(1);
+    expect(result.output).toContain(
+      `./${file}: "vue/styles.css" reaches a non-React web renderer`,
     );
   });
 });

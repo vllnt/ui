@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const forbidden = ["next", "ai", "@ai-sdk/react", "@vllnt/ui-core", "three", "@react-three/fiber"];
+const forbidden = ["next", "ai", "@ai-sdk/react", "@vllnt/ui-core", "three", "@react-three/fiber", ...process.argv.slice(2)];
 const entry = realpathSync(fileURLToPath(import.meta.resolve("@vllnt/ui")));
 assert.ok(entry.startsWith(process.cwd() + sep), "Packed UI must live inside the isolated consumer.");
 

@@ -1,5 +1,5 @@
-import { copyFile, mkdir } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { copyFile, mkdir, realpath } from "node:fs/promises";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { build, type Metafile } from "esbuild";
@@ -25,6 +25,35 @@ const badgeInputs = new Set([
   ].map((path) => resolve(uiDirectory, path)),
   fileURLToPath(import.meta.resolve("tailwind-merge")),
 ]);
+
+export interface RendererBuild {
+  workingDirectory: string;
+  metafile: Metafile;
+}
+
+/** Check the build that produced the shipped JS, before rebundling it for size. */
+export async function assertRendererBuildInputs(
+  { workingDirectory, metafile }: RendererBuild,
+  source: string,
+) {
+  const sourceRoot = join(await realpath(source), "src");
+  const forbidden = [];
+  for (const input of Object.keys(metafile.inputs)) {
+    const path = await realpath(resolve(workingDirectory, input));
+    if (
+      badgeInputs.has(path) ||
+      path === join(uiDirectory, "styles.css") ||
+      (path.startsWith(sourceRoot + sep) &&
+        !relative(sourceRoot, path).split(sep).includes("node_modules"))
+    ) {
+      continue;
+    }
+    forbidden.push(input);
+  }
+  if (forbidden.length) {
+    throw new Error(`Forbidden renderer build inputs: ${forbidden.join(", ")}`);
+  }
+}
 
 /** Check all visited modules, including ones removed by tree shaking. */
 export function assertBadgeInputs({ inputs, outputs }: Metafile) {
@@ -55,7 +84,11 @@ export async function bundleBadgeResolver() {
   assertBadgeInputs(result.metafile);
   const [output] = result.outputFiles;
   if (!output) throw new Error("Badge resolver build produced no output.");
-  return output.text;
+  return {
+    code: output.text,
+    workingDirectory: uiDirectory,
+    metafile: result.metafile,
+  };
 }
 
 /** Build the one stylesheet shared by the web renderers, with its notices. */

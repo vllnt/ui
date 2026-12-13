@@ -25,6 +25,7 @@
  * Each optional adapter stays isolated throughout the published import graph,
  * including shared chunks and declarations. Ordinary exports cannot reach AI
  * SDK, the core agent entry, 3D packages or either adapter.
+ * Non-React web renderers and their frameworks are forbidden in all dist modules.
  *
  * Every bare import in dist must also name a package an app gets with @vllnt/ui: one in
  * `dependencies` or `peerDependencies`, or a Node builtin. A devDependency (for example
@@ -39,7 +40,13 @@ import { builtinModules } from "node:module";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import ts from "typescript";
+import { stylesheetImports } from "./renderers/css-imports.mjs";
+import {
+  isComputedSpecifier,
+  isWebRenderer,
+  moduleSpecifiers,
+  packageNameOf,
+} from "./renderers/module-edges.mjs";
 
 const packageDirectory = resolve(import.meta.dirname, "..");
 const distributionDirectory = join(packageDirectory, "dist");
@@ -53,12 +60,6 @@ const installedWithPackage = new Set([
   ...builtinModules,
 ]);
 const specifierPattern = /\b(?:from|import)\s*(?:\(\s*)?(["'])([^"']+)\1/g;
-const stylesheetImportPattern = /^@import\s+["']([^"']+\.css)["']/gm;
-
-function packageNameOf(specifier) {
-  const nameLength = specifier.startsWith("@") ? 2 : 1;
-  return specifier.split("/").slice(0, nameLength).join("/");
-}
 
 function deepDependencyImport(specifier) {
   if (/^(?:\.|\/|node:)/.test(specifier)) return undefined;
@@ -97,7 +98,7 @@ function resolvesToFile(specifier) {
 /** Why a specifier in dist fails under Node ESM, or `undefined` when it is fine. */
 function problemInDist(specifier) {
   if (isStylesheet(specifier)) {
-    return "is a stylesheet, which Node ESM cannot load. Add it with @import to styles.css or flow-diagram.css (a new CSS file goes in the lists in tsup.config.ts and this check); the build then drops it from dist.";
+    return "is a stylesheet, which Node ESM cannot load. Add it with @import to a shipped CSS file and list that file in tsup.config.ts so the build drops the import from dist.";
   }
   if (isNextImport(specifier)) {
     if (specifier === "next") return undefined;
@@ -112,60 +113,11 @@ function problemInDist(specifier) {
 
 /** Why an `@import` in a shipped CSS file would break an app, or `undefined` when it is fine. */
 function problemInStyles(specifier) {
+  if (isWebRenderer(specifier)) return "reaches a non-React web renderer.";
   if (!(packageNameOf(specifier) in dependencies)) {
     return `is not in dependencies, so an app that installs @vllnt/ui would not have ${packageNameOf(specifier)}.`;
   }
   return resolvesToFile(specifier) ? undefined : "does not resolve to a file.";
-}
-
-/** Module imports and path references, excluding comments that only describe imports. */
-function moduleSpecifiers(file) {
-  const source = ts.createSourceFile(
-    file,
-    readFileSync(file, "utf8"),
-    ts.ScriptTarget.Latest,
-  );
-  const specifiers = new Set(
-    source.referencedFiles.map(({ fileName }) =>
-      isAbsolute(fileName) ? fileName : `./${fileName}`,
-    ),
-  );
-  for (const { fileName } of source.typeReferenceDirectives) {
-    specifiers.add(fileName);
-  }
-  function visit(node) {
-    if (
-      (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) &&
-      node.moduleSpecifier &&
-      ts.isStringLiteral(node.moduleSpecifier)
-    ) {
-      specifiers.add(node.moduleSpecifier.text);
-    } else if (
-      ts.isCallExpression(node) &&
-      (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
-        (ts.isIdentifier(node.expression) &&
-          node.expression.text === "require")) &&
-      node.arguments[0] &&
-      ts.isStringLiteralLike(node.arguments[0])
-    ) {
-      specifiers.add(node.arguments[0].text);
-    } else if (
-      ts.isExternalModuleReference(node) &&
-      node.expression &&
-      ts.isStringLiteral(node.expression)
-    ) {
-      specifiers.add(node.expression.text);
-    } else if (
-      ts.isImportTypeNode(node) &&
-      ts.isLiteralTypeNode(node.argument) &&
-      ts.isStringLiteral(node.argument.literal)
-    ) {
-      specifiers.add(node.argument.literal.text);
-    }
-    ts.forEachChild(node, visit);
-  }
-  visit(source);
-  return [...specifiers];
 }
 
 /** Every condition of a published export, including wildcard component entries. */
@@ -274,7 +226,7 @@ const builtModules = new Map(
   readdirSync(distributionDirectory, { recursive: true })
     .map((entry) => join(distributionDirectory, String(entry)))
     .filter((file) => /\.(?:[cm]?js|d\.[cm]?ts)$/.test(file))
-    .map((file) => [file, moduleSpecifiers(file)]),
+    .map((file) => [file, moduleSpecifiers(file, readFileSync(file, "utf8"))]),
 );
 
 const importers = new Map();
@@ -300,12 +252,41 @@ for (const entry of readdirSync(distributionDirectory, { recursive: true })) {
   }
 }
 
-const stylesheets = ["styles.css", "flow-diagram.css"].flatMap((file) =>
-  [
-    ...readFileSync(join(packageDirectory, file), "utf8").matchAll(
-      stylesheetImportPattern,
-    ),
-  ].map(([, specifier]) => ({ file, specifier })),
+function shippedStylesheets(entry) {
+  const path = resolve(packageDirectory, entry);
+  if (!existsSync(path)) return [];
+  if (!statSync(path).isDirectory()) return isStylesheet(path) ? [path] : [];
+  return readdirSync(path, { recursive: true, withFileTypes: true })
+    .filter((file) => file.isFile() && isStylesheet(file.name))
+    .map((file) => join(file.parentPath, file.name));
+}
+
+const stylesheetExports = Object.values(manifest.publishConfig?.exports ?? manifest.exports)
+  .filter((target) => typeof target === "string" && isStylesheet(target))
+  .map((target) => resolve(packageDirectory, target));
+const stylesheetFiles = new Set([
+  ...stylesheetExports,
+  ...manifest.files.flatMap(shippedStylesheets),
+]);
+const stylesheets = [...stylesheetFiles].flatMap((path) => {
+  const file = `./${relative(packageDirectory, path)}`;
+  return stylesheetImports(readFileSync(path, "utf8"), file).map((specifier) => ({
+    file,
+    specifier,
+  }));
+});
+
+const rendererFailures = [...builtModules].flatMap(([file, specifiers]) =>
+  specifiers
+    .filter((specifier) => isComputedSpecifier(specifier) || isWebRenderer(specifier))
+    .map((specifier) => ({
+      file: relative(packageDirectory, file),
+      label: specifier,
+      problem: isComputedSpecifier(specifier)
+        ? "is an unresolvable import edge. Use a literal module specifier."
+        : "reaches a non-React web renderer from @vllnt/ui.",
+      specifier,
+    })),
 );
 
 const results = [
@@ -313,6 +294,7 @@ const results = [
   ...isolationFailures(builtModules, "./adapters/ai-sdk", (specifier) =>
     ["ai", "@ai-sdk/react", "@vllnt/ui-core", "three", "@react-three/fiber"].includes(packageNameOf(specifier)),
   ),
+  ...rendererFailures,
   ...[...importers].map(([specifier, file]) => ({
     file,
     label: specifier,
@@ -347,5 +329,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  `All ${importers.size} deep dependency imports resolve, every bare import is a dependency, peer or Node builtin, Next.js and AI SDK adapters are isolated from other JS and declaration exports, no .css import is left in dist, and all ${stylesheets.length} @import(s) in the shipped CSS files resolve.`,
+  `All ${importers.size} deep dependency imports resolve, every bare import is a dependency, peer or Node builtin, Next.js and AI SDK adapters are isolated from other JS and declaration exports, no non-React web renderer is reachable, no .css import is left in dist, and all ${stylesheets.length} @import(s) in the shipped CSS files resolve.`,
 );

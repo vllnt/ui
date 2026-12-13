@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { findRendererDependencyViolations } from "../../../../scripts/renderer-dependencies";
+import { rendererTargets, targetNames } from "./isolation.ts";
 
 interface Manifest {
   readonly name?: string;
@@ -21,13 +22,6 @@ interface Manifest {
   readonly publishConfig?: Manifest;
 }
 
-const targets = [
-  { target: "wc", peer: undefined, tools: [] },
-  { target: "vue", peer: "vue", tools: [] },
-  { target: "svelte", peer: "svelte", tools: ["@sveltejs/vite-plugin-svelte"] },
-  { target: "solid", peer: "solid-js", tools: ["@babel/core", "babel-preset-solid"] },
-] as const;
-
 const stableVersion = /^\d+\.\d+\.\d+$/;
 const cssEntry = "./dist/styles.css";
 
@@ -36,7 +30,8 @@ function readManifest(directory: string): Manifest {
   return JSON.parse(readFileSync(path, "utf8")) as Manifest;
 }
 
-for (const { target, peer, tools } of targets) {
+for (const target of targetNames) {
+  const { peer, tools } = rendererTargets[target];
   test(`ui-${target} is private and has the planned ESM, type and CSS entries`, () => {
     const manifest = readManifest(`ui-${target}`);
     assert.equal(manifest.name, `@vllnt/ui-${target}`);

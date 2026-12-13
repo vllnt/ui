@@ -5,7 +5,7 @@ const [command, target, ...extra] = process.argv.slice(2);
 const test = command === "test";
 let args: string[] | undefined;
 if (extra.length === 0) {
-  if (test && (target === "model" || target === "styles" || target === "manifests")) {
+  if (test && (target === "model" || target === "styles" || target === "manifests" || target === "isolation")) {
     args = ["--test", join(import.meta.dirname, `${target}.test.ts`)];
   } else if (test && target === "parity") {
     args = [join(import.meta.dirname, "parity/main.ts"), command];
@@ -17,7 +17,7 @@ if (extra.length === 0) {
 if (!args) {
   const received = process.argv.slice(2).join(" ") || "no command";
   console.error(
-    `Unsupported renderer command (${received}). Usage: pnpm renderers test <model|styles|manifests|parity> or pnpm renderers verify react`,
+    `Unsupported renderer command (${received}). Usage: pnpm renderers test <model|styles|manifests|isolation|parity> or pnpm renderers verify react`,
   );
   process.exitCode = 1;
 } else {

@@ -6,6 +6,8 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 
+import { isWebRenderer, webRendererPackages } from "./renderers/module-edges.mjs";
+
 const packageDirectory = resolve(import.meta.dirname, "..");
 
 function run(command, args, cwd) {
@@ -77,6 +79,7 @@ async function checkBrowser(page, withSdk) {
 async function checkBundle(consumer, withSdk) {
   const dist = join(consumer, "dist");
   const inputs = JSON.parse(await readFile(join(dist, "bundle-modules.json"), "utf8"));
+  assert.deepEqual(inputs.filter(isWebRenderer), [], "The React bundle must have no non-React web renderer inputs.");
   const sdkInputs = inputs.filter((path) =>
     /\/node_modules\/(?:ai|@ai-sdk\/[^/]+)\//.test(path),
   );
@@ -168,8 +171,25 @@ export async function checkViteConsumer(
       consumer,
     );
 
+    const lockfile = await readFile(join(consumer, "pnpm-lock.yaml"), "utf8");
+    const store = await readdir(join(consumer, "node_modules/.pnpm"));
+    const lockedPackages = [...lockfile.matchAll(/^  ['"]?(@?[^@'"\s]+)@/gm)]
+      .map(([, name]) => name);
+    const installedPackages = store.map((name) =>
+      name.replace(/^(@[^+]+)\+/, "$1/").match(/^(@?[^@]+)@/)?.[1] ?? name,
+    );
+    assert.deepEqual(
+      [...new Set([...lockedPackages, ...installedPackages].filter(isWebRenderer))],
+      [],
+      "Vite consumer must have no non-React web renderers in its lockfile or installed tree.",
+    );
+
     if (!withSdk) {
-      run(process.execPath, ["--experimental-import-meta-resolve", "assert-isolation.mjs"], consumer);
+      run(
+        process.execPath,
+        ["--experimental-import-meta-resolve", "assert-isolation.mjs", ...webRendererPackages],
+        consumer,
+      );
     }
     run(process.execPath, ["node_modules/typescript/bin/tsc", "--skipLibCheck", "false"], consumer);
     console.log("Vite consumer: typecheck passed with skipLibCheck disabled.");

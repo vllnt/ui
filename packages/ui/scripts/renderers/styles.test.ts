@@ -115,9 +115,9 @@ test("preserves Badge's surface, decoration and caller class precedence", () => 
 });
 
 test("bundles only the allowed neutral sources and rejects an injected React module", async () => {
-  const source = await bundleBadgeResolver();
+  const { code } = await bundleBadgeResolver();
   const bundle = await import(
-    "data:text/javascript;base64," + Buffer.from(source).toString("base64")
+    "data:text/javascript;base64," + Buffer.from(code).toString("base64")
   );
   assert.deepEqual(
     bundle.resolveBadgeStyles({ dot: true, tone: "danger-tint" }),
