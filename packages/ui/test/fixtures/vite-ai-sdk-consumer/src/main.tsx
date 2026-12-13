@@ -61,7 +61,7 @@ function Fixture() {
     transport,
   });
   const [submitted, setSubmitted] = useState(false);
-  const { approvalIds, problems, snapshot } = projectAISdkMessages(chat.messages, {
+  const { approvals, problems, snapshot } = projectAISdkMessages(chat.messages, {
     ...(chat.error === undefined ? {} : { error: chat.error }),
     isTrustedApprovalAck: (messageId, data) => messageId === "reply" && data === hostAck,
     status: chat.status,
@@ -69,13 +69,13 @@ function Fixture() {
   });
   if (problems[0]) throw new Error(problems[0].message);
   const approval = snapshot.interrupts[0];
+  const binding = approval && approvals.get(approval.id);
   const decision = approval?.decision;
 
   async function respond(action: "approve" | "deny") {
-    if (!approval) return;
-    const sdkId = approvalIds.get(approval.id);
-    if (sdkId === undefined) throw new Error("Missing SDK approval ID.");
-    await respondToAISdkApproval(chat, sdkId, { action });
+    if (binding === undefined) throw new Error("Missing SDK approval binding.");
+    const problem = await respondToAISdkApproval(chat, binding, { action });
+    if (problem) throw new Error(problem.message);
     setSubmitted(true);
   }
 
@@ -98,7 +98,7 @@ function Fixture() {
       {approval && (
         <ApprovalRequest
           action={approval.prompt}
-          disabled={submitted && !decision}
+          disabled={Boolean(binding?.ambiguity) || (submitted && !decision)}
           interruptId={approval.id}
           onApprove={() => void respond("approve")}
           onDeny={() => void respond("deny")}

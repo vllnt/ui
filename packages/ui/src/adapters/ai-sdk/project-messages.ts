@@ -6,6 +6,7 @@ import {
 } from "@vllnt/ui-core/agent";
 import type { DynamicToolUIPart, ToolUIPart, UIMessage } from "ai";
 
+import { type AISdkApproval, ApprovalBindings } from "./approvals";
 import {
   applicationEvent,
   applyEvents,
@@ -21,8 +22,12 @@ type Part = UIMessage["parts"][number];
 type SourcePart = Extract<Part, { sourceId: string }>;
 type TextPart = Extract<Part, { type: "reasoning" | "text" }>;
 type ToolPart = DynamicToolUIPart | ToolUIPart;
-type ToolRef = { callId: string; interruptId?: string; messageId: string };
-
+type ToolRef = {
+  callId: string;
+  interruptId?: string;
+  messageId: string;
+  name: string;
+};
 export type AISdkProjectionOptions = {
   error?: UseChatHelpers<UIMessage>["error"];
   /** Verify the host issued this acknowledgement for this message. */
@@ -32,26 +37,21 @@ export type AISdkProjectionOptions = {
 };
 
 type AISdkProjection = {
-  /** Maps each core interrupt ID to the approval ID used by the SDK. */
-  approvalIds: ReadonlyMap<string, string>;
+  /** Maps each core interrupt ID to its SDK approval and any ambiguity. */
+  approvals: ReadonlyMap<string, AISdkApproval>;
   problems: readonly AgentUiProblem[];
   snapshot: AgentUiSnapshot;
 };
 
 type ProjectionContext = AISdkProjectionOptions & {
-  approvalIds: Map<string, string>;
-  latestInterruptIds: Map<string, string>;
+  approvalBindings: ApprovalBindings;
   problems: AgentUiProblem[];
   toolIds: Set<string>;
 };
 
 type MessageProjection = Pick<
   ProjectionContext,
-  | "approvalIds"
-  | "isTrustedApprovalAck"
-  | "latestInterruptIds"
-  | "problems"
-  | "toolIds"
+  "approvalBindings" | "isTrustedApprovalAck" | "problems" | "toolIds"
 > & {
   contentIds: Set<string>;
   message: UIMessage;
@@ -111,10 +111,8 @@ function hydrateResult(part: ToolPart, callId: string): EventBody[] {
 
 function hydrateTool(
   part: ToolPart,
-  { callId, interruptId, messageId }: ToolRef,
+  { callId, interruptId, messageId, name }: ToolRef,
 ): EventBody[] {
-  const name =
-    part.type === "dynamic-tool" ? part.toolName : part.type.slice(5);
   const encoding =
     part.state === "input-streaming" ? part.inputEncoding : undefined;
   return [
@@ -181,7 +179,7 @@ function terminalEvent(
 
 function hydrateData(
   part: Extract<Part, { data: unknown }>,
-  { isTrustedApprovalAck, latestInterruptIds, message }: MessageProjection,
+  { approvalBindings, isTrustedApprovalAck, message }: MessageProjection,
   snapshot: AgentUiSnapshot,
 ): AgentUiProblem | EventBody[] {
   if (
@@ -194,12 +192,16 @@ function hydrateData(
   if (!event) return [];
   if (!("type" in event)) return event;
   if (event.type !== "resume") return [event];
-  const interruptId = latestInterruptIds.get(event.interruptId);
+  const interruptId = approvalBindings.resolveAcknowledgement(
+    event.interruptId,
+    snapshot,
+  );
   if (interruptId === undefined)
     return {
       code: "invalid-transition",
       message: `No tool approval matches AI SDK approval "${event.interruptId}".`,
     };
+  if (typeof interruptId !== "string") return interruptId;
   const approval = snapshot.interrupts.find(
     (interrupt) => interrupt.id === interruptId,
   );
@@ -284,13 +286,13 @@ function projectTool(
   part: ToolPart,
   context: MessageProjection,
 ) {
-  const { approvalIds, latestInterruptIds, message, problems, toolIds } =
-    context;
+  const { approvalBindings, message, problems, toolIds } = context;
+  const name =
+    part.type === "dynamic-tool" ? part.toolName : part.type.slice(5);
   const callId = availableId(part.toolCallId, toolIds);
-  const approval = part.approval;
-  const binding = approval && {
-    interruptId: availableId(approval.id, approvalIds),
-    sdkId: approval.id,
+  const binding = part.approval && {
+    interruptId: approvalBindings.allocate(part.approval.id),
+    sdkId: part.approval.id,
   };
   const next = applyIdentifiedPart(
     snapshot,
@@ -298,13 +300,15 @@ function projectTool(
     hydrateTool(part, {
       callId,
       messageId: message.id,
+      name,
       ...(binding && { interruptId: binding.interruptId }),
     }),
   );
-  if (next !== snapshot && binding) {
-    approvalIds.set(binding.interruptId, binding.sdkId);
-    latestInterruptIds.set(binding.sdkId, binding.interruptId);
-  }
+  if (next !== snapshot && binding)
+    approvalBindings.bind(binding.interruptId, {
+      sdkId: binding.sdkId,
+      toolName: name,
+    });
   return next;
 }
 
@@ -330,18 +334,16 @@ function hydrateParts(
   message: UIMessage,
   snapshot: AgentUiSnapshot,
   {
-    approvalIds,
+    approvalBindings,
     isTrustedApprovalAck,
-    latestInterruptIds,
     problems,
     toolIds,
   }: ProjectionContext,
 ) {
   const context: MessageProjection = {
-    approvalIds,
+    approvalBindings,
     contentIds: new Set<string>(),
     isTrustedApprovalAck,
-    latestInterruptIds,
     message,
     ordinals: { reasoning: 0, text: 0 },
     problems,
@@ -384,15 +386,13 @@ export function projectAISdkMessages(
   const lastMessageIndex = messages.length - 1;
   const last = messages[lastMessageIndex];
   const latestAssistant = last?.role === "assistant" ? last.id : undefined;
-  const approvalIds = new Map<string, string>();
-  const latestInterruptIds = new Map<string, string>();
+  const approvalBindings = new ApprovalBindings();
   const problems: AgentUiProblem[] = [];
   const toolIds = new Set<string>();
   const snapshot = messages.reduce((current, message) => {
     return hydrateMessage(message, current, {
       ...options,
-      approvalIds,
-      latestInterruptIds,
+      approvalBindings,
       problems,
       status: message.id === latestAssistant ? status : "ready",
       toolIds,
@@ -402,5 +402,9 @@ export function projectAISdkMessages(
     status === "error" && latestAssistant === undefined
       ? applyProjection(snapshot, [responseError(error)], problems)
       : snapshot;
-  return { approvalIds, problems, snapshot: final };
+  return {
+    approvals: approvalBindings.project(final),
+    problems,
+    snapshot: final,
+  };
 }

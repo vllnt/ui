@@ -109,7 +109,7 @@ suffix (`:2`, `:3`, and so on).
 
 Each approval has its own core interrupt ID. It uses the SDK approval ID when
 free and the same suffix rule on collisions. Pass
-`approvalIds.get(interrupt.id)` from the projection to
+`approvals.get(interrupt.id)` from the current projection to
 `respondToAISdkApproval` to submit approve or deny through
 `addToolApprovalResponse`. The SDK updates its local message immediately.
 Keep the UI pending until the host confirms the decision with a persisted
@@ -123,6 +123,13 @@ reused, persist each acknowledgement after its tool part and before the next
 invocation that requests that ID. The first accepted decision for an invocation
 settles its interrupt, and repeated acknowledgements in that interval leave it
 settled.
+
+When multiple pending tools share an SDK approval ID, the SDK cannot tell their
+requests apart. Each binding has an `ambiguity` with code `ambiguous-approval-id`
+and the tool names. `respondToAISdkApproval` returns that problem without
+submitting a decision and resolves to `undefined` after a successful submission.
+A trusted acknowledgement for that ID reports the same problem and leaves every
+request pending. Give each tool call a unique ID.
 
 Standalone sources keep the first entry for each SDK source ID per message.
 Duplicate entries are a no-op. Differing content reports

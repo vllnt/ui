@@ -104,6 +104,42 @@ function requestApproval(
   };
 }
 
+function approvalBinding(
+  { approvals }: ReturnType<typeof projectAISdkMessages>,
+  id: string,
+) {
+  const approval = approvals.get(id);
+  if (!approval) throw new Error(`Missing approval binding for ${id}.`);
+  return approval;
+}
+
+async function concurrentApprovalHistory(merged: boolean) {
+  const lookup = await sdkMessage([
+    { messageId: "lookup-turn", type: "start" },
+    { type: "start-step" },
+    toolInput("a", "first"),
+    requestApproval("a", "approval-a"),
+    { type: "finish-step" },
+    { type: "finish" },
+  ]);
+  const publish = await sdkMessage(
+    [
+      { messageId: merged ? lookup.id : "publish-turn", type: "start" },
+      { type: "start-step" },
+      {
+        input: "second",
+        toolCallId: "a",
+        toolName: "publish",
+        type: "tool-input-available",
+      },
+      requestApproval("a", "approval-a"),
+      { type: "finish" },
+    ],
+    merged ? lookup : undefined,
+  );
+  return { history: merged ? [publish] : [lookup, publish], publish };
+}
+
 function historyPartIds(snapshot: AgentUiSnapshot) {
   return snapshot.messages.map(({ parts }) =>
     parts.map((part) => (part.kind === "tool" ? part.callId : part.partId)),
@@ -293,11 +329,9 @@ describe("AI SDK adapter", () => {
 
       const chat = new Chat<UIMessage>({ messages: persisted });
       const submit = vi.spyOn(chat, "addToolApprovalResponse");
-      const sdkApprovalId = projection.approvalIds.get(`${sdkId}:2`);
-      expect(sdkApprovalId).toBe(sdkId);
-      if (sdkApprovalId === undefined)
-        throw new Error("Missing SDK approval ID.");
-      await respondToAISdkApproval(chat, sdkApprovalId, {
+      const binding = approvalBinding(projection, `${sdkId}:2`);
+      expect(binding).toEqual({ sdkId, toolName: "publish" });
+      await respondToAISdkApproval(chat, binding, {
         action: "approve",
         reason: "Publish confirmed",
       });
@@ -340,6 +374,92 @@ describe("AI SDK adapter", () => {
       ]);
     },
   );
+
+  describe.each([
+    { merged: false, shape: "separate messages" },
+    { merged: true, shape: "merged continuation" },
+  ])("concurrent SDK approval reuse in $shape", ({ merged }) => {
+    const ambiguity = {
+      code: "ambiguous-approval-id",
+      message:
+        'AI SDK approval "approval-a" is shared by pending tools lookup, publish.',
+      toolNames: ["lookup", "publish"],
+    };
+
+    it("blocks approve and deny without calling Chat or changing any part", async () => {
+      const { history } = await concurrentApprovalHistory(merged);
+      const chat = new Chat<UIMessage>({ messages: history });
+      const original = structuredClone(chat.messages);
+      const submit = vi.spyOn(chat, "addToolApprovalResponse");
+      const projection = projectAISdkMessages(chat.messages, {
+        streamId: chat.id,
+      });
+      expect(projection.problems).toEqual([]);
+      expect(projection.snapshot.interrupts).toEqual([
+        {
+          actions: ["approve", "deny"],
+          callId: "a",
+          id: "approval-a",
+          prompt: "Approve lookup?",
+        },
+        {
+          actions: ["approve", "deny"],
+          callId: "a:2",
+          id: "approval-a:2",
+          prompt: "Approve publish?",
+        },
+      ]);
+
+      const lookup = approvalBinding(projection, "approval-a");
+      const publish = approvalBinding(projection, "approval-a:2");
+      expect(lookup).toEqual({
+        ambiguity,
+        sdkId: "approval-a",
+        toolName: "lookup",
+      });
+      expect(publish).toEqual({
+        ambiguity,
+        sdkId: "approval-a",
+        toolName: "publish",
+      });
+      const results = await Promise.all([
+        respondToAISdkApproval(chat, publish, { action: "approve" }),
+        respondToAISdkApproval(chat, lookup, { action: "approve" }),
+        respondToAISdkApproval(chat, publish, { action: "deny" }),
+        respondToAISdkApproval(chat, lookup, { action: "deny" }),
+      ]);
+      expect(submit).not.toHaveBeenCalled();
+      expect(chat.messages).toEqual(original);
+      expect(results).toEqual([ambiguity, ambiguity, ambiguity, ambiguity]);
+    });
+
+    it("reports a trusted acknowledgement and settles neither interrupt", async () => {
+      const { history, publish } = await concurrentApprovalHistory(merged);
+      const ack = { approved: true, id: "approval-a" };
+      const confirmed: UIMessage = {
+        ...publish,
+        parts: [
+          ...publish.parts,
+          { data: ack, type: "data-agent-approval-ack" },
+        ],
+      };
+      const chat = new Chat<UIMessage>({
+        messages: [...history.slice(0, -1), confirmed],
+      });
+      const { problems, snapshot } = projectAISdkMessages(chat.messages, {
+        isTrustedApprovalAck: (messageId, data) =>
+          messageId === confirmed.id && data === ack,
+        streamId: chat.id,
+      });
+      expect(
+        snapshot.interrupts.map(({ decision, id }) => ({ decision, id })),
+      ).toEqual([
+        { decision: undefined, id: "approval-a" },
+        { decision: undefined, id: "approval-a:2" },
+      ]);
+      expect(problems).toEqual([ambiguity]);
+    });
+  });
 
   it("projects real SDK message parts", async () => {
     const message = await sdkMessage(firstTurn);
@@ -426,19 +546,21 @@ describe("AI SDK adapter", () => {
       },
     ]);
     const addToolApprovalResponse = vi.fn(() => Promise.resolve());
-    await respondToAISdkApproval({ addToolApprovalResponse }, "approval", {
-      action: "approve",
-      reason: "Looks good",
-    });
+    const projection = projectAISdkMessages([message], { streamId: "chat" });
+    await respondToAISdkApproval(
+      { addToolApprovalResponse },
+      approvalBinding(projection, "approval"),
+      {
+        action: "approve",
+        reason: "Looks good",
+      },
+    );
     expect(addToolApprovalResponse).toHaveBeenCalledWith({
       approved: true,
       id: "approval",
       reason: "Looks good",
     });
-    expect(
-      projectAISdkMessages([message], { streamId: "chat" }).snapshot
-        .interrupts[0]?.decision,
-    ).toBeUndefined();
+    expect(projection.snapshot.interrupts[0]?.decision).toBeUndefined();
     const ack = { approved: true, id: "approval" };
     const confirmed: UIMessage = {
       ...message,
@@ -615,10 +737,17 @@ describe("AI SDK adapter", () => {
   it("submits a denial through the real Chat and keeps it pending locally", async () => {
     const message = await sdkMessage(firstTurn);
     const chat = new Chat<UIMessage>({ messages: [message] });
-    await respondToAISdkApproval(chat, "approval", {
-      action: "deny",
-      reason: "Skip",
+    const projection = projectAISdkMessages(chat.messages, {
+      streamId: chat.id,
     });
+    await respondToAISdkApproval(
+      chat,
+      approvalBinding(projection, "approval"),
+      {
+        action: "deny",
+        reason: "Skip",
+      },
+    );
     expect(
       chat.messages[0]?.parts.find((part) => part.type === "tool-lookup"),
     ).toMatchObject({

@@ -1,20 +1,23 @@
 import type { UseChatHelpers } from "@ai-sdk/react";
 import type { UIMessage } from "ai";
 
+import type { AISdkApproval } from "./ai-sdk/approvals";
+
 export {
   type AISdkProjectionOptions,
   projectAISdkMessages,
 } from "./ai-sdk/project-messages";
 
-/** Submit a decision with the SDK approval ID. The host owns acknowledgement. */
-export function respondToAISdkApproval<TMessage extends UIMessage>(
+/** Submit a projected approval, or return its ambiguity without calling the SDK. */
+export async function respondToAISdkApproval<TMessage extends UIMessage>(
   chat: Pick<UseChatHelpers<TMessage>, "addToolApprovalResponse">,
-  sdkApprovalId: string,
+  approval: AISdkApproval,
   decision: { action: "approve" | "deny"; reason?: string },
 ) {
+  if (approval.ambiguity) return approval.ambiguity;
   return chat.addToolApprovalResponse({
     approved: decision.action === "approve",
-    id: sdkApprovalId,
+    id: approval.sdkId,
     ...(decision.reason === undefined ? {} : { reason: decision.reason }),
   });
 }
