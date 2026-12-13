@@ -1,8 +1,12 @@
 import { readdirSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 import ts from "typescript";
 
+import { findRendererDependencies } from "../../../scripts/renderer-dependencies";
+
 const sourceDirectory = new URL("../src/", import.meta.url);
+const coreDirectory = resolve(import.meta.dirname, "..");
 
 const sourceExtension = /\.[cm]?[jt]sx?$/;
 const testFile = /\.test(?:-d)?\.[cm]?[jt]sx?$/;
@@ -124,17 +128,29 @@ describe("@vllnt/ui-core stays renderer-free", () => {
   it("declares no runtime, peer or optional dependency, and no renderer as a dev dependency", () => {
     expect(isRecord(manifest)).toBe(true);
     if (!isRecord(manifest)) return;
+    expect(
+      findRendererDependencies(manifest, coreDirectory, isRenderer),
+    ).toEqual([]);
     expect(manifest.dependencies).toBeUndefined();
     expect(manifest.peerDependencies).toBeUndefined();
     expect(manifest.optionalDependencies).toBeUndefined();
-    const development = isRecord(manifest.devDependencies)
-      ? Object.keys(manifest.devDependencies)
-      : [];
-    expect(development.filter(isRenderer)).toEqual([]);
   });
 });
 
 describe("the renderer guard catches", () => {
+  it("a Vue alias in devDependencies", () => {
+    const manifest = { devDependencies: { "view-runtime": "npm:vue@3.5.47" } };
+    expect(
+      findRendererDependencies(manifest, coreDirectory, isRenderer),
+    ).toEqual([
+      {
+        field: "devDependencies",
+        name: "view-runtime",
+        specifier: "npm:vue@3.5.47",
+      },
+    ]);
+  });
+
   it.each([
     "a.ts",
     "a.tsx",

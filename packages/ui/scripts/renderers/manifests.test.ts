@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { test } from "node:test";
+
+import { findRendererDependencies } from "../../../../scripts/renderer-dependencies";
 
 interface Manifest {
   readonly name?: string;
@@ -76,29 +79,18 @@ for (const { target, peer, tools } of targets) {
   });
 }
 
-const forbiddenRenderer = /(?:ui-(?:wc|vue|svelte|solid)|(?:^|[/"@])(?:vue|svelte|solid-js|babel-preset-solid)(?:[/"@]|$))/;
-const npmAlias = /^npm:((?:@[^/]+\/)?[^@]+)(?:@|$)/;
+const forbiddenRenderer = /(?:ui-(?:wc|vue|svelte|solid)|@(?:vue|sveltejs|solidjs)\/|(?:^|[/"@])(?:vue|svelte|solid-js|babel-preset-solid)(?:[/"@]|$))/;
+const reactDirectory = resolve(import.meta.dirname, "../..");
 
 function assertReactRendererIsolation(react: Manifest): void {
   for (const manifest of [react, react.publishConfig]) {
-    for (const section of [
-      manifest?.dependencies,
-      manifest?.optionalDependencies,
-      manifest?.peerDependencies,
-      manifest?.peerDependenciesMeta,
-    ]) {
-      for (const [name, value] of Object.entries(section ?? {})) {
-        const aliasTarget =
-          typeof value === "string" ? npmAlias.exec(value)?.[1] : undefined;
-        assert.doesNotMatch(name, forbiddenRenderer);
-        assert.doesNotMatch(
-          aliasTarget ?? JSON.stringify(value),
-          forbiddenRenderer,
-          `${name}: ${JSON.stringify(value)}`,
-        );
-      }
-    }
-    assert.doesNotMatch(JSON.stringify(manifest?.exports ?? {}), forbiddenRenderer);
+    if (!manifest) continue;
+    assert.deepEqual(
+      findRendererDependencies(manifest, reactDirectory, (name) => forbiddenRenderer.test(name)),
+      [],
+    );
+    assert.doesNotMatch(JSON.stringify(manifest.peerDependenciesMeta ?? {}), forbiddenRenderer);
+    assert.doesNotMatch(JSON.stringify(manifest.exports ?? {}), forbiddenRenderer);
   }
 }
 
@@ -111,14 +103,23 @@ test("the React package keeps its peers and exposes no new renderer", () => {
   }
 });
 
-test("a React dependency aliased to Vue is rejected", () => {
-  const react = readManifest("ui");
-  assert.throws(
-    () =>
-      assertReactRendererIsolation({
-        ...react,
-        dependencies: { ...react.dependencies, "view-runtime": "npm:vue@3.5.47" },
-      }),
-    /view-runtime.*npm:vue@3\.5\.47/,
-  );
-});
+for (const [field, specifier] of [
+  ["dependencies", "npm:vue@3.5.47"],
+  ["devDependencies", "npm:vue@3.5.47"],
+  ["optionalDependencies", "npm:@vue/compiler-dom@3.5.47"],
+  ["peerDependencies", "workspace:@vllnt/ui-vue@*"],
+  ["devDependencies", "workspace:../ui-vue"],
+  ["devDependencies", "link:../ui-vue"],
+] as const) {
+  test(`the React manifest rejects ${specifier} aliased in ${field}`, () => {
+    const react = readManifest("ui");
+    assert.throws(
+      () =>
+        assertReactRendererIsolation({
+          ...react,
+          [field]: { ...react[field], "view-runtime": specifier },
+        }),
+      /view-runtime/,
+    );
+  });
+}
