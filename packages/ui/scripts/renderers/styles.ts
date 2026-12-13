@@ -1,6 +1,5 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { gzipSync } from "node:zlib";
 
 import autoprefixer from "autoprefixer";
 import { transform } from "esbuild";
@@ -8,7 +7,7 @@ import postcss from "postcss";
 import tailwindcss, { type Config } from "tailwindcss";
 
 import preset from "../../src/tailwind-preset.ts";
-import budgets from "./budgets.json" with { type: "json" };
+import { checkRendererCssSize } from "./size.ts";
 
 const uiDirectory = resolve(import.meta.dirname, "../..");
 const stylesPath = join(uiDirectory, "styles.css");
@@ -38,28 +37,7 @@ export async function writeRendererStyles(
     presets: [{ ...preset, content: [] }],
     safelist: ["dark"],
   });
-  const bytes = Buffer.byteLength(css);
-  const gzipBytes = gzipSync(css, { level: 9 }).length;
-  const {
-    maxBytes,
-    maxGzipBytes,
-    baselineBytes,
-    baselineGzipBytes,
-    maxGrowthBytes,
-  } = budgets.css;
-  const report = `Renderer styles.css: ${bytes} B raw / ${gzipBytes} B gzip (caps ${maxBytes} B / ${maxGzipBytes} B)`;
-  if (bytes > maxBytes || gzipBytes > maxGzipBytes) {
-    throw new Error(`${report}. CSS exceeds its budget.`);
-  }
-  if (
-    bytes - baselineBytes > maxGrowthBytes ||
-    gzipBytes - baselineGzipBytes > maxGrowthBytes
-  ) {
-    throw new Error(
-      `${report}. CSS grew by more than ${maxGrowthBytes} B from its baseline.`,
-    );
-  }
-
+  const report = checkRendererCssSize(css);
   await writeFile(join(outputDirectory, "styles.css"), css);
   return report;
 }

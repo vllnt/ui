@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
+
+import { isWebRenderer, webRendererPackages } from "./renderers/module-edges.mjs";
 
 const packageDirectory = resolve(import.meta.dirname, "..");
 
@@ -23,7 +25,7 @@ function run(command, args, cwd) {
   assert.equal(result.status, 0, `${command} failed (exit ${result.status}).`);
 }
 
-/** Build and render the real tarball outside the workspace, with no Next. */
+/** Build and render the real tarball outside the workspace, without Next or non-React web renderers. */
 export async function checkViteConsumer(tarballPath, packedManifest) {
   const started = performance.now();
   const cacheDirectory = join(homedir(), ".cache", "ui");
@@ -74,8 +76,21 @@ export async function checkViteConsumer(tarballPath, packedManifest) {
       consumer,
     );
 
+    const lockfile = await readFile(join(consumer, "pnpm-lock.yaml"), "utf8");
+    const store = await readdir(join(consumer, "node_modules/.pnpm"));
+    const lockedPackages = [...lockfile.matchAll(/^  ['"]?(@?[^@'"\s]+)@/gm)]
+      .map(([, name]) => name);
+    const installedPackages = store.map((name) =>
+      name.replace(/^(@[^+]+)\+/, "$1/").match(/^(@?[^@]+)@/)?.[1] ?? name,
+    );
+    assert.deepEqual(
+      [...new Set([...lockedPackages, ...installedPackages].filter(isWebRenderer))],
+      [],
+      "Vite consumer must have no non-React web renderers in its lockfile or installed tree.",
+    );
+
     await writeFile(
-      join(consumer, "assert-no-next.mjs"),
+      join(consumer, "assert-isolation.mjs"),
       `import assert from "node:assert/strict";
 import { realpathSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -85,14 +100,14 @@ import { fileURLToPath } from "node:url";
 const entry = realpathSync(fileURLToPath(import.meta.resolve("@vllnt/ui")));
 assert.ok(entry.startsWith(process.cwd() + sep), "Packed UI must live inside the isolated consumer.");
 for (const resolver of [createRequire(import.meta.url), createRequire(entry)]) {
-  for (const specifier of ["next", "next/link", "next/image", "next/navigation"]) {
+  for (const specifier of ${JSON.stringify(["next", "next/link", "next/image", "next/navigation", ...webRendererPackages])}) {
     assert.throws(() => resolver.resolve(specifier), { code: "MODULE_NOT_FOUND" }, specifier + " must not resolve.");
   }
 }
-console.log("Vite consumer: no-Next assertion passed for the app and packed package.");
+console.log("Vite consumer: no Next or non-React web renderers resolve from the app or packed package.");
 `,
     );
-    run(process.execPath, ["assert-no-next.mjs"], consumer);
+    run(process.execPath, ["assert-isolation.mjs"], consumer);
 
     console.log(
       `Vite consumer: isolated vite build (Vite ${manifest.dependencies.vite}).`,
@@ -103,8 +118,8 @@ console.log("Vite consumer: no-Next assertion passed for the app and packed pack
     const { chromium } = await import("playwright");
     if (!existsSync(chromium.executablePath())) {
       run(
-        "pnpm",
-        ["exec", "playwright", "install", "--no-shell", "chromium"],
+        "./node_modules/.bin/playwright",
+        ["install", "--no-shell", "chromium"],
         packageDirectory,
       );
     }

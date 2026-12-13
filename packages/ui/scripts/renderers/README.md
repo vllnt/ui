@@ -13,3 +13,9 @@ From the repository root, run `pnpm renderers verify react` to build and pack th
 The harness checks the exact case manifest from `packages/ui/test/fixtures/renderers/react/cases.json` across desktop and narrow viewports, both themes and both glass settings. The reference-only run compares two independent mounts of the same production consumer. Target consumers provide a browser adapter implementing `mount`, `update` and `unmount`, plus a served production build and its package hash. The shared fixture page and expectations drive both sides.
 
 Run `pnpm renderers test parity` to exercise the same assertions against deliberate faults. It reuses the existing web build when available. Set `RENDERER_PARITY_EVIDENCE` to a scratch directory to retain the result manifest and failure diagnostics in a new SHA-prefixed directory for each run. The manifest is also printed to stdout. Verification requires a clean checkout at the same commit before and after the run. A passing manifest records every case in all eight required environments. Reference-only results grant no target support.
+
+## Package gates
+
+Run `pnpm renderers test isolation` to pack all four private renderer manifests with disposable Badge fixtures. Each tarball supplies its own modules and declarations, the checked shared Badge resolver, and the complete renderer stylesheet. The gate scans what ships, compiles packed Svelte before measuring, and measures minified browser JS per runtime export with only that renderer's peer external. `budgets.json` sets the raw and gzip caps and the CSS growth limit.
+
+The reported numbers cover the fixtures. As each renderer gains a production build, its verification can call `packRenderer` with the built package directory to measure the actual package.

@@ -1,4 +1,8 @@
 {
+  "js": {
+    "maxBytes": 26624,
+    "maxGzipBytes": 10240
+  },
   "css": {
     "maxBytes": 49152,
     "maxGzipBytes": 12288,
