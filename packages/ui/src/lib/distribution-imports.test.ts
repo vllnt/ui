@@ -70,29 +70,34 @@ function checkFixture(files: Readonly<Record<string, string>>) {
             import: "./dist/adapters/next.js",
             types: "./dist/adapters/next.d.ts",
           },
+          "./styles.css": "./styles.css",
           "./tailwind-preset": {
             require: { default: "./dist/tailwind-preset.cjs" },
           },
-          "./styles.css": "./styles.css",
         },
       },
       type: "module",
     }),
   );
   mkdirSync(join(directory, "scripts/renderers"), { recursive: true });
-  for (const file of [
+  const scripts = [
     "scripts/check-dist-imports.mjs",
     "scripts/renderers/css-imports.mjs",
     "scripts/renderers/module-edges.mjs",
-  ]) {
+  ];
+  scripts.forEach((file) => {
     copyFileSync(join(packageDirectory, file), join(directory, file));
-  }
+  });
   symlinkSync(
     join(packageDirectory, "node_modules"),
     join(directory, "node_modules"),
     "dir",
   );
-  const result = spawnSync(process.execPath, [join(directory, "scripts/check-dist-imports.mjs")], { encoding: "utf8" });
+  const result = spawnSync(
+    process.execPath,
+    [join(directory, "scripts/check-dist-imports.mjs")],
+    { encoding: "utf8" },
+  );
   return { output: result.stdout + result.stderr, status: result.status };
 }
 
@@ -416,18 +421,24 @@ describe("the published dist AI SDK boundary", () => {
 describe("the published dist renderer boundary", () => {
   it.each(["import", "require"])("rejects a computed %s", (loader) => {
     const file = "dist/index.js";
-    const result = checkFixture({ [file]: `export const load = (name) => ${loader}(name);` });
+    const result = checkFixture({
+      [file]: `export const load = (name) => ${loader}(name);`,
+    });
     expect(result.status).toBe(1);
-    expect(result.output).toContain(`${file}: "<computed name>" is an unresolvable import edge`);
+    expect(result.output).toContain(
+      `${file}: "<computed name>" is an unresolvable import edge`,
+    );
   });
 
   it.each([
     '@IMPORT "vue/styles.css";',
     '@IMPORT URL("vue/styles.css");',
-    '@IMPORT url(vue/styles.css) screen;',
+    "@IMPORT url(vue/styles.css) screen;",
   ])("rejects a framework CSS dependency in %s", (source) => {
     const result = checkFixture({ "styles.css": source });
     expect(result.status).toBe(1);
-    expect(result.output).toContain('./styles.css: "vue/styles.css" reaches a non-React web renderer');
+    expect(result.output).toContain(
+      './styles.css: "vue/styles.css" reaches a non-React web renderer',
+    );
   });
 });
