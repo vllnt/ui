@@ -1,11 +1,14 @@
-import { readFile } from "node:fs/promises";
 import { relative, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 
 import { build, type Plugin } from "esbuild";
-import postcss from "postcss";
 
 import budgets from "./budgets.json" with { type: "json" };
+import { stylesheetImports } from "./css-imports.mjs";
+
+type Size = ReturnType<typeof measure>;
+type Caps = { maxBytes: number; maxGzipBytes: number };
+const jsBaselines: Readonly<Record<string, Size>> = budgets.js.baselines;
 
 function measure(input: string | Uint8Array) {
   return {
@@ -18,7 +21,7 @@ function measure(input: string | Uint8Array) {
 function checkSize(
   label: string,
   input: string | Uint8Array,
-  budget: typeof budgets.js,
+  budget: Caps,
 ) {
   const { bytes, gzipBytes } = measure(input);
   const { maxBytes, maxGzipBytes } = budget;
@@ -29,15 +32,17 @@ function checkSize(
   return { bytes, gzipBytes, report };
 }
 
-export function checkRendererCssSize(
-  css: string,
-  label = "Renderer styles.css",
-) {
-  postcss.parse(css).walkAtRules("import", ({ params }) => {
+export function assertStandaloneStyles(css: string, label: string) {
+  const [specifier] = stylesheetImports(css, label);
+  if (specifier !== undefined) {
     throw new Error(
-      `${label} must contain its complete CSS. Found @import ${params}.`,
+      `${label}: forbidden CSS import ${JSON.stringify(specifier)}. Ship complete standalone CSS.`,
     );
-  });
+  }
+}
+
+export function checkRendererCssSize(css: string, label = "Renderer styles.css") {
+  assertStandaloneStyles(css, label);
   const size = checkSize(label, css, budgets.css);
   const { baselineBytes, baselineGzipBytes, maxGrowthBytes } = budgets.css;
   if (
@@ -86,16 +91,13 @@ export async function measureRendererEntry(
       `${label} must produce a nonempty browser JavaScript bundle.`,
     );
   }
-  return checkSize(label, output.contents, budgets.js).report;
-}
-
-export async function measurePackedStyles(
-  directory: string,
-  entry: string,
-  name: string,
-) {
-  return checkRendererCssSize(
-    await readFile(resolve(directory, entry), "utf8"),
-    `${name} ${entry}`,
-  );
+  const size = checkSize(label, output.contents, budgets.js);
+  const baseline = jsBaselines[label];
+  if (!baseline) throw new Error(`${label} has no JS size baseline.`);
+  const rawGrowth = size.bytes - baseline.bytes;
+  const gzipGrowth = size.gzipBytes - baseline.gzipBytes;
+  if (Math.max(rawGrowth, gzipGrowth) > budgets.js.maxGrowthBytes) {
+    throw new Error(`${size.report}. JS growth ${rawGrowth} B raw / ${gzipGrowth} B gzip exceeds ${budgets.js.maxGrowthBytes} B.`);
+  }
+  return size.report;
 }

@@ -30,11 +30,7 @@ export function isWebRenderer(specifier) {
 }
 
 /** Read module edges from code and declarations without matching example strings. */
-export function moduleSpecifiers(
-  file,
-  contents,
-  { includeComputed = false } = {},
-) {
+export function moduleSpecifiers(file, contents) {
   const source = ts.createSourceFile(file, contents, ts.ScriptTarget.Latest);
   const specifiers = new Set([
     ...source.typeReferenceDirectives.map(({ fileName }) => fileName),
@@ -60,7 +56,7 @@ export function moduleSpecifiers(
       const [argument] = node.arguments;
       if (argument && ts.isStringLiteralLike(argument)) {
         specifiers.add(argument.text);
-      } else if (includeComputed) {
+      } else {
         specifiers.add(
           `<computed ${argument?.getText(source) ?? "specifier"}>`,
         );
@@ -84,4 +80,8 @@ export function moduleSpecifiers(
   }
   visit(source);
   return [...specifiers];
+}
+
+export function isComputedSpecifier(specifier) {
+  return specifier.startsWith("<computed ");
 }

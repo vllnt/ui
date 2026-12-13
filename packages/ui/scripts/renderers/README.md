@@ -16,6 +16,6 @@ Run `pnpm renderers test parity` to exercise the same assertions against deliber
 
 ## Package gates
 
-Run `pnpm renderers test isolation` to pack all four private renderer manifests with disposable Badge fixtures. Each tarball supplies its own modules and declarations, the checked shared Badge resolver, and the complete renderer stylesheet. The gate scans what ships, compiles packed Svelte before measuring, and measures minified browser JS per runtime export with only that renderer's peer external. `budgets.json` sets the raw and gzip caps and the CSS growth limit.
+Run `pnpm renderers test isolation` to pack all four private renderer manifests with disposable Badge fixtures. The gate checks the original esbuild inputs, scans packed modules and CSS, and typechecks packed declarations with only the matching peer available. It compiles packed Svelte to check the generated JS and CSS. `budgets.json` sets raw and gzip caps and baseline growth limits for the complete CSS and for the minified JS of each runtime entry.
 
-The reported numbers cover the fixtures. As each renderer gains a production build, its verification can call `packRenderer` with the built package directory to measure the actual package.
+The reported numbers cover the fixtures. As each renderer gains a production build, pass the built package directory and the original esbuild working directories and metafiles to `packRenderer` to check the actual package.

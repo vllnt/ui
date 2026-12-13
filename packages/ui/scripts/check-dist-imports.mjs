@@ -40,7 +40,9 @@ import { builtinModules } from "node:module";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { stylesheetImports } from "./renderers/css-imports.mjs";
 import {
+  isComputedSpecifier,
   isWebRenderer,
   moduleSpecifiers,
   packageNameOf,
@@ -58,7 +60,6 @@ const installedWithPackage = new Set([
   ...builtinModules,
 ]);
 const specifierPattern = /\b(?:from|import)\s*(?:\(\s*)?(["'])([^"']+)\1/g;
-const stylesheetImportPattern = /^@import\s+["']([^"']+\.css)["']/gm;
 
 function deepDependencyImport(specifier) {
   if (/^(?:\.|\/|node:)/.test(specifier)) return undefined;
@@ -237,25 +238,28 @@ for (const entry of readdirSync(distributionDirectory, { recursive: true })) {
 const stylesheetExports = Object.values(manifest.publishConfig?.exports ?? manifest.exports)
   .filter((target) => typeof target === "string" && isStylesheet(target));
 const stylesheets = stylesheetExports.flatMap((file) =>
-  [
-    ...readFileSync(join(packageDirectory, file), "utf8").matchAll(
-      stylesheetImportPattern,
-    ),
-  ].map(([, specifier]) => ({ file, specifier })),
+  stylesheetImports(
+    readFileSync(join(packageDirectory, file), "utf8"),
+    file,
+  ).map((specifier) => ({ file, specifier })),
 );
 
-const rendererFailures = [...builtModules].flatMap(([file, specifiers]) =>
-  specifiers.filter(isWebRenderer).map((specifier) => ({
-    file: relative(packageDirectory, file),
-    label: specifier,
-    problem: "reaches a non-React web renderer from @vllnt/ui.",
-    specifier,
-  })),
+const isolationFailures = [...builtModules].flatMap(([file, specifiers]) =>
+  specifiers
+    .filter((specifier) => isComputedSpecifier(specifier) || isWebRenderer(specifier))
+    .map((specifier) => ({
+      file: relative(packageDirectory, file),
+      label: specifier,
+      problem: isComputedSpecifier(specifier)
+        ? "is an unresolvable import edge. Use a literal module specifier."
+        : "reaches a non-React web renderer from @vllnt/ui.",
+      specifier,
+    })),
 );
 
 const results = [
   ...nextImportFailures(builtModules),
-  ...rendererFailures,
+  ...isolationFailures,
   ...[...importers].map(([specifier, file]) => ({
     file,
     label: specifier,

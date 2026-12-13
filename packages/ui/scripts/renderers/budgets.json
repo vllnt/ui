@@ -1,7 +1,18 @@
 {
   "js": {
     "maxBytes": 26624,
-    "maxGzipBytes": 10240
+    "maxGzipBytes": 10240,
+    "maxGrowthBytes": 512,
+    "baselines": {
+      "@vllnt/ui-wc ./dist/index.js": { "bytes": 19036, "gzipBytes": 6971 },
+      "@vllnt/ui-wc ./dist/badge.js": { "bytes": 19036, "gzipBytes": 6971 },
+      "@vllnt/ui-vue ./dist/index.js": { "bytes": 18951, "gzipBytes": 6935 },
+      "@vllnt/ui-vue ./dist/badge.js": { "bytes": 18951, "gzipBytes": 6934 },
+      "@vllnt/ui-svelte ./dist/index.js": { "bytes": 19221, "gzipBytes": 7069 },
+      "@vllnt/ui-svelte ./dist/Badge.svelte": { "bytes": 19223, "gzipBytes": 7075 },
+      "@vllnt/ui-solid ./dist/index.js": { "bytes": 18962, "gzipBytes": 6942 },
+      "@vllnt/ui-solid ./dist/badge.js": { "bytes": 18962, "gzipBytes": 6941 }
+    }
   },
   "css": {
     "maxBytes": 49152,

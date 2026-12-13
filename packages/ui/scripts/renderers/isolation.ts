@@ -1,12 +1,18 @@
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 
 import type { Plugin } from "esbuild";
 
 import { findRendererDependencyViolations } from "../../../../scripts/renderer-dependencies.ts";
-import { moduleSpecifiers, packageNameOf } from "./module-edges.mjs";
+import { checkRendererDeclarations } from "./declarations.ts";
+import {
+  isComputedSpecifier,
+  moduleSpecifiers,
+  packageNameOf,
+} from "./module-edges.mjs";
+import { assertStandaloneStyles } from "./size.ts";
 
 export const rendererTargets = {
   wc: { peer: undefined, tools: [] },
@@ -69,7 +75,7 @@ export async function readRendererManifest(
   return manifest;
 }
 
-type Script = { content: { start: number; end: number } };
+type SvelteBlock = { content: { start: number; end: number } };
 
 export function loadSvelteCompiler(packagesDirectory: string) {
   const require = createRequire(
@@ -79,11 +85,11 @@ export function loadSvelteCompiler(packagesDirectory: string) {
     parse(
       input: string,
       options: { modern: true },
-    ): { instance?: Script; module?: Script };
+    ): { instance?: SvelteBlock; module?: SvelteBlock; css?: SvelteBlock };
     compile(
       input: string,
       options: { filename: string; generate: "client" },
-    ): { js: { code: string } };
+    ): { js: { code: string }; css: { code: string } | null };
   };
 }
 
@@ -133,32 +139,34 @@ function edgesIn(
   svelte: SvelteCompiler | undefined,
 ) {
   if (!file.endsWith(".svelte"))
-    return moduleSpecifiers(file, contents, { includeComputed: true });
+    return { specifiers: moduleSpecifiers(file, contents), css: undefined };
   assert.ok(svelte, `Unexpected Svelte source in ${file}.`);
-  const { instance, module } = svelte.parse(contents, { modern: true });
+  const { instance, module, css: style } = svelte.parse(contents, { modern: true });
   const sourceEdges = [instance, module].flatMap((script) =>
     script
       ? moduleSpecifiers(
           `${file}.ts`,
           contents.slice(script.content.start, script.content.end),
-          { includeComputed: true },
         )
       : [],
   );
-  const compiled = svelte.compile(contents, {
+  const { js, css } = svelte.compile(contents, {
     filename: file,
     generate: "client",
-  }).js.code;
-  return [
-    ...sourceEdges,
-    ...moduleSpecifiers(`${file}.js`, compiled, { includeComputed: true }),
-  ];
+  });
+  return {
+    specifiers: [...sourceEdges, ...moduleSpecifiers(`${file}.js`, js.code)],
+    // Svelte can emit CSS inside the JS bundle, leaving no separate output.
+    css: css?.code ?? (style && contents.slice(style.content.start, style.content.end)),
+  };
 }
 
 /** Scan every shipped module, including chunks, Svelte source and declarations. */
 export async function assertRendererIsolation(
   directory: string,
   target: RendererTarget,
+  packagesDirectory: string,
+  peerDirectory: string | undefined,
   svelte?: SvelteCompiler,
 ) {
   const manifest = await readRendererManifest(directory, target);
@@ -175,7 +183,8 @@ export async function assertRendererIsolation(
   const files = new Set(
     entries
       .filter((entry) => entry.isFile())
-      .map((entry) => join(entry.parentPath, entry.name)),
+      .map((entry) => join(entry.parentPath, entry.name))
+      .sort(),
   );
   for (const required of [".", "./badge", "./styles.css"]) {
     assert.ok(
@@ -209,22 +218,49 @@ export async function assertRendererIsolation(
   }
 
   const peer = rendererTargets[target].peer;
+  const stylesheets = [];
+  const declarations = [];
   for (const file of files) {
+    const label = `${manifest.name} ${relative(directory, file)}`;
+    if (file.endsWith(".css")) {
+      const css = await readFile(file, "utf8");
+      assertStandaloneStyles(css, label);
+      stylesheets.push(css);
+      continue;
+    }
     if (!scriptFile.test(file) && !file.endsWith(".svelte")) continue;
+    if (declaration.test(file)) declarations.push(file);
     const source = await readFile(file, "utf8");
-    for (const specifier of edgesIn(file, source, svelte)) {
+    const { specifiers, css } = edgesIn(file, source, svelte);
+    if (css) {
+      assertStandaloneStyles(css, `${label} compiled CSS`);
+      stylesheets.push(css);
+    }
+    for (const specifier of specifiers) {
+      if (isComputedSpecifier(specifier)) {
+        throw new Error(`${label}: unresolvable import edge ${JSON.stringify(specifier)}. Use a literal module specifier.`);
+      }
       if (
         (peer && packageNameOf(specifier) === peer) ||
         localEdgeExists(files, file, specifier)
       )
         continue;
       throw new Error(
-        `${manifest.name} ${file.slice(directory.length + 1)}: forbidden ${declaration.test(file) ? "type" : "runtime"} import edge ${JSON.stringify(specifier)}.`,
+        `${label}: forbidden ${declaration.test(file) ? "type" : "runtime"} import edge ${JSON.stringify(specifier)}.`,
       );
     }
   }
+  await checkRendererDeclarations(
+    directory,
+    files,
+    declarations,
+    peer,
+    peerDirectory,
+    resolve(packagesDirectory, "../node_modules/.pnpm"),
+  );
   return {
     manifest,
+    stylesheets,
     runtimeEntries: exportedFiles.filter((file) => runtimeFile.test(file)),
   };
 }
