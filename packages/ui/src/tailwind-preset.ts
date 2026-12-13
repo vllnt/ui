@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import type { Config } from "tailwindcss";
 import type { PluginAPI } from "tailwindcss/types/config";
 
+import { badgeDotRecipe } from "./components/atoms/badge/badge-dot.recipe";
 import { animatePlugin } from "./tailwind-animate";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -133,6 +134,7 @@ const preset: Partial<Config> = {
     // The preset provides these defaults when the app imports theme variables.
     ({ addComponents }: PluginAPI) => {
       addComponents(hitAreaStyles);
+      addComponents(badgeDotRecipe);
     },
   ],
   theme: {

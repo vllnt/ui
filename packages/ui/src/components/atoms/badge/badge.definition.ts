@@ -96,7 +96,7 @@ export const definition = {
       {
         prop: "dot",
         text: [
-          "`dot` adds a leading status dot. Without a `tone` it follows the label colour.",
+          "`dot` adds a leading status dot. On a filled primary or destructive surface, or without a `tone`, it follows the label colour.",
         ],
       },
     ],

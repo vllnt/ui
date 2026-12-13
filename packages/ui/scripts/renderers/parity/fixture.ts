@@ -1,6 +1,6 @@
 import type { Fixture } from "./contract.ts";
 import { check, inspectRoot, measure } from "./expectations.ts";
-import { checkDotPaint, comparePixels } from "./pixels.ts";
+import { comparePixels, sampleDotContrast } from "./pixels.ts";
 
 type Mounted = {
   fixture: Fixture;
@@ -16,7 +16,6 @@ const activity = {
   clicks: [] as Array<{ trusted: boolean; targetsRoot: boolean; defaultPrevented: boolean }>,
   keys: [] as Array<{ key: string; prevented: boolean }>,
 };
-let activeTheme: "light" | "dark" = "light";
 
 function trackClick(event: MouseEvent) {
   const container = event.composedPath().find(
@@ -43,7 +42,6 @@ function element(tag: string, container: HTMLElement, attributes: Record<string,
 }
 
 function setTheme(theme: "light" | "dark", glass: "off" | "on") {
-  activeTheme = theme;
   document.documentElement.classList.toggle("dark", theme === "dark");
   document.documentElement.dataset.glass = glass;
 }
@@ -84,7 +82,7 @@ function checkMount({ container, root, fixture }: Mounted) {
 const api = {
   setTheme,
   settle,
-  checkDotPaint,
+  sampleDotContrast,
   comparePixels,
   activity,
   async mount(fixtures: Fixture[]) {
@@ -125,7 +123,7 @@ const api = {
       checkMount(entry);
       return {
         id: entry.fixture.id,
-        ...inspectRoot(entry.root, entry.fixture, activeTheme),
+        ...inspectRoot(entry.root, entry.fixture),
         region: measure(entry.region),
       };
     });
@@ -142,7 +140,7 @@ const api = {
     reference(entry, referenceText);
     await settle();
     checkMount(entry);
-    return inspectRoot(next, entry.fixture, activeTheme);
+    return inspectRoot(next, entry.fixture);
   },
   async unmount() {
     for (const { root, container, fixture } of mounted.values()) {

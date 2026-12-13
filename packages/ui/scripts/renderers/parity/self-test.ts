@@ -194,6 +194,18 @@ export async function testEvidence(directory: string) {
 export async function selfTest(browser: Browser, reference: Consumer, dist: string, directory: string) {
   const environment = environments[0];
   assert.ok(environment);
+  for (const mode of environments.filter(({ viewport, glass }) => viewport.width === 1280 && glass === "off")) {
+    await test(`every Badge dot has at least 3:1 contrast in ${mode.theme} mode`, async () => {
+      const context = await createContext(browser, mode);
+      try {
+        const { page, checkErrors } = await openFixture(reference, mode, cases, context);
+        await inspect(page);
+        checkErrors();
+      } finally {
+        await context.close();
+      }
+    });
+  }
   for (const { id, fault, expected } of negatives) {
     const fixture = cases.find((entry) => entry.id === id);
     assert.ok(fixture, id);
@@ -309,33 +321,18 @@ export async function selfTest(browser: Browser, reference: Consumer, dist: stri
     }
   });
 
-  await test("rejects transparent, background-matching and filter-hidden dots", async () => {
+  await test("rejects transparent, background-matching, low-contrast and filter-hidden dots", async () => {
     const context = await createContext(browser, environment);
     try {
       const { page, checkErrors } = await openFixture(reference, environment, [fixture], context);
       await inspect(page);
-      for (const rule of ["color: transparent", "color: oklch(var(--secondary))", "filter: opacity(0)"]) {
+      for (const rule of ["color: transparent", "color: oklch(var(--secondary))", "opacity: 0.25", "filter: opacity(0)"]) {
         const style = await page.addStyleTag({
           content: `[data-badge-dot] { ${rule} !important; }`,
         });
         await assert.rejects(() => inspect(page), /\[dot-contrast\]/, rule);
         await style.evaluate((node) => { node.parentNode?.removeChild(node); });
       }
-      checkErrors();
-    } finally {
-      await context.close();
-    }
-  });
-
-  await test("rejects a changed fill in the #1262 dot exception", async () => {
-    const primary = cases.find(({ id }) => id === "matrix/primary/default/dot");
-    assert.ok(primary);
-    const context = await createContext(browser, environment);
-    try {
-      const { page, checkErrors } = await openFixture(reference, environment, [primary], context);
-      await inspect(page);
-      await page.addStyleTag({ content: ":root { --primary: 0.25 0 0; }" });
-      await assert.rejects(() => inspect(page), /\[dot-contrast\]/);
       checkErrors();
     } finally {
       await context.close();

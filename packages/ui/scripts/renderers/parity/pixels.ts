@@ -1,11 +1,11 @@
-import { check, type measure } from "./expectations.ts";
+import { check, contrastRatio, type measure } from "./expectations.ts";
 
 async function decode(data: string) {
   const bytes = await (await fetch("data:image/png;base64," + data)).blob();
   return createImageBitmap(bytes, { colorSpaceConversion: "none" });
 }
 
-export async function checkDotPaint(
+export async function sampleDotContrast(
   png: string,
   dots: Array<{ id: string; box: ReturnType<typeof measure>["box"] }>,
 ) {
@@ -17,22 +17,19 @@ export async function checkDotPaint(
   try {
     check(context, "dot-contrast", "Could not decode the screenshot.");
     context.drawImage(bitmap, 0, 0);
-    for (const { id, box: { x, y, width, height } } of dots) {
+    return dots.map(({ id, box: { x, y, width, height } }) => {
       const centerX = Math.floor(x + width / 2);
       const centerY = Math.floor(y + height / 2);
       // Sample inside the dot's curved edge and in the Badge padding to its left.
       const painted = context.getImageData(centerX - 1, centerY - 1, 2, 2).data;
       const surface = context.getImageData(Math.floor(x) - 2, centerY, 1, 1).data;
       check(surface[3] === 255, "dot-contrast", `${id} is missing a painted backdrop`);
-      for (let index = 0; index < painted.length; index += 4) {
-        const difference = Math.max(...painted.subarray(index, index + 3).map(
-          (channel, offset) => Math.abs(channel - (surface[offset] ?? 0)),
-        ));
-        // A decorative dot can differ in hue at the same luminance.
-        check(painted[index + 3] === 255 && difference >= 8, "dot-contrast",
-          `${id} center pixel differs from the Badge surface by only ${difference}/255`);
-      }
-    }
+      const ratios = [0, 4, 8, 12].map((index) => {
+        check(painted[index + 3] === 255, "dot-contrast", `${id} has an unpainted center pixel`);
+        return contrastRatio(painted.subarray(index, index + 3), surface);
+      });
+      return { id, ratio: Math.min(...ratios) };
+    });
   } finally {
     bitmap.close();
   }
