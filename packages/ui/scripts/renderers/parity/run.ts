@@ -122,8 +122,10 @@ export async function checkTabOrder(page: Page) {
 async function assertClick(page: Page) {
   const clicks = await page.evaluate(() => window.rendererFixture.activity.clicks);
   assert.equal(clicks.length, 1, "[click] The Badge click must bubble exactly once.");
-  assert.deepEqual(clicks, [{ trusted: true, targetsRoot: true }],
+  const [click] = clicks;
+  assert.ok(click?.trusted && click.targetsRoot,
     "[click-origin] The delegate must receive the original click on the semantic root.");
+  assert.equal(click.defaultPrevented, false, "[click-default] The Badge click must keep its default action.");
 }
 
 export async function checkDelegatedClick(page: Page) {

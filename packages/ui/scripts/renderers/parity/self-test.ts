@@ -274,6 +274,23 @@ export async function selfTest(browser: Browser, reference: Consumer, dist: stri
     });
   }
 
+  await test("rejects a root handler that cancels the trusted click", async () => {
+    const update = cases.find(({ id }) => id === "edge/attributes-and-update");
+    assert.ok(update);
+    const context = await createContext(browser, environment);
+    try {
+      const { page, checkErrors } = await openFixture(reference, environment, [update], context);
+      await inspect(page);
+      await page.locator("#release-badge").evaluate((root) => {
+        root.addEventListener("click", (event) => event.preventDefault());
+      });
+      await assert.rejects(() => checkDelegatedClick(page), /\[click-default\]/);
+      checkErrors();
+    } finally {
+      await context.close();
+    }
+  });
+
   await test("rejects an inert host redispatching a click after the update", async () => {
     const update = cases.find(({ id }) => id === "edge/attributes-and-update");
     assert.ok(update);

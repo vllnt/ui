@@ -13,7 +13,7 @@ const mounted = new Map<string, Mounted>();
 const groups = new Map<string, HTMLElement>();
 const clickContainers = new Map<HTMLElement, HTMLElement | undefined>();
 const activity = {
-  clicks: [] as Array<{ trusted: boolean; targetsRoot: boolean }>,
+  clicks: [] as Array<{ trusted: boolean; targetsRoot: boolean; defaultPrevented: boolean }>,
   keys: [] as Array<{ key: string; prevented: boolean }>,
 };
 let activeTheme: "light" | "dark" = "light";
@@ -26,6 +26,7 @@ function trackClick(event: MouseEvent) {
     activity.clicks.push({
       trusted: event.isTrusted,
       targetsRoot: event.target === clickContainers.get(container),
+      defaultPrevented: event.defaultPrevented,
     });
   }
 }
