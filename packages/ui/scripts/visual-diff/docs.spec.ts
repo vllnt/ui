@@ -27,22 +27,33 @@ async function expectScrollableTable(container: Locator, name: string) {
   expect.soft(scrollLeft, `${name} scrolls horizontally`).toBeGreaterThan(0);
 }
 
-async function expectWordOnOneLine(cell: Locator, word: string) {
-  const lines = await cell.evaluate((element, text) => {
-    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      const content = node.textContent ?? "";
-      if (content.trim() === text) {
-        const range = document.createRange();
-        const start = content.indexOf(text);
-        range.setStart(node, start);
-        range.setEnd(node, start + text.length);
-        return range.getClientRects().length;
+async function expectUnbrokenTableTokens(cells: Locator) {
+  const wrapped = await cells.evaluateAll((elements) => {
+    const wrappedTokens = [];
+    const range = document.createRange();
+    for (const cell of elements) {
+      const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const code = node.parentElement?.closest("code");
+        if (code?.closest("pre")) continue;
+
+        // Treat inline code text as one token, including spaces. Prose can wrap between words.
+        const pattern = code ? /\S(?:[\s\S]*\S)?/g : /\S+/g;
+        for (const match of (node.textContent ?? "").matchAll(pattern)) {
+          const [text] = match;
+          const start = match.index;
+          range.setStart(node, start);
+          range.setEnd(node, start + text.length);
+          const lines = range.getClientRects().length;
+          if (lines > 1) {
+            wrappedTokens.push({ row: cell.parentElement?.firstElementChild?.textContent?.trim(), text, lines });
+          }
+        }
       }
     }
-    return 0;
-  }, word);
-  expect.soft(lines, `“${word}” renders on one line`).toBe(1);
+    return wrappedTokens;
+  });
+  expect.soft(wrapped, "Table words and inline code render without splitting tokens").toEqual([]);
 }
 
 for (const theme of ["light", "dark"] as const) {
@@ -88,10 +99,7 @@ for (const theme of ["light", "dark"] as const) {
 
         await expectScrollableTable(controls.locator(".."), "Controls");
         await expectScrollableTable(apiTable, "Markdown API table");
-        await expectWordOnOneLine(controls.getByRole("columnheader", { name: "Name", exact: true }), "Name");
-        await expectWordOnOneLine(controls.getByRole("cell", { name: "level", exact: true }), "level");
-        await expectWordOnOneLine(apiTable.getByRole("columnheader", { name: "Required", exact: true }), "Required");
-        await expectWordOnOneLine(apiTable.getByRole("cell", { name: "level", exact: true }), "level");
+        await expectUnbrokenTableTokens(page.getByRole("table").locator("th, td"));
       });
     }
   });

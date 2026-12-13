@@ -44,8 +44,13 @@
   font-family: var(--font-mono);
 }
 
-.sbdocs-content.sbdocs code:not(:where(pre *, .sb-unstyled, .sb-unstyled *)) {
+.sbdocs-content.sbdocs code:not(:where(pre *, table *, .sb-unstyled, .sb-unstyled *)) {
   white-space: normal;
+}
+
+.sbdocs-content.sbdocs table code:not(:where(pre *, .sb-unstyled, .sb-unstyled *)),
+.sbdocs-content .docblock-argstable code:not(:where(pre *, [data-story-block] *)) {
+  white-space: nowrap;
 }
 
 .sbdocs-content :is(h1, h2, h3, h4, h5, h6, p, li, blockquote, code):not(:where(pre *, table *, .sb-unstyled, .sb-unstyled *)) {
