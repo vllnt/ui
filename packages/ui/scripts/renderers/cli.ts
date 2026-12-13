@@ -2,12 +2,12 @@ import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 
 const [command, target, ...extra] = process.argv.slice(2);
-const isTestTarget = target === "model" || target === "styles";
+const testTargets = ["model", "styles", "manifests"];
 
-if (command !== "test" || !isTestTarget || extra.length > 0) {
+if (command !== "test" || !target || !testTargets.includes(target) || extra.length > 0) {
   const received = process.argv.slice(2).join(" ") || "no command";
   console.error(
-    `Unsupported renderer command (${received}). Usage: pnpm renderers test <model|styles>`,
+    `Unsupported renderer command (${received}). Usage: pnpm renderers test <${testTargets.join("|")}>`,
   );
   process.exitCode = 1;
 } else {

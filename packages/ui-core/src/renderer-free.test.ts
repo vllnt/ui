@@ -8,12 +8,29 @@ const sourceExtension = /\.[cm]?[jt]sx?$/;
 const testFile = /\.test(?:-d)?\.[cm]?[jt]sx?$/;
 
 /** Renderers and renderer toolkits ui-core must never load. */
-const renderers = ["react", "react-dom", "react-native", "tamagui"];
+const renderers = [
+  "react",
+  "react-dom",
+  "react-native",
+  "tamagui",
+  "vue",
+  "svelte",
+  "solid-js",
+  "babel-preset-solid",
+  "@vllnt/ui-wc",
+  "@vllnt/ui-vue",
+  "@vllnt/ui-svelte",
+  "@vllnt/ui-solid",
+];
+const rendererScopes = ["@tamagui/", "@vue/", "@sveltejs/", "@solidjs/"];
+const rendererWorkspacePath = /(?:^|\/)ui-(?:wc|vue|svelte|solid)(?:\/|$)/;
 
 const isRenderer = (specifier: string): boolean =>
   renderers.some(
     (name) => specifier === name || specifier.startsWith(`${name}/`),
-  ) || specifier.startsWith("@tamagui/");
+  ) ||
+  rendererScopes.some((scope) => specifier.startsWith(scope)) ||
+  rendererWorkspacePath.test(specifier);
 
 /** `import()` and `require()` calls whose argument is not a plain string, so no tool can read the module name. */
 function computedSpecifiers(source: string, fileName: string): string[] {
@@ -63,7 +80,7 @@ function moduleReferences(source: string, fileName: string): string[] {
 /** The references a shipped source file may not make: anything not relative. */
 const forbiddenInSource = (source: string, fileName: string): string[] =>
   moduleReferences(source, fileName).filter(
-    (specifier) => !specifier.startsWith("."),
+    (specifier) => !specifier.startsWith(".") || isRenderer(specifier),
   );
 
 /** The references a test file may not make: renderers and computed names. */
@@ -133,6 +150,27 @@ describe("the renderer guard catches", () => {
 
   it.each([
     ["a static import", 'import { View } from "react-native";', "react-native"],
+    ["a Vue import", 'import { h } from "vue";', "vue"],
+    [
+      "a Svelte compiler import",
+      'import { compile } from "svelte/compiler";',
+      "svelte/compiler",
+    ],
+    [
+      "a Solid import",
+      'import { render } from "solid-js/web";',
+      "solid-js/web",
+    ],
+    [
+      "a WC package import",
+      'import { defineBadge } from "@vllnt/ui-wc/badge";',
+      "@vllnt/ui-wc/badge",
+    ],
+    [
+      "a renderer workspace import",
+      'import "../../ui-vue/src/index";',
+      "../../ui-vue/src/index",
+    ],
     ["a type-only import", 'import type { FC } from "react";', "react"],
     ["a re-export", 'export * from "react-dom/client";', "react-dom/client"],
     [
@@ -181,14 +219,18 @@ describe("the renderer guard catches", () => {
     ]);
   });
 
-  it("treats a renderer subpath or scoped Tamagui package as a renderer", () => {
+  it("matches renderer packages, scopes and subpaths", () => {
     expect(
       [
         "react/jsx-runtime",
         "@tamagui/core",
+        "@vue/compiler-dom",
+        "@sveltejs/vite-plugin-svelte",
+        "@vllnt/ui-svelte",
+        "@vllnt/ui-solid/badge",
         "react-native-svg",
         "reactive",
       ].map(isRenderer),
-    ).toEqual([true, true, false, false]);
+    ).toEqual([true, true, true, true, true, true, false, false]);
   });
 });

@@ -1,0 +1,101 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+
+interface Manifest {
+  readonly name?: string;
+  readonly private?: boolean;
+  readonly type?: string;
+  readonly types?: string;
+  readonly exports?: Readonly<Record<string, unknown>>;
+  readonly sideEffects?: readonly string[];
+  readonly dependencies?: Readonly<Record<string, string>>;
+  readonly optionalDependencies?: Readonly<Record<string, string>>;
+  readonly peerDependencies?: Readonly<Record<string, string>>;
+  readonly peerDependenciesMeta?: Readonly<Record<string, { readonly optional?: boolean }>>;
+  readonly devDependencies?: Readonly<Record<string, string>>;
+  readonly bundleDependencies?: unknown;
+  readonly bundledDependencies?: unknown;
+  readonly publishConfig?: Manifest;
+}
+
+const targets = [
+  { target: "wc", peer: undefined, tools: [] },
+  { target: "vue", peer: "vue", tools: [] },
+  { target: "svelte", peer: "svelte", tools: ["@sveltejs/vite-plugin-svelte"] },
+  { target: "solid", peer: "solid-js", tools: ["@babel/core", "babel-preset-solid"] },
+] as const;
+
+const stableVersion = /^\d+\.\d+\.\d+$/;
+const cssEntry = "./dist/styles.css";
+
+function readManifest(directory: string): Manifest {
+  const path = new URL(`../../../${directory}/package.json`, import.meta.url);
+  return JSON.parse(readFileSync(path, "utf8")) as Manifest;
+}
+
+for (const { target, peer, tools } of targets) {
+  test(`ui-${target} is private and has the planned ESM, type and CSS entries`, () => {
+    const manifest = readManifest(`ui-${target}`);
+    assert.equal(manifest.name, `@vllnt/ui-${target}`);
+    assert.equal(manifest.private, true);
+    assert.equal(manifest.publishConfig, undefined);
+    assert.equal(manifest.type, "module");
+    assert.equal(manifest.types, "./dist/index.d.ts");
+    assert.deepEqual(manifest.sideEffects, [cssEntry]);
+    assert.deepEqual(Object.keys(manifest.exports ?? {}).sort(), [".", "./badge", "./styles.css"]);
+    assert.equal(manifest.exports?.["./styles.css"], cssEntry);
+
+    const root = {
+      types: "./dist/index.d.ts",
+      ...(target === "svelte" && { svelte: "./dist/index.js" }),
+      import: "./dist/index.js",
+    };
+    const badge = {
+      types: "./dist/badge.d.ts",
+      ...(target === "svelte" ? { svelte: "./dist/Badge.svelte" } : { import: "./dist/badge.js" }),
+    };
+    assert.deepEqual(Object.entries(manifest.exports?.["."] ?? {}), Object.entries(root), ".");
+    assert.deepEqual(Object.entries(manifest.exports?.["./badge"] ?? {}), Object.entries(badge), "./badge");
+  });
+
+  test(`ui-${target} declares only its optional peer and approved tooling`, () => {
+    const manifest = readManifest(`ui-${target}`);
+    assert.deepEqual(manifest.dependencies ?? {}, {});
+    assert.deepEqual(manifest.optionalDependencies ?? {}, {});
+    assert.equal(manifest.bundleDependencies, undefined);
+    assert.equal(manifest.bundledDependencies, undefined);
+    assert.deepEqual(Object.keys(manifest.peerDependencies ?? {}), peer ? [peer] : []);
+    assert.deepEqual(manifest.peerDependenciesMeta ?? {}, peer ? { [peer]: { optional: true } } : {});
+    assert.deepEqual(Object.keys(manifest.devDependencies ?? {}).sort(), peer ? [peer, ...tools].sort() : []);
+
+    for (const [name, version] of Object.entries(manifest.devDependencies ?? {})) {
+      assert.match(version, stableVersion, name);
+    }
+    if (peer) assert.equal(manifest.peerDependencies?.[peer], manifest.devDependencies?.[peer]);
+  });
+}
+
+test("the React package keeps its peers and exposes no new renderer", () => {
+  const react = readManifest("ui");
+  const isolated = /(?:ui-(?:wc|vue|svelte|solid)|(?:^|[/"@])(?:vue|svelte|solid-js|babel-preset-solid)(?:[/"@]|$))/;
+
+  for (const manifest of [react, react.publishConfig]) {
+    for (const section of [
+      manifest?.dependencies,
+      manifest?.optionalDependencies,
+      manifest?.peerDependencies,
+      manifest?.peerDependenciesMeta,
+    ]) {
+      for (const [name, value] of Object.entries(section ?? {})) {
+        assert.doesNotMatch(name, isolated);
+        assert.doesNotMatch(JSON.stringify(value), isolated);
+      }
+    }
+    assert.doesNotMatch(JSON.stringify(manifest?.exports ?? {}), isolated);
+  }
+  for (const peer of ["react", "react-dom"]) {
+    assert.ok(react.peerDependencies?.[peer], peer);
+    assert.notEqual(react.peerDependenciesMeta?.[peer]?.optional, true, peer);
+  }
+});
