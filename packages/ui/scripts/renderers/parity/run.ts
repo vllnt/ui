@@ -68,12 +68,16 @@ export async function createContext(browser: Browser, environment: Environment) 
 
 export async function inspect(page: Page, shot?: Buffer) {
   const roots = await page.evaluate(() => window.rendererFixture.inspect());
-  const dots = roots.flatMap(({ id, dot, sharedDotFill }) =>
-    dot && !sharedDotFill ? [{ id, box: dot.box }] : [],
+  const dots = roots.flatMap(({ id, dot }) =>
+    dot ? [{ id, box: dot.box }] : [],
   );
   if (dots.length) {
     const png = (shot ?? await captureShot(page)).toString("base64");
-    await page.evaluate(({ png, dots }) => window.rendererFixture.checkDotPaint(png, dots), { png, dots });
+    const ratios = await page.evaluate(({ png, dots }) =>
+      window.rendererFixture.sampleDotContrast(png, dots), { png, dots });
+    const failures = ratios.filter(({ ratio }) => ratio < 3)
+      .map(({ id, ratio }) => `${id} ${ratio.toFixed(2)}:1`);
+    assert.equal(failures.length, 0, `[dot-contrast] Below 3:1: ${failures.join(", ")}`);
   }
   const aria = await page.locator("main").ariaSnapshot();
   assert.deepEqual(

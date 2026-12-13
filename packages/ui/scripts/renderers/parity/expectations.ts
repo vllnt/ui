@@ -23,15 +23,6 @@ const dotColors: Readonly<Record<string, string | undefined>> = {
 
 const dotBase = ["size-1.5", "shrink-0", "rounded-full", "bg-current"];
 
-// #1262: these two dots resolve to the same fill as their Badge, so their pixels have 1:1 contrast.
-const sharedDotFills: Readonly<Record<string, { light: string; dark: string } | undefined>> = {
-  "matrix/primary/default/dot": { light: "oklch(0 0 0)", dark: "oklch(1 0 0)" },
-  "matrix/danger/destructive/dot": {
-    light: "oklch(0.55 0.2078 25.326)",
-    dark: "oklch(0.7 0.18 25.721)",
-  },
-};
-
 const metrics = {
   default: ["12px", "16px"],
   header: ["14px", "20px"],
@@ -60,7 +51,7 @@ function contentNodes(element: Element) {
   return Array.from(element.childNodes).filter((node) => node.nodeType !== Node.COMMENT_NODE);
 }
 
-export function inspectRoot(root: HTMLElement, fixture: Fixture, theme: "light" | "dark") {
+export function inspectRoot(root: HTMLElement, fixture: Fixture) {
   const { id, input, expect } = fixture;
   check(root.isConnected && root.localName === "span", "root", id);
   const { class: className, ...attrs } = attributes(root);
@@ -136,13 +127,6 @@ export function inspectRoot(root: HTMLElement, fixture: Fixture, theme: "light" 
     "typography", `${id} got ${computed.display}, ${computed.fontSize}/${computed.lineHeight}, ${computed.fontFamily}`);
   const box = root.getBoundingClientRect();
   check(box.width > 0 && box.height > 0 && computed.visibility === "visible", "visibility", id);
-  const sharedDotFill = dot ? sharedDotFills[id]?.[theme] : undefined;
-  if (dot && sharedDotFill) {
-    const fill = getComputedStyle(dot).backgroundColor;
-    check(fill === sharedDotFill && computed.backgroundColor === sharedDotFill, "dot-contrast",
-      `${id} (${theme}) expected ${sharedDotFill}, got ${fill} on ${computed.backgroundColor}`);
-  }
-
   return {
     tag: root.localName,
     tokens,
@@ -153,7 +137,6 @@ export function inspectRoot(root: HTMLElement, fixture: Fixture, theme: "light" 
       : node.textContent),
     root: measure(root),
     dot: dot && measure(dot),
-    sharedDotFill,
     contrast: inspectLabelContrast(root, computed.color, id),
   };
 }
@@ -185,6 +168,12 @@ function luminance(channels: ArrayLike<number>) {
   return 0.2126 * linear(channels[0] ?? 0) + 0.7152 * linear(channels[1] ?? 0) + 0.0722 * linear(channels[2] ?? 0);
 }
 
+export function contrastRatio(first: ArrayLike<number>, second: ArrayLike<number>) {
+  const a = luminance(first);
+  const b = luminance(second);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
 /** Composite the resolved CSS fills in their document order, including translucent Badge fills. */
 function inspectLabelContrast(root: HTMLElement, color: string, id: string) {
   const canvas = document.createElement("canvas");
@@ -206,9 +195,7 @@ function inspectLabelContrast(root: HTMLElement, color: string, id: string) {
   check(background.data[3] === 255, "contrast", "Fixture needs an opaque page backdrop.");
   context.fillStyle = color;
   context.fillRect(0, 0, 1, 1);
-  const surface = luminance(background.data);
-  const foreground = luminance(context.getImageData(0, 0, 1, 1).data);
-  const ratio = (Math.max(surface, foreground) + 0.05) / (Math.min(surface, foreground) + 0.05);
+  const ratio = contrastRatio(background.data, context.getImageData(0, 0, 1, 1).data);
   check(ratio >= 4.5, "contrast", `${id} ${ratio.toFixed(2)}:1`);
   return ratio;
 }

@@ -42,11 +42,11 @@ const contractCases = [
     fixture(["contract", "dot", dot].join("/"), { dot })),
 ];
 
-const combinations = tone.values.flatMap((tone) =>
-  variant.values.flatMap((variant) =>
+const combinations = [undefined, ...tone.values].flatMap((tone) =>
+  [undefined, ...variant.values].flatMap((variant) =>
     [false, true].map((dot) => fixture(
-      ["matrix", tone, variant, dot ? "dot" : "no-dot"].join("/"),
-      { children: tone, dot, tone, variant },
+      ["matrix", tone ?? "omitted", variant ?? "omitted", dot ? "dot" : "no-dot"].join("/"),
+      { children: tone ?? "Badge", dot, tone, variant },
     )),
   ),
 );

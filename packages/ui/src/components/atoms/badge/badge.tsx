@@ -27,8 +27,8 @@ export type BadgeProps = {
   /**
    * Show a leading status dot. The dot is decorative (`aria-hidden`), so the
    * label has to say the status in words: colour never carries it alone.
-   * The dot takes its colour from `tone`. Without a `tone` it follows the
-   * label colour.
+   * The dot takes its colour from `tone`. On a filled surface or without a
+   * `tone`, it follows the label colour.
    */
   dot?: boolean;
   /**

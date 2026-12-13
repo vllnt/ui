@@ -285,8 +285,8 @@ test("follows token aliases and fallbacks through theme and density scopes", () 
   );
 });
 
-function badgeMarkup(id: string, tone: "neutral" | "danger-tint") {
-  const { rootClass, dotClass } = resolveBadgeStyles({ dot: true, tone });
+function badgeMarkup(id: string, props: StyleProps) {
+  const { rootClass, dotClass } = resolveBadgeStyles({ ...props, dot: true });
   return (
     '<span id="' +
     id +
@@ -374,9 +374,22 @@ test("builds standalone CSS within budget with React utility parity and live the
   console.log("Rejected a renderer stylesheet missing .dark --destructive.");
 
   await page.setContent(
-    badgeMarkup("badge", "neutral") + badgeMarkup("danger-tint", "danger-tint"),
+    badgeMarkup("badge", { tone: "neutral" }) +
+      badgeMarkup("danger-tint", { tone: "danger-tint", variant: "destructive" }) +
+      badgeMarkup("primary-fill", { tone: "primary", variant: "default" }) +
+      badgeMarkup("destructive-fill", { tone: "danger", variant: "destructive" }),
   );
   await page.addStyleTag({ content: css });
+  const checkFilledDots = async () => {
+    for (const id of ["primary-fill", "destructive-fill"]) {
+      const root = page.locator("#" + id);
+      const color = await root.evaluate((element) => getComputedStyle(element).color);
+      const fill = await root.locator("[data-badge-dot]").evaluate(
+        (element) => getComputedStyle(element).backgroundColor,
+      );
+      assert.equal(fill, color, id);
+    }
+  };
   const badge = page.locator("#badge");
   const state = () =>
     page.evaluate(() => {
@@ -407,12 +420,14 @@ test("builds standalone CSS within budget with React utility parity and live the
   assert.match(light.font, /JetBrains Mono/);
   assert.equal(light.glassBlur, "none");
   assert.equal(light.width, "6px");
+  await checkFilledDots();
 
   await page.evaluate(() => document.documentElement.classList.add("dark"));
   const dark = await state();
   assert.equal(dark.background, "oklch(0 0 0)");
   assert.notEqual(dark.badgeBackground, dark.background);
   assert.notEqual(dark.dotColor, light.dotColor);
+  await checkFilledDots();
   const dangerTint = page.locator("#danger-tint");
   assert.equal(
     await dangerTint.evaluate(
