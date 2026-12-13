@@ -13,13 +13,10 @@ type View<P> = {
 /** One light-DOM implementation shared by the generated registrations. */
 export function element<P extends object>(tag: string, properties: Properties, view: View<P>) {
   const registrations = new WeakMap<CustomElementRegistry, CustomElementConstructor>();
-  const fields = Object.entries(properties).map(([name, values]) => ({
-    name,
-    values,
-    attribute: name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`),
-  }));
-  const inputs = new Set(fields.map(({ attribute }) => attribute));
-  const mirror = view.button?.mirror ?? [];
+  const fields = Object.keys(properties);
+  const attributes = fields.map((name) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`));
+  const inputs = new Set(attributes);
+  const mirror = new Set(view.button?.mirror);
 
   return (registry = customElements) => {
     const existing = registry.get(tag);
@@ -30,18 +27,18 @@ export function element<P extends object>(tag: string, properties: Properties, v
 
     class LightElement extends HTMLElement {
       static observedAttributes = [...new Set([...inputs, ...mirror])];
-      #root: HTMLElement | null = null;
       #authored = false;
       #ownership: RootOwnership | undefined;
       #transferred = new Map<string, string>();
+      #pending = new Set<string>();
       #dot: HTMLElement | undefined;
       #observer = new MutationObserver((records) => this.#update(records));
 
-      get root() { return this.#root; }
+      get root() { return this.#ownership?.ownedRoot ?? null; }
 
       connectedCallback() {
         const instance = this as unknown as Record<string, Value>;
-        for (const { name } of fields) {
+        for (const name of fields) {
           if (!Object.hasOwn(this, name)) continue;
           const value = instance[name];
           delete instance[name];
@@ -50,18 +47,13 @@ export function element<P extends object>(tag: string, properties: Properties, v
         this.#update();
       }
 
-      disconnectedCallback() {
-        this.#observer.disconnect();
-        this.#releaseRoot();
-      }
-
       attributeChangedCallback() {
-        if (this.isConnected && this.#root) this.#update();
+        if (this.isConnected && this.#ownership) this.#update();
       }
 
       #useRoot(tagName: string, slot: boolean) {
-        const previous = this.#root;
-        const attached = previous?.parentElement === this;
+        const previous = this.root;
+        const attached = previous?.parentNode === this;
         const candidates = [...this.children];
         if (slot && attached && !this.#authored) candidates.push(...previous.children);
         const authored = candidates.find((child): child is HTMLElement =>
@@ -79,8 +71,8 @@ export function element<P extends object>(tag: string, properties: Properties, v
         } else if (!authored) {
           this.append(root);
         }
-        this.#authored = Boolean(authored);
-        return (this.#root = root);
+        this.#authored = !!authored;
+        return root;
       }
 
       #releaseRoot() {
@@ -90,37 +82,44 @@ export function element<P extends object>(tag: string, properties: Properties, v
       }
 
       #update(records = this.#observer.takeRecords()) {
-        this.#observer.disconnect();
+        for (const { attributeName } of records) if (attributeName) this.#pending.add(attributeName);
+        if (!this.isConnected) {
+          // Keep the adoption during DOM moves and collect host changes until reconnection.
+          if (this.root?.parentNode === this) this.#ownership!.readClasses();
+          else {
+            this.#releaseRoot();
+            this.#watch();
+          }
+          return;
+        }
         const instance = this as unknown as Record<string, Value>;
-        const props = Object.fromEntries(fields.map(({ name }) => [name, instance[name]])) as P;
+        const props = Object.fromEntries(fields.map((name) => [name, instance[name]])) as P;
         const { button, leading } = view;
-        const root = this.#useRoot(view.tag(props), Boolean(button && props[button.slotProp]));
+        const root = this.#useRoot(view.tag(props), !!(button && props[button.slotProp]));
         if (!this.#ownership) {
           this.#ownership = new RootOwnership(root, button && this.classList);
           for (const [name, value] of this.#transferred) this.#ownership.attribute(name, value);
+          if (button) for (const name of [...this.getAttributeNames(), "type"]) this.#pending.add(name);
         }
         const ownership = this.#ownership;
-        for (const node of Array.from(this.childNodes)) {
+        for (const node of [...this.childNodes]) {
           if (node !== root) root.append(node);
         }
         if (button) {
-          // A caller may cancel a host write before the observer moves it to the root.
-          const names = new Set([...mirror, ...this.getAttributeNames(), ...records.map(({ attributeName }) => attributeName)]);
-          for (const name of names) {
+          for (const name of this.#pending) {
             // Keep class as an input so DOMTokenList can change individual forwarded tokens.
-            if (!name || name === "class") continue;
-            let value = this.getAttribute(name);
-            if (mirror.includes(name)) {
-              if (name === "type" && !this.#authored) value ??= button.defaultType;
-            } else if (inputs.has(name)) continue;
-            else if (value === null) this.#transferred.delete(name);
-            else {
-              this.#transferred.set(name, value);
+            if (name === "class") continue;
+            const value = this.getAttribute(name);
+            if (!mirror.has(name)) {
+              if (inputs.has(name)) continue;
               this.removeAttribute(name);
+              if (value === null) this.#transferred.delete(name);
+              else this.#transferred.set(name, value);
             }
-            ownership.attribute(name, value);
+            ownership.attribute(name, value ?? (name === "type" && !this.#authored ? button.defaultType : null));
           }
         }
+        this.#pending.clear();
         const { dotClass } = ownership.applyRecipe((caller) => view.classes(props, caller));
         if (leading && dotClass) {
           if (!this.#dot) {
@@ -132,22 +131,26 @@ export function element<P extends object>(tag: string, properties: Properties, v
         } else {
           this.#dot?.remove();
         }
-        if (this.isConnected) {
-          this.#observer.observe(this, { childList: true, attributes: Boolean(button) });
-          this.#observer.observe(root, { attributeFilter: ["class"] });
-        }
+        this.#watch(root);
+      }
+
+      #watch(root?: HTMLElement) {
+        this.#observer.disconnect();
+        this.#observer.observe(this, { childList: true, attributes: !!view.button });
+        if (root) this.#observer.observe(root, { attributeFilter: ["class"] });
       }
     }
 
-    for (const { name, attribute, values } of fields) {
+    for (const [index, name] of fields.entries()) {
+      const attribute = attributes[index]!;
+      const values = properties[name]!;
       Object.defineProperty(LightElement.prototype, name, {
         get(this: HTMLElement): Value {
-          if (values === null) return this.hasAttribute(attribute);
           const value = this.getAttribute(attribute);
-          return values.find((candidate) => String(candidate) === value);
+          return values ? values.find((candidate) => `${candidate}` === value) : value !== null;
         },
         set(this: HTMLElement, value: Value) {
-          if (values === null) this.toggleAttribute(attribute, Boolean(value));
+          if (!values) this.toggleAttribute(attribute, !!value);
           else if (value == null) this.removeAttribute(attribute);
           else this.setAttribute(attribute, String(value));
         },
@@ -156,7 +159,7 @@ export function element<P extends object>(tag: string, properties: Properties, v
     const constructor = view.button ? class extends LightElement {
       override click() {
         const root = this.root;
-        if (root && !this.hasAttribute("disabled") && !root.matches(":disabled, [disabled]")) root.click();
+        if (root && !this.hasAttribute("disabled") && !root.matches(":disabled,[disabled]")) root.click();
       }
     } : LightElement;
     registry.define(tag, constructor);

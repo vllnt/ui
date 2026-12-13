@@ -28,4 +28,6 @@ Load the renderer stylesheet once and call `defineBadge()`, `defineHeading()` an
 
 `<vllnt-button type="submit" form="settings">Save</vllnt-button>` uses the inner button for activation and form association. The host retains its form inputs and moves other forwarded attributes to the root. After transfer, update those attributes on `element.root`. A Button with `as-child` uses the supplied element and its authored attributes take precedence. The generated package is private and client-only.
 
+Disconnecting and reconnecting with the same root is a DOM move that preserves root ownership, caller edits and forwarded class removals while applying any intervening host changes.
+
 Set `RENDERER_PARITY_REVIEW` to a directory under the UI cache to retain paired mobile JPEGs from both themes. The pixel gate compares the original lossless screenshots.
