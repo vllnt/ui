@@ -66,8 +66,15 @@ export async function createContext(browser: Browser, environment: Environment) 
   return context;
 }
 
-export async function inspect(page: Page) {
+export async function inspect(page: Page, shot?: Buffer) {
   const roots = await page.evaluate(() => window.rendererFixture.inspect());
+  const dots = roots.flatMap(({ id, dot, sharedDotFill }) =>
+    dot && !sharedDotFill ? [{ id, box: dot.box }] : [],
+  );
+  if (dots.length) {
+    const png = (shot ?? await captureShot(page)).toString("base64");
+    await page.evaluate(({ png, dots }) => window.rendererFixture.checkDotPaint(png, dots), { png, dots });
+  }
   const aria = await page.locator("main").ariaSnapshot();
   assert.deepEqual(
     await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
@@ -112,15 +119,17 @@ export async function checkTabOrder(page: Page) {
   }
 }
 
-async function assertClickCount(page: Page) {
+async function assertClick(page: Page) {
   const clicks = await page.evaluate(() => window.rendererFixture.activity.clicks);
-  assert.equal(clicks, 1, "[click] The Badge click must bubble exactly once.");
+  assert.equal(clicks.length, 1, "[click] The Badge click must bubble exactly once.");
+  assert.deepEqual(clicks, [{ trusted: true, targetsRoot: true }],
+    "[click-origin] The delegate must receive the original click on the semantic root.");
 }
 
 export async function checkDelegatedClick(page: Page) {
   const fixture = page.getByRole("region", { name: updateId, exact: true });
   await fixture.getByText("Queued", { exact: true }).click();
-  await assertClickCount(page);
+  await assertClick(page);
   return fixture;
 }
 
@@ -131,7 +140,7 @@ async function exerciseUpdate(page: Page, { theme, glass }: Environment) {
   await page.keyboard.press("Space");
   const activity = () => page.evaluate(() => window.rendererFixture.activity);
   const keys = await activity();
-  assert.equal(keys.clicks, 0, "[keys] Badge synthesized a click.");
+  assert.equal(keys.clicks.length, 0, "[keys] Badge synthesized a click.");
   assert.deepEqual(
     keys.keys.filter(({ key }) => key !== "Shift"),
     ["Tab", "Tab", "Tab", "ArrowRight", "Enter", " "].map((key) => ({ key, prevented: false })),
@@ -163,7 +172,7 @@ async function exerciseUpdate(page: Page, { theme, glass }: Environment) {
   await checkAxe(page);
   // Give delayed host handlers time to run with the updated Badge still mounted.
   await page.evaluate(() => new Promise<void>((done) => setTimeout(done, 150)));
-  await assertClickCount(page);
+  await assertClick(page);
   return { ...updated, aria };
 }
 
@@ -232,10 +241,12 @@ export async function runParity(
       const first = await openFixture(reference, environment, cases, contexts[0]);
       const second = await openFixture(candidate, environment, cases, contexts[1]);
       const pages = [first.page, second.page];
-      const [expected, actual] = await Promise.all([inspect(first.page), inspect(second.page)]);
-      for (const page of pages) await checkAxe(page);
       const referenceShot = await captureShot(first.page);
       const candidateShot = await captureShot(second.page);
+      const [expected, actual] = await Promise.all([
+        inspect(first.page, referenceShot), inspect(second.page, candidateShot),
+      ]);
+      for (const page of pages) await checkAxe(page);
       await compareShots(first.page, referenceShot, candidateShot, directory, label);
       assert.equal(actual.aria, expected.aria, `[${label}] labelled fixture ARIA diverged`);
       assert.deepEqual(actual.roots.map(({ id }) => id), cases.map(({ id }) => id));
@@ -248,9 +259,9 @@ export async function runParity(
       await compareShots(first.page, await captureShot(first.page),
         await captureShot(second.page), directory, `${label}-updated`);
       for (const page of pages) {
-        await assertClickCount(page);
+        await assertClick(page);
         await page.evaluate(() => window.rendererFixture.unmount());
-        await assertClickCount(page);
+        await assertClick(page);
       }
       first.checkErrors();
       second.checkErrors();

@@ -54,8 +54,8 @@ function addDotContent(page: Page, kind: "comment" | "text") {
   }, kind);
 }
 
-// Wrap the real React fixture in an inert host that bubbles a second event.
-const redispatchingAdapter = `
+// Wrap the real React fixture in an inert host that dispatches a synthetic event.
+const redispatchingAdapter = (replaceOriginal: boolean) => `
 const original = window.rendererAdapter;
 window.rendererAdapter = {
   ...original,
@@ -64,7 +64,8 @@ window.rendererAdapter = {
     host.style.display = "contents";
     container.append(host);
     const root = await original.mount(host, props);
-    root.addEventListener("click", () => {
+    root.addEventListener("click", (event) => {
+      if (${replaceOriginal}) event.stopPropagation();
       host.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
     return root;
@@ -171,6 +172,23 @@ export async function testEvidence(directory: string) {
     }
     assert.equal(verifyRevision(git, sha), sha);
   });
+
+  await test("rejects a served asset that changes after hashing", async () => {
+    const publicDirectory = join(directory, "asset-hash");
+    await mkdir(publicDirectory);
+    const asset = join(publicDirectory, "fixture.css");
+    const original = "main { display: grid; }\n";
+    await writeFile(asset, original);
+    const server = await serve(publicDirectory);
+    try {
+      assert.deepEqual(server.assetHashes, { "fixture.css": sha256(Buffer.from(original)) });
+      await server.verifyAssets();
+      await writeFile(asset, "main { display: flex; }\n");
+      await assert.rejects(() => server.verifyAssets(), /\[asset-hash\] fixture\.css changed/);
+    } finally {
+      await server.close();
+    }
+  });
 }
 
 export async function selfTest(browser: Browser, reference: Consumer, dist: string, directory: string) {
@@ -230,23 +248,31 @@ export async function selfTest(browser: Browser, reference: Consumer, dist: stri
     }
   });
 
-  await test("rejects a click redispatched by an inert host", async () => {
-    const update = cases.find(({ id }) => id === "edge/attributes-and-update");
-    assert.ok(update);
-    const context = await createContext(browser, environment);
-    try {
-      await context.route("**/adapter.js", async (route) => {
-        const response = await route.fetch();
-        await route.fulfill({ response, body: (await response.text()) + "\n" + redispatchingAdapter });
-      });
-      const { page, checkErrors } = await openFixture(reference, environment, [update], context);
-      await inspect(page);
-      await assert.rejects(() => checkDelegatedClick(page), /\[click\]/);
-      checkErrors();
-    } finally {
-      await context.close();
-    }
-  });
+  for (const [name, replaceOriginal, gate] of [
+    ["a click redispatched by an inert host", false, /\[click\]/],
+    ["a synthetic click replacing the trusted click", true, /\[click-origin\]/],
+  ] as const) {
+    await test(`rejects ${name}`, async () => {
+      const update = cases.find(({ id }) => id === "edge/attributes-and-update");
+      assert.ok(update);
+      const context = await createContext(browser, environment);
+      try {
+        await context.route("**/adapter.js", async (route) => {
+          const response = await route.fetch();
+          await route.fulfill({
+            response,
+            body: (await response.text()) + "\n" + redispatchingAdapter(replaceOriginal),
+          });
+        });
+        const { page, checkErrors } = await openFixture(reference, environment, [update], context);
+        await inspect(page);
+        await assert.rejects(() => checkDelegatedClick(page), gate);
+        checkErrors();
+      } finally {
+        await context.close();
+      }
+    });
+  }
 
   await test("rejects an inert host redispatching a click after the update", async () => {
     const update = cases.find(({ id }) => id === "edge/attributes-and-update");
@@ -266,18 +292,33 @@ export async function selfTest(browser: Browser, reference: Consumer, dist: stri
     }
   });
 
-  await test("rejects transparent and background-matching dots with intact markup and dimensions", async () => {
+  await test("rejects transparent, background-matching and filter-hidden dots", async () => {
     const context = await createContext(browser, environment);
     try {
       const { page, checkErrors } = await openFixture(reference, environment, [fixture], context);
       await inspect(page);
-      for (const color of ["transparent", "oklch(var(--secondary))"]) {
+      for (const rule of ["color: transparent", "color: oklch(var(--secondary))", "filter: opacity(0)"]) {
         const style = await page.addStyleTag({
-          content: `[data-badge-dot] { color: ${color} !important; }`,
+          content: `[data-badge-dot] { ${rule} !important; }`,
         });
-        await assert.rejects(() => inspect(page), /\[dot-contrast\]/);
+        await assert.rejects(() => inspect(page), /\[dot-contrast\]/, rule);
         await style.evaluate((node) => { node.parentNode?.removeChild(node); });
       }
+      checkErrors();
+    } finally {
+      await context.close();
+    }
+  });
+
+  await test("rejects a changed fill in the #1262 dot exception", async () => {
+    const primary = cases.find(({ id }) => id === "matrix/primary/default/dot");
+    assert.ok(primary);
+    const context = await createContext(browser, environment);
+    try {
+      const { page, checkErrors } = await openFixture(reference, environment, [primary], context);
+      await inspect(page);
+      await page.addStyleTag({ content: ":root { --primary: 0.25 0 0; }" });
+      await assert.rejects(() => inspect(page), /\[dot-contrast\]/);
       checkErrors();
     } finally {
       await context.close();

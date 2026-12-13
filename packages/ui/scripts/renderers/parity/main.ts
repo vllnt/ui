@@ -1,11 +1,12 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import assert from "node:assert/strict";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { arch, homedir, platform, release } from "node:os";
 import { join, resolve } from "node:path";
 
 import { chromium } from "playwright";
 
 import { parityVerdict } from "./evidence.ts";
-import { buildWeb, prepareReact } from "./react.ts";
+import { buildWeb, prepareReact, sha256 } from "./react.ts";
 import { runParity } from "./run.ts";
 import { serve } from "./serve.ts";
 import { gitIn } from "./snapshot.ts";
@@ -18,7 +19,7 @@ async function run(directory: string, evidence: string, sha: string, snapshotSha
   const { cases, checkCaseManifest } = await import("./cases.ts");
   checkCaseManifest();
   const callerClasses = cases.flatMap(({ input }) => input.className ? [input.className] : []);
-  const { dist, packageSha256, cssSha256, fontHashes } = await prepareReact(directory, callerClasses);
+  const { dist, packedTarball, packageSha256 } = await prepareReact(directory, callerClasses);
   const server = await serve(dist);
   try {
     const browser = await chromium.launch({ channel: "chromium" });
@@ -28,6 +29,10 @@ async function run(directory: string, evidence: string, sha: string, snapshotSha
         await tests.selfTest(browser, reference, dist, evidence);
       } else {
         const results = await runParity(browser, reference, reference, cases, evidence);
+        await server.verifyAssets();
+        assert.equal(sha256(await readFile(packedTarball)), packageSha256,
+          "[asset-hash] The React tarball changed during verification.");
+        const { assetHashes } = server;
         const report = {
           status: parityVerdict(results),
           component: "badge",
@@ -35,7 +40,7 @@ async function run(directory: string, evidence: string, sha: string, snapshotSha
           sha,
           snapshotSha256,
           dirty: false,
-          packages: { react: { sha256: reference.packageSha256, cssSha256 } },
+          packages: { react: { sha256: packageSha256, cssSha256: assetHashes["styles.css"], assetHashes } },
           environment: {
             browser: "Chromium",
             browserVersion: browser.version(),
@@ -46,7 +51,7 @@ async function run(directory: string, evidence: string, sha: string, snapshotSha
             locale: "en-US",
             timezone: "UTC",
             reducedMotion: "reduce",
-            fonts: fontHashes,
+            fonts: Object.fromEntries(Object.entries(assetHashes).filter(([name]) => name.endsWith(".woff2"))),
           },
           caseCount: cases.length,
           caseIds: cases.map(({ id }) => id),

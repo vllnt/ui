@@ -23,6 +23,15 @@ const dotColors: Readonly<Record<string, string | undefined>> = {
 
 const dotBase = ["size-1.5", "shrink-0", "rounded-full", "bg-current"];
 
+// #1262: these two dots resolve to the same fill as their Badge, so their pixels have 1:1 contrast.
+const sharedDotFills: Readonly<Record<string, { light: string; dark: string } | undefined>> = {
+  "matrix/primary/default/dot": { light: "oklch(0 0 0)", dark: "oklch(1 0 0)" },
+  "matrix/danger/destructive/dot": {
+    light: "oklch(0.55 0.2078 25.326)",
+    dark: "oklch(0.7 0.18 25.721)",
+  },
+};
+
 const metrics = {
   default: ["12px", "16px"],
   header: ["14px", "20px"],
@@ -51,7 +60,7 @@ function contentNodes(element: Element) {
   return Array.from(element.childNodes).filter((node) => node.nodeType !== Node.COMMENT_NODE);
 }
 
-export function inspectRoot(root: HTMLElement, fixture: Fixture) {
+export function inspectRoot(root: HTMLElement, fixture: Fixture, theme: "light" | "dark") {
   const { id, input, expect } = fixture;
   check(root.isConnected && root.localName === "span", "root", id);
   const { class: className, ...attrs } = attributes(root);
@@ -108,12 +117,7 @@ export function inspectRoot(root: HTMLElement, fixture: Fixture) {
     const expectedDot = color ? [...dotBase, color] : dotBase;
     check([...dot.classList].join(" ") === expectedDot.join(" "), "dot-color", id);
     const { width, height } = dot.getBoundingClientRect();
-    const style = getComputedStyle(dot);
-    check(
-      width === 6 && height === 6 && style.visibility === "visible" &&
-      Number(style.opacity) > 0 && style.backgroundColor === style.color,
-      "dot-visibility", `${id} got ${width}×${height}, ${style.visibility}, fill ${style.backgroundColor}`,
-    );
+    check(width === 6 && height === 6, "dot-visibility", `${id} got ${width}×${height}`);
   } else {
     check(nodes.length === 1 && !dot, "dot-removal", id);
   }
@@ -132,7 +136,12 @@ export function inspectRoot(root: HTMLElement, fixture: Fixture) {
     "typography", `${id} got ${computed.display}, ${computed.fontSize}/${computed.lineHeight}, ${computed.fontFamily}`);
   const box = root.getBoundingClientRect();
   check(box.width > 0 && box.height > 0 && computed.visibility === "visible", "visibility", id);
-  const ratio = inspectContrast(root, input.dot ? dot : null, fixture);
+  const sharedDotFill = dot ? sharedDotFills[id]?.[theme] : undefined;
+  if (dot && sharedDotFill) {
+    const fill = getComputedStyle(dot).backgroundColor;
+    check(fill === sharedDotFill && computed.backgroundColor === sharedDotFill, "dot-contrast",
+      `${id} (${theme}) expected ${sharedDotFill}, got ${fill} on ${computed.backgroundColor}`);
+  }
 
   return {
     tag: root.localName,
@@ -144,7 +153,8 @@ export function inspectRoot(root: HTMLElement, fixture: Fixture) {
       : node.textContent),
     root: measure(root),
     dot: dot && measure(dot),
-    contrast: ratio,
+    sharedDotFill,
+    contrast: inspectLabelContrast(root, computed.color, id),
   };
 }
 
@@ -176,12 +186,11 @@ function luminance(channels: ArrayLike<number>) {
 }
 
 /** Composite the resolved CSS fills in their document order, including translucent Badge fills. */
-function inspectContrast(root: HTMLElement, dot: Element | null, { id, input }: Fixture) {
+function inspectLabelContrast(root: HTMLElement, color: string, id: string) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 1;
-  const canvasContext = canvas.getContext("2d", { willReadFrequently: true });
-  check(canvasContext, "contrast", "Could not initialize sRGB canvas.");
-  const context = canvasContext;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  check(context, "contrast", "Could not initialize sRGB canvas.");
   const ancestors: Element[] = [];
   for (let node: Element | null = root; node; node = node.parentElement) {
     ancestors.unshift(node);
@@ -195,36 +204,11 @@ function inspectContrast(root: HTMLElement, dot: Element | null, { id, input }: 
   }
   const background = context.getImageData(0, 0, 1, 1);
   check(background.data[3] === 255, "contrast", "Fixture needs an opaque page backdrop.");
-  const backdropLuminance = luminance(background.data);
-
-  function fill(color: string, opacity: number) {
-    context.clearRect(0, 0, 1, 1);
-    context.fillStyle = color;
-    context.globalAlpha = opacity;
-    context.fillRect(0, 0, 1, 1);
-    const alpha = context.getImageData(0, 0, 1, 1).data[3] ?? 0;
-    context.putImageData(background, 0, 0);
-    context.fillRect(0, 0, 1, 1);
-    const foregroundLuminance = luminance(context.getImageData(0, 0, 1, 1).data);
-    const ratio = (Math.max(backdropLuminance, foregroundLuminance) + 0.05) /
-      (Math.min(backdropLuminance, foregroundLuminance) + 0.05);
-    return { alpha, ratio };
-  }
-
-  const rootStyle = getComputedStyle(root);
-  const text = fill(rootStyle.color, 1);
-  check(text.alpha > 0 && text.ratio >= 4.5, "contrast", `${id} ${text.ratio.toFixed(2)}:1`);
-  if (dot) {
-    const style = getComputedStyle(dot);
-    const { alpha, ratio } = fill(style.backgroundColor, Number(style.opacity));
-    // These Badge combinations intentionally reuse the surface token for the
-    // aria-hidden decoration. The status is carried by the contrasting label.
-    const sharedFill = !input.className && (
-      (input.tone === "primary" && input.variant === "default") ||
-      (input.tone === "danger" && input.variant === "destructive")
-    ) && alpha === 255 && style.backgroundColor === rootStyle.backgroundColor;
-    check(alpha > 0 && (ratio > 1 || sharedFill), "dot-contrast",
-      `${id} fill ${style.backgroundColor}, ${ratio.toFixed(3)}:1 against the Badge surface`);
-  }
-  return text.ratio;
+  context.fillStyle = color;
+  context.fillRect(0, 0, 1, 1);
+  const surface = luminance(background.data);
+  const foreground = luminance(context.getImageData(0, 0, 1, 1).data);
+  const ratio = (Math.max(surface, foreground) + 0.05) / (Math.min(surface, foreground) + 0.05);
+  check(ratio >= 4.5, "contrast", `${id} ${ratio.toFixed(2)}:1`);
+  return ratio;
 }

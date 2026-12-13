@@ -38,6 +38,7 @@ export async function prepareReact(directory: string, callerClasses: string[]) {
   const tarball = output.trim().split("\n").at(-1);
   assert.ok(tarball && tarball.endsWith(".tgz"), "pnpm pack did not produce a tarball.");
   const packedTarball = resolve(ui, tarball);
+  const packageSha256 = sha256(await readFile(packedTarball));
   execFileSync("tar", ["-xzf", packedTarball, "-C", directory]);
   const nodeModules = join(directory, "node_modules");
   await mkdir(join(nodeModules, "@vllnt"), { recursive: true });
@@ -55,10 +56,7 @@ export async function prepareReact(directory: string, callerClasses: string[]) {
   const dist = join(directory, "public");
   await mkdir(dist);
   const fontFiles = (await readdir(fonts)).filter((name) => name.endsWith(".woff2")).sort();
-  const fontHashes = Object.fromEntries(await Promise.all(fontFiles.map(async (name) => {
-    await copyFile(join(fonts, name), join(dist, name));
-    return [name, sha256(await readFile(join(dist, name)))];
-  })));
+  await Promise.all(fontFiles.map((name) => copyFile(join(fonts, name), join(dist, name))));
 
   await copyFile(join(fixture, "index.html"), join(dist, "index.html"));
   await copyFile(join(fixture, "adapter.ts"), join(directory, "adapter.ts"));
@@ -96,8 +94,7 @@ export async function prepareReact(directory: string, callerClasses: string[]) {
 
   return {
     dist,
-    packageSha256: sha256(await readFile(packedTarball)),
-    cssSha256: sha256(Buffer.from(css)),
-    fontHashes,
+    packedTarball,
+    packageSha256,
   };
 }

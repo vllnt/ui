@@ -1,6 +1,6 @@
 import type { Fixture } from "./contract.ts";
 import { check, inspectRoot, measure } from "./expectations.ts";
-import { comparePixels } from "./pixels.ts";
+import { checkDotPaint, comparePixels } from "./pixels.ts";
 
 type Mounted = {
   fixture: Fixture;
@@ -11,11 +11,22 @@ type Mounted = {
 
 const mounted = new Map<string, Mounted>();
 const groups = new Map<string, HTMLElement>();
-const clickContainers = new Set<HTMLElement>();
-const activity = { clicks: 0, keys: [] as Array<{ key: string; prevented: boolean }> };
+const clickContainers = new Map<HTMLElement, HTMLElement | undefined>();
+const activity = {
+  clicks: [] as Array<{ trusted: boolean; targetsRoot: boolean }>,
+  keys: [] as Array<{ key: string; prevented: boolean }>,
+};
+let activeTheme: "light" | "dark" = "light";
+
 function trackClick(event: MouseEvent) {
-  if (event.composedPath().some((node) => node instanceof HTMLElement && clickContainers.has(node))) {
-    activity.clicks++;
+  const container = event.composedPath().find(
+    (node): node is HTMLElement => node instanceof HTMLElement && clickContainers.has(node),
+  );
+  if (container) {
+    activity.clicks.push({
+      trusted: event.isTrusted,
+      targetsRoot: event.target === clickContainers.get(container),
+    });
   }
 }
 
@@ -31,6 +42,7 @@ function element(tag: string, container: HTMLElement, attributes: Record<string,
 }
 
 function setTheme(theme: "light" | "dark", glass: "off" | "on") {
+  activeTheme = theme;
   document.documentElement.classList.toggle("dark", theme === "dark");
   document.documentElement.dataset.glass = glass;
 }
@@ -71,6 +83,7 @@ function checkMount({ container, root, fixture }: Mounted) {
 const api = {
   setTheme,
   settle,
+  checkDotPaint,
   comparePixels,
   activity,
   async mount(fixtures: Fixture[]) {
@@ -93,12 +106,13 @@ const api = {
         : fixture.update ? element("div", layout) : layout;
       if (fixture.sentence) line.append(fixture.sentence[0]);
       const container = element("span", line, { "data-mount": "" });
-      clickContainers.add(container);
+      clickContainers.set(container, undefined);
       if (fixture.sentence) line.append(fixture.sentence[1]);
       if (fixture.update) {
         element("button", layout, { type: "button", "data-after": "" }).textContent = "Next";
       }
       const root = await window.rendererAdapter.mount(container, fixture.input);
+      clickContainers.set(container, root);
       const entry = { fixture, region, container, root };
       mounted.set(fixture.id, entry);
       if (fixture.referenceText) reference(entry, fixture.referenceText);
@@ -110,7 +124,7 @@ const api = {
       checkMount(entry);
       return {
         id: entry.fixture.id,
-        ...inspectRoot(entry.root, entry.fixture),
+        ...inspectRoot(entry.root, entry.fixture, activeTheme),
         region: measure(entry.region),
       };
     });
@@ -127,7 +141,7 @@ const api = {
     reference(entry, referenceText);
     await settle();
     checkMount(entry);
-    return inspectRoot(next, entry.fixture);
+    return inspectRoot(next, entry.fixture, activeTheme);
   },
   async unmount() {
     for (const { root, container, fixture } of mounted.values()) {
