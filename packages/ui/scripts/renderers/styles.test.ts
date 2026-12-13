@@ -13,15 +13,32 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { Badge } from "../../src/components/atoms/badge/badge.tsx";
 import { badgeRecipe } from "../../src/components/atoms/badge/badge.recipe.ts";
 import reactTailwindConfig from "../../tailwind.config.ts";
+import budgets from "./budgets.json" with { type: "json" };
 import {
   assertBadgeInputs,
   buildRendererStyles,
   bundleBadgeResolver,
 } from "./build.ts";
 import { resolveBadgeStyles } from "./resolve-badge.ts";
+import { checkRendererCssSize } from "./size.ts";
 import { compileStyles } from "./styles.ts";
+import { cssAtGrowth } from "./targets/wc/build.ts";
 
 type StyleProps = NonNullable<Parameters<typeof resolveBadgeStyles>[0]>;
+
+test("uses the recorded CSS baseline for both growth boundaries when current size drifts", () => {
+  const { baselineBytes, maxGrowthBytes } = budgets.css;
+  const rule = 'span::before{content:"é"}';
+  for (const offset of [-1, 1]) {
+    const css = rule + " ".repeat(baselineBytes + offset - Buffer.byteLength(rule));
+    const accepted = cssAtGrowth(css, maxGrowthBytes);
+    const rejected = cssAtGrowth(css, maxGrowthBytes + 1);
+    assert.equal(Buffer.byteLength(accepted), baselineBytes + maxGrowthBytes);
+    assert.equal(Buffer.byteLength(rejected), baselineBytes + maxGrowthBytes + 1);
+    assert.doesNotThrow(() => checkRendererCssSize(accepted));
+    assert.throws(() => checkRendererCssSize(rejected), /CSS grew by more than 512 B/);
+  }
+});
 
 const uiDirectory = resolve(import.meta.dirname, "../..");
 function variantValues<T extends string>(variants: Record<T, string>) {

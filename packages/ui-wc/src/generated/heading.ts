@@ -1,6 +1,6 @@
 // Generated from the webRender definitions. Run pnpm renderers generate wc.
-import { element } from "./element.js";
-import { cn } from "./recipe-runtime.js";
+import { element } from ".\u002felement.js";
+import { cn } from ".\u002frecipe-runtime.js";
 const sizeClasses = {"1":"text-[length:var(--font-size-h1)] leading-[var(--line-height-h1)]","2":"text-[length:var(--font-size-h2)] leading-[var(--line-height-h2)]","3":"text-[length:var(--font-size-h3)] leading-[var(--line-height-h3)]","4":"text-[length:var(--font-size-h4)] leading-[var(--line-height-h4)]","5":"text-[length:var(--font-size-h5)] leading-[var(--line-height-h5)]","6":"text-[length:var(--font-size-h6)] leading-[var(--line-height-h6)]"};
 
 export interface HeadingProperties {

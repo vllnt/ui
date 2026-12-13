@@ -1,4 +1,4 @@
 // Generated from the webRender definitions. Run pnpm renderers generate wc.
-export * from "./badge.js";
-export * from "./button.js";
-export * from "./heading.js";
+export * from ".\u002fbadge.js";
+export * from ".\u002fbutton.js";
+export * from ".\u002fheading.js";

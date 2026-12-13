@@ -54,6 +54,10 @@ async function settle() {
     "Fixture requires the vendored JetBrains Mono faces.");
   await document.fonts.ready;
   await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+  // Read the settled theme and interaction styles without overriding component CSS.
+  for (const animation of document.getAnimations()) {
+    if (Number.isFinite(animation.effect?.getComputedTiming().endTime)) animation.finish();
+  }
 }
 
 function reference(entry: Mounted, text: string) {

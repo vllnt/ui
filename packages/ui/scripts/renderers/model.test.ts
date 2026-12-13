@@ -19,8 +19,16 @@ import { cn } from "../../src/lib/utils.ts";
 import { cva } from "../../src/lib/variants.ts";
 import { loadDefinitions } from "../lib/definition-generator.ts";
 import { buildRendererModel } from "./model.ts";
+import { codeLiteral } from "./targets/wc/generate.ts";
 
 const { contract, webRender } = definition;
+
+test("escapes reserved characters in emitted WC literals without changing the data", () => {
+  const value = { text: "</>\u2028\u2029", path: "./badge.js", quote: '"', backslash: "\\" };
+  const encoded = codeLiteral(value);
+  assert.doesNotMatch(encoded, /[<>/\u2028\u2029]/u);
+  assert.deepEqual(JSON.parse(encoded), value);
+});
 
 function scratch(context: TestContext): string {
   const directory = mkdtempSync(join(tmpdir(), "renderer-model-"));

@@ -2,6 +2,8 @@
 type Value = string | number | boolean | undefined;
 type Properties = Record<string, readonly (string | number)[] | null>;
 
+const classTokens = (value: string) => value.match(/\S+/g) ?? [];
+
 type View<P> = {
   tag(props: P): string;
   classes(props: P, className: string): { rootClass: string; dotClass?: string };
@@ -31,7 +33,7 @@ export function element<P extends object>(tag: string, properties: Properties, v
       static observedAttributes = [...inputs, ...mirror.filter((name) => !inputs.includes(name))];
       #root: HTMLElement | null = null;
       #authored = false;
-      #authorClass = "";
+      #authorClasses = new Set<string>();
       #hostClass = "";
       #renderedClass: string | undefined;
       #ownedAttributes = new Map<string, string>();
@@ -64,11 +66,18 @@ export function element<P extends object>(tag: string, properties: Properties, v
           (this.#authored || !authored)) return previous;
 
         const root = authored ?? this.ownerDocument.createElement(tagName);
+        const ownedAttributes = new Map<string, string>();
         if (previous?.parentElement === this) {
           if (!authored) {
             for (const { name, value } of previous.attributes) root.setAttribute(name, value);
             root.append(...previous.childNodes);
           } else if (!this.#authored) {
+            for (const { name, value } of previous.attributes) {
+              // Mirrored values are reapplied from the host, without the fallback's default type.
+              if (name === "class" || mirror.includes(name) || root.hasAttribute(name)) continue;
+              root.setAttribute(name, value);
+              if (this.#ownedAttributes.get(name) === value) ownedAttributes.set(name, value);
+            }
             root.prepend(...previous.childNodes);
           }
           previous.replaceWith(root);
@@ -76,7 +85,7 @@ export function element<P extends object>(tag: string, properties: Properties, v
           this.append(root);
         }
         if (authored || !previous) this.#renderedClass = undefined;
-        this.#ownedAttributes.clear();
+        this.#ownedAttributes = ownedAttributes;
         this.#root = root;
         this.#authored = Boolean(authored);
         return root;
@@ -102,8 +111,12 @@ export function element<P extends object>(tag: string, properties: Properties, v
         }
         const currentClass = root.getAttribute("class") ?? "";
         if (currentClass !== this.#renderedClass) {
-          this.#authorClass = currentClass;
-          this.#hostClass = "";
+          const current = new Set(classTokens(currentClass));
+          const rendered = new Set(classTokens(this.#renderedClass ?? ""));
+          if (this.#renderedClass === undefined) this.#authorClasses.clear();
+          // Classes hidden by the merge are absent from both sets. Keep their authored values.
+          for (const token of rendered) if (!current.has(token)) this.#authorClasses.delete(token);
+          for (const token of current) if (!rendered.has(token)) this.#authorClasses.add(token);
         }
         const hostClass = button ? this.getAttribute("class") : null;
         if (hostClass !== null) this.#hostClass = hostClass;
@@ -118,7 +131,7 @@ export function element<P extends object>(tag: string, properties: Properties, v
             this.removeAttribute(name);
           }
         }
-        const className = [this.#hostClass, this.#authorClass].filter(Boolean).join(" ");
+        const className = [this.#hostClass, ...this.#authorClasses].filter(Boolean).join(" ");
         const { rootClass, dotClass } = view.classes(props, className);
         this.#renderedClass = rootClass;
         if (rootClass) root.setAttribute("class", rootClass);

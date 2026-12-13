@@ -1,6 +1,6 @@
 // Generated from the webRender definitions. Run pnpm renderers generate wc.
-import { element } from "./element.js";
-import { resolveBadgeStyles } from "./recipe-runtime.js";
+import { element } from ".\u002felement.js";
+import { resolveBadgeStyles } from ".\u002frecipe-runtime.js";
 
 export interface BadgeProperties {
   border: "none" | "strong" | undefined;

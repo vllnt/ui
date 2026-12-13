@@ -12,7 +12,20 @@ export const models = Object.entries({ badge, button, heading }).map(([id, { con
 export const generated = resolve(import.meta.dirname, "../../../../../ui-wc/src/generated");
 const header = "// Generated from the webRender definitions. Run pnpm renderers generate wc.\n";
 
+export function codeLiteral(value: unknown) {
+  const json = JSON.stringify(value);
+  assert.ok(json !== undefined, "Expected a JSON value for a generated literal");
+  return json.replaceAll("<", "\\u003c").replaceAll(">", "\\u003e").replaceAll("/", "\\u002f")
+    .replaceAll("\u2028", "\\u2028").replaceAll("\u2029", "\\u2029");
+}
+
+function identifier(value: string) {
+  assert.match(value, /^[a-z][a-z0-9]*$/i, "Expected a generated identifier");
+  return value;
+}
+
 function component({ id, props, recipe, webRender }: (typeof models)[number]) {
+  identifier(id);
   const name = id[0]!.toUpperCase() + id.slice(1);
   const tag = `vllnt-${id}`;
   const declarations: string[] = [];
@@ -20,41 +33,42 @@ function component({ id, props, recipe, webRender }: (typeof models)[number]) {
   for (const [key, prop] of Object.entries(props)) {
     if (prop.type === "node") continue;
     assert.ok(prop.type === "enum" || prop.type === "boolean", `${id}.${key} must reflect an enum or boolean`);
-    const encode = (value: unknown) => JSON.stringify(value);
-    const type = prop.type === "boolean" ? "boolean" : `${prop.values!.map(encode).join(" | ")} | undefined`;
+    const type = prop.type === "boolean" ? "boolean" : `${prop.values!.map(codeLiteral).join(" | ")} | undefined`;
     fields[key] = prop.type === "boolean" ? null : prop.values;
-    declarations.push(`  ${key}: ${type};`);
+    declarations.push(`  ${identifier(key)}: ${type};`);
   }
   const { root, leading } = webRender;
+  const runtime = codeLiteral("./recipe-runtime.js");
   let setup: string;
   let view: string;
   let rootType = "HTMLElement";
   if (root === "span") {
     assert.ok(leading);
     rootType = "HTMLSpanElement";
-    setup = 'import { resolveBadgeStyles } from "./recipe-runtime.js";';
-    view = `tag: () => ${JSON.stringify(root)},
+    setup = `import { resolveBadgeStyles } from ${runtime};`;
+    view = `tag: () => ${codeLiteral(root)},
   classes: (props, className) => resolveBadgeStyles({ ...props, className }),
-  leading: ${JSON.stringify({ tag: leading.tag, attrs: leading.attrs })},`;
+  leading: ${codeLiteral({ tag: leading.tag, attrs: leading.attrs })},`;
   } else if ("headingLevel" in root) {
-    const { headingLevel } = root;
+    const headingLevel = identifier(root.headingLevel);
+    const defaultLevel = codeLiteral(props[headingLevel]?.default);
     rootType = "HTMLHeadingElement";
-    setup = `import { cn } from "./recipe-runtime.js";
-const sizeClasses = ${JSON.stringify(recipe.variants.size)};`;
-    view = `tag: (props) => \`h\${props.${headingLevel} ?? ${props[headingLevel]?.default}}\`,
+    setup = `import { cn } from ${runtime};
+const sizeClasses = ${codeLiteral(recipe.variants.size)};`;
+    view = `tag: (props) => \`h\${props.${headingLevel} ?? ${defaultLevel}}\`,
   classes: ({ size, ${headingLevel} }, className) => ({
-    rootClass: cn(${JSON.stringify(recipe.base)}, sizeClasses[size ?? ${headingLevel} ?? ${props[headingLevel]?.default}], className),
+    rootClass: cn(${codeLiteral(recipe.base)}, sizeClasses[size ?? ${headingLevel} ?? ${defaultLevel}], className),
   }),`;
   } else {
-    setup = `import { cn, cva } from "./recipe-runtime.js";
-const styles = cva(${JSON.stringify(recipe.base)}, ${JSON.stringify({ defaultVariants: recipe.defaultVariants, variants: recipe.variants })});`;
-    view = `tag: () => ${JSON.stringify(root.tag)},
+    setup = `import { cn, cva } from ${runtime};
+const styles = cva(${codeLiteral(recipe.base)}, ${codeLiteral({ defaultVariants: recipe.defaultVariants, variants: recipe.variants })});`;
+    view = `tag: () => ${codeLiteral(root.tag)},
   classes: ({ size, variant }, className) => ({
-    rootClass: variant === ${JSON.stringify(root.unstyled)} ? cn(className) : cn(styles({ size, variant }), className),
+    rootClass: variant === ${codeLiteral(root.unstyled)} ? cn(className) : cn(styles({ size, variant }), className),
   }),
-  button: ${JSON.stringify({ slot: root.slot.prop, mirror: root.targets.wc.attributes.mirror, defaultType: root.form.defaultType })},`;
+  button: ${codeLiteral({ slot: root.slot.prop, mirror: root.targets.wc.attributes.mirror, defaultType: root.form.defaultType })},`;
   }
-  return `import { element } from "./element.js";
+  return `import { element } from ${codeLiteral("./element.js")};
 ${setup}
 
 export interface ${name}Properties {
@@ -67,11 +81,11 @@ export interface ${name}Element extends HTMLElement, ${name}Properties {
 
 declare global {
   interface HTMLElementTagNameMap {
-    "${tag}": ${name}Element;
+    ${codeLiteral(tag)}: ${name}Element;
   }
 }
 
-export const define${name} = element<${name}Properties>("${tag}", ${JSON.stringify(fields)}, {
+export const define${name} = element<${name}Properties>(${codeLiteral(tag)}, ${codeLiteral(fields)}, {
   ${view}
 });
 `;
@@ -80,7 +94,7 @@ export const define${name} = element<${name}Properties>("${tag}", ${JSON.stringi
 export async function generation(check: boolean) {
   const files = new Map(models.map((model) => [`${model.id}.ts`, component(model)]));
   files.set("element.ts", await readFile(join(import.meta.dirname, "element.ts"), "utf8"));
-  files.set("index.ts", models.map(({ id }) => `export * from "./${id}.js";`).join("\n") + "\n");
+  files.set("index.ts", models.map(({ id }) => `export * from ${codeLiteral(`./${id}.js`)};`).join("\n") + "\n");
   files.set("recipe-runtime.d.ts", `export declare function cn(...classes: (string | undefined)[]): string;
 export declare function cva(base: string, recipe: object): (options: object) => string;
 export declare function resolveBadgeStyles(props: object): { rootClass: string; dotClass: string | undefined };

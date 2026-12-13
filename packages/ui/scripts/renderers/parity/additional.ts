@@ -22,7 +22,8 @@ const cases: { id: string; input: AdditionalInput; review?: boolean }[] = [
     id: `button/${variant}/${size}`,
     input: { component: "button" as const, variant, size, children: size.startsWith("icon") ? "X" : variant,
       ...(size.startsWith("icon") && { attrs: { "aria-label": `${variant} ${size}` } }),
-      ...(variant === "unstyled" && { className: "border-foreground" }),
+      // Unstyled Button consumers provide their own accessible hit area.
+      ...(variant === "unstyled" && { className: "h-9 border-foreground" }),
     },
     review: size === "default",
   }))),
@@ -58,6 +59,12 @@ async function open(page: Page, url: string, environment: Environment) {
       parent.append(region);
       roots.push(await adapter.mount(region, input));
     }
+    const probe = document.createElement("button");
+    const mount = main.querySelector('[data-case="button/default/default"]')!;
+    mount.append(probe);
+    const border = getComputedStyle(probe).borderTopWidth;
+    probe.remove();
+    if (border !== "0px") throw new Error(`[fixture-border] Expected no border on a bare mounted button, got ${border}`);
     await fixture.settle();
     return roots.map((root, index) => {
       const { id, input } = cases[index]!;
@@ -81,10 +88,41 @@ async function open(page: Page, url: string, environment: Environment) {
         probe.remove();
         if (!correctScale) throw new Error(`${id}: wrong scale`);
       }
+      if (input.component === "button" && ["ghost", "link", "outline"].includes(input.variant ?? "")) {
+        const expectedBorder = input.variant === "outline" ? "1px" : "0px";
+        if (getComputedStyle(root).borderTopWidth !== expectedBorder) {
+          throw new Error(`[button-border] ${id} must have a ${expectedBorder} border`);
+        }
+      }
       return { id, tag, attrs: Object.fromEntries([...root.attributes].map(({ name, value }) => [name, value])), layout: fixture.measure(root) };
     });
   }, { ...environment, cases });
   return { result, errors };
+}
+
+async function compareButtonStates(
+  pages: readonly [Page, Page], label: string, evidence: string, review?: string,
+) {
+  const selector = '[data-review="button"]';
+  const ghost = '[data-case="button/ghost/default"] button';
+  const [first, second] = pages;
+  for (const state of ["rest", "hover", "focus-visible"] as const) {
+    for (const [page, target] of [[first, "react"], [second, "wc"]] as const) {
+      if (state === "hover") {
+        await page.locator(ghost).hover();
+        assert.ok(await page.locator(ghost).evaluate((element) => element.matches(":hover")));
+      } else if (state === "focus-visible") {
+        await page.mouse.move(0, 0);
+        await page.locator('[data-case="button/destructive/default"] button').focus();
+        await page.keyboard.press("Tab");
+        assert.ok(await page.locator(ghost).evaluate((element) => element.matches(":focus-visible")));
+      }
+      if (review) await reviewShot(page, selector, join(review, `button-${label}-${state}-${target}.jpg`));
+    }
+    if (state !== "rest") {
+      await compareShots(first, await captureShot(first), await captureShot(second), evidence, `${label}-button-${state}`);
+    }
+  }
 }
 
 async function keyboardAndUpdate(page: Page) {
@@ -144,10 +182,11 @@ export async function compareAdditional(browser: Browser, react: Consumer, wc: C
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       }
       await compareShots(first, await captureShot(first), await captureShot(second), evidence, `${label}-heading-button`);
-      if (review && environment.viewport.width === 390 && environment.glass === "off") {
-        for (const component of ["heading", "button"]) {
-          await reviewShot(first, `[data-review="${component}"]`, join(review, `${component}-${label}-react.jpg`));
-          await reviewShot(second, `[data-review="${component}"]`, join(review, `${component}-${label}-wc.jpg`));
+      if (environment.glass === "off") {
+        await compareButtonStates([first, second], label, evidence, review);
+        if (review && environment.viewport.width === 390) {
+          await reviewShot(first, '[data-review="heading"]', join(review, `heading-${label}-react.jpg`));
+          await reviewShot(second, '[data-review="heading"]', join(review, `heading-${label}-wc.jpg`));
         }
       }
       assert.deepEqual(await keyboardAndUpdate(second), await keyboardAndUpdate(first));

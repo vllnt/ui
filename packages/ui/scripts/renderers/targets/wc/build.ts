@@ -79,6 +79,12 @@ async function entrySize(directory: string, name: string) {
   return { bytes: output.byteLength, gzipBytes: gzipSync(output, { level: 9 }).length };
 }
 
+export function cssAtGrowth(css: string, growth: number) {
+  const padding = budgets.css.baselineBytes + growth - Buffer.byteLength(css);
+  assert.ok(padding >= 0, "Current CSS exceeds the probe size");
+  return css + " ".repeat(padding);
+}
+
 async function checkGrowthBoundaries(packed: string, scratch: string) {
   await cp(packed, scratch, { recursive: true });
   const entry = "./dist/badge.js";
@@ -96,9 +102,9 @@ async function checkGrowthBoundaries(packed: string, scratch: string) {
   await measureRendererEntry(scratch, entry, label, undefined, []);
   await writeFile(path, padding(length + 1));
   await assert.rejects(measureRendererEntry(scratch, entry, label, undefined, []), /JS growth 513 B raw .* exceeds 512 B/);
-  const cssPadding = (bytes: number) => `${css}/*${"x".repeat(bytes - 4)}*/`;
-  checkRendererCssSize(cssPadding(growth));
-  await assert.rejects(async () => checkRendererCssSize(cssPadding(growth + 1)), /CSS grew by more than 512 B/);
+  const cssGrowth = budgets.css.maxGrowthBytes;
+  checkRendererCssSize(cssAtGrowth(css, cssGrowth));
+  assert.throws(() => checkRendererCssSize(cssAtGrowth(css, cssGrowth + 1)), /CSS grew by more than 512 B/);
   console.log("WC Badge JS and CSS accept 512 B of growth and reject 513 B.");
 }
 
