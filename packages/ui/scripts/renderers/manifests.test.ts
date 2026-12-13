@@ -76,10 +76,10 @@ for (const { target, peer, tools } of targets) {
   });
 }
 
-test("the React package keeps its peers and exposes no new renderer", () => {
-  const react = readManifest("ui");
-  const isolated = /(?:ui-(?:wc|vue|svelte|solid)|(?:^|[/"@])(?:vue|svelte|solid-js|babel-preset-solid)(?:[/"@]|$))/;
+const forbiddenRenderer = /(?:ui-(?:wc|vue|svelte|solid)|(?:^|[/"@])(?:vue|svelte|solid-js|babel-preset-solid)(?:[/"@]|$))/;
+const npmAlias = /^npm:((?:@[^/]+\/)?[^@]+)(?:@|$)/;
 
+function assertReactRendererIsolation(react: Manifest): void {
   for (const manifest of [react, react.publishConfig]) {
     for (const section of [
       manifest?.dependencies,
@@ -88,14 +88,37 @@ test("the React package keeps its peers and exposes no new renderer", () => {
       manifest?.peerDependenciesMeta,
     ]) {
       for (const [name, value] of Object.entries(section ?? {})) {
-        assert.doesNotMatch(name, isolated);
-        assert.doesNotMatch(JSON.stringify(value), isolated);
+        const aliasTarget =
+          typeof value === "string" ? npmAlias.exec(value)?.[1] : undefined;
+        assert.doesNotMatch(name, forbiddenRenderer);
+        assert.doesNotMatch(
+          aliasTarget ?? JSON.stringify(value),
+          forbiddenRenderer,
+          `${name}: ${JSON.stringify(value)}`,
+        );
       }
     }
-    assert.doesNotMatch(JSON.stringify(manifest?.exports ?? {}), isolated);
+    assert.doesNotMatch(JSON.stringify(manifest?.exports ?? {}), forbiddenRenderer);
   }
+}
+
+test("the React package keeps its peers and exposes no new renderer", () => {
+  const react = readManifest("ui");
+  assertReactRendererIsolation(react);
   for (const peer of ["react", "react-dom"]) {
     assert.ok(react.peerDependencies?.[peer], peer);
     assert.notEqual(react.peerDependenciesMeta?.[peer]?.optional, true, peer);
   }
+});
+
+test("a React dependency aliased to Vue is rejected", () => {
+  const react = readManifest("ui");
+  assert.throws(
+    () =>
+      assertReactRendererIsolation({
+        ...react,
+        dependencies: { ...react.dependencies, "view-runtime": "npm:vue@3.5.47" },
+      }),
+    /view-runtime.*npm:vue@3\.5\.47/,
+  );
 });
