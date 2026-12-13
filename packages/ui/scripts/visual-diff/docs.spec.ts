@@ -12,6 +12,39 @@ async function typography(headings: Locator) {
   );
 }
 
+async function expectScrollableTable(container: Locator, name: string) {
+  const { clientWidth, scrollWidth, scrollLeft, overflowX } = await container.evaluate((element) => {
+    element.scrollLeft = element.scrollWidth;
+    return {
+      clientWidth: element.clientWidth,
+      scrollWidth: element.scrollWidth,
+      scrollLeft: element.scrollLeft,
+      overflowX: getComputedStyle(element).overflowX,
+    };
+  });
+  expect.soft(overflowX, `${name} has its own scroll container`).toBe("auto");
+  expect.soft(scrollWidth, `${name} content is wider than its container`).toBeGreaterThan(clientWidth);
+  expect.soft(scrollLeft, `${name} scrolls horizontally`).toBeGreaterThan(0);
+}
+
+async function expectWordOnOneLine(cell: Locator, word: string) {
+  const lines = await cell.evaluate((element, text) => {
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const content = node.textContent ?? "";
+      if (content.trim() === text) {
+        const range = document.createRange();
+        const start = content.indexOf(text);
+        range.setStart(node, start);
+        range.setEnd(node, start + text.length);
+        return range.getClientRects().length;
+      }
+    }
+    return 0;
+  }, word);
+  expect.soft(lines, `“${word}” renders on one line`).toBe(1);
+}
+
 for (const theme of ["light", "dark"] as const) {
   test.describe(theme, () => {
     test.use({ colorScheme: theme });
@@ -35,11 +68,15 @@ for (const theme of ["light", "dark"] as const) {
     }
 
     for (const width of [375, 390]) {
-      test(`Heading Docs fits at ${width}px`, async ({ page }) => {
+      test(`Heading Docs fits and its tables scroll at ${width}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 844 });
         await page.goto(docsUrl);
         const controls = page.locator(".docblock-argstable");
+        const apiTable = page.getByRole("table").filter({
+          has: page.getByRole("columnheader", { name: "Required", exact: true }),
+        });
         await expect(controls).toBeVisible();
+        await expect(apiTable).toBeVisible();
         await expect(page.locator(docsLevels).getByRole("heading")).toHaveCount(6);
         await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
@@ -49,12 +86,12 @@ for (const theme of ["light", "dark"] as const) {
         });
         expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
 
-        const controlsScroll = await controls.evaluate((table) => {
-          const container = table.parentElement!;
-          container.scrollLeft = container.scrollWidth;
-          return getComputedStyle(container).overflowX === "auto" && container.scrollLeft > 0;
-        });
-        expect(controlsScroll).toBe(true);
+        await expectScrollableTable(controls.locator(".."), "Controls");
+        await expectScrollableTable(apiTable, "Markdown API table");
+        await expectWordOnOneLine(controls.getByRole("columnheader", { name: "Name", exact: true }), "Name");
+        await expectWordOnOneLine(controls.getByRole("cell", { name: "level", exact: true }), "level");
+        await expectWordOnOneLine(apiTable.getByRole("columnheader", { name: "Required", exact: true }), "Required");
+        await expectWordOnOneLine(apiTable.getByRole("cell", { name: "level", exact: true }), "level");
       });
     }
   });

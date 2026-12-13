@@ -2,7 +2,6 @@
 .sbdocs-content :is(h1, h2, h3, h4, h5, h6):not(:where(.sb-unstyled, .sb-unstyled *)) {
   font-family: var(--font-display);
   font-weight: var(--font-weight-heading);
-  overflow-wrap: anywhere;
 }
 
 .sbdocs-content h1:not(:where(.sb-unstyled, .sb-unstyled *)) {
@@ -39,7 +38,6 @@
   font-family: var(--font-sans);
   font-size: var(--font-size-body);
   line-height: var(--line-height-body);
-  overflow-wrap: anywhere;
 }
 
 .sbdocs-content code:not(:where(.sb-unstyled, .sb-unstyled *)) {
@@ -48,6 +46,9 @@
 
 .sbdocs-content.sbdocs code:not(:where(pre *, .sb-unstyled, .sb-unstyled *)) {
   white-space: normal;
+}
+
+.sbdocs-content :is(h1, h2, h3, h4, h5, h6, p, li, blockquote, code):not(:where(pre *, table *, .sb-unstyled, .sb-unstyled *)) {
   overflow-wrap: anywhere;
 }
 
@@ -65,6 +66,13 @@
 
 .sbdocs-content table:not(:where(.sb-unstyled, .sb-unstyled *)) {
   display: block;
+  overflow-wrap: normal;
+}
+
+/* Keep Storybook's type labels and other Controls text at natural word boundaries. */
+.sbdocs-content .docblock-argstable :is(th, td, th *, td *):not(:where([data-story-block] *)) {
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 @media (width < 768px) {
