@@ -1,149 +1,74 @@
-/**
- * Restore Storybook docs typography after Tailwind Preflight reset.
- *
- * Tailwind's @tailwind base strips all default styles from headings,
- * paragraphs, tables, etc. This file restores them inside the docs
- * container so MDX documentation renders correctly.
- */
-
-/* Docs wrapper — restore block flow */
-.sbdocs-wrapper {
-  color: var(--sb-color-body-text, #2e3438);
-  font-family: var(--sb-typography-fonts-base, 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
-  font-size: 14px;
-  line-height: 1.6;
+/* Keep prose styles outside Storybook's opt-out boundary, which includes inline stories. */
+.sbdocs-content :is(h1, h2, h3, h4, h5, h6):not(:where(.sb-unstyled, .sb-unstyled *)) {
+  font-family: var(--font-display);
+  font-weight: var(--font-weight-heading);
+  overflow-wrap: anywhere;
 }
 
-/* Headings */
-.sbdocs-wrapper h1 {
-  font-size: 2em;
-  font-weight: 700;
-  margin: 0.67em 0;
-  line-height: 1.2;
+.sbdocs-content h1:not(:where(.sb-unstyled, .sb-unstyled *)) {
+  font-size: var(--font-size-h1);
+  line-height: var(--line-height-h1);
 }
 
-.sbdocs-wrapper h2 {
-  font-size: 1.5em;
-  font-weight: 600;
-  margin: 1em 0 0.5em;
-  padding-bottom: 0.3em;
-  border-bottom: 1px solid var(--sb-color-border, #e6e6e6);
+.sbdocs-content h2:not(:where(.sb-unstyled, .sb-unstyled *)) {
+  font-size: var(--font-size-h2);
+  line-height: var(--line-height-h2);
 }
 
-.sbdocs-wrapper h3 {
-  font-size: 1.25em;
-  font-weight: 600;
-  margin: 1em 0 0.5em;
+.sbdocs-content h3:not(:where(.sb-unstyled, .sb-unstyled *)) {
+  font-size: var(--font-size-h3);
+  line-height: var(--line-height-h3);
 }
 
-.sbdocs-wrapper h4 {
-  font-size: 1em;
-  font-weight: 600;
-  margin: 1em 0 0.5em;
+.sbdocs-content h4:not(:where(.sb-unstyled, .sb-unstyled *)) {
+  font-size: var(--font-size-h4);
+  line-height: var(--line-height-h4);
 }
 
-/* Paragraphs and text */
-.sbdocs-wrapper p {
-  margin: 0.75em 0;
-  line-height: 1.6;
+.sbdocs-content h5:not(:where(.sb-unstyled, .sb-unstyled *)) {
+  font-size: var(--font-size-h5);
+  line-height: var(--line-height-h5);
 }
 
-/* Links */
-.sbdocs-wrapper a {
-  color: var(--sb-color-secondary, #029cfd);
-  text-decoration: underline;
+.sbdocs-content h6:not(:where(.sb-unstyled, .sb-unstyled *)) {
+  font-size: var(--font-size-h6);
+  line-height: var(--line-height-h6);
 }
 
-/* Lists */
-.sbdocs-wrapper ul {
-  list-style: disc;
-  margin: 0.5em 0;
-  padding-left: 2em;
+.sbdocs-content :is(p, li, blockquote, table):not(:where(.sb-unstyled, .sb-unstyled *)) {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  overflow-wrap: anywhere;
 }
 
-.sbdocs-wrapper ol {
-  list-style: decimal;
-  margin: 0.5em 0;
-  padding-left: 2em;
+.sbdocs-content code:not(:where(.sb-unstyled, .sb-unstyled *)) {
+  font-family: var(--font-mono);
 }
 
-.sbdocs-wrapper li {
-  margin: 0.25em 0;
+.sbdocs-content.sbdocs code:not(:where(pre *, .sb-unstyled, .sb-unstyled *)) {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
-/* Tables — MDX props tables and variant tables */
-.sbdocs-wrapper table {
-  border-collapse: collapse;
-  width: 100%;
-  margin: 1em 0;
-  font-size: 13px;
+/* Use the same surface as standalone Canvas for the active story theme. */
+.sbdocs-content .sbdocs-preview .docs-story {
+  background-color: oklch(var(--background));
 }
 
-.sbdocs-wrapper th {
-  border-bottom: 2px solid var(--sb-color-border, #e6e6e6);
-  font-weight: 600;
-  padding: 8px 12px;
-  text-align: left;
-}
-
-.sbdocs-wrapper td {
-  border-bottom: 1px solid var(--sb-color-border, #e6e6e6);
-  padding: 8px 12px;
-}
-
-.sbdocs-wrapper tr:last-child td {
-  border-bottom: none;
-}
-
-/* Code blocks */
-.sbdocs-wrapper code {
-  background: var(--sb-color-lighter, #f6f9fc);
-  border: 1px solid var(--sb-color-border, #e6e6e6);
-  border-radius: 3px;
-  font-family: var(--sb-typography-fonts-mono, 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace);
-  font-size: 0.85em;
-  padding: 0.2em 0.4em;
-}
-
-.sbdocs-wrapper pre {
-  background: var(--sb-color-lighter, #f6f9fc);
-  border: 1px solid var(--sb-color-border, #e6e6e6);
-  border-radius: 4px;
-  margin: 1em 0;
+/* Keep the intrinsic width of wide content inside its own scroll area. */
+.sbdocs-content :is(pre, table):not(:where(.sb-unstyled, .sb-unstyled *)),
+.sbdocs-content div:has(> .docblock-argstable):not(:where([data-story-block] *)) {
+  max-inline-size: 100%;
   overflow-x: auto;
-  padding: 1em;
 }
 
-.sbdocs-wrapper pre code {
-  background: none;
-  border: none;
-  padding: 0;
-  font-size: 13px;
+.sbdocs-content table:not(:where(.sb-unstyled, .sb-unstyled *)) {
+  display: block;
 }
 
-/* Blockquotes */
-.sbdocs-wrapper blockquote {
-  border-left: 4px solid var(--sb-color-border, #e6e6e6);
-  color: var(--sb-color-dark, #666);
-  margin: 1em 0;
-  padding: 0.5em 1em;
-}
-
-/* Horizontal rules */
-.sbdocs-wrapper hr {
-  border: none;
-  border-top: 1px solid var(--sb-color-border, #e6e6e6);
-  margin: 2em 0;
-}
-
-/* Images */
-.sbdocs-wrapper img {
-  max-width: 100%;
-  height: auto;
-}
-
-/* Storybook Canvas blocks — ensure proper spacing */
-.sbdocs-wrapper .sb-story,
-.sbdocs-wrapper .sb-unstyled {
-  margin: 1em 0;
+@media (width < 768px) {
+  .sbdocs-wrapper.sbdocs {
+    padding-inline: var(--spacing-page-gutter);
+  }
 }
