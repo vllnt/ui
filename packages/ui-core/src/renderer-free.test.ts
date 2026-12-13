@@ -2,18 +2,37 @@ import { readdirSync, readFileSync } from "node:fs";
 
 import ts from "typescript";
 
+import { findRendererDependencyViolations } from "../../../scripts/renderer-dependencies";
+
 const sourceDirectory = new URL("../src/", import.meta.url);
 
 const sourceExtension = /\.[cm]?[jt]sx?$/;
 const testFile = /\.test(?:-d)?\.[cm]?[jt]sx?$/;
 
 /** Renderers and renderer toolkits ui-core must never load. */
-const renderers = ["react", "react-dom", "react-native", "tamagui"];
+const renderers = [
+  "react",
+  "react-dom",
+  "react-native",
+  "tamagui",
+  "vue",
+  "svelte",
+  "solid-js",
+  "babel-preset-solid",
+  "@vllnt/ui-wc",
+  "@vllnt/ui-vue",
+  "@vllnt/ui-svelte",
+  "@vllnt/ui-solid",
+];
+const rendererScopes = ["@tamagui/", "@vue/", "@sveltejs/", "@solidjs/"];
+const rendererWorkspacePath = /(?:^|\/)ui-(?:wc|vue|svelte|solid)(?:\/|$)/;
 
 const isRenderer = (specifier: string): boolean =>
   renderers.some(
     (name) => specifier === name || specifier.startsWith(`${name}/`),
-  ) || specifier.startsWith("@tamagui/");
+  ) ||
+  rendererScopes.some((scope) => specifier.startsWith(scope)) ||
+  rendererWorkspacePath.test(specifier);
 
 /** `import()` and `require()` calls whose argument is not a plain string, so no tool can read the module name. */
 function computedSpecifiers(source: string, fileName: string): string[] {
@@ -63,7 +82,7 @@ function moduleReferences(source: string, fileName: string): string[] {
 /** The references a shipped source file may not make: anything not relative. */
 const forbiddenInSource = (source: string, fileName: string): string[] =>
   moduleReferences(source, fileName).filter(
-    (specifier) => !specifier.startsWith("."),
+    (specifier) => !specifier.startsWith(".") || isRenderer(specifier),
   );
 
 /** The references a test file may not make: renderers and computed names. */
@@ -107,17 +126,41 @@ describe("@vllnt/ui-core stays renderer-free", () => {
   it("declares no runtime, peer or optional dependency, and no renderer as a dev dependency", () => {
     expect(isRecord(manifest)).toBe(true);
     if (!isRecord(manifest)) return;
+    expect(findRendererDependencyViolations(manifest, isRenderer)).toEqual([]);
     expect(manifest.dependencies).toBeUndefined();
     expect(manifest.peerDependencies).toBeUndefined();
     expect(manifest.optionalDependencies).toBeUndefined();
-    const development = isRecord(manifest.devDependencies)
-      ? Object.keys(manifest.devDependencies)
-      : [];
-    expect(development.filter(isRenderer)).toEqual([]);
   });
 });
 
 describe("the renderer guard catches", () => {
+  it.each([
+    ["npm:vue@3.5.47", "renderer dependency"],
+    ["npm:@vue/compiler-dom@3.5.47", "renderer dependency"],
+    [
+      "https://registry.npmjs.org/vue/-/vue-3.5.47.tgz",
+      "unresolvable specifier",
+    ],
+    ["vue-3.5.47.tgz", "unresolvable specifier"],
+    ["1.2.3+build.tgz", "unresolvable specifier"],
+    ["git+https://example.invalid/vendor/repo.git", "unresolvable specifier"],
+    ["github:vendor/repo", "unresolvable specifier"],
+    ["file:../vendor", "unresolvable specifier"],
+    ["link:../vendor", "unresolvable specifier"],
+    ["portal:../vendor", "unresolvable specifier"],
+    ["patch:vendor@1.2.3#./fix.patch", "unresolvable specifier"],
+  ])("%s in devDependencies", (specifier, reason) => {
+    const manifest = { devDependencies: { "view-runtime": specifier } };
+    expect(findRendererDependencyViolations(manifest, isRenderer)).toEqual([
+      {
+        field: "devDependencies",
+        name: "view-runtime",
+        reason,
+        specifier,
+      },
+    ]);
+  });
+
   it.each([
     "a.ts",
     "a.tsx",
@@ -133,6 +176,27 @@ describe("the renderer guard catches", () => {
 
   it.each([
     ["a static import", 'import { View } from "react-native";', "react-native"],
+    ["a Vue import", 'import { h } from "vue";', "vue"],
+    [
+      "a Svelte compiler import",
+      'import { compile } from "svelte/compiler";',
+      "svelte/compiler",
+    ],
+    [
+      "a Solid import",
+      'import { render } from "solid-js/web";',
+      "solid-js/web",
+    ],
+    [
+      "a WC package import",
+      'import { defineBadge } from "@vllnt/ui-wc/badge";',
+      "@vllnt/ui-wc/badge",
+    ],
+    [
+      "a renderer workspace import",
+      'import "../../ui-vue/src/index";',
+      "../../ui-vue/src/index",
+    ],
     ["a type-only import", 'import type { FC } from "react";', "react"],
     ["a re-export", 'export * from "react-dom/client";', "react-dom/client"],
     [
@@ -181,14 +245,18 @@ describe("the renderer guard catches", () => {
     ]);
   });
 
-  it("treats a renderer subpath or scoped Tamagui package as a renderer", () => {
+  it("matches renderer packages, scopes and subpaths", () => {
     expect(
       [
         "react/jsx-runtime",
         "@tamagui/core",
+        "@vue/compiler-dom",
+        "@sveltejs/vite-plugin-svelte",
+        "@vllnt/ui-svelte",
+        "@vllnt/ui-solid/badge",
         "react-native-svg",
         "reactive",
       ].map(isRenderer),
-    ).toEqual([true, true, false, false]);
+    ).toEqual([true, true, true, true, true, true, false, false]);
   });
 });

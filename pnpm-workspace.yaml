@@ -63,6 +63,12 @@ trustPolicyExclude:
 # Security and gate overrides. Each one says why it is kept; drop it when the
 # parent package moves past the vulnerable range.
 overrides:
+  # Keep pnpm from wiring renderer dev dependencies into the Next.js registry
+  # app through the Vercel packages' optional Vue and Svelte integrations.
+  "@vercel/analytics@2.0.1>vue": "-"
+  "@vercel/analytics@2.0.1>svelte": "-"
+  "@vercel/speed-insights@2.1.0>vue": "-"
+  "@vercel/speed-insights@2.1.0>svelte": "-"
   # Hold: 7.1.x adds react-hooks/set-state-in-effect errors on existing hooks
   # (animated-text, number-ticker, scramble-text, use-live-date); fixing them
   # would change runtime behavior. Revisit when those hooks are reworked.
