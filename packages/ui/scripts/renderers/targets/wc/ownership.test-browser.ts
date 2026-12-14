@@ -27,6 +27,8 @@ const fixed: Sequence[] = [
     ["style"], ["root-attribute", 0], ["disconnect"], ["attribute", 0], ["remove-host-attribute", 1], ["disconnect"]] },
   { component: "button", seed: "synchronous-host-class", moves: [["host-add", 0], ["root-remove", 0],
     ["disconnect"], ["readd-host-class", 0], ["disconnect"]] },
+  { component: "button", seed: "replace-controlled-class-across-move", moves: [["host-add", 0],
+    ["replace-root-display"], ["disconnect"], ["readd-host-class", 0], ["disconnect"]] },
   { component: "button", seed: "move-detached-edits", moves: [["toggle"], ["anchor", 1], ["attribute", 0],
     ["host-add", 0], ["disconnect"], ["root-attribute", 0], ["root-remove", 0], ["disconnect"]] },
   { component: "button", seed: "move-mirrored-attribute", moves: [["attribute", 4], ["root-attribute", 4],
@@ -105,10 +107,10 @@ export async function checkWCOwnership(page: Page) {
     second.remove();
 
     for (const { component, seed, moves } of cases) {
-      type Root = { tag: string; attrs: Record<string, string>; classes: Set<string>; node?: HTMLElement };
+      type Root = { tag: string; attrs: Record<string, string>; classes: Set<string>; added: Set<string>; output: Set<string>; node?: HTMLElement };
       const host = document.createElement(`vllnt-${component}`);
       const root = (tag: string, attrs: Record<string, string> = {}, classes: string[] = []): Root =>
-        ({ tag, attrs, classes: new Set(classes) });
+        ({ tag, attrs, classes: new Set(classes), added: new Set(), output: new Set() });
       const element = (state: Root) => {
         const node = document.createElement(state.tag);
         for (const [key, value] of Object.entries(state.attrs)) node.setAttribute(key, value);
@@ -135,15 +137,30 @@ export async function checkWCOwnership(page: Page) {
       const hostAttrs = new Map<string, string>();
       const hostClasses = new Set<string>();
       let painted = { attrs: {} as Record<string, string>, classes: new Set<string>() };
+      const discardControlledEdits = (state: Root, classes: Set<string>) => {
+        for (const name of classes) state.added.delete(name);
+        if (classes.has("hidden")) state.added.delete("inline-flex");
+        if (classes.has("inline-flex")) state.added.delete("hidden");
+      };
+      const release = () => {
+        discardControlledEdits(current, current.output);
+        current.output.clear();
+      };
       const reconcile = () => {
         if (!connected) {
-          if (!attached) current = root(native[component]);
+          if (!attached) {
+            release();
+            current = root(native[component]);
+          }
           return;
         }
         const next = slot ? staged.shift() ?? (current.tag === "button" ? nested.shift() : undefined) : undefined;
         if (!attached || next || (!slot && current.tag === "a")) {
           if (current.tag === "a" || !attached) nested = [];
+          release();
           current = next ?? root(native[component]);
+          for (const name of current.added) current.classes.add(name);
+          current.added.clear();
           roots.add(current);
           attached = true;
         }
@@ -152,9 +169,12 @@ export async function checkWCOwnership(page: Page) {
         const classes = new Set([...styles.get(component)![Number(changed)]!, ...current.classes, ...hostClasses]);
         // `hidden` is a real Tailwind utility and takes precedence over the recipe display class.
         if (classes.has("hidden")) classes.delete("inline-flex");
+        discardControlledEdits(current, current.output);
+        discardControlledEdits(current, classes);
+        current.output = classes;
         const attrs = { ...(current.tag === "button" && { type: "button" }),
           ...Object.fromEntries(hostAttrs), ...current.attrs };
-        painted = { attrs, classes };
+        painted = { attrs, classes: new Set([...classes, ...current.added]) };
       };
       const check = (step: string) => {
         const compare = (label: string, got: unknown, want: unknown) => {
@@ -180,7 +200,7 @@ export async function checkWCOwnership(page: Page) {
           compare(`${label} attributes`, Object.entries(actual).sort(),
             Object.entries(active ? painted.attrs : state.attrs).sort());
           const actualClasses = [...node.classList].sort();
-          compare(`${label} classes`, actualClasses, [...(active ? painted.classes : state.classes)].sort());
+          compare(`${label} classes`, actualClasses, [...(active ? painted.classes : [...state.classes, ...state.added])].sort());
         }
       };
       const settled = () => {
@@ -241,16 +261,21 @@ export async function checkWCOwnership(page: Page) {
           host.classList.remove(value);
           host.classList.add(value);
           synchronous = true;
+        } else if (kind === "replace-root-display") {
+          current.node!.classList.replace("hidden", "inline-flex");
+          current.added.add("inline-flex");
+          painted.classes.delete("hidden");
+          painted.classes.add("inline-flex");
         } else if (kind === "root-add" && current.node) {
           if (!painted.classes.has(value)) {
             current.node.classList.add(value);
-            current.classes.add(value);
+            if (!current.classes.has(value)) current.added.add(value);
             painted.classes.add(value);
           }
         } else if ((kind === "root-remove" || kind === "remove-recipe") && current.node) {
           const removed = kind === "root-remove" ? value : styles.get(component)![Number(changed)]![0]!;
           current.node.classList.remove(removed);
-          current.classes.delete(removed);
+          current.added.delete(removed);
           painted.classes.delete(removed);
         } else if (kind === "local-attribute" && current.node) {
           current.node.setAttribute("data-local", `root-${index}`);
@@ -268,7 +293,10 @@ export async function checkWCOwnership(page: Page) {
             synchronous = true;
           } else {
             host.remove();
-            if (!attached) current = root(native[component]);
+            if (!attached) {
+              release();
+              current = root(native[component]);
+            }
           }
         }
         if (synchronous && connected) reconcile();

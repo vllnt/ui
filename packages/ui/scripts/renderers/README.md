@@ -28,6 +28,6 @@ Load the renderer stylesheet once and call `defineBadge()`, `defineHeading()` an
 
 `<vllnt-button type="submit" form="settings">Save</vllnt-button>` uses the inner button for activation and form association. The generated package is private and client-only.
 
-Set and remove forwarded Button attributes on the host, which is the source of truth for renderer-controlled attributes and classes. Direct edits to controlled root attributes or classes are unsupported and the next sync overwrites them. Authored attributes on a slotted child take precedence, and moving a component safely reapplies the host inputs on reconnect.
+Set and remove transferred Button attributes on the host, which is the source of truth for renderer-controlled attributes and classes. The next sync overwrites direct edits to controlled root attributes and classes. A slotted child's attributes and classes are read at adoption and take precedence, and moving a component safely reapplies the host inputs on reconnect.
 
 Set `RENDERER_PARITY_REVIEW` to a directory under the UI cache to retain paired mobile JPEGs from both themes. The pixel gate compares the original lossless screenshots.

@@ -75,7 +75,7 @@ const buttonRoot = z.strictObject({
         disabled: z.literal("presence"),
         observe: z.literal("host-attribute-mutations"),
         mirroredRemoval: z.literal("clear-mirror"),
-        movedUpdates: z.literal("root"),
+        movedUpdates: z.literal("host"),
       }),
       click: z.strictObject({
         dispatch: z.literal("native-bubble-only"),

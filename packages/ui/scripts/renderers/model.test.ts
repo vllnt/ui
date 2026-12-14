@@ -147,7 +147,7 @@ test("carries Button's native roots and Web Component attribute ownership", () =
     mirror: ["disabled", "type", "form", "name", "value"],
     mirroredRemoval: "clear-mirror",
     move: ["aria-*", "data-*", "remaining-button-and-global"],
-    movedUpdates: "root",
+    movedUpdates: "host",
     observe: "host-attribute-mutations",
   });
   assert.equal(root.slot.attributePrecedence, "child");
@@ -211,7 +211,7 @@ test("rejects Web Component hosts that cannot forward attributes throughout thei
     { attributes: { ...wc.attributes, move: ["data-*", "remaining-button-and-global"] } },
     { attributes: { ...wc.attributes, disabled: "string-value" } },
     { attributes: { ...wc.attributes, mirroredRemoval: "keep-value" } },
-    { attributes: { ...wc.attributes, movedUpdates: "host" } },
+    { attributes: { ...wc.attributes, movedUpdates: "root" } },
     { attributes: { ...wc.attributes, observe: "connect-only" } },
   ]) {
     assert.throws(() => buildRendererModel("button", buttonContract, {

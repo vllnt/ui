@@ -115,11 +115,16 @@ async function contract(page: Page, fault?: Fault) {
       authoredBadge.classList.contains("bg-destructive") && Reflect.get(badge, "size") === undefined;
     inside.setAttribute("data-test", "new");
     inside.setAttribute("name", "updated");
+    inside.root.setAttribute("data-late", "root");
+    inside.setAttribute("data-late", "host");
     await Promise.resolve();
-    const updated = inside.root.dataset.test === "new" && !inside.hasAttribute("data-test") && inside.root.name === "updated";
+    const updated = inside.root.dataset.test === "new" && !inside.hasAttribute("data-test") &&
+      inside.root.name === "updated" && inside.root.dataset.late === "host";
     inside.removeAttribute("data-test");
+    inside.removeAttribute("data-late");
     inside.removeAttribute("name");
-    const removed = !inside.root.hasAttribute("name") && !inside.root.hasAttribute("data-test");
+    const removed = !inside.root.hasAttribute("name") && !inside.root.hasAttribute("data-test") &&
+      !inside.root.hasAttribute("data-late");
     inside.setAttribute("name", "intent");
     if (fault === "redispatch") inside.root.addEventListener("click", () => inside.dispatchEvent(new MouseEvent("click", { bubbles: true })));
     const innerClick = state.during(() => inside.root.click());
@@ -152,6 +157,7 @@ async function contract(page: Page, fault?: Fault) {
     const externalReset = buttons["external-reset"];
     if (fault === "external-reset") externalReset.removeAttribute("form");
     externalReset.click();
+    slot.root.setAttribute("title", "Edited root title");
     slot.setAttribute("title", "Updated host title");
     slot.className = "current-host-class";
     await Promise.resolve();
