@@ -18,29 +18,31 @@ const fixed: Sequence[] = [
   { component: "button", seed: "anchor-before-toggle", moves: [["toggle"], ["anchor", 0], ["toggle"],
     ["stage-anchor", 1], ["toggle"], ["attribute", 0]] },
   { component: "button", seed: "move-edited-label", moves: [["toggle"], ["anchor", 1], ["attribute", 0],
-    ["root-attribute", 0], ["disconnect"], ["disconnect"]] },
+    ["style"], ["root-attribute", 0], ["disconnect"], ["disconnect"]] },
   { component: "button", seed: "move-removed-label", moves: [["toggle"], ["anchor", 1], ["attribute", 0],
-    ["remove-attribute", 0], ["disconnect"], ["disconnect"]] },
+    ["style"], ["remove-attribute", 0], ["disconnect"], ["disconnect"]] },
   { component: "button", seed: "move-suppressed-class", moves: [["toggle"], ["anchor", 1], ["host-add", 0],
     ["root-remove", 0], ["disconnect"], ["disconnect"]] },
   { component: "button", seed: "move-host-writes", moves: [["attribute", 0], ["attribute", 1],
-    ["root-attribute", 0], ["disconnect"], ["attribute", 0], ["remove-host-attribute", 1], ["disconnect"]] },
-  { component: "button", seed: "move-host-class-writes", moves: [["host-add", 0], ["root-remove", 0],
-    ["disconnect"], ["host-remove", 0], ["host-add", 0], ["disconnect"]] },
+    ["style"], ["root-attribute", 0], ["disconnect"], ["attribute", 0], ["remove-host-attribute", 1], ["disconnect"]] },
+  { component: "button", seed: "synchronous-host-class", moves: [["host-add", 0], ["root-remove", 0],
+    ["disconnect"], ["readd-host-class", 0], ["disconnect"]] },
   { component: "button", seed: "move-detached-edits", moves: [["toggle"], ["anchor", 1], ["attribute", 0],
     ["host-add", 0], ["disconnect"], ["root-attribute", 0], ["root-remove", 0], ["disconnect"]] },
   { component: "button", seed: "move-mirrored-attribute", moves: [["attribute", 4], ["root-attribute", 4],
     ["disconnect"], ["disconnect"], ["disconnect"], ["remove-host-attribute", 4], ["disconnect"]] },
   { component: "button", seed: "move-released-anchor", moves: [["toggle"], ["anchor", 0], ["attribute", 0],
     ["disconnect"], ["detach-anchor"], ["disconnect"], ["anchor", 0]] },
+  { component: "button", seed: "remove-before-disconnect", moves: [["toggle"], ["stage-anchor", 0], ["style"],
+    ["attribute", 0], ["style"], ["remove-anchor"], ["disconnect"]] },
 ];
 
 function sequences(): Sequence[] {
   const result = [...fixed];
   for (const component of ["button", "badge", "heading"] as const) {
-    const always = ["root-add", "root-remove", "style", "disconnect"];
+    const always = ["root-add", "root-remove", "remove-recipe", "style", "disconnect", "host-add", "host-remove"];
     const choices = component === "button" ? [...always, "toggle", "anchor", "remove-anchor", "attribute",
-      "remove-attribute", "remove-host-attribute", "host-add", "host-remove"] : always;
+      "remove-attribute", "remove-host-attribute", "root-attribute", "local-attribute"] : always;
     for (let seed = 1; seed <= 320; seed++) {
       let state = seed;
       const roll = (max: number) => {
@@ -56,7 +58,7 @@ function sequences(): Sequence[] {
 
 export async function checkWCOwnership(page: Page) {
   const cases = sequences();
-  const run = async (cases: Sequence[]) => {
+  const run = async ({ cases, yielding }: { cases: Sequence[]; yielding: boolean }) => {
     const mount = document.querySelector("main")!;
     const problems = new Map<string, string[]>();
     const native = { button: "button", badge: "span", heading: "h2" };
@@ -77,6 +79,30 @@ export async function checkWCOwnership(page: Page) {
         return tokens;
       }));
     }
+
+    // Transfer across owners in one task, with no artificial prop change to flush the slot observer.
+    const first = document.createElement("vllnt-button");
+    first.setAttribute("as-child", "");
+    first.setAttribute("aria-label", "Open details");
+    const anchor = document.createElement("a");
+    anchor.href = "#handoff";
+    first.append(anchor);
+    mount.append(first);
+    first.remove();
+    if (yielding) await Promise.resolve();
+    const second = document.createElement("vllnt-button");
+    second.setAttribute("as-child", "");
+    second.setAttribute("aria-label", "Close details");
+    second.append(anchor);
+    if (yielding) await Promise.resolve();
+    mount.append(second);
+    const beforeObservers = anchor.getAttribute("aria-label");
+    await Promise.resolve();
+    const afterObservers = anchor.getAttribute("aria-label");
+    if (rootOf(second) !== anchor || beforeObservers !== "Close details" || afterObservers !== "Close details") {
+      problems.set("button/stale-owner-label", [`expected Close details before and after observers, got ${beforeObservers}, ${afterObservers}`]);
+    }
+    second.remove();
 
     for (const { component, seed, moves } of cases) {
       type Root = { tag: string; attrs: Record<string, string>; classes: Set<string>; node?: HTMLElement };
@@ -103,27 +129,33 @@ export async function checkWCOwnership(page: Page) {
       let connected = true;
       let slot = false;
       let changed = false;
-      let pendingAnchor: Root | undefined;
-      const transferred = new Map<string, string>();
-      const rootEdits = new Map<string, string | null>();
+      let attached = true;
+      let staged: Root[] = [];
+      let nested: Root[] = [];
+      const hostAttrs = new Map<string, string>();
       const hostClasses = new Set<string>();
-      const suppressed = new Set<string>();
-      const choose = (next: Root) => {
-        current = next;
-        roots.add(next);
-        suppressed.clear();
-        rootEdits.clear();
+      let painted = { attrs: {} as Record<string, string>, classes: new Set<string>() };
+      const reconcile = () => {
+        if (!connected) {
+          if (!attached) current = root(native[component]);
+          return;
+        }
+        const next = slot ? staged.shift() ?? (current.tag === "button" ? nested.shift() : undefined) : undefined;
+        if (!attached || next || (!slot && current.tag === "a")) {
+          if (current.tag === "a" || !attached) nested = [];
+          current = next ?? root(native[component]);
+          roots.add(current);
+          attached = true;
+        }
+        nested.push(...staged);
+        staged = [];
+        const classes = new Set([...styles.get(component)![Number(changed)]!, ...current.classes, ...hostClasses]);
+        // `hidden` is a real Tailwind utility and takes precedence over the recipe display class.
+        if (classes.has("hidden")) classes.delete("inline-flex");
+        const attrs = { ...(current.tag === "button" && { type: "button" }),
+          ...Object.fromEntries(hostAttrs), ...current.attrs };
+        painted = { attrs, classes };
       };
-      const props = () => Object.fromEntries([...transferred].flatMap(([key, value]) =>
-        key in current.attrs || rootEdits.get(key) === null ? [] : [[key, rootEdits.get(key) ?? value]]));
-      const tokens = () => {
-        const expected = new Set([...styles.get(component)![Number(changed)]!, ...current.classes,
-          ...[...hostClasses].filter((value) => !suppressed.has(value))]);
-        // `hidden` is deliberately a real Tailwind utility and wins over the recipe display class.
-        if (expected.has("hidden")) expected.delete("inline-flex");
-        return expected;
-      };
-      let detached: { attributes: Record<string, string>; classes: Set<string> } | undefined;
       const check = (step: string) => {
         const compare = (label: string, got: unknown, want: unknown) => {
           if (JSON.stringify(got) !== JSON.stringify(want)) {
@@ -136,119 +168,138 @@ export async function checkWCOwnership(page: Page) {
           }
         };
         const live = rootOf(host);
-        if (!current.node && live?.localName === current.tag) current.node = live;
-        if (connected || detached) compare("live root", live === current.node && live?.parentElement === host, true);
-        else compare("empty detached host", live, null);
+        if (attached && !current.node && live?.localName === current.tag) current.node = live;
+        if (attached) compare("live root", live === current.node && live?.parentElement === host, true);
         for (const state of roots) {
           const node = state.node;
           if (!node) continue;
           const active = state === current;
-          const expected = { ...state.attrs, ...(active ? detached?.attributes ?? props() : {}) };
-          if (active && state.tag === "button") expected.type = "button";
           const actual = Object.fromEntries(Array.from(node.attributes, ({ name, value }) => [name, value])
             .filter(([name]) => name !== "class"));
           const label = `${active ? "active" : "released"} ${state.tag}${state.attrs.href ?? ""}`;
-          compare(`${label} attributes`, Object.entries(actual).sort(), Object.entries(expected).sort());
-          const actualClasses = new Set(node.classList);
-          const expectedClasses = active ? detached?.classes ?? tokens() : state.classes;
-          compare(`${label} unexpected classes`, [...actualClasses].filter((name) => !expectedClasses.has(name)), []);
-          compare(`${label} missing classes`, [...expectedClasses].filter((name) => !actualClasses.has(name)), []);
+          compare(`${label} attributes`, Object.entries(actual).sort(),
+            Object.entries(active ? painted.attrs : state.attrs).sort());
+          const actualClasses = [...node.classList].sort();
+          compare(`${label} classes`, actualClasses, [...(active ? painted.classes : state.classes)].sort());
+        }
+      };
+      const settled = () => {
+        reconcile();
+        if (!connected && !attached && rootOf(host)) {
+          const id = `${component}/${seed}`;
+          problems.set(id, ["detached host retained a released root"]);
         }
       };
 
       mount.append(host);
+      reconcile();
       check("initial");
       for (const [index, [kind, choice = 0]] of moves.entries()) {
         const value = token[choice]!;
         const key = attribute[choice]!;
+        let synchronous = false;
         if (kind === "toggle" && connected) {
           slot = !slot;
           host.toggleAttribute("as-child", slot);
-          if (!slot && current.tag === "a") choose(root("button"));
-          if (slot && pendingAnchor) {
-            choose(pendingAnchor);
-            pendingAnchor = undefined;
-          }
-        } else if (kind === "stage-anchor") {
-          pendingAnchor = anchors[choice]!;
-          host.append(pendingAnchor.node!);
-        } else if (kind === "anchor" && slot && connected) {
+          synchronous = true;
+        } else if (kind === "stage-anchor" || (kind === "anchor" && slot && connected)) {
           const next = anchors[choice % anchors.length]!;
-          // Appending a second direct child exercises adoption without a transient empty slot.
-          if (current !== next) {
+          if (next !== current) {
             host.append(next.node!);
-            choose(next);
+            staged = [...staged.filter((entry) => entry !== next), next];
+            nested = nested.filter((entry) => entry !== next);
           }
         } else if ((kind === "detach-anchor" || (kind === "remove-anchor" && connected)) && current.tag === "a") {
           current.node!.remove();
-          choose(root("button"));
-          detached = undefined;
+          attached = false;
         } else if (kind === "attribute") {
-          const content = typeof seed === "string" && key === "aria-label" && !transferred.has(key) ? "Open" : `host-${index}`;
-          transferred.set(key, content);
-          rootEdits.delete(key);
+          const content = typeof seed === "string" && key === "aria-label" && !hostAttrs.has(key) ? "Open" : `host-${index}`;
+          hostAttrs.set(key, content);
           host.setAttribute(key, content);
+          synchronous = key === "name";
         } else if ((kind === "remove-attribute" || kind === "root-attribute") &&
-          (detached ? key in detached.attributes : transferred.has(key)) && !(key in current.attrs)) {
-          // Once moved, an attribute is edited on the semantic root.
+          current.node && key in painted.attrs && !(key in current.attrs)) {
           if (kind === "remove-attribute") {
-            current.node!.removeAttribute(key);
-            if (detached) delete detached.attributes[key];
-            rootEdits.set(key, null);
+            current.node.removeAttribute(key);
+            delete painted.attrs[key];
           } else {
-            current.node!.setAttribute(key, "Close");
-            if (detached) detached.attributes[key] = "Close";
-            rootEdits.set(key, "Close");
+            current.node.setAttribute(key, "Close");
+            painted.attrs[key] = "Close";
           }
         } else if (kind === "remove-host-attribute") {
-          host.setAttribute(key, "pending");
           host.removeAttribute(key);
-          transferred.delete(key);
-          rootEdits.delete(key);
-        } else if (kind === "host-add") {
-          host.classList.add(value);
-          if (!hostClasses.has(value)) suppressed.delete(value);
-          hostClasses.add(value);
-        } else if (kind === "host-remove") {
+          hostAttrs.delete(key);
+          // The renderer clears a transferred input immediately. Unobserved pending writes
+          // (attributes that haven't reached the root yet) are checked at the next sync.
+          synchronous = key in painted.attrs && !(key in current.attrs);
+        } else if (kind === "host-add" || kind === "host-remove") {
+          if (kind === "host-add") hostClasses.add(value);
+          else hostClasses.delete(value);
+          host.className = [...hostClasses].join(" ");
+          synchronous = true;
+        } else if (kind === "readd-host-class") {
           host.classList.remove(value);
-          hostClasses.delete(value);
-          suppressed.delete(value);
-        } else if (kind === "root-add") {
-          if (!(detached?.classes ?? tokens()).has(value)) {
-            current.node!.classList.add(value);
+          host.classList.add(value);
+          synchronous = true;
+        } else if (kind === "root-add" && current.node) {
+          if (!painted.classes.has(value)) {
+            current.node.classList.add(value);
             current.classes.add(value);
-            detached?.classes.add(value);
+            painted.classes.add(value);
           }
-        } else if (kind === "root-remove") {
-          if (hostClasses.has(value) && (detached?.classes ?? tokens()).has(value)) suppressed.add(value);
-          current.node!.classList.remove(value);
-          current.classes.delete(value);
-          detached?.classes.delete(value);
+        } else if ((kind === "root-remove" || kind === "remove-recipe") && current.node) {
+          const removed = kind === "root-remove" ? value : styles.get(component)![Number(changed)]![0]!;
+          current.node.classList.remove(removed);
+          current.classes.delete(removed);
+          painted.classes.delete(removed);
+        } else if (kind === "local-attribute" && current.node) {
+          current.node.setAttribute("data-local", `root-${index}`);
+          current.attrs["data-local"] = `root-${index}`;
+          painted.attrs["data-local"] = `root-${index}`;
         } else if (kind === "style") {
           changed = !changed;
           if (changed) host.setAttribute(property[component], alternate[component]);
           else host.removeAttribute(property[component]);
+          synchronous = true;
         } else if (kind === "disconnect") {
           connected = !connected;
           if (connected) {
-            detached = undefined;
             mount.append(host);
+            synchronous = true;
           } else {
-            detached = { attributes: props(), classes: tokens() };
             host.remove();
+            if (!attached) current = root(native[component]);
           }
         }
-        await Promise.resolve();
-        check(`${index + 1} ${kind} ${choice}`);
+        if (synchronous && connected) reconcile();
+        const step = `${index + 1} ${kind} ${choice}`;
+        // Check lifecycle and attribute callbacks before a microtask can hide a stale render.
+        check(step);
+        if (yielding) {
+          await Promise.resolve();
+          settled();
+          check(`${step} settled`);
+        }
       }
+      await Promise.resolve();
+      settled();
+      check("settled");
       host.remove();
     }
     return [...problems];
   };
   // Playwright serializes the function without the name-preservation helper added by tsx.
   await page.addScriptTag({ content: "globalThis.__name = (value) => value;" });
-  const failures = await page.evaluate(run, cases);
-  assert.equal(failures.length, 0, `[root-ownership] ${failures.length}/${cases.length} Chromium sequences failed\n${
+  const failures = [];
+  for (const yielding of [true, false]) {
+    const mode = yielding ? "microtask" : "synchronous";
+    for (const [seed, messages] of await page.evaluate(run, { cases, yielding })) {
+      failures.push([`${mode}/${seed}`, messages] as const);
+    }
+  }
+  const runs = 2 * (cases.length + 1);
+  assert.equal(failures.length, 0, `[root-ownership] ${failures.length}/${runs} Chromium sequences failed\n${
+    failures.map(([seed]) => seed).join(", ")}\n${
     failures.filter(([, messages]) => messages.length).map(([seed, messages]) => `${seed}\n${messages.join("\n")}`).join("\n")}`);
-  console.log(`WC root ownership passed ${cases.length} deterministic Chromium sequences`);
+  console.log(`WC root ownership passed ${runs} deterministic Chromium sequences (microtask and synchronous)`);
 }

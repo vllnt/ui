@@ -1,63 +1,65 @@
 // Generated from the webRender definitions. Run pnpm renderers generate wc.
-const AUTHORED = 0;
-const GENERATED = 1;
-const FORWARDED = 2;
+const owners = new WeakMap<HTMLElement, RootOwnership>();
 
-/** Mutations made during one adoption. A new root always starts with its own record. */
+/** Tracks the output of one adoption so the next owner sees only the child's inputs. */
 export class RootOwnership {
-  // Only absent attributes can be adopted, so this set records a null original for each name.
-  #attributes = new Set<string>();
-  #authored = new Set<string>();
-  #rendered = new Map<string, number>();
-  #suppressed = new Set<string>();
+  #attributes = new Map<string, string | null>();
   #authoredAttributes: string[];
+  #caller: Set<string>;
+  #rendered = new Set<string>();
 
-  constructor(readonly ownedRoot: HTMLElement, private hostClasses?: DOMTokenList) {
+  constructor(readonly ownedRoot: HTMLElement) {
+    owners.get(ownedRoot)?.release();
+    owners.set(ownedRoot, this);
     this.#authoredAttributes = ownedRoot.getAttributeNames();
+    this.#caller = new Set(ownedRoot.classList);
   }
 
-  attribute(name: string, value: string | null) {
-    const root = this.ownedRoot;
-    if (this.#authoredAttributes.includes(name) || (!this.#attributes.has(name) && root.hasAttribute(name))) return;
-    if (value === null) root.removeAttribute(name);
-    else {
-      this.#attributes.add(name);
-      root.setAttribute(name, value);
+  get ownsRoot() {
+    return owners.get(this.ownedRoot) === this;
+  }
+
+  applyAttributes(values: ReadonlyMap<string, string>) {
+    if (!this.ownsRoot) return;
+    for (const [name, original] of this.#attributes) {
+      if (values.has(name)) continue;
+      this.#restore(name, original);
+      this.#attributes.delete(name);
+    }
+    for (const [name, value] of values) {
+      if (this.#authoredAttributes.includes(name)) continue;
+      const original = this.ownedRoot.getAttribute(name);
+      if (!this.#attributes.has(name)) this.#attributes.set(name, original);
+      if (original !== value) this.ownedRoot.setAttribute(name, value);
     }
   }
 
-  applyRecipe<T extends { rootClass: string }>(resolve: (caller: string) => T) {
-    const forwarded = this.readClasses();
-    const result = resolve([...forwarded, ...this.#authored].join(" "));
-    this.#rendered.clear();
-    for (const token of result.rootClass.match(/\S+/g) ?? []) {
-      this.#rendered.set(token, this.#authored.has(token) ? AUTHORED : forwarded.has(token) ? FORWARDED : GENERATED);
+  applyRecipe<T extends { rootClass: string }>(resolve: (caller: string) => T, host: string) {
+    const result = resolve(host + " " + [...this.#readCaller()].join(" "));
+    if (this.ownsRoot) {
+      this.#rendered = new Set(result.rootClass.match(/\S+/g));
+      this.#writeClasses(result.rootClass);
     }
-    this.#writeClasses(result.rootClass);
     return result;
   }
 
   release() {
-    this.readClasses();
-    this.#writeClasses([...this.#authored].join(" "));
-    for (const name of this.#attributes) this.ownedRoot.removeAttribute(name);
+    if (!this.ownsRoot) return;
+    this.#writeClasses([...this.#readCaller()].join(" "));
+    for (const [name, original] of this.#attributes) this.#restore(name, original);
+    owners.delete(this.ownedRoot);
   }
 
-  readClasses() {
-    const added = new Set(this.ownedRoot.classList);
-    const forwarded = new Set(this.hostClasses);
-    for (const [token, kind] of this.#rendered) {
-      if (added.delete(token)) continue;
-      this.#rendered.delete(token);
-      if (kind === AUTHORED) this.#authored.delete(token);
-      if (kind !== GENERATED && forwarded.has(token)) this.#suppressed.add(token);
-    }
-    for (const token of added) {
-      this.#authored.add(token);
-      this.#rendered.set(token, AUTHORED);
-    }
-    for (const token of this.#suppressed) if (!forwarded.delete(token)) this.#suppressed.delete(token);
-    return forwarded;
+  #restore(name: string, original: string | null) {
+    if (original === null) this.ownedRoot.removeAttribute(name);
+    else this.ownedRoot.setAttribute(name, original);
+  }
+
+  #readCaller() {
+    const live = new Set(this.ownedRoot.classList);
+    for (const token of this.#rendered) if (!live.delete(token)) this.#caller.delete(token);
+    for (const token of live) this.#caller.add(token);
+    return this.#caller;
   }
 
   #writeClasses(value: string) {

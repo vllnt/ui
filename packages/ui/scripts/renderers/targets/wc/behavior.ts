@@ -106,7 +106,7 @@ async function contract(page: Page, fault?: Fault) {
     const lateUpgrade = Reflect.get(late, "root") === lateRoot;
     badge.remove();
     badge.setAttribute("tone", "danger-solid");
-    authoredBadge.className = "changed";
+    authoredBadge.classList.add("changed");
     document.querySelector("main")!.append(badge);
     Reflect.set(badge, "dot", false);
     badge.setAttribute("size", "invalid");
@@ -117,7 +117,7 @@ async function contract(page: Page, fault?: Fault) {
     inside.setAttribute("name", "updated");
     await Promise.resolve();
     const updated = inside.root.dataset.test === "new" && !inside.hasAttribute("data-test") && inside.root.name === "updated";
-    inside.root.removeAttribute("data-test");
+    inside.removeAttribute("data-test");
     inside.removeAttribute("name");
     const removed = !inside.root.hasAttribute("name") && !inside.root.hasAttribute("data-test");
     inside.setAttribute("name", "intent");

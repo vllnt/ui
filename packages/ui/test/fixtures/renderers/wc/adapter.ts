@@ -13,7 +13,6 @@ function badgeProps(host: BadgeElement, { border, dot, size, tone, variant }: Ba
 
 function badgeContent(root: HTMLSpanElement, input: BadgeInput) {
   attrs(root, input.attrs);
-  root.className = input.className ?? "";
   const text = Array.from(root.childNodes).find((node) => node.nodeType === Node.TEXT_NODE);
   if (text) text.textContent = input.children;
   else root.append(input.children);
@@ -25,6 +24,7 @@ window.rendererAdapter = {
     const host = document.createElement("vllnt-badge");
     const root = document.createElement("span");
     badgeProps(host, input);
+    host.className = input.className ?? "";
     badgeContent(root, input);
     host.append(root);
     container.append(host);
@@ -33,7 +33,8 @@ window.rendererAdapter = {
   update(container, input) {
     const host = container.firstElementChild as BadgeElement;
     const root = host.root!;
-    for (const name of root.getAttributeNames()) root.removeAttribute(name);
+    for (const name of root.getAttributeNames()) if (name !== "class") root.removeAttribute(name);
+    host.className = input.className ?? "";
     badgeContent(root, input);
     badgeProps(host, input);
     return root;

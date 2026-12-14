@@ -16,8 +16,7 @@ export function element<P extends object>(tag: string, properties: Properties, v
   const registrations = new WeakMap<CustomElementRegistry, CustomElementConstructor>();
   const fields = Object.keys(properties);
   const attributes = fields.map((name) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`));
-  const inputs = new Set(attributes);
-  const mirror = new Set(view.button?.mirror);
+  const mirror = view.button?.mirror ?? [];
 
   return (registry = customElements) => {
     const existing = registry.get(tag);
@@ -27,13 +26,12 @@ export function element<P extends object>(tag: string, properties: Properties, v
     }
 
     class LightElement extends HTMLElement {
-      static observedAttributes = [...new Set([...inputs, ...mirror])];
+      static observedAttributes = [...new Set([...attributes, ...mirror, "class"])];
       #authored = false;
       #ownership: RootOwnership | undefined;
-      #transferred = new Map<string, string>();
-      #pending = new Set<string>();
+      #forwarded = new Map<string, string>();
       #dot: HTMLElement | undefined;
-      #observer = new MutationObserver((records) => this.#update(records));
+      #observer = new MutationObserver(() => this.#update());
 
       get root() { return this.#ownership?.ownedRoot ?? null; }
 
@@ -46,6 +44,17 @@ export function element<P extends object>(tag: string, properties: Properties, v
           instance[name] = value;
         }
         this.#update();
+      }
+
+      disconnectedCallback() {
+        // Keep the record for a DOM move and watch only for removal of the adopted child.
+        this.#update();
+        this.#watch();
+      }
+
+      override removeAttribute(name: string) {
+        super.removeAttribute(name);
+        if (this.#forwarded.delete(name.toLowerCase()) && this.isConnected) this.#update();
       }
 
       attributeChangedCallback() {
@@ -82,46 +91,36 @@ export function element<P extends object>(tag: string, properties: Properties, v
         this.#dot?.remove();
       }
 
-      #update(records = this.#observer.takeRecords()) {
-        for (const { attributeName } of records) if (attributeName) this.#pending.add(attributeName);
+      #update() {
         if (!this.isConnected) {
-          // Keep the adoption during DOM moves and collect host changes until reconnection.
-          if (this.root?.parentNode === this) this.#ownership!.readClasses();
-          else {
-            this.#releaseRoot();
-            this.#watch();
-          }
+          if (this.root?.parentNode !== this) this.#releaseRoot();
           return;
         }
         const instance = this as unknown as Record<string, Value>;
         const props = Object.fromEntries(fields.map((name) => [name, instance[name]])) as P;
         const { button, leading } = view;
         const root = this.#useRoot(view.tag(props), !!(button && props[button.slotProp]));
-        if (!this.#ownership) {
-          this.#ownership = new RootOwnership(root, button && this.classList);
-          for (const [name, value] of this.#transferred) this.#ownership.attribute(name, value);
-          if (button) for (const name of [...this.getAttributeNames(), "type"]) this.#pending.add(name);
-        }
+        if (!this.#ownership?.ownsRoot) this.#ownership = new RootOwnership(root);
         const ownership = this.#ownership;
         for (const node of [...this.childNodes]) {
           if (node !== root) root.append(node);
         }
         if (button) {
-          for (const name of this.#pending) {
-            // Keep class as an input so DOMTokenList can change individual forwarded tokens.
-            if (name === "class") continue;
-            const value = this.getAttribute(name);
-            if (!mirror.has(name)) {
-              if (inputs.has(name)) continue;
-              this.removeAttribute(name);
-              if (value === null) this.#transferred.delete(name);
-              else this.#transferred.set(name, value);
-            }
-            ownership.attribute(name, value ?? (name === "type" && !this.#authored ? button.defaultType : null));
+          // Keep forwarded inputs here while their DOM attributes live on the semantic root.
+          const values = new Map(this.#forwarded);
+          for (const name of this.getAttributeNames()) {
+            const mirrored = mirror.includes(name);
+            if (name === "class" || (attributes.includes(name) && !mirrored)) continue;
+            const value = this.getAttribute(name)!;
+            values.set(name, value);
+            if (mirrored) continue;
+            this.#forwarded.set(name, value);
+            super.removeAttribute(name);
           }
+          if (!this.#authored && !values.has("type")) values.set("type", button.defaultType);
+          ownership.applyAttributes(values);
         }
-        this.#pending.clear();
-        const { dotClass } = ownership.applyRecipe((caller) => view.classes(props, caller));
+        const { dotClass } = ownership.applyRecipe((caller) => view.classes(props, caller), this.className);
         if (leading && dotClass) {
           if (!this.#dot) {
             this.#dot = this.ownerDocument.createElement(leading.tag);
@@ -137,8 +136,8 @@ export function element<P extends object>(tag: string, properties: Properties, v
 
       #watch(root?: HTMLElement) {
         this.#observer.disconnect();
-        this.#observer.observe(this, { childList: true, attributes: !!view.button });
-        if (root) this.#observer.observe(root, { attributeFilter: ["class"] });
+        this.#observer.observe(this, { childList: true, attributes: !!root && !!view.button });
+        if (root) this.#observer.observe(root, { attributes: true });
       }
     }
 
@@ -160,7 +159,7 @@ export function element<P extends object>(tag: string, properties: Properties, v
     const constructor = view.button ? class extends LightElement {
       override click() {
         const root = this.root;
-        if (root && !this.hasAttribute("disabled") && !root.matches(":disabled,[disabled]")) root.click();
+        if (root?.parentNode === this && !this.hasAttribute("disabled") && !root.matches(":disabled,[disabled]")) root.click();
       }
     } : LightElement;
     registry.define(tag, constructor);
