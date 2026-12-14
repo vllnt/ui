@@ -16,6 +16,7 @@ async function setup(page: Page, url: string) {
   await page.evaluate((html) => {
     document.querySelector("main")!.innerHTML = html;
     const badge = document.getElementById("pre")!;
+    const late = document.getElementById("late")!;
     Reflect.set(badge, "size", "inline");
     const root = badge.firstElementChild!;
     root.addEventListener("check-preserved", () => { badge.dataset.preserved = "true"; });
@@ -51,7 +52,7 @@ async function setup(page: Page, url: string) {
     main.addEventListener("click", () => { state.clicks++; });
     registrations.defineButton();
     root.dispatchEvent(new Event("check-preserved"));
-    Object.assign(window, { wcBehavior: { buttons, state, root } });
+    Object.assign(window, { wcBehavior: { badge, late, buttons, state, root } });
   }, markup);
 }
 
@@ -86,19 +87,17 @@ async function checkNativeClick(page: Page, replace: boolean) {
 async function contract(page: Page, fault?: Fault) {
   await checkNativeClick(page, fault === "synthetic-replacement");
   const observed = await page.evaluate(async (fault) => {
-    const { buttons, state, root: authoredBadge } = Reflect.get(window, "wcBehavior");
+    const { badge, late, buttons, state, root: authoredBadge } = Reflect.get(window, "wcBehavior");
     const { inside, outside, reset, plain, slot } = buttons;
-    const badge = document.querySelector("vllnt-badge#pre")!;
     const checks = {
       upgrade: Reflect.get(badge, "root") === authoredBadge && Reflect.get(badge, "size") === "inline" &&
-        authoredBadge.firstElementChild?.matches('[data-badge-dot][aria-hidden="true"]') && badge.getAttribute("data-preserved") === "true",
+        authoredBadge.firstElementChild?.matches('[data-badge-dot][aria-hidden="true"]') && authoredBadge.getAttribute("data-preserved") === "true",
       mirrored: ["type", "name", "value"].every((name) => inside.getAttribute(name) === inside.root.getAttribute(name)),
       moved: !inside.hasAttribute("aria-label") && !inside.hasAttribute("data-test") &&
         inside.root.getAttribute("aria-label") === "Save" && inside.root.dataset.test === "old",
       defaultType: plain.root.type,
       slot: [slot.root.localName, slot.root.getAttribute("href"), slot.root.getAttribute("aria-label"), slot.root.getAttribute("title"), slot.root.getAttribute("name"), slot.root.getAttribute("value")],
     };
-    const late = document.getElementById("late")!;
     const lateRoot = document.createElement("span");
     lateRoot.textContent = "Arrived";
     late.append(lateRoot);
@@ -106,12 +105,14 @@ async function contract(page: Page, fault?: Fault) {
     const lateUpgrade = Reflect.get(late, "root") === lateRoot;
     badge.remove();
     badge.setAttribute("tone", "danger-solid");
-    authoredBadge.classList.add("changed");
+    badge.classList.add("changed");
+    authoredBadge.classList.add("root-edit");
     document.querySelector("main")!.append(badge);
     Reflect.set(badge, "dot", false);
     badge.setAttribute("size", "invalid");
     const reconnected = Reflect.get(badge, "root") === authoredBadge && !badge.hasAttribute("dot") &&
       !authoredBadge.querySelector("[data-badge-dot]") && authoredBadge.classList.contains("changed") &&
+      authoredBadge.classList.contains("caller") && !authoredBadge.classList.contains("root-edit") &&
       authoredBadge.classList.contains("bg-destructive") && Reflect.get(badge, "size") === undefined;
     inside.setAttribute("data-test", "new");
     inside.setAttribute("name", "updated");

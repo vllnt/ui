@@ -46,8 +46,10 @@ export function element<P extends object>(tag: string, properties: Properties, v
       }
 
       disconnectedCallback() {
-        // Keep the record for a DOM move and watch only for removal of the adopted child.
+        // Restore the child while detached and retain its snapshot for a same-root move.
         this.#update();
+        this.#ownership?.restore();
+        this.#dot?.remove();
         this.#watch();
       }
 
@@ -104,22 +106,19 @@ export function element<P extends object>(tag: string, properties: Properties, v
         for (const node of [...this.childNodes]) {
           if (node !== root) root.append(node);
         }
-        if (button) {
-          // Keep forwarded inputs here while their DOM attributes live on the semantic root.
-          const values = new Map(this.#forwarded);
-          for (const name of this.getAttributeNames()) {
-            const mirrored = mirror.includes(name);
-            if (name === "class" || (attributes.includes(name) && !mirrored)) continue;
-            const value = this.getAttribute(name)!;
-            values.set(name, value);
-            if (mirrored) continue;
-            this.#forwarded.set(name, value);
-            super.removeAttribute(name);
-          }
-          if (!this.#authored && !values.has("type")) values.set("type", button.defaultType);
-          ownership.applyAttributes(values);
+        const values = new Map(this.#forwarded);
+        // Keep forwarded inputs here while their DOM attributes live on the semantic root.
+        for (const name of this.getAttributeNames()) {
+          const mirrored = mirror.includes(name);
+          if (name === "class" || (attributes.includes(name) && !mirrored)) continue;
+          const value = this.getAttribute(name)!;
+          values.set(name, value);
+          if (mirrored) continue;
+          this.#forwarded.set(name, value);
+          super.removeAttribute(name);
         }
-        const { dotClass } = ownership.applyRecipe((caller) => view.classes(props, caller), this.className);
+        if (button && !this.#authored && !values.has("type")) values.set("type", button.defaultType);
+        const { dotClass } = ownership.applyRecipe((caller) => view.classes(props, caller), this.className, values);
         if (leading && dotClass) {
           if (!this.#dot) {
             this.#dot = this.ownerDocument.createElement(leading.tag);
@@ -135,7 +134,7 @@ export function element<P extends object>(tag: string, properties: Properties, v
 
       #watch(root?: HTMLElement) {
         this.#observer.disconnect();
-        this.#observer.observe(this, { childList: true, attributes: !!root && !!view.button });
+        this.#observer.observe(this, { childList: true, attributes: !!root });
         if (root) this.#observer.observe(root, { attributes: true });
       }
     }

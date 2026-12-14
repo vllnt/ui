@@ -29,6 +29,10 @@ const fixed: Sequence[] = [
     ["disconnect"], ["readd-host-class", 0], ["disconnect"]] },
   { component: "button", seed: "replace-controlled-class-across-move", moves: [["host-add", 0],
     ["replace-root-display"], ["disconnect"], ["readd-host-class", 0], ["disconnect"]] },
+  { component: "button", seed: "pair-to-size", moves: [["host-dimensions", 0], ["root-dimensions", 1],
+    ["disconnect"], ["disconnect"]] },
+  { component: "button", seed: "size-to-pair", moves: [["host-dimensions", 1], ["root-dimensions", 0],
+    ["disconnect"], ["disconnect"]] },
   { component: "button", seed: "move-detached-edits", moves: [["toggle"], ["anchor", 1], ["attribute", 0],
     ["host-add", 0], ["disconnect"], ["root-attribute", 0], ["root-remove", 0], ["disconnect"]] },
   { component: "button", seed: "move-mirrored-attribute", moves: [["attribute", 4], ["root-attribute", 4],
@@ -42,9 +46,9 @@ const fixed: Sequence[] = [
 function sequences(): Sequence[] {
   const result = [...fixed];
   for (const component of ["button", "badge", "heading"] as const) {
-    const always = ["root-add", "root-remove", "remove-recipe", "style", "disconnect", "host-add", "host-remove"];
-    const choices = component === "button" ? [...always, "toggle", "anchor", "remove-anchor", "attribute",
-      "remove-attribute", "remove-host-attribute", "root-attribute", "local-attribute"] : always;
+    const always = ["root-add", "root-remove", "remove-recipe", "style", "disconnect", "host-add", "host-remove",
+      "attribute", "remove-attribute", "remove-host-attribute", "root-attribute", "local-attribute"];
+    const choices = component === "button" ? [...always, "toggle", "anchor", "remove-anchor"] : always;
     for (let seed = 1; seed <= 320; seed++) {
       let state = seed;
       const roll = (max: number) => {
@@ -68,6 +72,7 @@ export async function checkWCOwnership(page: Page) {
     const alternate = { button: "destructive", badge: "outline", heading: "1" };
     const attribute = ["aria-label", "id", "title", "data-record", "name"];
     const token = ["hidden", "model-forwarded", "model-direct", "model-other"];
+    const dimensions = [["w-10", "h-10"], ["size-11"]];
     const rootOf = (host: HTMLElement): HTMLElement | null => Reflect.get(host, "root");
     const styles = new Map<Component, string[][]>();
     for (const component of ["button", "badge", "heading"] as const) {
@@ -88,9 +93,12 @@ export async function checkWCOwnership(page: Page) {
     first.setAttribute("aria-label", "Open details");
     const anchor = document.createElement("a");
     anchor.href = "#handoff";
+    anchor.className = "original-child";
     first.append(anchor);
     mount.append(first);
     first.remove();
+    anchor.className = "edited-child";
+    anchor.setAttribute("data-edit", "discard");
     if (yielding) await Promise.resolve();
     const second = document.createElement("vllnt-button");
     second.setAttribute("as-child", "");
@@ -104,13 +112,17 @@ export async function checkWCOwnership(page: Page) {
     if (rootOf(second) !== anchor || beforeObservers !== "Close details" || afterObservers !== "Close details") {
       problems.set("button/stale-owner-label", [`expected Close details before and after observers, got ${beforeObservers}, ${afterObservers}`]);
     }
+    if (!anchor.classList.contains("original-child") || anchor.classList.contains("edited-child") || anchor.hasAttribute("data-edit")) {
+      const failures = problems.get("button/stale-owner-label") ?? [];
+      problems.set("button/stale-owner-label", [...failures, "handoff did not restore the original child snapshot"]);
+    }
     second.remove();
 
     for (const { component, seed, moves } of cases) {
-      type Root = { tag: string; attrs: Record<string, string>; classes: Set<string>; added: Set<string>; output: Set<string>; node?: HTMLElement };
+      type Root = { tag: string; attrs: Record<string, string>; classes: Set<string>; node?: HTMLElement };
       const host = document.createElement(`vllnt-${component}`);
       const root = (tag: string, attrs: Record<string, string> = {}, classes: string[] = []): Root =>
-        ({ tag, attrs, classes: new Set(classes), added: new Set(), output: new Set() });
+        ({ tag, attrs, classes: new Set(classes) });
       const element = (state: Root) => {
         const node = document.createElement(state.tag);
         for (const [key, value] of Object.entries(state.attrs)) node.setAttribute(key, value);
@@ -137,19 +149,19 @@ export async function checkWCOwnership(page: Page) {
       const hostAttrs = new Map<string, string>();
       const hostClasses = new Set<string>();
       let painted = { attrs: {} as Record<string, string>, classes: new Set<string>() };
-      const discardControlledEdits = (state: Root, classes: Set<string>) => {
-        for (const name of classes) state.added.delete(name);
-        if (classes.has("hidden")) state.added.delete("inline-flex");
-        if (classes.has("inline-flex")) state.added.delete("hidden");
-      };
-      const release = () => {
-        discardControlledEdits(current, current.output);
-        current.output.clear();
+      const snapshot = () => ({ attrs: { ...current.attrs }, classes: new Set(current.classes) });
+      const output = () => {
+        const classes = new Set([...styles.get(component)![Number(changed)]!, ...hostClasses, ...current.classes]);
+        // The fixture uses only these two utility conflicts in its inputs.
+        if (classes.has("hidden")) classes.delete("inline-flex");
+        if (classes.has("size-11")) for (const name of dimensions[0]!) classes.delete(name);
+        const attrs = { ...(current.tag === "button" && { type: "button" }),
+          ...Object.fromEntries(hostAttrs), ...current.attrs };
+        return { attrs, classes };
       };
       const reconcile = () => {
         if (!connected) {
           if (!attached) {
-            release();
             current = root(native[component]);
           }
           return;
@@ -157,24 +169,13 @@ export async function checkWCOwnership(page: Page) {
         const next = slot ? staged.shift() ?? (current.tag === "button" ? nested.shift() : undefined) : undefined;
         if (!attached || next || (!slot && current.tag === "a")) {
           if (current.tag === "a" || !attached) nested = [];
-          release();
           current = next ?? root(native[component]);
-          for (const name of current.added) current.classes.add(name);
-          current.added.clear();
           roots.add(current);
           attached = true;
         }
         nested.push(...staged);
         staged = [];
-        const classes = new Set([...styles.get(component)![Number(changed)]!, ...current.classes, ...hostClasses]);
-        // `hidden` is a real Tailwind utility and takes precedence over the recipe display class.
-        if (classes.has("hidden")) classes.delete("inline-flex");
-        discardControlledEdits(current, current.output);
-        discardControlledEdits(current, classes);
-        current.output = classes;
-        const attrs = { ...(current.tag === "button" && { type: "button" }),
-          ...Object.fromEntries(hostAttrs), ...current.attrs };
-        painted = { attrs, classes: new Set([...classes, ...current.added]) };
+        painted = output();
       };
       const check = (step: string) => {
         const compare = (label: string, got: unknown, want: unknown) => {
@@ -200,7 +201,7 @@ export async function checkWCOwnership(page: Page) {
           compare(`${label} attributes`, Object.entries(actual).sort(),
             Object.entries(active ? painted.attrs : state.attrs).sort());
           const actualClasses = [...node.classList].sort();
-          compare(`${label} classes`, actualClasses, [...(active ? painted.classes : [...state.classes, ...state.added])].sort());
+          compare(`${label} classes`, actualClasses, [...(active ? painted.classes : state.classes)].sort());
         }
       };
       const settled = () => {
@@ -263,23 +264,32 @@ export async function checkWCOwnership(page: Page) {
           synchronous = true;
         } else if (kind === "replace-root-display") {
           current.node!.classList.replace("hidden", "inline-flex");
-          current.added.add("inline-flex");
           painted.classes.delete("hidden");
           painted.classes.add("inline-flex");
+        } else if (kind === "host-dimensions") {
+          for (const name of dimensions[choice]!) hostClasses.add(name);
+          host.className = [...hostClasses].join(" ");
+          synchronous = true;
+        } else if (kind === "root-dimensions") {
+          for (const name of dimensions.flat()) {
+            current.node!.classList.remove(name);
+            painted.classes.delete(name);
+          }
+          for (const name of dimensions[choice]!) {
+            current.node!.classList.add(name);
+            painted.classes.add(name);
+          }
         } else if (kind === "root-add" && current.node) {
           if (!painted.classes.has(value)) {
             current.node.classList.add(value);
-            if (!current.classes.has(value)) current.added.add(value);
             painted.classes.add(value);
           }
         } else if ((kind === "root-remove" || kind === "remove-recipe") && current.node) {
           const removed = kind === "root-remove" ? value : styles.get(component)![Number(changed)]![0]!;
           current.node.classList.remove(removed);
-          current.added.delete(removed);
           painted.classes.delete(removed);
         } else if (kind === "local-attribute" && current.node) {
           current.node.setAttribute("data-local", `root-${index}`);
-          current.attrs["data-local"] = `root-${index}`;
           painted.attrs["data-local"] = `root-${index}`;
         } else if (kind === "style") {
           changed = !changed;
@@ -293,10 +303,8 @@ export async function checkWCOwnership(page: Page) {
             synchronous = true;
           } else {
             host.remove();
-            if (!attached) {
-              release();
-              current = root(native[component]);
-            }
+            painted = snapshot();
+            if (!attached) current = root(native[component]);
           }
         }
         if (synchronous && connected) reconcile();
@@ -312,6 +320,20 @@ export async function checkWCOwnership(page: Page) {
       await Promise.resolve();
       settled();
       check("settled");
+      if (typeof seed === "number") {
+        // Perturb every final state, then ask for a sync without changing the model's inputs.
+        const live = rootOf(host);
+        live?.setAttribute("class", "model-edited");
+        live?.setAttribute("title", "Edited output");
+        live?.setAttribute("data-local", "Edited output");
+        if (connected) host.className = [...hostClasses].join(" ");
+        else {
+          connected = true;
+          mount.append(host);
+        }
+        reconcile();
+        check("pure output after direct edits");
+      }
       host.remove();
     }
     return [...problems];

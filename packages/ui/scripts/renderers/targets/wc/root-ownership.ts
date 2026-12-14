@@ -1,63 +1,46 @@
-import { cn } from "./recipe-runtime.js";
-
 const owners = new WeakMap<HTMLElement, RootOwnership>();
 
-/** Tracks the output of one adoption so the next owner sees only the child's inputs. */
+/** Keeps the only child input for one adoption and restores it before a handoff. */
 export class RootOwnership {
-  #attributes = new Set<string>();
-  #authored: ReadonlyMap<string, string>;
-  #rendered = "";
+  readonly #snapshot: ReadonlyMap<string, string>;
 
   constructor(readonly ownedRoot: HTMLElement) {
     owners.get(ownedRoot)?.release();
+    this.#snapshot = new Map(Array.from(ownedRoot.attributes, ({ name, value }) => [name, value]));
     owners.set(ownedRoot, this);
-    this.#authored = new Map(Array.from(ownedRoot.attributes, ({ name, value }) => [name, value]));
   }
 
   get ownsRoot() {
     return owners.get(this.ownedRoot) === this;
   }
 
-  applyAttributes(values: ReadonlyMap<string, string>) {
-    if (!this.ownsRoot) return;
-    for (const name of this.#attributes) {
-      if (values.has(name)) continue;
-      this.#writeAttribute(name, this.#authored.get(name));
-      this.#attributes.delete(name);
+  applyRecipe<T extends { rootClass: string }>(
+    resolve: (caller: string) => T, host: string, forwarded: ReadonlyMap<string, string>,
+  ) {
+    // Match React's slot order: resolve component and host classes before child classes.
+    const result = resolve(`${host} ${this.#snapshot.get("class") ?? ""}`);
+    if (this.ownsRoot) {
+      const attributes = new Map([...forwarded, ...this.#snapshot]);
+      if (result.rootClass || attributes.has("class")) attributes.set("class", result.rootClass);
+      this.#write(attributes);
     }
-    for (const [name, value] of values) {
-      this.#attributes.add(name);
-      this.#writeAttribute(name, this.#authored.get(name) ?? value);
-    }
+    return result;
   }
 
-  applyRecipe<T extends { rootClass: string }>(resolve: (caller: string) => T, host: string) {
-    const result = resolve(`${host} ${this.#authored.get("class") ?? ""}`);
-    if (this.ownsRoot) this.#writeClasses(result.rootClass);
-    return result;
+  restore() {
+    if (this.ownsRoot) this.#write(this.#snapshot);
   }
 
   release() {
     if (!this.ownsRoot) return;
-    this.#writeClasses(this.#authored.get("class") ?? "");
-    for (const name of this.#attributes) this.#writeAttribute(name, this.#authored.get(name));
+    this.#write(this.#snapshot);
     owners.delete(this.ownedRoot);
   }
 
-  #writeAttribute(name: string, value: string | undefined) {
-    if (value === undefined) this.ownedRoot.removeAttribute(name);
-    else if (this.ownedRoot.getAttribute(name) !== value) this.ownedRoot.setAttribute(name, value);
-  }
-
-  #writeClasses(next: string) {
-    const authored = this.#authored.get("class");
-    const controlled = new Set(`${this.#rendered} ${next} ${authored ?? ""}`.match(/\S+/g));
-    const recipe = cn(this.#rendered, next);
-    // Preserve unrelated classes without passing them to the recipe resolver.
-    const extra = [...this.ownedRoot.classList].filter((token) => !controlled.has(token) &&
-      cn(token, recipe).split(" ").includes(token));
-    const value = [next, ...extra].filter(Boolean).join(" ");
-    this.#writeAttribute("class", value || authored);
-    this.#rendered = next;
+  #write(attributes: ReadonlyMap<string, string>) {
+    for (const name of this.ownedRoot.getAttributeNames()) {
+      if (!attributes.has(name)) this.ownedRoot.removeAttribute(name);
+    }
+    for (const [name, value] of attributes) this.ownedRoot.setAttribute(name, value);
   }
 }

@@ -66,7 +66,7 @@ type DefinitionButtonRoot = {
           "data-*",
           "remaining-button-and-global",
         ];
-        /** Edit or remove transferred attributes on the root. The observer transfers new host writes. */
+        /** Edit or remove transferred attributes on the host. The observer transfers new host writes. */
         readonly movedUpdates: "host";
         /** Read initial attributes and observe additions, changes and removals after connect. */
         readonly observe: "host-attribute-mutations";
