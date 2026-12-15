@@ -2510,6 +2510,10 @@
       {
         "id": "core-display--animated",
         "name": "Animated"
+      },
+      {
+        "id": "core-display--marketing-scale",
+        "name": "Marketing Scale"
       }
     ],
     "title": "Display"
