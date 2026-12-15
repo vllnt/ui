@@ -14,11 +14,11 @@ The Affordance column below shows what each existing component styles today; the
 
 | Status | Count | Meaning |
 | --- | --- | --- |
-| native-0.1.0, built | 172 | A native module exists in `registry.json`. |
+| native-0.1.0, built | 173 | A native module exists in `registry.json`. |
 | native-0.1.0, planned (missing) | 0 | Foundation component that 0.1.0 must add; not built yet. |
 | web-only | 90 | Stays web-only, with a concrete reason and the native equivalent when there is one. |
 | later | 71 | Native releases after 0.1.0: 0.2.0 (20), 0.3.0 (37), 0.4.0 (12), 0.5.0 (2). |
-| **Web components** | **333** | One entry each. |
+| **Web components** | **334** | One entry each. |
 | Native-only primitives | 3 | `icon`, `stack`, `spacer`: no web component behind them (0 planned, 3 built). |
 
 Foundation set: 41 rows, 40 exist on native, 0 missing, 1 mapped to a native equivalent. Open decisions: 0.
@@ -411,9 +411,9 @@ native-0.1.0 11 · web-only 0 · later 6
 | `watchlist` | atoms | later | 0.3.0 | — | Tracked-symbol list with price and change; finance domain. Needs: native item, data-list (exist). |
 | `world-clock-bar` | molecules | native-0.1.0 | — | molecules/world-clock-bar |  |
 
-### Charts (15)
+### Charts (16)
 
-native-0.1.0 0 · web-only 1 · later 14
+native-0.1.0 1 · web-only 1 · later 14
 
 | Component | Web | Status | Target | Native / equivalent | Reason and needs |
 | --- | --- | --- | --- | --- | --- |
@@ -421,6 +421,7 @@ native-0.1.0 0 · web-only 1 · later 14
 | `candlestick-chart` | organisms | later | 0.3.0 | — | OHLC price chart for finance dashboards. Needs: react-native-svg. |
 | `chart` | organisms | later | 0.2.0 | — | Directory holds area-chart, bar-chart and line-chart (there is no chart.tsx). Needs: react-native-svg. react-native-svg arrives with 0.2.0; 0.1.0 adds no vector dependency (Icon takes a component the consumer supplies). |
 | `contribution-graph` | organisms | later | 0.2.0 | — | Calendar heatmap of daily activity. Needs: Views grid; react-native-svg optional. |
+| `data-ring` | molecules | native-0.1.0 | — | molecules/data-ring | Stacked Meter rows with the same label, value and valueText props. Concentric rings need react-native-svg, which is not approved, so size, stroke and threshold have no native counterpart. |
 | `flow-diagram` | organisms | web-only | — | — | Built on @xyflow/react, a DOM/SVG node-graph library with no React Native port. |
 | `gantt-chart` | organisms | later | 0.3.0 | — | Project timeline with task bars, milestones and a today marker. Needs: horizontal ScrollView, Views. |
 | `gauge-chart` | atoms | later | 0.2.0 | — | Semicircular gauge. Needs: react-native-svg. |

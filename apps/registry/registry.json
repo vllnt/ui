@@ -3123,6 +3123,54 @@
       "docs": "Requires @vllnt/ui 0.5.0 or newer. If your app is older, run npm install @vllnt/ui@^0.5.0 or pnpm add @vllnt/ui@^0.5.0."
     },
     {
+      "name": "data-ring",
+      "type": "registry:component",
+      "title": "Data Ring",
+      "description": "Up to four concentric threshold rings in one chart, each a labelled meter with a text legend.",
+      "files": [
+        {
+          "path": "registry/default/data-ring/data-ring.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "registryDependencies": [],
+      "dependencies": [
+        "@vllnt/ui@canary"
+      ],
+      "category": "data",
+      "platforms": [
+        "web",
+        "native"
+      ],
+      "native": {
+        "availability": "package",
+        "channel": "canary",
+        "compatibility": "native-adapted",
+        "package": "@vllnt/ui-native",
+        "source": "src/components/molecules/data-ring/data-ring.tsx",
+        "status": "experimental"
+      },
+      "version": "0.5.0",
+      "stability": "stable",
+      "a11y": {
+        "aria": [
+          "role=group",
+          "role=meter",
+          "aria-valuenow",
+          "aria-valuemin",
+          "aria-valuemax",
+          "aria-valuetext"
+        ],
+        "notes": "Not interactive. The chart is a labelled group and each series is a labelled meter with a value in words, such as 62% or 62 of 100 credits. A series without a value says no data yet. The legend repeats every label and value as text, so tone never carries meaning alone."
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.5.0"
+        }
+      }
+    },
+    {
       "name": "data-table",
       "type": "registry:component",
       "title": "Data Table",

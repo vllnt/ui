@@ -29,6 +29,11 @@
       { "entry": ".", "maxBytes": 851000 },
       { "entry": "./theme", "maxBytes": 13600 },
       { "entry": "./button", "maxBytes": 28300 },
+      {
+        "entry": "./data-ring",
+        "maxBytes": 23700,
+        "reason": "Stacks Meter rows with Text, shares status-tone with Badge, and mirrors web's development warnings, so each bar is a progressbar without react-native-svg. Measured 23,644 B, 10,426 B over ./theme (13,218 B); the ./* cap would let it grow to 55,700 B."
+      },
       { "entry": "./*", "maxBytes": 55700 }
     ]
   }
