@@ -40,19 +40,27 @@ export const FRAGMENT_TYPES = [
 
 export type FragmentType = (typeof FRAGMENT_TYPES)[number];
 
-/** A changelog that takes fragments: its folder from the repository root and the text between two entries. */
+/**
+ * A changelog that takes fragments: its folder from the repository root, the
+ * text between two entries, and whether it releases with the web version.
+ */
 export type ChangelogTarget = {
   readonly directory: string;
+  readonly lockstep: boolean;
   readonly separator: string;
 };
 
 /**
  * The changelogs that take fragments. The root file puts no blank line
- * between entries and the package file puts one, as before fragments.
+ * between entries and the package files put one, as before fragments. The
+ * root and `packages/ui` release together under one web version;
+ * `packages/ui-core` has its own version and tag, so a web release leaves its
+ * fragments alone.
  */
 export const CHANGELOG_TARGETS: readonly ChangelogTarget[] = [
-  { directory: ".", separator: "\n" },
-  { directory: "packages/ui", separator: "\n\n" },
+  { directory: ".", lockstep: true, separator: "\n" },
+  { directory: "packages/ui", lockstep: true, separator: "\n\n" },
+  { directory: "packages/ui-core", lockstep: false, separator: "\n\n" },
 ];
 
 export type Fragment = {
@@ -84,7 +92,7 @@ const FIX_HINT =
 /**
  * The fragment settings of a changelog folder.
  *
- * @param directory - Folder from the repository root, `.` or `packages/ui`.
+ * @param directory - A `CHANGELOG_TARGETS` folder from the repository root.
  * @returns Its entry in `CHANGELOG_TARGETS`.
  * @throws Error when the folder takes no fragments.
  */
@@ -99,6 +107,22 @@ export function changelogTarget(directory: string): ChangelogTarget {
     );
   }
   return target;
+}
+
+/**
+ * The changelogs one release acts on. A release carries one version, so with
+ * no folder it covers the changelogs that share the web version. A folder with
+ * its own version takes part when you name it.
+ *
+ * @param directory - A `CHANGELOG_TARGETS` folder to release on its own.
+ * @returns The folders to check or assemble.
+ * @throws Error when `directory` takes no fragments.
+ */
+export function releaseDirectories(directory?: string): readonly string[] {
+  if (directory !== undefined) return [changelogTarget(directory).directory];
+  return CHANGELOG_TARGETS.filter((target) => target.lockstep).map(
+    (target) => target.directory,
+  );
 }
 
 function inDirectory(directory: string, file: string): string {
@@ -393,10 +417,13 @@ export function checkChangelog(
 ): readonly string[] {
   const folder = path.join(repoRoot, directory);
   const files = listFragmentFiles(folder);
+  const assemble = releaseDirectories().includes(directory)
+    ? "pnpm changelog:assemble <x.y.z>"
+    : `pnpm changelog:assemble <x.y.z> ${directory}`;
   const leftover =
     options.release === true && files.length > 0
       ? [
-          `${inDirectory(directory, FRAGMENT_DIRECTORY)} still holds ${String(files.length)} fragment(s). Run \`pnpm changelog:assemble <x.y.z>\` in the release PR so the release notes include them.`,
+          `${inDirectory(directory, FRAGMENT_DIRECTORY)} still holds ${String(files.length)} fragment(s). Run \`${assemble}\` in the release PR so the release notes include them.`,
         ]
       : [];
   const fragmentFolder = inDirectory(directory, FRAGMENT_DIRECTORY);
