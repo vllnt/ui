@@ -279,11 +279,11 @@ describe("nativeTokens depth steps", () => {
 
   it("maps the dark steps to native colors, points and opacity", () => {
     expect(nativeTokens.depth.dark).toEqual({
-      "z-0": step(["#262626", "#050505", 0, 0.82]),
-      "z-1": step(["#262626", "#0a0a0a", 2, 0.82]),
-      "z-2": step(["#262626", "#0a0a0a", 8, 0.82]),
-      "z-3": step(["#3a3a3a", "#0a0a0a", 16, 0.9]),
-      "z-4": step(["#3a3a3a", "#0a0a0a", 32, 0.9]),
+      "z-0": step(["#262626", "#000000", 0, 0.82]),
+      "z-1": step(["#262626", "#000000", 2, 0.82]),
+      "z-2": step(["#262626", "#000000", 8, 0.82]),
+      "z-3": step(["#3a3a3a", "#000000", 16, 0.9]),
+      "z-4": step(["#3a3a3a", "#000000", 32, 0.9]),
     });
   });
 });
