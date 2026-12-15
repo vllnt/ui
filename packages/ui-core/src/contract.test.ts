@@ -279,11 +279,14 @@ describe("validateComponentContracts", () => {
     expect(schemaAccepts(withButton(validButton))).toBe(true);
   });
 
-  it.each(inputIntents)("accepts the %s intent, as does the JSON Schema", (name) => {
-    const contracts = withIntents([name]);
-    expect(validateComponentContracts(contracts)).toEqual([]);
-    expect(schemaAccepts(contracts)).toBe(true);
-  });
+  it.each(inputIntents)(
+    "accepts the %s intent, as does the JSON Schema",
+    (name) => {
+      const contracts = withIntents([name]);
+      expect(validateComponentContracts(contracts)).toEqual([]);
+      expect(schemaAccepts(contracts)).toBe(true);
+    },
+  );
 
   it("accepts every intent at once, as does the JSON Schema", () => {
     const contracts = withIntents(inputIntents);
