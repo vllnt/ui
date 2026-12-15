@@ -10,6 +10,7 @@ import {
 } from "@vllnt/ui-core/spatial";
 import { afterEach, describe, expect, it, type Mock, vi } from "vitest";
 
+import { FOCUS_RING } from "../../../lib/focus-ring";
 import { IntentScope } from "../../../lib/intent-scope";
 
 import {
@@ -108,6 +109,16 @@ describe("OrbitalMenu structure", () => {
     render(menu());
     ITEMS.forEach(({ label }) => {
       expect(item(label)).toHaveTextContent(label);
+    });
+  });
+
+  it("gives every item the shared focus ring", () => {
+    render(menu({ items: many(10) }));
+    const ring = FOCUS_RING.split(" ");
+    const buttons = screen.getAllByRole("button");
+    expect(buttons).toHaveLength(10);
+    buttons.forEach((button) => {
+      expect([...button.classList]).toEqual(expect.arrayContaining(ring));
     });
   });
 

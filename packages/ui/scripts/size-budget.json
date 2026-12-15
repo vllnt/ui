@@ -33,6 +33,11 @@
       "maxBytes": 8500
     },
     {
+      "name": "OrbitalMenu",
+      "export": "OrbitalMenu, OrbitalMenuItem",
+      "maxBytes": 7850
+    },
+    {
       "name": "Screen: Button, Card, Input, Select, Dialog",
       "export": "Button, Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue",
       "gateGzip": true,
