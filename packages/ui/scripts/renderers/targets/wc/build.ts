@@ -10,7 +10,8 @@ import budgets from "../../budgets.json" with { type: "json" };
 import { buildRendererStyles, bundleBadgeResolver } from "../../build.ts";
 import { packRenderer } from "../../pack.ts";
 import { checkRendererCssSize, measureRendererEntry } from "../../size.ts";
-import { generated, generation, models } from "./generate.ts";
+import { models } from "../emit.ts";
+import { generated, generation } from "./generate.ts";
 
 const ui = resolve(import.meta.dirname, "../../../..");
 const entries = ["index", "badge"];

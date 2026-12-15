@@ -1,28 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
-import { definition as badge } from "../../../../src/components/atoms/badge/badge.definition.ts";
-import { definition as button } from "../../../../src/components/atoms/button/button.definition.ts";
-import { definition as heading } from "../../../../src/components/atoms/heading/heading.definition.ts";
-import { buildRendererModel } from "../../model.ts";
+import { codeLiteral, emit, identifier, models, recipeRuntimeTypes } from "../emit.ts";
 
-export const models = Object.entries({ badge, button, heading }).map(([id, { contract, webRender }]) =>
-  buildRendererModel(id, contract, webRender));
 export const generated = resolve(import.meta.dirname, "../../../../../ui-wc/src/generated");
 const header = "// Generated from the webRender definitions. Run pnpm renderers generate wc.\n";
-
-export function codeLiteral(value: unknown) {
-  const json = JSON.stringify(value);
-  assert.ok(json !== undefined, "Expected a JSON value for a generated literal");
-  return json.replaceAll("<", "\\u003c").replaceAll(">", "\\u003e").replaceAll("/", "\\u002f")
-    .replaceAll("\u2028", "\\u2028").replaceAll("\u2029", "\\u2029");
-}
-
-function identifier(value: string) {
-  assert.match(value, /^[a-z][a-z0-9]*$/i, "Expected a generated identifier");
-  return value;
-}
 
 function component({ id, props, recipe, webRender }: (typeof models)[number]) {
   identifier(id);
@@ -107,16 +90,6 @@ export async function generation(check: boolean) {
     files.set(name, await readFile(join(import.meta.dirname, name), "utf8"));
   }
   files.set("index.ts", models.map(({ id }) => `export * from ${codeLiteral(`./${id}.js`)};`).join("\n") + "\n");
-  files.set("recipe-runtime.d.ts", `export declare function cn(...classes: (string | undefined)[]): string;
-export declare function cva(base: string, recipe: object): (options: object) => string;
-export declare function resolveBadgeStyles(props: object): { rootClass: string; dotClass: string | undefined };
-`);
-  if (!check) await mkdir(generated, { recursive: true });
-  const existing = await readdir(generated);
-  assert.deepEqual(existing.filter((file) => !files.has(file)), [], "Unexpected WC generated files");
-  for (const [file, source] of files) {
-    const path = join(generated, file);
-    if (check) assert.equal(await readFile(path, "utf8"), header + source, `WC generation drift in ${file}`);
-    else await writeFile(path, header + source);
-  }
+  files.set("recipe-runtime.d.ts", recipeRuntimeTypes);
+  await emit(generated, files, header, "WC", check);
 }
