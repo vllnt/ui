@@ -8,6 +8,8 @@ import {
   plainText,
   useAnnounceOnChange,
 } from "../../../primitives/accessibility";
+import { GlassSurface } from "../../../primitives/glass-surface";
+import type { MaterialProps } from "../../../primitives/material";
 import { useTheme } from "../../../theme/theme-provider";
 import { Text } from "../../atoms/text/text";
 
@@ -27,25 +29,25 @@ export type StickyMetricLabels = {
 };
 
 /** Props for a native pinned metric pill. */
-export type StickyMetricProps = Omit<ViewProps, "children"> & {
-  readonly anchor?: StickyMetricAnchor;
-  /** Announces "label, value" when the value changes. */
-  readonly announceChanges?: boolean;
-  readonly detail?: ReactNode;
-  readonly label: ReactNode;
-  readonly labels?: StickyMetricLabels;
-  readonly offsetX?: number;
-  readonly offsetY?: number;
-  readonly ref?: Ref<View>;
-  readonly tone?: StickyMetricTone;
-  readonly value: ReactNode;
-};
+export type StickyMetricProps = MaterialProps &
+  Omit<ViewProps, "children"> & {
+    readonly anchor?: StickyMetricAnchor;
+    /** Announces "label, value" when the value changes. */
+    readonly announceChanges?: boolean;
+    readonly detail?: ReactNode;
+    readonly label: ReactNode;
+    readonly labels?: StickyMetricLabels;
+    readonly offsetX?: number;
+    readonly offsetY?: number;
+    readonly ref?: Ref<View>;
+    readonly tone?: StickyMetricTone;
+    readonly value: ReactNode;
+  };
 
 const styles = StyleSheet.create({
   dot: { height: 6, width: 6 },
   root: {
     alignItems: "center",
-    borderWidth: 1,
     flexDirection: "row",
     position: "absolute",
   },
@@ -135,6 +137,7 @@ function StickyMetric({
   detail,
   label,
   labels,
+  material,
   offsetX = 0,
   offsetY = 0,
   ref,
@@ -155,16 +158,15 @@ function StickyMetric({
   });
 
   return (
-    <View
+    <GlassSurface
       {...props}
       {...semantics}
+      material={material}
       ref={ref}
       style={[
         styles.root,
         anchorPosition(anchor, offsetX, offsetY),
         {
-          backgroundColor: theme.colors.background,
-          borderColor: theme.colors.border,
           borderRadius: theme.radius.full,
           gap: theme.spacing[1],
           paddingHorizontal: theme.spacing[2],
@@ -172,6 +174,7 @@ function StickyMetric({
         },
         style,
       ]}
+      variant="dense"
     >
       <View
         {...decorativeProps}
@@ -194,7 +197,7 @@ function StickyMetric({
           {detail}
         </Text>
       ) : null}
-    </View>
+    </GlassSurface>
   );
 }
 StickyMetric.displayName = "StickyMetric";
