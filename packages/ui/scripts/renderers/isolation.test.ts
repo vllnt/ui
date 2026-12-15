@@ -5,6 +5,7 @@ import {
   cp,
   mkdir,
   mkdtemp,
+  readFile,
   rm,
   writeFile,
 } from "node:fs/promises";
@@ -14,6 +15,7 @@ import { test } from "node:test";
 
 import { build } from "esbuild";
 
+import budgets from "./budgets.json" with { type: "json" };
 import {
   buildRendererStyles,
   bundleBadgeResolver,
@@ -25,6 +27,7 @@ import {
   targetNames,
 } from "./isolation.ts";
 import { packRenderer } from "./pack.ts";
+import { entrySize } from "./targets/measure.ts";
 
 const packagesDirectory = resolve(import.meta.dirname, "../../..");
 const fixtureEntries = {
@@ -97,6 +100,24 @@ interface Negative {
   error: RegExp;
   target?: RendererTarget;
   bundle?: boolean;
+  /** Pad the entry to land this many bytes over its recorded baseline, whatever size the fixture has. `source` is unused. */
+  growth?: number;
+}
+
+/** Append a constant that puts a fixture entry exactly `growth` bytes over the baseline the size gate records for it. */
+async function padToGrowth(fixture: string, target: RendererTarget, importer: string, growth: number) {
+  const { peer } = rendererTargets[target];
+  const entry = `./dist/${importer}`;
+  const baselines: Readonly<Record<string, { bytes: number }>> = budgets.js.baselines;
+  const baseline = baselines[`@vllnt/ui-${target} ${entry}`];
+  assert.ok(baseline, `${target} ${entry} has no JS size baseline.`);
+  const path = join(fixture, entry);
+  const original = await readFile(path, "utf8");
+  const pad = (length: number) => `${original}\nexport const sizeProbe = "${"x".repeat(length)}";\n`;
+  await writeFile(path, pad(0));
+  const { bytes } = await entrySize(fixture, entry, peer);
+  await writeFile(path, pad(baseline.bytes + growth - bytes));
+  assert.equal((await entrySize(fixture, entry, peer)).bytes, baseline.bytes + growth);
 }
 
 const negatives: Negative[] = [
@@ -180,7 +201,8 @@ const negatives: Negative[] = [
   {
     name: "791 B of JS growth below the hard cap",
     importer: "badge.js",
-    source: `\nexport const sizeProbe = "${"x".repeat(769)}";\n`,
+    source: "",
+    growth: 791,
     error: /JS growth 791 B raw .* exceeds 512 B/,
     target: "solid",
   },
@@ -207,7 +229,7 @@ test("packs and checks all four private renderer manifests with disposable Badge
       t.diagnostic(sizes.join("\n"));
     }
     for (const [index, fixtureCase] of negatives.entries()) {
-      const { name, importer, source, error, target = "wc", bundle } = fixtureCase;
+      const { name, importer, source, error, target = "wc", bundle, growth } = fixtureCase;
       await t.test(`rejects ${name}`, async () => {
         const negative = join(scratch, `negative-${index}`);
         const fixture = join(negative, `ui-${target}`);
@@ -239,6 +261,8 @@ test("packs and checks all four private renderer manifests with disposable Badge
             result.outputFiles[0].contents,
           );
           builds.push({ workingDirectory: fixture, metafile: result.metafile });
+        } else if (growth !== undefined) {
+          await padToGrowth(fixture, target, importer, growth);
         } else {
           await appendFile(join(fixture, "dist", importer), source);
         }

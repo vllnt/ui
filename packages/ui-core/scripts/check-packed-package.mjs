@@ -32,6 +32,7 @@ async function assertSubpathsResolve(packedDirectory) {
     'export * as agent from "@vllnt/ui-core/agent";',
     'export * as spatial from "@vllnt/ui-core/spatial";',
     'export * as scene from "@vllnt/ui-core/scene";',
+    'export * as list from "@vllnt/ui-core/list";',
     "",
   ].join("\n"));
   const { theme, agent, spatial, scene } = await import(pathToFileURL(runtimeEntry).href);
@@ -77,6 +78,13 @@ async function assertSubpathsResolve(packedDirectory) {
   if (scene.depthOffset("z-4") !== 0.032) {
     throw new Error("Packed ./scene depthOffset returned the wrong offset.");
   }
+  const { list } = await import(pathToFileURL(runtimeEntry).href);
+  if (!isDeepStrictEqual(list.keyByOccurrence(["a", "a"], (text) => text).map(({ key }) => key), ["a-0", "a-1"])) {
+    throw new Error("Packed ./list keyByOccurrence returned the wrong keys.");
+  }
+  if (list.rovingTarget({ current: 2, enabled: [true, true, true], key: "ArrowRight", loop: true }) !== 0) {
+    throw new Error("Packed ./list rovingTarget did not wrap past the last item.");
+  }
 
   const typesEntry = join(consumer, "types.ts");
   await writeFile(
@@ -86,6 +94,9 @@ async function assertSubpathsResolve(packedDirectory) {
       'import { createAgentUiSnapshot, reduceAgentUiEvent, type AgentUiEventV1, type AgentUiPart, type FoldResult } from "@vllnt/ui-core/agent";',
       'import { matchVoiceIntent, polarRadius, type InputIntent } from "@vllnt/ui-core/spatial";',
       'import { validateSceneSpec, type SceneSpec } from "@vllnt/ui-core/scene";',
+      'import { keyByOccurrence, rovingTarget, type OccurrenceKeyed } from "@vllnt/ui-core/list";',
+      'export const keyed: readonly OccurrenceKeyed<string>[] = keyByOccurrence(["a", "a"], (text) => text);',
+      "export const focused: number | undefined = rovingTarget({ current: 0, enabled: [true, true], key: \"ArrowRight\", loop: false });",
       'export const heard: InputIntent | undefined = matchVoiceIntent("next");',
       "export const radius: number = polarRadius({ count: 6, gap: 8, targetMin: 44 });",
       'const scene: SceneSpec = { nodes: [{ id: "menu", kind: "panel", label: "Menu", placement: { depth: "z-2", position: [0, 1.5, -2] } }], version: 1 };',
@@ -191,7 +202,8 @@ await checkPackedPackage({
     const agentExport = manifest.exports?.["./agent"];
     const spatialExport = manifest.exports?.["./spatial"];
     const sceneExport = manifest.exports?.["./scene"];
-    for (const [subpath, entry] of [["./theme", themeExport], ["./agent", agentExport], ["./spatial", spatialExport], ["./scene", sceneExport]]) {
+    const listExport = manifest.exports?.["./list"];
+    for (const [subpath, entry] of [["./theme", themeExport], ["./agent", agentExport], ["./spatial", spatialExport], ["./scene", sceneExport], ["./list", listExport]]) {
       for (const condition of ["types", "react-native", "import", "default"]) {
         const target = entry?.[condition];
         if (typeof target !== "string" || !target.startsWith("./dist/")) {
@@ -225,19 +237,21 @@ await checkPackedPackage({
     const spatialExports = ["createManualIntentProvider", "matchVoiceIntent", "normalizeIntentTarget", "polarRadius"];
     const sceneExports = ["depthOffset", "sortByDepth", "validateSceneSpec"];
     const spatialFamily = [...spatialExports, ...sceneExports];
+    const listExports = ["keyByOccurrence", "rovingTarget"];
     for (const condition of ["types", "react-native", "import", "default"]) {
-      await assertGraphExcludes(join(packedDirectory, agentExport[condition]), [...tokenExports, ...spatialFamily]);
-      await assertGraphExcludes(join(packedDirectory, themeExport[condition]), [...agentExports, ...spatialFamily]);
-      await assertGraphExcludes(join(packedDirectory, spatialExport[condition]), [...tokenExports, ...agentExports, ...sceneExports]);
+      await assertGraphExcludes(join(packedDirectory, agentExport[condition]), [...tokenExports, ...spatialFamily, ...listExports]);
+      await assertGraphExcludes(join(packedDirectory, themeExport[condition]), [...agentExports, ...spatialFamily, ...listExports]);
+      await assertGraphExcludes(join(packedDirectory, spatialExport[condition]), [...tokenExports, ...agentExports, ...sceneExports, ...listExports]);
+      await assertGraphExcludes(join(packedDirectory, listExport[condition]), [...tokenExports, ...agentExports, ...spatialFamily]);
       // Every entry that names `InputIntentName` also exports it, so each declaration file imports it from the shared chunk. One that does not follows the first entry that does, and drags that entry's graph in.
-      await assertGraphExcludes(join(packedDirectory, sceneExport[condition]), [...tokenExports, ...agentExports, ...spatialExports]);
+      await assertGraphExcludes(join(packedDirectory, sceneExport[condition]), [...tokenExports, ...agentExports, ...spatialExports, ...listExports]);
     }
     for (const condition of ["types", "import"]) {
-      await assertGraphExcludes(join(packedDirectory, manifest.exports["."][condition]), [...agentExports, ...spatialFamily]);
+      await assertGraphExcludes(join(packedDirectory, manifest.exports["."][condition]), [...agentExports, ...spatialFamily, ...listExports]);
     }
 
     console.log(
-      `Packed core resolves ./agent, ./spatial, ./scene and ./theme in Node ESM and TypeScript, with isolated graphs, relative-only dist imports and zero runtime dependencies (${manifest.version}).`,
+      `Packed core resolves ./agent, ./spatial, ./scene, ./list and ./theme in Node ESM and TypeScript, with isolated graphs, relative-only dist imports and zero runtime dependencies (${manifest.version}).`,
     );
   },
 });
