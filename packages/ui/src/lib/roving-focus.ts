@@ -15,18 +15,6 @@ export type RovingFocusOptions = {
   pageStep?: number;
 };
 
-const PREVIOUS_KEYS: Record<RovingOrientation, readonly string[]> = {
-  both: ["ArrowLeft", "ArrowUp"],
-  horizontal: ["ArrowLeft"],
-  vertical: ["ArrowUp"],
-};
-
-const NEXT_KEYS: Record<RovingOrientation, readonly string[]> = {
-  both: ["ArrowRight", "ArrowDown"],
-  horizontal: ["ArrowRight"],
-  vertical: ["ArrowDown"],
-};
-
 /**
  * Where focus sits among the navigable items: their count, the focused index,
  * and the first and last index that can take focus (`-1` when none can).
@@ -50,9 +38,14 @@ function positionOf(items: readonly HTMLElement[], index: number): Position {
   };
 }
 
+/** -1 for the left or up arrow, 1 for the right or down arrow, 0 for any other key or an arrow of the other axis. */
 function arrowStep(key: string, orientation: RovingOrientation): number {
-  if (PREVIOUS_KEYS[orientation].includes(key)) return -1;
-  if (NEXT_KEYS[orientation].includes(key)) return 1;
+  const horizontal = orientation !== "vertical";
+  const vertical = orientation !== "horizontal";
+  if (horizontal && key === "ArrowLeft") return -1;
+  if (vertical && key === "ArrowUp") return -1;
+  if (horizontal && key === "ArrowRight") return 1;
+  if (vertical && key === "ArrowDown") return 1;
   return 0;
 }
 
