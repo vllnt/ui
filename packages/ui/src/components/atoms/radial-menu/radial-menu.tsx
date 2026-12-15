@@ -83,7 +83,7 @@ const ITEM_TRANSFORM =
   "translate(calc(var(--r) * sin(var(--a)) - 50%), calc(var(--r) * cos(var(--a)) * -1 - 50%))";
 
 const ITEM_CLASS =
-  "absolute left-0 top-0 grid size-[var(--target-min,1.5rem)] place-items-center rounded-full border bg-background text-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50 data-[pending]:bg-destructive data-[pending]:text-destructive-foreground";
+  "absolute left-0 top-0 grid size-[var(--target-min,1.5rem)] place-items-center rounded-full border bg-background text-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50 data-[pending]:bg-destructive data-[pending]:text-destructive-foreground forced-colors:data-[pending]:bg-[color:Highlight] forced-colors:data-[pending]:text-[color:HighlightText]";
 
 type RingStyle = CSSProperties & { "--a"?: string; "--r"?: string };
 
@@ -372,7 +372,7 @@ function RingItem({
       tabIndex={stop ? 0 : -1}
       type="button"
     >
-      <Glyph danger={tone === "danger"} icon={icon} />
+      <Glyph danger={tone === "danger" && !pending} icon={icon} />
       <span className="pointer-events-none absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap text-xs text-foreground">
         {label}
       </span>
@@ -533,7 +533,7 @@ export const RadialMenu = /* @__PURE__ */ named(
           {...rest}
           aria-label={label}
           className={cx(
-            "z-50 size-0 animate-in fade-in-0 zoom-in-95",
+            "z-50 size-0 animate-in fade-in-0 zoom-in-95 motion-reduce:animate-none",
             anchored ? "fixed" : "absolute left-1/2 top-1/2",
             className,
           )}
