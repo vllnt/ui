@@ -24,7 +24,7 @@ async function setup(page: Page, url: string) {
     const registered = registrations.defineBadge();
     if (registered !== registrations.defineBadge()) throw new Error("Duplicate registration changed constructor");
     registrations.defineHeading();
-    // Keep the host references before Button moves the ids onto the real roots.
+    // Keep the host references before the renderers move the ids onto the real roots.
     const buttons = Object.fromEntries(["inside", "reset", "outside", "plain", "slot", "external-reset"]
       .map((id) => [id, document.getElementById(id)!]));
     const state = {

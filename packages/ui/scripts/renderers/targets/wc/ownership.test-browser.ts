@@ -29,10 +29,6 @@ const fixed: Sequence[] = [
     ["disconnect"], ["readd-host-class", 0], ["disconnect"]] },
   { component: "button", seed: "replace-controlled-class-across-move", moves: [["host-add", 0],
     ["replace-root-display"], ["disconnect"], ["readd-host-class", 0], ["disconnect"]] },
-  { component: "button", seed: "pair-to-size", moves: [["host-dimensions", 0], ["root-dimensions", 1],
-    ["disconnect"], ["disconnect"]] },
-  { component: "button", seed: "size-to-pair", moves: [["host-dimensions", 1], ["root-dimensions", 0],
-    ["disconnect"], ["disconnect"]] },
   { component: "button", seed: "move-detached-edits", moves: [["toggle"], ["anchor", 1], ["attribute", 0],
     ["host-add", 0], ["disconnect"], ["root-attribute", 0], ["root-remove", 0], ["disconnect"]] },
   { component: "button", seed: "move-mirrored-attribute", moves: [["attribute", 4], ["root-attribute", 4],
@@ -43,9 +39,16 @@ const fixed: Sequence[] = [
     ["attribute", 0], ["style"], ["remove-anchor"], ["disconnect"]] },
 ];
 
+/** Host dimensions against a different direct root edit, as `w-10 h-10` against `size-11` and back. */
+const dimensions: Record<string, Move[]> = {
+  "pair-to-size": [["host-dimensions", 0], ["root-dimensions", 1], ["disconnect"], ["disconnect"]],
+  "size-to-pair": [["host-dimensions", 1], ["root-dimensions", 0], ["disconnect"], ["disconnect"]],
+};
+
 function sequences(): Sequence[] {
   const result = [...fixed];
   for (const component of ["button", "badge", "heading"] as const) {
+    for (const [seed, moves] of Object.entries(dimensions)) result.push({ component, seed, moves });
     const always = ["root-add", "root-remove", "remove-recipe", "style", "disconnect", "host-add", "host-remove",
       "attribute", "remove-attribute", "remove-host-attribute", "root-attribute", "local-attribute"];
     const choices = component === "button" ? [...always, "toggle", "anchor", "remove-anchor"] : always;
@@ -72,7 +75,7 @@ export async function checkWCOwnership(page: Page) {
     const alternate = { button: "destructive", badge: "outline", heading: "1" };
     const attribute = ["aria-label", "id", "title", "data-record", "name"];
     const token = ["hidden", "model-forwarded", "model-direct", "model-other"];
-    const dimensions = [["w-10", "h-10"], ["size-11"]];
+    const utilities = [["w-10", "h-10"], ["size-11"]];
     const rootOf = (host: HTMLElement): HTMLElement | null => Reflect.get(host, "root");
     const styles = new Map<Component, string[][]>();
     for (const component of ["button", "badge", "heading"] as const) {
@@ -154,7 +157,7 @@ export async function checkWCOwnership(page: Page) {
         const classes = new Set([...styles.get(component)![Number(changed)]!, ...hostClasses, ...current.classes]);
         // The fixture uses only these two utility conflicts in its inputs.
         if (classes.has("hidden")) classes.delete("inline-flex");
-        if (classes.has("size-11")) for (const name of dimensions[0]!) classes.delete(name);
+        if (classes.has("size-11")) for (const name of utilities[0]!) classes.delete(name);
         const attrs = { ...(current.tag === "button" && { type: "button" }),
           ...Object.fromEntries(hostAttrs), ...current.attrs };
         return { attrs, classes };
@@ -267,15 +270,15 @@ export async function checkWCOwnership(page: Page) {
           painted.classes.delete("hidden");
           painted.classes.add("inline-flex");
         } else if (kind === "host-dimensions") {
-          for (const name of dimensions[choice]!) hostClasses.add(name);
+          for (const name of utilities[choice]!) hostClasses.add(name);
           host.className = [...hostClasses].join(" ");
           synchronous = true;
         } else if (kind === "root-dimensions") {
-          for (const name of dimensions.flat()) {
+          for (const name of utilities.flat()) {
             current.node!.classList.remove(name);
             painted.classes.delete(name);
           }
-          for (const name of dimensions[choice]!) {
+          for (const name of utilities[choice]!) {
             current.node!.classList.add(name);
             painted.classes.add(name);
           }
