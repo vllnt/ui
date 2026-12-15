@@ -2,11 +2,11 @@
 
 export const nativeColorTokens = {
   "dark": {
-    "background": "#050505",
+    "background": "#000000",
     "foreground": "#ffffff",
-    "card": "#0a0a0a",
+    "card": "#000000",
     "cardForeground": "#ffffff",
-    "popover": "#0a0a0a",
+    "popover": "#000000",
     "popoverForeground": "#ededed",
     "primary": "#ffffff",
     "primaryForeground": "#000000",
@@ -89,8 +89,8 @@ export const nativeGlassTokens = {
     },
     "foreground": "#ffffff",
     "hairline": "#ffffff2e",
-    "input": "#a3a3a3",
-    "mutedForeground": "#d4d4d4",
+    "input": "#b6b6b6",
+    "mutedForeground": "#dddddd",
     "shadow": {
       "glass": {
         "elevation": 6,
@@ -153,10 +153,10 @@ export const nativeGlassTokens = {
         }
       },
       "tint": {
-        "top": "#0a0a0a",
-        "bottom": "#0a0a0a",
-        "denseTop": "#0a0a0a",
-        "denseBottom": "#0a0a0a"
+        "top": "#000000",
+        "bottom": "#000000",
+        "denseTop": "#000000",
+        "denseBottom": "#000000"
       }
     }
   },
@@ -169,8 +169,8 @@ export const nativeGlassTokens = {
     },
     "foreground": "#000000",
     "hairline": "#00000024",
-    "input": "#595959",
-    "mutedForeground": "#404040",
+    "input": "#535353",
+    "mutedForeground": "#393939",
     "shadow": {
       "glass": {
         "elevation": 6,
