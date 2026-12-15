@@ -4,7 +4,7 @@ All notable changes to `@vllnt/ui-core` are documented in this file.
 
 ## [Unreleased]
 
-## [0.1.0] - Unreleased
+## [0.1.0] - 2026-12-15
 
 ### Breaking
 
@@ -18,6 +18,26 @@ All notable changes to `@vllnt/ui-core` are documented in this file.
   `TextSize`, `TextTone`, `TextWeight`) keep their names and values.
 
 ### Changed
+
+- `reduceAgentUiEvent` rejections say what to fix. Each error message names the
+  field, the value it received, the valid values and the next step, for example
+  `event.seq is 3 but snapshot.lastSeq is 1, so the next event must have seq 2.
+  Fold the skipped events in order first.` The `code` values do not change.
+- The `code` of a rejected `FoldResult` is typed as `AgentUiFoldErrorCode`
+  instead of `string`. It stays assignable to `AgentUiProblem`.
+
+- `polarAngles` and `polarRadius` throw a `RangeError` that names the field, the
+  value it received and what to use, for example `polarAngles input.sweep is 0;
+  use a number from -360 to 360 other than 0.` The old text was `Ring input out
+  of range.` for every input. The error is still a `RangeError`. One input
+  changes: a negative `polarRadius` `targetMin` now throws even when a positive
+  `gap` made `targetMin + gap` 0 or more, so the message names `targetMin`
+  instead of a sum with a gap the caller never passed. A `gap` that makes the
+  sum negative or not finite still throws, naming the sum.
+- `validateSceneSpec` words each problem as one sentence with the path, the value
+  received and what to use, for example `nodes[0].kind is "window"; use one of
+  hud, label, panel.` An unknown key lists the keys that exist. The list still
+  has one entry per problem, and an empty list still means a valid scene.
 
 - The dark `nativeTokens` and `tamaguiTokens` surfaces are pure black, as on the
   web: `background`, `card` and `popover` are `#000000` (were `#050505` and
@@ -43,6 +63,56 @@ All notable changes to `@vllnt/ui-core` are documented in this file.
   their `muted` stays `#262626`.
 
 ### Added
+
+- `@vllnt/ui-core/agent` exports `AgentUiFoldErrorCode` (the `code` of a
+  rejected fold) and the part types `AgentUiToolPart`, `AgentUiTextPart`,
+  `AgentUiSourceDetails`, `AgentUiToolFailure` and `AgentUiTerminalStatus`, so
+  callers no longer rebuild them with `Extract<>`.
+
+- `@vllnt/ui-core` exports `inputIntents`, the list `activate`, `dismiss`,
+  `next` and `previous`, next to the `InputIntentName` type it already
+  exported. A tool that checks the `intents` of a component contract can read
+  the valid names from the root entry. Before, it had to import `./spatial`
+  for them. `./spatial` still exports the same list.
+
+- `@vllnt/ui-core/list` holds two pure helpers that `@vllnt/ui` and
+  `@vllnt/ui-native` each carry their own copy of today. `keyByOccurrence` keys
+  items that have no id and may repeat. `rovingTarget` picks the index a key
+  press moves focus to in a roving-focus group: arrows of the `next` and
+  `previous` intents, Home and End, and PageUp and PageDown with `pageStep`.
+  It returns the focused index when a key applies but focus stays, so a
+  renderer still calls `preventDefault` at an edge, and `undefined` only when
+  the key does not apply. Home and End go to the first and last enabled item,
+  also from a disabled focused item. A `pageStep` that is not a positive
+  integer throws a `RangeError` that names the value received. Nothing imports
+  the subpath yet, so no bundle grows.
+
+- `Material` (`"glass" | "solid"`) is exported once. A type test locks it to the
+  `material` values of the new `glass-card` and `glass-panel` contracts.
+  `@vllnt/ui-native` imports it from here instead of declaring its own.
+- `createNativeTheme` takes a `glass` override, typed `NativeGlassOverride`, to
+  tune the glass tokens, for example
+  `createNativeTheme("light", { glass: { tint: { top: "#ffffffcc" } } })`.
+  `glass.solid` tunes the opaque fallback. Without a `glass` override,
+  `theme.glass` is still the generated tokens, and `undefined` values keep the
+  default like every other override.
+- The `glass-card` and `glass-panel` contracts describe the web `GlassCard` and
+  `GlassPanel`: a `material` prop with the values `glass` and `solid`, default
+  `glass`.
+
+- `@vllnt/ui-core/package.json` resolves, so a tool or an agent can read the
+  installed version. Before, Node refused it with `ERR_PACKAGE_PATH_NOT_EXPORTED`
+  because the `exports` map did not list it.
+- `@vllnt/ui-core/tokens.schema.json` and `@vllnt/ui-core/contracts.schema.json`
+  serve the two JSON Schemas the package already ships, next to `tokens.json`
+  and `contracts.json`.
+
+- `@vllnt/ui-core/ring` holds the ring layout (`polarAngles`, `polarRadius` and
+  `MAX_ITEMS_PER_RING`) and `@vllnt/ui-core/intent-target` holds
+  `normalizeIntentTarget`. Each loads without the voice matcher or the intent
+  provider, so a bundler that does not tree-shake (Metro) loads less. The
+  functions are the same ones: `@vllnt/ui-core/spatial` still exports all four
+  names, so existing imports keep working.
 
 - `@vllnt/ui-core/theme` subpath (issue #993). It exports `createNativeTheme`,
   `lightTheme`, `darkTheme` and their types, and loads only the native
@@ -143,6 +213,13 @@ All notable changes to `@vllnt/ui-core` are documented in this file.
   no earlier than the next major.
 
 ### Fixed
+
+- `validateComponentContracts` words a blank name, description, role or
+  `inherits` as `<path> must be text that is not blank.` It said `non-empty
+  text`, but the check also rejects text that is only spaces. A blank enum value
+  now reads `<path>.values must hold numbers or text that is not blank.` It said
+  `strings or numbers`. The same inputs are rejected as before, and the JSON
+  Schema agrees.
 
 - `glass.mutedForeground` and `glass.input` hold 4.5:1 and 3:1 on the regular
   and the dense tint over a white, a grey and a black backdrop. The regular
