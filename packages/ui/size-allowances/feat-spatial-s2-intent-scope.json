@@ -1,6 +1,6 @@
 {
-  "reason": "Adds the IntentScope, useIntentTarget, RadialMenu and RadialMenuItem exports, the first spatial components. Estimated with esbuild on the source (minified browser ESM, as the gate does), over main: * grows 5,807 B minified and 2,364 B gzip. IntentScope with useIntentTarget is 1,230 B minified (734 B gzip), 721 B (434 B gzip) for IntentScope alone. RadialMenu and RadialMenuItem add the rest, 4,511 B in their own file, and the ring needs the roving focus, escape key and return focus helpers that other components already load. No existing check grows: the PR changes no existing module.",
+  "reason": "Adds the IntentScope, useIntentTarget, RadialMenu and RadialMenuItem exports, the first spatial components. Measured by CI over main: * grows 5,798 B minified and 2,220 B gzip. The IntentScope check (IntentScope with useIntentTarget) is 1,241 B. The RadialMenu check, with the roving focus, escape key and return focus helpers it pulls in, is 8,291 B; the ring's own file is 4,378 B minified and 2,119 B gzip, measured with the gate's esbuild settings. No existing check grows: the PR changes no existing module.",
   "bytes": {
-    "* (every export, up front)": 6000
+    "* (every export, up front)": 5972
   }
 }
