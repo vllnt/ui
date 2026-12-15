@@ -116,6 +116,7 @@ export * from "./components/atoms/reasoning/reasoning";
 export * from "./components/atoms/resizable/resizable";
 export * from "./components/atoms/reveal-text/reveal-text";
 export * from "./components/molecules/role-badge/role-badge";
+export * from "./components/organisms/scene-list/scene-list";
 export * from "./components/atoms/scramble-text/scramble-text";
 export * from "./components/atoms/scroll-progress/scroll-progress";
 export * from "./components/molecules/search-bar/search-bar";

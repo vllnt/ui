@@ -21,7 +21,7 @@
     }
   ],
   "importWalk": {
-    "uiCoreMaxBytes": 12852,
+    "uiCoreMaxBytes": 17452,
     "coreEntries": [
       {
         "entry": "./spatial",
@@ -47,8 +47,8 @@
     "entries": [
       {
         "entry": ".",
-        "maxBytes": 861700,
-        "reason": "Measured 857,342 B in 225 files, plus 0.5%. The 6,342 B over the old 851,000 B budget is 1,818 B from #1302 (the per-corner radii, the per-edge hairlines (hairlineEdges) and the four drawer edge layouts in glass-surface, Drawer and Sheet), 155 B from #1297 (the contract check messages in @vllnt/ui-core) and 4,369 B from the GlassPanel and HoloPanel modules this change adds to the root."
+        "maxBytes": 868900,
+        "reason": "Measured 864,490 B in 228 files, plus 0.5%. SceneList adds 6,751 B to the root: its own module, 2,440 B, and the @vllnt/ui-core scene module it needs for sortByDepth, 4,311 B (scene.js 4,191 B and a 120 B chunk; the 606 B received chunk was already there through ./ring). The old 861,700 B budget came from #1302, #1297 and #1305. The ui-core share of the root rose from 12,632 B to 16,943 B, which is why uiCoreMaxBytes rose too."
       },
       { "entry": "./theme", "maxBytes": 14150 },
       { "entry": "./button", "maxBytes": 28300 },
@@ -71,6 +71,11 @@
         "entry": "./radial-menu",
         "maxBytes": 45179,
         "reason": "Measured 44,678 B in 23 files, 501 B under the cap. The cap is the 43,863 B of #1286 plus 3%. Since then the walk grew by 155 B of @vllnt/ui-core code (see ./ring and ./scene) and by 660 B for the item icon tint: the text-color primitive 328 B and the tint in the ring module 332 B. That is 3 times the brief's 14,336 B target, which was set too low: the theme alone is 13,716 B and every entry pays it. The walk counts 12,632 B of @vllnt/ui-core (theme 9,282 B, plus 3,350 B for the ring: its maths, its error messages and normalizeIntentTarget) and 32,046 B of ui-native: the ring with its danger gate and icon tint, the intent scope, and the accessibility, interaction-state, interactive-pressable, occurrence-keys, text-color, type-style, controllable-state and roving-group primitives with the theme provider. It imports the ring and intent-target subpaths, so the voice, gesture and provider code stays out. The ./* cap would let it grow to 55,700 B."
+      },
+      {
+        "entry": "./scene-list",
+        "maxBytes": 52954,
+        "reason": "Measured 51,411 B in 28 files, plus 3%. It starts from ./holo-panel's 32,755 B in 17 files, which hold the glass pipeline, the theme and Heading. SceneList adds its own module, 2,440 B, the @vllnt/ui-core scene module for sortByDepth, 4,917 B in 3 files, and Button with what it imports beyond HoloPanel's graph, 11,299 B in 7 files by subtraction. It takes the intent order from its own word record, not from inputIntents in @vllnt/ui-core/spatial: a build that imported ./spatial measured 56,556 B in 31 files, 5,145 B more, because Metro bundles the whole module with its voice and gesture code. The ui-core share of this entry is 14,199 B (theme 9,282 B and scene 4,917 B). That is over the old 12,852 B cap, so uiCoreMaxBytes rose to 17,452 B, the barrel's 16,943 B plus 3%."
       },
       { "entry": "./*", "maxBytes": 55700 }
     ]
