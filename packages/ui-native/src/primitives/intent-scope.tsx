@@ -11,11 +11,11 @@ import {
   useRef,
 } from "react";
 
-import {
-  type InputIntent,
-  type InputIntentName,
-  type IntentProvider,
-  normalizeIntentTarget,
+import { normalizeIntentTarget } from "@vllnt/ui-core/intent-target";
+import type {
+  InputIntent,
+  InputIntentName,
+  IntentProvider,
 } from "@vllnt/ui-core/spatial";
 
 /** `"handled"` when a target ran the intent, `"ignored"` when none did. */

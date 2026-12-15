@@ -22,10 +22,12 @@ async function assertSubpathsResolve(packedDirectory) {
     'export * as theme from "@vllnt/ui-core/theme";',
     'export * as agent from "@vllnt/ui-core/agent";',
     'export * as spatial from "@vllnt/ui-core/spatial";',
+    'export * as intentTarget from "@vllnt/ui-core/intent-target";',
+    'export * as ring from "@vllnt/ui-core/ring";',
     'export * as scene from "@vllnt/ui-core/scene";',
     "",
   ].join("\n"));
-  const { theme, agent, spatial, scene } = await import(pathToFileURL(runtimeEntry).href);
+  const { theme, agent, spatial, intentTarget, ring, scene } = await import(pathToFileURL(runtimeEntry).href);
   const missing = themeRuntimeExports.filter((name) => !(name in theme));
   if (missing.length > 0) {
     throw new Error(`Packed ./theme runtime is missing: ${missing.join(", ")}.`);
@@ -50,6 +52,15 @@ async function assertSubpathsResolve(packedDirectory) {
   if (spatial.normalizeIntentTarget("Don’t save") !== "don't save") {
     throw new Error("Packed ./spatial normalizeIntentTarget returned the wrong form.");
   }
+  if (spatial.polarAngles !== ring.polarAngles || spatial.normalizeIntentTarget !== intentTarget.normalizeIntentTarget) {
+    throw new Error("Packed ./spatial does not re-export the ./ring and ./intent-target functions.");
+  }
+  if (!isDeepStrictEqual(ring.polarAngles({ count: 4 }), [0, 90, 180, 270])) {
+    throw new Error("Packed ./ring polarAngles returned the wrong angles.");
+  }
+  if (intentTarget.normalizeIntentTarget("Don’t save") !== "don't save") {
+    throw new Error("Packed ./intent-target normalizeIntentTarget returned the wrong form.");
+  }
   if (scene.validateSceneSpec({ nodes: [], version: 1 }).length !== 0) {
     throw new Error("Packed ./scene rejected an empty scene.");
   }
@@ -68,8 +79,12 @@ async function assertSubpathsResolve(packedDirectory) {
       'import { createAgentUiSnapshot, reduceAgentUiEvent, type AgentUiEventV1, type AgentUiPart, type FoldResult } from "@vllnt/ui-core/agent";',
       'import { matchVoiceIntent, polarRadius, type InputIntent } from "@vllnt/ui-core/spatial";',
       'import { validateSceneSpec, type SceneSpec } from "@vllnt/ui-core/scene";',
+      'import { normalizeIntentTarget } from "@vllnt/ui-core/intent-target";',
+      'import { MAX_ITEMS_PER_RING, polarAngles } from "@vllnt/ui-core/ring";',
       'export const heard: InputIntent | undefined = matchVoiceIntent("next");',
       "export const radius: number = polarRadius({ count: 6, gap: 8, targetMin: 44 });",
+      "export const angles: readonly number[] = polarAngles({ count: MAX_ITEMS_PER_RING });",
+      'export const target: string = normalizeIntentTarget("Copy");',
       'const scene: SceneSpec = { nodes: [{ id: "menu", kind: "panel", label: "Menu", placement: { depth: "z-2", position: [0, 1.5, -2] } }], version: 1 };',
       "export const problems: readonly string[] = validateSceneSpec(scene);",
       'const scheme: ThemeColorScheme = "dark";',
@@ -166,8 +181,10 @@ await checkPackedPackage({
     const themeExport = manifest.exports?.["./theme"];
     const agentExport = manifest.exports?.["./agent"];
     const spatialExport = manifest.exports?.["./spatial"];
+    const intentTargetExport = manifest.exports?.["./intent-target"];
+    const ringExport = manifest.exports?.["./ring"];
     const sceneExport = manifest.exports?.["./scene"];
-    for (const [subpath, entry] of [["./theme", themeExport], ["./agent", agentExport], ["./spatial", spatialExport], ["./scene", sceneExport]]) {
+    for (const [subpath, entry] of [["./theme", themeExport], ["./agent", agentExport], ["./spatial", spatialExport], ["./intent-target", intentTargetExport], ["./ring", ringExport], ["./scene", sceneExport]]) {
       for (const condition of ["types", "react-native", "import", "default"]) {
         const target = entry?.[condition];
         if (typeof target !== "string" || !target.startsWith("./dist/")) {
@@ -201,10 +218,16 @@ await checkPackedPackage({
     const spatialExports = ["createManualIntentProvider", "matchVoiceIntent", "normalizeIntentTarget", "polarRadius"];
     const sceneExports = ["depthOffset", "sortByDepth", "validateSceneSpec"];
     const spatialFamily = [...spatialExports, ...sceneExports];
+    const voiceExports = ["createManualIntentProvider", "matchVoiceIntent"];
+    const intentTargetExports = ["normalizeIntentTarget"];
+    const ringExports = ["MAX_ITEMS_PER_RING", "polarAngles", "polarRadius"];
     for (const condition of ["types", "react-native", "import", "default"]) {
       await assertGraphExcludes(join(packedDirectory, agentExport[condition]), [...tokenExports, ...spatialFamily]);
       await assertGraphExcludes(join(packedDirectory, themeExport[condition]), [...agentExports, ...spatialFamily]);
       await assertGraphExcludes(join(packedDirectory, spatialExport[condition]), [...tokenExports, ...agentExports, ...sceneExports]);
+      // The two small subpaths exist so a ring or a scope never loads the voice matcher, the provider or each other.
+      await assertGraphExcludes(join(packedDirectory, ringExport[condition]), [...tokenExports, ...agentExports, ...sceneExports, ...voiceExports, ...intentTargetExports]);
+      await assertGraphExcludes(join(packedDirectory, intentTargetExport[condition]), [...tokenExports, ...agentExports, ...sceneExports, ...voiceExports, ...ringExports]);
       // Every entry that names `InputIntentName` also exports it, so each declaration file imports it from the shared chunk. One that does not follows the first entry that does, and drags that entry's graph in.
       await assertGraphExcludes(join(packedDirectory, sceneExport[condition]), [...tokenExports, ...agentExports, ...spatialExports]);
     }
@@ -213,7 +236,7 @@ await checkPackedPackage({
     }
 
     console.log(
-      `Packed core resolves ./agent, ./spatial, ./scene and ./theme in Node ESM and TypeScript, with isolated graphs, relative-only dist imports and zero runtime dependencies (${manifest.version}).`,
+      `Packed core resolves ./agent, ./spatial, ./intent-target, ./ring, ./scene and ./theme in Node ESM and TypeScript, with isolated graphs, relative-only dist imports and zero runtime dependencies (${manifest.version}).`,
     );
   },
 });

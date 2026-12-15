@@ -12,12 +12,12 @@ import {
   useState,
 } from "react";
 
+import { normalizeIntentTarget } from "@vllnt/ui-core/intent-target";
 import {
   MAX_ITEMS_PER_RING,
-  normalizeIntentTarget,
   polarAngles,
   polarRadius,
-} from "@vllnt/ui-core/spatial";
+} from "@vllnt/ui-core/ring";
 import {
   type AccessibilityActionEvent,
   StyleSheet,

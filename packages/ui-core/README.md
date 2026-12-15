@@ -92,10 +92,14 @@ Cited upstream shapes were checked against AI SDK 7.1.4, React bindings 4.0.200,
 
 ## Spatial input and layout
 
-Two subpaths hold the plain-data parts of spatial work. Both have zero dependencies and load no renderer or 3D engine. A bundle that does not import them never loads them.
+Four subpaths hold the plain-data parts of spatial work. All have zero dependencies and load no renderer or 3D engine. A bundle that does not import them never loads them.
 
-- `@vllnt/ui-core/spatial` — intents, a gesture map, a voice matcher and ring layout.
+- `@vllnt/ui-core/spatial` — intents, a gesture map, a voice matcher and ring layout. It re-exports the two small subpaths below, so existing imports keep working.
+- `@vllnt/ui-core/ring` — the ring layout alone: `polarAngles`, `polarRadius` and `MAX_ITEMS_PER_RING`.
+- `@vllnt/ui-core/intent-target` — `normalizeIntentTarget` alone.
 - `@vllnt/ui-core/scene` — the scene description an agent sends, with its validator.
+
+Import `ring` or `intent-target` when you place items or compare labels but never match speech. Metro does not tree-shake, so it loads every file an entry imports, and `spatial` pulls in the voice matcher and the intent provider too.
 
 ```ts
 import {

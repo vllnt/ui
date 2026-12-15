@@ -20,9 +20,11 @@
     }
   ],
   "importWalk": {
-    "uiCoreMaxBytes": 14665,
+    "uiCoreMaxBytes": 12339,
     "coreEntries": [
-      { "entry": "./spatial", "maxBytes": 5617 },
+      { "entry": "./spatial", "maxBytes": 5951 },
+      { "entry": "./intent-target", "maxBytes": 599 },
+      { "entry": "./ring", "maxBytes": 2693 },
       { "entry": "./scene", "maxBytes": 4830 }
     ],
     "entries": [
@@ -36,13 +38,13 @@
       },
       {
         "entry": "./intent-scope",
-        "maxBytes": 8162,
-        "reason": "A registry, a context and two hooks, with no component behind them. Measured 7,924 B in 5 files: 5,453 B is the @vllnt/ui-core spatial entry the walk counts, and 2,471 B is ui-native's own code, inside the 2.5 KB the brief set for the scope alone. Two causes sit in the ui-core share: the intent scope's own text-normalising helper, and the clearer agent errors and shared received() helper that merged from main, which grew that entry from 3,966 B by 1,487 B."
+        "maxBytes": 3148,
+        "reason": "A registry, a context and two hooks, with no component behind them. Measured 3,056 B in 4 files: 581 B is the @vllnt/ui-core intent-target subpath (the text-normalising helper alone) and 2,475 B is ui-native's own code, inside the 2.5 KB the brief set for the scope alone. It imports that subpath, not the whole spatial entry (5,777 B), so the voice, gesture and provider code stays out of the walk."
       },
       {
         "entry": "./radial-menu",
-        "maxBytes": 46423,
-        "reason": "Measured 45,070 B in 20 files, 3 times the brief's 14 KB walk, which counted only the ring. The walk also counts 14,237 B of @vllnt/ui-core (theme 8,784 B that every entry pays, plus the spatial entry 5,453 B) and 30,833 B of ui-native: the ring with its danger gate, the intent scope, and the accessibility, interaction-state, interactive-pressable, occurrence-keys, type-style, controllable-state and roving-group primitives with the theme provider. The spatial entry grew from 3,966 B for two causes: the ring's own helper, and the clearer agent errors with the shared received() helper that merged from main. The ./* cap would let it grow to 55,700 B."
+        "maxBytes": 44144,
+        "reason": "Measured 42,858 B in 22 files, 3 times the brief's 14,336 B target, which was set too low: the theme alone is 13,218 B and every entry pays it. The walk counts 11,979 B of @vllnt/ui-core (theme 8,784 B, plus 3,195 B for the ring: ring maths with its error messages 1,980 B, normalizeIntentTarget 482 B, received() 451 B, entry files 282 B) and 30,879 B of ui-native: the ring with its danger gate, the intent scope, and the accessibility, interaction-state, interactive-pressable, occurrence-keys, type-style, controllable-state and roving-group primitives with the theme provider. It imports the ring and intent-target subpaths, so the voice, gesture and provider code stays out. The ./* cap would let it grow to 55,700 B."
       },
       { "entry": "./*", "maxBytes": 55700 }
     ]
