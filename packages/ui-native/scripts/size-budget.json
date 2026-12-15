@@ -15,9 +15,9 @@
     {
       "name": "export *",
       "exports": "*",
-      "maxBytes": 379500,
-      "maxGzipBytes": 105764,
-      "reason": "Every export, tree shaken. The gzip cap went from 102,600 B to 105,764 B in #1286, when IntentScope, RadialMenu and the ring code they need joined the barrel: its gzip size at that merge tree was 103,572 B, over the old cap, and the new cap left 2,192 B (2.1%) over it. The minified cap went from 375,600 B to 379,500 B when GlassPanel and HoloPanel joined. Today it measures 377,146 B minified and 104,782 B gzip, so the minified cap leaves 2,354 B (0.6%) and the gzip cap leaves 982 B (0.9%)."
+      "maxBytes": 385151,
+      "maxGzipBytes": 107098,
+      "reason": "Every export, tree shaken. S3 OrbitalMenu (native); RadialMenu shared-helper follow-up expected to win part back. OrbitalMenu, OrbitalMenuItem and the ring helpers they use join the barrel. CI measures 382,473 B minified and 106,353 B gzip on this PR, over the old caps of 379,500 B and 105,764 B, so each cap is that figure plus 0.7%. #1312 raises this cap too: whichever of the two merges second merges main and re-measures. History: the gzip cap went from 102,600 B to 105,764 B in #1286, when IntentScope, RadialMenu and the ring code they need joined the barrel, and the minified cap went from 375,600 B to 379,500 B when GlassPanel and HoloPanel joined."
     }
   ],
   "importWalk": {
@@ -47,8 +47,8 @@
     "entries": [
       {
         "entry": ".",
-        "maxBytes": 861700,
-        "reason": "Measured 857,342 B in 225 files, plus 0.5%. The 6,342 B over the old 851,000 B budget is 1,818 B from #1302 (the per-corner radii, the per-edge hairlines (hairlineEdges) and the four drawer edge layouts in glass-surface, Drawer and Sheet), 155 B from #1297 (the contract check messages in @vllnt/ui-core) and 4,369 B from the GlassPanel and HoloPanel modules this change adds to the root."
+        "maxBytes": 874800,
+        "reason": "S3 OrbitalMenu (native); RadialMenu shared-helper follow-up expected to win part back. The CI walk measures 870,411 B in 227 files on this PR, 8,711 B over the old 861,700 B budget, now that OrbitalMenu and its ring helpers join the root. The cap is that figure plus 0.5%, rounded up to the next 100 B. #1312 raises this cap too: whichever of the two merges second merges main and re-measures. History: the 861,700 B budget was 857,342 B in 225 files plus 0.5%; its 6,342 B over the earlier 851,000 B budget was 1,818 B from #1302 (the per-corner radii, the per-edge hairlines (hairlineEdges) and the four drawer edge layouts in glass-surface, Drawer and Sheet), 155 B from #1297 (the contract check messages in @vllnt/ui-core) and 4,369 B from the GlassPanel and HoloPanel modules."
       },
       { "entry": "./theme", "maxBytes": 14150 },
       { "entry": "./button", "maxBytes": 28300 },
