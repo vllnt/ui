@@ -19,6 +19,13 @@ import { typeStyle } from "./type-style";
 export const RING_GAP = 8;
 
 /**
+ * Points each ring past the first adds beyond one step, for the labels of the
+ * ring inside it. It clears labels up to 56 points wide, about seven
+ * characters of caption text.
+ */
+export const RING_BAND = 48;
+
+/**
  * The colour a package `Icon` or `Text` takes inside a ring item: the paired
  * foreground when the item waits on the destructive fill or sits on the
  * primary fill as a pressed toggle, red for a danger item at rest, and its own

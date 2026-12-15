@@ -12,6 +12,7 @@ import { afterEach, describe, expect, it, type Mock, vi } from "vitest";
 
 import { FOCUS_RING } from "../../../lib/focus-ring";
 import { IntentScope } from "../../../lib/intent-scope";
+import { Dialog, DialogContent, DialogTitle } from "../dialog/dialog";
 
 import {
   OrbitalMenu,
@@ -64,15 +65,23 @@ const focused = (): null | string =>
     ? document.activeElement.textContent
     : null;
 
-/** The `--r` multiplier of an item: its radius in units of `--x`. */
-function multiplier(name: string): number {
+/** The rem of label band each ring past the first adds. */
+const BAND = 3;
+
+/** The radius of an item: its steps (units of `--x`) and the bands of label room it adds. */
+function reach(name: string): { bands: number; steps: number } {
   const radius = item(name).style.getPropertyValue("--r");
-  const match = /^calc\(var\(--x\) \* ([\d.]+)\)$/.exec(radius);
+  const match = /^calc\(var\(--x\) \* ([\d.]+)(?: \+ ([\d.]+)rem)?\)$/.exec(
+    radius,
+  );
   if (match?.[1] === undefined) {
     throw new Error(`"${name}" has a radius this test cannot read: ${radius}`);
   }
-  return Number(match[1]);
+  return { bands: Number(match[2] ?? 0) / BAND, steps: Number(match[1]) };
 }
+
+/** The `--r` multiplier of an item: its radius in units of `--x`. */
+const multiplier = (name: string): number => reach(name).steps;
 
 const angle = (name: string): number =>
   Number.parseFloat(item(name).style.getPropertyValue("--a"));
@@ -247,24 +256,35 @@ describe("OrbitalMenu layout", () => {
     });
   });
 
-  it("starts each ring at startAngle", () => {
+  it("starts the first ring at startAngle", () => {
     render(menu({ items: many(MAX_ITEMS_PER_RING + 2), startAngle: 45 }));
     expect(angle("Tool 1")).toBeCloseTo(45, 6);
-    expect(angle(`Tool ${MAX_ITEMS_PER_RING + 1}`)).toBeCloseTo(45, 6);
   });
 
-  it("shares the angles of the second ring among its own items", () => {
-    render(menu({ items: many(MAX_ITEMS_PER_RING + 2) }));
-    const second = polarAngles({ count: 2 });
-    expect(angle(`Tool ${MAX_ITEMS_PER_RING + 1}`)).toBeCloseTo(
-      second[0] ?? Number.NaN,
-      6,
-    );
-    expect(angle(`Tool ${MAX_ITEMS_PER_RING + 2}`)).toBeCloseTo(
-      second[1] ?? Number.NaN,
-      6,
-    );
+  it("turns the second ring half a slot on from the first, from startAngle", () => {
+    render(menu({ items: many(MAX_ITEMS_PER_RING + 8), startAngle: 45 }));
+    expect(angle(`Tool ${MAX_ITEMS_PER_RING + 1}`)).toBeCloseTo(45 + 22.5, 6);
+    expect(angle(`Tool ${MAX_ITEMS_PER_RING + 2}`)).toBeCloseTo(45 + 67.5, 6);
   });
+
+  it("puts a third ring back on the angles of the first", () => {
+    render(menu({ items: many(MAX_ITEMS_PER_RING * 2 + 1) }));
+    expect(angle(`Tool ${MAX_ITEMS_PER_RING * 2 + 1}`)).toBeCloseTo(0, 6);
+  });
+
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])(
+    "puts the %i items of a second ring between the rays of the first, never on one",
+    (count) => {
+      render(menu({ items: many(MAX_ITEMS_PER_RING + count) }));
+      const slots = Array.from({ length: count }, (_, index) =>
+        angle(`Tool ${MAX_ITEMS_PER_RING + index + 1}`),
+      );
+      slots.forEach((degrees) => {
+        expect((degrees - 22.5) % 45).toBeCloseTo(0, 6);
+      });
+      expect(new Set(slots).size).toBe(count);
+    },
+  );
 
   it("keeps a single item one step from the hub", () => {
     render(menu({ items: many(1) }));
@@ -298,13 +318,25 @@ describe("OrbitalMenu layout", () => {
     expect(new Set(radii).size).toBe(1);
   });
 
-  it("puts each ring one step beyond the one inside it", () => {
+  it("puts each ring one step and a band of 2rem beyond the one inside it", () => {
     render(menu({ items: many(MAX_ITEMS_PER_RING * 2 + 1) }));
-    const first = multiplier("Tool 1");
-    const second = multiplier(`Tool ${MAX_ITEMS_PER_RING + 1}`);
-    const third = multiplier(`Tool ${MAX_ITEMS_PER_RING * 2 + 1}`);
-    expect(second).toBeGreaterThanOrEqual(first + 1 - 1e-6);
-    expect(third).toBeGreaterThanOrEqual(second + 1 - 1e-6);
+    const first = reach("Tool 1");
+    const second = reach(`Tool ${MAX_ITEMS_PER_RING + 1}`);
+    const third = reach(`Tool ${MAX_ITEMS_PER_RING * 2 + 1}`);
+    expect(first.bands).toBe(0);
+    expect(second.bands).toBe(1);
+    expect(third.bands).toBe(2);
+    expect(second.steps).toBeGreaterThanOrEqual(first.steps + 1 - 1e-6);
+    expect(third.steps).toBeGreaterThanOrEqual(second.steps + 1 - 1e-6);
+  });
+
+  it("sizes the toolbar to hold the outer ring and its bands", () => {
+    render(menu({ items: many(MAX_ITEMS_PER_RING + 1) }));
+    const outer = reach(`Tool ${MAX_ITEMS_PER_RING + 1}`);
+    const { height, width } = screen.getByRole("toolbar").style;
+    const expected = `calc(var(--x) * ${2 * outer.steps + 1} + ${2 * outer.bands * BAND}rem)`;
+    expect(height).toBe(expected);
+    expect(width).toBe(expected);
   });
 
   it("sets the step from the input mode, never under 24 px", () => {
@@ -443,6 +475,71 @@ describe("OrbitalMenu keyboard", () => {
     expect(() => {
       press("Escape");
     }).not.toThrow();
+  });
+
+  it("takes Escape for itself when it dismisses, so nothing around it hears it", () => {
+    const around = vi.fn();
+    render(
+      <div onKeyDown={around} role="presentation">
+        {menu({ onDismiss: vi.fn() })}
+      </div>,
+    );
+    act(() => {
+      item("Copy").focus();
+    });
+    expect(fireEvent.keyDown(item("Copy"), { key: "Escape" })).toBe(false);
+    expect(around).not.toHaveBeenCalled();
+  });
+
+  it("lets Escape reach what is around it when the app gave no onDismiss", () => {
+    const around = vi.fn();
+    render(
+      <div onKeyDown={around} role="presentation">
+        {menu()}
+      </div>,
+    );
+    act(() => {
+      item("Copy").focus();
+    });
+    expect(fireEvent.keyDown(item("Copy"), { key: "Escape" })).toBe(true);
+    expect(around).toHaveBeenCalledOnce();
+  });
+
+  it("keeps a dialog around it open on Escape when it dismisses", () => {
+    const onDismiss = vi.fn();
+    const onOpenChange = vi.fn();
+    render(
+      <Dialog defaultOpen onOpenChange={onOpenChange}>
+        <DialogContent>
+          <DialogTitle>Tools</DialogTitle>
+          {menu({ onDismiss })}
+        </DialogContent>
+      </Dialog>,
+    );
+    act(() => {
+      item("Copy").focus();
+    });
+    fireEvent.keyDown(item("Copy"), { key: "Escape" });
+    expect(onDismiss).toHaveBeenCalledOnce();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("lets a dialog around it close on Escape when the app gave no onDismiss", () => {
+    const onOpenChange = vi.fn();
+    render(
+      <Dialog defaultOpen onOpenChange={onOpenChange}>
+        <DialogContent>
+          <DialogTitle>Tools</DialogTitle>
+          {menu()}
+        </DialogContent>
+      </Dialog>,
+    );
+    act(() => {
+      item("Copy").focus();
+    });
+    fireEvent.keyDown(item("Copy"), { key: "Escape" });
+    expect(onOpenChange.mock.calls[0]?.[0]).toBe(false);
   });
 
   it("calls an item's own click handler first and lets it stop the run", () => {

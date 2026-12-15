@@ -83,13 +83,15 @@ The toolbar follows the WAI-ARIA toolbar pattern with one tab stop.
 
 ## Layout
 
-Eight items fill a ring, clockwise from `startAngle` in degrees from the top. A ninth item starts a second ring one step further out, and so on, with no limit on the number of rings.
+Eight items fill a ring, clockwise from `startAngle` in degrees from the top. A ninth item starts a second ring further out, and so on, with no limit on the number of rings. Each ring past the first turns half a slot (22.5°) from the ring inside it, so its items fall between the lines that carry the labels of the ring inside. A ring of fewer than eight items takes every slot it can reach.
 
 <Canvas of={Stories.TwoRings} sourceState="shown" />
 
-Each item is a circle `--target-min` wide: 24 px for a pointer, 44 px for touch and 60 px in a spatial mode, set by `data-input` on the root. One step is `--target-min` plus 8 px. A ring sits at the radius `polarRadius` from `@vllnt/ui-core/spatial` gives for its items, and never closer than one step to the ring inside it. The radius is plain CSS, so it follows the input mode with no script, and the toolbar sizes itself to hold the outer ring.
+Each item is a circle `--target-min` wide: 24 px for a pointer, 44 px for touch and 60 px in a spatial mode, set by `data-input` on the root. One step is `--target-min` plus 8 px. The first ring sits at the radius `polarRadius` from `@vllnt/ui-core/spatial` gives for its items. Each ring past it sits one step and a 48 px label band beyond the ring inside. The radius is plain CSS, so it follows the input mode with no script, and the toolbar sizes itself to hold the outer ring.
 
-Each label sits outside its circle, on the line from the hub through the item, and outside the toolbar's own box, so leave room around the toolbar. With one ring and short labels, no label touches a circle or another label. With more rings, the label of an inner item can run behind the ring outside it. Hovering or focusing an item brings it and its label above its neighbours, so give each item an icon and keep labels short.
+Each label sits outside its circle, on the line from the hub through the item, and outside the toolbar's own box, so leave room around the toolbar. For one to sixteen items in every input mode, no label of up to 56 px, about seven characters such as `Item 16`, touches a circle or another label. A longer label can run behind a circle of the ring outside it from the eleventh item on, so keep labels short and give each item an icon. Hovering or focusing an item brings it and its label above its neighbours.
+
+Sixteen items need about 355 px at 44 px touch targets, so the circles fit a 375 px phone. Four labels of the outer ring can pass the screen edge, so leave room beside the toolbar or keep those labels short.
 
 A child that is not an `OrbitalMenuItem` draws nothing, and development builds warn once about it. Put each `OrbitalMenuItem` directly inside `OrbitalMenu`, not in a Fragment or a wrapper.
 
@@ -105,7 +107,7 @@ A child that is not an `OrbitalMenuItem` draws nothing, and development builds w
 
 ## Dismiss
 
-The toolbar never hides itself. Escape and a `dismiss` intent call `onDismiss`, and the app decides what dismissing means, such as folding the toolbar to a button. Without `onDismiss`, Escape does nothing and the toolbar takes no `dismiss` intent, so the scope reports it as `"ignored"`.
+The toolbar never hides itself. Escape and a `dismiss` intent call `onDismiss`, and the app decides what dismissing means, such as folding the toolbar to a button. Escape with an `onDismiss` takes the key: it stops there, so a dialog around the toolbar stays open. Without `onDismiss`, Escape does nothing here, passes on to whatever listens above, and the toolbar takes no `dismiss` intent, so the scope reports it as `"ignored"`.
 
 <Canvas of={Stories.Dismissible} sourceState="shown" />
 

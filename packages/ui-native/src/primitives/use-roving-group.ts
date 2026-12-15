@@ -30,6 +30,8 @@ export type RovingMoveOptions<TKey> = {
 export type RovingGroup<TKey> = {
   /** Remembers the host view of an item; the returned function forgets it. */
   readonly attach: (key: TKey, node: View) => () => void;
+  /** Gives focus to the item `key`, and does nothing when the item has no host view. */
+  readonly focus: (key: TKey) => void;
   /** Adds an item to the mount order; the returned function removes it. */
   readonly join: (key: TKey) => () => void;
   /**
@@ -56,6 +58,12 @@ function remember<TKey>(keys: Set<TKey>, key: TKey): () => void {
   };
 }
 
+function focusIn<TKey>(nodes: ReadonlyMap<TKey, View>): (key: TKey) => void {
+  return (key) => {
+    nodes.get(key)?.focus();
+  };
+}
+
 function createRovingGroup<TKey>(): RovingGroup<TKey> {
   const nodes = new Map<TKey, View>();
   const skipped = new Set<TKey>();
@@ -67,6 +75,7 @@ function createRovingGroup<TKey>(): RovingGroup<TKey> {
         nodes.delete(key);
       };
     },
+    focus: focusIn(nodes),
     join: (key) => remember(mountOrder, key),
     move(from, pressedKey, { loop, order, orientation }) {
       const keys = order ?? [...mountOrder];

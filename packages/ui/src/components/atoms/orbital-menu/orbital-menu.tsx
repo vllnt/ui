@@ -74,7 +74,7 @@ type Row = { readonly item: OrbitalMenuItemProps; readonly key: string };
 
 type Placed = {
   readonly angle: number;
-  readonly radius: number;
+  readonly reach: Reach;
   readonly row: Row;
 };
 
@@ -123,38 +123,91 @@ const round = (value: number): number => Math.round(value * 10_000) / 10_000;
 const ringRadius = (count: number, inner: number): number =>
   Math.max(inner + 1, count < 2 ? 0 : 1 / (2 * Math.sin(Math.PI / count)));
 
-type Layout = { readonly outer: number; readonly placed: readonly Placed[] };
+/**
+ * The room, in rem, that each ring past the first adds for the labels of the
+ * ring inside it. It clears labels up to 56 px wide, about seven characters at
+ * `text-xs`, for one to sixteen items in every input mode.
+ */
+const BAND = 3;
 
-/** Splits the rows into rings of eight and gives each item its angle and the radius of its ring. */
+/** The reach of a ring from the hub: `steps` of `--x`, plus `bands` of {@link BAND} rem. */
+type Reach = { readonly bands: number; readonly steps: number };
+
+const lengthOf = (steps: number, bands: number): string =>
+  bands === 0
+    ? `calc(var(--x) * ${round(steps)})`
+    : `calc(var(--x) * ${round(steps)} + ${bands * BAND}rem)`;
+
+/**
+ * The angle of an item. The first ring spreads its items evenly. Each ring
+ * past it sits on the eight slots of a full ring, half a slot on from the ring
+ * inside, so its items fall between the rays that carry the labels of the
+ * ring inside, and a ring of fewer than eight takes every slot it can reach.
+ */
+const angleOf = ({
+  count,
+  index,
+  ring,
+  startAngle,
+}: {
+  readonly count: number;
+  readonly index: number;
+  readonly ring: number;
+  readonly startAngle: number;
+}): number =>
+  ring === 0
+    ? startAngle + (index * 360) / count
+    : startAngle +
+      (ring % 2) * (180 / RING_SIZE) +
+      Math.floor((index * RING_SIZE) / count) * (360 / RING_SIZE);
+
+type Layout = { readonly outer: Reach; readonly placed: readonly Placed[] };
+
+/** Splits the rows into rings of eight and gives each item its angle and the reach of its ring. */
 const arrange = (rows: readonly Row[], startAngle: number): Layout =>
   Array.from({ length: Math.ceil(rows.length / RING_SIZE) }, (_, ring) =>
     rows.slice(ring * RING_SIZE, (ring + 1) * RING_SIZE),
   ).reduce<Layout>(
-    ({ outer, placed }, ring) => {
-      const radius = round(ringRadius(ring.length, outer));
+    ({ outer, placed }, ring, at) => {
+      const reach: Reach = {
+        bands: at === 0 ? 0 : outer.bands + 1,
+        steps: round(ringRadius(ring.length, outer.steps)),
+      };
       return {
-        outer: radius,
+        outer: reach,
         placed: [
           ...placed,
           ...ring.map((row, index) => ({
-            angle: startAngle + (index * 360) / ring.length,
-            radius,
+            angle: angleOf({
+              count: ring.length,
+              index,
+              ring: at,
+              startAngle,
+            }),
+            reach,
             row,
           })),
         ],
       };
     },
-    { outer: 0, placed: [] },
+    { outer: { bands: 0, steps: 0 }, placed: [] },
   );
 
-/** Escape asks the app to dismiss the toolbar. Every other key goes to the roving focus handler. */
+/**
+ * Escape asks the app to dismiss the toolbar, and nothing else answers it: the
+ * key does not close a dialog around the toolbar. Without `onDismiss` Escape
+ * passes on untouched. Every other key goes to the roving focus handler.
+ */
 function onBarKey(
   event: ReactKeyboardEvent<HTMLElement>,
   onDismiss: (() => void) | undefined,
 ): void {
   if (event.defaultPrevented) return;
   if (event.key === "Escape") {
-    onDismiss?.();
+    if (onDismiss === undefined) return;
+    event.preventDefault();
+    event.stopPropagation();
+    onDismiss();
     return;
   }
   moveRovingFocus(event, "button", { loop: true, orientation: "both" });
@@ -166,7 +219,7 @@ type OrbitalItemProps = {
   readonly nodes: RingNodes;
   readonly onFocused: (key: string) => void;
   readonly pending: boolean;
-  readonly radius: number;
+  readonly reach: Reach;
   readonly row: Row;
   readonly stop: boolean;
 };
@@ -177,7 +230,7 @@ function OrbitalItem({
   nodes,
   onFocused,
   pending,
-  radius,
+  reach,
   row: {
     item: {
       className,
@@ -206,7 +259,7 @@ function OrbitalItem({
         describedBy: button["aria-describedby"],
         hintId,
         pending,
-        style: { "--r": `calc(var(--x) * ${radius})`, ...style },
+        style: { "--r": lengthOf(reach.steps, reach.bands), ...style },
         tone,
       })}
       aria-pressed={pressed}
@@ -296,7 +349,12 @@ function useOrbitalMenu(
  * a tap or a key runs it at once.
  *
  * The rings grow with the input mode: each item is `--target-min` wide (24, 44
- * or 60 px) and the radius keeps neighbours 8 px apart.
+ * or 60 px) and the radius keeps neighbours 8 px apart. Each ring past the
+ * first turns half a slot from the ring inside and sits a 48 px band beyond it,
+ * so the labels of the ring inside stay clear for one to sixteen items. That
+ * holds for labels up to 56 px wide, about seven characters: keep labels short.
+ * Escape with an `onDismiss` stops at the toolbar, so a dialog around it stays
+ * open.
  *
  * @example
  * ```tsx
@@ -331,8 +389,8 @@ export const OrbitalMenu = /* @__PURE__ */ named(
     const { outer, placed } = arrange(rows, startAngle);
     const bar: PlacementStyle = {
       "--x": "calc(var(--target-min, 1.5rem) + 8px)",
-      height: `calc(var(--x) * ${2 * outer + 1})`,
-      width: `calc(var(--x) * ${2 * outer + 1})`,
+      height: lengthOf(2 * outer.steps + 1, 2 * outer.bands),
+      width: lengthOf(2 * outer.steps + 1, 2 * outer.bands),
       ...style,
     };
     return (
@@ -355,7 +413,7 @@ export const OrbitalMenu = /* @__PURE__ */ named(
           >
             {hubLabel}
           </span>
-          {placed.map(({ angle, radius, row }) => (
+          {placed.map(({ angle, reach, row }) => (
             <OrbitalItem
               angle={angle}
               disarm={disarm}
@@ -363,7 +421,7 @@ export const OrbitalMenu = /* @__PURE__ */ named(
               nodes={nodes}
               onFocused={setFocused}
               pending={pending === row.key}
-              radius={radius}
+              reach={reach}
               row={row}
               stop={stop?.key === row.key}
             />

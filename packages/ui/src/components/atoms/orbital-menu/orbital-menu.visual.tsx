@@ -20,6 +20,7 @@ const MODES: readonly (readonly [Mode, number])[] = [
 
 const GAP = 8;
 const RING_SIZE = 8;
+const BAND = 48;
 
 type Geometry = {
   readonly items: readonly {
@@ -155,16 +156,17 @@ async function pressesLand(page: Page): Promise<boolean[]> {
 /**
  * The radius each item should sit at, in list order: a ring of up to eight at
  * the larger of `polarRadius` for its size and one step beyond the ring inside
- * it, where a step is `targetMin` plus the gap.
+ * it, where a step is `targetMin` plus the gap. Each ring past the first adds
+ * a band of 2rem (32 px) for the labels of the ring inside it.
  */
 function expectedRadii(count: number, targetMin: number): number[] {
   const step = targetMin + GAP;
   return Array.from({ length: Math.ceil(count / RING_SIZE) }, (_, ring) =>
     Math.min(RING_SIZE, count - ring * RING_SIZE),
   ).reduce<{ inner: number; radii: number[] }>(
-    ({ inner, radii }, size) => {
+    ({ inner, radii }, size, ring) => {
       const radius = Math.max(
-        inner + step,
+        inner + step + (ring === 0 ? 0 : BAND),
         polarRadius({ count: size, gap: GAP, targetMin }),
       );
       return {
@@ -239,13 +241,13 @@ test.describe("OrbitalMenu Visual", () => {
   }
 
   for (const [mode] of MODES) {
-    test(`no label touches a circle or another label, 1 to 8 items, at data-input ${mode}`, async ({
+    test(`no label touches a circle or another label, 1 to 16 items, at data-input ${mode}`, async ({
       mount,
       page,
     }) => {
       const component = await mount(<OrbitPreview count={1} />);
       await setMode(page, mode);
-      for (let count = 1; count <= RING_SIZE; count += 1) {
+      for (let count = 1; count <= 2 * RING_SIZE; count += 1) {
         await component.update(<OrbitPreview count={count} />);
         const { circles, labels } = await measureLabels(page);
         expect(labels).toHaveLength(count);
@@ -440,5 +442,28 @@ test.describe("OrbitalMenu Visual on a phone", () => {
     await component.getByRole("button", { exact: true, name: "Item 3" }).tap();
     await expect(component.getByText("Last action: item-3")).toBeVisible();
     await expect(component.getByRole("toolbar")).toBeVisible();
+  });
+
+  test("sixteen items fit a 375 px screen, though four labels pass its edge, and a tap runs an outer one", async ({
+    mount,
+    page,
+  }) => {
+    const component = await mount(<OrbitPreview count={16} />);
+    await expectRendered(component);
+    await setMode(page, "touch");
+    const { circles, labels } = await measureLabels(page);
+    expect(circles).toHaveLength(16);
+    for (const box of circles) {
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(375);
+    }
+    const clipped = labels.flatMap((box, index) =>
+      box.left < 0 || box.right > 375 ? [index + 1] : [],
+    );
+    expect(clipped).toEqual([10, 11, 14, 15]);
+    await component
+      .getByRole("button", { exact: true, name: "Item 12" })
+      .tap();
+    await expect(component.getByText("Last action: item-12")).toBeVisible();
   });
 });

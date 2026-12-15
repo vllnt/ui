@@ -39,6 +39,7 @@ import {
   type OccurrenceKeyed,
 } from "../../../primitives/occurrence-keys";
 import {
+  RING_BAND,
   RING_GAP,
   ringGlyphColor,
   RingItemLabel,
@@ -154,9 +155,33 @@ type Placed = {
 type Layout = { readonly outer: number; readonly placed: readonly Placed[] };
 
 /**
+ * The angle of each item of a ring. The first ring spreads its items evenly.
+ * Each ring past it sits on the eight slots of a full ring, half a slot on
+ * from the ring inside, so its items fall between the rays that carry the
+ * labels of the ring inside, and a ring of fewer than eight takes every slot
+ * it can reach.
+ */
+function anglesOf(
+  ring: number,
+  count: number,
+  startAngle: number,
+): readonly number[] {
+  if (ring === 0) return polarAngles({ count, startAngle });
+  const slot = 360 / MAX_ITEMS_PER_RING;
+  return Array.from(
+    { length: count },
+    (_, index) =>
+      startAngle +
+      (ring % 2) * (slot / 2) +
+      Math.floor((index * MAX_ITEMS_PER_RING) / count) * slot,
+  );
+}
+
+/**
  * Splits the rows into rings of eight. A ring sits at the radius `polarRadius`
  * gives for its items, and never closer than one step (`targetMin` plus the
- * gap) to the ring inside it. The hub counts as a ring of radius 0.
+ * gap) and a label band (`RING_BAND`) to the ring inside it, which leaves room
+ * for the labels of that ring. The hub counts as a ring of radius 0.
  */
 function arrange(
   rows: readonly Row[],
@@ -168,12 +193,12 @@ function arrange(
     (_, ring) =>
       rows.slice(ring * MAX_ITEMS_PER_RING, (ring + 1) * MAX_ITEMS_PER_RING),
   ).reduce<Layout>(
-    ({ outer, placed }, ring) => {
+    ({ outer, placed }, ring, at) => {
       const radius = Math.max(
-        outer + targetMin + RING_GAP,
+        outer + targetMin + RING_GAP + (at === 0 ? 0 : RING_BAND),
         polarRadius({ count: ring.length, gap: RING_GAP, targetMin }),
       );
-      const angles = polarAngles({ count: ring.length, startAngle });
+      const angles = anglesOf(at, ring.length, startAngle);
       return {
         outer: radius,
         placed: [
@@ -213,7 +238,7 @@ function useOrbitalIntents(
   enabled: readonly Row[],
   gate: ReturnType<typeof useDangerGate>,
 ): void {
-  const { move, onDismiss, select, setFocused, stop } = menu;
+  const { group, move, onDismiss, select, setFocused, stop } = menu;
   const activate = (target: string | undefined): void => {
     const wanted =
       target === undefined ? undefined : normalizeIntentTarget(target);
@@ -225,6 +250,7 @@ function useOrbitalIntents(
           );
     if (row === undefined) return;
     setFocused(row.key);
+    group.focus(row.key);
     if (row.item.tone === "danger" && !gate.confirmed(row.key)) return;
     select(row);
   };
@@ -463,7 +489,11 @@ function OrbitalItem({
  *
  * Each item is at least `targetMin` points wide (44 by default) and the radius
  * keeps neighbours 8 points apart, from `polarRadius` in
- * `@vllnt/ui-core/spatial`.
+ * `@vllnt/ui-core/spatial`. Each ring past the first turns half a slot from
+ * the ring inside and sits a 48 point band beyond it, so the labels of the
+ * ring inside stay clear for one to sixteen items. That holds for labels up to
+ * 56 points wide, about seven characters: keep labels short. An `activate`
+ * intent gives the item focus, as a key press does.
  *
  * @example
  * ```tsx

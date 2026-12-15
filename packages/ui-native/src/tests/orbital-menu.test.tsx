@@ -7,7 +7,7 @@ import {
   type InputIntent,
   polarRadius,
 } from "@vllnt/ui-core/spatial";
-import { AccessibilityInfo, Text, type View } from "react-native";
+import { AccessibilityInfo, Text, View } from "react-native";
 
 import {
   OrbitalMenu,
@@ -30,6 +30,7 @@ const GAP = 8;
 const TARGET_MIN = 44;
 const STEP = TARGET_MIN + GAP;
 const RING_SIZE = 8;
+const BAND = 48;
 
 const ITEMS: readonly OrbitalMenuItemProps[] = [
   { label: "Copy", value: "copy" },
@@ -86,9 +87,15 @@ const radiusOf = (name: string): number => {
   return Math.hypot(x - middle(), y - middle());
 };
 
+/** Degrees clockwise from the top at which an item sits. */
+const angleOf = (name: string): number => {
+  const { x, y } = centreOf(name);
+  return ((Math.atan2(x - middle(), middle() - y) * 180) / Math.PI + 360) % 360;
+};
+
 const idealRadius = (count: number, inner: number): number =>
   Math.max(
-    inner + STEP,
+    inner + STEP + (inner === 0 ? 0 : BAND),
     polarRadius({ count, gap: GAP, targetMin: TARGET_MIN }),
   );
 
@@ -106,7 +113,7 @@ describe("OrbitalMenu structure", () => {
     expect(screen.getAllByRole("button")).toHaveLength(ITEMS.length);
   });
 
-  it("names the toolbar to a screen reader through each item's hint", () => {
+  it("names the toolbar to a screen reader through each item's hint, as iOS ignores a label on a container", () => {
     renderThemed(bar());
     expect(screen.getByTestId("bar")).not.toHaveProp("accessibilityLabel");
     ITEMS.forEach(({ label }) => {
@@ -234,7 +241,7 @@ describe("OrbitalMenu layout", () => {
     });
   });
 
-  it("puts each ring one step beyond the one inside it", () => {
+  it("puts each ring one step and a label band beyond the one inside it", () => {
     renderThemed(bar({ items: many(RING_SIZE * 2 + 1) }));
     const first = radiusOf("Tool 1");
     const second = radiusOf(`Tool ${RING_SIZE + 1}`);
@@ -243,14 +250,41 @@ describe("OrbitalMenu layout", () => {
     expect(third).toBeCloseTo(idealRadius(1, second), 3);
   });
 
-  it("starts each ring at startAngle", () => {
+  it("starts the first ring at startAngle", () => {
     renderThemed(bar({ items: many(RING_SIZE + 2), startAngle: 90 }));
-    [1, RING_SIZE + 1].forEach((number) => {
-      const { x, y } = centreOf(`Tool ${number}`);
-      expect(y).toBeCloseTo(middle(), 3);
-      expect(x).toBeGreaterThan(middle());
+    const { x, y } = centreOf("Tool 1");
+    expect(y).toBeCloseTo(middle(), 3);
+    expect(x).toBeGreaterThan(middle());
+  });
+
+  it("turns each ring half a slot from the ring inside it", () => {
+    renderThemed(bar({ items: many(RING_SIZE * 3), startAngle: 10 }));
+    [0, 1, 2, 3, 4, 5, 6, 7].forEach((slot) => {
+      expect(angleOf(`Tool ${slot + 1}`)).toBeCloseTo(10 + slot * 45, 3);
+      expect(angleOf(`Tool ${RING_SIZE + slot + 1}`)).toBeCloseTo(
+        (10 + 22.5 + slot * 45) % 360,
+        3,
+      );
+      expect(angleOf(`Tool ${RING_SIZE * 2 + slot + 1}`)).toBeCloseTo(
+        (10 + slot * 45) % 360,
+        3,
+      );
     });
   });
+
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])(
+    "puts the %i items of an outer ring between the rays of the ring inside",
+    (count) => {
+      renderThemed(bar({ items: many(RING_SIZE + count) }));
+      many(count).forEach((_, index) => {
+        const slot = Math.floor((index * RING_SIZE) / count);
+        expect(angleOf(`Tool ${RING_SIZE + index + 1}`)).toBeCloseTo(
+          22.5 + slot * 45,
+          3,
+        );
+      });
+    },
+  );
 
   it("makes room for the outer ring around the hub", () => {
     renderThemed(bar({ items: many(RING_SIZE + 1) }));
@@ -336,6 +370,62 @@ describe("OrbitalMenu labels", () => {
     expect(lowerLeft.left).toBeCloseTo(HALF - lean - LABEL_WIDTH, 3);
     expect(lowerLeft.top).toBeCloseTo(HALF + lean, 3);
   });
+
+  /** The words of a label are at most this wide; the band between rings clears them. */
+  const TEXT_WIDTH = 56;
+
+  /** The room the words of a label take on screen, from where the box starts and how the words align in it. */
+  function wordsOf(name: string): {
+    readonly bottom: number;
+    readonly left: number;
+    readonly right: number;
+    readonly top: number;
+  } {
+    const { align, height, left, top } = labelOf(name);
+    const origin = styleOf(item(name));
+    const start =
+      Number(origin.left) +
+      left +
+      (align === "left" ? 0 : LABEL_WIDTH - TEXT_WIDTH) /
+        (align === "center" ? 2 : 1);
+    return {
+      bottom: Number(origin.top) + top + height,
+      left: start,
+      right: start + TEXT_WIDTH,
+      top: Number(origin.top) + top,
+    };
+  }
+
+  it.each([9, 10, 11, 12, 13, 14, 15, 16])(
+    "keeps the words of %i labels clear of every item and of each other",
+    (count) => {
+      renderThemed(bar({ items: many(count) }));
+      const names = many(count).map(({ label }) => label);
+      const circles = names.map((name) => centreOf(name));
+      const words = names.map((name) => wordsOf(name));
+      const clashes: string[] = [];
+      words.forEach((box, index) => {
+        circles.forEach((circle, at) => {
+          const nearX = Math.min(Math.max(circle.x, box.left), box.right);
+          const nearY = Math.min(Math.max(circle.y, box.top), box.bottom);
+          if (Math.hypot(circle.x - nearX, circle.y - nearY) < HALF)
+            clashes.push(`label ${index + 1} meets item ${at + 1}`);
+        });
+        words.slice(index + 1).forEach((other, offset) => {
+          if (
+            box.left < other.right &&
+            other.left < box.right &&
+            box.top < other.bottom &&
+            other.top < box.bottom
+          )
+            clashes.push(
+              `label ${index + 1} meets label ${index + offset + 2}`,
+            );
+        });
+      });
+      expect(clashes).toEqual([]);
+    },
+  );
 });
 
 describe("OrbitalMenu keyboard", () => {
@@ -532,6 +622,14 @@ describe("OrbitalMenu intents", () => {
     send({ intent: "activate", target: " C​u‍t. " });
     expect(onSelect).toHaveBeenCalledTimes(1);
     expect(onSelect).toHaveBeenCalledWith("cut");
+  });
+
+  it("gives focus to the item that activate runs, as a key press does", () => {
+    const focus = jest.spyOn(View.prototype, "focus");
+    const { send } = scene();
+    focus.mockClear();
+    send({ intent: "activate", target: "Cut" });
+    expect(focus).toHaveBeenCalledTimes(1);
   });
 
   it("asks the app to dismiss on dismiss, as Escape does", () => {

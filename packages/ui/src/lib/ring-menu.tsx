@@ -5,6 +5,7 @@ import {
   type ReactElement,
   type ReactNode,
   type RefObject,
+  useEffect,
   useRef,
   useState,
 } from "react";
@@ -58,11 +59,12 @@ export type RingNodes = RefObject<Map<string, HTMLButtonElement>>;
 
 /**
  * Asks for a second `activate` on a danger item. The first arms the item for
- * 5 seconds; the same item again inside that window confirms. Building block
- * of `RadialMenu` and `OrbitalMenu`.
+ * 5 seconds; the same item again inside that window confirms. The timer stops
+ * when the menu unmounts. Building block of `RadialMenu` and `OrbitalMenu`.
  *
  * @returns `confirmed(key)`, which is `true` on the second `activate`;
  *   `disarm()`, which forgets the first; and `pending`, the key that waits.
+ * @internal
  */
 export function useDangerGate(): {
   readonly confirmed: (key: string) => boolean;
@@ -80,6 +82,12 @@ export function useDangerGate(): {
       setPending(undefined);
     }
   });
+  useEffect(
+    () => () => {
+      if (waiting.current !== undefined) clearTimeout(waiting.current.timer);
+    },
+    [],
+  );
   const confirmed = useEventCallback((key: string): boolean => {
     const again = waiting.current?.key === key;
     disarm();
@@ -113,6 +121,8 @@ export type RingIntents = {
  * handler moves focus. `activate` focuses the item and clicks it, after the
  * danger gate lets it through. When no item can run, the menu takes `dismiss`
  * and nothing else, so the scope reports the rest as ignored.
+ *
+ * @internal
  */
 export function useRingIntents({
   active,
@@ -179,6 +189,7 @@ export function useRingIntents({
  *
  * @param rows - The items of the menu.
  * @param pending - The key of the item that waits.
+ * @internal
  */
 export function ringConfirmation(
   rows: readonly RingRow[],
@@ -209,6 +220,8 @@ export type RingItemLook = {
  * placement from `--a` and `--r`, the `data-pending` and `data-tone` marks,
  * and, while the item waits, an `aria-describedby` that adds the hint to the
  * caller's own. Spread them on the item's `<button>`.
+ *
+ * @internal
  */
 export function ringItem({
   angle,
@@ -248,6 +261,8 @@ export function ringItem({
  * the item waits, a hidden hint. The label is the item's accessible name
  * (WCAG 2.5.3) and the hint is its description, so assistive technology skips
  * the glyph and reads the hint after the name.
+ *
+ * @internal
  */
 export function RingFace({
   hintId,
