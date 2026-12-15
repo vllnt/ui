@@ -152,6 +152,7 @@ const HoloPanel = /* @__PURE__ */ named(
     const { capped, glass, layers } = useGlassLayer(material);
     const Heading = `h${headingLevel}` as const;
     const busy = phase === "loading" || phase === "streaming";
+    const status = phase === "error" ? undefined : phase;
 
     return (
       <section
@@ -175,7 +176,7 @@ const HoloPanel = /* @__PURE__ */ named(
           <Heading className="text-sm font-semibold" id={headingId}>
             {title}
           </Heading>
-          <PhaseStatus labels={labels} phase={phase} />
+          <PhaseStatus labels={labels} phase={status} />
         </div>
         {error ? (
           <p

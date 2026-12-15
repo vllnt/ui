@@ -436,9 +436,17 @@ The dark default foreground is the tightest figure (white backdrop, top of the p
 | Largest blur radius | `blur.glass.lg`, 24px | `glass-budget.test.ts`, `tokens:check` |
 | Blur source | A `--blur-glass-*` token, never `backdrop-blur-*` or a literal radius | `glass-budget.test.ts` |
 | Blurred layers on screen at once | 5 at most, the scrim counts, a `ProgressiveBlur` counts as its `layers` | `apps/registry/e2e/glass-budget.spec.ts` (key pages, overlays open, light and dark, desktop and phone) |
-| Glass inside glass | Allowed; each nested part adds a layer | Design rule |
+| Glass inside glass | A `HoloPanel` stack draws 3 glass layers at most (`HOLO_MAX_GLASS_LAYERS`). Other nested glass parts still add a layer each | `holo-panel.test.tsx`, `holo-panel.visual.tsx` (a 4-deep stack) |
 | Every glass part switchable to solid | `data-material` on every glass component | `glass-budget.test.ts` |
 | Solid is the base, glass is opt-in | `:root` and `.dark` hold the solid values and no blur; `[data-glass="on"]` holds the glass values | `glass-tokens.test.mjs`, `glass-budget.test.ts` |
+
+**Glass layering.** Panels nest: a report panel holds a finding panel, which holds a source panel. Each blurred panel costs one backdrop-filter layer, so `HoloPanel` counts how deep it sits and stops at `HOLO_MAX_GLASS_LAYERS`, 3.
+
+- The first three nested panels draw glass. The fourth and every deeper panel draws solid, sets `data-capped`, and warns once in development.
+- 3 leaves room under the 5-layer page budget for a scrim and one more blurred part.
+- `depth` (`z-0` to `z-4`) lifts a panel by the offset of that depth role and never adds a layer. Depth is how far a panel stands out; the layer count is how many panels blur.
+- `material="solid"` on a panel makes every panel inside it solid, as the material rule above says, so a long stack can opt out at its root.
+- The native `HoloPanel` follows the same count and falls back to the solid tint without a blur renderer or with Reduce Transparency on.
 
 ---
 
