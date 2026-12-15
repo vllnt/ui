@@ -1,8 +1,8 @@
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
+import { cx } from "../../../lib/cx";
 import { named } from "../../../lib/named";
 import { resolveLabels } from "../../../lib/resolve-labels";
-import { cn } from "../../../lib/utils";
 
 /**
  * Tone of the active arc — drives its stroke color.
@@ -116,8 +116,7 @@ const computeGeometry = ({
   const safeMax = Number.isFinite(max) && max > 0 ? max : 1;
   const now = Number.isFinite(value) ? clamp(value, 0, safeMax) : 0;
   const ratio = now / safeMax;
-  const cx = size / 2;
-  const cy = size / 2;
+  const center = size / 2;
   const r = (size - stroke) / 2;
   const circumference = 2 * Math.PI * r;
   const tickAngle =
@@ -126,8 +125,8 @@ const computeGeometry = ({
       : clamp(threshold / safeMax, 0, 1) * 360;
   return {
     circumference,
-    cx,
-    cy,
+    cx: center,
+    cy: center,
     max: safeMax,
     now,
     r,
@@ -234,7 +233,7 @@ export const ThresholdRing = /* @__PURE__ */ named(
       <svg
         aria-label={resolvedLabels.region}
         aria-valuenow={geom.now}
-        className={cn("inline-block", className)}
+        className={cx("inline-block", className)}
         data-threshold-ring
         data-threshold-tone={tone}
         height={geom.size}
@@ -254,7 +253,7 @@ export const ThresholdRing = /* @__PURE__ */ named(
           strokeWidth={geom.stroke}
         />
         <circle
-          className={cn(ARC, TONE_STROKE[tone])}
+          className={cx(ARC, TONE_STROKE[tone])}
           cx={geom.cx}
           cy={geom.cy}
           data-threshold-ring-arc

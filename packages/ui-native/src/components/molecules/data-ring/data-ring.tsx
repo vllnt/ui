@@ -86,7 +86,7 @@ function seriesText(series: DataRingSeriesProps): string {
   return `${series.value} of ${max}${unit}`;
 }
 
-const warned = new Set<string>();
+const warned = /* @__PURE__ */ new Set<string>();
 
 function warn(message: string): void {
   if (!warned.has(message)) {
@@ -102,9 +102,11 @@ function diagnose(label: string, found: readonly ReactNode[]): void {
       `"${label}" has ${series} series; only the first ${MAX_SERIES} are drawn.`,
     );
   }
-  if (found.length > series) {
+  const hidden = found.length - series;
+  if (hidden > 0) {
+    const one = hidden === 1;
     warn(
-      `"${label}" has ${found.length - series} child that is not a DataRingSeries, so it is not drawn. Put each DataRingSeries directly inside DataRing, not in a Fragment or a wrapper.`,
+      `"${label}" has ${hidden} ${one ? "child that is" : "children that are"} not a DataRingSeries, so ${one ? "it is" : "they are"} not drawn. Put each DataRingSeries directly inside DataRing, not in a Fragment or a wrapper.`,
     );
   }
 }
