@@ -6,7 +6,11 @@ import type { Page } from "playwright";
 
 import { expectRendered, test } from "../../../../playwright/ct";
 
-import { RingPreview, TriggerPreview } from "./radial-menu.visual.fixture";
+import {
+  DangerPreview,
+  RingPreview,
+  TriggerPreview,
+} from "./radial-menu.visual.fixture";
 
 const axePath = createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 
@@ -274,6 +278,44 @@ test.describe("RadialMenu Visual", () => {
     ).toBeVisible();
     await component.getByText("Last action: none").click();
     await expect(component.getByRole("menu")).toHaveCount(0);
+  });
+
+  test("an armed danger item is described and, in forced colours, outlined with a dash", async ({
+    mount,
+    page,
+  }) => {
+    await page.emulateMedia({ forcedColors: "active" });
+    const component = await mount(<DangerPreview />);
+    const item = component.getByRole("menuitem", { name: "Delete" });
+    await expect(item).toHaveAccessibleDescription("");
+    await expect(item).not.toHaveCSS("outline-style", "dashed");
+    await component
+      .getByRole("button", { name: "Say delete" })
+      .dispatchEvent("click");
+    await expect(item).toHaveAccessibleDescription(
+      "Activate again to confirm.",
+    );
+    await expect(item).toHaveAccessibleName("Delete");
+    await expect(item).toHaveCSS("outline-style", "dashed");
+    await expect(item).toHaveCSS("outline-width", "2px");
+    await expect(item).toHaveCSS("outline-offset", "2px");
+    await expect(component.getByText("Last action: none")).toBeVisible();
+  });
+
+  test("an armed danger item keeps its colours, with no dashed outline, when forced colours are off", async ({
+    mount,
+    page,
+  }) => {
+    await page.emulateMedia({ forcedColors: "none" });
+    const component = await mount(<DangerPreview />);
+    const item = component.getByRole("menuitem", { name: "Delete" });
+    await component
+      .getByRole("button", { name: "Say delete" })
+      .dispatchEvent("click");
+    await expect(item).toHaveAccessibleDescription(
+      "Activate again to confirm.",
+    );
+    await expect(item).not.toHaveCSS("outline-style", "dashed");
   });
 
   test("an open menu has no axe violations", async ({ mount, page }) => {

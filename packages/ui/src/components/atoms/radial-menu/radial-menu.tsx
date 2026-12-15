@@ -11,6 +11,7 @@ import {
   type Ref,
   type RefObject,
   useEffect,
+  useId,
   useRef,
   useState,
 } from "react";
@@ -84,7 +85,9 @@ const ITEM_TRANSFORM =
   "translate(calc(var(--r) * sin(var(--a)) - 50%), calc(var(--r) * cos(var(--a)) * -1 - 50%))";
 
 const ITEM_CLASS =
-  "absolute left-0 top-0 grid size-[var(--target-min,1.5rem)] place-items-center rounded-full border bg-background text-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50 data-[pending]:bg-destructive data-[pending]:text-destructive-foreground forced-colors:data-[pending]:bg-[color:Highlight] forced-colors:data-[pending]:text-[color:HighlightText]";
+  "absolute left-0 top-0 grid size-[var(--target-min,1.5rem)] place-items-center rounded-full border bg-background text-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50 data-[pending]:bg-destructive data-[pending]:text-destructive-foreground forced-colors:data-[pending]:bg-[color:Highlight] forced-colors:data-[pending]:text-[color:HighlightText] forced-colors:data-[pending]:outline-dashed forced-colors:data-[pending]:outline-2 forced-colors:data-[pending]:outline-offset-2 forced-colors:data-[pending]:outline-[color:Highlight]";
+
+const CONFIRM_HINT = "Activate again to confirm.";
 
 type RingStyle = CSSProperties & { "--a"?: string; "--r"?: string };
 
@@ -195,6 +198,14 @@ type IntentWiring = {
  * item and clicks it, after the danger gate lets it through. When no item can
  * run, the menu takes `dismiss` and nothing else, so the scope reports the
  * rest as ignored.
+ *
+ * A handler returns nothing, so the scope reports `handled` for every intent
+ * it hands to `activate`. While the menu is open that is true, because the
+ * scope offers a label of an enabled item and every enabled item has its
+ * button. The button can be missing while the menu closes, before the scope
+ * drops this target. An `activate` that lands then runs nothing and is still
+ * reported `handled`. Fixing that means letting a handler say "nothing ran",
+ * which changes the public `IntentHandlers` type, so the guard stays quiet.
  */
 function useRadialIntents({
   close,
@@ -320,6 +331,33 @@ function Glyph({
   );
 }
 
+/**
+ * The visible label, and the hint that describes an armed danger item. The
+ * hint stays hidden, so it reaches the item's description and never its name.
+ */
+function ItemText({
+  hintId,
+  label,
+  pending,
+}: {
+  readonly hintId: string;
+  readonly label: string;
+  readonly pending: boolean;
+}): ReactElement {
+  return (
+    <>
+      <span className="pointer-events-none absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap text-xs text-foreground">
+        {label}
+      </span>
+      {pending ? (
+        <span hidden id={hintId}>
+          {CONFIRM_HINT}
+        </span>
+      ) : null}
+    </>
+  );
+}
+
 function RingItem({
   angle,
   close,
@@ -328,6 +366,7 @@ function RingItem({
   pending,
   row: {
     item: {
+      "aria-describedby": describedBy,
       className,
       icon,
       label,
@@ -343,6 +382,7 @@ function RingItem({
   },
   stop,
 }: RingItemProps): ReactElement {
+  const hintId = useId();
   const placed: RingStyle = {
     "--a": `${angle}deg`,
     transform: ITEM_TRANSFORM,
@@ -351,6 +391,9 @@ function RingItem({
   return (
     <button
       {...button}
+      aria-describedby={
+        pending ? [describedBy, hintId].filter(Boolean).join(" ") : describedBy
+      }
       className={cx(
         ITEM_CLASS,
         FOCUS_RING,
@@ -381,18 +424,14 @@ function RingItem({
       type="button"
     >
       <Glyph danger={tone === "danger" && !pending} icon={icon} />
-      <span className="pointer-events-none absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap text-xs text-foreground">
-        {label}
-      </span>
+      <ItemText hintId={hintId} label={label} pending={pending} />
     </button>
   );
 }
 
 const confirmation = (rows: readonly Row[], pending?: string): string => {
   const row = rows.find(({ key }) => key === pending);
-  return row === undefined
-    ? ""
-    : `${row.item.label}. Activate again to confirm.`;
+  return row === undefined ? "" : `${row.item.label}. ${CONFIRM_HINT}`;
 };
 
 /** Tab closes the menu. Every other key goes to the roving focus handler. */

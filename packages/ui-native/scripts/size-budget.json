@@ -17,7 +17,7 @@
       "exports": "*",
       "maxBytes": 379500,
       "maxGzipBytes": 105764,
-      "reason": "Every export, tree shaken. Measured 377,012 B minified and 104,736 B gzip with GlassPanel and HoloPanel in the barrel; the earlier minified cap was 375,600 B. The new cap is 0.7% over the measurement. The gzip cap stays, because it still has room."
+      "reason": "Every export, tree shaken. The gzip cap went from 102,600 B to 105,764 B in #1286, when IntentScope, RadialMenu and the ring code they need joined the barrel: its gzip size at that merge tree was 103,572 B, over the old cap, and the new cap left 2,192 B (2.1%) over it. The minified cap went from 375,600 B to 379,500 B when GlassPanel and HoloPanel joined. Today it measures 377,146 B minified and 104,782 B gzip, so the minified cap leaves 2,354 B (0.6%) and the gzip cap leaves 982 B (0.9%)."
     }
   ],
   "importWalk": {
@@ -70,7 +70,7 @@
       {
         "entry": "./radial-menu",
         "maxBytes": 45179,
-        "reason": "Measured 43,863 B in 22 files, plus 3%. That is 3 times the brief's 14,336 B target, which was set too low: the theme alone is 13,716 B and every entry pays it. The walk counts 12,477 B of @vllnt/ui-core (theme 9,282 B, plus 3,195 B for the ring: ring maths with its error messages 1,980 B, normalizeIntentTarget 482 B, received() 451 B, entry files 282 B) and 31,386 B of ui-native: the ring with its danger gate, the intent scope, and the accessibility, interaction-state, interactive-pressable, occurrence-keys, type-style, controllable-state and roving-group primitives with the theme provider. It imports the ring and intent-target subpaths, so the voice, gesture and provider code stays out. The ./* cap would let it grow to 55,700 B."
+        "reason": "Measured 44,678 B in 23 files, 501 B under the cap. The cap is the 43,863 B of #1286 plus 3%. Since then the walk grew by 155 B of @vllnt/ui-core code (see ./ring and ./scene) and by 660 B for the item icon tint: the text-color primitive 328 B and the tint in the ring module 332 B. That is 3 times the brief's 14,336 B target, which was set too low: the theme alone is 13,716 B and every entry pays it. The walk counts 12,632 B of @vllnt/ui-core (theme 9,282 B, plus 3,350 B for the ring: its maths, its error messages and normalizeIntentTarget) and 32,046 B of ui-native: the ring with its danger gate and icon tint, the intent scope, and the accessibility, interaction-state, interactive-pressable, occurrence-keys, text-color, type-style, controllable-state and roving-group primitives with the theme provider. It imports the ring and intent-target subpaths, so the voice, gesture and provider code stays out. The ./* cap would let it grow to 55,700 B."
       },
       { "entry": "./*", "maxBytes": 55700 }
     ]
