@@ -332,21 +332,33 @@ function handleKey(menu: MenuModel, row: Row, key: string): void {
 }
 
 type OrbitalItemProps = {
+  /** Degrees clockwise from the top. */
+  readonly angle: number;
+  /** Side of the toolbar's square box. */
+  readonly extent: number;
   readonly hint: string;
   readonly menu: MenuModel;
-  readonly place: { readonly left: number; readonly top: number };
+  /** Distance from the hub to the item's centre. */
+  readonly radius: number;
   readonly row: Row;
   readonly size: number;
 };
 
 function OrbitalItem({
+  angle,
+  extent,
   hint,
   menu,
-  place,
+  radius,
   row,
   size,
 }: OrbitalItemProps): ReactElement {
   const theme = useTheme();
+  const radians = (angle * Math.PI) / 180;
+  const place = {
+    left: extent / 2 + radius * Math.sin(radians) - size / 2,
+    top: extent / 2 - radius * Math.cos(radians) - size / 2,
+  };
   const { group, onDismiss, pending, setFocused } = menu;
   const { disabled, icon, label, pressed, tone } = row.item;
   const reference = useRovingItem({
@@ -395,7 +407,9 @@ function OrbitalItem({
       ]}
     >
       {icon === undefined ? null : <View {...decorativeProps}>{icon}</View>}
-      <RingItemLabel size={size}>{label}</RingItemLabel>
+      <RingItemLabel angle={angle} size={size}>
+        {label}
+      </RingItemLabel>
     </InteractivePressable>
   );
 }
@@ -478,22 +492,18 @@ function OrbitalMenu({
           </NativeText>
         )}
       </View>
-      {placed.map(({ angle, radius, row }) => {
-        const radians = (angle * Math.PI) / 180;
-        return (
-          <OrbitalItem
-            hint={label}
-            key={row.key}
-            menu={menu}
-            place={{
-              left: extent / 2 + radius * Math.sin(radians) - targetMin / 2,
-              top: extent / 2 - radius * Math.cos(radians) - targetMin / 2,
-            }}
-            row={row}
-            size={targetMin}
-          />
-        );
-      })}
+      {placed.map(({ angle, radius, row }) => (
+        <OrbitalItem
+          angle={angle}
+          extent={extent}
+          hint={label}
+          key={row.key}
+          menu={menu}
+          radius={radius}
+          row={row}
+          size={targetMin}
+        />
+      ))}
     </View>
   );
 }
