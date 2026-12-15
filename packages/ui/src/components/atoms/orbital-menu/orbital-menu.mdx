@@ -1,0 +1,164 @@
+import { Meta, Primary, Controls, Canvas } from '@storybook/addon-docs/blocks'
+import * as Stories from './orbital-menu.stories'
+
+<Meta of={Stories} />
+
+# OrbitalMenu
+
+A toolbar of actions on rings around a hub, always on screen. A pointer, a key, a voice command, a gesture or an agent can each reach every item, and each one runs the same action.
+
+Use it for the tools of a canvas, a map or a spatial surface, where the set stays in view and the hub says which tool is active. For a menu that opens and closes around a point, use `RadialMenu`. For a longer list, use `DropdownMenu`.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/orbital-menu.json
+```
+
+## Import
+
+```tsx
+import { OrbitalMenu, OrbitalMenuItem } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<OrbitalMenu hubLabel="Tools" label="Canvas tools" onDismiss={hideTools}>
+  <OrbitalMenuItem icon={<Copy />} label="Copy" onSelect={copy} value="copy" />
+  <OrbitalMenuItem icon={<Scissors />} label="Cut" onSelect={cut} value="cut" />
+  <OrbitalMenuItem icon={<Trash2 />} label="Delete" tone="danger" value="delete" />
+</OrbitalMenu>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+Props: `OrbitalMenuProps`
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `children` | `ReactNode` | Yes | React content (JSX, string, number, etc.) |
+| `hubLabel` | `string` | No | - |
+| `label` | `string` | Yes | - |
+| `onDismiss` | `() => void` | No | - |
+| `startAngle` | `number` | No | - |
+
+Also accepts all native `<div>` element props.
+
+Props: `OrbitalMenuItemProps`
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `icon` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `label` | `string` | Yes | - |
+| `onSelect` | `(value: string) => void` | No | - |
+| `pressed` | `boolean` | No | - |
+| `tone` | `"danger" \| "default"` | No | `danger`, `default` |
+| `value` | `string` | Yes | - |
+
+Also accepts all native `<button>` element props.
+
+{/* api-table:end */}
+
+## Keyboard
+
+The toolbar follows the WAI-ARIA toolbar pattern with one tab stop.
+
+| Key | Action |
+| --- | ------ |
+| `Tab` | Moves into the toolbar on one item, and out of it from there. |
+| `ArrowRight`, `ArrowDown` | Next item, across rings in list order. Wraps from the last to the first and skips a disabled item. |
+| `ArrowLeft`, `ArrowUp` | Previous item. |
+| `Home`, `End` | First or last item. |
+| `Enter`, `Space` | Run the focused item. The toolbar stays on screen. |
+| `Escape` | Call `onDismiss`. The toolbar stays on screen. |
+
+## Layout
+
+Eight items fill a ring, clockwise from `startAngle` in degrees from the top. A ninth item starts a second ring one step further out, and so on, with no limit on the number of rings.
+
+<Canvas of={Stories.TwoRings} sourceState="shown" />
+
+Each item is a circle `--target-min` wide: 24 px for a pointer, 44 px for touch and 60 px in a spatial mode, set by `data-input` on the root. One step is `--target-min` plus 8 px. A ring sits at the radius `polarRadius` from `@vllnt/ui-core/spatial` gives for its items, and never closer than one step to the ring inside it. The radius is plain CSS, so it follows the input mode with no script, and the toolbar sizes itself to hold the outer ring.
+
+Each label sits outside its circle, on the line from the hub through the item, and outside the toolbar's own box, so leave room around the toolbar. With one ring and short labels, no label touches a circle or another label. With more rings, the label of an inner item can run behind the ring outside it. Hovering or focusing an item brings it and its label above its neighbours, so give each item an icon and keep labels short.
+
+A child that is not an `OrbitalMenuItem` draws nothing, and development builds warn once about it. Put each `OrbitalMenuItem` directly inside `OrbitalMenu`, not in a Fragment or a wrapper.
+
+## Hub
+
+`hubLabel` is short text at the centre, such as the name of the tool in use. Leave it out for an empty centre.
+
+## Toggle items
+
+`pressed` makes an item a toggle and sets `aria-pressed`. The app owns the state: pass `pressed={tool === 'pen'}` and update `tool` in `onSelect`. Leave `pressed` out for an item that is not a toggle, and it carries no `aria-pressed`.
+
+<Canvas of={Stories.Toggles} sourceState="shown" />
+
+## Dismiss
+
+The toolbar never hides itself. Escape and a `dismiss` intent call `onDismiss`, and the app decides what dismissing means, such as folding the toolbar to a button. Without `onDismiss`, Escape does nothing and the toolbar takes no `dismiss` intent, so the scope reports it as `"ignored"`.
+
+<Canvas of={Stories.Dismissible} sourceState="shown" />
+
+## Disabled item
+
+A disabled item stays on its ring, drawn dimmed. Keys skip it, and no voice command, gesture or agent can run it.
+
+<Canvas of={Stories.WithDisabledItem} sourceState="shown" />
+
+## Danger item
+
+`tone="danger"` marks an action that cannot be undone. A tap or a key runs it at once, because the person chose it with their hand. A voice command, a gesture or an agent has to ask twice: the first `activate` on the item focuses it and says "Delete. Activate again to confirm." in a status message, and a second `activate` on the same item within 5 seconds runs it. Anything else in between, such as `next` or an `activate` on another item, starts over.
+
+<Canvas of={Stories.DangerItem} sourceState="shown" />
+
+## Intents
+
+Inside an `IntentScope` the toolbar takes four intents, from any source:
+
+| Intent | Does what the key does |
+| ------ | ---------------------- |
+| `next` | Moves focus to the next item, as `ArrowRight` does. |
+| `previous` | Moves focus to the previous item, as `ArrowLeft` does. |
+| `activate` | Runs the focused item, as `Enter` does. With a `target`, runs the item whose label matches it. |
+| `dismiss` | Calls `onDismiss`, as `Escape` does. |
+
+A `target` matches an item's visible label as a reader sees it: case, punctuation and characters that do not show are ignored. An intent that nothing answers, such as a label no item has, a disabled item or `dismiss` without `onDismiss`, reaches `onIntent` as `"ignored"`, so the app can say "nothing to select".
+
+```tsx
+<IntentScope
+  onIntent={(intent, result) => {
+    if (result === 'ignored') say('Nothing to select')
+  }}
+  providers={providers}
+>
+  <OrbitalMenu hubLabel="Tools" label="Canvas tools">
+    {items}
+  </OrbitalMenu>
+</IntentScope>
+```
+
+Without an `IntentScope` nothing listens. The toolbar works by key and pointer alone.
+
+## Accessibility
+
+- The toolbar is a `role="toolbar"` named by `label`. Each item is a native `<button>`.
+- An item's visible text is its accessible name (WCAG 2.5.3), so what a person says and what a screen reader reads match. An `icon` is hidden from assistive technology.
+- One item holds the tab stop (a roving `tabindex`). A disabled item is a disabled button.
+- `pressed` sets `aria-pressed`, so a screen reader reads a toggle as pressed or not pressed.
+- Every item is at least `--target-min` square (WCAG 2.5.8) and its press area is the whole circle.
+- A danger item that waits for its second `activate` says so in a `role="status"` message beside the toolbar.
+- Colours come from design tokens. A danger item uses the `destructive` tokens, and its text says what it does. In forced-colors mode a waiting item uses `Highlight`.
+
+## Native
+
+`@vllnt/ui-native` ships an `OrbitalMenu` and `IntentScope` with the same props and the same four intents. Rings use `polarAngles` and `polarRadius` from `@vllnt/ui-core/spatial`, each item is an `InteractivePressable` of at least 44 pt, and the screen reader reaches `activate`, `dismiss`, `increment` and `decrement` as accessibility actions.
