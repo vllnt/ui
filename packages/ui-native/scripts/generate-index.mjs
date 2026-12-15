@@ -64,7 +64,8 @@ if (staleSources.length > 0) {
 
 const generated = [
   ...exports,
-  'export { GlassSurface, useGlassTextColor } from "./primitives/glass-surface";',
+  'export { useGlassTextColor } from "./primitives/glass-context";',
+  'export { GlassSurface } from "./primitives/glass-surface";',
   'export type { GlassSurfaceProps } from "./primitives/glass-surface";',
   'export type { Material, MaterialProps } from "./primitives/material";',
   "export type {",

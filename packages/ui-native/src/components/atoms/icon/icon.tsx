@@ -3,7 +3,7 @@ import { type ComponentType, type Ref, use } from "react";
 import type { TextTone } from "@vllnt/ui-core";
 import { View, type ViewProps } from "react-native";
 
-import { useGlassTextColor } from "../../../primitives/glass-surface";
+import { useGlassTextColor } from "../../../primitives/glass-context";
 import type { SpacingToken } from "../../../primitives/spacing-token";
 import {
   resolveTextColor,

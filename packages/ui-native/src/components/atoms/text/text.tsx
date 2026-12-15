@@ -12,7 +12,7 @@ import {
   fontFamilyStyle,
   type TextFamily,
 } from "../../../primitives/font-family";
-import { useGlassTextColor } from "../../../primitives/glass-surface";
+import { useGlassTextColor } from "../../../primitives/glass-context";
 import {
   resolveTextColor,
   TextColorContext,

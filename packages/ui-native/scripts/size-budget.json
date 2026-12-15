@@ -31,8 +31,8 @@
       { "entry": "./button", "maxBytes": 28300 },
       {
         "entry": "./data-ring",
-        "maxBytes": 23770,
-        "reason": "Stacks Meter rows with Text, shares status-tone with Badge, and mirrors web's development warnings (the hidden-children warning counts in the right number), so each bar is a progressbar without react-native-svg. Measured 23,745 B, 10,527 B over ./theme (13,218 B); the ./* cap would let it grow to 55,700 B."
+        "maxBytes": 24360,
+        "reason": "Stacks Meter rows with Text, shares status-tone with Badge, and mirrors web's development warnings (the hidden-children warning counts in the right number), so each bar is a progressbar without react-native-svg. Text reads the glass text colors from glass-context.js (+589 B, #622), the one module a component gains when it uses Text. Measured 24,334 B, 11,116 B over ./theme (13,218 B); the ./* cap would let it grow to 55,700 B."
       },
       { "entry": "./*", "maxBytes": 55700 }
     ]

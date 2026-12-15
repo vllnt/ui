@@ -3,7 +3,7 @@ import { type Ref, useState } from "react";
 import { StyleSheet, TextInput, type TextInputProps } from "react-native";
 
 import { useControlGroup } from "../../../primitives/control-group";
-import { useGlassInputColor } from "../../../primitives/glass-surface";
+import { useGlassInputColor } from "../../../primitives/glass-context";
 import { useTheme } from "../../../theme/theme-provider";
 
 /**
