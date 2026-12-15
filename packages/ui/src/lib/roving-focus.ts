@@ -27,13 +27,27 @@ const NEXT_KEYS: Record<RovingOrientation, readonly string[]> = {
   vertical: ["ArrowDown"],
 };
 
-type Position = { count: number; index: number };
+/**
+ * Where focus sits among the navigable items: their count, the focused index,
+ * and the first and last index that can take focus (`-1` when none can).
+ */
+type Position = { count: number; first: number; index: number; last: number };
 
 function isEnabled(item: HTMLElement): boolean {
   return (
     !item.hasAttribute("disabled") &&
     item.getAttribute("aria-disabled") !== "true"
   );
+}
+
+function positionOf(items: readonly HTMLElement[], index: number): Position {
+  const flags = items.map((item) => isEnabled(item));
+  return {
+    count: items.length,
+    first: flags.indexOf(true),
+    index,
+    last: flags.lastIndexOf(true),
+  };
 }
 
 function arrowStep(key: string, orientation: RovingOrientation): number {
@@ -59,9 +73,9 @@ function targetIndex(
   options: RovingFocusOptions,
 ): number | undefined {
   const { loop = true, orientation = "horizontal", pageStep } = options;
-  const { count, index } = position;
-  if (key === "Home") return 0;
-  if (key === "End") return count - 1;
+  const { count, first, index, last } = position;
+  if (key === "Home") return first < 0 ? index : first;
+  if (key === "End") return last < 0 ? index : last;
   const paged = pageTarget(key, position, pageStep);
   if (paged !== undefined) return paged;
   const step = arrowStep(key, orientation);
@@ -91,14 +105,15 @@ function navigableItems(
  * (WAI-ARIA APG, "Keyboard Navigation Inside Components"). Call it from the
  * container's `onKeyDown`: for an arrow key along `orientation`, Home / End
  * or (with `pageStep`) PageUp / PageDown, focus moves to the matching enabled
- * item inside `event.currentTarget` and the default action stops. The helper
- * skips keys another handler already took (`defaultPrevented`) and keys
- * pressed with Alt, Ctrl or Meta.
+ * item inside `event.currentTarget` and the default action stops. Home and
+ * End go to the first and last enabled item, also from a disabled focused
+ * item. The helper skips keys another handler already took
+ * (`defaultPrevented`) and keys pressed with Alt, Ctrl or Meta.
  *
  * @param event - keydown event from the container.
  * @param itemSelector - CSS selector for the items, e.g. `'[role="tab"]'`.
  * @param options - orientation, wrapping, paging and activation.
- * @returns the newly focused item, or `undefined` when the key does not apply.
+ * @returns the item that has focus after the key: the newly focused item, or the same item when the key applies but focus stays. `undefined` when the key does not apply.
  */
 export function moveRovingFocus(
   event: KeyboardEvent<HTMLElement>,
@@ -120,7 +135,7 @@ export function moveRovingFocus(
     (item) => target instanceof Node && item.contains(target),
   );
   if (index < 0) return undefined;
-  const nextIndex = targetIndex(key, { count: items.length, index }, options);
+  const nextIndex = targetIndex(key, positionOf(items, index), options);
   const next = nextIndex === undefined ? undefined : items[nextIndex];
   if (next === undefined) return undefined;
   event.preventDefault();
