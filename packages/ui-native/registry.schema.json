@@ -21,8 +21,8 @@
       "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
     },
     "package": { "const": "@vllnt/ui-native" },
-    "channel": { "const": "canary" },
-    "status": { "const": "experimental" },
+    "channel": { "const": "stable" },
+    "status": { "const": "stable" },
     "availability": {
       "enum": ["source", "package"],
       "description": "source means the renderer exists in the repository but has no installable npm release."
@@ -40,7 +40,7 @@
       "required": ["available", "command", "reason"],
       "properties": {
         "available": { "type": "boolean" },
-        "command": { "const": "pnpm add @vllnt/ui-native@canary" },
+        "command": { "const": "pnpm add @vllnt/ui-native" },
         "reason": { "type": "string", "minLength": 1 }
       },
       "additionalProperties": false

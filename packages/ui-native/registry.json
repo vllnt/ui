@@ -2,15 +2,15 @@
   "$schema": "./registry.schema.json",
   "schemaVersion": "1.0.0",
   "package": "@vllnt/ui-native",
-  "channel": "canary",
-  "status": "experimental",
+  "channel": "stable",
+  "status": "stable",
   "availability": "package",
   "minimumReact": "19.1.0",
   "minimumReactNative": "0.81.0",
   "installation": {
     "available": true,
-    "command": "pnpm add @vllnt/ui-native@canary",
-    "reason": "Workflow-built core and native canary pairs publish from main with npm provenance, and each pair is validated from the npm tarballs (clean Expo app and catalog copy: install, typecheck, Jest and accessibility suites, iOS and Android export)."
+    "command": "pnpm add @vllnt/ui-native",
+    "reason": "Stable core and native releases publish from version tags with npm provenance. Each canary pair published from main is validated from the npm tarballs (clean Expo app and catalog copy: install, typecheck, Jest and accessibility suites, iOS and Android export), and the same check runs on a release candidate."
   },
   "peerDependencies": {
     "react": ">=19.1.0 <20",

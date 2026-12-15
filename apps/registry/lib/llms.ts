@@ -56,7 +56,7 @@ const INSTALL_DETAILS = [
   "Web: install a component with the shadcn CLI: " +
     `\`pnpm dlx shadcn@latest add ${SITE_URL}/r/<name>.json\`.`,
   REGISTRY_SETUP,
-  "Native is experimental and currently available from repository source only. The planned `pnpm add @vllnt/ui-native@canary` command becomes valid after the first synchronized canary is published. Check `/r/native/registry.json` first.",
+  "Native: install the React Native renderer with `pnpm add @vllnt/ui-native`, which brings `@vllnt/ui-core`. Check `/r/native/registry.json` first.",
 ].join(" ");
 
 /**
