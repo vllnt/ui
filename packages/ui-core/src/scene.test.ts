@@ -316,34 +316,43 @@ describe("validateSceneSpec", () => {
   it.each([
     [
       change({ kind: "window" }),
-      "nodes[0].kind: expected one of hud, label, panel",
+      'nodes[0].kind is "window"; use one of hud, label, panel.',
     ],
     [
       placed({ depth: "z-5" }),
-      "nodes[0].placement.depth: expected one of z-0, z-1, z-2, z-3, z-4",
+      'nodes[0].placement.depth is "z-5"; use one of z-0, z-1, z-2, z-3, z-4.',
     ],
     [
       change({ intents: ["next", "next"] }),
-      "nodes[0].intents: expected a list of unique names from activate, dismiss, next, previous",
+      "nodes[0].intents is a list of 2 items; use a list of unique names from activate, dismiss, next, previous.",
     ],
     [
       placed({ billbord: true }),
-      "nodes[0].placement.billbord: is not a placement field",
+      "nodes[0].placement.billbord is not a placement field; remove it, or use one of anchor, billboard, depth, position, rotation.",
     ],
-    [change({ colour: "red" }), "nodes[0].colour: is not a node field"],
-    [{ extra: true, nodes: [], version: 1 }, "extra: is not a scene field"],
-    [change({ placement: nothing }), "nodes[0].placement: expected object"],
+    [
+      change({ colour: "red" }),
+      "nodes[0].colour is not a node field; remove it, or use one of id, intents, kind, label, placement.",
+    ],
+    [
+      { extra: true, nodes: [], version: 1 },
+      "extra is not a scene field; remove it, or use one of nodes, version.",
+    ],
+    [
+      change({ placement: nothing }),
+      "nodes[0].placement is null; use an object with a position.",
+    ],
     [
       { nodes: withHoles({ 0: node, 2: { ...node, id: "b" } }, 3), version: 1 },
-      "nodes[1]: expected object",
+      "nodes[1] is missing; use an object with id, kind, label, placement.",
     ],
     [
       { nodes: [inheriting(withoutId, { id: "a" })], version: 1 },
-      "nodes[0].id: expected unique text",
+      "nodes[0].id is missing; use non-empty text that no earlier node uses.",
     ],
     [
       change({ placement: inheriting({}, { position: [0, 0, 0] }) }),
-      "nodes[0].placement.position: expected [x, y, z]",
+      "nodes[0].placement.position is missing; use [x, y, z], three finite numbers.",
     ],
     [
       {
@@ -355,16 +364,49 @@ describe("validateSceneSpec", () => {
         ],
         version: 1,
       },
-      "nodes[0].placement: expected object",
+      "nodes[0].placement is missing; use an object with a position.",
+    ],
+    [
+      change({ id: "" }),
+      'nodes[0].id is ""; use non-empty text that no earlier node uses.',
+    ],
+    [
+      change({ label: 7 }),
+      "nodes[0].label is 7; use non-empty text (it becomes the accessible name).",
+    ],
+    [
+      placed({ position: [0, 0] }),
+      "nodes[0].placement.position is a list of 2 items; use [x, y, z], three finite numbers.",
+    ],
+    [
+      placed({ billboard: "yes" }),
+      'nodes[0].placement.billboard is "yes"; use true or false.',
+    ],
+    [
+      { nodes: [], version: 2 },
+      "version is 2; use 1.",
+    ],
+    [
+      "text",
+      'scene is "text"; use an object with nodes, version.',
     ],
   ])("words the problem %#", (value, message) => {
     expect(validateSceneSpec(value)).toEqual([message]);
   });
 
+  it("names the repeated id of a later node", () => {
+    expect(
+      validateSceneSpec({ nodes: [node, node], version: 1 }),
+    ).toEqual(['nodes[1].id is "a"; use non-empty text that no earlier node uses.']);
+  });
+
   it("reads the fields of the scene itself, not of its prototype", () => {
     expect(
       validateSceneSpec(inheriting({}, { nodes: [], version: 1 })),
-    ).toEqual(["nodes: expected list", "version: expected 1"]);
+    ).toEqual([
+      "nodes is missing; use a list of nodes.",
+      "version is missing; use 1.",
+    ]);
   });
 
   it("checks 20,000 nodes in linear time", () => {
