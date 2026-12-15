@@ -18,7 +18,7 @@ pnpm add @vllnt/ui@canary
 
 `scripts/release-guard.mjs` is a checked-in, fail-closed guard used by both publishers. Canary modes require `refs/heads/main`. Stable requires the `refs/tags/v{version}` tag push for the exact `packages/ui` version, so a branch run or a mismatched tag can never publish `latest`. Stable accepts Web bases 0.3.x, 0.4.x and 0.5.x and rejects prereleases and every newer or unknown base (0.6.0 and up) before npm publication; a newer base needs a separately reviewed change to the guard. Canary modes also accept 0.6.x, the base main opens after the 0.5.0 cut; the owner approved 0.6.x canaries on 15 Dec 2026. Stable 0.6.0 is not approved: it needs its own reviewed change to the guard first. Both channels reject 0.7.0 and up. Core/Native keep the independent 0.1.0 canary base; their stable path is the separate `package-release` mode (see [Native stable release](#native-stable-release-core-and-native)). There is no input or repository-variable override.
 
-Matching main pushes publish Web prereleases under `canary`, never `latest`. Core and Native canaries publish only when the owner sets their repository variables, which are unset by default (see Experimental native canaries and `PR506_CANARY_GAP_REVIEW.md`). The guard does not grant publication authorization or prevent an npm account owner from publishing outside these workflows. Native discovery remains source-only/unavailable.
+Matching main pushes publish Web prereleases under `canary`, never `latest`. Core and Native canaries publish only when the owner sets their repository variables, which are unset by default (see Native canaries and `PR506_CANARY_GAP_REVIEW.md`). The guard does not grant publication authorization or prevent an npm account owner from publishing outside these workflows. The native manifest reports the stable package install (`pnpm add @vllnt/ui-native`); see Native stable release for the order of the merge and the tags.
 
 The stable `release` job runs in the protected `npm-release` environment (required reviewer). A tag push therefore waits until a maintainer approves the deployment in the run page; nothing is published before that approval. The environment's deployment rules must allow `v*.*.*` tags, otherwise the tag run is rejected before any step runs.
 
@@ -85,7 +85,7 @@ path of that tarball to run the gate offline. If a stable export's signature is
 too old, record the affected item and version in `STABLE_TYPE_GAPS` in
 `inline-component-source.ts` so the item uses canary for that release.
 
-## Experimental native canaries
+## Native canaries
 
 `@vllnt/ui-core` and `@vllnt/ui-native` have their own workflow, `.github/workflows/native-canary.yml`, with two independent publish paths. Each path has its own repository variable. A variable that is unset (the default) means the job is skipped, not failed, so nothing publishes until the owner turns a path on.
 
@@ -111,7 +111,7 @@ Native pair path. It stays behind the native quality gate and publishes over OID
 
 Owner setup. The workflow does none of this, and nothing publishes until the variables in steps 4 and 5 are set:
 
-1. Both packages must exist on npm with a `latest` tag. They do today (the bootstrap pre-release below). An authorized npm owner must bootstrap any unpublished name by hand; an organization does not reserve package names and trusted publishing requires existing packages.
+1. Both packages must exist on npm with a `latest` tag. They do today (the bootstrap pre-release named below). An authorized npm owner must bootstrap any unpublished name by hand; an organization does not reserve package names and trusted publishing requires existing packages.
 2. Create the GitHub environment `npm-native-canary` before the first run (a job that names a missing environment creates it unprotected). Deployment branches: `main` only. Add required reviewers only if you want every canary publish to wait for approval.
 3. On npmjs.com, add a Trusted Publisher to each package: organization `vllnt`, repository `ui`, workflow filename `native-canary.yml`, environment `npm-native-canary`. Both jobs share the file and the environment, so one entry per package covers both paths. Do not rename the workflow file.
 4. Core path: set the repository variable `CORE_CANARY_PUBLISH_ENABLED` to `true` (Settings, Secrets and variables, Actions, Variables).
@@ -119,17 +119,13 @@ Owner setup. The workflow does none of this, and nothing publishes until the var
 
 To stop publishing, delete or unset the variable. Never commit credentials.
 
-Still open before the pair path should be trusted: a rerun that finds a version already on npm reuses it by name without checking its contents, and the physical-device validation hold below.
+Still open before the pair path should be trusted: a rerun that finds a version already on npm reuses it by name without checking its contents.
 
-The catalog now uses Expo `~57.0.31` to resolve the prior Doctor patch mismatch; `pnpm ci:native` must pass on the reviewed commit. The validation hold still requires physical Android/iOS and VoiceOver/TalkBack evidence plus fresh published-consumer checks. An upload alone does not lift this hold.
+The catalog uses Expo `~57.0.31`; `pnpm ci:native` must pass on the reviewed commit. A physical Android/iOS and VoiceOver/TalkBack pass is not part of the release gate. The Native changelog lists it as open, and the docs tell readers to test their own screens on a device.
 
-No supported native npm release exists yet. A manually bootstrapped pre-release (`0.1.0-canary.20260917105553.sha7466647a4ba5`) reserves both package names; it has no build provenance and npm's implicit `latest` tag points at it. While `packages/ui-native/registry.json` reports `availability: "source"` and `installation.available: false`, the planned command below is documentation and must not be presented as a working install action:
+Until the first stable is on npm, the only native release there is a manually bootstrapped pre-release (`0.1.0-canary.20260917105553.sha7466647a4ba5`) that reserves both package names. It has no build provenance, and npm's implicit `latest` tag points at it. The first stable tags (see Native stable release) move `latest` to `0.1.0` with provenance.
 
-```bash
-pnpm add @vllnt/ui-native@canary
-```
-
-Only after the first synchronized pair is visible, both `canary` tags point at it, fresh packed-consumer validation passes, and the physical-device/accessibility requirements in the Native changelog are satisfied, update the native manifest to `availability: "package"` and `installation.available: true` in a reviewed PR, then verify the website, llms projections, MCP, and fresh-install smoke test together.
+`packages/ui-native/registry.json` already reports `channel: "stable"`, `availability: "package"` and `installation.available: true` with the command `pnpm add @vllnt/ui-native`, and the website, llms files and MCP read it. Merge the release-preparation PR right before the tags, so what readers see matches what npm serves. Then run the fresh-install smoke test against the stable tarballs.
 
 ## Native stable release (core and native)
 
@@ -146,7 +142,7 @@ Order: tag `ui-core-vX.Y.Z`, wait until it is visible on npm, then tag `ui-nativ
 
 Prerequisites (owner actions):
 
-- The owner lifts the native validation hold and approves native publication. The canary variables in `native-canary.yml` do not affect this workflow.
+- The owner approves native publication. The canary variables in `native-canary.yml` do not affect this workflow.
 - A trusted publisher on npm for each package (repository `vllnt/ui`, workflow `native-release.yml`, environment `npm-release`).
 - The `npm-release` environment's deployment rules allow `ui-core-v*.*.*` and `ui-native-v*.*.*`, and a tag ruleset restricts who can create them.
 - A release PR on `main` bumps `packages/<pkg>/package.json` and cuts `## [X.Y.Z] - YYYY-MM-DD` in `packages/<pkg>/CHANGELOG.md`, replacing any `- Unreleased` marker; the guard rejects a heading that still says Unreleased.
@@ -217,7 +213,7 @@ npm view @vllnt/ui@latest version
 - Undo a mistaken deprecation with `npm deprecate "@vllnt/ui@$BAD" ""` or `npm undeprecate "@vllnt/ui@$BAD"`.
 - `latest` going back only changes what an unpinned `npm install @vllnt/ui` gets. A range such as `^0.4.0` still matches `BAD` and a lockfile keeps it. npm prefers a version that is not deprecated, so once the patch exists a range moves to it. `^0.3.0` never matches 0.4.x.
 - No workflow change is needed to release the patch. `release-guard.mjs dist-tag` compares with the current `latest`, now `GOOD`, so a higher patch takes `latest` back.
-- `@vllnt/ui-core` and `@vllnt/ui-native` have no stable yet. Their `latest` is the bootstrap pre-release named in [Experimental native canaries](#experimental-native-canaries), which is their `GOOD`. Once a stable exists, use the same commands for each package. Native pins one exact core version, so withdraw both when the fault is in core.
+- Until `@vllnt/ui-core` and `@vllnt/ui-native` have a stable on npm, their `latest` is the bootstrap pre-release named in [Native canaries](#native-canaries), which is their `GOOD`. From the first stable on, `GOOD` is the last good stable. Use the same commands for each package. Native pins one exact core version, so withdraw both when the fault is in core.
 
 ### 2. Move the `canary` tag
 

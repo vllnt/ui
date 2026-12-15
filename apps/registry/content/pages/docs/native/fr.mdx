@@ -1,31 +1,31 @@
 ---
-title: Composants React Native dans 0.4.0
-description: Explorez les composants React Native de VLLNT UI 0.4.0 pour iOS et Android, les jetons partages, les contrats natifs et la disponibilite en source.
+title: Composants React Native
+description: Explorez les composants React Native de VLLNT UI pour iOS et Android, les jetons partages, les contrats natifs et le paquet @vllnt/ui-native sur npm.
 type: docs
 og:
-  title: Composants React Native dans 0.4.0
-  description: Composants React Native pour iOS et Android dans VLLNT UI 0.4.0, disponibles en source
+  title: Composants React Native
+  description: Composants React Native pour iOS et Android, publies sur npm sous le nom @vllnt/ui-native
   type: docs
 ---
 
-# Composants React Native dans 0.4.0
+# Composants React Native
 
 `@vllnt/ui-native` est un renderer separe, construit avec les memes jetons de design et contrats d'options portables que `@vllnt/ui`. Le paquet web stable reste inchange : le web utilise le DOM, ui-sdk, Tailwind CSS et CVA ; le natif utilise les primitives React Native, `StyleSheet`, les API d'accessibilite natives et des services de plateforme injectes.
 
-## Disponibilite actuelle
+## Installation
 
-Le renderer est **en pre-version et disponible uniquement en source**. Son paquet npm n'a aucune version supportee ; une pre-version amorcee manuellement pour reserver le nom existe sans provenance de build. La commande prevue ci-dessous est de la documentation, pas une action d'installation fonctionnelle :
+Le renderer est publie sur npm et depend de `@vllnt/ui-core`, qui porte les contrats partages :
 
 ```bash
-pnpm add @vllnt/ui-native@canary
+pnpm add @vllnt/ui-core @vllnt/ui-native
 ```
 
-Utilisez-la seulement quand le manifeste natif indique `availability: "package"` et `installation.available: true`. D'ici la, evaluez localement le source du depot et le catalogue Expo prive.
+Le tag `latest` est la version stable. Le tag `canary` est le canal d'apercu : un build de `main` que vous pouvez essayer avant sa publication (`pnpm add @vllnt/ui-core@canary @vllnt/ui-native@canary`). Installez les deux paquets depuis le meme canal.
 
 - Paquet : `@vllnt/ui-native`
-- Canal : `canary` prevu ; aucun chemin `latest`
+- Canaux : `latest` (stable) et `canary` (apercu)
 - Exigences : React 19.1+ et React Native 0.81+
-- Inventaire : 171 modules source
+- Inventaire : 179 modules de composants
 - Manifeste : [`/r/native/registry.json`](/r/native/registry.json)
 
 ## Configurer un theme
@@ -96,6 +96,6 @@ Les clients machine peuvent utiliser :
 
 ## Limite de validation
 
-Les controles du depot incluent le lint, le typecheck strict, les tests Jest d'interaction, les limites du renderer, la derive entre exports et manifeste, la resolution du paquet archive, Expo Doctor et les exports Metro Android/iOS. La version native stable reste bloquee tant que les preuves sur appareil physique, VoiceOver, TalkBack, migration, observabilite et retour arriere n'existent pas.
+Les controles du depot incluent le lint, le typecheck strict, les tests Jest d'interaction, les limites du renderer, la derive entre exports et manifeste, la resolution du paquet archive, Expo Doctor et les exports Metro Android/iOS. Chaque paire canary est aussi installee depuis les archives npm dans une app Expo vierge, puis exportee pour iOS et Android. Ces controles tournent dans Jest et Metro, pas sur du materiel : un passage sur appareil physique avec VoiceOver et TalkBack ne fait pas encore partie de la barriere de publication, donc testez vos propres ecrans sur un appareil.
 
 Le paquet ne depend ni du DOM, ni de ui-sdk, ni de Tailwind CSS, ni de NativeWind, ni des globales navigateur. `@vllnt/ui` reste le renderer web stable avec son API et son chemin de publication existants.

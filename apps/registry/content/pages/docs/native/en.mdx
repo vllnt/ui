@@ -1,31 +1,31 @@
 ---
-title: React Native components in 0.4.0
-description: Explore VLLNT UI 0.4.0 React Native components for iOS and Android, shared design tokens, native contracts and source-only availability.
+title: React Native components
+description: Explore VLLNT UI React Native components for iOS and Android, shared design tokens, native contracts and the @vllnt/ui-native package on npm.
 type: docs
 og:
-  title: React Native components in 0.4.0
-  description: Source-only React Native components for iOS and Android in VLLNT UI 0.4.0
+  title: React Native components
+  description: React Native components for iOS and Android, published on npm as @vllnt/ui-native
   type: docs
 ---
 
-# React Native components in 0.4.0
+# React Native components
 
 `@vllnt/ui-native` is a separate renderer built on the same authored design tokens and portable option contracts as `@vllnt/ui`. The stable web package is unchanged: web uses the DOM, ui-sdk, Tailwind CSS, and CVA; native uses React Native core primitives, `StyleSheet`, native accessibility APIs, and injected platform services.
 
-## Current availability
+## Install
 
-The renderer is **source-only and pre-release**. Its npm package has no supported release; a manually bootstrapped name-reservation pre-release exists without build provenance. The planned command below is documentation, not a working installation action:
+The renderer is published on npm and depends on `@vllnt/ui-core`, which holds the shared contracts:
 
 ```bash
-pnpm add @vllnt/ui-native@canary
+pnpm add @vllnt/ui-core @vllnt/ui-native
 ```
 
-Use it only after the native manifest reports `availability: "package"` and `installation.available: true`. Until then, evaluate the repository source and private Expo catalog locally.
+The `latest` tag is the stable release. The `canary` tag is the preview channel: a build of `main` that you can try before it is released (`pnpm add @vllnt/ui-core@canary @vllnt/ui-native@canary`). Install both packages from the same channel.
 
 - Package: `@vllnt/ui-native`
-- Channel: planned `canary`; no `latest` path exists
+- Channels: `latest` (stable) and `canary` (preview)
 - Requirements: React 19.1+ and React Native 0.81+
-- Inventory: 171 source modules
+- Inventory: 179 component modules
 - Manifest: [`/r/native/registry.json`](/r/native/registry.json)
 
 ## Set up a theme
@@ -96,6 +96,6 @@ Machine clients can use:
 
 ## Verification boundary
 
-Repository checks include lint, strict typecheck, Jest interaction tests, renderer boundary checks, generated export/manifest drift, packed-package resolution, Expo Doctor, and Android/iOS Metro exports. Stable native release remains blocked until physical-device, VoiceOver, TalkBack, migration, observability, and rollback evidence exists.
+Repository checks include lint, strict typecheck, Jest interaction tests, renderer boundary checks, generated export/manifest drift, packed-package resolution, Expo Doctor, and Android/iOS Metro exports. Each canary pair is also installed from the npm tarballs in a clean Expo app and exported for iOS and Android. These checks run in Jest and Metro, not on hardware: a physical-device pass with VoiceOver and TalkBack is not yet part of the release gate, so test your own screens on a device.
 
 The package has no DOM, ui-sdk, Tailwind CSS, NativeWind, or browser-global dependency. `@vllnt/ui` remains the stable web renderer with its existing API and release path.
