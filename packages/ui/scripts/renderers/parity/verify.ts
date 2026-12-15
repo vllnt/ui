@@ -9,13 +9,17 @@ const checkout = gitIn(process.cwd())("rev-parse", "--show-toplevel");
 const git = gitIn(checkout);
 const sha = verifyRevision(git);
 const target = process.argv[2] ?? "react";
+const peerModules: Readonly<Record<string, string[]>> = {
+  vue: ["packages/ui-vue/node_modules"],
+  svelte: ["packages/ui-svelte/node_modules"],
+};
 const cache = join(homedir(), ".cache", "ui");
 await mkdir(cache, { recursive: true });
 const directory = await mkdtemp(join(cache, "renderer-snapshot-"));
 
 try {
   const { root, snapshotSha256 } = await archiveRevision(checkout, sha, directory);
-  stageDependencies(checkout, root, target === "vue" ? ["packages/ui-vue/node_modules"] : []);
+  stageDependencies(checkout, root, peerModules[target] ?? []);
   const run = join(directory, "run");
   await mkdir(run);
   const output = process.env.RENDERER_PARITY_EVIDENCE;

@@ -19,6 +19,11 @@ All notable changes to `@vllnt/ui-core` are documented in this file.
 
 ### Changed
 
+- The dark `nativeTokens` and `tamaguiTokens` surfaces are pure black, as on the
+  web: `background`, `card` and `popover` are `#000000` (were `#050505` and
+  `#0a0a0a`), and the dark depth steps and solid glass tints follow. `muted`
+  stays `#262626`, so tracks and skeletons stay visible (#622).
+
 - Document Button's web slot, disabled state, and native form behavior in the shared contract.
 
 - The Heading contract records a default level of 2 and describes the
@@ -33,9 +38,9 @@ All notable changes to `@vllnt/ui-core` are documented in this file.
 
 - The PaaS product theme's dark `card`, `popover` and `muted` are now
   `#000000` (`productThemes.paas` and `tamaguiThemes.paas_dark`), following
-  the web's pure-black dark surfaces. `nativeTokens` and `tamaguiTokens` keep
-  their dark values (`#050505` page, `#0a0a0a` card and popover, `#262626`
-  muted).
+  the web's pure-black dark surfaces. The dark `nativeTokens` and
+  `tamaguiTokens` `background`, `card` and `popover` are `#000000` too, and
+  their `muted` stays `#262626`.
 
 ### Added
 
@@ -102,6 +107,7 @@ All notable changes to `@vllnt/ui-core` are documented in this file.
   field. An unknown name, a repeated name, an empty list or a value that is not
   a list is rejected, and the message for an unknown name lists the valid ones
   (#680).
+
 - The `InputIntentName` type is exported from the root and from `./scene`, as
   it already is from `./spatial` (#680).
 
@@ -109,6 +115,7 @@ All notable changes to `@vllnt/ui-core` are documented in this file.
   runtime dependencies: intent types and `intentKeys`, `gestureToIntent`, a
   fail-closed `matchVoiceIntent`, `normalizeIntentTarget`, a manual intent
   provider, `polarAngles` and `polarRadius` for round items (#680).
+
 - `@vllnt/ui-core/scene` adds the scene description an agent streams, with
   zero runtime dependencies: scene types, `depthOffset`, `sortByDepth` and
   `validateSceneSpec`, which rejects unknown keys, repeated intents and arrays
@@ -136,5 +143,11 @@ All notable changes to `@vllnt/ui-core` are documented in this file.
   no earlier than the next major.
 
 ### Fixed
+
+- `glass.mutedForeground` and `glass.input` hold 4.5:1 and 3:1 on the regular
+  and the dense tint over a white, a grey and a black backdrop. The regular
+  tint failed: 4.11:1 and 2.78:1 on light over black, 4.18:1 and 2.46:1 on
+  dark over white. Light is now `#393939` and `#535353`, dark `#dddddd` and
+  `#b6b6b6` (`color.glass-muted-foreground`, `color.glass-input`; #622).
 
 - `createNativeTheme` keeps the default token when an override value is `undefined` instead of erasing it, and reports `colorScheme: "light"` for any scheme other than `"dark"` instead of echoing an invalid value.

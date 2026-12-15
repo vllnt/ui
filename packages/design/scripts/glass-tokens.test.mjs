@@ -92,8 +92,8 @@ const r8Modes = [
   ["material.glass.tint-dense-bottom", "color", { dark: "#121212D1", light: "#FFFFFFD6" }],
   ["material.glass.hairline-edge", "color", { dark: "#FFFFFF1A", light: "#00000014" }],
   ["material.glass.sheen-opacity", "opacity", { dark: "0.17", light: "1" }],
-  ["color.glass-muted-foreground", "color", { dark: "#D4D4D4", light: "#404040" }],
-  ["color.glass-input", "color", { dark: "#A3A3A3", light: "#595959" }],
+  ["color.glass-muted-foreground", "color", { dark: "#DDDDDD", light: "#393939" }],
+  ["color.glass-input", "color", { dark: "#B6B6B6", light: "#535353" }],
 ];
 
 /** `vllnt/material/solid`: every glass opacity 1, card tint, border lines, no blur, raised shadows. */

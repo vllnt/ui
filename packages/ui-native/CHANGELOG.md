@@ -16,6 +16,7 @@ All notable changes to `@vllnt/ui-native` are documented in this file.
 
 ### Changed
 
+- The dark theme is pure black, as on the web: `background`, `card` and `popover` are `#000000` (were `#050505` and `#0a0a0a`), so a dark `GlassSurface` in its solid fallback is `#000000` too. `muted` stays `#262626`, so tracks and skeletons stay visible (#622).
 - `ThemeProvider` imports its theme values from `@vllnt/ui-core/theme` instead of the `@vllnt/ui-core` root, so an app bundles 8.8 KB of ui-core instead of all of it (75 KB raw: web tokens, contracts, Tamagui tables). Metro, Expo's default bundler, does not tree-shake, so this saves every native app about 41 KB minified (9.5 KB gzip), measured with `expo export` for iOS. The published `@vllnt/ui-core` dependency is the exact version built from the same commit, which has the subpath. Size budgets are lowered to match.
 - The build no longer splits code: `dist` has no shared `chunk-*.js` file, and no module imports one. Exports are unchanged. Every module used to import a 390 B shim chunk, and Metro kept each of those imports.
 - `pnpm -F @vllnt/ui-native size` checks bundle-size budgets in `pnpm ci:native`: esbuild minified and gzip sizes for `ThemeProvider` + `Button`, five common components and `export *`, and a Metro-style walk of every static import from each published entry, with a cap on the `@vllnt/ui-core` bytes it reaches. Budgets live in `scripts/size-budget.json`.
@@ -23,6 +24,7 @@ All notable changes to `@vllnt/ui-native` are documented in this file.
 
 ### Fixed
 
+- `GlassSurface` muted text (`useGlassTextColor("muted")`) and the glass input border hold 4.5:1 and 3:1 on the regular and the dense tint over a white, a grey and a black backdrop. The regular tint failed: 4.11:1 and 2.78:1 on light over black, 4.18:1 and 2.46:1 on dark over white. The tokens `glass.mutedForeground` and `glass.input` are `#393939` and `#535353` on light, `#dddddd` and `#b6b6b6` on dark (#622).
 - The build writes `dist/subpaths` after tsup exits instead of from tsup's `onSuccess`. `onSuccess` fires when the JS build ends, while the DTS build's clean of every `dist/**/*.d.ts` can land later and delete all subpath `.d.ts` files, so `pack:check` failed when the DTS build was slow.
 
 ## [0.1.0] - 2026-11-20

@@ -250,13 +250,13 @@ export const designTokens = {
       "role": "Brighter hairline of the top depth steps, depth.z-3 (floating) and depth.z-4 (modal). Light equals border; dark is #3a3a3a, one step above border, on the pure black surface"
     },
     "glass-input": {
-      "light": "0.464 0 0",
-      "dark": "0.7155 0 0",
+      "light": "0.4423 0 0",
+      "dark": "0.7763 0 0",
       "role": "Control boundary inside a glass surface (3:1 against the glass over a white, black or mid backdrop). Replaces input within glass"
     },
     "glass-muted-foreground": {
-      "light": "0.3715 0 0",
-      "dark": "0.8699 0 0",
+      "light": "0.3446 0 0",
+      "dark": "0.8975 0 0",
       "role": "Secondary text inside a glass surface (4.5:1 against the glass over a white, black or mid backdrop). Replaces muted-foreground within glass"
     },
     "badge-label": {
@@ -1405,7 +1405,7 @@ export const nativeDepthTokens = {
         "shadowOpacity": 0,
         "shadowRadius": 0
       },
-      "surface": "#050505",
+      "surface": "#000000",
       "tint": 0.82
     },
     "z-1": {
@@ -1421,7 +1421,7 @@ export const nativeDepthTokens = {
         "shadowOpacity": 0,
         "shadowRadius": 0
       },
-      "surface": "#0a0a0a",
+      "surface": "#000000",
       "tint": 0.82
     },
     "z-2": {
@@ -1437,7 +1437,7 @@ export const nativeDepthTokens = {
         "shadowOpacity": 0,
         "shadowRadius": 0
       },
-      "surface": "#0a0a0a",
+      "surface": "#000000",
       "tint": 0.82
     },
     "z-3": {
@@ -1453,7 +1453,7 @@ export const nativeDepthTokens = {
         "shadowOpacity": 0,
         "shadowRadius": 0
       },
-      "surface": "#0a0a0a",
+      "surface": "#000000",
       "tint": 0.9
     },
     "z-4": {
@@ -1469,7 +1469,7 @@ export const nativeDepthTokens = {
         "shadowOpacity": 0,
         "shadowRadius": 0
       },
-      "surface": "#0a0a0a",
+      "surface": "#000000",
       "tint": 0.9
     }
   },
@@ -1897,11 +1897,11 @@ export const productThemes = {
 /** Plain object for Tamagui's `createTokens`; this package does not depend on Tamagui. */
 export const tamaguiTokens = {
   "color": {
-    "backgroundDark": "#050505",
+    "backgroundDark": "#000000",
     "foregroundDark": "#ffffff",
-    "cardDark": "#0a0a0a",
+    "cardDark": "#000000",
     "cardForegroundDark": "#ffffff",
-    "popoverDark": "#0a0a0a",
+    "popoverDark": "#000000",
     "popoverForegroundDark": "#ededed",
     "primaryDark": "#ffffff",
     "primaryForegroundDark": "#000000",
