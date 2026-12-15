@@ -101,7 +101,7 @@ The browser activates an enabled native button on Enter and Space. A slotted lin
 
 The model specifies `type="button"` for the renderer-owned root when omitted. Explicit `submit` and `reset` use native form behavior, including the `form` attribute for an external form and `name` and `value` for the submitter. A supplied root retains its native defaults and semantics.
 
-With `asChild`, apply the Button classes and forwarded props to the single supplied element. Its own attributes take precedence and its classes follow the Button classes. In Web Components the supplied element cannot be another `vllnt-*` element: the host warns once and renders its own button around it.
+With `asChild`, apply the Button classes and forwarded props to the single supplied element. Its own attributes take precedence and its classes follow the Button classes. In Web Components the supplied element cannot be another Web Component host: the host warns once and renders its own button around it.
 
 The renderer model specifies a direct button for Vue, Svelte, and Solid and a light-DOM button for Web Components. The custom element host keeps `disabled`, `type`, `form`, `name`, `value`, and every `aria-*` attribute as inputs and mirrors them to the root. Every other attribute, including `id`, `slot`, `hidden`, `title`, and `data-*`, stays on the host. The root owns the role, accessible name, and focus stop.
 

@@ -57,11 +57,18 @@ type DefinitionButtonRoot = {
       readonly attributes: {
         readonly disabled: "presence";
         /**
-         * The only attributes that reach the root. The host keeps its own copy, so an edit or removal through any
-         * API updates the root. Every other attribute, including `id`, `slot`, `part`, `exportparts`, `hidden`, `role`,
-         * `tabindex` and `data-*`, stays on the host.
+         * Attributes copied to the root. The host keeps its own copy, so an edit or removal through any API updates
+         * the root. All other attributes, including `id`, `slot`, `part`, `exportparts`, `hidden`, `role`, `tabindex`
+         * and `data-*`, stay on the host.
          */
-        readonly mirror: readonly ["disabled", "type", "form", "name", "value", "aria-*"];
+        readonly mirror: readonly [
+          "disabled",
+          "type",
+          "form",
+          "name",
+          "value",
+          "aria-*",
+        ];
         /** Remove the forwarded value without clearing authored child attributes or the owned type default. */
         readonly mirroredRemoval: "clear-mirror";
         /** Read initial attributes and observe additions, changes and removals after connect. */
