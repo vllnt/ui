@@ -4745,6 +4745,43 @@
     ],
     "title": "Object Inspector"
   },
+  "orbital-menu": {
+    "category": "overlay",
+    "defaultStoryId": "overlay-orbitalmenu--default",
+    "description": "A toolbar of actions on rings around a hub, always on screen, reachable by pointer, key, voice, gesture or agent.",
+    "name": "orbital-menu",
+    "platforms": [
+      "web",
+      "native"
+    ],
+    "stories": [
+      {
+        "id": "overlay-orbitalmenu--default",
+        "name": "Default"
+      },
+      {
+        "id": "overlay-orbitalmenu--two-rings",
+        "name": "Two Rings"
+      },
+      {
+        "id": "overlay-orbitalmenu--toggles",
+        "name": "Toggles"
+      },
+      {
+        "id": "overlay-orbitalmenu--with-disabled-item",
+        "name": "With Disabled Item"
+      },
+      {
+        "id": "overlay-orbitalmenu--danger-item",
+        "name": "Danger Item"
+      },
+      {
+        "id": "overlay-orbitalmenu--dismissible",
+        "name": "Dismissible"
+      }
+    ],
+    "title": "Orbital Menu"
+  },
   "order-book": {
     "category": "data",
     "defaultStoryId": "data-orderbook--default",

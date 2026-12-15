@@ -1,0 +1,31 @@
+---
+title: "Orbital Menu"
+description: "Une barre d'actions sur des anneaux autour d'un centre, toujours visible, accessible au pointeur, au clavier, a la voix, au geste ou par un agent."
+keywords:
+  - "menu orbital"
+  - "barre d'outils radiale"
+  - "menu orbital react"
+  - "menu orbital shadcn"
+---
+
+Orbital Menu place une barre d'actions sur des anneaux autour d'un centre, par exemple les outils d'un canevas ou d'une carte. Huit elements remplissent un anneau et d'autres anneaux s'ajoutent vers l'exterieur quand la liste grandit. Un pointeur, une touche, une commande vocale, un geste ou un agent atteignent chaque element, et chacun lance la meme action.
+
+<Preview />
+
+## Installation
+
+Le registre installe la version canary de `@vllnt/ui`, car Orbital Menu a besoin d'`IntentScope`, ajoute apres la 0.5.0.
+
+<Install />
+
+## Accessibilite
+
+Le menu est une barre d'outils WAI-ARIA avec un seul arret de tabulation. Les fleches, Debut et Fin passent d'un element a l'autre d'un anneau a l'autre, en boucle, Entree et Espace lancent l'element actif, et Tab sort de la barre. Echap et une demande `dismiss` appellent `onDismiss` et ne cachent jamais la barre : l'application decide ce que fermer veut dire. Chaque element affiche son libelle, et ce libelle est son nom accessible. Un element avec `pressed` est une bascule et definit `aria-pressed`. Dans un `IntentScope`, une demande vocale, gestuelle ou d'agent lance le meme code que la touche. Un element avec `tone="danger"` demande deux requetes `activate` en 5 secondes et le dit dans un message d'etat. Un appui ou une touche le lance tout de suite.
+
+## Source
+
+<Code />
+
+## Stories
+
+<Stories />
