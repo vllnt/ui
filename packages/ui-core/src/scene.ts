@@ -1,0 +1,190 @@
+import { type InputIntentName, inputIntents } from "./spatial";
+
+const depthSteps = {
+  "z-0": 0,
+  "z-1": 2,
+  "z-2": 8,
+  "z-3": 16,
+  "z-4": 32,
+} as const;
+const sceneKinds = ["hud", "label", "panel"] as const;
+const sceneAnchors = ["camera", "world"] as const;
+
+export type SceneDepth = keyof typeof depthSteps;
+
+export type ScenePlacement = {
+  /** Default `"world"`. */
+  readonly anchor?: (typeof sceneAnchors)[number];
+  readonly billboard?: boolean;
+  /** A role from the depth tokens. */
+  readonly depth?: SceneDepth;
+  /** Metres. */
+  readonly position: readonly [x: number, y: number, z: number];
+  /** Radians. */
+  readonly rotation?: readonly [x: number, y: number, z: number];
+};
+
+export type SceneNode = {
+  readonly id: string;
+  readonly intents?: readonly InputIntentName[];
+  readonly kind: (typeof sceneKinds)[number];
+  /** Becomes the accessible name. */
+  readonly label: string;
+  readonly placement: ScenePlacement;
+};
+
+export type SceneSpec = {
+  readonly nodes: readonly SceneNode[];
+  readonly version: 1;
+};
+
+/**
+ * Metres to push a layer toward the viewer. The pixel steps are the
+ * `depth.*.offset` design tokens (0, 2, 8, 16, 32).
+ * @param depth - The layer.
+ * @param metresPerPx - Scale. Default 0.001, so 1000 px is a metre.
+ * @returns Metres.
+ */
+export function depthOffset(depth: SceneDepth, metresPerPx = 0.001): number {
+  return depthSteps[depth] * metresPerPx;
+}
+
+/**
+ * Order items back to front by depth. An item with no depth counts as `z-0`.
+ * Items at one depth keep their order.
+ * @param items - Anything with a placement.
+ * @returns A new list.
+ */
+export function sortByDepth<T extends { readonly placement: ScenePlacement }>(
+  items: readonly T[],
+): readonly T[] {
+  const rank = (item: T): number => depthSteps[item.placement.depth ?? "z-0"];
+  return [...items].sort((a, b) => rank(a) - rank(b));
+}
+
+type Rule = readonly [
+  valid: (value: unknown) => boolean,
+  expected: string,
+  required?: boolean,
+];
+type Table = {
+  readonly owner: string;
+  readonly rules: Readonly<Record<string, Rule>>;
+};
+
+function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isList(value: unknown): value is readonly unknown[] {
+  return Array.isArray(value);
+}
+
+function isText(value: unknown): boolean {
+  return typeof value === "string" && value.trim() !== "";
+}
+
+function isTriple(value: unknown): boolean {
+  return (
+    isList(value) && value.length === 3 && [...value].every(Number.isFinite)
+  );
+}
+
+function oneOf(names: readonly string[]): (value: unknown) => boolean {
+  return (value) => typeof value === "string" && names.includes(value);
+}
+
+function choice(names: readonly string[], required = false): Rule {
+  return [oneOf(names), `one of ${names.join(", ")}`, required];
+}
+
+function isIntents(value: unknown): boolean {
+  return (
+    isList(value) &&
+    [...value].every(oneOf(inputIntents)) &&
+    new Set(value).size === value.length
+  );
+}
+
+const sceneTable: Table = {
+  owner: "scene",
+  rules: {
+    nodes: [isList, "list", true],
+    version: [(value) => value === 1, "1", true],
+  },
+};
+
+const placementTable: Table = {
+  owner: "placement",
+  rules: {
+    anchor: choice(sceneAnchors),
+    billboard: [(value) => typeof value === "boolean", "true or false"],
+    depth: choice(Object.keys(depthSteps)),
+    position: [isTriple, "[x, y, z]", true],
+    rotation: [isTriple, "[x, y, z]"],
+  },
+};
+
+const nodeTable = (unique: boolean): Table => ({
+  owner: "node",
+  rules: {
+    id: [(value) => unique && isText(value), "unique text", true],
+    intents: [
+      isIntents,
+      `a list of unique names from ${inputIntents.join(", ")}`,
+    ],
+    kind: choice(sceneKinds, true),
+    label: [isText, "text", true],
+    placement: [isRecord, "object", true],
+  },
+});
+
+const fieldPath = (path: string, name: string): string =>
+  path === "" ? name : `${path}.${name}`;
+
+function problems(value: unknown, path: string, table: Table): string[] {
+  if (!isRecord(value))
+    return [`${path === "" ? table.owner : path}: expected object`];
+  const entries = Object.entries(table.rules);
+  const known = new Set(entries.map(([name]) => name));
+  return [
+    ...entries.flatMap(([name, [valid, expected, required]]) => {
+      const field = value[name];
+      const wrong = field === undefined ? required === true : !valid(field);
+      return wrong ? [`${fieldPath(path, name)}: expected ${expected}`] : [];
+    }),
+    ...Object.keys(value)
+      .filter((key) => !known.has(key))
+      .map((key) => `${fieldPath(path, key)}: is not a ${table.owner} field`),
+  ];
+}
+
+function nodeProblems(node: unknown, index: number, unique: boolean): string[] {
+  const path = `nodes[${String(index)}]`;
+  const placement = isRecord(node) ? node.placement : undefined;
+  return [
+    ...problems(node, path, nodeTable(unique)),
+    ...(isRecord(placement)
+      ? problems(placement, `${path}.placement`, placementTable)
+      : []),
+  ];
+}
+
+/**
+ * Check a value that should be a `SceneSpec`, such as `snapshot.state` after
+ * agent events fold. The result lists each problem as a path and what is
+ * wrong: a missing or wrong field, a key the object does not have, a repeated
+ * id or a repeated intent.
+ * @param value - Anything.
+ * @returns The problems. Empty when the value is a valid scene.
+ */
+export function validateSceneSpec(value: unknown): readonly string[] {
+  const nodes = isRecord(value) && isList(value.nodes) ? value.nodes : [];
+  const ids = nodes.map((node) => (isRecord(node) ? node.id : undefined));
+  return [
+    ...problems(value, "", sceneTable),
+    ...nodes.flatMap((node, index) =>
+      nodeProblems(node, index, ids.indexOf(ids[index]) === index),
+    ),
+  ];
+}

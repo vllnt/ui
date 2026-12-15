@@ -6,7 +6,7 @@ import {
   createAgentUiSnapshot,
   reduceAgentUiEvent,
 } from "./agent";
-import { type SceneNode, type SceneSpec, validateSceneSpec } from "./spatial";
+import { type SceneNode, type SceneSpec, validateSceneSpec } from "./scene";
 
 type Body<TEvent> = TEvent extends AgentUiEventV1
   ? Omit<TEvent, "seq" | "streamId" | "version">

@@ -111,7 +111,7 @@ Six rules:
 3. **Nothing is hover-only.** Every tooltip, hover card or hover detail also opens on `focus-visible` and on long-press. This is WCAG 1.4.13. Today no test checks the focus path of `Tooltip` or `HoverCard`.
 4. **Every action has a key.** An intent is an input, not a feature. It calls the function a key calls. A component never ships an action that only a gesture or a voice can do. This is WCAG 2.1.1.
 5. **Gaze never activates.** Gaze highlights, with the hover tokens. Activation needs a key, a pinch, a spoken command, a press or an agent. A long look is not consent.
-6. **Danger needs two.** An `activate` intent from voice, a gesture or an agent, on a `tone="danger"` item, first moves focus to the item and announces it. A second `activate` within 5 seconds runs it. An intent never skips a confirmation the host asks for.
+6. **Danger needs two.** An `activate` intent from voice, a gesture or an agent, on a `tone="danger"` item, first moves focus to the item and announces it. A second `activate` on the same item within 5 seconds runs it. An intent never skips a confirmation the host asks for.
 
 The four intents and the keys that run the same action. `intentKeys` in `@vllnt/ui-core/spatial` holds the same table.
 
@@ -127,7 +127,7 @@ Each rule gets a test whose failure message names the fix, like `muted-state-fee
 - **A1:** a `hover:` class on a component with no interactive role or element fails.
 - **A2:** a Tooltip or HoverCard trigger with no focus path fails.
 - **A3:** an interactive component with no `focus-visible` style fails.
-- **A4:** a component whose contract lists `intents` fails unless each intent has the same visible effect as its key. The message names the missing action. The `intents` field lands with the first component that uses it.
+- **A4:** a component whose contract lists `intents` fails unless each intent has the same effect (the same callback log) as its key. The message names the missing action. The `intents` field lands with the first component that uses it.
 - **A5:** a `tone="danger"` item runs only on the second intent.
 
 ### 4.3 Input-agnostic targets
@@ -145,6 +145,8 @@ The sizes stay 24, 44 and 60. Code agrees: 44 is today's `size.target.min` (`tok
 **Hit areas and visible sizes.** Controls with room around them can use a transparent `::after` to reach `--target-min` while keeping their visible size and layout. Text fields and edge-to-edge tabs and segments use the target minimum for visible dimensions and can reach 60 px in spatial mode. Breakpoints are independent of input mode. See [Touch targets](../../DESIGN.md#touch-targets).
 
 **Native.** ui-core exports the three tokens. `@vllnt/ui-native` uses `touch` by default and reads it in place of its local 44 (`interaction-state.ts:71`). A future spatial renderer uses `spatial`.
+
+**Ring layouts.** `polarRadius` in `@vllnt/ui-core/spatial` treats each item as a circle of diameter `targetMin`. Neighbour centres sit `targetMin + gap` apart, so the circles never overlap and `gap` is the space between their edges, the spacing circle of WCAG 2.5.8. The browser spec for a ring (S2) therefore measures the distance between circles, not the overlap of bounding boxes. The square boxes of round items can overlap at the corners and still pass.
 
 ### 4.4 Motion
 

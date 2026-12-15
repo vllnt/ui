@@ -121,6 +121,8 @@ describe("@vllnt/ui-core stays renderer-free", () => {
         "index.ts",
         "generated/design-tokens.ts",
         "renderer-free.test.ts",
+        "scene.ts",
+        "spatial.ts",
       ]),
     );
   });
