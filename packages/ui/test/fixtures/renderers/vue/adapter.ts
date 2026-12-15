@@ -4,6 +4,8 @@ import { createApp, h, nextTick, ref, shallowReactive, type App, type VNode } fr
 import type { AdditionalInput, BadgeInput, RendererAdapter } from "../../../../scripts/renderers/parity/contract.ts";
 import type { VueRegistrations } from "../../../../scripts/renderers/targets/vue/behavior.ts";
 
+document.head.append(Object.assign(document.createElement("style"), { textContent: "[data-mount] > span { position: relative; left: 1px }" }));
+
 /** Mount a view of the input and keep it live, so `update` renders the way an app's reactive state does. */
 function adapter<Input extends object>(view: (input: Input) => VNode): RendererAdapter<Input> {
   const mounts = new WeakMap<HTMLElement, { app: App; state: { input: Input } }>();
