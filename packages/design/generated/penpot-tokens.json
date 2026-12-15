@@ -702,11 +702,11 @@
         "$type": "color"
       },
       "glass-input": {
-        "$value": "#A3A3A3",
+        "$value": "#B6B6B6",
         "$type": "color"
       },
       "glass-muted-foreground": {
-        "$value": "#D4D4D4",
+        "$value": "#DDDDDD",
         "$type": "color"
       },
       "badge-label": {
@@ -1001,11 +1001,11 @@
         "$type": "color"
       },
       "glass-input": {
-        "$value": "#595959",
+        "$value": "#535353",
         "$type": "color"
       },
       "glass-muted-foreground": {
-        "$value": "#404040",
+        "$value": "#393939",
         "$type": "color"
       },
       "badge-label": {
@@ -1217,11 +1217,11 @@
         "$type": "color"
       },
       "glass-input": {
-        "$value": "#A3A3A3",
+        "$value": "#B6B6B6",
         "$type": "color"
       },
       "glass-muted-foreground": {
-        "$value": "#D4D4D4",
+        "$value": "#DDDDDD",
         "$type": "color"
       },
       "badge-label": {
@@ -1548,11 +1548,11 @@
         "$type": "color"
       },
       "glass-input": {
-        "$value": "#595959",
+        "$value": "#535353",
         "$type": "color"
       },
       "glass-muted-foreground": {
-        "$value": "#404040",
+        "$value": "#393939",
         "$type": "color"
       },
       "badge-label": {
