@@ -1,9 +1,4 @@
-import {
-  type ReactElement,
-  type ReactNode,
-  StrictMode,
-  useState,
-} from "react";
+import { type ReactElement, type ReactNode, StrictMode, useState } from "react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
