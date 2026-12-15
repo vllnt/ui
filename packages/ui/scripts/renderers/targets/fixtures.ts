@@ -138,19 +138,26 @@ function declarations(style: string) {
   return style.split(";").map((declaration) => declaration.replace(/\s*:\s*/, ":").trim()).filter(Boolean).sort().join(";");
 }
 
-function describe(node: Node): string {
+function describe(node: Node, comments: boolean): string {
   if (!isElement(node)) return `#${node.nodeType}:${node.textContent}`;
   const attributes = [...node.attributes]
     .map(({ name, value }) => `${name}=${JSON.stringify(name === "style" ? declarations(value) : value)}`)
     .sort();
-  return `<${node.localName} ${attributes.join(" ")}>${[...node.childNodes].map(describe).join("")}</${node.localName}>`;
+  return `<${node.localName} ${attributes.join(" ")}>${describeAll(node.childNodes, comments).join("")}</${node.localName}>`;
+}
+
+function describeAll(nodes: Iterable<Node>, comments: boolean) {
+  return [...nodes].filter((node) => comments || node.nodeType !== 8).map((node) => describe(node, comments));
 }
 
 const parser = new JSDOM().window.document;
 
-/** Markup in a form that ignores attribute order and the spelling of style declarations, and nothing else. */
-export function canonical(markup: string) {
+/**
+ * Markup in a form that ignores attribute order and the spelling of style declarations, and nothing else.
+ * A framework that marks its anchors with comments passes `comments: false`.
+ */
+export function canonical(markup: string, { comments = true }: { comments?: boolean } = {}) {
   const template = parser.createElement("template");
   template.innerHTML = markup;
-  return [...template.content.childNodes].map(describe);
+  return describeAll(template.content.childNodes, comments);
 }

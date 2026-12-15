@@ -88,21 +88,24 @@ export function loadSvelteCompiler(packagesDirectory: string) {
     ): { instance?: SvelteBlock; module?: SvelteBlock; css?: SvelteBlock };
     compile(
       input: string,
-      options: { filename: string; generate: "client" },
-    ): { js: { code: string }; css: { code: string } | null };
+      options: { filename: string; generate: "client" | "server"; dev?: boolean },
+    ): { js: { code: string }; css: { code: string } | null; warnings: { code: string; message: string }[] };
   };
 }
 
 type SvelteCompiler = ReturnType<typeof loadSvelteCompiler>;
 
-export function svelteBundlePlugin(compiler: SvelteCompiler): Plugin {
+export function svelteBundlePlugin(
+  compiler: SvelteCompiler,
+  generate: "client" | "server" = "client",
+): Plugin {
   return {
     name: "compile-packed-svelte",
     setup(build) {
       build.onLoad({ filter: /\.svelte$/ }, async ({ path }) => ({
         contents: compiler.compile(await readFile(path, "utf8"), {
           filename: path,
-          generate: "client",
+          generate,
         }).js.code,
         loader: "js",
         resolveDir: dirname(path),
