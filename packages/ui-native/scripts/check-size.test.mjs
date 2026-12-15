@@ -234,6 +234,75 @@ test("fails when a subpath reaches the ui-core root barrel", async () => {
   );
 });
 
+/** Adds a ui-core `./scene` entry that imports a sibling chunk, as tsup emits. */
+function addCoreScene() {
+  publishedPackage(coreDirectory, {
+    ".": { "react-native": "./dist/index.js" },
+    "./scene": { "react-native": "./dist/scene.js" },
+  });
+  write(
+    join(coreDirectory, "dist/scene.js"),
+    `import { names } from "./chunk-ABC123.js";\nexport const check = (value) => names.includes(value);\n`,
+  );
+  write(
+    join(coreDirectory, "dist/chunk-ABC123.js"),
+    `export const names = ["activate", "dismiss"];\n`,
+  );
+}
+
+const coreBudget = (coreEntries) => ({
+  esbuild: [],
+  importWalk: {
+    coreEntries,
+    entries: [{ entry: ".", maxBytes: 1e9 }],
+    uiCoreMaxBytes: 1e9,
+  },
+});
+
+test("walks each ui-core entry the budget lists, chunks included", async () => {
+  addCoreScene();
+  const { coreRows, failures } = await checkSize({
+    budget: coreBudget([{ entry: "./scene", maxBytes: 1e9 }]),
+    coreDirectory,
+    nativeDirectory,
+  });
+  assert.deepEqual(failures, []);
+  assert.deepEqual(
+    coreRows.map(({ entry, files }) => [entry, files]),
+    [["./scene", 2]],
+  );
+});
+
+test("fails when a ui-core entry grows past its own budget", async () => {
+  addCoreScene();
+  const { coreRows } = await checkSize({
+    budget: coreBudget([{ entry: "./scene", maxBytes: 1e9 }]),
+    coreDirectory,
+    nativeDirectory,
+  });
+  appendFileSync(
+    join(coreDirectory, "dist/chunk-ABC123.js"),
+    `export const unusedTable = "${"x".repeat(500)}";\n`,
+  );
+  const failures = await failuresFor(
+    coreBudget([{ entry: "./scene", maxBytes: coreRows[0].bytes }]),
+  );
+  assert.equal(failures.length, 1, failures.join("\n"));
+  assert.match(
+    failures[0],
+    /^@vllnt\/ui-core "\.\/scene" reaches 2 files, \d+ B through static imports, over its \d+ B budget/,
+  );
+});
+
+test("names a ui-core budget entry the package does not export", async () => {
+  const failures = await failuresFor(
+    coreBudget([{ entry: "./scene", maxBytes: 1e9 }]),
+  );
+  assert.deepEqual(failures, [
+    `importWalk.coreEntries "./scene" is not in the @vllnt/ui-core publishConfig.exports: remove it from scripts/size-budget.json.`,
+  ]);
+});
+
 test("asks once for a pattern budget", async () => {
   addSubpaths();
   const failures = await failuresFor(walkBudget([{ entry: ".", maxBytes: 1e9 }]));

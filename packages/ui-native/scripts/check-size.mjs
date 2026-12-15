@@ -13,7 +13,10 @@
  *    Each entry gets a budget in raw `dist` bytes, and every entry has a cap
  *    on how many `@vllnt/ui-core` bytes it reaches. A pattern export (`./*`,
  *    one subpath per component) is walked once per file it matches, under the
- *    pattern's budget unless the entry has its own (`./button`).
+ *    pattern's budget unless the entry has its own (`./button`). The
+ *    `coreEntries` list gives a `@vllnt/ui-core` subpath its own budget in the
+ *    same raw `dist` bytes, so a subpath that must stay small cannot grow
+ *    unseen.
  *
  * Both measures read the published shape: `publishConfig.exports` of both
  * packages, resolved to their `dist` files.
@@ -101,6 +104,32 @@ function publishedShape(packages) {
   };
 }
 
+/**
+ * Metro's view of one entry: no tree shaking and no `sideEffects` pruning, so
+ * the bundle holds every file a static import reaches, at its full size.
+ */
+async function walkEntry(file, shared, { coreDirectory, nativeDirectory }) {
+  const { metafile } = await esbuild.build({
+    ...shared,
+    entryPoints: [file],
+    ignoreAnnotations: true,
+    treeShaking: false,
+  });
+  const inputs = Object.entries(metafile.inputs).map(([path, { bytes }]) => ({
+    bytes,
+    path: resolve(nativeDirectory, path),
+  }));
+  const inCore = inputs.filter(({ path }) =>
+    path.startsWith(coreDirectory + sep),
+  );
+  return {
+    bytes: inputs.reduce((sum, input) => sum + input.bytes, 0),
+    coreBytes: inCore.reduce((sum, input) => sum + input.bytes, 0),
+    files: inputs.length,
+    inCore,
+  };
+}
+
 function entrySource(exports) {
   return exports === "*"
     ? `export * from "@vllnt/ui-native";`
@@ -175,7 +204,8 @@ export async function checkSize({ budget, coreDirectory, nativeDirectory }) {
   }
 
   const walkRows = [];
-  const { entries, uiCoreMaxBytes } = budget.importWalk;
+  const { coreEntries = [], entries, uiCoreMaxBytes } = budget.importWalk;
+  const directories = { coreDirectory, nativeDirectory };
   const budgets = new Map(entries.map(({ entry, maxBytes }) => [entry, maxBytes]));
   const { patterns } = packages.native;
   for (const { entry } of entries) {
@@ -204,30 +234,9 @@ export async function checkSize({ budget, coreDirectory, nativeDirectory }) {
     walks.push({ entry: key, file, maxBytes, pattern: budgets.has(key) ? undefined : pattern });
   }
   for (const { entry, file, maxBytes, pattern } of walks) {
-    // Metro's view: no tree shaking and no `sideEffects` pruning, so the
-    // bundle holds every file a static import reaches, at its full size.
     // react-doctor-disable-next-line react-doctor/async-await-in-loop -- one build per published entry; a handful at most
-    const { metafile } = await esbuild.build({
-      ...shared,
-      entryPoints: [file],
-      ignoreAnnotations: true,
-      treeShaking: false,
-    });
-    const inputs = Object.entries(metafile.inputs).map(([path, { bytes }]) => ({
-      bytes,
-      path: resolve(nativeDirectory, path),
-    }));
-    const inCore = inputs.filter(({ path }) =>
-      path.startsWith(coreDirectory + sep),
-    );
-    const row = {
-      bytes: inputs.reduce((sum, input) => sum + input.bytes, 0),
-      coreBytes: inCore.reduce((sum, input) => sum + input.bytes, 0),
-      entry,
-      files: inputs.length,
-      maxBytes,
-      pattern,
-    };
+    const { inCore, ...measured } = await walkEntry(file, shared, directories);
+    const row = { ...measured, entry, maxBytes, pattern };
     walkRows.push(row);
     if (row.bytes > maxBytes) {
       failures.push(
@@ -244,7 +253,26 @@ export async function checkSize({ budget, coreDirectory, nativeDirectory }) {
     }
   }
 
-  return { esbuildRows, failures, walkRows };
+  const coreRows = [];
+  for (const { entry, maxBytes } of coreEntries) {
+    const file = packages.core.get(entry);
+    if (file === undefined) {
+      failures.push(
+        `importWalk.coreEntries "${entry}" is not in the @vllnt/ui-core publishConfig.exports: remove it from scripts/size-budget.json.`,
+      );
+      continue;
+    }
+    // react-doctor-disable-next-line react-doctor/async-await-in-loop -- one build per budgeted ui-core entry; two at most
+    const { bytes, files } = await walkEntry(file, shared, directories);
+    coreRows.push({ bytes, entry, files, maxBytes });
+    if (bytes > maxBytes) {
+      failures.push(
+        `@vllnt/ui-core "${entry}" reaches ${files} files, ${bytes} B through static imports, over its ${maxBytes} B budget. Metro bundles all of it for one import. Remove the new static import, or move what grew into its own subpath.`,
+      );
+    }
+  }
+
+  return { coreRows, esbuildRows, failures, walkRows };
 }
 
 function printTable(rows) {
@@ -276,7 +304,7 @@ async function main() {
     }
   }
   const budget = readJson(join(import.meta.dirname, "size-budget.json"));
-  const { esbuildRows, failures, walkRows } = await checkSize({
+  const { coreRows, esbuildRows, failures, walkRows } = await checkSize({
     budget,
     coreDirectory,
     nativeDirectory,
@@ -318,6 +346,14 @@ async function main() {
     console.log(
       `${patternRows.length} entries under a pattern budget; the five largest are shown. Largest ui-core share: ${Math.max(...walkRows.map((row) => row.coreBytes))} B.`,
     );
+  }
+
+  if (coreRows.length > 0) {
+    console.log("\n== @vllnt/ui-core entries, Metro import walk, raw dist bytes");
+    printTable([
+      ["entry", "files", "bytes", "budget"],
+      ...coreRows.map((row) => [row.entry, row.files, row.bytes, row.maxBytes]),
+    ]);
   }
 
   if (failures.length > 0) {

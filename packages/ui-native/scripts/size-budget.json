@@ -21,6 +21,10 @@
   ],
   "importWalk": {
     "uiCoreMaxBytes": 9050,
+    "coreEntries": [
+      { "entry": "./spatial", "maxBytes": 4260 },
+      { "entry": "./scene", "maxBytes": 7260 }
+    ],
     "entries": [
       { "entry": ".", "maxBytes": 851000 },
       { "entry": "./theme", "maxBytes": 13600 },
