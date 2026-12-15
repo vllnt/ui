@@ -5,10 +5,33 @@ function isHandler(value: unknown): value is Handler {
   return typeof value === "function";
 }
 
+/** The parts of a style string between its `;`, leaving alone a `;` inside quotes or parentheses, as in `url("data:image/png;base64,…")`. */
+function split(style: string) {
+  const parts: string[] = [];
+  let start = 0;
+  let depth = 0;
+  let quote = "";
+  for (let index = 0; index < style.length; index++) {
+    const char = style[index];
+    if (quote) {
+      if (char === "\\") index++;
+      else if (char === quote) quote = "";
+    } else if (char === '"' || char === "'") quote = char;
+    else if (char === "(") depth++;
+    else if (char === ")" && depth > 0) depth--;
+    else if (char === ";" && depth === 0) {
+      parts.push(style.slice(start, index));
+      start = index + 1;
+    }
+  }
+  parts.push(style.slice(start));
+  return parts;
+}
+
 /** The declarations of a style string, a later one replacing an earlier one of the same property. */
 function declarations(style: unknown) {
   const merged = new Map<string, string>();
-  for (const declaration of typeof style === "string" ? style.split(";") : []) {
+  for (const declaration of typeof style === "string" ? split(style) : []) {
     const colon = declaration.indexOf(":");
     if (colon > 0) merged.set(declaration.slice(0, colon).trim(), declaration.slice(colon + 1).trim());
   }
