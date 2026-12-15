@@ -213,11 +213,11 @@ function ringStep(fn: string, count: number, sweep: number): number {
 }
 
 function ringSpacing(targetMin: number, gap: number): number {
-  if (!Number.isFinite(targetMin)) {
+  if (!Number.isFinite(targetMin) || targetMin < 0) {
     throw ringInput(
       "polarRadius input.targetMin",
       targetMin,
-      "a finite number (the diameter of one item)",
+      "a finite number of 0 or more (the diameter of one item)",
     );
   }
   if (!Number.isFinite(gap)) {

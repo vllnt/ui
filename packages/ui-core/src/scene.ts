@@ -142,7 +142,7 @@ const nodeTable = (unique: boolean): Table => ({
   rules: {
     id: [
       (value) => unique && isText(value),
-      "non-empty text that no earlier node uses",
+      "text that is not blank and that no earlier node uses",
       true,
     ],
     intents: [
@@ -150,7 +150,11 @@ const nodeTable = (unique: boolean): Table => ({
       `a list of unique names from ${inputIntents.join(", ")}`,
     ],
     kind: choice(sceneKinds, true),
-    label: [isText, "non-empty text (it becomes the accessible name)", true],
+    label: [
+      isText,
+      "text that is not blank (it becomes the accessible name)",
+      true,
+    ],
     placement: [isRecord, "an object with a position", true],
   },
 });
