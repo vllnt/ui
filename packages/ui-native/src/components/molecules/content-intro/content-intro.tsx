@@ -6,12 +6,15 @@ import {
   type ViewProps,
 } from "react-native";
 
+import { GlassSurface } from "../../../primitives/glass-surface";
 import { InteractivePressable } from "../../../primitives/interactive-pressable";
+import type { MaterialProps } from "../../../primitives/material";
 import { typeStyle } from "../../../primitives/type-style";
 import { useFontScaledSize } from "../../../primitives/use-font-scaled-size";
 import { useTheme } from "../../../theme/theme-provider";
 import { Button } from "../../atoms/button/button";
 import { Heading } from "../../atoms/heading/heading";
+import { Text } from "../../atoms/text/text";
 
 /** A navigable section shown by ContentIntro. */
 export type ContentIntroSection = {
@@ -29,19 +32,20 @@ export type ContentIntroLabels = {
 };
 
 /** Props for the native tutorial introduction. */
-export type ContentIntroProps = Omit<ViewProps, "children"> & {
-  readonly additionalContent?: ReactNode;
-  readonly completedSections: ReadonlySet<string>;
-  readonly estimatedTime: string;
-  readonly isLoading?: boolean;
-  readonly labels?: ContentIntroLabels;
-  readonly onGoToSection: (index: number) => void;
-  readonly onStart: () => void;
-  readonly ref?: Ref<View>;
-  readonly renderIntroContent: () => ReactNode;
-  readonly sections: readonly ContentIntroSection[];
-  readonly title: string;
-};
+export type ContentIntroProps = MaterialProps &
+  Omit<ViewProps, "children"> & {
+    readonly additionalContent?: ReactNode;
+    readonly completedSections: ReadonlySet<string>;
+    readonly estimatedTime: string;
+    readonly isLoading?: boolean;
+    readonly labels?: ContentIntroLabels;
+    readonly onGoToSection: (index: number) => void;
+    readonly onStart: () => void;
+    readonly ref?: Ref<View>;
+    readonly renderIntroContent: () => ReactNode;
+    readonly sections: readonly ContentIntroSection[];
+    readonly title: string;
+  };
 
 const defaultLabels: Required<ContentIntroLabels> = {
   completedSection: "completed",
@@ -192,7 +196,7 @@ function ContentIntroSections({
 }
 ContentIntroSections.displayName = "ContentIntroSections";
 
-type IntroFooterProps = {
+type IntroFooterProps = MaterialProps & {
   readonly completedCount: number;
   readonly estimatedTime: string;
   readonly labels: Required<ContentIntroLabels>;
@@ -204,29 +208,31 @@ function ContentIntroFooter({
   completedCount,
   estimatedTime,
   labels,
+  material,
   onStart,
   sectionCount,
 }: IntroFooterProps) {
   const theme = useTheme();
   const hasProgress = completedCount > 0;
   return (
-    <View
+    <GlassSurface
+      material={material}
       style={{
-        borderTopColor: theme.colors.border,
-        borderTopWidth: 1,
+        borderRadius: theme.radius.md,
         gap: theme.spacing[3],
-        paddingTop: theme.spacing[4],
+        padding: theme.spacing[4],
       }}
+      variant="dense"
     >
-      <NativeText style={typeStyle(theme, "bodySmall", "mutedForeground")}>
+      <Text size="small" tone="muted">
         {hasProgress
           ? `${completedCount}/${sectionCount} completed`
           : `${sectionCount} sections · ${estimatedTime}`}
-      </NativeText>
+      </Text>
       <Button onPress={onStart} size="lg">
         {hasProgress ? labels.continueLabel : labels.startLabel}
       </Button>
-    </View>
+    </GlassSurface>
   );
 }
 ContentIntroFooter.displayName = "ContentIntroFooter";
@@ -238,6 +244,7 @@ function ContentIntro({
   estimatedTime,
   isLoading = false,
   labels,
+  material,
   onGoToSection,
   onStart,
   ref,
@@ -288,6 +295,7 @@ function ContentIntro({
         completedCount={completedCount}
         estimatedTime={estimatedTime}
         labels={resolvedLabels}
+        material={material}
         onStart={onStart}
         sectionCount={sections.length}
       />

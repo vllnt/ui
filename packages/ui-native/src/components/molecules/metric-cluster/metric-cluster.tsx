@@ -7,6 +7,8 @@ import {
   plainText,
   useAnnounceOnChange,
 } from "../../../primitives/accessibility";
+import { GlassSurface } from "../../../primitives/glass-surface";
+import type { MaterialProps } from "../../../primitives/material";
 import { useTheme } from "../../../theme/theme-provider";
 import { Text } from "../../atoms/text/text";
 
@@ -35,21 +37,22 @@ export type MetricClusterLabels = {
 };
 
 /** Props for a compact native metric cluster overlay. */
-export type MetricClusterProps = Omit<ViewProps, "children"> & {
-  readonly anchor?: MetricClusterAnchor;
-  /** Announces each metric whose spoken text changes. */
-  readonly announceChanges?: boolean;
-  readonly labels?: MetricClusterLabels;
-  readonly metrics: readonly MetricClusterEntry[];
-  readonly offsetX?: number;
-  readonly offsetY?: number;
-  readonly ref?: Ref<View>;
-  readonly title?: ReactNode;
-};
+export type MetricClusterProps = MaterialProps &
+  Omit<ViewProps, "children"> & {
+    readonly anchor?: MetricClusterAnchor;
+    /** Announces each metric whose spoken text changes. */
+    readonly announceChanges?: boolean;
+    readonly labels?: MetricClusterLabels;
+    readonly metrics: readonly MetricClusterEntry[];
+    readonly offsetX?: number;
+    readonly offsetY?: number;
+    readonly ref?: Ref<View>;
+    readonly title?: ReactNode;
+  };
 
 const styles = StyleSheet.create({
   dot: { height: 6, width: 6 },
-  root: { borderWidth: 1, position: "absolute" },
+  root: { position: "absolute" },
   row: {
     alignItems: "center",
     flexDirection: "row",
@@ -149,6 +152,7 @@ function MetricCluster({
   anchor = "top-right",
   announceChanges = false,
   labels,
+  material,
   metrics,
   offsetX = 0,
   offsetY = 0,
@@ -166,22 +170,22 @@ function MetricCluster({
   };
 
   return (
-    <View
+    <GlassSurface
       {...props}
       accessibilityLabel={accessibilityLabel}
+      material={material}
       ref={ref}
       style={[
         styles.root,
         position,
         {
-          backgroundColor: theme.colors.background,
-          borderColor: theme.colors.border,
           borderRadius: theme.radius.md,
           gap: theme.spacing[1],
           padding: theme.spacing[2],
         },
         style,
       ]}
+      variant="dense"
     >
       {title ? (
         <Text size="caption" tone="muted" weight="medium">
@@ -196,7 +200,7 @@ function MetricCluster({
           labels={labels}
         />
       ))}
-    </View>
+    </GlassSurface>
   );
 }
 MetricCluster.displayName = "MetricCluster";
