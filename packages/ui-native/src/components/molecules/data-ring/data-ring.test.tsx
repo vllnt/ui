@@ -1,15 +1,10 @@
-import { createRef } from "react";
+import { createElement, createRef, Fragment } from "react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { screen } from "@testing-library/react-native";
 import { darkTheme, lightTheme } from "@vllnt/ui-core/theme";
-import {
-  type StyleProp,
-  StyleSheet,
-  type View,
-  type ViewStyle,
-} from "react-native";
+import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 
 import { renderThemed, themed } from "../../../tests/test-utils";
 
@@ -65,11 +60,28 @@ describe("DataRing meters", () => {
     expect(
       screen.getByRole("progressbar", { name: "Credits" }).props
         .accessibilityValue,
-    ).toEqual({ max: 100, min: 0, now: 62, text: "62 of 100 %" });
+    ).toEqual({ max: 100, min: 0, now: 62, text: "62%" });
     expect(
       screen.getByRole("progressbar", { name: "Storage" }).props
         .accessibilityValue,
     ).toEqual({ max: 500, min: 0, now: 120, text: "120 of 500 GB" });
+  });
+
+  it("reads a percent only when the unit is % and the max is 100, like web", () => {
+    renderThemed(
+      <DataRing label="Usage">
+        <DataRingSeries label="Quota" max={200} unit="%" value={50} />
+        <DataRingSeries label="Credits" unit="credits" value={62} />
+      </DataRing>,
+    );
+    expect(
+      screen.getByRole("progressbar", { name: "Quota" }).props
+        .accessibilityValue.text,
+    ).toBe("50 of 200 %");
+    expect(
+      screen.getByRole("progressbar", { name: "Credits" }).props
+        .accessibilityValue.text,
+    ).toBe("62 of 100 credits");
   });
 
   it("lets valueText replace the default words, with or without a value", () => {
@@ -141,9 +153,9 @@ describe("DataRing legend and tone", () => {
         <DataRingSeries label="Storage" tone="success" unit="%" value={34} />
       </DataRing>,
     );
-    expect(screen.getByText("91 of 100 %", hidden)).toBeOnTheScreen();
-    expect(screen.getByText("34 of 100 %", hidden)).toBeOnTheScreen();
-    expect(screen.queryByText("91 of 100 %")).not.toBeOnTheScreen();
+    expect(screen.getByText("91%", hidden)).toBeOnTheScreen();
+    expect(screen.getByText("34%", hidden)).toBeOnTheScreen();
+    expect(screen.queryByText("91%")).not.toBeOnTheScreen();
     expect(screen.getByText("62%")).toBeOnTheScreen();
   });
 
@@ -153,11 +165,11 @@ describe("DataRing legend and tone", () => {
         <DataRingSeries label="Credits" unit="%" value={62} />
       </DataRing>,
     );
-    expect(screen.queryByText("62 of 100 %", hidden)).not.toBeOnTheScreen();
+    expect(screen.queryByText("62%", hidden)).not.toBeOnTheScreen();
     expect(
       screen.getByRole("progressbar", { name: "Credits" }).props
         .accessibilityValue.text,
-    ).toBe("62 of 100 %");
+    ).toBe("62%");
   });
 
   it.each([
@@ -235,6 +247,22 @@ describe("DataRing without a value", () => {
     expect(screen.getByText("no data yet", hidden)).toBeOnTheScreen();
   });
 
+  it.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
+    "treats %s as no data, in the bar and in the legend",
+    (value) => {
+      renderThemed(
+        <DataRing label="Usage">
+          <DataRingSeries label="Requests" value={value} />
+        </DataRing>,
+      );
+      expect(
+        screen.getByRole("progressbar", { name: "Requests" }).props
+          .accessibilityValue,
+      ).toEqual({ max: 100, min: 0, now: 0, text: "no data yet" });
+      expect(screen.getByText("no data yet", hidden)).toBeOnTheScreen();
+    },
+  );
+
   it("keeps the same rows when the value arrives", () => {
     const { rerender } = renderThemed(
       <DataRing label="Usage">
@@ -253,6 +281,82 @@ describe("DataRing without a value", () => {
     );
     expect(screen.getAllByRole("progressbar")).toHaveLength(before);
     expect(screen.getByText("40 of 100", hidden)).toBeOnTheScreen();
+  });
+});
+
+const spy = () => jest.spyOn(console, "warn").mockImplementation(jest.fn());
+
+describe("DataRing development warnings", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("warns once when a fifth series is dropped", () => {
+    const warn = spy();
+    const five = (
+      <DataRing label="Five series">
+        <DataRingSeries label="A" value={1} />
+        <DataRingSeries label="B" value={2} />
+        <DataRingSeries label="C" value={3} />
+        <DataRingSeries label="D" value={4} />
+        <DataRingSeries label="E" value={5} />
+      </DataRing>
+    );
+    const { rerender } = renderThemed(five);
+    rerender(themed(five));
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]?.[0]).toMatch(/"Five series".*5 series.*first 4/);
+  });
+
+  it.each(["a Fragment", "a wrapper element"])(
+    "warns once when %s hides a series",
+    (name) => {
+      const warn = spy();
+      const series = <DataRingSeries label="A" value={1} />;
+      renderThemed(
+        <DataRing label={`Wrapped in ${name}`}>
+          {name === "a Fragment" ? (
+            createElement(Fragment, null, series)
+          ) : (
+            <View>{series}</View>
+          )}
+        </DataRing>,
+      );
+      expect(screen.queryAllByRole("progressbar")).toHaveLength(0);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls[0]?.[0]).toMatch(/not a DataRingSeries/);
+    },
+  );
+
+  it("stays quiet when every series is a direct child", () => {
+    const warn = spy();
+    renderThemed(
+      <DataRing label="Fits">
+        <DataRingSeries label="A" value={1} />
+        {null}
+        <DataRingSeries label="B" value={2} />
+        <DataRingSeries label="C" value={3} />
+        <DataRingSeries label="D" value={4} />
+      </DataRing>,
+    );
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("stays quiet in production builds", () => {
+    jest.replaceProperty(process.env, "NODE_ENV", "production");
+    const warn = spy();
+    renderThemed(
+      <DataRing label="Quiet in production">
+        <View>
+          <DataRingSeries label="A" value={1} />
+        </View>
+        <DataRingSeries label="B" value={2} />
+        <DataRingSeries label="C" value={3} />
+        <DataRingSeries label="D" value={4} />
+        <DataRingSeries label="E" value={5} />
+      </DataRing>,
+    );
+    expect(warn).not.toHaveBeenCalled();
   });
 });
 

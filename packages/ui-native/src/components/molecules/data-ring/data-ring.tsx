@@ -30,11 +30,11 @@ export type DataRingSeriesProps = {
   readonly max?: number;
   /** Tone of the dot beside the label. `"danger"` also colours the bar. */
   readonly tone?: DataRingTone;
-  /** Unit after the default value text, as in `62 of 100 %`. */
+  /** Unit after the default value text, as in `62 of 100 credits`. With `max` at `100`, `"%"` reads `62%`. */
   readonly unit?: string;
-  /** Current value `0..max`. Leave it out until it arrives: the bar stays empty and reads "no data yet". */
+  /** Current value `0..max`. Leave it out, or pass a number that is not finite, until it arrives: the bar stays empty and reads "no data yet". */
   readonly value?: number;
-  /** Replaces the default value text (`62 of 100 %`, or "no data yet" without a value). */
+  /** Replaces the default value text (`62 of 100`, `62%`, or "no data yet" without a value). */
   readonly valueText?: string;
 };
 
@@ -42,7 +42,7 @@ export type DataRingSeriesProps = {
 export type DataRingProps = Omit<ViewProps, "children"> & {
   /** Text beside the chart name, such as a total. */
   readonly centerLabel?: ReactNode;
-  /** `DataRingSeries` parts, first row first. A fifth series and later ones draw nothing. */
+  /** `DataRingSeries` parts, first row first, as direct children. A fifth series and later ones draw nothing, and neither does a series inside a Fragment or a wrapper. Development builds warn about both. */
   readonly children: ReactNode;
   /** Names the whole chart. It stays visible, because React Native has no visually hidden text. */
   readonly label: string;
@@ -74,11 +74,39 @@ const isSeries = (
 ): child is ReactElement<DataRingSeriesProps> =>
   isValidElement(child) && child.type === DataRingSeries;
 
+const hasValue = (value: number | undefined): value is number =>
+  value !== undefined && Number.isFinite(value);
+
 function seriesText(series: DataRingSeriesProps): string {
   if (series.valueText !== undefined) return series.valueText;
-  if (series.value === undefined) return NO_DATA;
+  if (!hasValue(series.value)) return NO_DATA;
+  const max = series.max ?? 100;
+  if (series.unit === "%" && max === 100) return `${series.value}%`;
   const unit = series.unit === undefined ? "" : ` ${series.unit}`;
-  return `${series.value} of ${series.max ?? 100}${unit}`;
+  return `${series.value} of ${max}${unit}`;
+}
+
+const warned = new Set<string>();
+
+function warn(message: string): void {
+  if (!warned.has(message)) {
+    warned.add(message);
+    console.warn(`[DataRing] ${message}`);
+  }
+}
+
+function diagnose(label: string, found: readonly ReactNode[]): void {
+  const series = found.filter(isSeries).length;
+  if (series > MAX_SERIES) {
+    warn(
+      `"${label}" has ${series} series; only the first ${MAX_SERIES} are drawn.`,
+    );
+  }
+  if (found.length > series) {
+    warn(
+      `"${label}" has ${found.length - series} child that is not a DataRingSeries, so it is not drawn. Put each DataRingSeries directly inside DataRing, not in a Fragment or a wrapper.`,
+    );
+  }
 }
 
 function SeriesRow({
@@ -116,7 +144,7 @@ function SeriesRow({
           </View>
           <Text
             size="caption"
-            tone={series.value === undefined ? "muted" : "default"}
+            tone={hasValue(series.value) ? "default" : "muted"}
             weight="medium"
           >
             {text}
@@ -126,7 +154,7 @@ function SeriesRow({
       <Meter
         label={series.label}
         max={series.max ?? 100}
-        value={series.value ?? 0}
+        value={hasValue(series.value) ? series.value : 0}
         valueText={text}
         variant={series.tone === "danger" ? "destructive" : "default"}
       />
@@ -170,7 +198,11 @@ function DataRing({
   ...props
 }: DataRingProps) {
   const theme = useTheme();
-  const series = Children.toArray(children)
+  const found = Children.toArray(children);
+  if (process.env.NODE_ENV !== "production") {
+    diagnose(label, found);
+  }
+  const series = found
     .filter(isSeries)
     .slice(0, MAX_SERIES)
     .map((child) => child.props);
