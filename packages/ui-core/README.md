@@ -138,6 +138,20 @@ validateSceneSpec(snapshot.state); // [] when valid
 
 - **Scenes.** `SceneSpec` is plain JSON, so an agent stream carries it in `state.snapshot` and `state.patch`. `validateSceneSpec(snapshot.state)` returns one sentence per problem that names the path, the value it received and what to use, for example `nodes[0].kind is "window"; use one of hud, label, panel.` It rejects unknown keys, repeated ids, repeated intents and arrays with holes. `depthOffset` turns a depth step into metres and `sortByDepth` orders items back to front.
 
+## List helpers
+
+`@vllnt/ui-core/list` holds two pure helpers for a rendered list, with zero dependencies and no renderer. A bundle that does not import it never loads it.
+
+```ts
+import { keyByOccurrence, rovingTarget } from "@vllnt/ui-core/list";
+
+keyByOccurrence(["Tax", "Tip", "Tax"], (label) => label).map(({ key }) => key); // ["Tax-0", "Tip-0", "Tax-1"]
+rovingTarget({ current: 2, enabled: [true, true, true], key: "ArrowRight", loop: true }); // 0
+```
+
+- **Keys without ids.** `keyByOccurrence` keys items that have no id and may repeat. An equal item keeps its key when other items are inserted or removed around it.
+- **Roving focus.** `rovingTarget` returns the index a key press moves focus to. When the key applies but focus stays, such as ArrowDown on the last item without `loop`, it returns `current`, so the caller still calls `preventDefault`. It returns `undefined` only when the key does not apply. Arrows count the enabled items and the focused one. The arrow keys are those of the `next` and `previous` intents; `orientation` limits them to one axis. Home and End jump to the first and last enabled item, also from a disabled focused item. With `pageStep`, PageUp and PageDown skip that many items and stop at the ends; a `pageStep` that is not a positive integer throws a `RangeError`. The caller reads modifier keys and `defaultPrevented` first, and moves the focus.
+
 ## Component contracts
 
 `component-contracts.json` (also `componentContracts`) describes each component once, for every renderer. An agent can read it to learn what a component is for, which props it takes on each platform, and what it needs to be accessible. Its JSON Schema is `component-contracts.schema.json` (also `@vllnt/ui-core/contracts.schema.json`); `validateComponentContracts(value)` checks the same rules with no dependency and returns a list of problems (empty when valid).

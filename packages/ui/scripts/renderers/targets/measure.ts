@@ -106,7 +106,9 @@ export async function measureEntries(source: string, metafile: Metafile, entries
       seen.add(path);
       const chunk = metafile.outputs[path];
       assert.ok(chunk, path);
-      for (const { path: dependency } of chunk.imports) collect(dependency);
+      for (const { path: dependency, external } of chunk.imports) {
+        if (!external) collect(dependency);
+      }
       for (const [file, { bytesInOutput }] of Object.entries(chunk.inputs)) {
         bytes[file] = (bytes[file] ?? 0) + bytesInOutput;
       }

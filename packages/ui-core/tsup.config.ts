@@ -10,6 +10,7 @@ export default defineConfig({
     "src/agent.ts",
     "src/spatial.ts",
     "src/scene.ts",
+    "src/list.ts",
   ],
   format: ["esm"],
   outDir: "dist",
