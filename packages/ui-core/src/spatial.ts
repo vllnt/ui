@@ -126,6 +126,8 @@ export const defaultVoiceVocabulary = {
   previous: ["previous"],
 } as const satisfies VoiceVocabulary;
 
+const UNSEEN = /^\p{Default_Ignorable_Code_Point}$/u;
+
 /**
  * The one form a target takes everywhere. Characters a reader never sees go
  * first (soft hyphen, zero width space, joiners, variation selectors: every
@@ -142,9 +144,11 @@ export const defaultVoiceVocabulary = {
  * normalizeIntentTarget("Co\u200Bpy"); // "copy"
  */
 export function normalizeIntentTarget(text: string): string {
+  const seen = Array.from(text, (char) => (UNSEEN.test(char) ? "" : char)).join(
+    "",
+  );
   const words =
-    text
-      .replaceAll(/\p{Default_Ignorable_Code_Point}/gu, "")
+    seen
       .normalize("NFKC")
       .toLowerCase()
       .match(/[\p{L}\p{M}\p{N}]+(?:['’-][\p{L}\p{M}\p{N}]+)*/gu) ?? [];
