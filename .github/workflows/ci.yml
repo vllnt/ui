@@ -67,6 +67,9 @@ jobs:
       - name: Check the bundle size delta rules
         run: node --test packages/ui/scripts/lib/size-delta.test.mjs
 
+      - name: Check the renderer path filter and the required gate
+        run: node --test packages/ui/scripts/renderers/ci.test.mjs
+
   # WEB lane (docs/agents/LANES.md): @vllnt/ui, the registry and Storybook, plus the shared
   # packages they build on. The Web Quality Gates run as four parallel jobs, each with its own
   # install from the shared pnpm store cache; cheap checks report first.
@@ -255,6 +258,7 @@ jobs:
       core: ${{ steps.areas.outputs.core }}
       native: ${{ steps.areas.outputs.native }}
       web: ${{ steps.areas.outputs.web }}
+      renderers: ${{ steps.areas.outputs.renderers }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -269,7 +273,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$EVENT" != "pull_request" ]; then
-            printf 'core=true\nnative=true\nweb=true\n' >> "$GITHUB_OUTPUT"
+            printf 'core=true\nnative=true\nweb=true\nrenderers=true\n' >> "$GITHUB_OUTPUT"
             exit 0
           fi
           changed=$(git diff --name-only "$BASE" HEAD)
@@ -278,10 +282,14 @@ jobs:
           core="$shared"
           native="$shared|^(packages/ui-native/|apps/native-catalog/|scripts/check-atomic-levels)"
           web="$shared|^(packages/ui/|apps/registry/|apps/storybook/|scripts/check-atomic-levels|packages/ui-native/(registry|parity)\.json|CHANGELOG\.md|changelog\.d/)"
+          # What the generated renderers read: their sources, fixtures and packages, the three
+          # components they cover with their definitions, and the helpers and styles they bundle.
+          renderers="$shared|^(packages/ui-(wc|vue|svelte|solid)/|packages/ui/(package\.json|styles\.css|tailwind\.config\.ts|src/tailwind-preset\.ts|scripts/renderers/|scripts/lib/definition-generator\.ts|test/fixtures/renderers/|src/components/atoms/(badge|button|heading)/|src/lib/(component-definition|status-dot|cx|variants|utils|tailwind-merge-config|hit-area|focus-ring)\.ts))"
           {
             if grep -qE "$core" <<< "$changed"; then echo "core=true"; else echo "core=false"; fi
             if grep -qE "$native" <<< "$changed"; then echo "native=true"; else echo "native=false"; fi
             if grep -qE "$web" <<< "$changed"; then echo "web=true"; else echo "web=false"; fi
+            if grep -qE "$renderers" <<< "$changed"; then echo "renderers=true"; else echo "renderers=false"; fi
           } >> "$GITHUB_OUTPUT"
           cat "$GITHUB_OUTPUT"
 
@@ -408,20 +416,71 @@ jobs:
           path: apps/registry/test-results
           retention-days: 7
 
+  # The generated Web Components renderer (#740). `renderers verify wc` checks generation drift,
+  # then builds the library and the renderer from a clean snapshot of HEAD, packs both and
+  # compares them in Chromium: the browser behavior checks, the React and Web Components parity,
+  # and the packed isolation and size gates. It runs when a renderer input changed (see
+  # "Detect affected areas"), and `required` then insists it passed instead of accepting a skip.
+  renderers:
+    name: Renderer Gates (Web Components)
+    needs: changes
+    if: needs.changes.outputs.renderers == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright browsers
+        run: pnpm -F @vllnt/ui exec playwright install --with-deps chromium
+
+      # Prints the result manifest (SHA, package hashes, case ids, environment) to the log. On a
+      # failure the paired screenshots, diffs and DOM land in the evidence directory.
+      - name: Verify the Web Components renderer
+        env:
+          RENDERER_PARITY_EVIDENCE: ${{ runner.temp }}/renderer-evidence
+        run: pnpm renderers verify wc
+
+      - name: Upload renderer evidence
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: renderer-evidence
+          path: ${{ runner.temp }}/renderer-evidence
+          if-no-files-found: ignore
+          retention-days: 7
+
   # One always-reporting check for branch protection: it passes only when every lane job either
-  # passed or was skipped as unaffected, and fails on any other result.
+  # passed or was skipped as unaffected, and fails on any other result. A lane whose filter says
+  # it was affected must have passed: a skip does not count for it.
   required:
     name: required
     if: always()
-    needs: [changes, repo, web-static, web-unit, web-package, web-site, core, native, e2e]
+    needs: [changes, repo, web-static, web-unit, web-package, web-site, core, native, e2e, renderers]
     runs-on: ubuntu-latest
     steps:
       - name: Every affected lane passed
         env:
           RESULTS: ${{ toJSON(needs.*.result) }}
+          RENDERERS_AFFECTED: ${{ needs.changes.outputs.renderers }}
+          RENDERERS_RESULT: ${{ needs.renderers.result }}
         run: |
           echo "$RESULTS"
           if ! jq -e 'all(.[]; . == "success" or . == "skipped")' <<< "$RESULTS" > /dev/null; then
             echo "::error::A required CI job did not pass (failed, cancelled or timed out)"
+            exit 1
+          fi
+          if [ "$RENDERERS_AFFECTED" = "true" ] && [ "$RENDERERS_RESULT" != "success" ]; then
+            echo "::error::The renderer gates were affected but did not pass (${RENDERERS_RESULT:-no result})"
             exit 1
           fi
