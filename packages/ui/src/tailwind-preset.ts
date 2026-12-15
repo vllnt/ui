@@ -125,7 +125,7 @@ const hitAreaStyles: Parameters<PluginAPI["addComponents"]>[0] = [
  * config sets its own, so spread `content` into the app's list: its globs name
  * the installed package's compiled components wherever the package lives
  * (hoisted, linked or nested), which a relative `./node_modules/...` path
- * cannot when the package is hoisted to a parent folder.
+ * cannot reach when a parent folder holds the package.
  */
 const preset: Partial<Config> & { content: string[] } = {
   content: [
