@@ -160,10 +160,11 @@ const iconVariants = /* @__PURE__ */ cva(
 export type StatusIndicatorProps = React.HTMLAttributes<HTMLSpanElement> &
   VariantProps<typeof statusIndicatorVariants> & {
     /**
-     * Mark shown before the label in place of the dot. The tone colours the
-     * icon alone: the pill and the label take the neutral variant, so the label
-     * stays foreground. Decorative (`aria-hidden`): give an indicator with no
-     * label an `aria-label`.
+     * Mark shown before the label in place of the dot. The pill keeps its tone
+     * tint and the tone colours the icon alone, so the label stays foreground
+     * (a `solid` pill draws the icon in its label colour). The icon reads at
+     * 3:1 on the pill in every tone and variant. Decorative (`aria-hidden`):
+     * give an indicator with no label an `aria-label`.
      */
     icon?: React.ReactNode;
     label?: string;
@@ -200,11 +201,8 @@ const StatusIndicator = /* @__PURE__ */ named(
     return (
       <span
         className={cn(
-          statusIndicatorVariants({
-            size,
-            tone: icon ? "neutral" : tone,
-            variant,
-          }),
+          statusIndicatorVariants({ size, tone, variant }),
+          icon && variant !== "solid" && "text-foreground",
           className,
         )}
         ref={reference}
@@ -213,7 +211,11 @@ const StatusIndicator = /* @__PURE__ */ named(
         {icon ? (
           <span
             aria-hidden="true"
-            className={cn(iconVariants({ size, tone }), pulseClass)}
+            className={cn(
+              iconVariants({ size, tone }),
+              variant === "solid" && "text-current",
+              pulseClass,
+            )}
           >
             {icon}
           </span>

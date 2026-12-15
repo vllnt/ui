@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { CircleCheck, CircleX, Info, TriangleAlert } from "lucide-react";
 import { expect } from "storybook/test";
 import * as React from "react";
 
@@ -66,6 +67,26 @@ export const WithAction: Story = {
       Your trial expires in 3 days.
       <BannerAction>Upgrade now</BannerAction>
     </Banner>
+  ),
+};
+
+/** Every variant with an icon. The icon reads at 3:1 or more on its bar in light and dark. */
+export const WithIcon: Story = {
+  render: () => (
+    <div className="flex flex-col gap-2">
+      <Banner icon={<Info />} variant="info">
+        Version 2.0 is out. Read the release notes.
+      </Banner>
+      <Banner icon={<CircleCheck />} variant="success">
+        Your account has been upgraded!
+      </Banner>
+      <Banner icon={<TriangleAlert />} variant="warning">
+        Scheduled maintenance tonight at 11pm UTC.
+      </Banner>
+      <Banner icon={<CircleX />} variant="destructive">
+        Payment failed. Update billing info.
+      </Banner>
+    </div>
   ),
 };
 
