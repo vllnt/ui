@@ -158,7 +158,7 @@ rovingTarget({ current: 2, enabled: [true, true, true], key: "ArrowRight", loop:
 
 ## Component contracts
 
-`component-contracts.json` (also `componentContracts`) describes each component once, for every renderer. An agent can read it to learn what a component is for, which props it takes on each platform, and what it needs to be accessible. Its JSON Schema is `component-contracts.schema.json` (also `@vllnt/ui-core/contracts.schema.json`); `validateComponentContracts(value)` checks the same rules with no dependency and returns a list of problems (empty when valid).
+`component-contracts.json` (also `componentContracts`) describes each component once, for every renderer. An agent can read it to learn what a component is for, which props it takes on each platform, and what it needs to be accessible. Its JSON Schema is `component-contracts.schema.json` (also `@vllnt/ui-core/contracts.schema.json`); `validateComponentContracts(value)` checks the same rules with no dependency and returns a list of problems (empty when valid). Each problem is one sentence with the path, the value received and what to use next, for example `components.button.props.size.default is "huge"; use one of "sm", "md", "lg".`
 
 Contracts are keyed by kebab-case id. Each one has:
 

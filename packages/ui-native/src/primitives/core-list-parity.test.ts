@@ -17,6 +17,8 @@ const KEYS = [
   "ArrowUp",
   "End",
   "Home",
+  "PageDown",
+  "PageUp",
   "Tab",
 ];
 const ORIENTATIONS: readonly (RovingOrientation | undefined)[] = [
@@ -68,9 +70,15 @@ function itemLists(length: number): string[][] {
       );
 }
 
-/** Core answers `current` when a key applies but focus stays; native answers `undefined` for that. */
+/**
+ * Core answers `current` when a key applies but focus stays; native answers `undefined` for that.
+ * Native leaves the orientation out for both axes, where core names them `"both"`.
+ */
 function coreMove(options: RovingTargetOptions): number | undefined {
-  const target = coreRovingTarget(options);
+  const target = coreRovingTarget({
+    ...options,
+    orientation: options.orientation ?? "both",
+  });
   return target === options.current ? undefined : target;
 }
 
@@ -84,6 +92,32 @@ describe("the native copies against @vllnt/ui-core/list", () => {
       (option) => rovingTarget(option) !== coreMove(option),
     );
     expect(differences).toEqual([]);
+  });
+
+  it("ignores PageUp and PageDown, as core does without a pageStep", () => {
+    const pageKeys = options.filter((option) => option.key.startsWith("Page"));
+    expect(pageKeys.length).toBeGreaterThan(1000);
+    expect(
+      pageKeys.filter(
+        (option) =>
+          rovingTarget(option) !== undefined ||
+          coreRovingTarget(option) !== undefined,
+      ),
+    ).toEqual([]);
+  });
+
+  it("keeps core reading a missing orientation as both, the axes native uses when it leaves orientation out", () => {
+    const withoutOrientation = options.filter(
+      (option) => option.orientation === undefined,
+    );
+    expect(withoutOrientation.length).toBeGreaterThan(1000);
+    expect(
+      withoutOrientation.filter(
+        (option) =>
+          coreRovingTarget(option) !==
+          coreRovingTarget({ ...option, orientation: "both" }),
+      ),
+    ).toEqual([]);
   });
 
   it("checks both kinds of answer: a move and a stay", () => {

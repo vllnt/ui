@@ -26,6 +26,17 @@ All notable changes to `@vllnt/ui-core` are documented in this file.
 - The `code` of a rejected `FoldResult` is typed as `AgentUiFoldErrorCode`
   instead of `string`. It stays assignable to `AgentUiProblem`.
 
+- `validateComponentContracts` words each problem as one sentence with the path,
+  the value received and what to use next, for example
+  `components.button.props.size.default is "huge"; use one of "sm", "md", "lg".`
+  An unknown key lists the keys that exist, a wrong `platforms` key lists the
+  platforms, and a wrong intent lists the intents. A platform prop that restates
+  a shared prop says which type, values or default to use. The list still has
+  one entry per problem, an empty list still means a valid file, and the same
+  inputs are rejected as before. Text and names longer than 60 characters are
+  cut and end in `…`, so a value of any length cannot flood a message; the value
+  shown in a `validateSceneSpec` message is cut the same way.
+
 - `polarAngles` and `polarRadius` throw a `RangeError` that names the field, the
   value it received and what to use, for example `polarAngles input.sweep is 0;
   use a number from -360 to 360 other than 0.` The old text was `Ring input out
@@ -215,11 +226,11 @@ All notable changes to `@vllnt/ui-core` are documented in this file.
 ### Fixed
 
 - `validateComponentContracts` words a blank name, description, role or
-  `inherits` as `<path> must be text that is not blank.` It said `non-empty
+  `inherits` as `<path> is "  "; use text that is not blank.` It said `non-empty
   text`, but the check also rejects text that is only spaces. A blank enum value
-  now reads `<path>.values must hold numbers or text that is not blank.` It said
-  `strings or numbers`. The same inputs are rejected as before, and the JSON
-  Schema agrees.
+  now reads `<path>.values[0] is "  "; use a number or text that is not blank.`
+  It said `strings or numbers`. The same inputs are rejected as before, and the
+  JSON Schema agrees.
 
 - `glass.mutedForeground` and `glass.input` hold 4.5:1 and 3:1 on the regular
   and the dense tint over a white, a grey and a black backdrop. The regular
