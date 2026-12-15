@@ -3131,6 +3131,10 @@
         {
           "path": "registry/default/data-ring/data-ring.tsx",
           "type": "registry:component"
+        },
+        {
+          "path": "registry/default/lib/vllnt-occurrence-keys.ts",
+          "type": "registry:component"
         }
       ],
       "registryDependencies": [],
