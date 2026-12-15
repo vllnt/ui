@@ -58,8 +58,8 @@ const withButton = (button: unknown): unknown => ({
 const withIntents = (intents: unknown): unknown =>
   withButton({ ...validButton, intents });
 
-const withProp = (prop: unknown): unknown =>
-  withButton({ ...validButton, props: { size: prop } });
+const withProperty = (property: unknown): unknown =>
+  withButton({ ...validButton, props: { size: property } });
 
 const webSize = (size: unknown): unknown =>
   withButton({ ...validButton, platforms: { web: { props: { size } } } });
@@ -111,7 +111,7 @@ const rejections: readonly [string, unknown, string, Verdict][] = [
   ],
   [
     "a blank prop description",
-    withProp({
+    withProperty({
       default: "md",
       description: "  ",
       type: "enum",
@@ -164,7 +164,7 @@ const rejections: readonly [string, unknown, string, Verdict][] = [
   ],
   [
     "a blank enum value",
-    withProp({ description: "Size.", type: "enum", values: ["md", " "] }),
+    withProperty({ description: "Size.", type: "enum", values: ["md", " "] }),
     'components.button.props.size.values[1] is " "; use a number or text that is not blank.',
     "both reject",
   ],
@@ -176,7 +176,7 @@ const rejections: readonly [string, unknown, string, Verdict][] = [
   ],
   [
     "an unknown prop field",
-    withProp({ description: "Size.", type: "string", unit: "px" }),
+    withProperty({ description: "Size.", type: "string", unit: "px" }),
     `components.button.props.size.unit is not a contract field; remove it, or use one of ${propertyFields}.`,
     "both reject",
   ],
@@ -200,7 +200,7 @@ const rejections: readonly [string, unknown, string, Verdict][] = [
   ],
   [
     "a prop that is not an object",
-    withProp(true),
+    withProperty(true),
     "components.button.props.size is true; use an object with description and type.",
     "both reject",
   ],
@@ -239,25 +239,25 @@ const rejections: readonly [string, unknown, string, Verdict][] = [
   ],
   [
     "a prop without a type",
-    withProp({ description: "Size." }),
+    withProperty({ description: "Size." }),
     `components.button.props.size.type is missing; use one of ${contractPropertyTypes.join(", ")}.`,
     "both reject",
   ],
   [
     "an enum without values",
-    withProp({ description: "Size.", type: "enum" }),
+    withProperty({ description: "Size.", type: "enum" }),
     "components.button.props.size.values is missing; use a list of one or more numbers or text that is not blank.",
     "both reject",
   ],
   [
     "an enum with an empty list of values",
-    withProp({ description: "Size.", type: "enum", values: [] }),
+    withProperty({ description: "Size.", type: "enum", values: [] }),
     "components.button.props.size.values is a list of 0 items; use a list of one or more numbers or text that is not blank.",
     "both reject",
   ],
   [
     "an enum whose values are not a list",
-    withProp({ description: "Size.", type: "enum", values: "md" }),
+    withProperty({ description: "Size.", type: "enum", values: "md" }),
     'components.button.props.size.values is "md"; use a list of one or more numbers or text that is not blank.',
     "both reject",
   ],
@@ -274,19 +274,19 @@ const rejections: readonly [string, unknown, string, Verdict][] = [
   ],
   [
     "duplicate values",
-    withProp({ description: "Size.", type: "enum", values: ["md", "md"] }),
+    withProperty({ description: "Size.", type: "enum", values: ["md", "md"] }),
     'components.button.props.size.values[1] is "md", which an earlier value already lists; remove it.',
     "both reject",
   ],
   [
     "a required flag that is not a boolean",
-    withProp({ description: "Size.", required: "yes", type: "string" }),
+    withProperty({ description: "Size.", required: "yes", type: "string" }),
     'components.button.props.size.required is "yes"; use true or false.',
     "both reject",
   ],
   [
     "a default that is not a boolean, number or string",
-    withProp({ default: [], description: "Size.", type: "string" }),
+    withProperty({ default: [], description: "Size.", type: "string" }),
     "components.button.props.size.default is a list of 0 items; use a boolean, number or string.",
     "both reject",
   ],
@@ -392,7 +392,7 @@ const rejections: readonly [string, unknown, string, Verdict][] = [
   ],
   [
     "a default outside the values",
-    withProp({
+    withProperty({
       default: "xl",
       description: "Size.",
       type: "enum",
@@ -450,7 +450,12 @@ const rejections: readonly [string, unknown, string, Verdict][] = [
     "a platform that adds a default the shared prop lacks",
     webSizeOver(
       { description: "Size.", type: "enum", values: ["md", "lg"] },
-      { default: "lg", description: "Size.", type: "enum", values: ["md", "lg"] },
+      {
+        default: "lg",
+        description: "Size.",
+        type: "enum",
+        values: ["md", "lg"],
+      },
     ),
     'components.button.platforms.web.props.size.default is "lg"; remove it, because the shared prop has no default.',
     "validator only",

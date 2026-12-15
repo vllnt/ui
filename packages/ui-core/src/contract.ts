@@ -1,5 +1,10 @@
 import { type InputIntentName, inputIntents } from "./intents";
-import { type ComponentPlatform, isComponentPlatform } from "./platform";
+import {
+  type ComponentPlatform,
+  componentPlatforms,
+  isComponentPlatform,
+} from "./platform";
+import { received } from "./received";
 
 /**
  * The value kinds a contract prop can take.
@@ -123,93 +128,173 @@ const isContractValue = (value: unknown): value is ContractValue =>
   typeof value === "number" ||
   typeof value === "string";
 
-/** Problems with the keys of `value`: unknown keys and missing required ones. */
+const ROOT_KEYS = ["$schema", "components", "version"] as const;
+
+const CONTRACT_KEYS = [
+  "accessibility",
+  "description",
+  "intents",
+  "name",
+  "parts",
+  "platforms",
+  "props",
+  "states",
+] as const;
+
+const PROPERTY_KEYS = [
+  "default",
+  "description",
+  "required",
+  "type",
+  "values",
+] as const;
+
+const PLATFORM_KEYS = ["inherits", "props"] as const;
+
+const ACCESSIBILITY_KEYS = ["labels", "role"] as const;
+
+const platformNames = componentPlatforms.join(", ");
+
+const intentNames = inputIntents.join(", ");
+
+const knownIntents: ReadonlySet<unknown> = new Set(inputIntents);
+
+/** `a`, `a and b` or `a, b and c`, for a list of names in a sentence. */
+const joinAnd = (names: readonly string[]): string =>
+  names.length < 2
+    ? names.join("")
+    : `${names.slice(0, -1).join(", ")} and ${names.slice(-1).join("")}`;
+
+/** One problem: the path, what it received, then `;` and the next step. */
+const problem = (path: string, value: unknown, nextStep: string): string =>
+  `${path} is ${received(value)}; ${nextStep}`;
+
+const checkText = (value: unknown, path: string): string[] =>
+  isText(value) ? [] : [problem(path, value, "use text that is not blank.")];
+
+/** Problems with the keys of `value`: each key that is not in `allowed`. */
 function checkKeys(
   value: Shape,
   path: string,
-  keys: { optional?: readonly string[]; required: readonly string[] },
+  allowed: readonly string[],
 ): string[] {
-  const allowed = new Set([...keys.required, ...(keys.optional ?? [])]);
-  return [
-    ...keys.required
-      .filter((key) => !(key in value))
-      .map((key) => `${path}.${key} is required.`),
-    ...Object.keys(value)
-      .filter((key) => !allowed.has(key))
-      .map((key) => `${path}.${key} is not a contract field.`),
-  ];
+  return Object.keys(value)
+    .filter((key) => !allowed.includes(key))
+    .map(
+      (key) =>
+        `${path}.${key} is not a contract field; remove it, or use one of ${allowed.join(", ")}.`,
+    );
 }
 
-/** Problems with a `{ name: { description } }` map, such as parts or states; `fields` are the entries' other required fields. */
+/** Problems with a `{ name: { description } }` map, such as parts or states; `fields` are the entries' other fields. */
 function checkDescribed(
   value: unknown,
   path: string,
   fields: readonly string[] = [],
 ): string[] {
-  if (!isShape(value)) return [`${path} must be an object.`];
-  return Object.entries(value).flatMap(([name, entry]) => {
-    if (!isShape(entry)) return [`${path}.${name} must be an object.`];
+  const entryFields = ["description", ...fields];
+  if (!isShape(value)) {
     return [
-      ...checkKeys(entry, `${path}.${name}`, {
-        required: ["description", ...fields],
-      }),
-      ...(isText(entry.description)
-        ? []
-        : [`${path}.${name}.description must be text that is not blank.`]),
+      problem(
+        path,
+        value,
+        `use an object that maps each name to an object with ${joinAnd(entryFields)}.`,
+      ),
     ];
+  }
+  return Object.entries(value).flatMap(([name, entry]) => {
+    const at = `${path}.${name}`;
+    if (!isShape(entry)) {
+      return [
+        problem(at, entry, `use an object with ${joinAnd(entryFields)}.`),
+      ];
+    }
+    return [
+      ...checkKeys(entry, at, entryFields),
+      ...checkText(entry.description, `${at}.description`),
+    ];
+  });
+}
+
+/** Problems with the items of an enum's `values`: a blank or repeated one. */
+function checkEnumValues(values: readonly unknown[], path: string): string[] {
+  return values.flatMap((value, index) => {
+    const at = `${path}[${String(index)}]`;
+    if (typeof value !== "number" && !isText(value)) {
+      return [problem(at, value, "use a number or text that is not blank.")];
+    }
+    return values.indexOf(value) === index
+      ? []
+      : [
+          `${at} is ${received(value)}, which an earlier value already lists; remove it.`,
+        ];
   });
 }
 
 function checkValues(property: Shape, path: string): string[] {
   const { type, values } = property;
+  const at = `${path}.values`;
   if (type !== "enum") {
     return "values" in property
-      ? [`${path}.values is only for enum props.`]
+      ? [
+          problem(
+            at,
+            values,
+            "remove it, because only an enum prop has values.",
+          ),
+        ]
       : [];
   }
   if (!Array.isArray(values) || values.length === 0) {
-    return [`${path}.values must list at least one value.`];
+    return [
+      problem(
+        at,
+        values,
+        "use a list of one or more numbers or text that is not blank.",
+      ),
+    ];
   }
-  return [
-    ...(values.every((value) => typeof value === "number" || isText(value))
-      ? []
-      : [`${path}.values must hold numbers or text that is not blank.`]),
-    ...(new Set(values).size === values.length
-      ? []
-      : [`${path}.values must be unique.`]),
-  ];
+  return checkEnumValues(values, at);
 }
 
 function checkDefault(property: Shape, path: string): string[] {
   if (!("default" in property)) return [];
   const { default: value, required, type, values } = property;
+  const at = `${path}.default`;
   if (!isContractValue(value)) {
-    return [`${path}.default must be a boolean, number or string.`];
+    return [problem(at, value, "use a boolean, number or string.")];
   }
   if (required === true) {
-    return [`${path} cannot be required and have a default.`];
+    return [
+      `${at} is ${received(value)} on a required prop; remove the default, or remove required.`,
+    ];
   }
   if (type === "enum" && Array.isArray(values) && !values.includes(value)) {
-    return [`${path}.default must be one of its values.`];
+    return [problem(at, value, `use one of ${values.join(", ")}.`)];
   }
   return [];
 }
 
 function checkProperty(property: unknown, path: string): string[] {
-  if (!isShape(property)) return [`${path} must be an object.`];
+  if (!isShape(property)) {
+    return [
+      problem(path, property, "use an object with description and type."),
+    ];
+  }
   return [
-    ...checkKeys(property, path, {
-      optional: ["default", "required", "values"],
-      required: ["description", "type"],
-    }),
-    ...(isText(property.description)
-      ? []
-      : [`${path}.description must be text that is not blank.`]),
+    ...checkKeys(property, path, PROPERTY_KEYS),
+    ...checkText(property.description, `${path}.description`),
     ...(knownPropertyTypes.has(property.type)
       ? []
-      : [`${path}.type must be one of ${contractPropertyTypes.join(", ")}.`]),
+      : [
+          problem(
+            `${path}.type`,
+            property.type,
+            `use one of ${contractPropertyTypes.join(", ")}.`,
+          ),
+        ]),
     ...("required" in property && typeof property.required !== "boolean"
-      ? [`${path}.required must be a boolean.`]
+      ? [problem(`${path}.required`, property.required, "use true or false.")]
       : []),
     ...checkValues(property, path),
     ...checkDefault(property, path),
@@ -217,16 +302,55 @@ function checkProperty(property: unknown, path: string): string[] {
 }
 
 function checkProps(props: unknown, path: string): string[] {
-  if (!isShape(props)) return [`${path} must be an object.`];
+  if (!isShape(props)) {
+    return [
+      problem(
+        path,
+        props,
+        "use an object that maps each prop name to its definition.",
+      ),
+    ];
+  }
   return Object.entries(props).flatMap(([name, property]) =>
     checkProperty(property, `${path}.${name}`),
   );
 }
 
+function checkRestatedDefault(
+  base: Shape,
+  property: Shape,
+  path: string,
+): string[] {
+  if (base.default === property.default) return [];
+  const at = `${path}.default`;
+  return base.default === undefined
+    ? [
+        problem(
+          at,
+          property.default,
+          "remove it, because the shared prop has no default.",
+        ),
+      ]
+    : [
+        problem(
+          at,
+          property.default,
+          `use ${received(base.default)}, the default of the shared prop.`,
+        ),
+      ];
+}
+
 /** A platform prop that restates a shared prop widens it and nothing else: same type, every shared value, same default. */
 function checkRestated(base: Shape, property: Shape, path: string): string[] {
-  if (base.type !== property.type)
-    return [`${path} must keep the shared type.`];
+  if (base.type !== property.type) {
+    return [
+      problem(
+        `${path}.type`,
+        property.type,
+        `use ${received(base.type)}, the type of the shared prop.`,
+      ),
+    ];
+  }
   const own = Array.isArray(property.values) ? property.values : [];
   const missing = (Array.isArray(base.values) ? base.values : []).filter(
     (value) => !own.includes(value),
@@ -234,12 +358,14 @@ function checkRestated(base: Shape, property: Shape, path: string): string[] {
   return [
     ...(missing.length > 0
       ? [
-          `${path} must keep every shared value (missing ${missing.join(", ")}).`,
+          problem(
+            `${path}.values`,
+            property.values,
+            `use a list that includes the shared value${missing.length === 1 ? "" : "s"} ${missing.map((value) => received(value)).join(", ")}.`,
+          ),
         ]
       : []),
-    ...(base.default === property.default
-      ? []
-      : [`${path} must keep the shared default.`]),
+    ...checkRestatedDefault(base, property, path),
   ];
 }
 
@@ -252,82 +378,108 @@ function restatedProps(shared: Shape, own: Shape, path: string): string[] {
   });
 }
 
+/** Problems with one platform entry; `shared` holds the contract's props, which the entry may restate. */
+function checkPlatform(
+  platform: string,
+  entry: unknown,
+  at: { path: string; shared: Shape },
+): string[] {
+  const { path, shared } = at;
+  if (!isComponentPlatform(platform)) {
+    return [`${path} is not a platform; use one of ${platformNames}.`];
+  }
+  if (!isShape(entry)) {
+    return [problem(path, entry, "use an object with inherits or props.")];
+  }
+  return [
+    ...checkKeys(entry, path, PLATFORM_KEYS),
+    ...("inherits" in entry
+      ? checkText(entry.inherits, `${path}.inherits`)
+      : []),
+    ...("props" in entry ? checkProps(entry.props, `${path}.props`) : []),
+    ...(isShape(entry.props) ? restatedProps(shared, entry.props, path) : []),
+  ];
+}
+
 function checkPlatforms(contract: Shape, path: string): string[] {
   const { platforms, props } = contract;
-  if (!isShape(platforms)) return [`${path} must be an object.`];
+  if (!isShape(platforms)) {
+    return [
+      problem(
+        path,
+        platforms,
+        `use an object keyed by platform, one of ${platformNames}.`,
+      ),
+    ];
+  }
   if (Object.keys(platforms).length === 0) {
-    return [`${path} must list at least one platform.`];
+    return [
+      `${path} is an object with no platforms; add one of ${platformNames}.`,
+    ];
   }
   const shared = isShape(props) ? props : {};
-  return Object.entries(platforms).flatMap(([platform, entry]) => {
-    const at = `${path}.${platform}`;
-    if (!isComponentPlatform(platform)) return [`${at} is not a platform.`];
-    if (!isShape(entry)) return [`${at} must be an object.`];
-    return [
-      ...checkKeys(entry, at, {
-        optional: ["inherits", "props"],
-        required: [],
-      }),
-      ...("inherits" in entry && !isText(entry.inherits)
-        ? [`${at}.inherits must be text that is not blank.`]
-        : []),
-      ...("props" in entry ? checkProps(entry.props, `${at}.props`) : []),
-      ...(isShape(entry.props) ? restatedProps(shared, entry.props, at) : []),
-    ];
-  });
+  return Object.entries(platforms).flatMap(([platform, entry]) =>
+    checkPlatform(platform, entry, { path: `${path}.${platform}`, shared }),
+  );
 }
 
 function checkAccessibility(value: unknown, path: string): string[] {
-  if (!isShape(value)) return [`${path} must be an object.`];
+  if (!isShape(value))
+    return [problem(path, value, "use an object with role.")];
   const { labels, role } = value;
   return [
-    ...checkKeys(value, path, { optional: ["labels"], required: ["role"] }),
-    ...(isText(role) ? [] : [`${path}.role must be text that is not blank.`]),
+    ...checkKeys(value, path, ACCESSIBILITY_KEYS),
+    ...checkText(role, `${path}.role`),
     ...("labels" in value
       ? checkDescribed(labels, `${path}.labels`, ["required"])
       : []),
-    ...Object.entries(isShape(labels) ? labels : {})
-      .filter(
-        ([, label]) =>
-          isShape(label) &&
-          "required" in label &&
-          typeof label.required !== "boolean",
-      )
-      .map(([name]) => `${path}.labels.${name}.required must be a boolean.`),
+    ...Object.entries(isShape(labels) ? labels : {}).flatMap(([name, label]) =>
+      isShape(label) && typeof label.required !== "boolean"
+        ? [
+            problem(
+              `${path}.labels.${name}.required`,
+              label.required,
+              "use true or false.",
+            ),
+          ]
+        : [],
+    ),
   ];
 }
 
-const knownIntents: ReadonlySet<unknown> = new Set(inputIntents);
-
 function checkIntents(intents: unknown, path: string): string[] {
-  if (!Array.isArray(intents)) return [`${path} must be an array.`];
-  if (intents.length === 0) return [`${path} must list at least one intent.`];
-  return [
-    ...intents
-      .filter((name) => !knownIntents.has(name))
-      .map(
-        (name) =>
-          `${path}.${JSON.stringify(name)} is not an input intent; use one of ${inputIntents.join(", ")}.`,
-      ),
-    ...(new Set(intents).size === intents.length
+  if (!Array.isArray(intents) || intents.length === 0) {
+    return [
+      problem(path, intents, `use a list of unique names from ${intentNames}.`),
+    ];
+  }
+  return intents.flatMap((name, index) => {
+    const at = `${path}[${String(index)}]`;
+    if (!knownIntents.has(name)) {
+      return [problem(at, name, `use one of ${intentNames}.`)];
+    }
+    return intents.indexOf(name) === index
       ? []
-      : [`${path} must be unique.`]),
-  ];
+      : [
+          `${at} is ${received(name)}, which an earlier intent already lists; remove it.`,
+        ];
+  });
 }
 
 function checkContract(contract: unknown, path: string): string[] {
-  if (!isShape(contract)) return [`${path} must be an object.`];
+  if (!isShape(contract)) {
+    return [
+      problem(
+        path,
+        contract,
+        `use an object with ${joinAnd(["description", "name", "platforms", "props"])}.`,
+      ),
+    ];
+  }
   return [
-    ...checkKeys(contract, path, {
-      optional: ["accessibility", "intents", "parts", "states"],
-      required: ["description", "name", "platforms", "props"],
-    }),
-    ...(isText(contract.name)
-      ? []
-      : [`${path}.name must be text that is not blank.`]),
-    ...(isText(contract.description)
-      ? []
-      : [`${path}.description must be text that is not blank.`]),
+    ...checkKeys(contract, path, CONTRACT_KEYS),
+    ...checkText(contract.name, `${path}.name`),
+    ...checkText(contract.description, `${path}.description`),
     ...checkProps(contract.props, `${path}.props`),
     ...checkPlatforms(contract, `${path}.platforms`),
     ...("accessibility" in contract
@@ -345,35 +497,56 @@ function checkContract(contract: unknown, path: string): string[] {
   ];
 }
 
+function checkComponents(components: unknown): string[] {
+  if (!isShape(components)) {
+    return [
+      problem(
+        "contracts.components",
+        components,
+        "use an object with one contract per kebab-case component id.",
+      ),
+    ];
+  }
+  return Object.entries(components).flatMap(([id, contract]) => [
+    ...(/^[a-z][a-z0-9-]*$/.test(id)
+      ? []
+      : [
+          `components.${id} is not a kebab-case id; use lowercase words joined by hyphens, such as button-group.`,
+        ]),
+    ...checkContract(contract, `components.${id}`),
+  ]);
+}
+
 /**
  * Checks a parsed `component-contracts.json` against the contract format.
  * Needs no dependency, so agents and scripts can run it on contracts they
  * read or write.
  *
  * @param value - The parsed JSON.
- * @returns Every problem as a sentence naming its path; empty when valid.
+ * @returns Every problem as a sentence that names its path, what it received and what to use next; empty when valid.
  * @example
  * validateComponentContracts(JSON.parse(source)); // [] when valid
+ * validateComponentContracts({ components: {}, version: "1" }); // ['contracts.version is "1"; use a semver version such as 1.0.0.']
  */
 export function validateComponentContracts(value: unknown): string[] {
-  if (!isShape(value)) return ["contracts must be an object."];
+  if (!isShape(value)) {
+    return [
+      problem("contracts", value, "use an object with components and version."),
+    ];
+  }
   const { components, version } = value;
   return [
-    ...checkKeys(value, "contracts", {
-      optional: ["$schema"],
-      required: ["components", "version"],
-    }),
+    ...checkKeys(value, "contracts", ROOT_KEYS),
     ...(typeof version === "string" && /^\d+\.\d+\.\d+$/.test(version)
       ? []
-      : ["contracts.version must be a semver version such as 1.0.0."]),
-    ...(isShape(components)
-      ? Object.entries(components).flatMap(([id, contract]) => [
-          ...(/^[a-z][a-z0-9-]*$/.test(id)
-            ? []
-            : [`components.${id} must be a kebab-case id.`]),
-          ...checkContract(contract, `components.${id}`),
-        ])
-      : ["contracts.components must be an object."]),
+      : [
+          problem(
+            "contracts.version",
+            version,
+            "use a semver version such as 1.0.0.",
+          ),
+        ]),
+    ...checkComponents(components),
   ];
 }
 
