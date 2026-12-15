@@ -108,6 +108,7 @@ import {
   FloatingToolbar,
   Form,
   FormSubmit,
+  GlassCard,
   GlassPanel,
   GlassProgress,
   Grid,
@@ -128,6 +129,7 @@ import {
   ItemDescription,
   ItemMedia,
   ItemTitle,
+  Kbd,
   KeyboardShortcutsHelp,
   Label,
   Link,
@@ -222,6 +224,7 @@ import {
   TextField,
   TextReveal,
   TextShimmer,
+  ThemeToggle,
   ThinkingBlock,
   TimeField,
   TimelineScrubber,
@@ -485,6 +488,11 @@ const feedbackAndStatus: Readonly<Record<string, AccessibilityFixture>> = {
       <Button onPress={noop}>Reset filters</Button>
     </EmptyState>
   ),
+  "glass-card": () => (
+    <GlassCard>
+      <Text>Body</Text>
+    </GlassCard>
+  ),
   "glass-panel": () => (
     <GlassPanel>
       <Text>Body</Text>
@@ -636,6 +644,7 @@ const dataDisplay: Readonly<Record<string, AccessibilityFixture>> = {
       <DataRingSeries label="Requests" />
     </DataRing>
   ),
+  kbd: () => <Kbd platform="mac" shortcut="mod+k" />,
   "live-feed": () => (
     <LiveFeed
       events={[
@@ -959,6 +968,18 @@ const actions: Readonly<Record<string, AccessibilityFixture>> = {
         { content: "Tests passed", type: "output" },
       ]}
       title="Test terminal"
+    />
+  ),
+  "theme-toggle": () => (
+    <ThemeToggle
+      dict={{
+        theme: {
+          dark: "Dark",
+          light: "Light",
+          system: "System",
+          toggle_theme: "Toggle theme",
+        },
+      }}
     />
   ),
   toggle: () => (
@@ -2212,5 +2233,6 @@ export const accessibilityFixtureActions: Readonly<
   "multi-select": ["Choose status"],
   "native-select": ["Choose status"],
   select: ["Choose status"],
+  "theme-toggle": ["Toggle theme"],
   "time-picker": ["Choose time"],
 };

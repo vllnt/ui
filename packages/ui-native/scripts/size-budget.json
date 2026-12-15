@@ -15,9 +15,9 @@
     {
       "name": "export *",
       "exports": "*",
-      "maxBytes": 379500,
-      "maxGzipBytes": 105764,
-      "reason": "Every export, tree shaken. The gzip cap went from 102,600 B to 105,764 B in #1286, when IntentScope, RadialMenu and the ring code they need joined the barrel: its gzip size at that merge tree was 103,572 B, over the old cap, and the new cap left 2,192 B (2.1%) over it. The minified cap went from 375,600 B to 379,500 B when GlassPanel and HoloPanel joined. Today it measures 377,146 B minified and 104,782 B gzip, so the minified cap leaves 2,354 B (0.6%) and the gzip cap leaves 982 B (0.9%)."
+      "maxBytes": 383689,
+      "maxGzipBytes": 106824,
+      "reason": "Every export, tree shaken. The gzip cap went from 102,600 B to 105,764 B in #1286, when IntentScope, RadialMenu and the ring code they need joined the barrel. The minified cap went from 375,600 B to 379,500 B when GlassPanel and HoloPanel joined. Before GlassCard, Kbd and ThemeToggle the barrel measured 377,146 B minified and 104,782 B gzip; they add 3,953 B minified and 1,386 B gzip, so it measures 381,099 B and 106,168 B. Both caps are 0.7% over that measurement."
     }
   ],
   "importWalk": {
@@ -47,8 +47,8 @@
     "entries": [
       {
         "entry": ".",
-        "maxBytes": 861700,
-        "reason": "Measured 857,342 B in 225 files, plus 0.5%. The 6,342 B over the old 851,000 B budget is 1,818 B from #1302 (the per-corner radii, the per-edge hairlines (hairlineEdges) and the four drawer edge layouts in glass-surface, Drawer and Sheet), 155 B from #1297 (the contract check messages in @vllnt/ui-core) and 4,369 B from the GlassPanel and HoloPanel modules this change adds to the root."
+        "maxBytes": 870263,
+        "reason": "Measured 866,137 B in 228 files, plus 0.5%. That is 8,795 B over the 857,342 B measured in 225 files before: 8,286 B from the GlassCard (513 B), Kbd (5,526 B) and ThemeToggle (2,247 B) modules this change adds to the root, 332 B from the RadialMenu follow-up (#1310) and 177 B from other changes merged since."
       },
       { "entry": "./theme", "maxBytes": 14150 },
       { "entry": "./button", "maxBytes": 28300 },
