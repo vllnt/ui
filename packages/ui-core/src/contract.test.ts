@@ -7,6 +7,7 @@ import {
   contractPropertyTypes,
   validateComponentContracts,
 } from "./index";
+import { inputIntents } from "./intents";
 
 const readJson = (name: string): unknown =>
   JSON.parse(readFileSync(new URL(`../${name}`, import.meta.url), "utf8"));
@@ -52,6 +53,9 @@ const withButton = (button: unknown): unknown => ({
   components: { button },
   version: "1.0.0",
 });
+
+const withIntents = (intents: unknown): unknown =>
+  withButton({ ...validButton, intents });
 
 const webSize = (size: unknown): unknown =>
   withButton({ ...validButton, platforms: { web: { props: { size } } } });
@@ -175,6 +179,30 @@ const rejections: readonly [string, unknown, string, Verdict][] = [
     "both reject",
   ],
   [
+    "an intent that is not an input intent",
+    withIntents(["activate", "swipe"]),
+    "components.button.intents.swipe is not an input intent.",
+    "both reject",
+  ],
+  [
+    "a repeated intent",
+    withIntents(["activate", "activate"]),
+    "components.button.intents must be unique.",
+    "both reject",
+  ],
+  [
+    "an empty intent list",
+    withIntents([]),
+    "components.button.intents must list at least one intent.",
+    "both reject",
+  ],
+  [
+    "intents that are not a list",
+    withIntents("activate"),
+    "components.button.intents must be an array.",
+    "both reject",
+  ],
+  [
     "a non-kebab-case id",
     { components: { buttonGroup: validButton }, version: "1.0.0" },
     "components.buttonGroup must be a kebab-case id.",
@@ -249,6 +277,18 @@ describe("validateComponentContracts", () => {
   it("accepts a minimal contract, as does the JSON Schema", () => {
     expect(validateComponentContracts(withButton(validButton))).toEqual([]);
     expect(schemaAccepts(withButton(validButton))).toBe(true);
+  });
+
+  it.each(inputIntents)("accepts the %s intent, as does the JSON Schema", (name) => {
+    const contracts = withIntents([name]);
+    expect(validateComponentContracts(contracts)).toEqual([]);
+    expect(schemaAccepts(contracts)).toBe(true);
+  });
+
+  it("accepts every intent at once, as does the JSON Schema", () => {
+    const contracts = withIntents(inputIntents);
+    expect(validateComponentContracts(contracts)).toEqual([]);
+    expect(schemaAccepts(contracts)).toBe(true);
   });
 
   it.each(contractPropertyTypes)(

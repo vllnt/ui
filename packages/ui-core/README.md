@@ -142,6 +142,7 @@ Contracts are keyed by kebab-case id. Each one has:
 | `props` | yes | Props every platform takes with the same name, type and values. |
 | `states` | no | States the component draws differently, such as `disabled` or `pressed`, each with a `description`. |
 | `accessibility` | no | The WAI-ARIA `role`, and `labels` it needs, each with `required` and a `description`. |
+| `intents` | no | The input intents (`activate`, `dismiss`, `next`, `previous`) that run the component's actions as a key does. Each name appears once. |
 | `parts` | no | The pieces of a compound component, such as `CardHeader`, each with a `description`. |
 
 A prop has a `type` (`boolean`, `enum`, `node`, `number`, `string`, `style` or `text`), a `description`, and optionally `required` (default `false`), a `default`, and, for `enum` only, its `values`. Variants and sizes are enum props named `variant` and `size`. A platform prop with a shared prop's name widens it: same type and default, every shared value plus its own (web Button adds the `icon-lg` size and the `unstyled` variant). The validator rejects a restated prop that drops a shared value or changes the type or default; the JSON Schema cannot express that rule, or the rule that an enum default is one of its values.

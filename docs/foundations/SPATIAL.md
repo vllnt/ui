@@ -127,7 +127,7 @@ Each rule gets a test whose failure message names the fix, like `muted-state-fee
 - **A1:** a `hover:` class on a component with no interactive role or element fails.
 - **A2:** a Tooltip or HoverCard trigger with no focus path fails.
 - **A3:** an interactive component with no `focus-visible` style fails.
-- **A4:** a component whose contract lists `intents` fails unless each intent has the same effect (the same callback log) as its key. The message names the missing action. The `intents` field lands with the first component that uses it.
+- **A4:** a component whose contract lists `intents` fails unless each intent has the same effect (the same callback log) as its key. The message names the missing action. The contract format accepts the `intents` field now; the test lands with the first component that lists one.
 - **A5:** a `tone="danger"` item runs only on the second intent.
 
 ### 4.3 Input-agnostic targets
