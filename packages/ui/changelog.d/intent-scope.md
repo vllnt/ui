@@ -10,4 +10,6 @@ type: Added
   `onIntent` when no target answers. Without a scope nothing listens, so a page
   that never mounts one pays nothing. The web package copies the intent types
   and `normalizeIntentTarget` from `@vllnt/ui-core/spatial`, because it ships
-  without the core; a test runs both on every code point.
+  without the core; a test runs both on every code point. `@vllnt/ui-native`
+  ships the same two exports at `@vllnt/ui-native/intent-scope` and imports
+  them from the core.

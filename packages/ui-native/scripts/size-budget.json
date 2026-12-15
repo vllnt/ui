@@ -34,6 +34,16 @@
         "maxBytes": 23770,
         "reason": "Stacks Meter rows with Text, shares status-tone with Badge, and mirrors web's development warnings (the hidden-children warning counts in the right number), so each bar is a progressbar without react-native-svg. Measured 23,745 B, 10,527 B over ./theme (13,218 B); the ./* cap would let it grow to 55,700 B."
       },
+      {
+        "entry": "./intent-scope",
+        "maxBytes": 2560,
+        "reason": "The brief caps the scope and its hook at 2.5 KB. A registry, a context and two hooks, with no component behind them."
+      },
+      {
+        "entry": "./radial-menu",
+        "maxBytes": 14336,
+        "reason": "The brief caps the ring at 14 KB walked. It shares the roving group, the interactive pressable and the intent scope with other entries, and adds the polar layout from ui-core's spatial entry."
+      },
       { "entry": "./*", "maxBytes": 55700 }
     ]
   }
