@@ -4332,11 +4332,11 @@
       "docs": "Requires @vllnt/ui 0.5.0 or newer. If your app is older, run npm install @vllnt/ui@^0.5.0 or pnpm add @vllnt/ui@^0.5.0.",
       "native": {
         "availability": "package",
-        "channel": "canary",
+        "channel": "stable",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/glass-card/glass-card.tsx",
-        "status": "experimental"
+        "status": "stable"
       }
     },
     {
@@ -5111,11 +5111,11 @@
       "docs": "Requires @vllnt/ui 0.5.0 or newer. If your app is older, run npm install @vllnt/ui@^0.5.0 or pnpm add @vllnt/ui@^0.5.0.",
       "native": {
         "availability": "package",
-        "channel": "canary",
+        "channel": "stable",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/kbd/kbd.tsx",
-        "status": "experimental"
+        "status": "stable"
       }
     },
     {
@@ -10604,11 +10604,11 @@
       "docs": "Requires @vllnt/ui 0.5.0 or newer. If your app is older, run npm install @vllnt/ui@^0.5.0 or pnpm add @vllnt/ui@^0.5.0.",
       "native": {
         "availability": "package",
-        "channel": "canary",
+        "channel": "stable",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/theme-toggle/theme-toggle.tsx",
-        "status": "experimental"
+        "status": "stable"
       }
     },
     {
