@@ -11,7 +11,7 @@ if (extra.length === 0) {
   } else if (test && target === "vue") {
     args = ["--test", ...["emit.test.ts", "vue/generate.test.ts", "vue/dom.test.ts", "vue/size.test.ts", "vue/behavior.test.ts"].map((file) => join(import.meta.dirname, "targets", file))];
   } else if (test && target === "svelte") {
-    args = ["--test", ...["emit.test.ts", "svelte/generate.test.ts", "svelte/dom.test.ts", "svelte/size.test.ts", "svelte/behavior.test.ts"].map((file) => join(import.meta.dirname, "targets", file))];
+    args = ["--test", ...["emit.test.ts", "svelte/generate.test.ts", "svelte/merge-props.test.ts", "svelte/dom.test.ts", "svelte/size.test.ts", "svelte/behavior.test.ts"].map((file) => join(import.meta.dirname, "targets", file))];
   } else if (test && target === "parity") {
     args = [join(import.meta.dirname, "parity/main.ts"), command];
   } else if (command === "verify" && (target === "react" || (target && generated.includes(target)))) {
