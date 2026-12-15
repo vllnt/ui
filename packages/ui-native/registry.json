@@ -623,6 +623,11 @@
       "source": "src/components/molecules/role-badge/role-badge.tsx"
     },
     {
+      "name": "scene-list",
+      "compatibility": "native-adapted",
+      "source": "src/components/organisms/scene-list/scene-list.tsx"
+    },
+    {
       "name": "scramble-text",
       "compatibility": "native-adapted",
       "source": "src/components/atoms/scramble-text/scramble-text.tsx"

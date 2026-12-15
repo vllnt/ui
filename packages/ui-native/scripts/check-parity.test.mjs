@@ -112,6 +112,7 @@ const FAILURES = [
   ["an empty foundation note", (facts) => { facts.parity.foundationNotes = [""]; }, /foundationNotes\[0\]: must not be empty/],
   ["a native-only name that collides with a web component", (facts) => facts.web.set("icon", "atoms"), /nativeOnly\[icon\]: a web component has this name/],
   ["a native-only entry without a proposed API", (facts) => { delete facts.parity.nativeOnly[0].proposedApi; }, /missing required field "proposedApi"/],
+  ["a native-only entry with an empty web-only package", (facts) => { facts.parity.nativeOnly[0].webOnlyIn = ""; }, /nativeOnly\[icon\]\.webOnlyIn: must not be empty/],
 ];
 
 for (const [name, mutate, pattern] of FAILURES) {
@@ -159,6 +160,18 @@ test("the doc moves a built native-only primitive from MISSING to exists", () =>
   const built = render(facts.parity, facts.schema);
   assert.match(built, /\| `icon` \| — \| atoms\/icon \| exists \(native-only\) \|/);
   assert.match(built, /\(0 planned, 1 built\)/);
+});
+
+test("the summary says where the web-only counterpart of a native-only primitive lives", () => {
+  const facts = baseFacts();
+  facts.parity.nativeOnly.push({
+    name: "scene-list", category: "canvas", status: "native-0.1.0", missing: false, source: SOURCE("organisms", "scene-list"),
+    reason: "No GL canvas.", proposedApi: "<SceneList spec={spec} />", webOnlyIn: "@vllnt/ui-3d",
+  });
+  facts.registry.push({ name: "scene-list", source: SOURCE("organisms", "scene-list") });
+  assert.deepEqual(validate(facts), []);
+  const document = render(facts.parity, facts.schema);
+  assert.match(document, /\| Native-only primitives \| 2 \| `icon`: no web component behind them; `scene-list`: web counterpart is web-only \(@vllnt\/ui-3d\) \(1 planned, 1 built\)\. \|/);
 });
 
 test("the schema keeps foundation categories first and inside the category enum", () => {

@@ -2927,6 +2927,17 @@
       "reason": "Fixed or flexible gap between siblings when Stack gap is not enough.",
       "proposedApi": "<Spacer size={4} />",
       "note": "size takes a spacing token for a fixed gap; the flex prop makes it absorb free space instead."
+    },
+    {
+      "name": "scene-list",
+      "category": "canvas",
+      "status": "native-0.1.0",
+      "missing": false,
+      "source": "src/components/organisms/scene-list/scene-list.tsx",
+      "reason": "React Native has no GL canvas, so the scene components of @vllnt/ui-3d (SceneA11yMirror, SceneLayerStack) have no native build. SceneList draws the same SceneSpec as a list instead.",
+      "proposedApi": "<SceneList spec={spec} onAction={(intent, node) => run(node.id, intent)} />",
+      "webOnlyIn": "@vllnt/ui-3d",
+      "note": "The native stand-in for the @vllnt/ui-3d scene components, which are web-only. It reads a @vllnt/ui-core/scene SceneSpec and draws one HoloPanel per node in spec.nodes order, the reading order of SceneA11yMirror, so one spec reads the same on web and native. Each panel is lifted by its depth token, and the lift is also its top margin, so it does not cut into the gap above the panel. Depth lifts a panel and does not reorder it. It uses no other placement field, because position, rotation, anchor and billboard need a camera. A node gets one button for each intent it lists, in the order activate, dismiss, next, previous, and a button calls onAction(intent, node) as SceneA11yMirror does for a click or a key. Native has no keyboard, so the dismiss, next and previous keys become buttons, and a node that lists no intent has no button where web renders a disabled one. The buttons are at least 44 points wide and tall. `labels` translates the four action words. React Native cannot name a plain container for VoiceOver, so the list has the list role and no `label` prop (web's `label` defaults to \"Scene\"), and each panel's heading names its node. Panels take their glass from HoloPanel, so Reduce Transparency and the other platform fallbacks draw them solid. It takes View props where web takes none."
     }
   ],
   "foundationNotes": [
