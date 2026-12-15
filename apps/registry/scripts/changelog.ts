@@ -2,13 +2,18 @@
  * Changelog fragments (`lib/changelog-fragments.ts`), from the repository root:
  *
  * - `pnpm changelog:preview [dir]` prints the would-be `## [Unreleased]`
- *   section of each changelog (or of `dir`: `.` or `packages/ui`).
- * - `pnpm changelog:check [--release]` fails on hand-written `[Unreleased]`
- *   entries or a bad fragment; `--release` also fails while fragments remain.
+ *   section of each changelog (or of `dir`: `.`, `packages/ui` or
+ *   `packages/ui-core`).
+ * - `pnpm changelog:check [--release] [dir]` fails on hand-written
+ *   `[Unreleased]` entries or a bad fragment; `--release` also fails while
+ *   fragments remain. With `--release` and no `dir` it covers only the
+ *   changelogs that release with the web version (`.` and `packages/ui`).
  * - `pnpm changelog:render` writes the fragments into `[Unreleased]` in place.
  *   For throwaway CI checkouts that pack or copy the changelog; never commit it.
- * - `pnpm changelog:assemble <x.y.z> [--date YYYY-MM-DD|Unreleased]` folds the
- *   fragments into a new `## [x.y.z]` section and deletes them (release PR).
+ * - `pnpm changelog:assemble <x.y.z> [dir] [--date YYYY-MM-DD|Unreleased]`
+ *   folds the fragments into a new `## [x.y.z]` section and deletes them
+ *   (release PR). With no `dir` it folds the web version's changelogs; name
+ *   `packages/ui-core` to cut that package's own version.
  */
 
 import { writeFileSync } from "node:fs";
@@ -21,6 +26,7 @@ import {
   checkChangelog,
   previewUnreleased,
   readRenderedChangelog,
+  releaseDirectories,
 } from "../lib/changelog-fragments";
 
 const repoRoot = path.join(
@@ -32,10 +38,10 @@ const repoRoot = path.join(
 
 const USAGE = [
   "Usage:",
-  "  pnpm changelog:preview [. | packages/ui]",
-  "  pnpm changelog:check [--release]",
+  "  pnpm changelog:preview [. | packages/ui | packages/ui-core]",
+  "  pnpm changelog:check [--release] [. | packages/ui | packages/ui-core]",
   "  pnpm changelog:render",
-  "  pnpm changelog:assemble <x.y.z> [--date YYYY-MM-DD|Unreleased]",
+  "  pnpm changelog:assemble <x.y.z> [. | packages/ui | packages/ui-core] [--date YYYY-MM-DD|Unreleased]",
 ].join("\n");
 
 const directories = CHANGELOG_TARGETS.map((target) => target.directory);
@@ -64,9 +70,14 @@ function preview(arguments_: readonly string[]): void {
 }
 
 function check(arguments_: readonly string[]): void {
-  if (arguments_.some((argument) => argument !== "--release")) usage();
   const release = arguments_.includes("--release");
-  const problems = directories.flatMap((directory) =>
+  const [only, ...extra] = arguments_.filter(
+    (argument) => argument !== "--release",
+  );
+  if (extra.length > 0 || only?.startsWith("--") === true) usage();
+  const scope =
+    release || only !== undefined ? releaseDirectories(only) : directories;
+  const problems = scope.flatMap((directory) =>
     checkChangelog(repoRoot, directory, { release }),
   );
   if (problems.length > 0) {
@@ -92,16 +103,22 @@ function render(arguments_: readonly string[]): void {
 }
 
 function assemble(arguments_: readonly string[]): void {
-  const [version, flag, dateArgument, ...extra] = arguments_;
+  const dateAt = arguments_.indexOf("--date");
+  const positional = dateAt === -1 ? arguments_ : arguments_.slice(0, dateAt);
+  const [version, only, ...extra] = positional;
+  const [, dateArgument, ...trailing] =
+    dateAt === -1 ? [] : arguments_.slice(dateAt);
   if (
     version === undefined ||
     extra.length > 0 ||
-    (flag !== undefined && (flag !== "--date" || dateArgument === undefined))
+    trailing.length > 0 ||
+    (dateAt !== -1 && dateArgument === undefined)
   ) {
     usage();
   }
   const date = dateArgument ?? new Date().toISOString().slice(0, 10);
-  const problems = directories.flatMap((directory) =>
+  const scope = releaseDirectories(only);
+  const problems = scope.flatMap((directory) =>
     checkChangelog(repoRoot, directory),
   );
   if (problems.length > 0) {
@@ -110,7 +127,7 @@ function assemble(arguments_: readonly string[]): void {
     });
     process.exit(1);
   }
-  directories.forEach((directory) => {
+  scope.forEach((directory) => {
     const count = assembleChangelog(repoRoot, directory, { date, version });
     console.info(
       count === 0

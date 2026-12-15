@@ -4,6 +4,8 @@ All notable changes to `@vllnt/ui-core` are documented in this file.
 
 ## [Unreleased]
 
+## [0.1.0] - Unreleased
+
 ### Breaking
 
 - `component-contracts.json` and `componentContracts` use the new contract
@@ -14,6 +16,26 @@ All notable changes to `@vllnt/ui-core` are documented in this file.
   and Card `parts` is an object keyed by part name. The derived types
   (`ButtonVariant`, `ButtonSize`, `BadgeVariant`, `CardPart`, `HeadingLevel`,
   `TextSize`, `TextTone`, `TextWeight`) keep their names and values.
+
+### Changed
+
+- Document Button's web slot, disabled state, and native form behavior in the shared contract.
+
+- The Heading contract records a default level of 2 and describes the
+  independent web size override (#740).
+
+- README documents the install command.
+
+- Core type weights follow the Penpot library: `fontWeight.caption` is 400
+  (was 500) and `fontWeight.label` is 500 (was 600), in `designTokens`,
+  `nativeTokens`, `tamaguiTokens` and the PaaS product theme, which uses the
+  core weights. The Maia theme keeps its own 500 and 600.
+
+- The PaaS product theme's dark `card`, `popover` and `muted` are now
+  `#000000` (`productThemes.paas` and `tamaguiThemes.paas_dark`), following
+  the web's pure-black dark surfaces. `nativeTokens` and `tamaguiTokens` keep
+  their dark values (`#050505` page, `#0a0a0a` card and popover, `#262626`
+  muted).
 
 ### Added
 
@@ -70,17 +92,30 @@ All notable changes to `@vllnt/ui-core` are documented in this file.
   (opaque Card color, no blur). `NativeTheme` carries it as `theme.glass`, and
   `NativeGlassTokens` and `NativeShadow` are exported.
 
-### Deprecated
+- `@vllnt/ui-core/agent` exports the V1 event contract and an immutable reducer
+  for replaying streamed messages, tool calls and results, shared JSON state,
+  and acknowledged interrupts. The subpath has no runtime dependencies.
 
-- `designTokens.elevation` (issue #846): the steps keep their string values;
-  `designTokens.deprecated["elevation.<step>"]` says each is deprecated. Read
-  `shadow.raised` in place of `elevation.sm`, and `shadow.overlay` in place of
-  `elevation.md` and `elevation.lg`. It stays for every 0.x release and leaves
-  no earlier than the next major.
+- A component contract can list the input `intents` that run its actions as a
+  key does (`activate`, `dismiss`, `next`, `previous`).
+  `component-contracts.schema.json` and `validateComponentContracts` accept the
+  field. An unknown name, a repeated name, an empty list or a value that is not
+  a list is rejected, and the message for an unknown name lists the valid ones
+  (#680).
+- The `InputIntentName` type is exported from the root and from `./scene`, as
+  it already is from `./spatial` (#680).
 
-## [0.1.0] - 2026-11-20
+- `@vllnt/ui-core/spatial` adds spatial input and layout helpers with zero
+  runtime dependencies: intent types and `intentKeys`, `gestureToIntent`, a
+  fail-closed `matchVoiceIntent`, `normalizeIntentTarget`, a manual intent
+  provider, `polarAngles` and `polarRadius` for round items (#680).
+- `@vllnt/ui-core/scene` adds the scene description an agent streams, with
+  zero runtime dependencies: scene types, `depthOffset`, `sortByDepth` and
+  `validateSceneSpec`, which rejects unknown keys, repeated intents and arrays
+  with holes (#680).
 
-### Added
+- `@vllnt/ui-core/agent` exports `StreamedProps`, tool and text display data
+  projections, and their readonly lists of progressively available keys.
 
 - Initial platform-neutral token, theme, platform metadata, and portable component contracts.
 
@@ -92,20 +127,13 @@ All notable changes to `@vllnt/ui-core` are documented in this file.
 - Core tokens `success`, `warning`, `info` (with foregrounds), `diffAdded`,
   `diffRemoved`, spacing `5` and `10`, radius `xl`, and a `label` type step.
 
-### Changed
+### Deprecated
 
-- README documents the install command.
-
-- Core type weights follow the Penpot library: `fontWeight.caption` is 400
-  (was 500) and `fontWeight.label` is 500 (was 600), in `designTokens`,
-  `nativeTokens`, `tamaguiTokens` and the PaaS product theme, which uses the
-  core weights. The Maia theme keeps its own 500 and 600.
-
-- The PaaS product theme's dark `card`, `popover` and `muted` are now
-  `#000000` (`productThemes.paas` and `tamaguiThemes.paas_dark`), following
-  the web's pure-black dark surfaces. `nativeTokens` and `tamaguiTokens` keep
-  their dark values (`#050505` page, `#0a0a0a` card and popover, `#262626`
-  muted).
+- `designTokens.elevation` (issue #846): the steps keep their string values;
+  `designTokens.deprecated["elevation.<step>"]` says each is deprecated. Read
+  `shadow.raised` in place of `elevation.sm`, and `shadow.overlay` in place of
+  `elevation.md` and `elevation.lg`. It stays for every 0.x release and leaves
+  no earlier than the next major.
 
 ### Fixed
 
