@@ -1,6 +1,6 @@
 {
-  "reason": "Adds the IntentScope, useIntentTarget, RadialMenu and RadialMenuItem exports, the first spatial components. Measured by CI over main: * grows 5,798 B minified and 2,220 B gzip. The IntentScope check (IntentScope with useIntentTarget) is 1,241 B. The RadialMenu check, with the roving focus, escape key and return focus helpers it pulls in, is 8,291 B; the ring's own file is 4,378 B minified and 2,119 B gzip, measured with the gate's esbuild settings. No existing check grows: the PR changes no existing module.",
+  "reason": "Adds the IntentScope, useIntentTarget, RadialMenu and RadialMenuItem exports, the first spatial components. Measured by CI over main on ba92a11: * grew 5,798 B minified and 2,220 B gzip. The review fixes then added 236 B minified (the render-order age that lets dismiss close the innermost layer first: IntentScope 203 B; RadialMenu 33 B), measured with the gate's esbuild settings on the source before and after. The allowance is (5,798 + 236 + 11) B plus 3%; the 11 B is the gap between that local measure of the old source and CI's. After the fixes the IntentScope check is about 1,444 B and the RadialMenu check about 8,324 B; the ring's own file was 4,378 B minified and 2,119 B gzip before them. No existing check grows: the PR changes no existing module.",
   "bytes": {
-    "* (every export, up front)": 5972
+    "* (every export, up front)": 6227
   }
 }
