@@ -794,7 +794,7 @@ describe("agent V1 shared JSON state", () => {
         "invalid-patch",
       );
       expect(result).toMatchObject({
-        error: { message: expect.stringMatching(/^Patch operation 2:/) },
+        error: { message: expect.stringMatching(/^event\.ops\[1\] \(/) },
       });
       expect(result.snapshot.state).toBe(state);
       expect(state.items).toEqual([1]);

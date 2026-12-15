@@ -5,12 +5,12 @@ import type {
   AgentUiMessage,
   AgentUiPart,
   AgentUiProblem,
+  AgentUiSourceDetails,
   AgentUiTerminalStatus,
+  AgentUiTextPart,
+  AgentUiToolFailure,
+  AgentUiToolPart,
   FoldResult,
-  SourceDetails,
-  StreamedPart,
-  ToolFailure,
-  ToolPart,
 } from "./agent";
 
 it("types the code of a rejected fold", () => {
@@ -34,18 +34,18 @@ it("freezes the fold error codes", () => {
 });
 
 it("exports the part types that callers used to rebuild with Extract", () => {
-  expectTypeOf<ToolPart>().toEqualTypeOf<
+  expectTypeOf<AgentUiToolPart>().toEqualTypeOf<
     Extract<AgentUiPart, { kind: "tool" }>
   >();
-  expectTypeOf<StreamedPart>().toEqualTypeOf<
+  expectTypeOf<AgentUiTextPart>().toEqualTypeOf<
     Extract<AgentUiPart, { kind: "reasoning" | "text" }>
   >();
   expectTypeOf<
     Extract<AgentUiPart, { kind: "source" }>
-  >().toExtend<SourceDetails>();
+  >().toExtend<AgentUiSourceDetails>();
   expectTypeOf<
-    Extract<ToolPart["result"], { status: "error" }>
-  >().toExtend<ToolFailure>();
+    Extract<AgentUiToolPart["result"], { status: "error" }>
+  >().toExtend<AgentUiToolFailure>();
   expectTypeOf<AgentUiTerminalStatus>().toEqualTypeOf<
     Exclude<AgentUiMessage["status"], "streaming">
   >();

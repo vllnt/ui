@@ -113,6 +113,12 @@ const rows: readonly Row[] = [
     name: "an unknown event type",
   },
   {
+    code: "unsupported-event",
+    event: Object.assign(wire(start, 1), { type: {} }),
+    message: `event.type is an object, which is not an AgentUiEventV1 type. Use one of ${eventTypes}.`,
+    name: "an event type that is an object",
+  },
+  {
     code: "stream-mismatch",
     event: Object.assign(wire(start, 1), { streamId: "other" }),
     message:
@@ -165,6 +171,22 @@ const rows: readonly Row[] = [
       'Cannot apply "message.start": message "m" has status "streaming"; a repeated "message.start" may only reopen a "complete" message. Wait for its "message.finish" or use a new messageId.',
     name: "a message.start for a streaming message",
     setup: [start],
+  },
+  {
+    code: "invalid-transition",
+    event: start,
+    message:
+      'Cannot apply "message.start": message "m" has status "aborted"; a repeated "message.start" may only reopen a "complete" message. Use a new messageId.',
+    name: "a message.start for an aborted message",
+    setup: [start, { ...finish, status: "aborted" }],
+  },
+  {
+    code: "invalid-transition",
+    event: start,
+    message:
+      'Cannot apply "message.start": message "m" has status "error"; a repeated "message.start" may only reopen a "complete" message. Use a new messageId.',
+    name: "a message.start for a failed message",
+    setup: [start, { error: problem, messageId, type: "error" }],
   },
   {
     code: "invalid-transition",
@@ -361,6 +383,47 @@ const rows: readonly Row[] = [
   },
   {
     code: "invalid-transition",
+    event: resume,
+    message:
+      'Cannot apply "resume": event.decision.action "approve" is not allowed for interrupt "i"; this interrupt offers no actions.',
+    name: "a decision for an interrupt that offers no actions",
+    setup: [start, { ...interrupt, actions: [] }],
+  },
+  {
+    code: "invalid-patch",
+    event: {
+      ops: [
+        { op: "add", path: "/a", value: 1 },
+        { op: "remove", path: "/missing" },
+      ],
+      type: "state.patch",
+    },
+    message:
+      'event.ops[1] ("remove" at "/missing"): Missing object member "missing". Fix that operation or send "state.snapshot".',
+    name: "a patch operation that removes a missing member",
+    setup: [{ type: "state.snapshot", value: {} }],
+  },
+  {
+    code: "invalid-patch",
+    event: {
+      ops: [{ op: "test", path: "object", value: 0 }],
+      type: "state.patch",
+    },
+    message:
+      'event.ops[0] ("test" at "object"): Invalid JSON Pointer "object". Fix that operation or send "state.snapshot".',
+    name: "a patch operation with a bad pointer",
+    setup: [{ type: "state.snapshot", value: {} }],
+  },
+  {
+    code: "invalid-patch",
+    event: { ops: [{ op: "remove", path: "" }], type: "state.patch" },
+    message:
+      'event.ops: Patch must leave a JSON document at the root. Fix the operations or send "state.snapshot".',
+    name: "a patch that removes the whole document",
+    setup: [{ type: "state.snapshot", value: {} }],
+  },
+  {
+    code: "invalid-transition",
     event: { error: problem, messageId: "nope", type: "error" },
     message:
       'Cannot apply "error": event.messageId "nope" matches no message in the snapshot. Omit messageId to fail every active message, or use the id of one.',
@@ -371,7 +434,7 @@ const rows: readonly Row[] = [
     code: "invalid-transition",
     event: { error: problem, messageId, type: "error" },
     message:
-      'Cannot apply "error": message "m" has status "complete" and no pending tool call, so there is no work to fail. Omit messageId or name a streaming message.',
+      'Cannot apply "error": message "m" has status "complete" and no pending tool call, so there is no work to fail. Omit messageId, or name a streaming message or a "complete" message with a pending tool call.',
     name: "an error for a message with no active work",
     setup: [start, finish],
   },
