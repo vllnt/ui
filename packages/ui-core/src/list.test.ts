@@ -63,17 +63,37 @@ describe("rovingTarget arrows", () => {
   });
 
   it.each([
-    ["horizontal", "ArrowRight", 0, 1],
-    ["horizontal", "ArrowLeft", 1, 0],
-    ["horizontal", "ArrowDown", 0, undefined],
-    ["horizontal", "ArrowUp", 1, undefined],
-    ["vertical", "ArrowDown", 0, 1],
-    ["vertical", "ArrowUp", 1, 0],
-    ["vertical", "ArrowRight", 0, undefined],
-    ["vertical", "ArrowLeft", 1, undefined],
+    { current: 0, expected: 1, key: "ArrowRight", orientation: "horizontal" },
+    { current: 1, expected: 0, key: "ArrowLeft", orientation: "horizontal" },
+    {
+      current: 0,
+      expected: undefined,
+      key: "ArrowDown",
+      orientation: "horizontal",
+    },
+    {
+      current: 1,
+      expected: undefined,
+      key: "ArrowUp",
+      orientation: "horizontal",
+    },
+    { current: 0, expected: 1, key: "ArrowDown", orientation: "vertical" },
+    { current: 1, expected: 0, key: "ArrowUp", orientation: "vertical" },
+    {
+      current: 0,
+      expected: undefined,
+      key: "ArrowRight",
+      orientation: "vertical",
+    },
+    {
+      current: 1,
+      expected: undefined,
+      key: "ArrowLeft",
+      orientation: "vertical",
+    },
   ] as const)(
-    "on the %s axis, %s from item %s lands on %s",
-    (orientation, key, current, expected) => {
+    "on the $orientation axis, $key from item $current lands on $expected",
+    ({ current, expected, key, orientation }) => {
       expect(target({ current, enabled: all, key, orientation })).toBe(
         expected,
       );
@@ -175,14 +195,14 @@ describe("rovingTarget input", () => {
   });
 });
 
-describe("rovingTarget and the input intents", () => {
-  const moves = (key: string): -1 | 0 | 1 => {
-    const forward = target({ current: 1, enabled: all, key });
-    if (forward === 2) return 1;
-    if (forward === 0) return -1;
-    return 0;
-  };
+const moves = (key: string): -1 | 0 | 1 => {
+  const moved = target({ current: 1, enabled: all, key });
+  if (moved === 2) return 1;
+  if (moved === 0) return -1;
+  return 0;
+};
 
+describe("rovingTarget and the input intents", () => {
   it.each(intentKeys.next)(
     "%s moves to the next item, as the next intent",
     (key) => {

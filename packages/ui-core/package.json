@@ -54,6 +54,12 @@
       "import": "./src/scene.ts",
       "default": "./src/scene.ts"
     },
+    "./list": {
+      "types": "./src/list.ts",
+      "react-native": "./src/list.ts",
+      "import": "./src/list.ts",
+      "default": "./src/list.ts"
+    },
     "./tokens.json": "./tokens.json",
     "./contracts.json": "./component-contracts.json"
   },
@@ -94,6 +100,12 @@
         "react-native": "./dist/scene.js",
         "import": "./dist/scene.js",
         "default": "./dist/scene.js"
+      },
+      "./list": {
+        "types": "./dist/list.d.ts",
+        "react-native": "./dist/list.js",
+        "import": "./dist/list.js",
+        "default": "./dist/list.js"
       },
       "./tokens.json": "./tokens.json",
       "./contracts.json": "./component-contracts.json"
