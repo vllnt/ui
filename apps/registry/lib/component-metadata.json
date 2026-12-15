@@ -5637,7 +5637,8 @@
     "description": "Up to eight quick actions on a ring around a point, reachable by pointer, key, voice, gesture or agent.",
     "name": "radial-menu",
     "platforms": [
-      "web"
+      "web",
+      "native"
     ],
     "stories": [
       {

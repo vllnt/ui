@@ -7451,7 +7451,8 @@
       ],
       "category": "overlay",
       "platforms": [
-        "web"
+        "web",
+        "native"
       ],
       "version": "0.5.0",
       "stability": "stable",
@@ -7469,6 +7470,14 @@
           "channel": "canary",
           "minVersion": "0.5.0"
         }
+      },
+      "native": {
+        "availability": "package",
+        "channel": "canary",
+        "compatibility": "native-adapted",
+        "package": "@vllnt/ui-native",
+        "source": "src/components/atoms/radial-menu/radial-menu.tsx",
+        "status": "experimental"
       }
     },
     {
