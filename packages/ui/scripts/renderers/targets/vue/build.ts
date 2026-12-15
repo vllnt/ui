@@ -13,6 +13,14 @@ import { generated, generation } from "./generate.ts";
 const ui = resolve(import.meta.dirname, "../../../..");
 const entries = ["index", "badge"];
 
+/** The flags a browser bundle of Vue is built with, so the parity adapter and its local test bundle the same Vue. */
+export const browserDefine = {
+  "process.env.NODE_ENV": '"production"',
+  __VUE_OPTIONS_API__: "false",
+  __VUE_PROD_DEVTOOLS__: "false",
+  __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: "false",
+};
+
 /** The installed Vue the package builds and type-checks against, by its real path so Vue's own dependencies resolve beside it. */
 export function vuePeer() {
   return realpath(join(ui, "../ui-vue/node_modules/vue"));

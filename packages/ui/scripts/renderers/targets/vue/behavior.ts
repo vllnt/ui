@@ -22,6 +22,9 @@ declare global {
 /**
  * Check in Chromium what the parity cases cannot see: native form participation, the as-child merge with real
  * events, reactive updates that keep the root element, the exposed root, and a clean teardown.
+ *
+ * tsx compiles this file with `keepNames`, so the function it sends to the page calls `__name` for each named
+ * function inside it. The page has no such helper, and the script tag below defines it.
  */
 export async function checkVueBehavior(browser: Browser, url: string) {
   const page = await browser.newPage();
@@ -30,6 +33,7 @@ export async function checkVueBehavior(browser: Browser, url: string) {
   page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
   try {
     await page.goto(url);
+    await page.addScriptTag({ content: "globalThis.__name = (value) => value;" });
     const result = await page.evaluate(async () => {
       const { Badge, Button, Heading, createApp, h, nextTick, ref } = window.vueRegistrations;
       const main = document.querySelector("main")!;
@@ -103,9 +107,7 @@ export async function checkVueBehavior(browser: Browser, url: string) {
         tags.push(heading.container.firstElementChild!.localName);
       }
 
-      const mounted = [form, slot, disabled, updated, heading];
-      for (const { app } of mounted) app.unmount();
-      return {
+      const observed = {
         submissions,
         afterReset,
         slot: {
@@ -117,11 +119,13 @@ export async function checkVueBehavior(browser: Browser, url: string) {
           classes: link.className.split(" ").filter((name) => name.endsWith("-class")),
           calls,
         },
-        disabledLink: disabled.container.querySelector("a")!.getAttribute("disabled"),
+        disabledLink: disabled.container.querySelector("a")?.getAttribute("disabled"),
         dot: { before, withDot, withoutDot, exposedRoot: badge.value?.root === badgeRoot },
         tags,
-        left: mounted.map(({ container }) => container.childNodes.length),
       };
+      const mounted = [form, slot, disabled, updated, heading];
+      for (const { app } of mounted) app.unmount();
+      return { ...observed, left: mounted.map(({ container }) => container.childNodes.length) };
     });
     assert.deepEqual(result.submissions, [["field=initial", "intent=save"]], "Only the submit button submits, with its name and value");
     assert.equal(result.afterReset, "initial", "A reset button resets its form");

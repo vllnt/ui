@@ -6,7 +6,7 @@ import { join, resolve } from "node:path";
 import { build } from "esbuild";
 
 import { sha256 } from "../../parity/react.ts";
-import { packVue, vuePeer } from "./build.ts";
+import { browserDefine, packVue, vuePeer } from "./build.ts";
 
 const ui = resolve(import.meta.dirname, "../../../..");
 const tsc = join(ui, "node_modules/typescript/bin/tsc");
@@ -62,12 +62,7 @@ export async function prepareVue(directory: string, referenceAssets: string) {
   const { metafile } = await build({
     absWorkingDir: consumer, entryPoints: ["adapter.ts"], outfile: join(dist, "adapter.js"),
     bundle: true, minify: true, format: "esm", platform: "browser", metafile: true,
-    define: {
-      "process.env.NODE_ENV": '"production"',
-      __VUE_OPTIONS_API__: "false",
-      __VUE_PROD_DEVTOOLS__: "false",
-      __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: "false",
-    },
+    define: browserDefine,
   });
   const inputs = Object.keys(metafile.inputs);
   assert.ok(inputs.includes("node_modules/@vllnt/ui-vue/dist/index.js"));
