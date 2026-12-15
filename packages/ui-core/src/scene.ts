@@ -80,6 +80,13 @@ function isList(value: unknown): value is readonly unknown[] {
   return Array.isArray(value);
 }
 
+/** A field the object holds itself. A field on its prototype counts as missing. */
+function own(value: Readonly<Record<string, unknown>>, name: string): unknown {
+  return Object.prototype.hasOwnProperty.call(value, name)
+    ? value[name]
+    : undefined;
+}
+
 function isText(value: unknown): boolean {
   return typeof value === "string" && value.trim() !== "";
 }
@@ -149,7 +156,7 @@ function problems(value: unknown, path: string, table: Table): string[] {
   const known = new Set(entries.map(([name]) => name));
   return [
     ...entries.flatMap(([name, [valid, expected, required]]) => {
-      const field = value[name];
+      const field = own(value, name);
       const wrong = field === undefined ? required === true : !valid(field);
       return wrong ? [`${fieldPath(path, name)}: expected ${expected}`] : [];
     }),
@@ -161,7 +168,7 @@ function problems(value: unknown, path: string, table: Table): string[] {
 
 function nodeProblems(node: unknown, index: number, unique: boolean): string[] {
   const path = `nodes[${String(index)}]`;
-  const placement = isRecord(node) ? node.placement : undefined;
+  const placement = isRecord(node) ? own(node, "placement") : undefined;
   return [
     ...problems(node, path, nodeTable(unique)),
     ...(isRecord(placement)
@@ -179,12 +186,18 @@ function nodeProblems(node: unknown, index: number, unique: boolean): string[] {
  * @returns The problems. Empty when the value is a valid scene.
  */
 export function validateSceneSpec(value: unknown): readonly string[] {
-  const nodes = isRecord(value) && isList(value.nodes) ? value.nodes : [];
-  const ids = nodes.map((node) => (isRecord(node) ? node.id : undefined));
+  const list = isRecord(value) ? own(value, "nodes") : undefined;
+  const nodes = isList(list) ? [...list] : [];
+  const ids = nodes.map((node) =>
+    isRecord(node) ? own(node, "id") : undefined,
+  );
+  const first = new Map(
+    ids.map((id, index): [unknown, number] => [id, index]).reverse(),
+  );
   return [
     ...problems(value, "", sceneTable),
     ...nodes.flatMap((node, index) =>
-      nodeProblems(node, index, ids.indexOf(ids[index]) === index),
+      nodeProblems(node, index, first.get(ids[index]) === index),
     ),
   ];
 }

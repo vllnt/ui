@@ -13,6 +13,21 @@ import {
 const depths: readonly SceneDepth[] = ["z-0", "z-1", "z-2", "z-3", "z-4"];
 const nothing: unknown = JSON.parse("null");
 
+/**
+ * A linear check of 20,000 nodes takes tens of milliseconds, and the quadratic
+ * one took 800 ms. The best of three runs must beat this, so a busy CI host
+ * does not fail the test but a repeated scan of all ids still does.
+ */
+const TWENTY_THOUSAND_NODES_MS = 300;
+
+/** An object that holds `own` itself and reaches `inherited` through its prototype. */
+function inheriting(
+  own: Record<string, unknown>,
+  inherited: Record<string, unknown>,
+): unknown {
+  return Object.setPrototypeOf({ ...own }, inherited);
+}
+
 /** An array with values at the listed positions and holes everywhere else. */
 function withHoles(items: Record<number, unknown>, length: number): unknown {
   return Object.assign([], items, { length });
@@ -131,6 +146,11 @@ describe("validateSceneSpec", () => {
     version: 1,
   };
   const node = valid.nodes[0];
+  const withoutId = {
+    kind: "panel",
+    label: "Actions",
+    placement: node?.placement,
+  };
 
   function change(patch: Record<string, unknown>): unknown {
     return { nodes: [{ ...node, ...patch }], version: 1 };
@@ -267,6 +287,16 @@ describe("validateSceneSpec", () => {
       placed({ rotation: withHoles({ 0: 0, 1: 0 }, 3) }),
       "nodes[0].placement.rotation",
     ],
+    [
+      "nodes with a hole",
+      { nodes: withHoles({ 0: node, 2: { ...node, id: "b" } }, 3), version: 1 },
+      "nodes[1]",
+    ],
+    [
+      "an id that comes from the prototype",
+      { nodes: [inheriting(withoutId, { id: "a" })], version: 1 },
+      "nodes[0].id",
+    ],
     ["an unknown node key", change({ colour: "red" }), "nodes[0].colour"],
     [
       "a misspelt placement key",
@@ -303,8 +333,52 @@ describe("validateSceneSpec", () => {
     [change({ colour: "red" }), "nodes[0].colour: is not a node field"],
     [{ extra: true, nodes: [], version: 1 }, "extra: is not a scene field"],
     [change({ placement: nothing }), "nodes[0].placement: expected object"],
+    [
+      { nodes: withHoles({ 0: node, 2: { ...node, id: "b" } }, 3), version: 1 },
+      "nodes[1]: expected object",
+    ],
+    [
+      { nodes: [inheriting(withoutId, { id: "a" })], version: 1 },
+      "nodes[0].id: expected unique text",
+    ],
+    [
+      change({ placement: inheriting({}, { position: [0, 0, 0] }) }),
+      "nodes[0].placement.position: expected [x, y, z]",
+    ],
+    [
+      {
+        nodes: [
+          inheriting(
+            { id: "a", kind: "panel", label: "A" },
+            { placement: node?.placement },
+          ),
+        ],
+        version: 1,
+      },
+      "nodes[0].placement: expected object",
+    ],
   ])("words the problem %#", (value, message) => {
     expect(validateSceneSpec(value)).toEqual([message]);
+  });
+
+  it("reads the fields of the scene itself, not of its prototype", () => {
+    expect(
+      validateSceneSpec(inheriting({}, { nodes: [], version: 1 })),
+    ).toEqual(["nodes: expected list", "version: expected 1"]);
+  });
+
+  it("checks 20,000 nodes in linear time", () => {
+    const nodes = Array.from({ length: 20_000 }, (_, index) => ({
+      ...node,
+      id: `node-${String(index)}`,
+    }));
+    const times = Array.from({ length: 3 }, () => {
+      const start = performance.now();
+      const result = validateSceneSpec({ nodes, version: 1 });
+      expect(result).toEqual([]);
+      return performance.now() - start;
+    });
+    expect(Math.min(...times)).toBeLessThan(TWENTY_THOUSAND_NODES_MS);
   });
 
   it("names the node that is wrong", () => {
