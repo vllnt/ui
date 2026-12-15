@@ -11,6 +11,10 @@ import { buildRendererModel } from "../model.ts";
 export const models = Object.entries({ badge, button, heading }).map(([id, { contract, webRender }]) =>
   buildRendererModel(id, contract, webRender));
 
+/** Every class the Button and Heading recipes can emit, for the stylesheet scan. The Badge's come from its own markup. */
+export const recipeClasses = models.filter(({ id }) => id !== "badge").flatMap(({ recipe }) =>
+  [recipe.base, ...Object.values(recipe.variants).flatMap(Object.values)]).join(" ");
+
 /** The declarations of the bundled recipe runtime, which a generated package imports as `./recipe-runtime.js`. */
 export const recipeRuntimeTypes = `export declare function cn(...classes: (string | undefined)[]): string;
 export declare function cva(base: string, recipe: object): (options: object) => string;
