@@ -139,12 +139,12 @@ export const defaultVoiceVocabulary = {
  * @returns The normal form, or `""` when the text holds no word.
  * @example
  * normalizeIntentTarget("Don’t save"); // "don't save"
- * normalizeIntentTarget("Co​py"); // "copy"
+ * normalizeIntentTarget("Co\u200Bpy"); // "copy"
  */
 export function normalizeIntentTarget(text: string): string {
   const words =
     text
-      .replace(/\p{Default_Ignorable_Code_Point}/gu, "")
+      .replaceAll(/\p{Default_Ignorable_Code_Point}/gu, "")
       .normalize("NFKC")
       .toLowerCase()
       .match(/[\p{L}\p{M}\p{N}]+(?:['’-][\p{L}\p{M}\p{N}]+)*/gu) ?? [];

@@ -402,7 +402,7 @@ describe("normalizeIntentTarget", () => {
   });
 
   it("matches a label that hides characters with a spoken target", () => {
-    const label = "Co​py";
+    const label = "Co\u200Bpy";
     expect(matchVoiceIntent("select copy")?.target).toBe(
       normalizeIntentTarget(label),
     );
@@ -417,9 +417,9 @@ describe("normalizeIntentTarget", () => {
 
   it.each([
     "Select Don’t Save.",
-    "Ｃｏ­py ﬁle",
+    "Ｃｏ\u00ADpy ﬁle",
     "İstanbul ǅ ẞ K",
-    "e‍́ Ⅳ ①",
+    "e\u200D\u0301 Ⅳ ①",
   ])("is a fixed point for %j", (text) => {
     const once = normalizeIntentTarget(text);
     expect(normalizeIntentTarget(once)).toBe(once);
