@@ -1,7 +1,6 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { fireEvent, screen } from "@testing-library/react-native";
 import { darkTheme, lightTheme } from "@vllnt/ui-core";
 import type { ReactElement } from "react";
-import type { TextStyle } from "react-native";
 
 import { Dialog } from "../components/atoms/dialog/dialog";
 import { Drawer } from "../components/atoms/drawer/drawer";
@@ -11,67 +10,19 @@ import { Select } from "../components/atoms/select/select";
 import { Sheet } from "../components/atoms/sheet/sheet";
 import { Text } from "../components/atoms/text/text";
 import { Tooltip } from "../components/atoms/tooltip/tooltip";
-import { glassRenderer } from "../primitives/glass-peers";
 import { GlassSurface } from "../primitives/glass-surface";
 import type { MaterialProps } from "../primitives/material";
 import { TextColorContext } from "../primitives/text-color";
 
-import {
-  BLUR_RENDERER,
-  fakeService,
-  type FakeServiceState,
-  GlassHarness,
-  hostsOfType,
-  settlePreferences,
-} from "./glass-fixtures";
+import { blurLayers, colorOf, renderOnGlass, viewStyles } from "./glass-scene";
 import { styleOf } from "./test-utils";
 
 jest.mock("../primitives/glass-peers", () => ({ glassRenderer: jest.fn() }));
 
-type Scene = {
-  readonly colorScheme?: "dark" | "light";
-  readonly glass?: boolean;
-  readonly state?: FakeServiceState;
-};
-
 const THEMES = { dark: darkTheme, light: lightTheme } as const;
-
-/**
- * Renders `element` on a device that draws a backdrop blur and waits for the
- * fake platform preferences to answer. The peers never load, because this file
- * replaces `glass-peers`.
- */
-async function renderOnGlass(
-  element: ReactElement,
-  scene: Scene = {},
-): Promise<void> {
-  jest.mocked(glassRenderer).mockReturnValue(BLUR_RENDERER);
-  render(
-    <GlassHarness
-      colorScheme={scene.colorScheme ?? "light"}
-      fake={fakeService(scene.state)}
-      glass={scene.glass}
-    >
-      {element}
-    </GlassHarness>,
-  );
-  await settlePreferences();
-}
-
-function blurLayers(): number {
-  return hostsOfType(screen.toJSON(), "BlurView").length;
-}
-
-function colorOf(text: string): unknown {
-  return styleOf(screen.getByText(text)).color;
-}
 
 function borderOf(): unknown {
   return styleOf(screen.getByLabelText("Name")).borderColor;
-}
-
-function viewStyles(): readonly TextStyle[] {
-  return hostsOfType(screen.toJSON(), "View").map((host) => styleOf(host));
 }
 
 describe("Text on a glass surface", () => {

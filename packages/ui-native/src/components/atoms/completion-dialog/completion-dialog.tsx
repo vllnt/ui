@@ -3,12 +3,15 @@
 import type { ReactNode, Ref } from "react";
 import { StyleSheet, Text, View, type ViewProps } from "react-native";
 
+import { GlassSurface } from "../../../primitives/glass-surface";
 import { InteractivePressable } from "../../../primitives/interactive-pressable";
+import type { MaterialProps } from "../../../primitives/material";
 import {
   ModalLayer,
   type ModalLayerCloseReason,
   type ModalLayerPresentationProps,
 } from "../../../primitives/modal-layer";
+import { SurfaceText } from "../../../primitives/surface-text";
 import { typeStyle } from "../../../primitives/type-style";
 import {
   controllableOptions,
@@ -18,22 +21,23 @@ import { useReducedMotion } from "../../../primitives/use-reduced-motion";
 import { useTheme } from "../../../theme/theme-provider";
 
 /** Props for a safe native completion decision dialog. */
-export type CompletionDialogProps = ModalLayerPresentationProps & {
-  readonly cancelLabel: string;
-  readonly closeLabel: string;
-  readonly confirmLabel: string;
-  readonly defaultOpen?: boolean;
-  readonly description?: ReactNode;
-  readonly onCancel: () => void;
-  readonly onConfirm: () => void;
-  readonly onOpenChange?: (open: boolean) => void;
-  readonly onRequestClose?: (reason: ModalLayerCloseReason) => void;
-  readonly open?: boolean;
-  readonly ref?: Ref<View>;
-  readonly safeArea?: (content: ReactNode) => ReactNode;
-  readonly surfaceProps?: Omit<ViewProps, "children" | "ref">;
-  readonly title: string;
-};
+export type CompletionDialogProps = MaterialProps &
+  ModalLayerPresentationProps & {
+    readonly cancelLabel: string;
+    readonly closeLabel: string;
+    readonly confirmLabel: string;
+    readonly defaultOpen?: boolean;
+    readonly description?: ReactNode;
+    readonly onCancel: () => void;
+    readonly onConfirm: () => void;
+    readonly onOpenChange?: (open: boolean) => void;
+    readonly onRequestClose?: (reason: ModalLayerCloseReason) => void;
+    readonly open?: boolean;
+    readonly ref?: Ref<View>;
+    readonly safeArea?: (content: ReactNode) => ReactNode;
+    readonly surfaceProps?: Omit<ViewProps, "children" | "ref">;
+    readonly title: string;
+  };
 
 const styles = StyleSheet.create({
   action: {
@@ -50,7 +54,8 @@ const styles = StyleSheet.create({
     right: 8,
     top: 8,
   },
-  surface: { alignSelf: "center", borderWidth: 1, maxWidth: 480, width: "92%" },
+  closeGlyph: { fontSize: 20 },
+  surface: { alignSelf: "center", maxWidth: 480, width: "92%" },
 });
 
 /**
@@ -64,6 +69,7 @@ function CompletionDialog({
   confirmLabel,
   defaultOpen = false,
   description,
+  material,
   onCancel,
   onConfirm,
   onOpenChange,
@@ -100,13 +106,13 @@ function CompletionDialog({
       safeArea={safeArea}
       visible={visible}
     >
-      <View
+      <GlassSurface
         {...surfaceProps}
+        elevated
+        material={material}
         style={[
           styles.surface,
           {
-            backgroundColor: theme.colors.background,
-            borderColor: theme.colors.border,
             borderRadius: theme.radius.md,
             gap: theme.spacing[4],
             padding: theme.spacing[6],
@@ -114,16 +120,15 @@ function CompletionDialog({
           },
           surfaceProps?.style,
         ]}
+        variant="dense"
       >
-        <Text
+        <SurfaceText
           accessibilityRole="header"
-          style={typeStyle(theme, "bodyLarge", {
-            color: "foreground",
-            fontWeight: theme.typography.fontWeight.heading,
-          })}
+          scale="bodyLarge"
+          weight="heading"
         >
           {title}
-        </Text>
+        </SurfaceText>
         <InteractivePressable
           accessibilityLabel={closeLabel}
           accessibilityRole="button"
@@ -132,14 +137,12 @@ function CompletionDialog({
           }}
           style={styles.close}
         >
-          <Text style={{ color: theme.colors.mutedForeground, fontSize: 20 }}>
+          <SurfaceText style={styles.closeGlyph} tone="muted">
             ×
-          </Text>
+          </SurfaceText>
         </InteractivePressable>
         {typeof description === "string" || typeof description === "number" ? (
-          <Text style={typeStyle(theme, "bodySmall", "foreground")}>
-            {description}
-          </Text>
+          <SurfaceText scale="bodySmall">{description}</SurfaceText>
         ) : description ? (
           <View style={{ gap: theme.spacing[2] }}>{description}</View>
         ) : null}
@@ -185,7 +188,7 @@ function CompletionDialog({
             </Text>
           </InteractivePressable>
         </View>
-      </View>
+      </GlassSurface>
     </ModalLayer>
   );
 }

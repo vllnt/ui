@@ -249,15 +249,16 @@ function useRadialIntents({
 }
 
 /** Moves focus into the menu when it opens and gives it back to the previous element when it closes. */
-function useFocusReturn(
-  open: boolean,
-  focusStop: () => void,
-  disarm: () => void,
-): void {
+function useFocusReturn({
+  disarm,
+  nodes,
+  open,
+  stop,
+}: Pick<IntentWiring, "disarm" | "nodes" | "open" | "stop">): void {
   const returnFocus = useReturnFocus();
   const enter = useEventCallback((): void => {
     returnFocus.onOpenAutoFocus(new Event("focus"));
-    focusStop();
+    nodes.current.get(stop?.key ?? "")?.focus();
   });
   const leave = useEventCallback((): void => {
     disarm();
@@ -462,13 +463,7 @@ function useRadialMenu({
   });
   useRadialIntents({ close, confirmed, disarm, enabled, nodes, open, stop });
   useEscapeKey(close, { enabled: open });
-  useFocusReturn(
-    open,
-    () => {
-      nodes.current.get(stop?.key ?? "")?.focus();
-    },
-    disarm,
-  );
+  useFocusReturn({ disarm, nodes, open, stop });
   useOutsidePress(open, nodes, close);
   return { close, nodes, open, pending, rows, setFocused, stop };
 }

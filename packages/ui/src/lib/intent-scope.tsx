@@ -7,6 +7,7 @@ import {
   use,
   useEffect,
   useRef,
+  useState,
 } from "react";
 
 import { useEventCallback } from "./use-event-callback";
@@ -201,9 +202,13 @@ export function useIntentTarget(
   { active = true, labels }: IntentTargetOptions = {},
 ): void {
   const registry = use(ScopeContext);
-  const age = useRef<number>(undefined);
-  age.current ??= registry?.age() ?? 0;
-  const idle = useRef(false);
+  const [rank, setRank] = useState(() => ({
+    active,
+    age: registry?.age() ?? 0,
+  }));
+  if (rank.active !== active) {
+    setRank({ active, age: active ? (registry?.age() ?? 0) : rank.age });
+  }
   const take = useEventCallback((intent: InputIntent): boolean => {
     const handler = handlers[intent.intent];
     if (handler === undefined || !answersTo(labels, intent.target)) {
@@ -212,14 +217,12 @@ export function useIntentTarget(
     handler(intent);
     return true;
   });
-  useEffect(() => {
-    if (!active) idle.current = true;
-    else if (idle.current) {
-      idle.current = false;
-      age.current = registry?.age() ?? 0;
-    }
-    return active && registry !== undefined
-      ? registry.register(take, age.current ?? 0)
-      : undefined;
-  }, [active, registry, take]);
+  const { age } = rank;
+  useEffect(
+    () =>
+      active && registry !== undefined
+        ? registry.register(take, age)
+        : undefined,
+    [active, age, registry, take],
+  );
 }
