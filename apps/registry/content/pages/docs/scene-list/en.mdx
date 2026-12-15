@@ -1,0 +1,91 @@
+---
+title: Scene list on native
+description: SceneList draws a SceneSpec as a list of glass panels with one button per intent, so a scene that is 3D on the web reads the same on iOS and Android.
+type: docs
+og:
+  title: Scene list on native
+  description: The native stand-in for the 3D scene components, with no GL and one button per intent
+  type: docs
+---
+
+# Scene list on native
+
+`SceneList` in `@vllnt/ui-native` is the native stand-in for the web [3D scene components](/docs/ui-3d). It takes the same `SceneSpec` and draws it as a list of glass panels with no GL, so one scene reads the same on every platform.
+
+```tsx
+import { SceneList, ThemeProvider } from "@vllnt/ui-native"
+import type { SceneSpec } from "@vllnt/ui-core/scene"
+
+const spec: SceneSpec = {
+  version: 1,
+  nodes: [
+    {
+      id: "forecast",
+      kind: "panel",
+      label: "Forecast",
+      intents: ["activate", "dismiss"],
+      placement: { depth: "z-2", position: [0, 0, -1] },
+    },
+  ],
+}
+
+export function Scene() {
+  return (
+    <ThemeProvider colorScheme="system">
+      <SceneList
+        spec={spec}
+        onAction={(intent, node) => run(node.id, intent)}
+      />
+    </ThemeProvider>
+  )
+}
+```
+
+## What it draws
+
+- One panel for each node, in the order of `spec.nodes`. That is the reading order of the web mirror, `SceneA11yMirror`. Depth lifts a panel and never reorders it.
+- Each panel is a [Holo Panel](/components/holo-panel) named by the node's label, with the label as its heading. Panels take their glass from Holo Panel, so Reduce Transparency and the other platform fallbacks draw them solid.
+- One button for each intent the node lists, in the order `activate`, `dismiss`, `next`, `previous`. A node that lists no intent has no button.
+- A button's accessible name is the word and the node's label, such as "Activate Forecast". Pressing it calls `onAction(intent, node)`, as a click or a key does on the web mirror.
+
+It uses `placement.depth` and nothing else of the placement. The position, rotation, anchor and billboard have no meaning without a camera.
+
+The list has the list role and no name, because VoiceOver ignores the name of a container that is not an accessibility element, and making it one would hide the buttons. The heading of each panel names its node. Put a visible title above the list to name the scene for everyone.
+
+## Props
+
+| Prop | What it does |
+| ---- | ------------ |
+| `spec` | The scene. Check agent output with `validateSceneSpec` first. |
+| `onAction` | Called with the intent a button runs and the node it ran on. |
+| `labels` | The words on the buttons, for each intent. Defaults to English. |
+
+It also takes the props of a `View`.
+
+## Translate the buttons
+
+The words come from `labels`, and the accessible name follows them:
+
+```tsx
+<SceneList
+  spec={spec}
+  labels={{ activate: "Ouvrir", dismiss: "Fermer" }}
+  onAction={(intent, node) => run(node.id, intent)}
+/>
+```
+
+A button now reads "Ouvrir Forecast". An intent you leave out keeps its English word.
+
+## Reach the rest of the app
+
+`onAction` has no `source`, because a press is not an input intent. To make the press reach the components of an `IntentScope`, send `{ intent, source: "agent", target: node.label }` through a provider. See [input intents](/docs/intents).
+
+## Test it
+
+Press the button by its name and compare what `onAction` logs with the web mirror, which gives the same lines for the same scene: `activate:forecast`.
+
+```tsx
+fireEvent.press(screen.getByRole("button", { name: "Activate Forecast" }))
+```
+
+A node that does not list an intent has no button for it, so `queryByRole` finds nothing and nothing runs.

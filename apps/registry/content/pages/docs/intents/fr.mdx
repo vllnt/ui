@@ -1,0 +1,183 @@
+---
+title: Intentions de saisie
+description: Un seul contrat pour la voix, le geste, le casque et l'agent. Quatre intentions lancent la même action qu'une touche, via un IntentScope et les fournisseurs que vous démarrez.
+type: docs
+og:
+  title: Intentions de saisie
+  description: Une saisie vocale, gestuelle ou d'agent qui lance la même action qu'une touche
+  type: docs
+---
+
+# Intentions de saisie
+
+Une intention est une demande venue d'une saisie qui n'est ni une touche ni un pointeur : un mot prononcé, un geste de la main, un bouton de casque ou un agent. Il y en a quatre, et chacune lance l'action qu'une touche lance déjà. Un composant n'expédie jamais une action que seule une intention peut faire : la personne au clavier ne perd rien, et celle qui parle ou qui fait un geste n'obtient rien que le clavier n'ait pas.
+
+| Intention | Ce qu'elle demande | Touches qui lancent la même action |
+| --------- | ------------------ | ---------------------------------- |
+| `activate` | Lancer l'élément actif. | Entrée, Espace |
+| `dismiss` | Fermer la couche du dessus. | Échap |
+| `next` | Passer à l'élément suivant. | Flèche bas, flèche droite |
+| `previous` | Passer à l'élément précédent. | Flèche haut, flèche gauche |
+
+`intentKeys` et `inputIntents` dans `@vllnt/ui-core/spatial` contiennent ce même tableau sous forme de données.
+
+## Une demande
+
+```ts
+import type { InputIntent } from "@vllnt/ui-core/spatial"
+
+const request: InputIntent = {
+  intent: "activate",
+  source: "voice",
+  target: "Copy",
+}
+```
+
+- `intent` est l'un des quatre noms.
+- `source` vaut `"voice"`, `"gesture"` ou `"agent"`. Une touche n'a pas de source, car ce n'est pas une intention.
+- `target` est facultatif : le libellé visible de l'élément visé. Sans lui, la demande va à l'élément actif. Les libellés sont comparés une fois les deux côtés mis en minuscules et réduits à leurs mots : « Don’t save » et « don't save » sont donc le même libellé.
+
+## Amener les intentions aux composants : `IntentScope`
+
+Enveloppez la partie de l'application qui reçoit des intentions dans un `IntentScope` et donnez-lui des fournisseurs. Un fournisseur surveille une source et émet des intentions. Il démarre au montage de la portée et s'arrête à son démontage. Sans portée, rien n'écoute : une page qui n'en monte jamais ne paie rien, et le rendu serveur ne démarre aucun fournisseur.
+
+```tsx
+import { IntentScope, RadialMenu, RadialMenuItem } from "@vllnt/ui"
+import { createManualIntentProvider } from "@vllnt/ui-core/spatial"
+
+const agent = createManualIntentProvider()
+const providers = [agent]
+
+export function Menu() {
+  return (
+    <IntentScope
+      providers={providers}
+      onIntent={(intent, result) => {
+        if (result === "ignored") say("Nothing to select")
+      }}
+    >
+      <RadialMenu label="Quick actions" defaultOpen>
+        <RadialMenuItem label="Copy" value="copy" onSelect={copy} />
+        <RadialMenuItem label="Paste" value="paste" onSelect={paste} />
+      </RadialMenu>
+    </IntentScope>
+  )
+}
+
+agent.send({ intent: "next", source: "agent" })
+```
+
+Passez le même tableau à chaque rendu, une constante ou un `useMemo`. Un nouveau tableau redémarre les fournisseurs. `onIntent` est appelé pour chaque intention et dit si une cible l'a lancée : `"handled"` ou `"ignored"`. Servez-vous de `"ignored"` pour dire à la personne que rien ne correspondait.
+
+`@vllnt/ui-native` exporte les mêmes `IntentScope` et `useIntentTarget`, et le [`RadialMenu`](/components/radial-menu) natif répond aux mêmes intentions.
+
+## Fournisseurs
+
+Quatre aides produisent des intentions. Chacune aboutit à `provider.send`, ou dans un fournisseur que vous démarrez dans la portée.
+
+| Aide | Ce qu'elle fait |
+| ---- | --------------- |
+| `createManualIntentProvider()` | Un fournisseur que vous pilotez à la main avec `send`. Pour un agent, une démo ou un test. |
+| `matchVoiceIntent(transcript, vocabulary?)` | Transforme ce qu'un moteur de reconnaissance vocale a entendu en intention, ou `undefined`. |
+| `gestureToIntent(event, map?)` | Transforme un geste de la main en intention, ou `undefined`. |
+| `createXrIntentProvider(session)` | Dans `@vllnt/ui-3d/xr`. Un `select` du casque active et un `squeeze` ferme. |
+
+**Voix.** L'énoncé entier est comparé une fois mis en minuscules et réduit à ses mots. « next » donne `next`. « select Copy » donne `activate` avec la cible « copy ». Tout le reste ne donne aucune intention : la correspondance échoue par prudence et ne devine jamais, et une phrase qui se lit comme deux intentions n'en donne aucune. Seule `activate` accepte une cible à la voix.
+
+| Intention | Mots par défaut |
+| --------- | --------------- |
+| `activate` | activate, choose, select |
+| `dismiss` | cancel, close, dismiss |
+| `next` | next |
+| `previous` | previous |
+
+Les mots par défaut sont anglais. Passez votre propre vocabulaire pour une autre langue : `matchVoiceIntent(text, { activate: ["ouvrir"], dismiss: ["fermer"], next: ["suivant"], previous: ["précédent"] })`.
+
+**Geste.** Seul un relâchement agit : une main qui commence, bouge ou s'interrompt ne fait rien. Une `target` sur le geste passe à l'intention.
+
+| Geste | Intention par défaut |
+| ----- | -------------------- |
+| pincement | `activate` |
+| saisie | `dismiss` |
+| balayage vers la droite, vers le bas | `next` |
+| balayage vers la gauche, vers le haut | `previous` |
+
+Passez une `GestureMap` en second argument pour les changer.
+
+Le moteur vocal et le suivi des mains vous appartiennent. Branchez-les en quelques lignes :
+
+```ts
+function onTranscript(text: string) {
+  const intent = matchVoiceIntent(text)
+  if (intent) agent.send(intent)
+}
+```
+
+## Recevoir des intentions dans votre composant : `useIntentTarget`
+
+```tsx
+import { useIntentTarget } from "@vllnt/ui"
+
+function Tray({ open, setOpen }: { open: boolean; setOpen: (open: boolean) => void }) {
+  useIntentTarget({ dismiss: () => setOpen(false) }, { active: open })
+  return open ? <div role="dialog">…</div> : null
+}
+```
+
+Donnez au hook l'action de chaque intention qu'il reçoit, et écrivez chacune comme un appel à la fonction que le gestionnaire de touche appelle. La cible active la plus récente qui a un gestionnaire pour l'intention la lance :
+
+- Une cible placée dans une autre est plus récente que celle qui l'entoure : `dismiss` ferme donc d'abord la couche la plus intérieure.
+- Un frère placé plus loin est plus récent qu'un frère placé avant, et une cible qui redevient active est la plus récente de toutes.
+- Un menu fermé passe `active: false` et ne reçoit rien.
+- Une intention avec une `target` ignore une cible dont l'option `labels` ne la liste pas.
+
+En dehors d'un `IntentScope`, le hook ne fait rien.
+
+## Le danger demande deux fois
+
+Un `activate` venu de la voix, d'un geste ou d'un agent sur un élément `tone="danger"` déplace d'abord le focus sur l'élément et l'annonce. Un second `activate` sur le même élément dans les 5 secondes le lance. Un toucher ou une touche le lance tout de suite, et une intention ne saute jamais une confirmation que l'hôte demande.
+
+## Le regard n'active jamais
+
+Le regard met en évidence, avec les styles de survol. Activer demande une touche, un pincement, une commande vocale, un appui ou un agent. Un long regard n'est pas un consentement.
+
+## Les scènes produisent aussi des intentions
+
+Une scène liste les intentions que prend chaque nœud. Le [`SceneA11yMirror`](/docs/ui-3d) web et le [`SceneList`](/docs/scene-list) natif dessinent un bouton par intention listée et appellent `onAction(intent, node)` quand il s'exécute. Ils n'ont pas de `source`, car un appui n'est pas une intention. Envoyez `{ intent, source: "agent", target: node.label }` par un fournisseur quand la demande doit atteindre les composants d'un `IntentScope`.
+
+## Tester qu'une intention et une touche font la même chose
+
+Rejouez un flux enregistré par les vrais convertisseurs, notez ce que le composant appelle, et comparez avec le journal des touches.
+
+```tsx
+import { act, fireEvent, render } from "@testing-library/react"
+import { IntentScope } from "@vllnt/ui"
+import { createManualIntentProvider, matchVoiceIntent } from "@vllnt/ui-core/spatial"
+
+function run(by: "keys" | "voice") {
+  const log: string[] = []
+  const provider = createManualIntentProvider()
+  const providers = [provider]
+  const view = render(
+    <IntentScope providers={providers}>
+      <MyMenu onSelect={(value) => log.push(`select:${value}`)} />
+    </IntentScope>,
+  )
+  if (by === "keys") {
+    ;["ArrowRight", "Enter"].forEach((key) => {
+      fireEvent.keyDown(document.activeElement ?? document.body, { key })
+    })
+  } else {
+    ;["next", "select"].forEach((heard) => {
+      const intent = matchVoiceIntent(heard)
+      if (intent) act(() => provider.send(intent))
+    })
+  }
+  view.unmount()
+  return log
+}
+
+expect(run("voice")).toEqual(run("keys"))
+```
+
+Gardez les enregistrements comme des données, une ligne par flux avec les touches, la saisie et le journal attendu. Un nouveau composant demande alors de nouvelles lignes, et aucun nouveau code de test. Exécutez chaque ligne à tous les endroits où le composant peut se trouver, par exemple seul, dans un [`HoloPanel`](/components/holo-panel) et dans un [`ScenePanel`](/docs/ui-3d), et exigez le même journal partout.

@@ -1,0 +1,117 @@
+---
+title: 3D scenes
+description: Place a SceneSpec in React Three Fiber with @vllnt/ui-3d. Panels of real DOM, depth layers, a camera-fixed HUD, an accessible mirror and headset intents.
+type: docs
+og:
+  title: 3D scenes
+  description: React Three Fiber primitives that draw a SceneSpec, with a keyboard and screen reader path
+  type: docs
+---
+
+# 3D scenes
+
+`@vllnt/ui-3d` draws a scene in React Three Fiber. A scene is the JSON `SceneSpec` from `@vllnt/ui-core/scene`: a list of nodes, each with a label, a placement and the [intents](/docs/intents) it takes. The package draws panels of real DOM, labels, depth layers, a camera-fixed HUD, a hidden list for the keyboard and screen readers, and headset intents.
+
+Status: canary. The first npm publish is not done yet, so evaluate it from the repository source until it is.
+
+## Install
+
+```bash
+pnpm add @vllnt/ui-3d @vllnt/ui-core react three @react-three/fiber @react-three/drei
+```
+
+The package has no runtime dependencies. Everything it needs is a peer that a React Three Fiber app already has.
+
+| Peer | Range |
+| ---- | ----- |
+| `react` | `^19.0.0` |
+| `@react-three/fiber` | `^9.8.2` |
+| `@react-three/drei` | `^10.7.9` |
+| `three` | `>=0.187.0 <0.188.0` |
+| `@vllnt/ui-core` | `>=0.1.0 <0.2.0` |
+
+three.js breaks between minors and promises no stability, so the range is one minor wide.
+
+## Use
+
+Every component goes inside `<Canvas>`.
+
+```tsx
+import { Canvas } from "@react-three/fiber"
+import type { SceneNode, SceneSpec } from "@vllnt/ui-core/scene"
+import { SceneA11yMirror, SceneLayerStack, ScenePanel } from "@vllnt/ui-3d"
+
+function Scene({ node, spec }: { node: SceneNode; spec: SceneSpec }) {
+  return (
+    <Canvas>
+      <SceneLayerStack>
+        <ScenePanel node={node} size={[0.6, 0.4]}>
+          <button type="button">Save</button>
+        </ScenePanel>
+      </SceneLayerStack>
+      <SceneA11yMirror spec={spec} onAction={(intent, node) => run(node.id, intent)} />
+    </Canvas>
+  )
+}
+```
+
+| Component | What it does |
+| --------- | ------------ |
+| `ScenePanel` | A flat panel of real DOM. Focus order, ARIA and text work as on a page. `size` is in metres, and one CSS pixel is one millimetre. |
+| `SceneLabel` | A billboard whose children are three.js objects, such as mesh text or a sprite, so it also draws in an immersive session. |
+| `SceneLayerStack` | Draws its children back to front by `node.placement.depth`. Equal depths keep their order. |
+| `SceneHudAnchor` | Keeps its children in front of the camera, 1 m away by default, and turns with it. |
+| `SceneA11yMirror` | A hidden list with one real button per node: the keyboard and screen reader path to the canvas. |
+| `createXrIntentProvider` | From `@vllnt/ui-3d/xr`. A headset `select` runs `activate` and `squeeze` runs `dismiss`. |
+
+A placement's `depth` pushes a node toward the viewer along its own z axis. A placement with `billboard: true` turns to face the camera. `anchor: "camera"` is the job of `SceneHudAnchor`, because `ScenePanel` and `SceneLabel` place in the world.
+
+## Context does not cross into the panel: `bridge`
+
+`ScenePanel` mounts its DOM in a second React root. React context from your app, such as a theme or an `IntentScope`, does not reach it, although CSS still inherits. `ScenePanel` and `SceneA11yMirror` take a `bridge`, a component that wraps what they draw inside that root. Provide the context again there.
+
+```tsx
+import { IntentScope, RadialMenu } from "@vllnt/ui"
+import type { SceneBridge } from "@vllnt/ui-3d"
+
+const Bridge: SceneBridge = ({ children }) => (
+  <IntentScope providers={providers}>{children}</IntentScope>
+)
+
+<ScenePanel bridge={Bridge} node={node} size={[0.6, 0.4]}>
+  <RadialMenu label="Quick actions" defaultOpen>…</RadialMenu>
+</ScenePanel>
+```
+
+Any provider works as a bridge: a theme, a store. The package does not import `@vllnt/ui`.
+
+## Keyboard and screen readers: `SceneA11yMirror`
+
+A button runs its node's `activate` on a click, Enter or Space. Escape runs `dismiss`, and the next and previous keys run `next` and `previous`, as the table on the [intents](/docs/intents) page says. A key that runs an intent does not also scroll the page. A node runs the intents in its `intents` list and no others. Without `activate` the button is `aria-disabled` and does nothing.
+
+The list is named "Scene". Pass `label` to name it for your page. It stays in the page, focusable and in the accessibility tree, when the camera turns away from the scene.
+
+`onAction(intent, node)` has no `source`, because a key press or a click is not an input intent. Map it to your own handler, or send `{ intent, source, target: node.label }` through a provider.
+
+Check scenes that come from an agent with `validateSceneSpec` before you pass them in.
+
+## Headsets: `@vllnt/ui-3d/xr`
+
+```ts
+import { createXrIntentProvider } from "@vllnt/ui-3d/xr"
+
+const provider = createXrIntentProvider(session)
+const stop = provider.start((intent) => handle(intent))
+```
+
+`session` is an `XRSession`, or anything with `addEventListener` and `removeEventListener`. `select` and `squeeze` fire after the release, which is when a gesture acts. How a headset turns a hand pose into those events is up to its browser. The entry loads nothing from React or three.js. Pass the provider to an `IntentScope` to reach components such as the [Radial Menu](/components/radial-menu).
+
+## Limits
+
+- **DOM is not drawn in an immersive headset session.** No browser puts DOM in the XR framebuffer. Use `SceneLabel` with mesh text, the intent providers and a paired keyboard there.
+- The mirror is visually hidden and its whole list is clipped, so a sighted keyboard user who tabs into it sees no focus indicator. Show focus on the matching 3D node yourself, from `onAction`.
+- `SceneLayerStack` sets `depthWrite` and `renderOrder` when it renders, and gives each material its own `depthWrite` back when it renders again or unmounts. A material shared by meshes in two places is one object, so while a stack holds it, it stops writing depth for every mesh that uses it. Give each layer its own material.
+- The mirror's names, buttons, focus and keys are tested in a DOM. It is not verified with a screen reader.
+- It is not verified on a real headset.
+
+For a phone or tablet app, the native [`SceneList`](/docs/scene-list) draws the same `SceneSpec` as a list of glass panels.
