@@ -328,6 +328,36 @@ describe("DataRing development warnings", () => {
     },
   );
 
+  it.each([
+    [
+      1,
+      "has 1 child that is not a DataRingSeries, so it is not drawn. Put each DataRingSeries directly inside DataRing, not in a Fragment or a wrapper.",
+    ],
+    [
+      2,
+      "has 2 children that are not a DataRingSeries, so they are not drawn. Put each DataRingSeries directly inside DataRing, not in a Fragment or a wrapper.",
+    ],
+    [
+      3,
+      "has 3 children that are not a DataRingSeries, so they are not drawn. Put each DataRingSeries directly inside DataRing, not in a Fragment or a wrapper.",
+    ],
+  ])("words %i hidden children in the right number", (count, words) => {
+    const warn = spy();
+    renderThemed(
+      <DataRing label={`Hidden ${count}`}>
+        {Array.from({ length: count }, (_, index) => (
+          <View key={index}>
+            <DataRingSeries label={`Series ${index}`} value={1} />
+          </View>
+        ))}
+      </DataRing>,
+    );
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]?.[0]).toBe(
+      `[DataRing] "Hidden ${count}" ${words}`,
+    );
+  });
+
   it("stays quiet when every series is a direct child", () => {
     const warn = spy();
     renderThemed(
@@ -380,5 +410,10 @@ describe("DataRing element", () => {
   it("does not import react-native-svg", () => {
     const source = readFileSync(join(__dirname, "data-ring.tsx"), "utf8");
     expect(source).not.toMatch(/from\s+["']react-native-svg/);
+  });
+
+  it("marks its module-level Set as pure, so a bundler can drop it with the component", () => {
+    const source = readFileSync(join(__dirname, "data-ring.tsx"), "utf8");
+    expect(source).toMatch(/\/\* @__PURE__ \*\/ new Set</);
   });
 });

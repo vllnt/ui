@@ -505,6 +505,36 @@ describe("DataRing development warnings", () => {
     },
   );
 
+  it.each([
+    [
+      1,
+      "has 1 child that is not a DataRingSeries, so it is not drawn. Put each DataRingSeries directly inside DataRing, not in a Fragment or a wrapper.",
+    ],
+    [
+      2,
+      "has 2 children that are not a DataRingSeries, so they are not drawn. Put each DataRingSeries directly inside DataRing, not in a Fragment or a wrapper.",
+    ],
+    [
+      3,
+      "has 3 children that are not a DataRingSeries, so they are not drawn. Put each DataRingSeries directly inside DataRing, not in a Fragment or a wrapper.",
+    ],
+  ])("words %i hidden children in the right number", (count, words) => {
+    const warn = spy();
+    render(
+      <DataRing label={`Hidden ${count}`}>
+        {Array.from({ length: count }, (_, index) => (
+          <div key={index}>
+            <DataRingSeries label={`Series ${index}`} value={1} />
+          </div>
+        ))}
+      </DataRing>,
+    );
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]?.[0]).toBe(
+      `[DataRing] "Hidden ${count}" ${words}`,
+    );
+  });
+
   it("warns once when the size is too small for the series", () => {
     const warn = spy();
     render(

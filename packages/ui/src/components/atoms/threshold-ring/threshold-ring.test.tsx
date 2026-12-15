@@ -66,6 +66,21 @@ describe("ThresholdRing", () => {
     expect(svg).toHaveAttribute("data-threshold-tone", "warn");
   });
 
+  it("centres both circles on the middle of the viewBox", () => {
+    const { container } = render(
+      <ThresholdRing size={88} stroke={6} value={0.5} />,
+    );
+    const circles = [...container.querySelectorAll("circle")];
+    expect(
+      circles.map((circle) =>
+        ["cx", "cy", "r"].map((name) => circle.getAttribute(name)),
+      ),
+    ).toEqual([
+      ["44", "44", "41"],
+      ["44", "44", "41"],
+    ]);
+  });
+
   it("clamps value into 0..max", () => {
     const { container } = render(<ThresholdRing max={1} value={5} />);
     const arc = container.querySelector("[data-threshold-ring-arc]");
@@ -230,6 +245,15 @@ describe("ThresholdRing colour", () => {
       "utf8",
     );
     expect(paletteClasses(source)).toEqual([]);
+  });
+
+  it("joins its classes with cx, so a composite does not pull in tailwind-merge", () => {
+    const source = readFileSync(
+      join(import.meta.dirname, "threshold-ring.tsx"),
+      "utf8",
+    );
+    expect(source).toMatch(/from "\.\.\/\.\.\/\.\.\/lib\/cx"/);
+    expect(source).not.toMatch(/lib\/utils|tailwind-merge|\bcn\(/);
   });
 });
 
