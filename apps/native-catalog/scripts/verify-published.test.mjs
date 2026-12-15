@@ -21,6 +21,7 @@ import {
   rewriteSource,
   rows,
   scratchWorkspaceYaml,
+  sortTests,
   spawnLogged,
   step,
   summarize,
@@ -255,6 +256,26 @@ test("jestRows reports per file, counts passes, names the first failure, and fla
     { detail: "suite failed to run: Cannot find module", status: "FAIL", step: "jest all-components.test.tsx" },
     { detail: "test file was not executed", status: "FAIL", step: "jest ui-native-tests/accessibility-regressions.test.tsx" },
   ]);
+});
+
+test("sortTests runs a clean test, skips one that needs package internals, and fails one with a broken reference", () => {
+  const clean = { dependencies: new Set(), problems: [] };
+  const internal = { dependencies: new Set(), problems: [{ message: "mocks or requires package internal ../glass-peers", severity: "internal" }] };
+  const broken = { dependencies: new Set(), problems: [{ message: "./gone: does not resolve", severity: "broken" }] };
+  const inherits = { dependencies: new Set(["internal.test.tsx"]), problems: [] };
+  const nodes = new Map([
+    ["clean.test.tsx", clean],
+    ["internal.test.tsx", internal],
+    ["broken.test.tsx", broken],
+    ["inherits.test.tsx", inherits],
+  ]);
+
+  const sorted = sortTests(nodes, ["clean.test.tsx", "internal.test.tsx", "broken.test.tsx", "inherits.test.tsx"]);
+
+  assert.deepEqual(sorted.runnable, ["clean.test.tsx"]);
+  assert.deepEqual(sorted.skipped.map(({ entry }) => entry), ["internal.test.tsx", "inherits.test.tsx"]);
+  assert.deepEqual(sorted.failed.map(({ entry }) => entry), ["broken.test.tsx"]);
+  assert.equal(sorted.skipped[0].blockers[0].file, "internal.test.tsx");
 });
 
 test("tscDetail counts type errors and names the first, and is silent for other failures", () => {

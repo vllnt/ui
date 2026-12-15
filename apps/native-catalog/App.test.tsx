@@ -34,16 +34,16 @@ describe("native catalog", () => {
     expect(screen.getByText("Interaction count: 1")).toBeOnTheScreen();
   });
 
-  it("switches the glass demo between the glass and solid material", () => {
+  it("shows the Glass section and answers its switches", () => {
     render(<App />);
 
-    expect(screen.getByText("Static glass container")).toBeOnTheScreen();
-    expect(screen.getByText("Material: Glass")).toBeOnTheScreen();
+    expect(screen.getByRole("header", { name: "Glass" })).toBeOnTheScreen();
+    expect(screen.getByText("Text on glass")).toBeOnTheScreen();
 
-    fireEvent.press(screen.getByRole("button", { name: "Solid" }));
-    expect(screen.getByText("Material: Solid")).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole("button", { name: "Material solid" }));
+    expect(screen.getByText("Drawn as: solid")).toBeOnTheScreen();
 
-    fireEvent.press(screen.getByRole("button", { name: "Glass" }));
-    expect(screen.getByText("Material: Glass")).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole("button", { name: "Dark scheme" }));
+    expect(screen.getByText("Text on glass")).toBeOnTheScreen();
   });
 });

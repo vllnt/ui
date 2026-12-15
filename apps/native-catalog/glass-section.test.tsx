@@ -1,5 +1,11 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
-import { darkTheme, lightTheme } from "@vllnt/ui-core";
+import {
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+} from "@testing-library/react-native";
+import { ThemeProvider, useTheme } from "@vllnt/ui-native";
+import type { ReactNode } from "react";
 
 import { glassRenderer } from "../../packages/ui-native/src/primitives/glass-peers";
 import {
@@ -62,15 +68,29 @@ async function renderSection(state?: FakeServiceState) {
   await settlePreferences();
 }
 
+/**
+ * The theme `ThemeProvider` hands out for `colorScheme`, read through
+ * `useTheme`. Call it before `renderSection`, so `screen` stays on the section.
+ */
+function themeFor(colorScheme: "dark" | "light") {
+  const { result } = renderHook(() => useTheme(), {
+    wrapper: ({ children }: { readonly children: ReactNode }) => (
+      <ThemeProvider colorScheme={colorScheme}>{children}</ThemeProvider>
+    ),
+  });
+  return result.current;
+}
+
 function blurViews(): number {
   return hostsOfType(screen.toJSON(), "BlurView").length;
 }
 
 /** Blur views drawn inside the component that carries `testID`. */
 function blurViewsIn(testID: string): number {
-  return screen
-    .getByTestId(testID)
-    .findAll((node) => node.type === "BlurView").length;
+  const stage = hostsOfType(screen.toJSON(), "View").find(
+    (host) => host.props.testID === testID,
+  );
+  return hostsOfType(stage, "BlurView").length;
 }
 
 function press(name: string) {
@@ -79,16 +99,18 @@ function press(name: string) {
 
 describe("catalog Glass section", () => {
   it("draws the surfaces on glass by default and says so", async () => {
+    const light = themeFor("light");
     await renderSection();
 
     expect(blurViews()).toBeGreaterThan(0);
     expect(screen.getByText("Drawn as: glass")).toBeOnTheScreen();
     expect(screen.getByText("Text on glass")).toHaveStyle({
-      color: lightTheme.glass.foreground,
+      color: light.glass.foreground,
     });
   });
 
   it("draws every surface solid when ThemeProvider glass is off", async () => {
+    const light = themeFor("light");
     await renderSection();
 
     press("Glass off");
@@ -96,7 +118,7 @@ describe("catalog Glass section", () => {
     expect(blurViews()).toBe(0);
     expect(screen.getByText("Drawn as: solid")).toBeOnTheScreen();
     expect(screen.getByText("Text on glass")).toHaveStyle({
-      color: lightTheme.glass.solid.foreground,
+      color: light.glass.solid.foreground,
     });
 
     press("Glass on");
@@ -117,16 +139,18 @@ describe("catalog Glass section", () => {
   });
 
   it("switches the section between the light and dark scheme", async () => {
+    const [dark, light] = [themeFor("dark"), themeFor("light")];
+    expect(dark.glass.foreground).not.toBe(light.glass.foreground);
     await renderSection();
 
     press("Dark scheme");
 
     expect(screen.getByText("Text on glass")).toHaveStyle({
-      color: darkTheme.glass.foreground,
+      color: dark.glass.foreground,
     });
     press("Light scheme");
     expect(screen.getByText("Text on glass")).toHaveStyle({
-      color: lightTheme.glass.foreground,
+      color: light.glass.foreground,
     });
   });
 

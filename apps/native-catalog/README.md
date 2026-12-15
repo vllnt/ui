@@ -16,6 +16,23 @@ The build exports Android and iOS JavaScript bundles in CI. This validates Expo/
 
 `@vllnt/ui-native` is not available from npm yet. The catalog consumes repository source and must stay aligned with `packages/ui-native/registry.json` and the generated package barrel.
 
+## Glass device pass
+
+The **Glass** section of the Highlights view draws every glass component over a busy backdrop (two color blobs under stripes, no photo asset): `GlassSurface`, `FloatingToolbar`, `ContentIntro`, `Sidebar`, `OverviewBoard`, `MetricCluster`, `StickyMetric`, and, from the **Overlays** buttons, `Dialog`, `Sheet`, `Drawer`, `Popover`, `KeyboardShortcutsHelp`, `CompletionDialog`, `Tooltip` and `Select`. Three switches change them all: **Light scheme** / **Dark scheme**, **Glass on** / **Glass off** (`ThemeProvider glass`) and **Material glass** / **Material solid**. The line `Drawn as: glass` or `Drawn as: solid` says what the surfaces draw as now. The **Drawer from** buttons pick the edge the drawer opens from.
+
+`glass-section.test.tsx` checks the section in Jest with a fake blur renderer. It cannot see how glass looks, so a person runs the checks below on a device. **None has been run.** Tick a box only after seeing it on a device, and note the device and OS next to it.
+
+- [ ] iOS 26 Liquid Glass: every stage and every overlay draws Liquid Glass, in light and dark, with the tint, the shadow and the hairline in place.
+- [ ] iOS without Liquid Glass (before iOS 26, or without `expo-glass-effect`): every stage and overlay draws a backdrop blur under the token tint.
+- [ ] Android blur: the same stages and overlays with `expo-blur`; the blur is not a flat or black rectangle and its radius reads close to iOS.
+- [ ] Drawer from all 4 directions, on iOS 26 Liquid Glass and on blur only: the two corners away from the source edge are rounded, the glass effect is not lost or cut at those corners, and the hairline is on the other three edges.
+- [ ] Android rounded hairline: on the rounded Drawer (`hairlineEdges` on a rounded surface), the hairline is even at the corners, with no gaps or thick spots.
+- [ ] Reduce Transparency (iOS), Increase Contrast (iOS) and High Text Contrast (Android): every stage and overlay draws solid, the line says `Drawn as: solid`, and the text stays readable.
+- [ ] Dark scheme (#000) under Increase Contrast: behind a `Dialog`, `KeyboardShortcutsHelp` or `CompletionDialog`, the page veil and the solid panel differ only by the hairline, so check you can still tell the panel from the page.
+- [ ] **Glass off** and **Material solid**: every stage and overlay draws solid, with the solid text colors.
+- [ ] Text on glass over the busy backdrop is readable in light and dark.
+- [ ] VoiceOver and TalkBack: each overlay moves focus to its title, its close button is reachable, the blur, hairline and backdrop layers are skipped, and the toolbar, the sidebar and the metrics speak their names and values.
+
 ## Validate a published pair
 
 `scripts/verify-published.mjs` checks the pair that is on npm, not the workspace. Run it for every canary and for the 0.1.0 release candidate:
