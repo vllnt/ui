@@ -72,8 +72,10 @@ const isText = (value: unknown): value is string => typeof value === "string";
 const isTexts = (value: unknown): value is readonly string[] =>
   Array.isArray(value) && value.every(isText);
 
+const intentNames = new Set<unknown>(inputIntents);
+
 const isIntentName = (value: unknown): value is InputIntentName =>
-  inputIntents.includes(value);
+  intentNames.has(value);
 
 const isOptionalText = (value: unknown): boolean =>
   value === undefined || isText(value);
