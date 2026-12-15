@@ -121,7 +121,7 @@ To stop publishing, delete or unset the variable. Never commit credentials.
 
 Still open before the pair path should be trusted: a rerun that finds a version already on npm reuses it by name without checking its contents.
 
-The catalog uses Expo `~57.0.31`; `pnpm ci:native` must pass on the reviewed commit. A physical Android/iOS and VoiceOver/TalkBack pass is not part of the release gate. The Native changelog lists it as open, and the docs tell readers to test their own screens on a device.
+`pnpm ci:native`, which includes Expo Doctor for the Expo version pinned in `apps/native-catalog/package.json`, must pass on the reviewed commit. A physical Android/iOS and VoiceOver/TalkBack pass is not part of the release gate. It is listed under Known limitations in the `@vllnt/ui-native` 0.1.0 changelog, and the ui-native README and the Native docs page say the same.
 
 Until the first stable is on npm, the only native release there is a manually bootstrapped pre-release (`0.1.0-canary.20260917105553.sha7466647a4ba5`) that reserves both package names. It has no build provenance, and npm's implicit `latest` tag points at it. The first stable tags (see Native stable release) move `latest` to `0.1.0` with provenance.
 
