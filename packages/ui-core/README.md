@@ -102,10 +102,14 @@ Cited upstream shapes were checked against AI SDK 7.1.4, React bindings 4.0.200,
 
 ## Spatial input and layout
 
-Two subpaths hold the plain-data parts of spatial work. Both have zero dependencies and load no renderer or 3D engine. A bundle that does not import them never loads them.
+Four subpaths hold the plain-data parts of spatial work. All have zero dependencies and load no renderer or 3D engine. A bundle that does not import them never loads them.
 
-- `@vllnt/ui-core/spatial` — intents, a gesture map, a voice matcher and ring layout.
+- `@vllnt/ui-core/spatial` — intents, a gesture map, a voice matcher and ring layout. It re-exports the two small subpaths below, so existing imports keep working.
+- `@vllnt/ui-core/ring` — the ring layout alone: `polarAngles`, `polarRadius` and `MAX_ITEMS_PER_RING`.
+- `@vllnt/ui-core/intent-target` — `normalizeIntentTarget` alone.
 - `@vllnt/ui-core/scene` — the scene description an agent sends, with its validator.
+
+Import `ring` or `intent-target` when you place items or compare labels but never match speech. Metro does not tree-shake, so it loads every file an entry imports, and `spatial` pulls in the voice matcher and the intent provider too.
 
 ```ts
 import {
@@ -125,7 +129,7 @@ const angles = polarAngles({ count: 6 }); // [0, 60, 120, 180, 240, 300]
 const radius = polarRadius({ count: 6, targetMin: 44, gap: 8 }); // about 52
 ```
 
-- **Intents.** `activate`, `dismiss`, `next` and `previous`, from an `agent`, a `gesture` or a `voice`. Each runs the same action as a key. `intentKeys` lists those keys.
+- **Intents.** `activate`, `dismiss`, `next` and `previous`, from an `agent`, a `gesture` or a `voice`. Each runs the same action as a key. `intentKeys` lists those keys, and `inputIntents` lists the four names; the root entry exports `inputIntents` too, so a tool that checks a contract's `intents` does not load `./spatial`.
 - **Fails closed.** A gesture counts when it ends, never while it starts, moves or cancels. A voice phrase must match the whole utterance. Anything else gives `undefined`. `createManualIntentProvider` sends intents from tests, demos and agents.
 - **One form for targets.** `normalizeIntentTarget` turns a label, a spoken target, a gesture target or an agent target into one form: lowercase, words only, `’` read as `'`. Compare targets only after it. A voice target such as "select next" keeps `"next"` as a target, so it is an `activate` on the item named "next".
 - **Ring layout.** `polarAngles` places items clockwise from the top. `polarRadius` gives the smallest radius that keeps round items `targetMin + gap` apart, centre to centre, so a circle of that size around each item never touches the next one. `targetMin` is a finite number of 0 or more. A ring holds at most `MAX_ITEMS_PER_RING` (8). Bad input, a `startAngle` that is not finite included, throws a `RangeError` that names the field, the value it received and what to use, for example `polarAngles input.sweep is 0; use a number from -360 to 360 other than 0.`

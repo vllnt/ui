@@ -1,0 +1,63 @@
+import { type ReactElement, useState } from "react";
+
+import { RadialMenu, RadialMenuItem } from "./radial-menu";
+
+type RingPreviewProps = {
+  readonly count: number;
+  readonly startAngle?: number;
+  readonly sweep?: number;
+};
+
+/** A menu of `count` items, open and centred in a 400 x 400 box, with the last action said in text. */
+export function RingPreview({
+  count,
+  startAngle,
+  sweep,
+}: RingPreviewProps): ReactElement {
+  const [last, setLast] = useState("none");
+  return (
+    <div className="relative h-[400px] w-[400px]">
+      <RadialMenu
+        defaultOpen
+        label="Quick actions"
+        {...(startAngle === undefined ? {} : { startAngle })}
+        {...(sweep === undefined ? {} : { sweep })}
+      >
+        {Array.from({ length: count }, (_, index) => (
+          <RadialMenuItem
+            key={index}
+            label={`Item ${index + 1}`}
+            onSelect={setLast}
+            value={`item-${index + 1}`}
+          />
+        ))}
+      </RadialMenu>
+      <p className="absolute bottom-0 left-0 text-sm">Last action: {last}</p>
+    </div>
+  );
+}
+
+/** A trigger that opens a controlled menu with a disabled item, and says the last action in text. */
+export function TriggerPreview(): ReactElement {
+  const [open, setOpen] = useState(false);
+  const [last, setLast] = useState("none");
+  return (
+    <div className="relative h-[400px] w-[400px]">
+      <button
+        onClick={() => {
+          setOpen(true);
+        }}
+        type="button"
+      >
+        Open menu
+      </button>
+      <p>Last action: {last}</p>
+      <RadialMenu label="Quick actions" onOpenChange={setOpen} open={open}>
+        <RadialMenuItem label="Copy" onSelect={setLast} value="copy" />
+        <RadialMenuItem label="Paste" onSelect={setLast} value="paste" />
+        <RadialMenuItem disabled label="Archive" value="archive" />
+        <RadialMenuItem label="Cut" onSelect={setLast} value="cut" />
+      </RadialMenu>
+    </div>
+  );
+}

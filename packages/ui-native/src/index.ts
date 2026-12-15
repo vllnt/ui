@@ -106,6 +106,7 @@ export * from "./components/organisms/progress-card/progress-card";
 export * from "./components/organisms/progress-tracker/progress-tracker";
 export * from "./components/atoms/prompt-input/prompt-input";
 export * from "./components/atoms/quiz/quiz";
+export * from "./components/atoms/radial-menu/radial-menu";
 export * from "./components/atoms/radio-group/radio-group";
 export * from "./components/molecules/range-calendar/range-calendar";
 export * from "./components/atoms/rating/rating";
@@ -177,6 +178,13 @@ export * from "./components/molecules/world-clock-bar/world-clock-bar";
 export { useGlassTextColor } from "./primitives/glass-context";
 export { GlassSurface } from "./primitives/glass-surface";
 export type { GlassSurfaceProps } from "./primitives/glass-surface";
+export { IntentScope, useIntentTarget } from "./primitives/intent-scope";
+export type {
+  IntentHandlers,
+  IntentResult,
+  IntentScopeProps,
+  IntentTargetOptions,
+} from "./primitives/intent-scope";
 export type { Material, MaterialProps } from "./primitives/material";
 export type {
   ModalLayerCloseReason,

@@ -558,6 +558,11 @@
       "source": "src/components/atoms/quiz/quiz.tsx"
     },
     {
+      "name": "radial-menu",
+      "compatibility": "native-adapted",
+      "source": "src/components/atoms/radial-menu/radial-menu.tsx"
+    },
+    {
       "name": "radio-group",
       "compatibility": "native-adapted",
       "source": "src/components/atoms/radio-group/radio-group.tsx"

@@ -41,6 +41,14 @@ export type SheetProps = MaterialProps & {
   readonly title: string;
 };
 
+/** The edge that faces the page, where the web sheet draws its only border. */
+const openEdge = {
+  bottom: "top",
+  left: "right",
+  right: "left",
+  top: "bottom",
+} as const satisfies Record<SheetSide, string>;
+
 const styles = StyleSheet.create({
   close: {
     alignItems: "center",
@@ -111,6 +119,7 @@ function Sheet({
     >
       <GlassSurface
         elevated
+        hairlineEdges={[openEdge[side]]}
         material={material}
         style={[
           horizontal ? styles.horizontal : styles.vertical,
