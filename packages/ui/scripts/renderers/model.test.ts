@@ -208,7 +208,6 @@ test("rejects Web Component hosts that cannot forward attributes throughout thei
     { attributes: { ...wc.attributes, mirror: ["type", "form", "name", "value", "aria-*"] } },
     { attributes: { ...wc.attributes, mirror: ["disabled", "type", "form", "name", "value"] } },
     { attributes: { ...wc.attributes, mirror: [...wc.attributes.mirror, "data-*"] } },
-    { attributes: { ...wc.attributes, move: ["aria-*", "data-*"] } },
     { attributes: { ...wc.attributes, disabled: "string-value" } },
     { attributes: { ...wc.attributes, mirroredRemoval: "keep-value" } },
     { attributes: { ...wc.attributes, observe: "connect-only" } },
@@ -218,6 +217,10 @@ test("rejects Web Component hosts that cannot forward attributes throughout thei
       root: { ...root, targets: { ...root.targets, wc: { ...wc, ...override } } },
     }), /webRender\.root: Invalid input/, JSON.stringify(override));
   }
+  assert.throws(() => buildRendererModel("button", buttonContract, {
+    ...buttonRender,
+    root: { ...root, targets: { ...root.targets, wc: { ...wc, attributes: { ...wc.attributes, move: ["aria-*", "data-*"] } } } },
+  }), /webRender\.root\.targets\.wc\.attributes: Unrecognized key: "move"/);
 });
 
 test("rejects button contracts that drift from the root or recipe", () => {
