@@ -29,7 +29,10 @@ import {
   decorativeProps,
   useFocusWhenShown,
 } from "../../../primitives/accessibility";
-import { GlassSurface } from "../../../primitives/glass-surface";
+import {
+  GlassSurface,
+  type GlassSurfaceProps,
+} from "../../../primitives/glass-surface";
 import { InteractivePressable } from "../../../primitives/interactive-pressable";
 import type { MaterialProps } from "../../../primitives/material";
 import {
@@ -126,6 +129,8 @@ type Layout = {
   readonly content: ViewStyle;
   /** Rounds the two corners away from the edge the drawer comes from. */
   readonly corners: ViewStyle;
+  /** Draws the hairline on every edge but the one the drawer comes from, as on web. */
+  readonly hairlineEdges: NonNullable<GlassSurfaceProps["hairlineEdges"]>;
   readonly panel: ViewStyle;
   readonly surface: ViewStyle;
 };
@@ -144,6 +149,7 @@ function layoutFor(
           borderBottomRightRadius: radius,
           borderRadius: 0,
         },
+        hairlineEdges: ["bottom", "left", "right"],
         panel: { flexDirection: "column-reverse" },
         surface: { height: snapSize, width: "100%" },
       };
@@ -156,6 +162,7 @@ function layoutFor(
           borderRadius: 0,
           borderTopRightRadius: radius,
         },
+        hairlineEdges: ["bottom", "right", "top"],
         panel: { flexDirection: "row-reverse" },
         surface: { height: "100%", width: snapSize ?? "82%" },
       };
@@ -168,6 +175,7 @@ function layoutFor(
           borderRadius: 0,
           borderTopLeftRadius: radius,
         },
+        hairlineEdges: ["bottom", "left", "top"],
         panel: { flexDirection: "row" },
         surface: { height: "100%", width: snapSize ?? "82%" },
       };
@@ -180,6 +188,7 @@ function layoutFor(
           borderTopLeftRadius: radius,
           borderTopRightRadius: radius,
         },
+        hairlineEdges: ["left", "right", "top"],
         panel: { flexDirection: "column" },
         surface: { height: snapSize, width: "100%" },
       };
@@ -589,6 +598,7 @@ function Drawer({
       >
         <GlassSurface
           elevated
+          hairlineEdges={layout.hairlineEdges}
           material={material}
           style={[
             styles.panel,

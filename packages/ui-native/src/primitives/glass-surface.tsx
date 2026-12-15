@@ -30,7 +30,9 @@ export type GlassSurfaceProps = MaterialProps &
     readonly elevated?: boolean;
     /**
      * Edges that draw the hairline, on glass and on the solid fallback alike.
-     * Defaults to all four; an empty list draws none.
+     * Defaults to all four; an empty list draws none. Meant for square
+     * corners: Android draws a border with different widths per side and a
+     * corner radius unevenly, so check a rounded surface on a device.
      */
     readonly hairlineEdges?: readonly ("bottom" | "left" | "right" | "top")[];
     readonly ref?: Ref<View>;
@@ -79,8 +81,23 @@ function cornerRadii(style: ViewStyle): ViewStyle {
   };
 }
 
+/**
+ * Whether the corner radii differ from one corner to the next. iOS clips
+ * mixed radii with a layer mask, and a mask on a parent of a blur or glass
+ * view can break its effect, so those radii go on the view itself.
+ */
+function hasMixedCorners(corners: ViewStyle): boolean {
+  return [
+    corners.borderBottomLeftRadius,
+    corners.borderBottomRightRadius,
+    corners.borderTopLeftRadius,
+    corners.borderTopRightRadius,
+  ].some((radius) => radius !== undefined);
+}
+
 type GlassEffectLayerProps = {
   readonly colorScheme: ThemeColorScheme;
+  readonly corners: ViewStyle;
   readonly glassView: ComponentType<GlassViewProps>;
   readonly tint: string;
 };
@@ -88,6 +105,7 @@ type GlassEffectLayerProps = {
 /** Apple Liquid Glass, tinted with the token tint. */
 function GlassEffectLayer({
   colorScheme,
+  corners,
   glassView: GlassView,
   tint,
 }: GlassEffectLayerProps) {
@@ -95,7 +113,7 @@ function GlassEffectLayer({
     <GlassView
       colorScheme={colorScheme}
       glassEffectStyle="regular"
-      style={StyleSheet.absoluteFill}
+      style={[StyleSheet.absoluteFill, corners]}
       tintColor={tint}
     />
   );
@@ -105,6 +123,7 @@ GlassEffectLayer.displayName = "GlassEffectLayer";
 type BlurLayerProps = {
   readonly blurView: ComponentType<BlurViewProps>;
   readonly colorScheme: ThemeColorScheme;
+  readonly corners: ViewStyle;
   readonly radius: number;
   readonly tint: string;
 };
@@ -113,6 +132,7 @@ type BlurLayerProps = {
 function BlurLayer({
   blurView: BlurView,
   colorScheme,
+  corners,
   radius,
   tint,
 }: BlurLayerProps) {
@@ -120,10 +140,12 @@ function BlurLayer({
     <>
       <BlurView
         intensity={blurIntensity(radius)}
-        style={StyleSheet.absoluteFill}
+        style={[StyleSheet.absoluteFill, corners]}
         tint={colorScheme}
       />
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: tint }]} />
+      <View
+        style={[StyleSheet.absoluteFill, corners, { backgroundColor: tint }]}
+      />
     </>
   );
 }
@@ -141,8 +163,9 @@ type GlassBackdropProps = {
 
 /**
  * The decorative layers behind a glass surface's children: the blur or glass
- * view clipped to the corner radii, then the hairline on top. Screen readers
- * and touches skip both.
+ * view at the corner radii, then the hairline on top. Screen readers and
+ * touches skip both. The parent layer clips one radius on every corner; mixed
+ * radii sit on the views themselves, with no clip above them.
  */
 function GlassBackdrop({
   blurRadius,
@@ -159,11 +182,16 @@ function GlassBackdrop({
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
         pointerEvents="none"
-        style={[StyleSheet.absoluteFill, corners, { overflow: "hidden" }]}
+        style={[
+          StyleSheet.absoluteFill,
+          corners,
+          hasMixedCorners(corners) ? null : { overflow: "hidden" },
+        ]}
       >
         {renderer.kind === "glass" ? (
           <GlassEffectLayer
             colorScheme={colorScheme}
+            corners={corners}
             glassView={renderer.glassView}
             tint={tint}
           />
@@ -171,6 +199,7 @@ function GlassBackdrop({
           <BlurLayer
             blurView={renderer.blurView}
             colorScheme={colorScheme}
+            corners={corners}
             radius={blurRadius}
             tint={tint}
           />

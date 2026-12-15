@@ -85,6 +85,17 @@ const EDGE_CASES = [
   },
 ] as const satisfies readonly EdgeCase[];
 
+/**
+ * The edges the web drawer shows: its backfill covers the border on the edge
+ * it comes from, so it draws three.
+ */
+const DRAWER_HAIRLINES = {
+  bottom: ["borderLeftWidth", "borderRightWidth", "borderTopWidth"],
+  left: ["borderBottomWidth", "borderRightWidth", "borderTopWidth"],
+  right: ["borderBottomWidth", "borderLeftWidth", "borderTopWidth"],
+  top: ["borderBottomWidth", "borderLeftWidth", "borderRightWidth"],
+} as const;
+
 function stylesWith(key: "borderColor", value: string): readonly TextStyle[] {
   return viewStyles().filter((style) => style[key] === value);
 }
@@ -168,11 +179,28 @@ describe.each(SIDES)("Drawer from the %s edge", (direction) => {
     },
   );
 
-  it("draws the hairline on all four edges, as the web drawer does", async () => {
-    await renderOnGlass(
-      <Drawer closeLabel="Close" defaultOpen direction={direction} title="T" />,
-    );
+  it.each([
+    ["glass", {}, glass.hairline],
+    ["solid", { material: "solid" }, glass.solid.hairline],
+  ] as const)(
+    "draws the hairline on the three edges it does not come from, on %s",
+    async (_name, props, hairline) => {
+      await renderOnGlass(
+        <Drawer
+          {...props}
+          closeLabel="Close"
+          defaultOpen
+          direction={direction}
+          title="T"
+        />,
+      );
 
-    expect(only(stylesWith("borderColor", glass.hairline)).borderWidth).toBe(1);
-  });
+      const style = only(stylesWith("borderColor", hairline));
+      const drawn: readonly string[] = DRAWER_HAIRLINES[direction];
+      for (const width of WIDTHS) {
+        expect(style[width]).toBe(drawn.includes(width) ? 1 : 0);
+      }
+      expect(style).not.toHaveProperty("borderWidth");
+    },
+  );
 });

@@ -205,28 +205,67 @@ function edgeLayer(host: RenderedHost): RenderedHost {
   );
 }
 
+/** The blur or glass view itself, which must carry mixed radii on its own. */
+function effectView(host: RenderedHost): RenderedHost {
+  return required(
+    hostsOf(host).find(
+      (candidate) =>
+        candidate.type === "GlassView" || candidate.type === "BlurView",
+    ),
+    "effect view",
+  );
+}
+
+const MIXED_CORNERS = {
+  borderRadius: 0,
+  borderTopLeftRadius: 16,
+  borderTopRightRadius: 12,
+} as const;
+
 describe("GlassSurface corners", () => {
   it.each(DRAWN_BY)(
-    "clips %s and draws the hairline at each corner's own radius",
+    "draws %s and the hairline at each corner's own radius",
     async (_name, renderer) => {
-      await renderSurface(renderer, {
-        style: {
-          borderRadius: 0,
-          borderTopLeftRadius: 16,
-          borderTopRightRadius: 12,
-        },
-      });
+      await renderSurface(renderer, { style: MIXED_CORNERS });
 
-      for (const layer of [root(), clipLayer(root()), edgeLayer(root())]) {
+      for (const layer of [root(), effectView(root()), edgeLayer(root())]) {
         const style = styleOf(layer);
-        expect(style).toMatchObject({
-          borderRadius: 0,
-          borderTopLeftRadius: 16,
-          borderTopRightRadius: 12,
-        });
+        expect(style).toMatchObject(MIXED_CORNERS);
         expect(style.borderBottomLeftRadius).toBeUndefined();
         expect(style.borderBottomRightRadius).toBeUndefined();
       }
+    },
+  );
+
+  it.each(DRAWN_BY)(
+    "does not clip through a parent view with mixed radii, on %s",
+    async (_name, renderer) => {
+      await renderSurface(renderer, { style: MIXED_CORNERS });
+
+      const clipping = hostsOf(root()).filter(
+        (candidate) => styleOf(candidate).overflow === "hidden",
+      );
+      expect(clipping).toHaveLength(0);
+    },
+  );
+
+  it("rounds the tint over the blur with the same corners", async () => {
+    await renderSurface(BLUR_RENDERER, { style: MIXED_CORNERS });
+
+    const tints = hostsOf(root()).filter(
+      (candidate) =>
+        styleOf(candidate).backgroundColor === lightTheme.glass.tint.top,
+    );
+    expect(tints).toHaveLength(1);
+    expect(styleOf(tints[0] ?? root())).toMatchObject(MIXED_CORNERS);
+  });
+
+  it.each(DRAWN_BY)(
+    "keeps the clip for one radius on every corner, on %s",
+    async (_name, renderer) => {
+      await renderSurface(renderer, { style: { borderRadius: 16 } });
+
+      expect(styleOf(clipLayer(root())).borderRadius).toBe(16);
     },
   );
 
