@@ -19,7 +19,7 @@ The Affordance column below shows what each existing component styles today; the
 | web-only | 90 | Stays web-only, with a concrete reason and the native equivalent when there is one. |
 | later | 70 | Native releases after 0.1.0: 0.2.0 (20), 0.3.0 (37), 0.4.0 (12), 0.5.0 (1). |
 | **Web components** | **336** | One entry each. |
-| Native-only primitives | 4 | `icon`, `stack`, `spacer`, `scene-list`: no web component behind them (0 planned, 4 built). |
+| Native-only primitives | 4 | `icon`, `stack`, `spacer`: no web component behind them; `scene-list`: web counterpart is web-only (@vllnt/ui-3d) (0 planned, 4 built). |
 
 Foundation set: 41 rows, 40 exist on native, 0 missing, 1 mapped to a native equivalent. Open decisions: 0.
 

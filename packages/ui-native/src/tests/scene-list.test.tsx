@@ -4,6 +4,7 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { lightTheme } from "@vllnt/ui-core";
 import {
   depthOffset,
+  type SceneDepth,
   type SceneNode,
   type SceneSpec,
 } from "@vllnt/ui-core/scene";
@@ -93,6 +94,52 @@ function panelIds(): readonly string[] {
     .map((panel) => String(panel.props.testID));
 }
 
+const DEPTHS: readonly SceneDepth[] = ["z-0", "z-1", "z-2", "z-3", "z-4"];
+
+function nodeAt(depth: SceneDepth): SceneNode {
+  return {
+    id: `depth-${depth}`,
+    kind: "panel",
+    label: `Panel ${depth}`,
+    placement: { depth, position: [0, 0, 0] },
+  };
+}
+
+function points(value: unknown): number {
+  return typeof value === "number" ? value : 0;
+}
+
+function listGap(): number {
+  return points(styleOf(screen.getByTestId("scene")).gap);
+}
+
+/** How far a panel's transform moves it down the screen, in points. */
+function shiftOf(panel: unknown): number {
+  const { transform } = styleOf(panel);
+  if (transform === undefined || typeof transform === "string") return 0;
+  return transform.reduce(
+    (sum, step) => sum + ("translateY" in step ? points(step.translateY) : 0),
+    0,
+  );
+}
+
+/**
+ * Points between the bottom of one panel and the top of the next as drawn: the
+ * list gap and the next panel's margin, plus how far a transform moves each
+ * panel. Less than the gap means the lift cut into it, and below zero the
+ * panels overlap, for the eye and for a touch.
+ */
+function clearance(above: string, below: string): number {
+  const top = screen.getByTestId(`scene-node-${above}`);
+  const bottom = screen.getByTestId(`scene-node-${below}`);
+  return (
+    listGap() +
+    points(styleOf(bottom).marginTop) +
+    shiftOf(bottom) -
+    shiftOf(top)
+  );
+}
+
 function buttonNames(): readonly string[] {
   return screen
     .getAllByRole("button")
@@ -104,35 +151,35 @@ afterEach(() => {
   jest.clearAllMocks();
 });
 
-describe("SceneList depth order", () => {
-  it("draws the panels back to front by depth", async () => {
+describe("SceneList order", () => {
+  it("draws the panels in spec order, as the web mirror lists them", async () => {
     await renderList({ spec: specOf(TOOLTIP, FORECAST, BACKDROP) });
 
     expect(panelIds()).toEqual([
-      "scene-node-backdrop",
-      "scene-node-forecast",
       "scene-node-tooltip",
+      "scene-node-forecast",
+      "scene-node-backdrop",
     ]);
   });
 
-  it("counts a node with no depth as z-0 and keeps the spec order at one depth", async () => {
-    await renderList({ spec: specOf(TOOLTIP, PLAIN, FORECAST, BACKDROP) });
+  it("keeps the spec order whatever the depths are, with or without one", async () => {
+    await renderList({ spec: specOf(BACKDROP, TOOLTIP, PLAIN, FORECAST) });
 
     expect(panelIds()).toEqual([
-      "scene-node-plain",
       "scene-node-backdrop",
-      "scene-node-forecast",
       "scene-node-tooltip",
+      "scene-node-plain",
+      "scene-node-forecast",
     ]);
   });
 
-  it("reads the headings in the same order", async () => {
+  it("reads the headings in spec order", async () => {
     await renderList({ spec: specOf(TOOLTIP, FORECAST, BACKDROP) });
 
     const names = screen
       .getAllByRole("header")
       .map((heading) => String(heading.props.children));
-    expect(names).toEqual(["Backdrop", "Forecast", "Tooltip"]);
+    expect(names).toEqual(["Tooltip", "Forecast", "Backdrop"]);
   });
 
   it("lifts each panel by its depth token", async () => {
@@ -149,22 +196,44 @@ describe("SceneList depth order", () => {
     );
   });
 
-  it("leaves the spec as it was", async () => {
-    const spec = specOf(TOOLTIP, FORECAST, BACKDROP);
-    await renderList({ spec });
-
-    expect(spec.nodes.map((node) => node.id)).toEqual([
-      "tooltip",
-      "forecast",
-      "backdrop",
-    ]);
-  });
-
   it("renders an empty list for a scene with no nodes", async () => {
     await renderList({ spec: specOf() });
 
     expect(screen.getByTestId("scene")).toHaveProp("accessibilityRole", "list");
     expect(screen.queryAllByTestId(/^scene-node-/)).toHaveLength(0);
+  });
+});
+
+describe("SceneList lift and overlap", () => {
+  it("keeps the gap between a flat panel and a panel at z-4", async () => {
+    await renderList({ spec: specOf(BACKDROP, TOOLTIP) });
+
+    expect(clearance("backdrop", "tooltip")).toBeGreaterThanOrEqual(listGap());
+  });
+
+  it.each(DEPTHS)(
+    "keeps the gap above a panel at %s that follows a flat one",
+    async (depth) => {
+      await renderList({ spec: specOf(BACKDROP, nodeAt(depth)) });
+
+      expect(clearance("backdrop", `depth-${depth}`)).toBeGreaterThanOrEqual(
+        listGap(),
+      );
+    },
+  );
+
+  it("puts the lift in the margin above the panel, so the lift is not taken from the gap", async () => {
+    await renderList({ spec: specOf(BACKDROP, FORECAST, TOOLTIP) });
+
+    expect(styleOf(screen.getByTestId("scene-node-backdrop")).marginTop).toBe(
+      0,
+    );
+    expect(styleOf(screen.getByTestId("scene-node-forecast")).marginTop).toBe(
+      depthOffset("z-2", 1),
+    );
+    expect(styleOf(screen.getByTestId("scene-node-tooltip")).marginTop).toBe(
+      depthOffset("z-4", 1),
+    );
   });
 });
 

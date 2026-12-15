@@ -7,7 +7,7 @@ import type { Ref } from "react";
 import { View, type ViewProps } from "react-native";
 
 import { interactionTokens } from "../../../primitives/interaction-state";
-import { sortByDepth } from "../../../primitives/scene-depth";
+import { depthLift } from "../../../primitives/scene-depth";
 import { useTheme } from "../../../theme/theme-provider";
 import { Button } from "../../atoms/button/button";
 import { HoloPanel } from "../../molecules/holo-panel/holo-panel";
@@ -57,6 +57,9 @@ type SceneItemProps = Pick<SceneListProps, "labels" | "onAction"> & {
 /**
  * One node: a glass panel named by its label and lifted by its depth, with a
  * button for each intent the node lists. A node that lists none has no button.
+ * The panel's top margin is its lift. `HoloPanel` lifts with a transform, which
+ * moves the panel and not the layout, so without the margin a lift of up to 32
+ * points would eat the gap above the panel and cover the one before it.
  */
 function SceneItem({ labels, node, onAction }: SceneItemProps) {
   const theme = useTheme();
@@ -67,6 +70,7 @@ function SceneItem({ labels, node, onAction }: SceneItemProps) {
   return (
     <HoloPanel
       depth={node.placement.depth}
+      style={{ marginTop: depthLift(node.placement.depth) }}
       testID={`scene-node-${node.id}`}
       title={node.label}
     >
@@ -103,16 +107,18 @@ SceneItem.displayName = "SceneItem";
 
 /**
  * A native stand-in for a `SceneSpec`. It has no GL: it draws a list of glass
- * panels, back to front by depth. Each node is a {@link HoloPanel} named by
- * its label and lifted by its depth token. A node gets one button for each
- * intent it lists, in the order `activate`, `dismiss`, `next`, `previous`,
- * and a button runs that intent as the web `SceneA11yMirror` does for a click
- * or a key. A node that lists no intent has no button.
+ * panels in the order of `spec.nodes`, the reading order of the web
+ * `SceneA11yMirror`, so one spec reads the same on every platform. Each node
+ * is a {@link HoloPanel} named by its label and lifted by its depth token. A
+ * node gets one button for each intent it lists, in the order `activate`,
+ * `dismiss`, `next`, `previous`, and a button runs that intent as the web
+ * `SceneA11yMirror` does for a click or a key. A node that lists no intent has
+ * no button.
  *
  * It uses `placement.depth` and nothing else of the placement: the position,
- * rotation, anchor and billboard have no meaning without a camera. Panels take
- * their glass from HoloPanel, so Reduce Transparency and the other platform
- * fallbacks draw them solid.
+ * rotation, anchor and billboard have no meaning without a camera. Depth lifts
+ * a panel and does not reorder it. Panels take their glass from HoloPanel, so
+ * Reduce Transparency and the other platform fallbacks draw them solid.
  *
  * The list has the list role and no name, because VoiceOver ignores the name
  * of a container that is not an accessibility element, and making it one
@@ -135,7 +141,7 @@ function SceneList({
       ref={ref}
       style={[{ gap: theme.spacing[3] }, style]}
     >
-      {sortByDepth(spec.nodes).map((node) => (
+      {spec.nodes.map((node) => (
         <SceneItem
           key={node.id}
           labels={labels}

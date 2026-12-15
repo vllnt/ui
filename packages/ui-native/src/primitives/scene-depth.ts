@@ -1,11 +1,13 @@
-import type { SceneDepth, ScenePlacement } from "@vllnt/ui-core/scene";
+import type { SceneDepth } from "@vllnt/ui-core/scene";
 
 /**
- * Points per depth role, which is the order of the roles. These are the
- * `depth.*.offset` tokens that `sortByDepth` in `@vllnt/ui-core/scene` ranks
- * by. A test fails if the two drift.
+ * Points a panel rises per depth role: the `depth.*.offset` tokens of
+ * `@vllnt/ui-core/scene`. This is the one copy in ui-native, kept here because
+ * Metro does not tree shake, so a value import from that module would bundle
+ * its scene checks and their messages into every app. The `HoloPanel` depth
+ * test fails if a value drifts.
  */
-const DEPTH_RANK = {
+const DEPTH_LIFT = {
   "z-0": 0,
   "z-1": 2,
   "z-2": 8,
@@ -14,20 +16,10 @@ const DEPTH_RANK = {
 } as const satisfies Record<SceneDepth, number>;
 
 /**
- * Orders items back to front by depth. An item with no depth counts as `z-0`,
- * and items at one depth keep their order.
- *
- * This is a copy of `sortByDepth` in `@vllnt/ui-core/scene`, on purpose: Metro
- * does not tree shake, so a value import from that module would bundle the
- * whole module, with its scene checks and their messages, into every app that
- * uses SceneList. This file imports types, which cost nothing. A test runs both
- * over the same scenes and fails on any difference.
- * @param items - Anything with a placement.
- * @returns A new list.
+ * Points a panel rises for its depth role. No depth is flat, the same as `z-0`.
+ * @param depth - The depth role, if the panel has one.
+ * @returns The lift in points.
  */
-export function sortByDepth<T extends { readonly placement: ScenePlacement }>(
-  items: readonly T[],
-): readonly T[] {
-  const rank = (item: T): number => DEPTH_RANK[item.placement.depth ?? "z-0"];
-  return [...items].sort((a, b) => rank(a) - rank(b));
+export function depthLift(depth: SceneDepth | undefined): number {
+  return depth === undefined ? 0 : DEPTH_LIFT[depth];
 }

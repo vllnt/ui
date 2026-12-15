@@ -48,7 +48,7 @@
       {
         "entry": ".",
         "maxBytes": 864800,
-        "reason": "Measured 860,488 B in 227 files, plus 0.5%. SceneList adds 2,749 B in 2 files to the root: its own module, 2,452 B, and the local depth sort in primitives/scene-depth, 297 B. The root before it was 857,739 B in 225 files, under the old 861,700 B budget, which came from #1302, #1297 and #1305. The ui-core share of the root stays at 12,632 B, because both modules import types from @vllnt/ui-core/scene and no values."
+        "reason": "Measured 860,405 B in 227 files, plus 0.5%. SceneList adds 2,666 B in 2 files to the root: its own module, 2,498 B, and the depth table in primitives/scene-depth, 221 B, which HoloPanel now imports too (its own module shrank by 53 B when the table moved out). The root before it was 857,739 B in 225 files, under the old 861,700 B budget, which came from #1302, #1297 and #1305. The ui-core share of the root stays at 12,632 B, because both modules import types from @vllnt/ui-core/scene and no values."
       },
       { "entry": "./theme", "maxBytes": 14150 },
       { "entry": "./button", "maxBytes": 28300 },
@@ -59,8 +59,8 @@
       },
       {
         "entry": "./holo-panel",
-        "maxBytes": 33738,
-        "reason": "Measured 32,755 B in 17 files, plus 3%. That is twice the plan's 16 KB target, which was set too low: the glass pipeline (GlassSurface, availability, renderer, peers, context) and the theme already make GlassPanel alone 22,818 B. HoloPanel adds 9,937 B on top: its own module 3,906 B, the announce helper in accessibility 3,034 B, Text with its colour and font helpers 2,088 B and Heading 885 B. 9,282 B of the total is the @vllnt/ui-core theme every entry pays. The ./* cap would let it grow to 55,700 B."
+        "maxBytes": 33911,
+        "reason": "Measured 32,923 B in 18 files, plus 3%. That is twice the plan's 16 KB target, which was set too low: the glass pipeline (GlassSurface, availability, renderer, peers, context) and the theme already make GlassPanel alone 22,818 B. HoloPanel adds 10,105 B on top: its own module 3,853 B, the depth table in primitives/scene-depth 221 B, the announce helper in accessibility 3,034 B, Text with its colour and font helpers 2,088 B and Heading 885 B. The depth table used to sit in the HoloPanel module (3,906 B); it moved to its own file so SceneList reads the same lift, which added 168 B and one file to this entry. 9,282 B of the total is the @vllnt/ui-core theme every entry pays. The ./* cap would let it grow to 55,700 B."
       },
       {
         "entry": "./intent-scope",
@@ -74,8 +74,8 @@
       },
       {
         "entry": "./scene-list",
-        "maxBytes": 48208,
-        "reason": "Measured 46,803 B in 26 files, plus 3%. It starts from ./holo-panel's 32,755 B in 17 files, which hold the glass pipeline, the theme and Heading. SceneList adds its own module, 2,452 B, the local depth sort, 297 B, and Button with what it imports beyond HoloPanel's graph, 11,299 B in 7 files by subtraction. It imports no value from @vllnt/ui-core except through the theme, so the ui-core share is the theme's 9,282 B, under the 12,852 B cap. Two ui-core values were left out on purpose, because Metro bundles a whole module for one value: sortByDepth from ./scene (4,917 B, which took the entry to 51,411 B and the ui-core share to 14,199 B) and inputIntents from ./spatial (5,145 B more, with its voice and gesture code). The depth sort is a local copy that a test compares with ui-core's, and the intent order comes from the word record."
+        "maxBytes": 48122,
+        "reason": "Measured 46,720 B in 26 files, plus 3%. It starts from ./holo-panel's 32,923 B in 18 files, which hold the glass pipeline, the theme, Heading and the depth table. SceneList adds its own module, 2,498 B, and Button with what it imports beyond HoloPanel's graph, 11,299 B in 7 files by subtraction. It imports no value from @vllnt/ui-core except through the theme, so the ui-core share is the theme's 9,282 B, under the 12,852 B cap. Two ui-core values were left out on purpose, because Metro bundles a whole module for one value: depthOffset from ./scene (4,917 B, which takes the ui-core share to 14,199 B) and inputIntents from ./spatial (5,145 B more, with its voice and gesture code). The lift comes from the depth table in primitives/scene-depth, which the HoloPanel depth test compares with ui-core's tokens, and the intent order comes from the word record."
       },
       { "entry": "./*", "maxBytes": 55700 }
     ]
