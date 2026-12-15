@@ -15,9 +15,9 @@
     {
       "name": "export *",
       "exports": "*",
-      "maxBytes": 375600,
+      "maxBytes": 379500,
       "maxGzipBytes": 105764,
-      "reason": "The gzip cap went from 102,600 B to 105,764 B in #1286, when IntentScope, RadialMenu and the ring code they need joined the barrel: its gzip size at that merge tree was 103,572 B, over the old cap, and the new cap leaves 2,192 B (2.1%) over it. Today it measures 375,429 B minified and 104,061 B gzip, so the gzip cap leaves 1,703 B (1.6%). The minified cap, 375,600 B, did not change in #1286 and leaves 171 B."
+      "reason": "Every export, tree shaken. The gzip cap went from 102,600 B to 105,764 B in #1286, when IntentScope, RadialMenu and the ring code they need joined the barrel: its gzip size at that merge tree was 103,572 B, over the old cap, and the new cap left 2,192 B (2.1%) over it. The minified cap went from 375,600 B to 379,500 B when GlassPanel and HoloPanel joined. Today it measures 377,146 B minified and 104,782 B gzip, so the minified cap leaves 2,354 B (0.6%) and the gzip cap leaves 982 B (0.9%)."
     }
   ],
   "importWalk": {
@@ -47,8 +47,8 @@
     "entries": [
       {
         "entry": ".",
-        "maxBytes": 857100,
-        "reason": "Measured 852,818 B in 223 files on #1302, plus 0.5%. The 1,818 B over the old 851,000 B budget is the per-corner radii, the per-edge hairlines (hairlineEdges) and the four drawer edge layouts in glass-surface, Drawer and Sheet; the change adds no new module import to the root."
+        "maxBytes": 861700,
+        "reason": "Measured 857,342 B in 225 files, plus 0.5%. The 6,342 B over the old 851,000 B budget is 1,818 B from #1302 (the per-corner radii, the per-edge hairlines (hairlineEdges) and the four drawer edge layouts in glass-surface, Drawer and Sheet), 155 B from #1297 (the contract check messages in @vllnt/ui-core) and 4,369 B from the GlassPanel and HoloPanel modules this change adds to the root."
       },
       { "entry": "./theme", "maxBytes": 14150 },
       { "entry": "./button", "maxBytes": 28300 },
@@ -56,6 +56,11 @@
         "entry": "./data-ring",
         "maxBytes": 25580,
         "reason": "Stacks Meter rows with Text, shares status-tone with Badge, and mirrors web's development warnings (the hidden-children warning counts in the right number), so each bar is a progressbar without react-native-svg. Two causes set the budget: ./theme grew to 13,716 B with the glass token merge (#1288), and Text reads the glass text colors from glass-context.js (+589 B, #622), the one module a component gains when it uses Text. Measured 24,832 B, 11,116 B over ./theme, plus 3%; the ./* cap would let it grow to 55,700 B."
+      },
+      {
+        "entry": "./holo-panel",
+        "maxBytes": 33738,
+        "reason": "Measured 32,755 B in 17 files, plus 3%. That is twice the plan's 16 KB target, which was set too low: the glass pipeline (GlassSurface, availability, renderer, peers, context) and the theme already make GlassPanel alone 22,818 B. HoloPanel adds 9,937 B on top: its own module 3,906 B, the announce helper in accessibility 3,034 B, Text with its colour and font helpers 2,088 B and Heading 885 B. 9,282 B of the total is the @vllnt/ui-core theme every entry pays. The ./* cap would let it grow to 55,700 B."
       },
       {
         "entry": "./intent-scope",

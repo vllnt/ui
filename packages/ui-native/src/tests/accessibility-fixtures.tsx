@@ -108,9 +108,11 @@ import {
   FloatingToolbar,
   Form,
   FormSubmit,
+  GlassPanel,
   GlassProgress,
   Grid,
   Heading,
+  HoloPanel,
   HorizontalScrollRow,
   Icon,
   InlineInput,
@@ -482,6 +484,11 @@ const feedbackAndStatus: Readonly<Record<string, AccessibilityFixture>> = {
     >
       <Button onPress={noop}>Reset filters</Button>
     </EmptyState>
+  ),
+  "glass-panel": () => (
+    <GlassPanel>
+      <Text>Body</Text>
+    </GlassPanel>
   ),
   "glass-progress": () => <GlassProgress value={40} />,
   meter: () => (
@@ -1535,6 +1542,18 @@ const navigation: Readonly<Record<string, AccessibilityFixture>> = {
       previous={{ href: "https://example.com/prev", title: "Native intro" }}
       variant="with-meta"
     />
+  ),
+  "holo-panel": () => (
+    <HoloPanel phase="streaming" title="Forecast">
+      <HoloPanel
+        error={{ code: "stream-stopped", message: "The stream stopped." }}
+        headingLevel={3}
+        phase="error"
+        title="Details"
+      >
+        <Text>Body</Text>
+      </HoloPanel>
+    </HoloPanel>
   ),
   "horizontal-scroll-row": () => (
     <HorizontalScrollRow description="Recent projects" title="Workspaces">
