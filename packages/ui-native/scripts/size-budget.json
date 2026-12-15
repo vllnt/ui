@@ -20,19 +20,19 @@
     }
   ],
   "importWalk": {
-    "uiCoreMaxBytes": 9690,
+    "uiCoreMaxBytes": 9550,
     "coreEntries": [
       { "entry": "./spatial", "maxBytes": 3940 },
       { "entry": "./scene", "maxBytes": 3910 }
     ],
     "entries": [
       { "entry": ".", "maxBytes": 851000 },
-      { "entry": "./theme", "maxBytes": 14250 },
+      { "entry": "./theme", "maxBytes": 14150 },
       { "entry": "./button", "maxBytes": 28300 },
       {
         "entry": "./data-ring",
-        "maxBytes": 24390,
-        "reason": "Stacks Meter rows with Text, shares status-tone with Badge, and mirrors web's development warnings (the hidden-children warning counts in the right number), so each bar is a progressbar without react-native-svg. Measured 24,363 B, 10,527 B over ./theme (13,836 B); the ./* cap would let it grow to 55,700 B."
+        "maxBytes": 24270,
+        "reason": "Stacks Meter rows with Text, shares status-tone with Badge, and mirrors web's development warnings (the hidden-children warning counts in the right number), so each bar is a progressbar without react-native-svg. Measured 24,243 B, 10,527 B over ./theme (13,716 B); the ./* cap would let it grow to 55,700 B."
       },
       { "entry": "./*", "maxBytes": 55700 }
     ]
