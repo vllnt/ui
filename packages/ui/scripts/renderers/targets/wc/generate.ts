@@ -47,32 +47,35 @@ function component({ id, props, recipe, webRender }: (typeof models)[number]) {
     assert.ok(leading);
     rootType = "HTMLSpanElement";
     setup = `import { resolveBadgeStyles } from ${runtime};`;
-    view = `tag: () => ${codeLiteral(root)},
-  classes: (props, className) => resolveBadgeStyles({ ...props, className }),
-  leading: ${codeLiteral({ tag: leading.tag, attrs: leading.attrs })},`;
+    view = `tag_: () => ${codeLiteral(root)},
+  classes_: (props, className) => {
+    const { rootClass, dotClass } = resolveBadgeStyles({ ...props, className });
+    return { rootClass_: rootClass, dotClass_: dotClass };
+  },
+  leading_: ${codeLiteral({ tag_: leading.tag, attrs_: leading.attrs })},`;
   } else if ("headingLevel" in root) {
     const headingLevel = identifier(root.headingLevel);
     const defaultLevel = codeLiteral(props[headingLevel]?.default);
     rootType = "HTMLHeadingElement";
     setup = `import { cn } from ${runtime};
 const sizeClasses = ${codeLiteral(recipe.variants.size)};`;
-    view = `tag: (props) => \`h\${props.${headingLevel} ?? ${defaultLevel}}\`,
-  classes: ({ size, ${headingLevel} }, className) => ({
-    rootClass: cn(${codeLiteral(recipe.base)}, sizeClasses[size ?? ${headingLevel} ?? ${defaultLevel}], className),
+    view = `tag_: (props) => \`h\${props.${headingLevel} ?? ${defaultLevel}}\`,
+  classes_: ({ size, ${headingLevel} }, className) => ({
+    rootClass_: cn(${codeLiteral(recipe.base)}, sizeClasses[size ?? ${headingLevel} ?? ${defaultLevel}], className),
   }),`;
   } else {
     setup = `import { cn, cva } from ${runtime};
 const styles = cva(${codeLiteral(recipe.base)}, ${codeLiteral({ defaultVariants: recipe.defaultVariants, variants: recipe.variants })});`;
-    view = `tag: () => ${codeLiteral(root.tag)},
-  classes: ({ size, variant }, className) => ({
-    rootClass: variant === ${codeLiteral(root.unstyled)} ? cn(className) : cn(styles({ size, variant }), className),
+    view = `tag_: () => ${codeLiteral(root.tag)},
+  classes_: ({ size, variant }, className) => ({
+    rootClass_: variant === ${codeLiteral(root.unstyled)} ? cn(className) : cn(styles({ size, variant }), className),
   }),
-  button: ${codeLiteral({
-    slotProp: root.slot.prop,
-    mirror: root.targets.wc.attributes.mirror,
-    defaultType: root.form.defaultType,
-    nestedPrefix: prefix,
-    nestedWarning: `<${tag} as-child> cannot use another ${prefix}* element as its root. It renders its own <${root.tag}> around it.`,
+  button_: ${codeLiteral({
+    slotProp_: root.slot.prop,
+    mirror_: root.targets.wc.attributes.mirror,
+    defaultType_: root.form.defaultType,
+    nestedPrefix_: prefix,
+    nestedWarning_: `<${tag} as-child> cannot use another ${prefix}* element as its root. It renders its own <${root.tag}> around it.`,
   })},`;
   }
   return `import { element } from ${codeLiteral("./element.js")};

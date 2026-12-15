@@ -46,7 +46,10 @@ async function run(directory: string, evidence: string, sha: string, snapshotSha
         if (review) await mkdir(review, { recursive: true });
         if (wcServer) {
           const { checkWCBehavior } = await import("../targets/wc/behavior.ts");
-          await checkWCBehavior(browser, wcServer.url);
+          const { bundleWC } = await import("../targets/wc/build.ts");
+          const twin = join(directory, "twin");
+          await mkdir(twin);
+          await checkWCBehavior(browser, wcServer.url, (await bundleWC(twin)).dist);
         }
         const results = await runParity(browser, reference, candidate, cases, evidence, review || undefined);
         let additional;

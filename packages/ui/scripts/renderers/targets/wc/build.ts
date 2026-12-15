@@ -4,7 +4,7 @@ import { copyFile, cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 
-import { build } from "esbuild";
+import { build, transform } from "esbuild";
 
 import budgets from "../../budgets.json" with { type: "json" };
 import { buildRendererStyles, bundleBadgeResolver } from "../../build.ts";
@@ -16,8 +16,18 @@ const ui = resolve(import.meta.dirname, "../../../..");
 const entries = ["index", "badge"];
 const hostRule = "vllnt-badge,vllnt-heading,vllnt-button{display:contents}";
 
-export async function buildWC(directory: string) {
-  await generation(true);
+/** The bundle's private protocol keys all end in `_`, so the build renames them and nothing else. */
+export const mangled = /_$/;
+
+/** Mangling renames a key everywhere, so it must never reach a key that bundled library code owns. */
+export async function assertMangleSafe(code: string, pattern: RegExp) {
+  const { mangleCache } = await transform(code, { loader: "js", mangleProps: pattern, mangleQuoted: true, mangleCache: {} });
+  const owned = Object.keys(mangleCache).sort();
+  assert.deepEqual(owned, [], `Mangling would rename property keys of bundled library code: ${owned.join(", ")}`);
+}
+
+/** Bundle the generated sources. The shipped build mangles the protocol keys. A build without a pattern is the reference twin. */
+export async function bundleWC(directory: string, mangleProps?: RegExp) {
   const source = join(directory, "ui-wc");
   const src = join(source, "src");
   const dist = join(source, "dist");
@@ -25,6 +35,7 @@ export async function buildWC(directory: string) {
   await cp(generated, src, { recursive: true });
   await copyFile(join(generated, "../../package.json"), join(source, "package.json"));
   const resolver = await bundleBadgeResolver();
+  if (mangleProps) await assertMangleSafe(resolver.code, mangleProps);
   await writeFile(join(src, "recipe-runtime.js"), resolver.code);
   const { metafile } = await build({
     absWorkingDir: source,
@@ -36,10 +47,14 @@ export async function buildWC(directory: string) {
     platform: "browser",
     metafile: true,
     minify: true,
-    // These keys belong to the bundled view/ownership protocol, never the element or package API.
-    mangleProps: /^(applyRecipe|attrs|button|classes|defaultType|dotClass|leading|mirror|nestedPrefix|nestedWarning|ownedRoot|ownsRoot|release|restore|rootClass|slotProp|tag)$/,
-    mangleQuoted: true,
+    ...(mangleProps && { mangleProps, mangleQuoted: true }),
   });
+  return { source, dist, resolver, metafile };
+}
+
+export async function buildWC(directory: string) {
+  await generation(true);
+  const { source, dist, resolver, metafile } = await bundleWC(directory, mangled);
   const sources = new Set(Object.keys(metafile.inputs));
   assert.deepEqual([...sources].sort(), ["badge", "button", "element", "heading", "index", "root-ownership"]
     .map((name) => `src/${name}.ts`).concat("src/recipe-runtime.js").sort());

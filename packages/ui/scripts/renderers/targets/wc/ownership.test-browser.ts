@@ -198,7 +198,7 @@ export async function checkWCOwnership(page: Page) {
         }
         const next = slot ? staged.shift() ?? (current.tag === "button" ? nested.shift() : undefined) : undefined;
         if (!attached || next || (!slot && current.tag === "a")) {
-          if (current.tag === "a" || !attached) nested = [];
+          if (current.tag === "a" || !attached) nested = !slot && attached && current.tag === "a" ? [current] : [];
           current = next ?? root(native[component]);
           roots.add(current);
           attached = true;
@@ -223,6 +223,9 @@ export async function checkWCOwnership(page: Page) {
         const live = rootOf(host);
         if (attached && !current.node && live?.localName === current.tag) current.node = live;
         if (attached) compare("live root", live === current.node && live?.parentElement === host, true);
+        if (attached && current.tag === "button") {
+          for (const entry of nested) if (entry.node) compare(`nested ${entry.attrs.href}`, entry.node.parentNode === live, true);
+        }
         for (const state of roots) {
           const node = state.node;
           if (!node) continue;

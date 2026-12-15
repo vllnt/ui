@@ -178,6 +178,38 @@ export async function checkWCHostAttributes(page: Page) {
       { stale: rootOf(labelled)?.getAttribute("aria-hidden") ?? null, focused: document.activeElement === rootOf(labelled) });
     labelled.remove();
 
+    const link = document.createElement("vllnt-button");
+    link.setAttribute("as-child", "");
+    link.setAttribute("aria-label", "Open");
+    link.innerHTML = '<a href="#z" class="child-class" data-keep="1">Link text</a>';
+    const anchor = link.querySelector("a")!;
+    const authored = anchor.outerHTML;
+    scratch.append(link);
+    const wrapped = (step: string) => {
+      const root = rootOf(link);
+      expect(`[as-child-on] ${step}`, root === anchor && anchor.parentNode === link && link.textContent === "Link text" &&
+        anchor.getAttribute("aria-label") === "Open" && anchor.getAttribute("href") === "#z",
+        { root: root?.localName, text: link.textContent, label: anchor.getAttribute("aria-label") });
+    };
+    const released = (step: string) => {
+      const root = rootOf(link);
+      expect(`[as-child-off] ${step}`, root?.localName === "button" && root.parentNode === link && anchor.parentNode === root &&
+        link.querySelectorAll("a").length === 1 && link.textContent === "Link text" && root.getAttribute("aria-label") === "Open",
+        { root: root?.localName, anchorParent: anchor.parentElement?.localName ?? null, text: link.textContent });
+      expect(`[as-child-restored] ${step}`, anchor.outerHTML === authored, anchor.outerHTML);
+    };
+    wrapped("start");
+    for (const round of [1, 2]) {
+      link.toggleAttribute("as-child", false);
+      released(`round ${round}`);
+      link.toggleAttribute("as-child", true);
+      wrapped(`round ${round}`);
+    }
+    link.toggleAttribute("as-child", false);
+    await tick();
+    released("settled");
+    link.remove();
+
     const markup = '<vllnt-button as-child variant="unstyled" aria-label="Open"><vllnt-badge>New</vllnt-badge></vllnt-button>';
     const nativeSet = Element.prototype.setAttribute;
     const nativeWarn = console.warn;

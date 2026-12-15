@@ -21,7 +21,10 @@ declare global {
 }
 
 export const defineBadge = element<BadgeProperties>("vllnt-badge", {"border":["none","strong"],"dot":null,"size":["default","header","inline","sm"],"tone":["neutral","primary","info","success","warning","danger","solid","danger-tint","danger-solid"],"variant":["default","destructive","outline","secondary","soft"]}, {
-  tag: () => "span",
-  classes: (props, className) => resolveBadgeStyles({ ...props, className }),
-  leading: {"tag":"span","attrs":{"aria-hidden":"true","data-badge-dot":""}},
+  tag_: () => "span",
+  classes_: (props, className) => {
+    const { rootClass, dotClass } = resolveBadgeStyles({ ...props, className });
+    return { rootClass_: rootClass, dotClass_: dotClass };
+  },
+  leading_: {"tag_":"span","attrs_":{"aria-hidden":"true","data-badge-dot":""}},
 });

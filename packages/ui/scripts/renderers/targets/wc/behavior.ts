@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 
 import type { Browser, Page } from "playwright";
 
+import { checkWCAutofocus } from "./autofocus.test-browser.ts";
 import { checkWCHostAttributes } from "./host-attributes.test-browser.ts";
+import { checkWCMangling } from "./mangle.test-browser.ts";
 import { checkWCOwnership } from "./ownership.test-browser.ts";
 
 const markup = `<form id="local"><input name="field" value="initial"><vllnt-button id="inside" type="submit" name="intent" value="save" aria-label="Save" data-test="old">Save</vllnt-button><vllnt-button id="reset" type="reset">Reset</vllnt-button></form>
@@ -182,7 +184,8 @@ async function contract(page: Page, fault?: Fault) {
   for (const name of ["lateUpgrade", "reconnected", "updated", "removed", "mirroredDisabled", "reenabled", "slotClassUpdated"] as const) assert.equal(observed[name], true, name);
 }
 
-export async function checkWCBehavior(browser: Browser, url: string) {
+/** `unmangledDist` is a build of the same sources without property mangling. The shipped bundle must render exactly like it. */
+export async function checkWCBehavior(browser: Browser, url: string, unmangledDist: string) {
   for (const [fault, expected] of [[undefined, undefined], ["redispatch", /\[one-native-click\]/],
     ["double-forward", /\[one-forwarded-submit\]/], ["ignore-disabled", /\[disabled-host-click\]/],
     ["synthetic-replacement", /\[native-click-origin\]/], ["external-reset", /\[external-reset\]/],
@@ -204,4 +207,6 @@ export async function checkWCBehavior(browser: Browser, url: string) {
       await page.close();
     }
   }
+  await checkWCAutofocus(browser, url);
+  await checkWCMangling(browser, url, unmangledDist);
 }
