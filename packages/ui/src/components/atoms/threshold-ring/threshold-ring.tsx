@@ -140,7 +140,9 @@ const computeGeometry = ({
 
 const ARC =
   "transition-all duration-300 forced-colors:stroke-[color:Highlight]";
-const TRACK = "stroke-input forced-colors:stroke-[color:GrayText]";
+const TRACK = "stroke-border forced-colors:stroke-[color:GrayText]";
+const NOTCH_GAP = "stroke-background forced-colors:stroke-[color:Canvas]";
+const NOTCH_MARK = "stroke-foreground forced-colors:stroke-[color:CanvasText]";
 
 /** The meter's range and text for assistive technology; `aria-valuenow` stays on the element. */
 const meterRange = (geom: Geometry) => ({
@@ -166,17 +168,23 @@ const Tick = (props: { geom: Geometry }): null | React.ReactElement => {
     cy: geom.cy,
     r: geom.r + geom.stroke / 2,
   });
+  const line = { x1: inner.x, x2: outer.x, y1: inner.y, y2: outer.y };
   return (
-    <line
-      className="stroke-foreground/80"
-      data-threshold-ring-tick
-      strokeLinecap="round"
-      strokeWidth={2}
-      x1={inner.x}
-      x2={outer.x}
-      y1={inner.y}
-      y2={outer.y}
-    />
+    <>
+      <line
+        className={NOTCH_GAP}
+        data-threshold-ring-tick-gap
+        strokeWidth={6}
+        {...line}
+      />
+      <line
+        className={NOTCH_MARK}
+        data-threshold-ring-tick
+        strokeLinecap="round"
+        strokeWidth={2}
+        {...line}
+      />
+    </>
   );
 };
 

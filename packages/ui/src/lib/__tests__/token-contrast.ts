@@ -11,13 +11,22 @@ export const MODES: readonly Mode[] = ["light", "dark"];
 /** WCAG 1.4.11: a graphic a reader needs reads at 3:1 against its surroundings. */
 export const GRAPHIC_CONTRAST = 3;
 
-/** Contrast of `--name` over `--background` in the default theme. */
-export function tokenContrast(name: string, mode: Mode): number {
+/** Contrast of `--first` against `--second` in the default theme. */
+export function pairContrast(
+  first: string,
+  second: string,
+  mode: Mode,
+): number {
   const colors = palette("default", mode);
   return contrast(
-    oklchToRgb(token(colors, name)),
-    oklchToRgb(token(colors, "background")),
+    oklchToRgb(token(colors, first)),
+    oklchToRgb(token(colors, second)),
   );
+}
+
+/** Contrast of `--name` over `--background` in the default theme. */
+export function tokenContrast(name: string, mode: Mode): number {
+  return pairContrast(name, "background", mode);
 }
 
 /** The lowest contrast of `--name` over `--background`, across light and dark. */

@@ -10,6 +10,8 @@ import {
   classToken,
   GRAPHIC_CONTRAST,
   lowestContrast,
+  MODES,
+  pairContrast,
 } from "../../../lib/__tests__/token-contrast";
 import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
 
@@ -30,6 +32,29 @@ function parts(container: HTMLElement): {
   return {
     arc: container.querySelector("[data-threshold-ring-arc]"),
     track: container.querySelector("circle"),
+  };
+}
+
+/** The theme tokens that stroke the arc and the track. */
+function strokeTokens(container: HTMLElement): {
+  arc?: string;
+  track?: string;
+} {
+  const { arc, track } = parts(container);
+  return {
+    arc: classToken(arc?.getAttribute("class") ?? "", "stroke"),
+    track: classToken(track?.getAttribute("class") ?? "", "stroke"),
+  };
+}
+
+/** The two lines of the threshold notch: the gap under, the solid mark over. */
+function notchParts(container: HTMLElement): {
+  gap: Element | null;
+  mark: Element | null;
+} {
+  return {
+    gap: container.querySelector("[data-threshold-ring-tick-gap]"),
+    mark: container.querySelector("[data-threshold-ring-tick]"),
   };
 }
 
@@ -167,15 +192,26 @@ describe("ThresholdRing colour", () => {
     },
   );
 
-  it("draws the track in a theme token that reads at 3:1 on the page, light and dark", () => {
+  it("draws the track in the border token, a decorative stroke: the arc carries the value", () => {
     const { container } = render(<ThresholdRing value={0.5} />);
-    const name = classToken(
-      parts(container).track?.getAttribute("class") ?? "",
-      "stroke",
-    );
-    expect(name).toBeDefined();
-    expect(lowestContrast(name ?? "")).toBeGreaterThanOrEqual(GRAPHIC_CONTRAST);
+    expect(
+      classToken(parts(container).track?.getAttribute("class") ?? "", "stroke"),
+    ).toBe("border");
   });
+
+  it.each(TONES)(
+    "keeps the %s arc at 3:1 against the track, light and dark",
+    (tone) => {
+      const { container } = render(<ThresholdRing tone={tone} value={0.5} />);
+      const { arc, track } = strokeTokens(container);
+      expect(track).toBeDefined();
+      MODES.forEach((mode) => {
+        expect(
+          pairContrast(arc ?? "", track ?? "", mode),
+        ).toBeGreaterThanOrEqual(GRAPHIC_CONTRAST);
+      });
+    },
+  );
 
   it("keeps the track and every arc visible in forced-colors mode", () => {
     const { container } = render(<ThresholdRing tone="danger" value={0.5} />);
@@ -195,6 +231,75 @@ describe("ThresholdRing colour", () => {
     );
     expect(paletteClasses(source)).toEqual([]);
   });
+});
+
+describe("ThresholdRing notch", () => {
+  const ringWithNotch = () =>
+    render(<ThresholdRing threshold={0.7} value={0.5} />).container;
+
+  it("draws a background gap line under a solid foreground line, on the same coordinates", () => {
+    const { gap, mark } = notchParts(ringWithNotch());
+    expect(gap).toBeInTheDocument();
+    expect(mark).toBeInTheDocument();
+    ["x1", "x2", "y1", "y2"].forEach((name) => {
+      expect(gap?.getAttribute(name)).toBe(mark?.getAttribute(name));
+    });
+    expect(gap?.getAttribute("stroke-width")).toBe("6");
+    expect(mark?.getAttribute("stroke-width")).toBe("2");
+    expect(classToken(gap?.getAttribute("class") ?? "", "stroke")).toBe(
+      "background",
+    );
+    expect(classToken(mark?.getAttribute("class") ?? "", "stroke")).toBe(
+      "foreground",
+    );
+    expect(
+      (gap?.compareDocumentPosition(mark ?? gap) ?? 0) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("keeps the notch and its gap apart in forced-colors mode", () => {
+    const { gap, mark } = notchParts(ringWithNotch());
+    expect(gap?.getAttribute("class")).toContain(
+      "forced-colors:stroke-[color:Canvas]",
+    );
+    expect(mark?.getAttribute("class")).toContain(
+      "forced-colors:stroke-[color:CanvasText]",
+    );
+  });
+
+  it("draws neither line without a threshold", () => {
+    const { gap, mark } = notchParts(
+      render(<ThresholdRing value={0.5} />).container,
+    );
+    expect(gap).not.toBeInTheDocument();
+    expect(mark).not.toBeInTheDocument();
+  });
+
+  it.each(MODES)(
+    "reads at 3:1 in %s: the notch on its gap, the gap on every arc, and the notch on the track",
+    (mode) => {
+      const { gap, mark } = notchParts(ringWithNotch());
+      const gapToken = classToken(gap?.getAttribute("class") ?? "", "stroke");
+      const markToken = classToken(mark?.getAttribute("class") ?? "", "stroke");
+      const { track } = strokeTokens(ringWithNotch());
+      expect(
+        pairContrast(markToken ?? "", gapToken ?? "", mode),
+      ).toBeGreaterThanOrEqual(GRAPHIC_CONTRAST);
+      expect(
+        pairContrast(markToken ?? "", track ?? "", mode),
+      ).toBeGreaterThanOrEqual(GRAPHIC_CONTRAST);
+      TONES.forEach((tone) => {
+        const { arc } = strokeTokens(
+          render(<ThresholdRing threshold={0.7} tone={tone} value={0.5} />)
+            .container,
+        );
+        expect(
+          pairContrast(gapToken ?? "", arc ?? "", mode),
+        ).toBeGreaterThanOrEqual(GRAPHIC_CONTRAST);
+      });
+    },
+  );
 });
 
 describe("ThresholdRing with a value that is not a number", () => {
