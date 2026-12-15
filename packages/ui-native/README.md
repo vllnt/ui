@@ -21,7 +21,7 @@ Every canary pair is validated from the npm tarballs before it counts: a clean E
 
 ## Current availability
 
-- 182 native component modules are listed in [`registry.json`](registry.json). [`docs/native/PARITY.md`](../../docs/native/PARITY.md) maps every web component to its native status and lists the documented props gaps.
+- 183 native component modules are listed in [`registry.json`](registry.json). [`docs/native/PARITY.md`](../../docs/native/PARITY.md) maps every web component to its native status and lists the documented props gaps.
 - Every interactive component uses `InteractivePressable` (rest, hover, focus-visible, pressed, selected and disabled from one state set, a 44-point minimum target, and a non-colour selected border), and every animation respects reduced motion.
 - Validation is Jest plus Metro exports. Real-device, VoiceOver and TalkBack passes are not yet part of the release gate.
 

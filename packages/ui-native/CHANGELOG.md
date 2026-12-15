@@ -6,7 +6,7 @@ All notable changes to `@vllnt/ui-native` are documented in this file.
 
 ### Added
 
-- React Native renderer published to npm as `@vllnt/ui-native`, with `@vllnt/ui-core` as its one dependency. It has 182 component modules spanning foundation, forms, data, content, AI, learning, motion, utilities, controls, overlays, and navigation.
+- React Native renderer published to npm as `@vllnt/ui-native`, with `@vllnt/ui-core` as its one dependency. It has 183 component modules spanning foundation, forms, data, content, AI, learning, motion, utilities, controls, overlays, and navigation.
 - Per-component subpaths: `@vllnt/ui-native/<name>` for every component (`button`, `card`, `date-range-picker`, …), `@vllnt/ui-native/theme` for `ThemeProvider`, `useTheme` and the glass availability provider, and one per exported primitive (`glass-surface`, `use-reduced-motion`, …). Metro, Expo's default bundler, does not tree-shake, so a root import bundles every component; a subpath bundles only that component's modules. See "Bundle size" in the README. Each subpath exports exactly the root's names for it, with the same types. The root import is unchanged. `dist/subpaths` is generated from `src/index.ts` after each build; `pack:check` resolves every subpath from the packed tarball for Metro and TypeScript, and the size gate walks each one with a cap on its `@vllnt/ui-core` bytes.
 - `llms.txt` and `docs/PARITY.md` in the tarball, for agents reading
   `node_modules/@vllnt/ui-native/`. Written at pack time. `llms.txt` tells
