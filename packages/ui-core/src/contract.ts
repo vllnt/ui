@@ -4,7 +4,7 @@ import {
   componentPlatforms,
   isComponentPlatform,
 } from "./platform";
-import { received } from "./received";
+import { received, shortened } from "./received";
 
 /**
  * The value kinds a contract prop can take.
@@ -165,6 +165,10 @@ const joinAnd = (names: readonly string[]): string =>
     ? names.join("")
     : `${names.slice(0, -1).join(", ")} and ${names.slice(-1).join("")}`;
 
+/** The path to `name` under `path`, with a long name cut, so a key of any length cannot flood every message below it. */
+const child = (path: string, name: string): string =>
+  `${path}.${shortened(name)}`;
+
 /** One problem: the path, what it received, then `;` and the next step. */
 const problem = (path: string, value: unknown, nextStep: string): string =>
   `${path} is ${received(value)}; ${nextStep}`;
@@ -182,7 +186,7 @@ function checkKeys(
     .filter((key) => !allowed.includes(key))
     .map(
       (key) =>
-        `${path}.${key} is not a contract field; remove it, or use one of ${allowed.join(", ")}.`,
+        `${child(path, key)} is not a contract field; remove it, or use one of ${allowed.join(", ")}.`,
     );
 }
 
@@ -203,7 +207,7 @@ function checkDescribed(
     ];
   }
   return Object.entries(value).flatMap(([name, entry]) => {
-    const at = `${path}.${name}`;
+    const at = child(path, name);
     if (!isShape(entry)) {
       return [
         problem(at, entry, `use an object with ${joinAnd(entryFields)}.`),
@@ -270,7 +274,13 @@ function checkDefault(property: Shape, path: string): string[] {
     ];
   }
   if (type === "enum" && Array.isArray(values) && !values.includes(value)) {
-    return [problem(at, value, `use one of ${values.join(", ")}.`)];
+    return [
+      problem(
+        at,
+        value,
+        `use one of ${values.map((item) => received(item)).join(", ")}.`,
+      ),
+    ];
   }
   return [];
 }
@@ -312,7 +322,7 @@ function checkProps(props: unknown, path: string): string[] {
     ];
   }
   return Object.entries(props).flatMap(([name, property]) =>
-    checkProperty(property, `${path}.${name}`),
+    checkProperty(property, child(path, name)),
   );
 }
 
@@ -373,7 +383,7 @@ function restatedProps(shared: Shape, own: Shape, path: string): string[] {
   return Object.entries(own).flatMap(([name, property]) => {
     const base = shared[name];
     return isShape(property) && isShape(base)
-      ? checkRestated(base, property, `${path}.props.${name}`)
+      ? checkRestated(base, property, child(`${path}.props`, name))
       : [];
   });
 }
@@ -419,7 +429,7 @@ function checkPlatforms(contract: Shape, path: string): string[] {
   }
   const shared = isShape(props) ? props : {};
   return Object.entries(platforms).flatMap(([platform, entry]) =>
-    checkPlatform(platform, entry, { path: `${path}.${platform}`, shared }),
+    checkPlatform(platform, entry, { path: child(path, platform), shared }),
   );
 }
 
@@ -437,7 +447,7 @@ function checkAccessibility(value: unknown, path: string): string[] {
       isShape(label) && typeof label.required !== "boolean"
         ? [
             problem(
-              `${path}.labels.${name}.required`,
+              `${child(`${path}.labels`, name)}.required`,
               label.required,
               "use true or false.",
             ),
@@ -507,14 +517,17 @@ function checkComponents(components: unknown): string[] {
       ),
     ];
   }
-  return Object.entries(components).flatMap(([id, contract]) => [
-    ...(/^[a-z][a-z0-9-]*$/.test(id)
-      ? []
-      : [
-          `components.${id} is not a kebab-case id; use lowercase words joined by hyphens, such as button-group.`,
-        ]),
-    ...checkContract(contract, `components.${id}`),
-  ]);
+  return Object.entries(components).flatMap(([id, contract]) => {
+    const at = child("components", id);
+    return [
+      ...(/^[a-z][a-z0-9-]*$/.test(id)
+        ? []
+        : [
+            `${at} is not a kebab-case id; use lowercase words joined by hyphens, such as button-group.`,
+          ]),
+      ...checkContract(contract, at),
+    ];
+  });
 }
 
 /**

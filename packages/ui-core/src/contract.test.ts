@@ -83,6 +83,9 @@ const contractFields =
 
 const propertyFields = "default, description, required, type, values";
 
+/** Text as an error message quotes it: the first 60 characters, then `…`. */
+const cut = (text: string): string => `${text.slice(0, 60)}…`;
+
 /**
  * Rules the JSON Schema cannot express, because they compare two values:
  * an enum default must be one of its values, and a platform prop that
@@ -398,7 +401,7 @@ const rejections: readonly [string, unknown, string, Verdict][] = [
       type: "enum",
       values: ["md", "lg"],
     }),
-    'components.button.props.size.default is "xl"; use one of md, lg.',
+    'components.button.props.size.default is "xl"; use one of "md", "lg".',
     "validator only",
   ],
   [
@@ -551,6 +554,107 @@ describe("validateComponentContracts", () => {
       ).toEqual([]);
     },
   );
+
+  it('tells the number 1 from the text "1" when it lists the values a default may take', () => {
+    expect(
+      validateComponentContracts(
+        withProperty({
+          default: 1,
+          description: "Size.",
+          type: "enum",
+          values: ["1", 2],
+        }),
+      ),
+    ).toContain(
+      'components.button.props.size.default is 1; use one of "1", 2.',
+    );
+  });
+
+  describe("with very long values and names", () => {
+    const huge = "x".repeat(10_000);
+    const hugeId = "A".repeat(10_000);
+
+    it("cuts a long default", () => {
+      expect(
+        validateComponentContracts(
+          withProperty({
+            default: huge,
+            description: "Size.",
+            type: "enum",
+            values: ["md"],
+          }),
+        ),
+      ).toContain(
+        `components.button.props.size.default is "${cut(huge)}"; use one of "md".`,
+      );
+    });
+
+    it("cuts a long repeated enum value", () => {
+      expect(
+        validateComponentContracts(
+          withProperty({
+            description: "Size.",
+            type: "enum",
+            values: [huge, huge],
+          }),
+        ),
+      ).toContain(
+        `components.button.props.size.values[1] is "${cut(huge)}", which an earlier value already lists; remove it.`,
+      );
+    });
+
+    it("cuts the name of a field that is not part of the contract", () => {
+      expect(
+        validateComponentContracts(withButton({ ...validButton, [huge]: 1 })),
+      ).toContain(
+        `components.button.${cut(huge)} is not a contract field; remove it, or use one of ${contractFields}.`,
+      );
+    });
+
+    it("cuts a component id that is not kebab-case", () => {
+      expect(
+        validateComponentContracts({
+          components: { [hugeId]: validButton },
+          version: "1.0.0",
+        }),
+      ).toContain(
+        `components.${cut(hugeId)} is not a kebab-case id; use lowercase words joined by hyphens, such as button-group.`,
+      );
+    });
+
+    it("keeps every problem short when names are long in every place a name becomes a path", () => {
+      const problems = validateComponentContracts({
+        components: {
+          [hugeId]: {
+            ...validButton,
+            accessibility: {
+              labels: { [huge]: { description: "Label.", required: "yes" } },
+              role: "button",
+            },
+            parts: { [huge]: "not an object" },
+            platforms: {
+              [huge]: {},
+              web: {
+                props: {
+                  [huge]: { description: "Long.", type: "string" },
+                  size: { [huge]: 1 },
+                },
+              },
+            },
+            props: {
+              ...validButton.props,
+              [`${huge}2`]: "not an object",
+              [huge]: { description: "Long.", type: "boolean" },
+            },
+            states: { [huge]: "not an object" },
+          },
+        },
+        version: "1.0.0",
+      });
+      expect(problems.length).toBeGreaterThanOrEqual(8);
+      expect(problems.filter((problem) => problem.length > 500)).toEqual([]);
+    });
+  });
 
   it("reports a missing key once, with what to use", () => {
     const problems = validateComponentContracts(
