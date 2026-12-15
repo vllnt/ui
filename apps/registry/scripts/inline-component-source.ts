@@ -137,7 +137,12 @@ const stableInstallDocs =
   `If your app is older, run npm install ${stableUpgradeTarget} or pnpm add ${stableUpgradeTarget}.`;
 
 // The stable export exists, but its signature lacks an option the shim uses.
-const STABLE_TYPE_GAPS = new Map<string, { version: string; reason: string }>();
+const STABLE_TYPE_GAPS = new Map<string, { version: string; reason: string }>([
+  [
+    "data-ring",
+    { version: "0.5.0", reason: 'ThresholdRing role="meter" with a value' },
+  ],
+]);
 
 const readComponentMeta = (directory: string): ComponentMeta => {
   const metaPath = join(directory, "meta.json");

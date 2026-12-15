@@ -82,6 +82,8 @@ The ring is a `role="meter"`, the pattern for a value inside a known range (a bu
 
 ## Notes
 
-- Tones map: \`neutral\` (foreground) · \`success\` (emerald) · \`warn\` (amber) · \`danger\` (red).
-- Value clamps to \`0..max\`; \`max\` floors at \`1\` when given a non-positive value.
-- Each render emits \`data-threshold-ring\` plus \`data-threshold-tone\`. The active arc emits \`data-threshold-ring-arc\`; the tick emits \`data-threshold-ring-tick\`; the center label emits \`data-threshold-ring-label\`.
+- Tones map to theme tokens: \`neutral\` (foreground) · \`success\` (success) · \`warn\` and \`warning\` (warning) · \`danger\` (destructive). Each reads at 3:1 or more on the page, light and dark, and follows the active theme.
+- The track is the \`border\` token, a decorative stroke: the arc carries the value, and every tone reads at 3:1 or more against the track, light and dark. In forced-colors mode the track draws in \`GrayText\` and the arc in \`Highlight\`, so they stay apart.
+- The threshold notch is two lines on the same coordinates: a 6 px \`background\` line that leaves a gap on each side, and a solid 2 px \`foreground\` line over it. The gap reads at 3:1 against every arc, and the notch reads at 3:1 against its gap and the track, so it stays visible on the neutral arc too. In forced-colors mode they draw in \`Canvas\` and \`CanvasText\`.
+- Value clamps to \`0..max\`; \`max\` floors at \`1\` when given a non-positive value. A value that is not a finite number reads as \`0\`, and so does a \`max\` or \`threshold\` that is not finite (no tick).
+- Each render emits \`data-threshold-ring\` plus \`data-threshold-tone\`. The active arc emits \`data-threshold-ring-arc\`; the notch emits \`data-threshold-ring-tick\` (the solid line) and \`data-threshold-ring-tick-gap\` (the line under it); the center label emits \`data-threshold-ring-label\`.

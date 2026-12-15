@@ -78,6 +78,8 @@ import {
   CountdownTimer,
   CreditBadge,
   DataList,
+  DataRing,
+  DataRingSeries,
   DateField,
   DatePicker,
   DateRangePicker,
@@ -617,6 +619,13 @@ const dataDisplay: Readonly<Record<string, AccessibilityFixture>> = {
         },
       ]}
     />
+  ),
+  "data-ring": () => (
+    <DataRing centerLabel="62%" label="Plan usage">
+      <DataRingSeries label="Credits" tone="danger" unit="%" value={91} />
+      <DataRingSeries label="Storage" unit="%" value={34} />
+      <DataRingSeries label="Requests" />
+    </DataRing>
   ),
   "live-feed": () => (
     <LiveFeed

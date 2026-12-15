@@ -1,0 +1,6 @@
+{
+  "reason": "Adds the DataRing and DataRingSeries exports: concentric ThresholdRing meters with a text legend. DataRing's own cost over ThresholdRing is 1,921 B minified and 761 B gzip. ThresholdRing itself grows 343 B minified and 110 B gzip: the forced-colors strokes and the two-line notch (a background gap line under a foreground line, so the notch shows on every arc). Measured: * grows 2,224 B minified and 894 B gzip over main.",
+  "bytes": {
+    "* (every export, up front)": 2250
+  }
+}

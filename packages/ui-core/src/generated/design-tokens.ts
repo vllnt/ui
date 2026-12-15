@@ -1148,6 +1148,76 @@ export const componentContracts = {
         }
       }
     },
+    "data-ring": {
+      "name": "DataRing",
+      "description": "Up to four related values as concentric rings, each a labelled meter with its value in text. Choose it to compare a few quotas or budgets at a glance; use a single ring for one value.",
+      "platforms": {
+        "web": {
+          "inherits": "all native `HTMLDivElement` attributes",
+          "props": {
+            "size": {
+              "type": "number",
+              "default": 160,
+              "description": "The outer ring's width and height in px. Each inner ring is one step smaller."
+            },
+            "stroke": {
+              "type": "number",
+              "default": 8,
+              "description": "The ring thickness in px."
+            }
+          }
+        },
+        "native": {
+          "inherits": "all `ViewProps`"
+        }
+      },
+      "props": {
+        "label": {
+          "type": "string",
+          "required": true,
+          "description": "Names the whole chart for assistive technology."
+        },
+        "centerLabel": {
+          "type": "node",
+          "description": "Short text for the whole chart, such as a total. Web draws it at the centre of the rings; native shows it beside the chart name."
+        },
+        "legend": {
+          "type": "enum",
+          "values": [
+            "hidden",
+            "visible"
+          ],
+          "default": "visible",
+          "description": "Whether the label and value of each series show as text. Hidden still reads to a screen reader."
+        }
+      },
+      "states": {
+        "no-data": {
+          "description": "A series without a value draws no arc, keeps its place and reads \"no data yet\"."
+        }
+      },
+      "accessibility": {
+        "role": "group",
+        "labels": {
+          "label": {
+            "required": true,
+            "description": "The chart's name, such as \"Plan usage\"."
+          },
+          "series": {
+            "required": true,
+            "description": "Each series label names its meter (web) or progress bar (native), such as \"Credits\"."
+          }
+        }
+      },
+      "parts": {
+        "DataRing": {
+          "description": "The chart. It reads at most four DataRingSeries children, the first as the outermost ring (web) or the first row (native)."
+        },
+        "DataRingSeries": {
+          "description": "One series: label, value, max, unit, tone and valueText on both platforms, plus threshold on web. It renders nothing itself."
+        }
+      }
+    },
     "heading": {
       "name": "Heading",
       "description": "A section title, ranked h1 to h6, with theme-overridable typography.",

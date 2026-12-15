@@ -1,0 +1,13 @@
+{
+  "a11y": {
+    "aria": [
+      "role=group",
+      "role=meter",
+      "aria-valuenow",
+      "aria-valuemin",
+      "aria-valuemax",
+      "aria-valuetext"
+    ],
+    "notes": "Not interactive. The chart is a labelled group and each series is a labelled meter with a value in words, such as 62% or 62 of 100 credits. A series without a value says no data yet. The legend repeats every label and value as text, so tone never carries meaning alone."
+  }
+}

@@ -253,6 +253,11 @@
       "source": "src/components/molecules/data-list/data-list.tsx"
     },
     {
+      "name": "data-ring",
+      "compatibility": "native-adapted",
+      "source": "src/components/molecules/data-ring/data-ring.tsx"
+    },
+    {
       "name": "date-field",
       "compatibility": "native-adapted",
       "source": "src/components/molecules/date-field/date-field.tsx"

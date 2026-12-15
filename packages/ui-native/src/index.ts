@@ -45,6 +45,7 @@ export * from "./components/atoms/copy-button/copy-button";
 export * from "./components/organisms/countdown-timer/countdown-timer";
 export * from "./components/molecules/credit-badge/credit-badge";
 export * from "./components/molecules/data-list/data-list";
+export * from "./components/molecules/data-ring/data-ring";
 export * from "./components/molecules/date-field/date-field";
 export * from "./components/molecules/date-picker/date-picker";
 export * from "./components/organisms/date-range-picker/date-range-picker";

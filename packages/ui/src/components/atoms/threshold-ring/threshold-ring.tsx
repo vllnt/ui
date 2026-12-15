@@ -19,11 +19,11 @@ export type ThresholdRingTone =
   | "warning";
 
 const TONE_STROKE: Record<ThresholdRingTone, string> = {
-  danger: "stroke-red-500",
+  danger: "stroke-destructive",
   neutral: "stroke-foreground",
-  success: "stroke-emerald-500",
-  warn: "stroke-amber-500",
-  warning: "stroke-amber-500",
+  success: "stroke-success",
+  warn: "stroke-warning",
+  warning: "stroke-warning",
 };
 
 /**
@@ -62,7 +62,7 @@ export type ThresholdRingProps = {
   tone?: ThresholdRingTone;
   /** Current value `0..max`. */
   value: number;
-} & ComponentPropsWithoutRef<"svg">;
+} & Omit<ComponentPropsWithoutRef<"svg">, "stroke">;
 
 const clamp = (v: number, min: number, max: number): number => {
   if (v < min) {
@@ -100,24 +100,30 @@ type Geometry = {
   tickAngle: null | number;
 };
 
-const computeGeometry = (input: {
+const computeGeometry = ({
+  max,
+  size,
+  stroke,
+  threshold,
+  value,
+}: {
   max: number;
   size: number;
   stroke: number;
   threshold?: number;
   value: number;
 }): Geometry => {
-  const safeMax = input.max <= 0 ? 1 : input.max;
-  const now = clamp(input.value, 0, safeMax);
+  const safeMax = Number.isFinite(max) && max > 0 ? max : 1;
+  const now = Number.isFinite(value) ? clamp(value, 0, safeMax) : 0;
   const ratio = now / safeMax;
-  const cx = input.size / 2;
-  const cy = input.size / 2;
-  const r = (input.size - input.stroke) / 2;
+  const cx = size / 2;
+  const cy = size / 2;
+  const r = (size - stroke) / 2;
   const circumference = 2 * Math.PI * r;
   const tickAngle =
-    input.threshold === undefined
+    threshold === undefined || !Number.isFinite(threshold)
       ? null
-      : clamp(input.threshold / safeMax, 0, 1) * 360;
+      : clamp(threshold / safeMax, 0, 1) * 360;
   return {
     circumference,
     cx,
@@ -126,11 +132,17 @@ const computeGeometry = (input: {
     now,
     r,
     ratio,
-    size: input.size,
-    stroke: input.stroke,
+    size,
+    stroke,
     tickAngle,
   };
 };
+
+const ARC =
+  "transition-all duration-300 forced-colors:stroke-[color:Highlight]";
+const TRACK = "stroke-border forced-colors:stroke-[color:GrayText]";
+const NOTCH_GAP = "stroke-background forced-colors:stroke-[color:Canvas]";
+const NOTCH_MARK = "stroke-foreground forced-colors:stroke-[color:CanvasText]";
 
 /** The meter's range and text for assistive technology; `aria-valuenow` stays on the element. */
 const meterRange = (geom: Geometry) => ({
@@ -156,17 +168,23 @@ const Tick = (props: { geom: Geometry }): null | React.ReactElement => {
     cy: geom.cy,
     r: geom.r + geom.stroke / 2,
   });
+  const line = { x1: inner.x, x2: outer.x, y1: inner.y, y2: outer.y };
   return (
-    <line
-      className="stroke-foreground/80"
-      data-threshold-ring-tick
-      strokeLinecap="round"
-      strokeWidth={2}
-      x1={inner.x}
-      x2={outer.x}
-      y1={inner.y}
-      y2={outer.y}
-    />
+    <>
+      <line
+        className={NOTCH_GAP}
+        data-threshold-ring-tick-gap
+        strokeWidth={6}
+        {...line}
+      />
+      <line
+        className={NOTCH_MARK}
+        data-threshold-ring-tick
+        strokeLinecap="round"
+        strokeWidth={2}
+        {...line}
+      />
+    </>
   );
 };
 
@@ -228,7 +246,7 @@ export const ThresholdRing = /* @__PURE__ */ named(
         {...rest}
       >
         <circle
-          className="stroke-secondary"
+          className={TRACK}
           cx={geom.cx}
           cy={geom.cy}
           fill="none"
@@ -236,7 +254,7 @@ export const ThresholdRing = /* @__PURE__ */ named(
           strokeWidth={geom.stroke}
         />
         <circle
-          className={cn("transition-all duration-300", TONE_STROKE[tone])}
+          className={cn(ARC, TONE_STROKE[tone])}
           cx={geom.cx}
           cy={geom.cy}
           data-threshold-ring-arc
