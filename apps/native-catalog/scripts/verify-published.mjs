@@ -43,6 +43,12 @@ const A11Y_TESTS = [
   "accessibility-and-interaction",
   "accessibility-regressions",
 ];
+/**
+ * The catalog tests (file names in apps/native-catalog) that are expected to SKIP, because they
+ * need package internals: a deep import or a `jest.mock` of one. Any other catalog test that
+ * would skip is a FAIL, so a test cannot drop out of the published-pair run without a decision here.
+ */
+export const CATALOG_SKIP_TESTS = ["glass-section.test.tsx"];
 /** Pinned to what the workspace lockfile resolves today (see readImporterVersions). */
 const PINNED = [
   "expo",
@@ -732,6 +738,7 @@ async function runCleanApp(context, version) {
 const CATALOG_SKIPPED_DIRECTORIES = new Set([".expo", ".turbo", "coverage", "dist", "node_modules", "scripts"]);
 const CATALOG_NOT_COPIED = new Set(["README.md", "eslint.config.js", "jest.config.cjs", "package.json"]);
 const SOURCE_FILE = /\.(?:ts|tsx)$/;
+const TEST_FILE = /\.test\.tsx?$/;
 
 function listFiles(directory, base = directory) {
   const files = [];
@@ -830,6 +837,41 @@ function describeBlockers(blockers) {
   return [...new Set(blockers.map((blocker) => `${basename(blocker.file)}: ${blocker.message}`))].join("; ");
 }
 
+/**
+ * Sorts source files by what the published package lets them do. A file with no blocker is a
+ * `runnable` test or a `modules` entry. A test whose only blockers are package internals is
+ * `skipped` (listed as SKIP) when `expectedSkips` has it, and `failed` with `unlisted: true`
+ * when it does not, so a test cannot drop out of the run silently. Any other blocker, and any
+ * blocker in a non-test file, is `failed`: the sources do not match what is published.
+ */
+export function sortSources(nodes, files, expectedSkips) {
+  const sorted = { failed: [], modules: [], runnable: [], skipped: [] };
+  for (const entry of files) {
+    const blockers = blockersOf(nodes, entry);
+    const isTest = TEST_FILE.test(entry);
+    if (blockers.length === 0) {
+      (isTest ? sorted.runnable : sorted.modules).push(entry);
+      continue;
+    }
+    const internalOnly = isTest && blockers.every((blocker) => blocker.severity === "internal");
+    if (internalOnly && expectedSkips.includes(entry)) sorted.skipped.push({ blockers, entry });
+    else sorted.failed.push({ blockers, entry, unlisted: internalOnly });
+  }
+  return sorted;
+}
+
+/** The FAIL detail for failed sources: their blockers, and which tests would skip without being listed. */
+function describeFailures(failed) {
+  const unlisted = failed.filter((failure) => failure.unlisted).map(({ entry }) => basename(entry));
+  const note = unlisted.length > 0 ? `; ${unlisted.join(", ")} would SKIP but is not in CATALOG_SKIP_TESTS` : "";
+  return describeBlockers(failed.flatMap(({ blockers }) => blockers)) + note;
+}
+
+/** The table step for a test file path in the scratch catalog: `a11y <name>` or `jest <path>`. */
+function testStep(name) {
+  return name.startsWith(`${TESTS_DIR}/`) ? `a11y ${basename(name, ".test.tsx")}` : `jest ${name}`;
+}
+
 /** The catalog jest config, derived from the repo's own, with no mapping of @vllnt/* to source. */
 function scratchJestConfig() {
   const config = createRequire(import.meta.url)(join(catalogDirectory, "jest.config.cjs"));
@@ -858,27 +900,16 @@ function prepareCatalog(context, directory, ts, barrel) {
   const catalogFiles = listFiles(catalogDirectory);
   const catalogSources = catalogFiles.filter((file) => SOURCE_FILE.test(file));
   const a11yEntries = A11Y_TESTS.map((name) => join(nativeTestsDirectory, `${name}.test.tsx`));
+  const expectedSkips = [...CATALOG_SKIP_TESTS.map((name) => join(catalogDirectory, name)), ...a11yEntries];
   const nodes = buildGraph(ts, barrel, [...catalogSources, ...a11yEntries]);
 
-  const catalogBlockers = catalogSources.flatMap((file) => blockersOf(nodes, file));
-  if (catalogBlockers.length > 0) {
-    record(consumer, "prepare", "FAIL", describeBlockers(catalogBlockers), Date.now() - started);
+  const { failed, modules, runnable, skipped } = sortSources(nodes, [...catalogSources, ...a11yEntries], expectedSkips);
+  if (failed.length > 0) {
+    record(consumer, "prepare", "FAIL", describeFailures(failed), Date.now() - started);
     return undefined;
   }
 
-  const runnable = [];
-  const skipped = [];
-  for (const entry of a11yEntries) {
-    const blockers = blockersOf(nodes, entry);
-    if (blockers.length === 0) runnable.push(entry);
-    else if (blockers.every((blocker) => blocker.severity === "internal")) skipped.push({ blockers, entry });
-    else {
-      record(consumer, "prepare", "FAIL", describeBlockers(blockers), Date.now() - started);
-      return undefined;
-    }
-  }
-
-  const copied = reachable(nodes, [...catalogSources, ...runnable]);
+  const copied = reachable(nodes, [...modules, ...runnable]);
   for (const file of copied) writeText(join(directory, destinationOf(file)), nodes.get(file).text);
   for (const file of catalogFiles.filter((candidate) => !SOURCE_FILE.test(candidate))) {
     mkdirSync(dirname(join(directory, relative(catalogDirectory, file))), { recursive: true });
@@ -897,9 +928,9 @@ function prepareCatalog(context, directory, ts, barrel) {
     Date.now() - started,
   );
   for (const { blockers, entry } of skipped) {
-    record(consumer, `a11y ${basename(entry, ".test.tsx")}`, "SKIP", `needs the package internals: ${describeBlockers(blockers)}`);
+    record(consumer, testStep(destinationOf(entry).split(sep).join("/")), "SKIP", `needs the package internals: ${describeBlockers(blockers)}`);
   }
-  return [...copied].filter((file) => /\.test\.tsx?$/.test(file)).map((file) => destinationOf(file).split(sep).join("/"));
+  return [...copied].filter((file) => TEST_FILE.test(file)).map((file) => destinationOf(file).split(sep).join("/"));
 }
 
 function readBarrelNames(ts, directory) {
@@ -951,7 +982,7 @@ export function jestRows(results, directory, expected) {
   const found = results.testResults.map((file) => {
     const name = relative(directory, file.name).split(sep).join("/");
     seen.add(name);
-    const step = name.startsWith(`${TESTS_DIR}/`) ? `a11y ${basename(name, ".test.tsx")}` : `jest ${name}`;
+    const step = testStep(name);
     const tests = file.assertionResults ?? [];
     if (file.status === "passed") {
       return { detail: `${tests.filter((test) => test.status === "passed").length} tests`, status: "PASS", step };
