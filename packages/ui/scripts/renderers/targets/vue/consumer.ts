@@ -26,16 +26,21 @@ export async function prepareVue(directory: string, referenceAssets: string) {
     import assert from "node:assert/strict";
     import * as vue from "@vllnt/ui-vue";
     import { Badge } from "@vllnt/ui-vue/badge";
+    import { Button } from "@vllnt/ui-vue/button";
+    import { Heading } from "@vllnt/ui-vue/heading";
     assert.equal(globalThis.document, undefined);
     assert.equal(globalThis.window, undefined);
     assert.equal(vue.Badge, Badge);
+    assert.equal(vue.Button, Button);
+    assert.equal(vue.Heading, Heading);
     assert.deepEqual(Object.keys(vue).sort(), ["Badge", "Button", "Heading"]);
     await assert.rejects(import("react"), { code: "ERR_MODULE_NOT_FOUND" });
   `], { cwd: consumer, stdio: "inherit" });
   await writeFile(join(consumer, "types.ts"), `
     import { createApp, h } from "vue";
-    import { Button, Heading } from "@vllnt/ui-vue";
     import { Badge } from "@vllnt/ui-vue/badge";
+    import { Button } from "@vllnt/ui-vue/button";
+    import { Heading } from "@vllnt/ui-vue/heading";
     const badge = h(Badge, { dot: true, size: "inline", tone: "success" }, () => "Active");
     const link = h(Button, { asChild: true, disabled: true, size: "sm", variant: "link" }, () => h("a", { href: "#" }, "Docs"));
     const title = h(Heading, { level: 3, size: "2" }, () => "Title");
