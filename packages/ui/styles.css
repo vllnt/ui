@@ -280,8 +280,8 @@
     --depth-z-2-tint: var(--material-glass-opacity-default);
     --depth-z-3-tint: var(--material-glass-opacity-xl);
     --depth-z-4-tint: var(--material-glass-opacity-xl);
-    --color-glass-input: 0.464 0 0;
-    --color-glass-muted-foreground: 0.3715 0 0;
+    --color-glass-input: 0.4423 0 0;
+    --color-glass-muted-foreground: 0.3446 0 0;
     --material-glass-tint-top: #FFFFFFA3;
     --material-glass-tint-bottom: #FFFFFF80;
     --material-glass-tint-dense-top: #FFFFFFE6;
@@ -304,8 +304,8 @@
     --depth-z-2-tint: var(--material-glass-opacity-default);
     --depth-z-3-tint: var(--material-glass-opacity-xl);
     --depth-z-4-tint: var(--material-glass-opacity-xl);
-    --color-glass-input: 0.7155 0 0;
-    --color-glass-muted-foreground: 0.8699 0 0;
+    --color-glass-input: 0.7763 0 0;
+    --color-glass-muted-foreground: 0.8975 0 0;
     --material-glass-tint-top: #1C1C1CB2;
     --material-glass-tint-bottom: #1414149C;
     --material-glass-tint-dense-top: #121212E0;

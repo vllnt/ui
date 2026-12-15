@@ -115,6 +115,55 @@ function contrastFailures(
     .map(({ ratio, where }) => `${where}: ${ratio.toFixed(2)}:1`);
 }
 
+const BACKDROPS = ["#ffffff", "#808080", "#000000"] as const;
+const GLASS_STOPS = ["top", "denseTop"] as const;
+
+/** A glass tint (`#rrggbbaa`) laid over an opaque backdrop. */
+function glassOver(glassTint: string, backdrop: string): string {
+  return tint(
+    glassTint.slice(0, 7),
+    Number.parseInt(glassTint.slice(7, 9), 16) / 255,
+    backdrop,
+  );
+}
+
+/**
+ * Glass text needs 4.5:1 (WCAG 1.4.3) and a control boundary needs 3:1
+ * (WCAG 1.4.11) on the regular and the dense tint, over a white, a mid grey
+ * and a black backdrop.
+ */
+function glassFailures(glass: NativeTheme["glass"]): string[] {
+  const roles = [
+    { color: glass.mutedForeground, minimum: 4.5, name: "muted text" },
+    { color: glass.input, minimum: 3, name: "input border" },
+  ];
+  return GLASS_STOPS.flatMap((stop) =>
+    BACKDROPS.flatMap((backdrop) =>
+      roles.flatMap(({ color, minimum, name }) => {
+        const ratio = contrastRatio(
+          color,
+          glassOver(glass.tint[stop], backdrop),
+        );
+        return ratio < minimum
+          ? [`${name} on ${stop} over ${backdrop}: ${ratio.toFixed(2)}:1`]
+          : [];
+      }),
+    ),
+  );
+}
+
+describe("glass contrast over any backdrop", () => {
+  it.each([
+    ["light", lightTheme],
+    ["dark", darkTheme],
+  ] as const)(
+    "keeps %s muted text and input border legible",
+    (_name, theme) => {
+      expect(glassFailures(theme.glass)).toEqual([]);
+    },
+  );
+});
+
 const SEMANTIC_ROLES = Object.keys(designTokens.color.semantic);
 
 const COLOR_SETS: readonly (readonly [string, NativeTheme["colors"]])[] = [
@@ -139,7 +188,17 @@ describe("generated design contracts", () => {
         .flatMap((theme) => Object.values(theme.colors))
         .every((color) => /^#[\da-f]{6}$/.test(color)),
     ).toBe(true);
-    expect(darkTheme.colors.background).not.toBe("#000000");
+  });
+
+  it("draws the dark native surfaces pure black and keeps muted fills visible on them", () => {
+    const { background, border, card, muted, popover } = darkTheme.colors;
+    expect([background, card, popover]).toEqual([
+      "#000000",
+      "#000000",
+      "#000000",
+    ]);
+    expect(muted).toBe("#262626");
+    expect(border).toBe("#262626");
   });
 
   it("defines the status and diff roles next to the shadcn set", () => {
@@ -363,8 +422,8 @@ describe("createNativeTheme", () => {
     });
 
     expect(theme.colors.primary).toBe("#ffffff");
-    expect(theme.colors.background).toBe("#000000");
-    expect(theme.colors.background).not.toBe(darkTheme.colors.background);
+    expect(theme.colors.muted).toBe("#000000");
+    expect(theme.colors.muted).not.toBe(darkTheme.colors.muted);
   });
 
   it("merges semantic overrides without dropping defaults", () => {

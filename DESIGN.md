@@ -367,8 +367,8 @@ Glass is opt-in. The default theme is solid: `:root` and `.dark` hold the solid 
 | `material.glass.sheen-opacity` | `--material-glass-sheen-opacity` | 1 | 0.17 |
 | `shadow.glass` | `--shadow-glass` | `0 1px 2px #0000000D, 0 4px 14px #0000000F` | `0 1px 2px #00000066, 0 4px 14px #0000004D` |
 | `shadow.glass-floating` | `--shadow-glass-floating` | `0 1px 2px #00000014, 0 10px 28px #0000001F` | `0 1px 2px #00000080, 0 10px 28px #00000080` |
-| `color.glass-muted-foreground` | `--color-glass-muted-foreground` | `#404040` | `#D4D4D4` |
-| `color.glass-input` | `--color-glass-input` | `#595959` | `#A3A3A3` |
+| `color.glass-muted-foreground` | `--color-glass-muted-foreground` | `#393939` | `#DDDDDD` |
+| `color.glass-input` | `--color-glass-input` | `#535353` | `#B6B6B6` |
 
 The r5 tokens stay: `material.glass.opacity.{sm,md,lg,xl,default}` (0.6, 0.72, 0.82, 0.9, lg), `material.glass.tint`, `.highlight`, `.hairline`, `color.glass-border`, `material.highlight.top` and `depth.z-0` to `z-4`. The scrim behind a dialog or sheet uses `material.glass.tint` at 0.8 and `blur.glass.sm`.
 
