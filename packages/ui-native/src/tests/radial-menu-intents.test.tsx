@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { type ReactElement, type ReactNode, useState } from "react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -11,6 +11,10 @@ import {
 } from "@vllnt/ui-core/spatial";
 import { AccessibilityInfo, Pressable } from "react-native";
 
+import {
+  OrbitalMenu,
+  OrbitalMenuItem,
+} from "../components/atoms/orbital-menu/orbital-menu";
 import {
   RadialMenu,
   RadialMenuItem,
@@ -111,24 +115,20 @@ const fixture = readFixture();
 
 const key = (name: string) => ({ nativeEvent: { key: name } });
 
-function run(scenario: Scenario, by: "intent" | "key"): readonly string[] {
-  const setup = fixture.setups[scenario.component];
-  if (scenario.component !== "radial-menu" || setup === undefined) {
-    throw new Error(
-      `spatial-scenarios.json has a row for "${scenario.component}", which the native suite does not render. Add it to radial-menu-intents.test.tsx.`,
-    );
-  }
-  const log: string[] = [];
-  const provider = createManualIntentProvider();
-  const providers = [provider];
-  const view = renderThemed(
-    <IntentScope providers={providers}>
+type Rendering = {
+  readonly element: ReactElement;
+  readonly role: "button" | "menuitem";
+};
+
+function radialMenu(items: readonly MenuItem[], log: string[]): Rendering {
+  return {
+    element: (
       <RadialMenu
         defaultOpen
         label="Quick actions"
         onOpenChange={(open) => log.push(`open:${String(open)}`)}
       >
-        {setup.items.map((item) => (
+        {items.map((item) => (
           <RadialMenuItem
             key={item.value}
             {...item}
@@ -136,11 +136,66 @@ function run(scenario: Scenario, by: "intent" | "key"): readonly string[] {
           />
         ))}
       </RadialMenu>
-    </IntentScope>,
+    ),
+    role: "menuitem",
+  };
+}
+
+function orbitalMenu(items: readonly MenuItem[], log: string[]): Rendering {
+  return {
+    element: (
+      <OrbitalMenu
+        hubLabel="Tools"
+        label="Canvas tools"
+        onDismiss={() => log.push("dismiss")}
+      >
+        {items.map((item) => (
+          <OrbitalMenuItem
+            key={item.value}
+            {...item}
+            onSelect={(value) => log.push(`select:${value}`)}
+          />
+        ))}
+      </OrbitalMenu>
+    ),
+    role: "button",
+  };
+}
+
+function rendering(
+  component: string,
+  items: readonly MenuItem[],
+  log: string[],
+): Rendering {
+  switch (component) {
+    case "orbital-menu":
+      return orbitalMenu(items, log);
+    case "radial-menu":
+      return radialMenu(items, log);
+    default:
+      throw new Error(
+        `spatial-scenarios.json has a row for "${component}", which the native suite does not render. Add it to radial-menu-intents.test.tsx.`,
+      );
+  }
+}
+
+function run(scenario: Scenario, by: "intent" | "key"): readonly string[] {
+  const setup = fixture.setups[scenario.component];
+  if (setup === undefined) {
+    throw new Error(
+      `spatial-scenarios.json has a row for "${scenario.component}" and no setup for it.`,
+    );
+  }
+  const log: string[] = [];
+  const provider = createManualIntentProvider();
+  const providers = [provider];
+  const { element, role } = rendering(scenario.component, setup.items, log);
+  const view = renderThemed(
+    <IntentScope providers={providers}>{element}</IntentScope>,
   );
   if (by === "key") {
     scenario.key.forEach((name) => {
-      fireEvent(screen.getAllByRole("menuitem")[0], "keyDown", key(name));
+      fireEvent(screen.getAllByRole(role)[0], "keyDown", key(name));
     });
   } else {
     scenario.intent.forEach((step) => {
@@ -153,26 +208,29 @@ function run(scenario: Scenario, by: "intent" | "key"): readonly string[] {
   return log;
 }
 
-describe("RadialMenu: a key and an intent run the same action (A4)", () => {
+describe("A4: a key and an intent run the same action", () => {
   it("has rows to run", () => {
     expect(fixture.scenarios.length).toBeGreaterThan(0);
   });
 
-  it.each(fixture.scenarios)("$name", (scenario) => {
+  it.each(fixture.scenarios)("$component: $name", (scenario) => {
     const byKey = run(scenario, "key");
     const byIntent = run(scenario, "intent");
     expect(byIntent).toEqual(byKey);
     expect(byKey).toEqual(scenario.log);
   });
 
-  it("runs every intent the contract lists", () => {
-    const ran = new Set(
-      fixture.scenarios
-        .filter(({ component }) => component === "radial-menu")
-        .flatMap(({ intent }) => intent.map((step) => step.intent)),
-    );
-    expect([...ran].sort()).toEqual([...inputIntents].sort());
-  });
+  it.each(Object.keys(fixture.setups))(
+    "%s runs every intent the contract lists",
+    (component) => {
+      const ran = new Set(
+        fixture.scenarios
+          .filter((scenario) => scenario.component === component)
+          .flatMap(({ intent }) => intent.map((step) => step.intent)),
+      );
+      expect([...ran].sort()).toEqual([...inputIntents].sort());
+    },
+  );
 });
 
 type Seen = string[];
