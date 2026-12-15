@@ -26,7 +26,7 @@ async function assertSubpathsResolve(packedDirectory) {
     'export * as list from "@vllnt/ui-core/list";',
     "",
   ].join("\n"));
-  const { theme, agent, spatial, scene, list } = await import(pathToFileURL(runtimeEntry).href);
+  const { theme, agent, spatial, scene } = await import(pathToFileURL(runtimeEntry).href);
   const missing = themeRuntimeExports.filter((name) => !(name in theme));
   if (missing.length > 0) {
     throw new Error(`Packed ./theme runtime is missing: ${missing.join(", ")}.`);
@@ -60,6 +60,7 @@ async function assertSubpathsResolve(packedDirectory) {
   if (scene.depthOffset("z-4") !== 0.032) {
     throw new Error("Packed ./scene depthOffset returned the wrong offset.");
   }
+  const { list } = await import(pathToFileURL(runtimeEntry).href);
   if (!isDeepStrictEqual(list.keyByOccurrence(["a", "a"], (text) => text).map(({ key }) => key), ["a-0", "a-1"])) {
     throw new Error("Packed ./list keyByOccurrence returned the wrong keys.");
   }
