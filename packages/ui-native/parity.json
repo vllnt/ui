@@ -1767,7 +1767,7 @@
       "status": "native-0.1.0",
       "category": "overlays",
       "source": "src/components/atoms/radial-menu/radial-menu.tsx",
-      "note": "Same ring, intents and two-step danger gate as the web menu. Native has no focus-on-open and no focus return: a touch screen has no focus to move or restore, so the menu opens in place and closes without moving focus."
+      "note": "Same ring, intents and two-step danger gate as the web menu. Native has no focus-on-open and no focus return: a touch screen has no focus to move or restore, so the menu opens in place and closes without moving focus. An item that waits for its second activate is filled and spoken (\"Delete. Activate again to confirm.\"). Native draws no forced-colours outline, which is a web CSS feature."
     },
     {
       "name": "radio-group",

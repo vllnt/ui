@@ -15,9 +15,9 @@
     {
       "name": "export *",
       "exports": "*",
-      "maxBytes": 383554,
-      "maxGzipBytes": 106772,
-      "reason": "Every export, tree shaken. Measured 380,887 B minified and 106,029 B gzip with GlassCard, Kbd and ThemeToggle in the barrel; the earlier caps were 379,500 B minified and 105,764 B gzip. The new caps are 0.7% over the measurement."
+      "maxBytes": 383689,
+      "maxGzipBytes": 106824,
+      "reason": "Every export, tree shaken. The gzip cap went from 102,600 B to 105,764 B in #1286, when IntentScope, RadialMenu and the ring code they need joined the barrel. The minified cap went from 375,600 B to 379,500 B when GlassPanel and HoloPanel joined. Before GlassCard, Kbd and ThemeToggle the barrel measured 377,146 B minified and 104,782 B gzip; they add 3,875 B minified and 1,299 B gzip, so it measures 381,021 B and 106,081 B. Both caps are 0.7% over that measurement."
     }
   ],
   "importWalk": {
@@ -47,8 +47,8 @@
     "entries": [
       {
         "entry": ".",
-        "maxBytes": 869930,
-        "reason": "Measured 865,601 B in 228 files, plus 0.5%. That is 8,259 B over the 857,342 B measured in 225 files before: 8,082 B from the GlassCard (513 B), Kbd (5,352 B) and ThemeToggle (2,217 B) modules this change adds to the root, and 177 B from other changes merged since."
+        "maxBytes": 870263,
+        "reason": "Measured 865,933 B in 228 files, plus 0.5%. That is 8,591 B over the 857,342 B measured in 225 files before: 8,082 B from the GlassCard (513 B), Kbd (5,352 B) and ThemeToggle (2,217 B) modules this change adds to the root, 332 B from the RadialMenu follow-up (#1310) and 177 B from other changes merged since."
       },
       { "entry": "./theme", "maxBytes": 14150 },
       { "entry": "./button", "maxBytes": 28300 },
@@ -70,7 +70,7 @@
       {
         "entry": "./radial-menu",
         "maxBytes": 45179,
-        "reason": "Measured 43,863 B in 22 files, plus 3%. That is 3 times the brief's 14,336 B target, which was set too low: the theme alone is 13,716 B and every entry pays it. The walk counts 12,477 B of @vllnt/ui-core (theme 9,282 B, plus 3,195 B for the ring: ring maths with its error messages 1,980 B, normalizeIntentTarget 482 B, received() 451 B, entry files 282 B) and 31,386 B of ui-native: the ring with its danger gate, the intent scope, and the accessibility, interaction-state, interactive-pressable, occurrence-keys, type-style, controllable-state and roving-group primitives with the theme provider. It imports the ring and intent-target subpaths, so the voice, gesture and provider code stays out. The ./* cap would let it grow to 55,700 B."
+        "reason": "Measured 44,678 B in 23 files, 501 B under the cap. The cap is the 43,863 B of #1286 plus 3%. Since then the walk grew by 155 B of @vllnt/ui-core code (see ./ring and ./scene) and by 660 B for the item icon tint: the text-color primitive 328 B and the tint in the ring module 332 B. That is 3 times the brief's 14,336 B target, which was set too low: the theme alone is 13,716 B and every entry pays it. The walk counts 12,632 B of @vllnt/ui-core (theme 9,282 B, plus 3,350 B for the ring: its maths, its error messages and normalizeIntentTarget) and 32,046 B of ui-native: the ring with its danger gate and icon tint, the intent scope, and the accessibility, interaction-state, interactive-pressable, occurrence-keys, text-color, type-style, controllable-state and roving-group primitives with the theme provider. It imports the ring and intent-target subpaths, so the voice, gesture and provider code stays out. The ./* cap would let it grow to 55,700 B."
       },
       { "entry": "./*", "maxBytes": 55700 }
     ]
