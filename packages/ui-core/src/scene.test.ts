@@ -348,7 +348,7 @@ describe("validateSceneSpec", () => {
     ],
     [
       { nodes: [inheriting(withoutId, { id: "a" })], version: 1 },
-      "nodes[0].id is missing; use non-empty text that no earlier node uses.",
+      "nodes[0].id is missing; use text that is not blank and that no earlier node uses.",
     ],
     [
       change({ placement: inheriting({}, { position: [0, 0, 0] }) }),
@@ -368,11 +368,23 @@ describe("validateSceneSpec", () => {
     ],
     [
       change({ id: "" }),
-      'nodes[0].id is ""; use non-empty text that no earlier node uses.',
+      'nodes[0].id is ""; use text that is not blank and that no earlier node uses.',
+    ],
+    [
+      change({ id: "  " }),
+      'nodes[0].id is "  "; use text that is not blank and that no earlier node uses.',
+    ],
+    [
+      change({ label: "" }),
+      'nodes[0].label is ""; use text that is not blank (it becomes the accessible name).',
+    ],
+    [
+      change({ label: "  " }),
+      'nodes[0].label is "  "; use text that is not blank (it becomes the accessible name).',
     ],
     [
       change({ label: 7 }),
-      "nodes[0].label is 7; use non-empty text (it becomes the accessible name).",
+      "nodes[0].label is 7; use text that is not blank (it becomes the accessible name).",
     ],
     [
       placed({ position: [0, 0] }),
@@ -390,7 +402,7 @@ describe("validateSceneSpec", () => {
 
   it("names the repeated id of a later node", () => {
     expect(validateSceneSpec({ nodes: [node, node], version: 1 })).toEqual([
-      'nodes[1].id is "menu"; use non-empty text that no earlier node uses.',
+      'nodes[1].id is "menu"; use text that is not blank and that no earlier node uses.',
     ]);
   });
 

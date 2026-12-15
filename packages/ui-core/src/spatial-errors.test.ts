@@ -9,7 +9,7 @@ const sweep = (fn: string, value: string) =>
 const startAngle = (value: string) =>
   `polarAngles input.startAngle is ${value}; use a finite number of degrees (0 is the top, clockwise).`;
 const targetMin = (value: string) =>
-  `polarRadius input.targetMin is ${value}; use a finite number (the diameter of one item).`;
+  `polarRadius input.targetMin is ${value}; use a finite number of 0 or more (the diameter of one item).`;
 const gap = (value: string) =>
   `polarRadius input.gap is ${value}; use a finite number (the space kept between item edges).`;
 const spacing = (value: string) =>
@@ -123,12 +123,17 @@ const rows: readonly (readonly [
   [
     "a negative target size",
     () => polarRadius({ count: 3, targetMin: -1 }),
-    spacing("-1"),
+    targetMin("-1"),
   ],
   [
     "a negative target size for one item",
     () => polarRadius({ count: 1, targetMin: -1 }),
-    spacing("-1"),
+    targetMin("-1"),
+  ],
+  [
+    "a negative target size that a positive gap would offset",
+    () => polarRadius({ count: 3, gap: 10, targetMin: -1 }),
+    targetMin("-1"),
   ],
   [
     "a target size and gap that overflow",

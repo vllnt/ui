@@ -119,6 +119,18 @@ const rows: readonly Row[] = [
     name: "an event type that is an object",
   },
   {
+    code: "unsupported-event",
+    event: Object.assign(wire(start, 1), { type: undefined }),
+    message: `event.type is missing, which is not an AgentUiEventV1 type. Use one of ${eventTypes}.`,
+    name: "an event with no type",
+  },
+  {
+    code: "unsupported-event",
+    event: Object.assign(wire(start, 1), { type: ["message.start"] }),
+    message: `event.type is a list of 1 item, which is not an AgentUiEventV1 type. Use one of ${eventTypes}.`,
+    name: "an event type that is a list",
+  },
+  {
     code: "stream-mismatch",
     event: Object.assign(wire(start, 1), { streamId: "other" }),
     message:
