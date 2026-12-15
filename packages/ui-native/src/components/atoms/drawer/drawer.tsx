@@ -42,13 +42,13 @@ import {
   resolveSnapPoints,
   type SnapPoint,
 } from "../../../primitives/snap-points";
+import { SurfaceText } from "../../../primitives/surface-text";
 import {
   controllableOptions,
   useControllableState,
 } from "../../../primitives/use-controllable-state";
 import { useReducedMotion } from "../../../primitives/use-reduced-motion";
 import { useTheme } from "../../../theme/theme-provider";
-import { Text } from "../text/text";
 
 export type { SnapPoint } from "../../../primitives/snap-points";
 
@@ -354,18 +354,18 @@ function DrawerBody({
   const theme = useTheme();
   return (
     <View style={[styles.body, { gap: theme.spacing[4] }]}>
-      <Text
+      <SurfaceText
         accessibilityRole="header"
         ref={titleRef}
-        size="lead"
-        weight="semibold"
+        scale="bodyLarge"
+        weight="heading"
       >
         {title}
-      </Text>
+      </SurfaceText>
       {description ? (
-        <Text size="small" tone="muted">
+        <SurfaceText scale="bodySmall" tone="muted">
           {description}
-        </Text>
+        </SurfaceText>
       ) : null}
       {children}
       <InteractivePressable

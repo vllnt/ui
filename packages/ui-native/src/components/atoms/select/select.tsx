@@ -22,6 +22,7 @@ import { InteractivePressable } from "../../../primitives/interactive-pressable"
 import type { MaterialProps } from "../../../primitives/material";
 import { ModalLayer } from "../../../primitives/modal-layer";
 import { screenReaderListProps } from "../../../primitives/screen-reader-list";
+import { SurfaceText } from "../../../primitives/surface-text";
 import { typeStyle } from "../../../primitives/type-style";
 import type { ControllableStateOptions } from "../../../primitives/use-controllable-state";
 import {
@@ -30,7 +31,6 @@ import {
 } from "../../../primitives/use-controllable-state";
 import { useReducedMotion } from "../../../primitives/use-reduced-motion";
 import { useTheme } from "../../../theme/theme-provider";
-import { Text } from "../text/text";
 
 /** Caller-identified option rendered by native selection controls. */
 export type SelectOption = {
@@ -128,8 +128,8 @@ function SelectOptionRow({
         },
       ]}
     >
-      <Text size="small">{option.label}</Text>
-      {selected ? <Text>✓</Text> : null}
+      <SurfaceText scale="bodySmall">{option.label}</SurfaceText>
+      {selected ? <SurfaceText>✓</SurfaceText> : null}
     </InteractivePressable>
   );
 }
@@ -258,14 +258,14 @@ function Select({
           style={[styles.panel, { borderRadius: 0, padding: theme.spacing[4] }]}
           variant="dense"
         >
-          <Text
+          <SurfaceText
             accessibilityRole="header"
-            size="small"
+            scale="bodySmall"
             style={styles.heading}
-            weight="semibold"
+            weight="heading"
           >
             {labels.options}
-          </Text>
+          </SurfaceText>
           <FlatList
             {...screenReaderListProps(options.length)}
             data={options}
@@ -280,7 +280,7 @@ function Select({
             }}
             style={styles.close}
           >
-            <Text size="small">{labels.close}</Text>
+            <SurfaceText scale="bodySmall">{labels.close}</SurfaceText>
           </InteractivePressable>
         </GlassSurface>
       </ModalLayer>

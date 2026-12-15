@@ -15,6 +15,7 @@ import {
   ModalLayer,
   type ModalLayerCloseReason,
 } from "../../../primitives/modal-layer";
+import { SurfaceText } from "../../../primitives/surface-text";
 import { typeStyle } from "../../../primitives/type-style";
 import {
   controllableOptions,
@@ -22,7 +23,6 @@ import {
 } from "../../../primitives/use-controllable-state";
 import { useReducedMotion } from "../../../primitives/use-reduced-motion";
 import { useTheme } from "../../../theme/theme-provider";
-import { Text } from "../text/text";
 
 /**
  * Props for explicit press and accessibility-help tooltip semantics. The
@@ -166,11 +166,15 @@ function Tooltip({
           ]}
           variant="dense"
         >
-          <Text accessibilityRole="header" size="small" weight="medium">
+          <SurfaceText
+            accessibilityRole="header"
+            scale="bodySmall"
+            weight="label"
+          >
             {label}
-          </Text>
+          </SurfaceText>
           {typeof children === "string" || typeof children === "number" ? (
-            <Text size="small">{children}</Text>
+            <SurfaceText scale="bodySmall">{children}</SurfaceText>
           ) : (
             children
           )}

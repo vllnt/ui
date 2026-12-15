@@ -15,13 +15,13 @@ import {
   ModalLayer,
   type ModalLayerCloseReason,
 } from "../../../primitives/modal-layer";
+import { SurfaceText } from "../../../primitives/surface-text";
 import {
   controllableOptions,
   useControllableState,
 } from "../../../primitives/use-controllable-state";
 import { useReducedMotion } from "../../../primitives/use-reduced-motion";
 import { useTheme } from "../../../theme/theme-provider";
-import { Text } from "../text/text";
 
 /**
  * Props for a native popover surface. The panel draws on glass by default;
@@ -130,18 +130,18 @@ function Popover({
         ]}
         variant="dense"
       >
-        <Text
+        <SurfaceText
           accessibilityRole="header"
           ref={titleRef}
-          size="lead"
-          weight="semibold"
+          scale="bodyLarge"
+          weight="heading"
         >
           {label}
-        </Text>
+        </SurfaceText>
         {description ? (
-          <Text size="small" tone="muted">
+          <SurfaceText scale="bodySmall" tone="muted">
             {description}
-          </Text>
+          </SurfaceText>
         ) : null}
         {children}
         <InteractivePressable

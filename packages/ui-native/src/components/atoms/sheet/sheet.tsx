@@ -11,13 +11,13 @@ import {
   ModalLayer,
   type ModalLayerCloseReason,
 } from "../../../primitives/modal-layer";
+import { SurfaceText } from "../../../primitives/surface-text";
 import {
   controllableOptions,
   useControllableState,
 } from "../../../primitives/use-controllable-state";
 import { useReducedMotion } from "../../../primitives/use-reduced-motion";
 import { useTheme } from "../../../theme/theme-provider";
-import { Text } from "../text/text";
 
 /** Native sheet edge. */
 export type SheetSide = "bottom" | "left" | "right" | "top";
@@ -122,18 +122,18 @@ function Sheet({
         ]}
         variant="dense"
       >
-        <Text
+        <SurfaceText
           accessibilityRole="header"
           ref={titleRef}
-          size="lead"
-          weight="semibold"
+          scale="bodyLarge"
+          weight="heading"
         >
           {title}
-        </Text>
+        </SurfaceText>
         {description ? (
-          <Text size="small" tone="muted">
+          <SurfaceText scale="bodySmall" tone="muted">
             {description}
-          </Text>
+          </SurfaceText>
         ) : null}
         {children}
         <InteractivePressable

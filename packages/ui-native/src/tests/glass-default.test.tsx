@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { darkTheme, lightTheme } from "@vllnt/ui-core";
 import type { ReactElement } from "react";
+import type { TextStyle } from "react-native";
 
 import { Dialog } from "../components/atoms/dialog/dialog";
 import { Drawer } from "../components/atoms/drawer/drawer";
@@ -67,6 +68,10 @@ function colorOf(text: string): unknown {
 
 function borderOf(): unknown {
   return styleOf(screen.getByLabelText("Name")).borderColor;
+}
+
+function viewStyles(): readonly TextStyle[] {
+  return hostsOfType(screen.toJSON(), "View").map((host) => styleOf(host));
 }
 
 describe("Text on a glass surface", () => {
@@ -256,6 +261,24 @@ describe.each(OVERLAYS)("%s", (_name, build, muted) => {
     expect(blurLayers()).toBe(1);
     expect(colorOf("Heading")).toBe(lightTheme.glass.foreground);
     if (muted) expect(colorOf(muted)).toBe(lightTheme.glass.mutedForeground);
+  });
+
+  it("draws the dense tint and the floating shadow, not the regular ones", async () => {
+    const { shadow, tint } = lightTheme.glass;
+    await renderOnGlass(build({}));
+    const styles = viewStyles();
+    expect(styles.some((s) => s.backgroundColor === tint.denseTop)).toBe(true);
+    expect(styles.some((s) => s.backgroundColor === tint.top)).toBe(false);
+    expect(
+      styles.some(
+        (s) =>
+          s.elevation === shadow.glassFloating.elevation &&
+          s.shadowRadius === shadow.glassFloating.shadowRadius,
+      ),
+    ).toBe(true);
+    expect(
+      styles.some((s) => s.shadowRadius === shadow.glass.shadowRadius),
+    ).toBe(false);
   });
 
   it("uses the dark glass colors in dark mode", async () => {
