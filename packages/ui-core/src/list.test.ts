@@ -1,0 +1,215 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  keyByOccurrence,
+  rovingTarget,
+  type RovingTargetOptions,
+} from "./list";
+import { intentKeys } from "./spatial";
+
+const all = [true, true, true];
+
+const target = (
+  options: Pick<RovingTargetOptions, "current" | "enabled" | "key"> &
+    Partial<RovingTargetOptions>,
+): number | undefined => rovingTarget({ loop: false, ...options });
+
+describe("keyByOccurrence", () => {
+  it("keeps every key unique when items repeat", () => {
+    const keyed = keyByOccurrence(["a", "b", "a", "a", "b"], (text) => text);
+    expect(keyed.map(({ key }) => key)).toEqual([
+      "a-0",
+      "b-0",
+      "a-1",
+      "a-2",
+      "b-1",
+    ]);
+    expect(new Set(keyed.map(({ key }) => key)).size).toBe(5);
+  });
+
+  it("keeps the key of an equal item when others change around it", () => {
+    const before = keyByOccurrence(["x", "y", "x"], (text) => text);
+    const after = keyByOccurrence(["z", "x", "y", "x"], (text) => text);
+    expect(after.map(({ key }) => key)).toEqual(["z-0", "x-0", "y-0", "x-1"]);
+    expect(before.at(2)?.key).toBe(after.at(3)?.key);
+  });
+
+  it("does not collide when an identity already ends in a number", () => {
+    const keyed = keyByOccurrence(["a", "a-1", "a"], (text) => text);
+    expect(new Set(keyed.map(({ key }) => key)).size).toBe(3);
+  });
+
+  it("treats items as equal by identity text, not by object reference", () => {
+    const keyed = keyByOccurrence(
+      [{ label: "Tax" }, { label: "Tax" }],
+      (line) => line.label,
+    );
+    expect(keyed.map(({ key }) => key)).toEqual(["Tax-0", "Tax-1"]);
+  });
+
+  it("returns the original items and an empty list for no items", () => {
+    const first = { id: 1 };
+    expect(keyByOccurrence([first], () => "same").at(0)?.item).toBe(first);
+    expect(keyByOccurrence([], () => "same")).toEqual([]);
+  });
+});
+
+describe("rovingTarget arrows", () => {
+  it("moves with the arrow keys of either axis when the axis is not restricted", () => {
+    expect(target({ current: 0, enabled: all, key: "ArrowRight" })).toBe(1);
+    expect(target({ current: 0, enabled: all, key: "ArrowDown" })).toBe(1);
+    expect(target({ current: 2, enabled: all, key: "ArrowLeft" })).toBe(1);
+    expect(target({ current: 2, enabled: all, key: "ArrowUp" })).toBe(1);
+  });
+
+  it.each([
+    ["horizontal", "ArrowRight", 0, 1],
+    ["horizontal", "ArrowLeft", 1, 0],
+    ["horizontal", "ArrowDown", 0, undefined],
+    ["horizontal", "ArrowUp", 1, undefined],
+    ["vertical", "ArrowDown", 0, 1],
+    ["vertical", "ArrowUp", 1, 0],
+    ["vertical", "ArrowRight", 0, undefined],
+    ["vertical", "ArrowLeft", 1, undefined],
+  ] as const)(
+    "on the %s axis, %s from item %s lands on %s",
+    (orientation, key, current, expected) => {
+      expect(target({ current, enabled: all, key, orientation })).toBe(
+        expected,
+      );
+    },
+  );
+
+  it("wraps at the ends only when looping", () => {
+    expect(
+      target({ current: 2, enabled: all, key: "ArrowRight", loop: true }),
+    ).toBe(0);
+    expect(
+      target({ current: 0, enabled: all, key: "ArrowLeft", loop: true }),
+    ).toBe(2);
+    expect(
+      target({ current: 2, enabled: all, key: "ArrowRight" }),
+    ).toBeUndefined();
+    expect(
+      target({ current: 0, enabled: all, key: "ArrowLeft" }),
+    ).toBeUndefined();
+  });
+
+  it("skips disabled items, also across the wrap", () => {
+    const enabled = [true, false, true, false];
+    expect(target({ current: 0, enabled, key: "ArrowRight" })).toBe(2);
+    expect(target({ current: 2, enabled, key: "ArrowRight" })).toBeUndefined();
+    expect(target({ current: 2, enabled, key: "ArrowRight", loop: true })).toBe(
+      0,
+    );
+  });
+
+  it("lets focus leave a disabled item that currently holds it", () => {
+    const enabled = [true, false, true];
+    expect(target({ current: 1, enabled, key: "ArrowRight" })).toBe(2);
+    expect(target({ current: 1, enabled, key: "ArrowLeft" })).toBe(0);
+  });
+
+  it("ignores a lone enabled item and a key that is not a navigation key", () => {
+    expect(
+      target({
+        current: 0,
+        enabled: [true, false],
+        key: "ArrowRight",
+        loop: true,
+      }),
+    ).toBeUndefined();
+    expect(
+      target({ current: 0, enabled: all, key: "a", loop: true }),
+    ).toBeUndefined();
+  });
+});
+
+describe("rovingTarget Home, End and paging", () => {
+  it("jumps to the first and last enabled item with Home and End", () => {
+    const enabled = [false, true, true, false];
+    expect(target({ current: 2, enabled, key: "Home" })).toBe(1);
+    expect(target({ current: 1, enabled, key: "End" })).toBe(2);
+    expect(target({ current: 1, enabled, key: "Home" })).toBeUndefined();
+  });
+
+  it("does nothing when no item is enabled", () => {
+    expect(
+      target({ current: 0, enabled: [false, false], key: "End", loop: true }),
+    ).toBeUndefined();
+  });
+
+  it("ignores PageUp and PageDown unless a page step is given", () => {
+    expect(
+      target({ current: 1, enabled: all, key: "PageDown" }),
+    ).toBeUndefined();
+    expect(target({ current: 1, enabled: all, key: "PageUp" })).toBeUndefined();
+  });
+
+  it("skips a page step of enabled items and stops at the ends instead of wrapping", () => {
+    const enabled = [true, true, false, true, true, true];
+    const paged = { enabled, loop: true, pageStep: 2 };
+    expect(target({ ...paged, current: 0, key: "PageDown" })).toBe(3);
+    expect(target({ ...paged, current: 3, key: "PageDown" })).toBe(5);
+    expect(target({ ...paged, current: 5, key: "PageDown" })).toBeUndefined();
+    expect(target({ ...paged, current: 5, key: "PageUp" })).toBe(3);
+    expect(target({ ...paged, current: 1, key: "PageUp" })).toBe(0);
+    expect(target({ ...paged, current: 0, key: "PageUp" })).toBeUndefined();
+  });
+});
+
+describe("rovingTarget input", () => {
+  it.each([-1, 3, 1.5, Number.NaN])(
+    "does nothing when the focused index is %s",
+    (current) => {
+      expect(
+        target({ current, enabled: all, key: "ArrowRight", loop: true }),
+      ).toBeUndefined();
+    },
+  );
+
+  it("does nothing for an empty list", () => {
+    expect(
+      target({ current: 0, enabled: [], key: "ArrowRight", loop: true }),
+    ).toBeUndefined();
+  });
+});
+
+describe("rovingTarget and the input intents", () => {
+  const moves = (key: string): -1 | 0 | 1 => {
+    const forward = target({ current: 1, enabled: all, key });
+    if (forward === 2) return 1;
+    if (forward === 0) return -1;
+    return 0;
+  };
+
+  it.each(intentKeys.next)(
+    "%s moves to the next item, as the next intent",
+    (key) => {
+      expect(moves(key)).toBe(1);
+    },
+  );
+
+  it.each(intentKeys.previous)(
+    "%s moves to the previous item, as the previous intent",
+    (key) => {
+      expect(moves(key)).toBe(-1);
+    },
+  );
+
+  it("moves on no arrow key that the next and previous intents leave out", () => {
+    const intentKeyList: readonly string[] = [
+      ...intentKeys.next,
+      ...intentKeys.previous,
+    ];
+    const arrowKeys = ["ArrowDown", "ArrowLeft", "ArrowRight", "ArrowUp"];
+    expect(arrowKeys.filter((key) => moves(key) !== 0).sort()).toEqual(
+      intentKeyList.filter((key) => arrowKeys.includes(key)).sort(),
+    );
+    expect(
+      [...intentKeys.activate, ...intentKeys.dismiss].filter(
+        (key) => moves(key) !== 0,
+      ),
+    ).toEqual([]);
+  });
+});
