@@ -3,6 +3,7 @@ import { type ComponentType, type Ref, use } from "react";
 import type { TextTone } from "@vllnt/ui-core";
 import { View, type ViewProps } from "react-native";
 
+import { useGlassTextColor } from "../../../primitives/glass-context";
 import type { SpacingToken } from "../../../primitives/spacing-token";
 import {
   resolveTextColor,
@@ -68,6 +69,7 @@ function Icon({
 }: IconProps) {
   const theme = useTheme();
   const surfaceColor = use(TextColorContext);
+  const glassColor = useGlassTextColor(tone);
   const points =
     typeof size === "number" ? size : theme.spacing[SIZE_TOKENS[size]];
   const accessibility: ViewProps =
@@ -96,7 +98,7 @@ function Icon({
       ]}
     >
       <Glyph
-        color={resolveTextColor(theme, tone, surfaceColor)}
+        color={resolveTextColor(theme, tone, surfaceColor ?? glassColor)}
         size={points}
       />
     </View>

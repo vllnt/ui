@@ -3,6 +3,7 @@ import { type Ref, useState } from "react";
 import { StyleSheet, TextInput, type TextInputProps } from "react-native";
 
 import { useControlGroup } from "../../../primitives/control-group";
+import { useGlassInputColor } from "../../../primitives/glass-context";
 import { useTheme } from "../../../theme/theme-provider";
 
 /**
@@ -39,6 +40,7 @@ function Input({
 }: InputProps) {
   const theme = useTheme();
   const group = useControlGroup();
+  const glassBorder = useGlassInputColor();
   const [focused, setFocused] = useState(false);
   const isEditable = editable !== false && !disabled && group.disabled !== true;
 
@@ -65,7 +67,9 @@ function Input({
         theme.typography.scale.bodySmall,
         {
           backgroundColor: theme.colors.background,
-          borderColor: focused ? theme.colors.ring : theme.colors.input,
+          borderColor: focused
+            ? theme.colors.ring
+            : (glassBorder ?? theme.colors.input),
           borderRadius: theme.radius.md,
           color: theme.colors.foreground,
           paddingHorizontal: theme.spacing[3],
