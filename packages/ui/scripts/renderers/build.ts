@@ -92,7 +92,7 @@ export async function bundleBadgeResolver() {
 }
 
 /** Build the one stylesheet shared by the web renderers, with its notices. */
-export async function buildRendererStyles(outputDirectory: string) {
+export async function buildRendererStyles(outputDirectory: string, classes = "", suffix = "") {
   const { root, leading } = definition.webRender;
   const { rootClass, dotClass } = resolveBadgeStyles({ dot: true });
   const leadingAttrs = Object.entries(leading.attrs)
@@ -111,7 +111,8 @@ export async function buildRendererStyles(outputDirectory: string) {
   const size = await writeRendererStyles(
     outputDirectory,
     [recipe, statusDot],
-    markup,
+    markup + `<span class="${classes}"></span>`,
+    suffix,
   );
   await Promise.all([
     copyFile(

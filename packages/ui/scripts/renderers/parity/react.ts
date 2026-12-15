@@ -45,7 +45,8 @@ export async function prepareReact(directory: string, callerClasses: string[]) {
   const packed = join(nodeModules, "@vllnt/ui");
   await rename(join(directory, "package"), packed);
   const resolveConsumer = createRequire(join(directory, "consumer.cjs"));
-  for (const name of ["react", "react-dom", "tailwind-merge"]) {
+  await mkdir(join(nodeModules, "@ui-sdk"));
+  for (const name of ["react", "react-dom", "tailwind-merge", "@ui-sdk/react"]) {
     await symlink(join(ui, "node_modules", name), join(nodeModules, name), "dir");
   }
   assert.throws(() => resolveConsumer.resolve("next"), { code: "MODULE_NOT_FOUND" });

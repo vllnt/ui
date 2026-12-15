@@ -45,18 +45,16 @@ main {
   gap: 0.5rem;
   justify-items: start;
 }
-button {
+[data-controls] > :is([data-before], [data-after]) {
   min-height: var(--target-min);
   padding-inline: 0.5rem;
   border: 1px solid oklch(var(--input));
   border-radius: var(--radius-control);
 }
-button:focus-visible {
+[data-controls] > :is([data-before], [data-after]):focus-visible {
   outline: 2px solid oklch(var(--ring));
   outline-offset: 2px;
 }
-*, ::before, ::after {
-  animation: none !important;
-  transition: none !important;
-  caret-color: transparent !important;
+[data-review="button"] {
+  padding: 0.5rem;
 }

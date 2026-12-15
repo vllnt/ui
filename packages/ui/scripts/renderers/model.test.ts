@@ -19,8 +19,16 @@ import { cn } from "../../src/lib/utils.ts";
 import { cva } from "../../src/lib/variants.ts";
 import { loadDefinitions } from "../lib/definition-generator.ts";
 import { buildRendererModel } from "./model.ts";
+import { codeLiteral } from "./targets/wc/generate.ts";
 
 const { contract, webRender } = definition;
+
+test("escapes reserved characters in emitted WC literals without changing the data", () => {
+  const value = { text: "</>\u2028\u2029", path: "./badge.js", quote: '"', backslash: "\\" };
+  const encoded = codeLiteral(value);
+  assert.doesNotMatch(encoded, /[<>/\u2028\u2029]/u);
+  assert.deepEqual(JSON.parse(encoded), value);
+});
 
 function scratch(context: TestContext): string {
   const directory = mkdtempSync(join(tmpdir(), "renderer-model-"));
@@ -136,12 +144,20 @@ test("carries Button's native roots and Web Component attribute ownership", () =
   assert.equal(wc.root, "light-dom-button");
   assert.deepEqual(wc.attributes, {
     disabled: "presence",
-    mirror: ["disabled", "type", "form", "name", "value"],
+    mirror: [
+      "disabled", "type", "form", "name", "value", "title",
+      "popovertarget", "popovertargetaction", "commandfor", "command",
+      "formaction", "formmethod", "formenctype", "formnovalidate", "formtarget", "autofocus",
+      "aria-label", "aria-labelledby", "aria-describedby", "aria-description", "aria-pressed", "aria-expanded",
+      "aria-haspopup", "aria-controls", "aria-current", "aria-disabled", "aria-hidden", "aria-keyshortcuts",
+      "aria-roledescription", "aria-details",
+    ],
     mirroredRemoval: "clear-mirror",
-    move: ["aria-*", "data-*", "remaining-button-and-global"],
-    movedUpdates: "root",
-    observe: "host-attribute-mutations",
+    observe: "observed-attributes",
   });
+  const hostOnly = ["id", "slot", "part", "exportparts", "hidden", "role", "tabindex", "aria-live", "aria-atomic",
+    "aria-relevant", "aria-busy", "aria-owns", "aria-activedescendant", "aria-flowto"];
+  assert.deepEqual(wc.attributes.mirror.filter((name) => hostOnly.includes(name) || /[*]/.test(name)), []);
   assert.equal(root.slot.attributePrecedence, "child");
   assert.equal(root.form.defaultType, "button");
 });
@@ -199,11 +215,17 @@ test("rejects Web Component hosts that cannot forward attributes throughout thei
   for (const override of [
     { host: "button-role" },
     { root: "shadow-dom-button" },
-    { attributes: { ...wc.attributes, mirror: ["type", "form", "name", "value"] } },
-    { attributes: { ...wc.attributes, move: ["data-*", "remaining-button-and-global"] } },
+    { attributes: { ...wc.attributes, mirror: wc.attributes.mirror.slice(1) } },
+    { attributes: { ...wc.attributes, mirror: wc.attributes.mirror.filter((name) => name !== "title") } },
+    { attributes: { ...wc.attributes, mirror: wc.attributes.mirror.filter((name) => name !== "popovertarget") } },
+    { attributes: { ...wc.attributes, mirror: wc.attributes.mirror.filter((name) => name !== "aria-label") } },
+    { attributes: { ...wc.attributes, mirror: [...wc.attributes.mirror.slice(0, -1), "aria-*"] } },
+    { attributes: { ...wc.attributes, mirror: [...wc.attributes.mirror, "aria-live"] } },
+    { attributes: { ...wc.attributes, mirror: [...wc.attributes.mirror, "data-*"] } },
+    { attributes: { ...wc.attributes, mirror: [...wc.attributes.mirror, "id"] } },
     { attributes: { ...wc.attributes, disabled: "string-value" } },
     { attributes: { ...wc.attributes, mirroredRemoval: "keep-value" } },
-    { attributes: { ...wc.attributes, movedUpdates: "host" } },
+    { attributes: { ...wc.attributes, observe: "host-attribute-mutations" } },
     { attributes: { ...wc.attributes, observe: "connect-only" } },
   ]) {
     assert.throws(() => buildRendererModel("button", buttonContract, {
@@ -211,6 +233,10 @@ test("rejects Web Component hosts that cannot forward attributes throughout thei
       root: { ...root, targets: { ...root.targets, wc: { ...wc, ...override } } },
     }), /webRender\.root: Invalid input/, JSON.stringify(override));
   }
+  assert.throws(() => buildRendererModel("button", buttonContract, {
+    ...buttonRender,
+    root: { ...root, targets: { ...root.targets, wc: { ...wc, attributes: { ...wc.attributes, move: ["aria-*", "data-*"] } } } },
+  }), /webRender\.root\.targets\.wc\.attributes: Unrecognized key: "move"/);
 });
 
 test("rejects button contracts that drift from the root or recipe", () => {
