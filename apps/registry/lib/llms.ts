@@ -100,8 +100,7 @@ const DOCS_SECTION: LlmsSection = {
       url: `${SITE_URL}/components`,
     },
     {
-      notes:
-        "React Native support in 0.4.0; source-only until canary publication",
+      notes: "React Native components, installed from @vllnt/ui-native",
       title: "React Native component catalog",
       url: `${SITE_URL}/components/native`,
     },
@@ -190,7 +189,7 @@ function getSortedCategories(
 function buildSummary(items: readonly RegistryComponent[]): string {
   return (
     "Agent-first, platform-aware component registry. " +
-    `${items.length} accessible descriptors for the stable web renderer and experimental React Native renderer. ` +
+    `${items.length} accessible descriptors for the stable web renderer and the React Native renderer. ` +
     "Inspect each item's platforms before choosing an install path."
   );
 }
@@ -220,11 +219,11 @@ function buildNativeSection(items: readonly RegistryComponent[]): LlmsSection {
       .filter((item) => item.platforms.includes("native"))
       .sort((a, b) => a.name.localeCompare(b.name))
       .map((item) => ({
-        notes: `${item.description ?? ""} Experimental ${item.native?.compatibility ?? "native-adapted"} renderer; ${item.native?.availability ?? "source"} availability.`,
+        notes: `${item.description ?? ""} ${item.native?.compatibility ?? "native-adapted"} renderer; ${item.native?.availability ?? "source"} availability.`,
         title: item.title,
         url: `${SITE_URL}/components/${item.name}`,
       })),
-    title: "React Native components - Experimental",
+    title: "React Native components",
   };
 }
 

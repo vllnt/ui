@@ -452,7 +452,7 @@ function dispatch(request: JsonRpcRequest): JsonRpcError | JsonRpcSuccess {
 const SERVER_INFO = {
   capabilities: { tools: { listChanged: false } },
   description:
-    "MCP server for the platform-aware VLLNT UI component registry. Tools: search_components, get_component, list_categories, list_platforms. Native entries are experimental and source-only until their first canary is published.",
+    "MCP server for the platform-aware VLLNT UI component registry. Tools: search_components, get_component, list_categories, list_platforms. Native entries install from the @vllnt/ui-native package; read install.command in get_component.",
   endpoint: `${SITE_URL}/mcp`,
   name: "vllnt-ui",
   protocol: PROTOCOL_VERSION,

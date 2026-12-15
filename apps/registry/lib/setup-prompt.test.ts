@@ -66,7 +66,7 @@ const INSTRUCTIONS = {
 
 /** The `## ` headings of `/llms.txt`: its link sections, and nothing else. */
 const LLMS_SECTION =
-  /^## (?:Docs|Articles|Registry API|Components - .+|React Native components - Experimental)$/u;
+  /^## (?:Docs|Articles|Registry API|Components - .+|React Native components)$/u;
 
 describe("setupPrompt", () => {
   it.each(locales)("gives the exact AGENTS.md note in %s", (locale) => {
