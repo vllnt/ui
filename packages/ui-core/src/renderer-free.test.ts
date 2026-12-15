@@ -103,6 +103,16 @@ const forbidden = (source: string, fileName: string): string[] =>
     ? forbiddenInTest(source, fileName)
     : forbiddenInSource(source, fileName);
 
+/** Whether `source` imports `sibling`, with or without a file extension. */
+const importsSibling = (
+  source: string,
+  fileName: string,
+  sibling: string,
+): boolean =>
+  moduleReferences(source, fileName)
+    .map((specifier) => specifier.replace(sourceExtension, ""))
+    .includes(sibling);
+
 const files = readdirSync(sourceDirectory, { recursive: true })
   .map(String)
   .filter((file) => sourceExtension.test(file));
@@ -140,7 +150,7 @@ describe("@vllnt/ui-core stays renderer-free", () => {
     "%s does not import %s, so one subpath never loads the other",
     (file, other) => {
       const source = readFileSync(new URL(file, sourceDirectory), "utf8");
-      expect(moduleReferences(source, file)).not.toContain(other);
+      expect(importsSibling(source, file, other)).toBe(false);
     },
   );
 
@@ -270,6 +280,27 @@ describe("the renderer guard catches", () => {
   ])("%s", (_case, source, specifier) => {
     expect(forbidden(source, "fixture.tsx")).toContain(specifier);
     expect(forbidden(source, "fixture.test.tsx")).toContain(specifier);
+  });
+
+  it.each([
+    'import { a } from "./spatial";',
+    'import "./spatial.js";',
+    'import { a } from "./spatial.ts";',
+    'import type { A } from "./spatial.js";',
+    'export * from "./spatial.js";',
+    'export const load = () => import("./spatial.js");',
+  ])("a sibling import: %s", (source) => {
+    expect(importsSibling(source, "fixture.ts", "./spatial")).toBe(true);
+  });
+
+  it.each([
+    'import { a } from "./intents";',
+    'import { a } from "./intents.js";',
+    'import { a } from "./spatial-events";',
+    'import { a } from "./spatial-events.js";',
+    'import { a } from "../spatial.js";',
+  ])("no sibling import: %s", (source) => {
+    expect(importsSibling(source, "fixture.ts", "./spatial")).toBe(false);
   });
 
   it("allows relative imports in source and non-renderer packages in tests", () => {
