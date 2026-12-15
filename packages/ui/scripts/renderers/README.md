@@ -34,6 +34,8 @@ Every other attribute stays on the host for all three components, including `id`
 
 Each sync computes the root's attributes and classes from the component props, `class`, the mirrored Button attributes and the child's original attributes and classes, with the child taking precedence. Direct edits to the root after adoption are unsupported and the next sync overwrites them. To change an adopted child's own attributes, detach the child from the host, edit it, and attach it again. The new attributes become the child's original ones. Disconnect and handoff restore the child's original attributes and classes, and reconnect reapplies the host inputs synchronously.
 
-`<vllnt-button as-child>` adopts its one non-`vllnt-*` child, such as an `<a>`. Another `vllnt-*` element cannot be its root, because two hosts would write to each other. Button logs one `console.warn` and renders its own `<button>` around that element.
+`<vllnt-button as-child>` adopts its one non-`vllnt-*` child, such as an `<a>`. Another `vllnt-*` element cannot be its root, because two hosts would write to each other. Button logs one `console.warn` and renders its own `<button>` around that element. Removing `as-child` keeps the child: it moves inside the new `<button>` with its original attributes restored, as React renders `<button><a>…</a></button>`, and setting `as-child` again adopts it once more.
+
+`autofocus` works on connect and on upgrade, whichever of `defineButton()` or the element comes first. A new root gets its attributes before it enters the page, and a native button only autofocuses that way. The browser still honours one autofocus per page load, so a page that already focused something ignores it.
 
 Set `RENDERER_PARITY_REVIEW` to a directory under the UI cache to retain paired mobile JPEGs from both themes. The pixel gate compares the original lossless screenshots.
