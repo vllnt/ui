@@ -179,6 +179,107 @@ describe("GlassSurface with Liquid Glass", () => {
   });
 });
 
+type Edge = "bottom" | "left" | "right" | "top";
+
+const EDGE_WIDTH = {
+  bottom: "borderBottomWidth",
+  left: "borderLeftWidth",
+  right: "borderRightWidth",
+  top: "borderTopWidth",
+} as const;
+const EDGES = ["bottom", "left", "right", "top"] as const;
+const DRAWN_BY = [
+  ["Liquid Glass", GLASS_RENDERER],
+  ["a backdrop blur", BLUR_RENDERER],
+] as const;
+
+/** The hairline overlay, found by its color, so it can draw fewer than four edges. */
+function edgeLayer(host: RenderedHost): RenderedHost {
+  return required(
+    hostsOf(host).find(
+      (candidate) =>
+        candidate !== host &&
+        styleOf(candidate).borderColor === lightTheme.glass.hairline,
+    ),
+    "hairline layer",
+  );
+}
+
+describe("GlassSurface corners", () => {
+  it.each(DRAWN_BY)(
+    "clips %s and draws the hairline at each corner's own radius",
+    async (_name, renderer) => {
+      await renderSurface(renderer, {
+        style: {
+          borderRadius: 0,
+          borderTopLeftRadius: 16,
+          borderTopRightRadius: 12,
+        },
+      });
+
+      for (const layer of [root(), clipLayer(root()), edgeLayer(root())]) {
+        const style = styleOf(layer);
+        expect(style).toMatchObject({
+          borderRadius: 0,
+          borderTopLeftRadius: 16,
+          borderTopRightRadius: 12,
+        });
+        expect(style.borderBottomLeftRadius).toBeUndefined();
+        expect(style.borderBottomRightRadius).toBeUndefined();
+      }
+    },
+  );
+
+  it("keeps the corners on the solid fallback", async () => {
+    await renderSurface(NO_RENDERER, {
+      style: { borderBottomLeftRadius: 8, borderRadius: 0 },
+    });
+
+    expect(styleOf(root())).toMatchObject({
+      borderBottomLeftRadius: 8,
+      borderRadius: 0,
+    });
+  });
+});
+
+describe("GlassSurface hairline edges", () => {
+  it.each<{ readonly edges: readonly Edge[] }>([
+    { edges: ["top"] },
+    { edges: ["left"] },
+    { edges: ["bottom", "right"] },
+    { edges: [] },
+  ])("draws the hairline on $edges only", async ({ edges }) => {
+    await renderSurface(GLASS_RENDERER, { hairlineEdges: edges });
+
+    const style = styleOf(edgeLayer(root()));
+    for (const edge of EDGES) {
+      expect(style[EDGE_WIDTH[edge]]).toBe(edges.includes(edge) ? 1 : 0);
+    }
+    expect(style).not.toHaveProperty("borderWidth");
+  });
+
+  it("paints the same edges on the solid fallback", async () => {
+    await renderSurface(NO_RENDERER, { hairlineEdges: ["top"] });
+
+    const style = styleOf(root());
+    expect(style).toMatchObject({
+      borderBottomWidth: 0,
+      borderColor: lightTheme.glass.solid.hairline,
+      borderLeftWidth: 0,
+      borderRightWidth: 0,
+      borderTopWidth: 1,
+    });
+    expect(style).not.toHaveProperty("borderWidth");
+    expect(hostsOf(root())).toHaveLength(1);
+  });
+
+  it("draws all four edges when the prop is left out", async () => {
+    await renderSurface(GLASS_RENDERER);
+
+    expect(styleOf(hairlineLayer(root())).borderWidth).toBe(1);
+  });
+});
+
 describe("GlassSurface with only expo-blur", () => {
   it.each(SCHEMES)("draws a BlurView for %s over the tint", async (scheme) => {
     await renderSurface(BLUR_RENDERER, {}, { colorScheme: scheme });

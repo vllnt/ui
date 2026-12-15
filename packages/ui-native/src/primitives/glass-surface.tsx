@@ -28,6 +28,11 @@ export type GlassSurfaceProps = MaterialProps &
   ViewProps & {
     /** Draws the stronger `glassFloating` shadow, for docks, menus and sheets. */
     readonly elevated?: boolean;
+    /**
+     * Edges that draw the hairline, on glass and on the solid fallback alike.
+     * Defaults to all four; an empty list draws none.
+     */
+    readonly hairlineEdges?: readonly ("bottom" | "left" | "right" | "top")[];
     readonly ref?: Ref<View>;
     /**
      * `dense` uses the denser tint for panels with body text, muted text or a
@@ -50,6 +55,28 @@ const BLUR_INTENSITY_PER_RADIUS = 4;
 
 function blurIntensity(radius: number): number {
   return radius * BLUR_INTENSITY_PER_RADIUS;
+}
+
+/** The border widths of a hairline on `edges`, or on all four when unset. */
+function hairlineWidths(edges: GlassSurfaceProps["hairlineEdges"]): ViewStyle {
+  if (edges === undefined) return { borderWidth: 1 };
+  return {
+    borderBottomWidth: edges.includes("bottom") ? 1 : 0,
+    borderLeftWidth: edges.includes("left") ? 1 : 0,
+    borderRightWidth: edges.includes("right") ? 1 : 0,
+    borderTopWidth: edges.includes("top") ? 1 : 0,
+  };
+}
+
+/** The corner radii of `style`, for the layers that must follow the surface. */
+function cornerRadii(style: ViewStyle): ViewStyle {
+  return {
+    borderBottomLeftRadius: style.borderBottomLeftRadius,
+    borderBottomRightRadius: style.borderBottomRightRadius,
+    borderRadius: style.borderRadius,
+    borderTopLeftRadius: style.borderTopLeftRadius,
+    borderTopRightRadius: style.borderTopRightRadius,
+  };
 }
 
 type GlassEffectLayerProps = {
@@ -104,23 +131,25 @@ BlurLayer.displayName = "BlurLayer";
 
 type GlassBackdropProps = {
   readonly blurRadius: number;
-  readonly borderRadius: ViewStyle["borderRadius"];
   readonly colorScheme: ThemeColorScheme;
+  readonly corners: ViewStyle;
   readonly hairline: string;
+  readonly hairlineEdges: GlassSurfaceProps["hairlineEdges"];
   readonly renderer: DrawnGlass;
   readonly tint: string;
 };
 
 /**
  * The decorative layers behind a glass surface's children: the blur or glass
- * view clipped to the corner radius, then the hairline on top. Screen readers
+ * view clipped to the corner radii, then the hairline on top. Screen readers
  * and touches skip both.
  */
 function GlassBackdrop({
   blurRadius,
-  borderRadius,
   colorScheme,
+  corners,
   hairline,
+  hairlineEdges,
   renderer,
   tint,
 }: GlassBackdropProps) {
@@ -130,7 +159,7 @@ function GlassBackdrop({
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
         pointerEvents="none"
-        style={[StyleSheet.absoluteFill, { borderRadius, overflow: "hidden" }]}
+        style={[StyleSheet.absoluteFill, corners, { overflow: "hidden" }]}
       >
         {renderer.kind === "glass" ? (
           <GlassEffectLayer
@@ -153,7 +182,9 @@ function GlassBackdrop({
         pointerEvents="none"
         style={[
           StyleSheet.absoluteFill,
-          { borderColor: hairline, borderRadius, borderWidth: 1 },
+          corners,
+          hairlineWidths(hairlineEdges),
+          { borderColor: hairline },
         ]}
       />
     </>
@@ -172,13 +203,15 @@ GlassBackdrop.displayName = "GlassBackdrop";
  * surface outside a `ThemeProvider` stays solid.
  *
  * It never responds to press or hover and adds no accessibility role. Set the
- * corner radius with `style.borderRadius`; per-corner radii are not supported
- * on glass. The surface does not clip its children, because a clip would cut
- * the iOS shadow.
+ * corner radii with `style`: `borderRadius` and the four physical corners
+ * (`borderTopLeftRadius` and so on) reach the glass and the hairline. Pick the
+ * hairline edges with `hairlineEdges`, not with border widths in `style`. The
+ * surface does not clip its children, because a clip would cut the iOS shadow.
  */
 function GlassSurface({
   children,
   elevated = false,
+  hairlineEdges,
   material = "glass",
   ref,
   style,
@@ -196,7 +229,11 @@ function GlassSurface({
   const tint = variant === "dense" ? tokens.tint.denseTop : tokens.tint.top;
   const solidLook =
     renderer.kind === "none"
-      ? { backgroundColor: tint, borderColor: tokens.hairline, borderWidth: 1 }
+      ? {
+          backgroundColor: tint,
+          borderColor: tokens.hairline,
+          ...hairlineWidths(hairlineEdges),
+        }
       : undefined;
   const surfaceStyle: StyleProp<ViewStyle> = [
     { borderRadius: theme.radius.surface },
@@ -219,9 +256,10 @@ function GlassSurface({
       {renderer.kind === "none" ? undefined : (
         <GlassBackdrop
           blurRadius={theme.glass.blur.default}
-          borderRadius={StyleSheet.flatten(surfaceStyle).borderRadius}
           colorScheme={theme.colorScheme}
+          corners={cornerRadii(StyleSheet.flatten(surfaceStyle))}
           hairline={tokens.hairline}
+          hairlineEdges={hairlineEdges}
           renderer={renderer}
           tint={tint}
         />
