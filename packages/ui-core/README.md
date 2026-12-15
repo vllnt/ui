@@ -118,7 +118,7 @@ const radius = polarRadius({ count: 6, targetMin: 44, gap: 8 }); // about 52
 - **Intents.** `activate`, `dismiss`, `next` and `previous`, from an `agent`, a `gesture` or a `voice`. Each runs the same action as a key. `intentKeys` lists those keys.
 - **Fails closed.** A gesture counts when it ends, never while it starts, moves or cancels. A voice phrase must match the whole utterance. Anything else gives `undefined`. `createManualIntentProvider` sends intents from tests, demos and agents.
 - **One form for targets.** `normalizeIntentTarget` turns a label, a spoken target, a gesture target or an agent target into one form: lowercase, words only, `’` read as `'`. Compare targets only after it. A voice target such as "select next" keeps `"next"` as a target, so it is an `activate` on the item named "next".
-- **Ring layout.** `polarAngles` places items clockwise from the top. `polarRadius` gives the smallest radius that keeps round items `targetMin + gap` apart, centre to centre, so a circle of that size around each item never touches the next one. A ring holds at most `MAX_ITEMS_PER_RING` (8). Bad input, a `startAngle` that is not finite included, throws a `RangeError`.
+- **Ring layout.** `polarAngles` places items clockwise from the top. `polarRadius` gives the smallest radius that keeps round items `targetMin + gap` apart, centre to centre, so a circle of that size around each item never touches the next one. `targetMin` is a finite number of 0 or more. A ring holds at most `MAX_ITEMS_PER_RING` (8). Bad input, a `startAngle` that is not finite included, throws a `RangeError` that names the field, the value it received and what to use, for example `polarAngles input.sweep is 0; use a number from -360 to 360 other than 0.`
 
 ```ts
 import { depthOffset, sortByDepth, validateSceneSpec } from "@vllnt/ui-core/scene";
@@ -126,7 +126,7 @@ import { depthOffset, sortByDepth, validateSceneSpec } from "@vllnt/ui-core/scen
 validateSceneSpec(snapshot.state); // [] when valid
 ```
 
-- **Scenes.** `SceneSpec` is plain JSON, so an agent stream carries it in `state.snapshot` and `state.patch`. `validateSceneSpec(snapshot.state)` lists each problem with its path and what is wrong. It rejects unknown keys, repeated ids, repeated intents and arrays with holes. `depthOffset` turns a depth step into metres and `sortByDepth` orders items back to front.
+- **Scenes.** `SceneSpec` is plain JSON, so an agent stream carries it in `state.snapshot` and `state.patch`. `validateSceneSpec(snapshot.state)` returns one sentence per problem that names the path, the value it received and what to use, for example `nodes[0].kind is "window"; use one of hud, label, panel.` It rejects unknown keys, repeated ids, repeated intents and arrays with holes. `depthOffset` turns a depth step into metres and `sortByDepth` orders items back to front.
 
 ## Component contracts
 
