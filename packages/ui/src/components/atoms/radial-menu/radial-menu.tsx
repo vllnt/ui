@@ -11,6 +11,7 @@ import {
   type Ref,
   type RefObject,
   useEffect,
+  useId,
   useRef,
   useState,
 } from "react";
@@ -197,6 +198,14 @@ type IntentWiring = {
  * item and clicks it, after the danger gate lets it through. When no item can
  * run, the menu takes `dismiss` and nothing else, so the scope reports the
  * rest as ignored.
+ *
+ * A handler returns nothing, so the scope reports `handled` for every intent
+ * it hands to `activate`. While the menu is open that is true, because the
+ * scope offers a label of an enabled item and every enabled item has its
+ * button. The button can be missing while the menu closes, before the scope
+ * drops this target. An `activate` that lands then runs nothing and is still
+ * reported `handled`. Fixing that means letting a handler say "nothing ran",
+ * which changes the public `IntentHandlers` type, so the guard stays quiet.
  */
 function useRadialIntents({
   close,
@@ -322,6 +331,33 @@ function Glyph({
   );
 }
 
+/**
+ * The visible label, and the hint that describes an armed danger item. The
+ * hint stays hidden, so it reaches the item's description and never its name.
+ */
+function ItemText({
+  hintId,
+  label,
+  pending,
+}: {
+  readonly hintId: string;
+  readonly label: string;
+  readonly pending: boolean;
+}): ReactElement {
+  return (
+    <>
+      <span className="pointer-events-none absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap text-xs text-foreground">
+        {label}
+      </span>
+      {pending ? (
+        <span hidden id={hintId}>
+          {CONFIRM_HINT}
+        </span>
+      ) : null}
+    </>
+  );
+}
+
 function RingItem({
   angle,
   close,
@@ -330,6 +366,7 @@ function RingItem({
   pending,
   row: {
     item: {
+      "aria-describedby": describedBy,
       className,
       icon,
       label,
@@ -345,6 +382,7 @@ function RingItem({
   },
   stop,
 }: RingItemProps): ReactElement {
+  const hintId = useId();
   const placed: RingStyle = {
     "--a": `${angle}deg`,
     transform: ITEM_TRANSFORM,
@@ -353,7 +391,9 @@ function RingItem({
   return (
     <button
       {...button}
-      aria-description={pending ? CONFIRM_HINT : button["aria-description"]}
+      aria-describedby={
+        pending ? [describedBy, hintId].filter(Boolean).join(" ") : describedBy
+      }
       className={cx(
         ITEM_CLASS,
         FOCUS_RING,
@@ -384,18 +424,14 @@ function RingItem({
       type="button"
     >
       <Glyph danger={tone === "danger" && !pending} icon={icon} />
-      <span className="pointer-events-none absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap text-xs text-foreground">
-        {label}
-      </span>
+      <ItemText hintId={hintId} label={label} pending={pending} />
     </button>
   );
 }
 
 const confirmation = (rows: readonly Row[], pending?: string): string => {
   const row = rows.find(({ key }) => key === pending);
-  return row === undefined
-    ? ""
-    : `${row.item.label}. ${CONFIRM_HINT}`;
+  return row === undefined ? "" : `${row.item.label}. ${CONFIRM_HINT}`;
 };
 
 /** Tab closes the menu. Every other key goes to the roving focus handler. */

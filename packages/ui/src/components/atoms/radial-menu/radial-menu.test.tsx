@@ -655,36 +655,48 @@ describe("RadialMenu danger items", () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
-  it("describes only the waiting item, and stops when the window ends", () => {
+  it("describes only the waiting item, keeps its name, and stops when the window ends", () => {
     vi.useFakeTimers();
     const { send } = scene({ items: DANGER });
-    expect(item("Delete")).not.toHaveAttribute("aria-description");
+    expect(item("Delete")).not.toHaveAccessibleDescription();
     send({ intent: "activate", target: "Delete" });
-    expect(item("Delete")).toHaveAttribute(
-      "aria-description",
+    expect(item("Delete")).toHaveAccessibleName("Delete");
+    expect(item("Delete")).toHaveAccessibleDescription(
       "Activate again to confirm.",
     );
-    expect(item("Archive")).not.toHaveAttribute("aria-description");
+    expect(item("Archive")).not.toHaveAccessibleDescription();
     act(() => {
       vi.advanceTimersByTime(5000);
     });
-    expect(item("Delete")).not.toHaveAttribute("aria-description");
+    expect(item("Delete")).not.toHaveAccessibleDescription();
   });
 
-  it("keeps a description the caller set, until the item is waiting", () => {
+  it("adds the hint to a description the caller set, only while the item waits", () => {
     vi.useFakeTimers();
+    render(
+      <p hidden id="delete-note">
+        Removes the file
+      </p>,
+    );
     const { send } = scene({
-      items: [{ ...DANGER[1]!, "aria-description": "Removes the file" }],
+      items: [
+        {
+          "aria-describedby": "delete-note",
+          label: "Delete",
+          tone: "danger",
+          value: "delete",
+        },
+      ],
     });
-    expect(item("Delete")).toHaveAttribute(
-      "aria-description",
-      "Removes the file",
-    );
+    expect(item("Delete")).toHaveAccessibleDescription("Removes the file");
     send({ intent: "activate", target: "Delete" });
-    expect(item("Delete")).toHaveAttribute(
-      "aria-description",
-      "Activate again to confirm.",
+    expect(item("Delete")).toHaveAccessibleDescription(
+      "Removes the file Activate again to confirm.",
     );
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(item("Delete")).toHaveAccessibleDescription("Removes the file");
   });
 
   it("does not count an activate on another item", () => {
