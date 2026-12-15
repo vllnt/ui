@@ -406,6 +406,26 @@ describe("validateSceneSpec", () => {
     ]);
   });
 
+  it.each([
+    [
+      (name: string) => ({ [name]: true, nodes: [], version: 1 }),
+      "is not a scene field; remove it, or use one of nodes, version.",
+      "",
+    ],
+    [
+      (name: string) => change({ [name]: true }),
+      "is not a node field; remove it, or use one of id, intents, kind, label, placement.",
+      "nodes[0].",
+    ],
+  ])(
+    "cuts a long unknown field name in the path, as it cuts a long value %#",
+    (build, advice, prefix) => {
+      const name = "x".repeat(500);
+      const [problem] = validateSceneSpec(build(name));
+      expect(problem).toBe(`${prefix}${"x".repeat(60)}… ${advice}`);
+    },
+  );
+
   it("reads the fields of the scene itself, not of its prototype", () => {
     expect(
       validateSceneSpec(inheriting({}, { nodes: [], version: 1 })),

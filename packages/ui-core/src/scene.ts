@@ -1,5 +1,5 @@
 import { type InputIntentName, inputIntents } from "./intents";
-import { received } from "./received";
+import { received, shortened } from "./received";
 
 export type { InputIntentName } from "./intents";
 
@@ -160,7 +160,7 @@ const nodeTable = (unique: boolean): Table => ({
 });
 
 const fieldPath = (path: string, name: string): string =>
-  path === "" ? name : `${path}.${name}`;
+  path === "" ? shortened(name) : `${path}.${shortened(name)}`;
 
 function problems(value: unknown, path: string, table: Table): string[] {
   const entries = Object.entries(table.rules);
