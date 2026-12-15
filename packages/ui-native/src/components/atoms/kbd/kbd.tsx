@@ -21,7 +21,8 @@ import { useTheme } from "../../../theme/theme-provider";
 /**
  * Platform whose modifier labels a `shortcut` expands to. `auto` follows the
  * device: iOS and macOS show the Mac labels, every other platform the Windows
- * ones.
+ * ones. On react-native-web `Platform.OS` is `web`, so `auto` shows `Ctrl` even
+ * in a Mac browser; pass `platform="mac"` there.
  */
 export type KbdPlatform = "auto" | "mac" | "win";
 
@@ -135,6 +136,7 @@ function useLook(size: KbdSize, variant: KbdVariant): Look {
   const theme = useTheme();
   const glassColor = useGlassTextColor("default");
   const foreground = resolveTextColor(theme, "default", glassColor);
+  const bracket = resolveTextColor(theme, "muted", useGlassTextColor("muted"));
   const { minHeight, minWidth, paddingHorizontal, scale } = SIZES[size];
   const cap: ViewStyle = {
     alignItems: "center",
@@ -152,7 +154,7 @@ function useLook(size: KbdSize, variant: KbdVariant): Look {
   };
   if (variant === "glass") {
     return {
-      bracket: theme.colors.mutedForeground,
+      bracket,
       cap: {
         ...cap,
         backgroundColor: withAlpha(foreground, GLASS_FILL_ALPHA),
@@ -163,13 +165,13 @@ function useLook(size: KbdSize, variant: KbdVariant): Look {
   }
   if (variant === "bracket") {
     return {
-      bracket: theme.colors.mutedForeground,
+      bracket,
       cap: { ...cap, gap: 2 },
       text,
     };
   }
   return {
-    bracket: theme.colors.mutedForeground,
+    bracket,
     cap: {
       ...cap,
       backgroundColor: theme.colors.muted,

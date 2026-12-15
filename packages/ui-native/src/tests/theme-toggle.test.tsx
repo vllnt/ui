@@ -35,7 +35,7 @@ const FR: ThemeToggleProps["dict"] = {
   },
 };
 
-const GLYPHS = { dark: "☾", light: "☀", system: "⚙" } as const;
+const GLYPHS = { dark: "☾", light: "☀︎", system: "⚙︎" } as const;
 
 async function flushAnnouncements(): Promise<void> {
   await Promise.resolve();
@@ -107,7 +107,7 @@ describe("ThemeToggle trigger", () => {
   it("starts on system, or on the default value", () => {
     renderThemed(<ThemeToggle defaultValue="dark" dict={EN} />);
 
-    expect(screen.getByText("☾")).toBeTruthy();
+    expect(screen.getByText(GLYPHS.dark)).toBeTruthy();
   });
 
   it("takes its labels from the dictionary", () => {
@@ -172,7 +172,7 @@ describe("ThemeToggle menu", () => {
 
     expect(screen.queryByRole("radio")).toBeNull();
     expect(onValueChange).not.toHaveBeenCalled();
-    expect(screen.getByText("⚙")).toBeTruthy();
+    expect(screen.getByText(GLYPHS.system)).toBeTruthy();
   });
 });
 
@@ -186,7 +186,7 @@ describe("ThemeToggle choice", () => {
     expect(onValueChange).toHaveBeenCalledTimes(1);
     expect(onValueChange).toHaveBeenCalledWith("dark");
     expect(screen.queryByRole("radio")).toBeNull();
-    expect(screen.getByText("☾")).toBeTruthy();
+    expect(screen.getByText(GLYPHS.dark)).toBeTruthy();
     expect(trigger()).toHaveAccessibilityValue({ text: "Dark" });
   });
 
@@ -200,8 +200,8 @@ describe("ThemeToggle choice", () => {
 
     expect(onValueChange).toHaveBeenCalledTimes(1);
     expect(onValueChange).toHaveBeenCalledWith("dark");
-    expect(screen.getByText("☀")).toBeTruthy();
-    expect(screen.queryByText("☾")).toBeNull();
+    expect(screen.getByText(GLYPHS.light)).toBeTruthy();
+    expect(screen.queryByText(GLYPHS.dark)).toBeNull();
   });
 
   it("closes without a change callback when the chosen theme is picked again", () => {
@@ -224,7 +224,7 @@ describe("ThemeToggle choice", () => {
     choose("Dark");
 
     expect(screen.getByTestId("probe")).toHaveTextContent("dark");
-    expect(screen.getByText("☾")).toBeTruthy();
+    expect(screen.getByText(GLYPHS.dark)).toBeTruthy();
   });
 });
 
@@ -248,15 +248,40 @@ describe("ThemeToggle announcements", () => {
     expect(speak).toHaveBeenCalledWith("Dark");
   });
 
-  it("announces a change the app makes, in the dictionary's language", async () => {
+  it("announces the picked theme in the dictionary's language", async () => {
+    const speak = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+    renderThemed(<ThemeToggle dict={FR} value="light" />);
+    openMenu("Changer de thème");
+    choose("Sombre");
+    await flushAnnouncements();
+
+    expect(speak).toHaveBeenCalledTimes(1);
+    expect(speak).toHaveBeenCalledWith("Sombre");
+  });
+
+  it("announces once when the app feeds the picked value back", async () => {
+    const speak = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+    renderThemed(<App />);
+    openMenu();
+    choose("Dark");
+    await flushAnnouncements();
+
+    expect(screen.getByTestId("probe")).toHaveTextContent("dark");
+    expect(speak).toHaveBeenCalledTimes(1);
+    expect(speak).toHaveBeenCalledWith("Dark");
+  });
+
+  it("stays silent when the app sets the value, such as a saved theme", async () => {
     const speak = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
     renderThemed(<ThemeToggle dict={FR} value="light" />);
     await flushAnnouncements();
     screen.rerender(themed(<ThemeToggle dict={FR} value="dark" />));
     await flushAnnouncements();
 
-    expect(speak).toHaveBeenCalledTimes(1);
-    expect(speak).toHaveBeenCalledWith("Sombre");
+    expect(trigger("Changer de thème")).toHaveAccessibilityValue({
+      text: "Sombre",
+    });
+    expect(speak).not.toHaveBeenCalled();
   });
 
   it("stays silent when the same theme is picked again", async () => {

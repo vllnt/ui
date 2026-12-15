@@ -14,16 +14,7 @@ All notable changes to `@vllnt/ui-native` are documented in this file.
 - `GlassSurface` and the `Material` type (`"glass" | "solid"`), the native twin of the web `material` prop and step N1 of Liquid Glass by default (#622). `GlassSurface` is a static container (no press, hover or role) with the props `material` (default `"glass"`), `variant` (`"regular" | "dense"`), `elevated`, `style` and a ref. It draws Apple Liquid Glass on iOS 26 and later (`expo-glass-effect`), else a backdrop blur (`expo-blur`) under the token tint with the hairline and shadow, else the opaque solid tokens. It draws solid under `material="solid"`, inside a solid surface, while Reduce Transparency, Increase Contrast (iOS) or High Text Contrast (Android) is on, and when neither peer is installed. `useGlassAvailability()` reports that decision and follows the platform settings live; it stays off until the platform has answered, and outside a `ThemeProvider`. `ThemeProvider` holds the one subscription to those platform settings (through `GlassAvailabilityProvider`, which is also exported and takes an injectable `service` for tests), so any number of surfaces share three native listeners. `ThemeProvider` takes `glass={false}`, the native twin of web `html[data-glass="off"]`, which turns every surface solid, and `useGlassTextColor(tone)` gives text the glass foreground colors, or the solid ones in the fallback.
 - `expo-glass-effect` and `expo-blur` are optional peer dependencies. They load through a `require` in a `try` block, so Metro treats them as optional and an app without them still bundles. The ESM build rewrites that `require`, so `tsup` restores it after the build and `pack:check` fails the package when a published file still has the rewritten form.
 
-- `GlassCard`, `Kbd` and `ThemeToggle`, the native twins of the three web components that were still `later` in the S gaps of the parity plan.
-  `GlassCard` is a dense `GlassSurface` with the web card's 24 pt padding and
-  the same solid fallback (`material="solid"`, Reduce Transparency, high
-  contrast, no optional peer). `Kbd` takes the web `shortcut`, `platform`,
-  `size` and `variant` props: a shortcut reads as one image named like
-  "Command + K", `auto` picks Mac or Windows modifier names from `Platform.OS`,
-  and the caps grow with the font scale. `ThemeToggle` takes the web `dict`: a
-  44 pt icon button that opens a Light, Dark and System menu and announces the
-  new theme. The app owns the choice (`value`, `defaultValue`, `onValueChange`)
-  and passes it to `ThemeProvider`'s `colorScheme`.
+- `GlassCard`, `Kbd` and `ThemeToggle`, which closes three web parity gaps.
 
 ### Changed
 

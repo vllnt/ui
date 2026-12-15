@@ -4,7 +4,7 @@ import { type Ref, useRef, useState } from "react";
 
 import type { View } from "react-native";
 
-import { useAnnounceOnChange } from "../../../primitives/accessibility";
+import { announce } from "../../../primitives/accessibility";
 import { useMergedReferences } from "../../../primitives/merge-references";
 import {
   controllableOptions,
@@ -46,10 +46,14 @@ export type ThemeToggleProps = {
 
 const CHOICES = ["light", "dark", "system"] as const;
 
+/**
+ * The sun and the gear end in U+FE0E, so iOS draws them as text in the button's
+ * color, not as color emoji. The moon has no emoji form.
+ */
 const GLYPHS: Readonly<Record<ThemeSelection, string>> = {
   dark: "☾",
-  light: "☀",
-  system: "⚙",
+  light: "☀︎",
+  system: "⚙︎",
 };
 
 function isChoice(value: string): value is ThemeSelection {
@@ -65,8 +69,9 @@ function isChoice(value: string): value is ThemeSelection {
  * from `onValueChange`.
  *
  * The button is at least 44 pt square and speaks the chosen theme as its value.
- * Each change of the choice, whether the user picks it or the app sets it,
- * makes a screen reader announce the new theme's name.
+ * When the user picks another theme, a screen reader announces its name. A
+ * value the app sets, such as a saved theme it loads after the first render,
+ * stays silent.
  *
  * @example
  * ```tsx
@@ -91,14 +96,15 @@ function ThemeToggle({
   const anchor = useRef<View>(null);
   const buttonRef = useMergedReferences(anchor, ref);
   const labels = dict.theme;
-  useAnnounceOnChange(labels[selection]);
   const items: DropdownMenuItem[] = [
     {
       id: "theme",
       items: CHOICES.map((choice) => ({ id: choice, label: labels[choice] })),
       kind: "radio-group",
       onValueChange: (next) => {
-        if (isChoice(next)) setSelection(next);
+        if (!isChoice(next) || next === selection) return;
+        setSelection(next);
+        announce(labels[next]);
       },
       value: selection,
     },

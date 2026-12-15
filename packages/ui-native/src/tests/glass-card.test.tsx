@@ -43,6 +43,7 @@ async function renderCard(
   props: GlassCardProps = {},
   options: {
     readonly colorScheme?: "dark" | "light";
+    readonly glass?: boolean;
     readonly state?: FakeServiceState;
   } = {},
 ): Promise<void> {
@@ -51,6 +52,7 @@ async function renderCard(
     <GlassHarness
       colorScheme={options.colorScheme ?? "light"}
       fake={fakeService(options.state)}
+      glass={options.glass}
     >
       <GlassCard testID="card" {...props} />
     </GlassHarness>,
@@ -132,6 +134,22 @@ describe("GlassCard", () => {
       lightTheme.glass.solid.tint.denseTop,
     );
   });
+
+  it.each([
+    ["Liquid Glass", GLASS_RENDERER],
+    ["a backdrop blur", BLUR_RENDERER],
+  ])(
+    "stays solid when ThemeProvider turns glass off, with %s available",
+    async (_label, renderer) => {
+      await renderCard(renderer, {}, { glass: false });
+
+      expect(hostsOfType(root(), "GlassView")).toEqual([]);
+      expect(hostsOfType(root(), "BlurView")).toEqual([]);
+      expect(styleOf(root()).backgroundColor).toBe(
+        lightTheme.glass.solid.tint.denseTop,
+      );
+    },
+  );
 
   it("stays solid when the app installs neither glass peer", async () => {
     await renderCard(NO_RENDERER);

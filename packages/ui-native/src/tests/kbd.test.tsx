@@ -283,4 +283,19 @@ describe("Kbd", () => {
 
     expect(styleOf(screen.getByText("K")).color).toBe(glass.solid.foreground);
   });
+
+  it("takes the muted colour of the glass surface for its brackets", async () => {
+    jest.mocked(glassRenderer).mockReturnValue(NO_RENDERER);
+    render(
+      <GlassHarness fake={fakeService()}>
+        <GlassSurface>
+          <Kbd variant="bracket">K</Kbd>
+        </GlassSurface>
+      </GlassHarness>,
+    );
+    await settlePreferences();
+
+    const bracket = screen.getByText("[", { includeHiddenElements: true });
+    expect(styleOf(bracket).color).toBe(glass.solid.mutedForeground);
+  });
 });
