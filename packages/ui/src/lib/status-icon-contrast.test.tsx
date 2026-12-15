@@ -1,8 +1,11 @@
-import { render, screen } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { Banner } from "../components/atoms/banner/banner";
-import { StatusIndicator } from "../components/atoms/status-indicator/status-indicator";
+import {
+  statusIcons,
+  StatusIndicator,
+} from "../components/atoms/status-indicator/status-indicator";
 
 import { iconContrast } from "./__tests__/class-contrast";
 import { type Mode, PRODUCT_THEMES } from "./__tests__/theme-colors";
@@ -19,7 +22,14 @@ import { THEME_PRESETS } from "./theme-presets";
 
 const TONES = ["danger", "info", "neutral", "success", "warning"] as const;
 const PILLS = ["outline", "soft", "solid"] as const;
-const BANNERS = ["destructive", "info", "success", "warning"] as const;
+const BANNERS = [
+  "destructive",
+  "info",
+  "neutral",
+  "success",
+  "warning",
+] as const;
+const LAYOUTS = ["bar", "card"] as const;
 
 const THEMES = [...THEME_PRESETS.map(({ name }) => name), ...PRODUCT_THEMES];
 
@@ -27,10 +37,19 @@ const CASES = THEMES.flatMap((theme) =>
   MODES.map((mode) => [theme, mode] as const),
 );
 
-/** The ratio of the rendered `mark` glyph over the element that holds it. */
+/** The tone whose glyph a Banner variant takes, as the docs pair them. */
+const BANNER_TONES = {
+  destructive: "danger",
+  info: "info",
+  neutral: "neutral",
+  success: "success",
+  warning: "warning",
+} as const;
+
+/** The ratio of the rendered glyph over the element that holds it. */
 function measured(container: HTMLElement, mode: Mode, theme: string): number {
   const root = container.firstElementChild;
-  const icon = screen.getByTestId("mark").parentElement;
+  const icon = container.querySelector<HTMLElement>('[aria-hidden="true"]');
   if (!root || !icon) throw new Error("The component rendered no icon");
   return iconContrast({ icon, root }, mode, theme);
 }
@@ -43,34 +62,43 @@ function below(cases: readonly { name: string; ratio: number }[]): string[] {
 
 function pillCases(mode: Mode, theme: string) {
   return TONES.flatMap((tone) =>
-    PILLS.map((variant) => {
-      const { container, unmount } = render(
-        <StatusIndicator
-          icon={<svg data-testid="mark" />}
-          tone={tone}
-          variant={variant}
-        >
+    PILLS.flatMap((variant) => {
+      const custom = render(
+        <StatusIndicator icon={<svg />} tone={tone} variant={variant}>
           State
         </StatusIndicator>,
       );
-      const ratio = measured(container, mode, theme);
-      unmount();
-      return { name: `${tone} ${variant}`, ratio };
+      const customRatio = measured(custom.container, mode, theme);
+      custom.unmount();
+      const glyph = render(
+        <StatusIndicator showIcon tone={tone} variant={variant}>
+          State
+        </StatusIndicator>,
+      );
+      const glyphRatio = measured(glyph.container, mode, theme);
+      glyph.unmount();
+      return [
+        { name: `${tone} ${variant}`, ratio: customRatio },
+        { name: `${tone} ${variant} glyph`, ratio: glyphRatio },
+      ];
     }),
   );
 }
 
 function bannerCases(mode: Mode, theme: string) {
-  return BANNERS.map((variant) => {
-    const { container, unmount } = render(
-      <Banner icon={<svg data-testid="mark" />} variant={variant}>
-        Message
-      </Banner>,
-    );
-    const ratio = measured(container, mode, theme);
-    unmount();
-    return { name: variant, ratio };
-  });
+  return BANNERS.flatMap((variant) =>
+    LAYOUTS.map((layout) => {
+      const Glyph = statusIcons[BANNER_TONES[variant]];
+      const { container, unmount } = render(
+        <Banner icon={<Glyph />} layout={layout} variant={variant}>
+          Message
+        </Banner>,
+      );
+      const ratio = measured(container, mode, theme);
+      unmount();
+      return { name: `${variant} ${layout}`, ratio };
+    }),
+  );
 }
 
 describe("status icon contrast", () => {

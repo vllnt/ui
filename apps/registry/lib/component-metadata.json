@@ -940,6 +940,14 @@
         "name": "Destructive"
       },
       {
+        "id": "core-banner--neutral",
+        "name": "Neutral"
+      },
+      {
+        "id": "core-banner--card",
+        "name": "Card"
+      },
+      {
         "id": "core-banner--dismissible",
         "name": "Dismissible"
       },
@@ -7339,6 +7347,10 @@
       {
         "id": "data-statusindicator--icon-matrix",
         "name": "Icon Matrix"
+      },
+      {
+        "id": "data-statusindicator--status-glyphs",
+        "name": "Status Glyphs"
       }
     ],
     "title": "Status Indicator"

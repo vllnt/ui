@@ -17,16 +17,23 @@ import { cn } from "../../../lib/utils";
 import { cva, type VariantProps } from "../../../lib/variants";
 
 const bannerVariants = /* @__PURE__ */ cva(
-  "flex w-full items-start gap-3 border-b px-4 py-3 text-sm transition-all motion-safe:animate-in motion-safe:slide-in-from-top-1",
+  "flex w-full items-start gap-3 px-4 py-3 text-sm transition-all motion-safe:animate-in motion-safe:slide-in-from-top-1",
   {
     defaultVariants: {
+      layout: "bar",
       variant: "info",
     },
     variants: {
+      layout: {
+        bar: "border-b",
+        card: "rounded-lg border",
+      },
       variant: {
         destructive:
           "border-destructive/50 bg-destructive/10 text-destructive dark:border-destructive [&_svg]:text-destructive",
         info: "border-border bg-muted text-foreground [&_svg]:text-muted-foreground",
+        neutral:
+          "border-border bg-muted text-foreground [&_svg]:text-muted-foreground",
         success:
           "border-success/40 bg-success/10 text-emerald-900 dark:text-emerald-200 [&_svg]:text-success",
         warning:
@@ -39,11 +46,27 @@ const bannerVariants = /* @__PURE__ */ cva(
 /**
  * Visual variant for {@link Banner}. Drives both color treatment and the ARIA
  * role: `warning` and `destructive` render as `role="alert"`, others as
- * `role="status"`.
+ * `role="status"`. `neutral` is for a state with no tone, such as "unknown".
+ * It shares the `info` surface today; the two differ in meaning, not in look.
  *
  * @public
  */
-export type BannerVariant = "destructive" | "info" | "success" | "warning";
+export type BannerVariant =
+  | "destructive"
+  | "info"
+  | "neutral"
+  | "success"
+  | "warning";
+
+/**
+ * Shape of {@link Banner}, the same `layout` axis as `CookieConsent`. `bar` is
+ * a full-width band with a bottom edge, for the top of a page. `card` is a
+ * contained block with a border on every side and rounded corners, for a
+ * column of content.
+ *
+ * @public
+ */
+export type BannerLayout = "bar" | "card";
 
 const URGENT_VARIANTS: ReadonlySet<BannerVariant> = new Set([
   "destructive",
@@ -112,6 +135,8 @@ export type BannerProps = {
    * Pair with `persistDismissal` to remember a user's choice.
    */
   id?: string;
+  /** Shape of the banner. Defaults to `"bar"`; `"card"` draws a rounded block. */
+  layout?: BannerLayout;
   /** Fires after the user clicks the dismiss control. */
   onDismiss?: () => void;
   /**
@@ -123,9 +148,9 @@ export type BannerProps = {
   VariantProps<typeof bannerVariants>;
 
 /**
- * Full-width announcement bar.
+ * Announcement bar, or with `layout="card"` a contained block.
  *
- * Renders a horizontal bar with variant-driven color treatment, an optional
+ * Renders a horizontal band with variant-driven color treatment, an optional
  * icon slot, and an optional dismiss control. Pair `id` with
  * `persistDismissal` to remember dismissal across sessions in localStorage.
  *
@@ -148,6 +173,7 @@ export const Banner = /* @__PURE__ */ named(
     dismissLabel = "Dismiss",
     icon,
     id,
+    layout,
     onDismiss,
     persistDismissal = false,
     ref,
@@ -175,7 +201,7 @@ export const Banner = /* @__PURE__ */ named(
 
     return (
       <div
-        className={cn(bannerVariants({ variant }), className)}
+        className={cn(bannerVariants({ layout, variant }), className)}
         id={id}
         ref={ref}
         role={role}

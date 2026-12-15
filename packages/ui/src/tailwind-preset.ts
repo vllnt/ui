@@ -120,7 +120,14 @@ const hitAreaStyles: Parameters<PluginAPI["addComponents"]>[0] = [
   },
 ];
 
-const preset: Partial<Config> = {
+/**
+ * The Tailwind preset. Tailwind 3 ignores a preset's `content` once the app's
+ * config sets its own, so spread `content` into the app's list: its globs name
+ * the installed package's compiled components wherever the package lives
+ * (hoisted, linked or nested), which a relative `./node_modules/...` path
+ * cannot when the package is hoisted to a parent folder.
+ */
+const preset: Partial<Config> & { content: string[] } = {
   content: [
     join(__dirname, "**/*.js"),
     // These two files list class names as data. Scanning them would add

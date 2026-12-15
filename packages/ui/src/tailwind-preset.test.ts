@@ -1,8 +1,52 @@
+import { basename, dirname, isAbsolute, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+
 import postcss from "postcss";
 import tailwindcss from "tailwindcss";
 import { describe, expect, it } from "vitest";
 
 import preset from "./tailwind-preset";
+
+/*
+ * Tailwind 3 ignores a preset's `content` once the app's config sets its own,
+ * so an app spreads `content` into its list. The globs are absolute (they name
+ * the installed package wherever it lives), cover the compiled components and
+ * leave out the two files that list class names as data.
+ */
+describe("content globs in the published preset", () => {
+  const [include, ...exclude] = preset.content;
+
+  it("scans every compiled file next to the preset", () => {
+    expect(include).toMatch(/\*\*[\\/]\*\.js$/);
+    expect(isAbsolute(include ?? "")).toBe(true);
+    expect(dirname(include ?? "")).toBe(
+      dirname(fileURLToPath(import.meta.url)) + sep + "**",
+    );
+  });
+
+  it("leaves out the files that list class names as data", () => {
+    expect(exclude).toHaveLength(2);
+    expect(exclude.every((glob) => glob.startsWith("!"))).toBe(true);
+    expect(exclude.map((glob) => basename(glob))).toEqual([
+      "tailwind-animate.js",
+      "tailwind-merge-config.js",
+    ]);
+  });
+
+  it("is a plain string list an app can spread into its own", () => {
+    const app = ["./app/**/*.{ts,tsx}", ...preset.content];
+    expect(app).toHaveLength(preset.content.length + 1);
+    expect(app.every((glob) => typeof glob === "string")).toBe(true);
+  });
+
+  it("builds a stylesheet from its own content globs", async () => {
+    const result = await postcss([tailwindcss({ ...preset })]).process(
+      "@tailwind utilities;",
+      { from: undefined },
+    );
+    expect(result.css).toBeTypeOf("string");
+  });
+});
 
 /*
  * The workbench roles of the default theme (issue #768) reach Tailwind as
