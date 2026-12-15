@@ -70,19 +70,19 @@ Props: `DataRingSeriesProps`
 
 ## Four series
 
-The first series is the outermost ring. A fifth series and any child that is not a `DataRingSeries` draw nothing.
+The first series is the outermost ring. A fifth series and any child that is not a `DataRingSeries` draw nothing. That includes a series inside a Fragment or a wrapper element, so put each `DataRingSeries` directly inside `DataRing`. Development builds warn once about each case.
 
 <Canvas of={Stories.FourSeries} sourceState="shown" />
 
 ## No data yet
 
-Leave `value` out until it arrives. The ring stays in place with no arc, the legend row says "no data yet", and nothing moves when the value comes in.
+Leave `value` out until it arrives. The ring stays with no arc and the legend row says "no data yet". The rings and rows keep their place when the value comes in, even a long one such as `12345 of 100000 requests`. A value that is not a finite number counts as no data.
 
 <Canvas of={Stories.NoDataYet} sourceState="shown" />
 
 ## Hidden legend
 
-`legend="hidden"` hides the legend from the eye and keeps it for screen readers. Use it only when the chart sits next to text that already says the values.
+`legend="hidden"` renders no legend. Each ring still says its name and value to screen readers, so nothing is lost for them. Use it only when the chart sits next to text that already says the values for sighted readers.
 
 <Canvas of={Stories.HiddenLegend} sourceState="shown" />
 
@@ -90,14 +90,17 @@ Leave `value` out until it arrives. The ring stays in place with no arc, the leg
 
 `size` and `stroke` scale every ring. Each ring is one step smaller than the one outside it and never drops below twice the stroke.
 
+Keep `size` at or above `2 × (series − 1) × (stroke + 6) + 2 × stroke`: 100 px for four series at the default stroke, 36 px for two series at stroke 6. Below that the inner rings overlap, and development builds warn.
+
 <Canvas of={Stories.Compact} sourceState="shown" />
 
 ## Accessibility
 
 - The chart is a `role="group"` named by `label`. Each series is a `role="meter"` named by its `label`, with `aria-valuenow`, `aria-valuemin` (`0`), `aria-valuemax` and `aria-valuetext`.
-- The value text reads `62 of 100 %` (value, max and `unit`). Pass `valueText` to word it your way or to translate it, for example `62 credits left`. It also replaces "no data yet".
+- The value text reads `62 of 100 credits` (value, max and `unit`), or `62%` when `unit` is `"%"` and `max` is `100`. With a `threshold` it adds the limit: `92%, limit 80%`. Pass `valueText` to word it your way or to translate it, for example `62 credits left`. It replaces the whole text, the limit and "no data yet" included.
 - A series without a `value` reads "no data yet" with a value of `0`, so it is never announced as zero used.
-- The legend lists every label and value as text. Tone colours the ring and the legend dot, but never carries meaning alone: say what a tone means in the label or in `valueText`.
+- The meters carry every name and value, so the visible legend has `aria-hidden` and each series reads once. The legend still shows every label and value as text to sighted readers. Tone colours the ring and the legend dot, but never carries meaning alone: say what a tone means in the label or in `valueText`.
+- With a `forced-colors` theme, every ring track draws in `GrayText` and every arc in `Highlight`.
 - Name the chart and each series so they make sense out of context, for example "Plan usage" and "Credits".
 
 ## Native
@@ -106,6 +109,6 @@ Leave `value` out until it arrives. The ring stays in place with no arc, the leg
 
 ## Notes
 
-- Ring number `i`, counting from `0` at the outside, is `size - 2 × i × (stroke + 4)` wide, so the gap between rings stays `4` whatever the stroke.
+- Ring number `i`, counting from `0` at the outside, is `size - 2 × i × (stroke + 6)` wide, so the gap between rings stays `6` whatever the stroke. The gap keeps the notches of neighbouring rings apart when they share a threshold.
 - Each series defaults to `max` `100`. Values clamp to `0..max`.
 - Colours come from `ThresholdRing` tones and design tokens. There are no literal colours in the chart.

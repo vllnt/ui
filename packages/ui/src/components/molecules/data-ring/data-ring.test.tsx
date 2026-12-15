@@ -1,10 +1,10 @@
-import { createRef } from "react";
+import { createElement, createRef, Fragment } from "react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { render, screen, within } from "@testing-library/react";
 import axe from "axe-core";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { paletteClasses } from "../../../lib/__tests__/palette-classes";
 import {
@@ -12,12 +12,60 @@ import {
   lowestContrast,
 } from "../../../lib/__tests__/token-contrast";
 
-import { DataRing, DataRingSeries } from "./data-ring";
+import {
+  DataRing,
+  DataRingSeries,
+  type DataRingSeriesProps,
+} from "./data-ring";
+
+/** Inner and outer radius of a notch, in px, with its round caps. */
+function radialSpan(tick: Element): { inner: number; outer: number } {
+  const size = Number(tick.closest("svg")?.getAttribute("width"));
+  const reach = (x: string, y: string): number =>
+    Math.hypot(
+      Number(tick.getAttribute(x)) - size / 2,
+      Number(tick.getAttribute(y)) - size / 2,
+    );
+  const cap =
+    tick.getAttribute("stroke-linecap") === "round"
+      ? Number(tick.getAttribute("stroke-width")) / 2
+      : 0;
+  const ends = [reach("x1", "y1"), reach("x2", "y2")];
+  return {
+    inner: Math.min(...ends) - cap,
+    outer: Math.max(...ends) + cap,
+  };
+}
 
 const widths = (): number[] =>
   screen
     .getAllByRole("meter")
     .map((meter) => Number(meter.getAttribute("width")));
+
+const legendRows = (): HTMLElement[] =>
+  screen.getAllByRole("listitem", { hidden: true });
+
+/**
+ * What a screen reader reads, in order: each meter as `name: value text`, and
+ * every text node outside an `aria-hidden` subtree.
+ */
+function announced(node: Node): string[] {
+  if (node instanceof Text) {
+    const text = node.textContent?.trim() ?? "";
+    return text ? [text] : [];
+  }
+  if (
+    !(node instanceof Element) ||
+    node.getAttribute("aria-hidden") === "true"
+  ) {
+    return [];
+  }
+  return node.getAttribute("role") === "meter"
+    ? [
+        `${node.getAttribute("aria-label")}: ${node.getAttribute("aria-valuetext")}`,
+      ]
+    : [...node.childNodes].flatMap((child) => announced(child));
+}
 
 describe("DataRing meters", () => {
   it("names the chart and gives each series a meter with a range and text", () => {
@@ -32,7 +80,7 @@ describe("DataRing meters", () => {
     expect(credits).toHaveAttribute("aria-valuenow", "62");
     expect(credits).toHaveAttribute("aria-valuemin", "0");
     expect(credits).toHaveAttribute("aria-valuemax", "100");
-    expect(credits).toHaveAttribute("aria-valuetext", "62 of 100 %");
+    expect(credits).toHaveAttribute("aria-valuetext", "62%");
     const storage = within(group).getByRole("meter", { name: "Storage" });
     expect(storage).toHaveAttribute("aria-valuemax", "500");
     expect(storage).toHaveAttribute("aria-valuetext", "120 of 500 GB");
@@ -68,7 +116,7 @@ describe("DataRing meters", () => {
         <DataRingSeries label="C" value={30} />
       </DataRing>,
     );
-    expect(widths()).toEqual([160, 136, 112]);
+    expect(widths()).toEqual([160, 132, 104]);
   });
 
   it("follows size and stroke, and keeps every ring a valid size", () => {
@@ -79,7 +127,7 @@ describe("DataRing meters", () => {
         <DataRingSeries label="C" value={30} />
       </DataRing>,
     );
-    expect(widths()).toEqual([60, 32, 20]);
+    expect(widths()).toEqual([60, 28, 20]);
   });
 
   it("draws at most four series and ignores anything that is not a series", () => {
@@ -99,7 +147,7 @@ describe("DataRing meters", () => {
         .getAllByRole("meter")
         .map((meter) => meter.getAttribute("aria-label")),
     ).toEqual(["A", "B", "C", "D"]);
-    expect(screen.getAllByRole("listitem")).toHaveLength(4);
+    expect(legendRows()).toHaveLength(4);
     expect(screen.queryByText("not a series")).not.toBeInTheDocument();
   });
 
@@ -132,11 +180,11 @@ describe("DataRing legend and tone", () => {
         <DataRingSeries label="Storage" unit="%" value={34} />
       </DataRing>,
     );
-    const rows = screen.getAllByRole("listitem");
+    const rows = legendRows();
     expect(rows[0]).toHaveTextContent("Credits");
-    expect(rows[0]).toHaveTextContent("62 of 100 %");
+    expect(rows[0]).toHaveTextContent("62%");
     expect(rows[1]).toHaveTextContent("Storage");
-    expect(rows[1]).toHaveTextContent("34 of 100 %");
+    expect(rows[1]).toHaveTextContent("34%");
   });
 
   it("pairs every tone with its label and value in text, so colour is never alone", () => {
@@ -148,8 +196,7 @@ describe("DataRing legend and tone", () => {
         <DataRingSeries label="Plain" tone="neutral" value={50} />
       </DataRing>,
     );
-    const rows = screen.getAllByRole("listitem");
-    expect(rows.map((row) => row.textContent)).toEqual([
+    expect(legendRows().map((row) => row.textContent)).toEqual([
       "Healthy20 of 100",
       "Close75 of 100",
       "Over95 of 100",
@@ -157,24 +204,30 @@ describe("DataRing legend and tone", () => {
     ]);
   });
 
-  it("hides the legend visually and keeps it in the page when legend is hidden", () => {
-    render(
+  it("renders no legend at all when legend is hidden, and the meters still say everything", () => {
+    const { container } = render(
       <DataRing label="Usage" legend="hidden">
         <DataRingSeries label="Credits" value={62} />
       </DataRing>,
     );
-    expect(screen.getByRole("list")).toHaveClass("sr-only");
-    expect(screen.getByRole("list")).not.toHaveClass("min-w-40");
-    expect(screen.getByText("62 of 100")).toBeInTheDocument();
+    expect(container.querySelector("ul")).not.toBeInTheDocument();
+    expect(screen.queryByText("62 of 100")).not.toBeInTheDocument();
+    expect(screen.getByRole("meter", { name: "Credits" })).toHaveAttribute(
+      "aria-valuetext",
+      "62 of 100",
+    );
   });
 
-  it("shows the legend by default", () => {
+  it("shows the legend by default, hidden from assistive technology", () => {
     render(
       <DataRing label="Usage">
         <DataRingSeries label="Credits" value={62} />
       </DataRing>,
     );
-    expect(screen.getByRole("list")).not.toHaveClass("sr-only");
+    const list = screen.getByRole("list", { hidden: true });
+    expect(list).toHaveAttribute("aria-hidden", "true");
+    expect(list).not.toHaveClass("sr-only");
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
   });
 
   it("renders the centre label", () => {
@@ -252,9 +305,7 @@ describe("DataRing without a value", () => {
     expect(meter).toHaveAttribute("aria-valuemin", "0");
     expect(meter).toHaveAttribute("aria-valuemax", "100");
     expect(meter).toHaveAttribute("aria-valuenow", "0");
-    expect(screen.getAllByRole("listitem").at(0)).toHaveTextContent(
-      "Requestsno data yet",
-    );
+    expect(legendRows().at(0)).toHaveTextContent("Requestsno data yet");
     expect(meter).toHaveClass("[&_[data-threshold-ring-arc]]:hidden");
     expect(screen.getByRole("meter", { name: "Credits" })).not.toHaveClass(
       "[&_[data-threshold-ring-arc]]:hidden",
@@ -269,7 +320,7 @@ describe("DataRing without a value", () => {
       </DataRing>,
     );
     const before = {
-      rows: screen.getAllByRole("listitem").length,
+      rows: legendRows().length,
       widths: widths(),
     };
     rerender(
@@ -279,13 +330,223 @@ describe("DataRing without a value", () => {
       </DataRing>,
     );
     expect({
-      rows: screen.getAllByRole("listitem").length,
+      rows: legendRows().length,
       widths: widths(),
     }).toEqual(before);
     expect(screen.getByRole("meter", { name: "Requests" })).toHaveAttribute(
       "aria-valuetext",
       "40 of 100",
     );
+  });
+});
+
+describe("DataRing announces each series once", () => {
+  it("reads each meter once and nothing from the visible legend", () => {
+    const { container } = render(
+      <DataRing centerLabel="62%" label="Usage">
+        <DataRingSeries label="Credits" threshold={80} unit="%" value={62} />
+        <DataRingSeries label="Storage" unit="%" value={34} />
+        <DataRingSeries label="Requests" />
+      </DataRing>,
+    );
+    expect(announced(container)).toEqual([
+      "Credits: 62%, limit 80%",
+      "Storage: 34%",
+      "Requests: no data yet",
+      "62%",
+    ]);
+  });
+
+  it("reads the same once when the legend is hidden", () => {
+    const { container } = render(
+      <DataRing centerLabel="62%" label="Usage" legend="hidden">
+        <DataRingSeries label="Credits" threshold={80} unit="%" value={62} />
+        <DataRingSeries label="Storage" unit="%" value={34} />
+        <DataRingSeries label="Requests" />
+      </DataRing>,
+    );
+    expect(announced(container)).toEqual([
+      "Credits: 62%, limit 80%",
+      "Storage: 34%",
+      "Requests: no data yet",
+      "62%",
+    ]);
+  });
+
+  it("counts a readable legend, so the check can fail", () => {
+    const { container } = render(
+      <div>
+        <p>Credits</p>
+        <svg aria-label="Credits" aria-valuetext="62%" role="meter" />
+      </div>,
+    );
+    expect(
+      announced(container).filter((text) => text.includes("Credits")),
+    ).toHaveLength(2);
+  });
+});
+
+describe("DataRing value text", () => {
+  it.each<[Omit<DataRingSeriesProps, "label">, string]>([
+    [{ unit: "%", value: 92 }, "92%"],
+    [{ max: 200, unit: "%", value: 92 }, "92 of 200 %"],
+    [{ unit: "credits", value: 62 }, "62 of 100 credits"],
+    [{ value: 62 }, "62 of 100"],
+    [{ threshold: 80, unit: "%", value: 92 }, "92%, limit 80%"],
+    [
+      { threshold: 80, unit: "credits", value: 62 },
+      "62 of 100 credits, limit 80",
+    ],
+    [{ threshold: 80 }, "no data yet, limit 80"],
+    [
+      { threshold: 80, value: 62, valueText: "62 credits left" },
+      "62 credits left",
+    ],
+  ])("words %j as %j in the meter and in the legend", (extra, expected) => {
+    const { container } = render(
+      <DataRing label="Usage">
+        <DataRingSeries label="Credits" {...extra} />
+      </DataRing>,
+    );
+    expect(screen.getByRole("meter", { name: "Credits" })).toHaveAttribute(
+      "aria-valuetext",
+      expected,
+    );
+    expect(container.querySelector("li")).toHaveTextContent(
+      `Credits${expected}`,
+    );
+  });
+
+  it("keeps the notches of neighbouring rings apart at the same threshold", () => {
+    const { container } = render(
+      <DataRing label="Usage">
+        <DataRingSeries label="A" threshold={80} value={10} />
+        <DataRingSeries label="B" threshold={80} value={20} />
+        <DataRingSeries label="C" threshold={80} value={30} />
+      </DataRing>,
+    );
+    const spans = [
+      ...container.querySelectorAll("[data-threshold-ring-tick]"),
+    ].map(radialSpan);
+    expect(spans).toHaveLength(3);
+    const gaps = spans
+      .slice(0, -1)
+      .map((outer, index) => outer.inner - (spans[index + 1]?.outer ?? 0));
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(4);
+  });
+});
+
+describe("DataRing layout", () => {
+  it("keeps the rings and rows in place when a long value arrives", () => {
+    const view = (extra: Omit<DataRingSeriesProps, "label">) => (
+      <DataRing label="Usage">
+        <DataRingSeries label="Credits" unit="%" value={62} />
+        <DataRingSeries label="Requests" {...extra} />
+      </DataRing>
+    );
+    const { container, rerender } = render(view({ value: 5 }));
+    const place = () => ({
+      chart: container.querySelector(".grid")?.getAttribute("style"),
+      names: screen
+        .getAllByRole("meter")
+        .map((meter) => meter.getAttribute("aria-label")),
+      rows: legendRows().length,
+      widths: widths(),
+    });
+    const before = place();
+    rerender(view({ max: 100_000, unit: "requests", value: 12_345 }));
+    expect(screen.getByText("12345 of 100000 requests")).toBeInTheDocument();
+    expect(place()).toEqual(before);
+  });
+});
+
+const spy = () => vi.spyOn(console, "warn").mockImplementation(vi.fn());
+
+describe("DataRing development warnings", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  it("warns once when a fifth series is dropped", () => {
+    const warn = spy();
+    const five = (
+      <DataRing label="Five series">
+        <DataRingSeries label="A" value={1} />
+        <DataRingSeries label="B" value={2} />
+        <DataRingSeries label="C" value={3} />
+        <DataRingSeries label="D" value={4} />
+        <DataRingSeries label="E" value={5} />
+      </DataRing>
+    );
+    const { rerender } = render(five);
+    rerender(five);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]?.[0]).toMatch(/"Five series".*5 series.*first 4/);
+  });
+
+  it.each(["a Fragment", "a wrapper element"])(
+    "warns once when %s hides a series",
+    (name) => {
+      const warn = spy();
+      const series = <DataRingSeries label="A" value={1} />;
+      render(
+        <DataRing label={`Wrapped in ${name}`}>
+          {name === "a Fragment" ? (
+            createElement(Fragment, null, series)
+          ) : (
+            <div>{series}</div>
+          )}
+        </DataRing>,
+      );
+      expect(screen.queryAllByRole("meter")).toHaveLength(0);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls[0]?.[0]).toMatch(/not a DataRingSeries/);
+    },
+  );
+
+  it("warns once when the size is too small for the series", () => {
+    const warn = spy();
+    render(
+      <DataRing label="Too small" size={60}>
+        <DataRingSeries label="A" value={1} />
+        <DataRingSeries label="B" value={2} />
+        <DataRingSeries label="C" value={3} />
+        <DataRingSeries label="D" value={4} />
+      </DataRing>,
+    );
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]?.[0]).toMatch(/"Too small".*size 60.*100/);
+  });
+
+  it("stays quiet when every series fits", () => {
+    const warn = spy();
+    render(
+      <DataRing label="Fits">
+        <DataRingSeries label="A" value={1} />
+        <DataRingSeries label="B" value={2} />
+        <DataRingSeries label="C" value={3} />
+        <DataRingSeries label="D" value={4} />
+      </DataRing>,
+    );
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("stays quiet in production builds", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    const warn = spy();
+    render(
+      <DataRing label="Quiet in production" size={40}>
+        <div>
+          <DataRingSeries label="A" value={1} />
+        </div>
+        <DataRingSeries label="B" value={2} />
+        <DataRingSeries label="C" value={3} />
+        <DataRingSeries label="D" value={4} />
+        <DataRingSeries label="E" value={5} />
+      </DataRing>,
+    );
+    expect(warn).not.toHaveBeenCalled();
   });
 });
 
@@ -314,6 +575,21 @@ describe("DataRing element", () => {
     );
     expect(source).toContain("lib/cx");
     expect(source).not.toMatch(/lib\/utils|\bcn\(/);
+  });
+
+  it("imports only what the public barrel exports from lib, so the registry copies no helper file", () => {
+    const source = readFileSync(
+      join(import.meta.dirname, "data-ring.tsx"),
+      "utf8",
+    );
+    const imported = [
+      ...source.matchAll(
+        /import\s*\{([^}]*)\}\s*from\s*"[^"]*lib\/occurrence-keys"/g,
+      ),
+    ].flatMap(([, names = ""]) =>
+      names.split(",").flatMap((name) => name.trim() || []),
+    );
+    expect(imported).toEqual(["keyByOccurrence"]);
   });
 });
 
