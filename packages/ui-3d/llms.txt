@@ -1,0 +1,27 @@
+# @vllnt/ui-3d
+
+> React Three Fiber primitives that place VLLNT UI scenes in 3D: panels of real DOM, labels, depth layers, a camera-fixed HUD, an accessible mirror and headset intents. It reads `SceneSpec` from `@vllnt/ui-core/scene` and intents from `@vllnt/ui-core/spatial`. Canary.
+
+## Install
+
+`pnpm add @vllnt/ui-3d` with its peers: `react` ^19, `three` >=0.187.0 <0.188.0, `@react-three/fiber` ^9.8.2, `@react-three/drei` ^10.7.9, `@vllnt/ui-core` >=0.1.0 <0.2.0. The package has no runtime dependencies. `three` is pinned to one minor because three.js breaks between minors.
+
+## Import
+
+- `@vllnt/ui-3d`: `ScenePanel`, `SceneLabel`, `SceneLayerStack`, `SceneHudAnchor`, `SceneA11yMirror`, type `SceneBridge`.
+- `@vllnt/ui-3d/xr`: `createXrIntentProvider(session)`. `select` activates, `squeeze` dismisses. Loads nothing from React or three.js.
+
+All components go inside `<Canvas>`.
+
+## Rules an agent needs
+
+- `ScenePanel` draws real DOM through drei `Html transform`. That DOM is a second React root, so context from your app (a theme, `IntentScope`) does not reach it. Pass `bridge`, a component that provides the context again.
+- `SceneA11yMirror` is the keyboard and screen reader path: one real button per `SceneNode`. It reports `onAction(intent, node)`. A node runs only the intents in its `intents` list; without `activate` its button is `aria-disabled`. Check agent output with `validateSceneSpec` before you pass it.
+- `SceneLayerStack` orders its children back to front by `node.placement.depth` and stops meshes writing depth.
+- `SceneHudAnchor` keeps its children 1 m (default) in front of the camera.
+- `SceneLabel` takes three.js children (mesh text), so it also draws in an immersive session. DOM does not: no browser draws it in a headset.
+
+## Docs
+
+- [README.md](README.md): install, usage, the bridge, limits and sizes
+- [vllnt oss](https://oss.vllnt.com/llms.txt): every public @vllnt package, with what each one is for
