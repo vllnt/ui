@@ -2,10 +2,12 @@ import { act } from "@react-three/test-renderer";
 import type { SceneNode, SceneSpec } from "@vllnt/ui-core/scene";
 import type { InputIntentName } from "@vllnt/ui-core/spatial";
 import { intentKeys } from "@vllnt/ui-core/spatial";
+import type { Camera } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { SceneBridge } from "./bridge";
 import { SceneA11yMirror } from "./scene-a11y-mirror";
+import { CaptureCamera } from "./test-support/capture-camera";
 import { ConnectEvents } from "./test-support/connect-events";
 import { at, node } from "./test-support/fixtures";
 import { mount, unmountAll } from "./test-support/mount";
@@ -36,8 +38,26 @@ async function draw(
   return { actions, buttons: [...container.querySelectorAll("button")] };
 }
 
-function press(button: HTMLElement, key: string): void {
-  button.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key }));
+function press(button: HTMLElement, key: string): KeyboardEvent {
+  const event = new KeyboardEvent("keydown", {
+    bubbles: true,
+    cancelable: true,
+    key,
+  });
+  button.dispatchEvent(event);
+  return event;
+}
+
+/** Whether `element`, or an ancestor below `container`, has `display: none`. */
+function notRendered(
+  element: HTMLElement | null,
+  container: HTMLElement,
+): boolean {
+  if (element === null || element === container) return false;
+  return (
+    element.style.display === "none" ||
+    notRendered(element.parentElement, container)
+  );
 }
 
 afterEach(unmountAll);
@@ -131,5 +151,62 @@ describe("SceneA11yMirror mount point", () => {
     expect(container.querySelectorAll("ul button")).toHaveLength(3);
     expect(elsewhere.querySelector("ul")).toBeNull();
     elsewhere.remove();
+  });
+});
+
+describe("SceneA11yMirror keys and name", () => {
+  it("stops the page scrolling on a key that runs an intent, and only then", async () => {
+    const { buttons } = await draw();
+    const [next] = intentKeys.next;
+    expect(press(at(buttons, 0), next ?? "").defaultPrevented).toBe(true);
+    expect(press(at(buttons, 1), next ?? "").defaultPrevented).toBe(false);
+    expect(press(at(buttons, 2), next ?? "").defaultPrevented).toBe(false);
+  });
+
+  it.each(intentKeys.activate)(
+    "does not stop the %j key, so the button's click still runs",
+    async (key) => {
+      const { buttons } = await draw();
+      expect(press(at(buttons, 0), key).defaultPrevented).toBe(false);
+    },
+  );
+
+  it("names its list Scene, or the label it is given", async () => {
+    const plain = await mount(
+      <SceneA11yMirror onAction={vi.fn()} spec={spec} />,
+    );
+    expect(
+      plain.container.querySelector("ul")?.getAttribute("aria-label"),
+    ).toBe("Scene");
+    const named = await mount(
+      <SceneA11yMirror label="Checkout" onAction={vi.fn()} spec={spec} />,
+    );
+    expect(
+      named.container.querySelector("ul")?.getAttribute("aria-label"),
+    ).toBe("Checkout");
+  });
+});
+
+describe("SceneA11yMirror when the camera turns away", () => {
+  it("keeps its buttons in the page and focusable, so a screen reader and the Tab key still reach them", async () => {
+    const onCamera = vi.fn<(camera: Camera) => void>();
+    const { container, renderer } = await mount(
+      <>
+        <SceneA11yMirror onAction={vi.fn()} spec={spec} />
+        <CaptureCamera onCamera={onCamera} />
+      </>,
+      { position: [1, 0, 5] },
+    );
+    const [camera] = at(onCamera.mock.calls, 0);
+    const button = at([...container.querySelectorAll("button")], 0);
+    await renderer.advanceFrames(2, 0.016);
+    expect(notRendered(button, container)).toBe(false);
+
+    camera.rotation.set(0, Math.PI, 0);
+    await renderer.advanceFrames(2, 0.016);
+
+    expect(notRendered(button, container)).toBe(false);
+    button.focus();
+    expect(document.activeElement).toBe(button);
   });
 });
