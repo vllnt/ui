@@ -205,7 +205,9 @@ await checkPackedPackage({
       await assertGraphExcludes(join(packedDirectory, agentExport[condition]), [...tokenExports, ...spatialFamily]);
       await assertGraphExcludes(join(packedDirectory, themeExport[condition]), [...agentExports, ...spatialFamily]);
       await assertGraphExcludes(join(packedDirectory, spatialExport[condition]), [...tokenExports, ...agentExports, ...sceneExports]);
-      await assertGraphExcludes(join(packedDirectory, sceneExport[condition]), [...tokenExports, ...agentExports]);
+      // ./scene's declarations name `InputIntentName` from ./spatial; only its runtime must stay apart.
+      const sceneForbidden = condition === "types" ? [...tokenExports, ...agentExports] : [...tokenExports, ...agentExports, ...spatialExports];
+      await assertGraphExcludes(join(packedDirectory, sceneExport[condition]), sceneForbidden);
     }
     for (const condition of ["types", "import"]) {
       await assertGraphExcludes(join(packedDirectory, manifest.exports["."][condition]), [...agentExports, ...spatialFamily]);

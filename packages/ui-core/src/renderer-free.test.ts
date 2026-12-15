@@ -121,6 +121,7 @@ describe("@vllnt/ui-core stays renderer-free", () => {
         "index.ts",
         "generated/design-tokens.ts",
         "renderer-free.test.ts",
+        "intents.ts",
         "scene.ts",
         "spatial.ts",
       ]),
@@ -131,6 +132,17 @@ describe("@vllnt/ui-core stays renderer-free", () => {
     const source = readFileSync(new URL(file, sourceDirectory), "utf8");
     expect(forbidden(source, file)).toEqual([]);
   });
+
+  it.each([
+    ["scene.ts", "./spatial"],
+    ["spatial.ts", "./scene"],
+  ])(
+    "%s does not import %s, so one subpath never loads the other",
+    (file, other) => {
+      const source = readFileSync(new URL(file, sourceDirectory), "utf8");
+      expect(moduleReferences(source, file)).not.toContain(other);
+    },
+  );
 
   it("declares no runtime, peer or optional dependency, and no renderer as a dev dependency", () => {
     expect(isRecord(manifest)).toBe(true);

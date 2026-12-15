@@ -1,4 +1,4 @@
-import { type InputIntentName, inputIntents } from "./spatial";
+import { type InputIntentName, inputIntents } from "./intents";
 
 const depthSteps = {
   "z-0": 0,

@@ -1,11 +1,6 @@
-/** The four actions an input can ask a component to run. */
-export const inputIntents = [
-  "activate",
-  "dismiss",
-  "next",
-  "previous",
-] as const;
-export type InputIntentName = (typeof inputIntents)[number];
+import { type InputIntentName, inputIntents } from "./intents";
+
+export { type InputIntentName, inputIntents } from "./intents";
 export type IntentSource = "agent" | "gesture" | "voice";
 
 export type InputIntent = {
