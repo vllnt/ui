@@ -1,0 +1,156 @@
+import { Meta, Primary, Controls, Canvas } from '@storybook/addon-docs/blocks'
+import * as Stories from './radial-menu.stories'
+
+<Meta of={Stories} />
+
+# RadialMenu
+
+Up to eight quick actions on a ring around a point. A pointer, a key, a voice command, a gesture or an agent can each reach every item, and each one runs the same action.
+
+Use it for a short set of actions on a canvas, a map or a spatial surface. For a longer list, use `DropdownMenu`.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/radial-menu.json
+```
+
+## Import
+
+```tsx
+import { RadialMenu, RadialMenuItem } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<RadialMenu label="Quick actions" defaultOpen>
+  <RadialMenuItem icon={<Copy />} label="Copy" onSelect={copy} value="copy" />
+  <RadialMenuItem icon={<Scissors />} label="Cut" onSelect={cut} value="cut" />
+  <RadialMenuItem icon={<Trash2 />} label="Delete" tone="danger" value="delete" />
+</RadialMenu>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+Props: `RadialMenuProps`
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `anchorX` | `number` | No | - |
+| `anchorY` | `number` | No | - |
+| `children` | `ReactNode` | Yes | React content (JSX, string, number, etc.) |
+| `defaultOpen` | `boolean` | No | - |
+| `label` | `string` | Yes | - |
+| `onOpenChange` | `(open: boolean) => void` | No | - |
+| `open` | `boolean` | No | - |
+| `startAngle` | `number` | No | - |
+| `sweep` | `number` | No | - |
+
+Also accepts all native `<div>` element props.
+
+Props: `RadialMenuItemProps`
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `icon` | `ReactNode` | No | React content (JSX, string, number, etc.) |
+| `label` | `string` | Yes | - |
+| `onSelect` | `(value: string) => void` | No | - |
+| `tone` | `"danger" \| "default"` | No | `danger`, `default` |
+| `value` | `string` | Yes | - |
+
+Also accepts all native `<button>` element props.
+
+{/* api-table:end */}
+
+## Keyboard
+
+The menu follows the WAI-ARIA menu pattern.
+
+| Key | Action |
+| --- | ------ |
+| `ArrowRight`, `ArrowDown` | Next item. Wraps from the last to the first and skips a disabled item. |
+| `ArrowLeft`, `ArrowUp` | Previous item. |
+| `Home`, `End` | First or last item. |
+| `Enter`, `Space` | Run the focused item and close the menu. |
+| `Escape`, `Tab` | Close the menu. Focus goes back to where it was before the menu opened. |
+
+A press outside the menu closes it too. The menu moves focus to its first item when it opens.
+
+## Open state
+
+Leave `open` out and the menu keeps its own state, starting from `defaultOpen`. Set `open` to control it: the menu then asks to close through `onOpenChange(false)` and stays open until you update `open`. `onOpenChange` reports every request in both modes.
+
+<Canvas of={Stories.Controlled} sourceState="shown" />
+
+## Layout
+
+Items sit on a ring clockwise from `startAngle`, in degrees from the top. `sweep` is the number of degrees the items share, `90` to `360`; less than `360` packs them into an arc.
+
+<Canvas of={Stories.Arc} sourceState="shown" />
+
+Each item is a circle `--target-min` wide: 24 px for a pointer, 44 px for touch and 60 px in a spatial mode, set by `data-input` on the root. The radius is plain CSS, so it follows the input mode with no script, and keeps neighbouring circles 8 px apart. Without `anchorX` and `anchorY` the ring is centred in its positioned parent. With both, it is centred on that point of the viewport.
+
+The menu draws at most eight items. A ninth item and a child that is not a `RadialMenuItem` draw nothing, and development builds warn once about each. Put each `RadialMenuItem` directly inside `RadialMenu`, not in a Fragment or a wrapper.
+
+## Disabled item
+
+A disabled item stays in the ring, drawn dimmed. Keys skip it, and no voice command, gesture or agent can run it.
+
+<Canvas of={Stories.WithDisabledItem} sourceState="shown" />
+
+## Danger item
+
+`tone="danger"` marks an action that cannot be undone. A tap or a key runs it at once, because the person chose it with their hand. A voice command, a gesture or an agent has to ask twice: the first `activate` on the item focuses it and says "Delete. Activate again to confirm." in a status message, and a second `activate` on the same item within 5 seconds runs it. Anything else in between, such as `next` or an `activate` on another item, starts over.
+
+<Canvas of={Stories.DangerItem} sourceState="shown" />
+
+## Intents
+
+Inside an `IntentScope` the menu takes four intents, from any source:
+
+| Intent | Does what the key does |
+| ------ | ---------------------- |
+| `next` | Moves focus to the next item, as `ArrowRight` does. |
+| `previous` | Moves focus to the previous item, as `ArrowLeft` does. |
+| `activate` | Runs the focused item, as `Enter` does. With a `target`, runs the item whose label matches it. |
+| `dismiss` | Closes the menu, as `Escape` does. |
+
+A `target` matches an item's visible label as a reader sees it: case, punctuation and characters that do not show are ignored. An intent that no item answers, such as a label no item has or a disabled item, reaches `onIntent` as `"ignored"`, so the app can say "nothing to select".
+
+```tsx
+<IntentScope
+  onIntent={(intent, result) => {
+    if (result === 'ignored') say('Nothing to select')
+  }}
+  providers={providers}
+>
+  <RadialMenu label="Quick actions" defaultOpen>
+    {items}
+  </RadialMenu>
+</IntentScope>
+```
+
+Without an `IntentScope` nothing listens. The menu works by key and pointer alone.
+
+## Accessibility
+
+- The menu is a `role="menu"` named by `label`. Each item is a `role="menuitem"` button.
+- An item's visible text is its accessible name (WCAG 2.5.3), so what a person says and what a screen reader reads match. An `icon` is hidden from assistive technology.
+- One item holds the tab stop (a roving `tabindex`). A disabled item is a disabled button.
+- Every item is at least `--target-min` square (WCAG 2.5.8) and its press area is the whole circle.
+- Focus returns to the element that had it before the menu opened.
+- A danger item that waits for its second `activate` says so in a `role="status"` message beside the menu.
+- Colours come from design tokens. A danger item uses the `destructive` tokens, and its text says what it does.
+
+## Native
+
+`@vllnt/ui-native` ships a `RadialMenu` and `IntentScope` with the same props and the same four intents. The ring uses `polarAngles` and `polarRadius` from `@vllnt/ui-core/spatial`, each item is an `InteractivePressable` of at least 44 pt, and the screen reader reaches `activate`, `dismiss`, `increment` and `decrement` as accessibility actions.

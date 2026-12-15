@@ -91,6 +91,19 @@ export {
   type RovingFocusOptions,
   type RovingOrientation,
 } from "./lib/roving-focus";
+export {
+  type InputIntent,
+  type InputIntentName,
+  type IntentHandlers,
+  type IntentProvider,
+  type IntentResult,
+  IntentScope,
+  type IntentScopeProps,
+  type IntentSource,
+  type IntentTargetOptions,
+  normalizeIntentTarget,
+  useIntentTarget,
+} from "./lib/intent-scope";
 // ui-sdk compat helpers: the Radix-shaped API (asChild, data-state, focus and
 // dismissal callbacks) that the kit's components build on ui-sdk parts with.
 export {

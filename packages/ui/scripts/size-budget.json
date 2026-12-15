@@ -23,6 +23,16 @@
     { "name": "DataRing", "export": "DataRing", "maxBytes": 4779 },
     { "name": "Dialog", "export": "Dialog", "maxBytes": 97466 },
     {
+      "name": "IntentScope",
+      "export": "IntentScope, useIntentTarget",
+      "maxBytes": 1300
+    },
+    {
+      "name": "RadialMenu",
+      "export": "RadialMenu, RadialMenuItem",
+      "maxBytes": 8500
+    },
+    {
       "name": "Screen: Button, Card, Input, Select, Dialog",
       "export": "Button, Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, Input, Select, SelectContent, SelectItem, SelectTrigger, SelectValue",
       "gateGzip": true,

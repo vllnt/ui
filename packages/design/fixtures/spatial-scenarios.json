@@ -1,0 +1,105 @@
+{
+  "$comment": "The A4 parity matrix (docs/foundations/SPATIAL.md 4.2). Each scenario runs once by key and once by intent, in a fresh component built from `setup`. Both runs must give the same `log`, and it must be the one written here. Log lines: `select:<value>` when an item runs, `open:<true|false>` when the menu asks to open or close. A component whose contract lists `intents` needs a scenario for each intent it lists. Web (packages/ui) and native (packages/ui-native) both run every row.",
+  "version": 1,
+  "setups": {
+    "radial-menu": {
+      "items": [
+        { "value": "copy", "label": "Copy" },
+        { "value": "paste", "label": "Paste" },
+        { "value": "archive", "label": "Archive", "disabled": true },
+        { "value": "cut", "label": "Cut" }
+      ]
+    }
+  },
+  "scenarios": [
+    {
+      "name": "next, then activate, runs the next item",
+      "component": "radial-menu",
+      "key": ["ArrowRight", "Enter"],
+      "intent": [{ "intent": "next" }, { "intent": "activate" }],
+      "log": ["select:paste", "open:false"]
+    },
+    {
+      "name": "next also moves with the down arrow",
+      "component": "radial-menu",
+      "key": ["ArrowDown", "Enter"],
+      "intent": [{ "intent": "next" }, { "intent": "activate" }],
+      "log": ["select:paste", "open:false"]
+    },
+    {
+      "name": "next skips a disabled item",
+      "component": "radial-menu",
+      "key": ["ArrowRight", "ArrowRight", "Enter"],
+      "intent": [{ "intent": "next" }, { "intent": "next" }, { "intent": "activate" }],
+      "log": ["select:cut", "open:false"]
+    },
+    {
+      "name": "next wraps from the last item to the first",
+      "component": "radial-menu",
+      "key": ["ArrowRight", "ArrowRight", "ArrowRight", "Enter"],
+      "intent": [
+        { "intent": "next" },
+        { "intent": "next" },
+        { "intent": "next" },
+        { "intent": "activate" }
+      ],
+      "log": ["select:copy", "open:false"]
+    },
+    {
+      "name": "previous wraps from the first item to the last",
+      "component": "radial-menu",
+      "key": ["ArrowLeft", "Enter"],
+      "intent": [{ "intent": "previous" }, { "intent": "activate" }],
+      "log": ["select:cut", "open:false"]
+    },
+    {
+      "name": "previous also moves with the up arrow",
+      "component": "radial-menu",
+      "key": ["ArrowUp", "Enter"],
+      "intent": [{ "intent": "previous" }, { "intent": "activate" }],
+      "log": ["select:cut", "open:false"]
+    },
+    {
+      "name": "activate runs the focused item, as the space key does",
+      "component": "radial-menu",
+      "key": [" "],
+      "intent": [{ "intent": "activate" }],
+      "log": ["select:copy", "open:false"]
+    },
+    {
+      "name": "activate with a label runs that item",
+      "component": "radial-menu",
+      "key": ["ArrowRight", "ArrowRight", "Enter"],
+      "intent": [{ "intent": "activate", "target": "cut" }],
+      "log": ["select:cut", "open:false"]
+    },
+    {
+      "name": "a label is matched as a reader sees it",
+      "component": "radial-menu",
+      "key": ["ArrowRight", "ArrowRight", "Enter"],
+      "intent": [{ "intent": "activate", "target": " C​u‍t. " }],
+      "log": ["select:cut", "open:false"]
+    },
+    {
+      "name": "dismiss closes the menu, as escape does",
+      "component": "radial-menu",
+      "key": ["Escape"],
+      "intent": [{ "intent": "dismiss" }],
+      "log": ["open:false"]
+    },
+    {
+      "name": "a disabled item cannot be run, by key or by label",
+      "component": "radial-menu",
+      "key": [],
+      "intent": [{ "intent": "activate", "target": "archive" }],
+      "log": []
+    },
+    {
+      "name": "a label no item has runs nothing",
+      "component": "radial-menu",
+      "key": [],
+      "intent": [{ "intent": "activate", "target": "share" }],
+      "log": []
+    }
+  ]
+}
