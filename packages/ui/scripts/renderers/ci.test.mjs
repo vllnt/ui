@@ -141,6 +141,35 @@ test("the renderer job runs on the filter output and the required gate waits for
   assert.match(jobBlock("required"), /^\s+needs:\s*\[[^\]]*\brenderers\b[^\]]*\]/m);
 });
 
+test("the Vue renderer sources and fixtures run the renderer gates", () => {
+  assert.deepEqual(detect(["packages/ui-vue/src/generated/badge.ts"]), only("true", "false"));
+  assert.deepEqual(detect(["packages/ui-vue/src/slot.ts"]), only("true", "false"));
+  assert.deepEqual(detect(["packages/ui-vue/package.json"]), only("true", "false"));
+  assert.deepEqual(detect(["packages/ui/test/fixtures/renderers/vue/adapter.ts"]), only("true"));
+});
+
+test("the renderer gates run once per target, and neither leg stops the other", () => {
+  const job = jobBlock("renderers");
+  const legs = [...job.matchAll(/^\s+- target:\s*(\S+)\s*\n\s+name:\s*(.+?)\s*$/gm)].map(([, target, name]) => [target, name]);
+  assert.deepEqual(legs, [["wc", "Renderer Gates (Web Components)"], ["vue", "Renderer Gates (Vue)"]]);
+  assert.match(job, /^\s+fail-fast:\s*false\s*$/m);
+  assert.match(job, /^\s+max-parallel:\s*2\s*$/m);
+});
+
+test("each leg keeps its check name, verifies its own target and uploads its own evidence", () => {
+  const job = jobBlock("renderers");
+  assert.match(job, /^ {4}name:\s*\$\{\{\s*matrix\.name\s*\}\}\s*$/m);
+  assert.match(job, /^\s+run:\s*pnpm renderers verify \$\{\{\s*matrix\.target\s*\}\}\s*$/m);
+  assert.match(job, /^\s+name:\s*renderer-evidence-\$\{\{\s*matrix\.target\s*\}\}\s*$/m);
+  assert.doesNotMatch(job, /pnpm renderers verify wc/);
+});
+
+test("required reads the whole renderer matrix as one result", () => {
+  const block = jobBlock("required");
+  assert.match(block, /^\s+RENDERERS_RESULT:\s*\$\{\{\s*needs\.renderers\.result\s*\}\}\s*$/m);
+  assert.match(block, /^\s+needs:\s*\[[^\]]*\brenderers\b[^\]]*\]/m);
+});
+
 test("required passes when every lane passed or was skipped as unaffected", () => {
   const passed = ["success", "success", "skipped", "success"];
   assert.equal(required({ results: passed, affected: "true", renderers: "success" }), 0);
