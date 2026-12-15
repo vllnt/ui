@@ -50,7 +50,5 @@ window.rendererAdditional = adapter((input: AdditionalInput): Spec => {
   };
 });
 
-document.head.append(Object.assign(document.createElement("style"), { textContent: "[data-mount] > span { position: relative; left: 1px }" }));
-
 const registrations: SolidRegistrations = { mount: mountBehavior };
 Object.assign(window, { solidRegistrations: registrations });
