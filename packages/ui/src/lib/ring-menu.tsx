@@ -24,8 +24,18 @@ const DANGER_WINDOW = 5000;
 const ITEM_TRANSFORM =
   "translate(calc(var(--r) * sin(var(--a)) - 50%), calc(var(--r) * cos(var(--a)) * -1 - 50%))";
 
+/**
+ * Moves a label from the centre of its item to outside the circle, on the
+ * ray from the hub through the item: out by half the item plus 8 px, then by
+ * half the label's own size in each direction the ray leans. The shift is full
+ * once the ray is 30° off an axis, so a label beside or above its item meets
+ * the ray at an edge or a corner and never cuts back into the circle.
+ */
+const LABEL_TRANSFORM =
+  "translate(calc((var(--target-min, 1.5rem) / 2 + 0.5rem) * sin(var(--a)) + 50% * clamp(-1, 2 * sin(var(--a)), 1) - 50%), calc((var(--target-min, 1.5rem) / 2 + 0.5rem) * cos(var(--a)) * -1 - 50% * clamp(-1, 2 * cos(var(--a)), 1) - 50%))";
+
 const ITEM_CLASS =
-  "absolute left-0 top-0 grid size-[var(--target-min,1.5rem)] place-items-center rounded-full border bg-background text-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50 data-[pending]:bg-destructive data-[pending]:text-destructive-foreground forced-colors:data-[pending]:bg-[color:Highlight] forced-colors:data-[pending]:text-[color:HighlightText]";
+  "absolute left-0 top-0 grid size-[var(--target-min,1.5rem)] place-items-center rounded-full border bg-background text-foreground transition-colors hover:z-10 focus-visible:z-10 data-[pending]:z-10 hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50 data-[pending]:bg-destructive data-[pending]:text-destructive-foreground forced-colors:data-[pending]:bg-[color:Highlight] forced-colors:data-[pending]:text-[color:HighlightText]";
 
 /** Style of a ring item: `--a` is its angle and `--r` the radius of its ring. */
 export type RingStyle = CSSProperties & { "--a"?: string; "--r"?: string };
@@ -248,7 +258,10 @@ export function RingFace({
           {icon}
         </span>
       )}
-      <span className="pointer-events-none absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap text-xs text-foreground">
+      <span
+        className="pointer-events-none absolute left-1/2 top-1/2 whitespace-nowrap text-xs text-foreground"
+        style={{ transform: LABEL_TRANSFORM }}
+      >
         {label}
       </span>
     </>
