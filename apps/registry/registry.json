@@ -4361,11 +4361,11 @@
       "docs": "Requires @vllnt/ui 0.5.0 or newer. If your app is older, run npm install @vllnt/ui@^0.5.0 or pnpm add @vllnt/ui@^0.5.0.",
       "native": {
         "availability": "package",
-        "channel": "canary",
+        "channel": "stable",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
         "source": "src/components/atoms/glass-panel/glass-panel.tsx",
-        "status": "experimental"
+        "status": "stable"
       }
     },
     {
@@ -4731,11 +4731,11 @@
       },
       "native": {
         "availability": "package",
-        "channel": "canary",
+        "channel": "stable",
         "compatibility": "native-adapted",
         "package": "@vllnt/ui-native",
         "source": "src/components/molecules/holo-panel/holo-panel.tsx",
-        "status": "experimental"
+        "status": "stable"
       },
       "docs": "Requires @vllnt/ui 0.5.0 or newer. If your app is older, run npm install @vllnt/ui@^0.5.0 or pnpm add @vllnt/ui@^0.5.0."
     },
