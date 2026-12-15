@@ -42,6 +42,18 @@
       "import": "./src/agent.ts",
       "default": "./src/agent.ts"
     },
+    "./spatial": {
+      "types": "./src/spatial.ts",
+      "react-native": "./src/spatial.ts",
+      "import": "./src/spatial.ts",
+      "default": "./src/spatial.ts"
+    },
+    "./scene": {
+      "types": "./src/scene.ts",
+      "react-native": "./src/scene.ts",
+      "import": "./src/scene.ts",
+      "default": "./src/scene.ts"
+    },
     "./tokens.json": "./tokens.json",
     "./contracts.json": "./component-contracts.json"
   },
@@ -70,6 +82,18 @@
         "react-native": "./dist/agent.js",
         "import": "./dist/agent.js",
         "default": "./dist/agent.js"
+      },
+      "./spatial": {
+        "types": "./dist/spatial.d.ts",
+        "react-native": "./dist/spatial.js",
+        "import": "./dist/spatial.js",
+        "default": "./dist/spatial.js"
+      },
+      "./scene": {
+        "types": "./dist/scene.d.ts",
+        "react-native": "./dist/scene.js",
+        "import": "./dist/scene.js",
+        "default": "./dist/scene.js"
       },
       "./tokens.json": "./tokens.json",
       "./contracts.json": "./component-contracts.json"

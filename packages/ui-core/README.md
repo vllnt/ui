@@ -90,6 +90,44 @@ For `text-end.citations`, project each validated citation source to `source.add`
 
 Cited upstream shapes were checked against AI SDK 7.1.4, React bindings 4.0.200, AI SDK Provider 4.0.40, and AG-UI Core 1.0.5. [AI SDK declarations](https://unpkg.com/ai@7.1.4/dist/index-Bczx81p2.d.ts) · [React bindings](https://unpkg.com/@ai-sdk/react@4.0.200/dist/index.d.ts) · [AI SDK Provider](https://unpkg.com/@ai-sdk/provider@4.0.40/dist/index.d.ts) · [AG-UI declarations](https://unpkg.com/@ag-ui/core@1.0.5/dist/version-DEKfpZNa.d.ts)
 
+## Spatial input and layout
+
+Two subpaths hold the plain-data parts of spatial work. Both have zero dependencies and load no renderer or 3D engine. A bundle that does not import them never loads them.
+
+- `@vllnt/ui-core/spatial` — intents, a gesture map, a voice matcher and ring layout.
+- `@vllnt/ui-core/scene` — the scene description an agent sends, with its validator.
+
+```ts
+import {
+  gestureToIntent,
+  matchVoiceIntent,
+  normalizeIntentTarget,
+  polarAngles,
+  polarRadius,
+} from "@vllnt/ui-core/spatial";
+
+matchVoiceIntent("Select Copy."); // { intent: "activate", source: "voice", target: "copy" }
+matchVoiceIntent("go to the next item"); // undefined
+gestureToIntent({ kind: "pinch", phase: "end" }); // { intent: "activate", source: "gesture" }
+normalizeIntentTarget("Don’t save"); // "don't save"
+
+const angles = polarAngles({ count: 6 }); // [0, 60, 120, 180, 240, 300]
+const radius = polarRadius({ count: 6, targetMin: 44, gap: 8 }); // about 52
+```
+
+- **Intents.** `activate`, `dismiss`, `next` and `previous`, from an `agent`, a `gesture` or a `voice`. Each runs the same action as a key. `intentKeys` lists those keys.
+- **Fails closed.** A gesture counts when it ends, never while it starts, moves or cancels. A voice phrase must match the whole utterance. Anything else gives `undefined`. `createManualIntentProvider` sends intents from tests, demos and agents.
+- **One form for targets.** `normalizeIntentTarget` turns a label, a spoken target, a gesture target or an agent target into one form: lowercase, words only, `’` read as `'`. Compare targets only after it. A voice target such as "select next" keeps `"next"` as a target, so it is an `activate` on the item named "next".
+- **Ring layout.** `polarAngles` places items clockwise from the top. `polarRadius` gives the smallest radius that keeps round items `targetMin + gap` apart, centre to centre, so a circle of that size around each item never touches the next one. A ring holds at most `MAX_ITEMS_PER_RING` (8). Bad input, a `startAngle` that is not finite included, throws a `RangeError`.
+
+```ts
+import { depthOffset, sortByDepth, validateSceneSpec } from "@vllnt/ui-core/scene";
+
+validateSceneSpec(snapshot.state); // [] when valid
+```
+
+- **Scenes.** `SceneSpec` is plain JSON, so an agent stream carries it in `state.snapshot` and `state.patch`. `validateSceneSpec(snapshot.state)` lists each problem with its path and what is wrong. It rejects unknown keys, repeated ids, repeated intents and arrays with holes. `depthOffset` turns a depth step into metres and `sortByDepth` orders items back to front.
+
 ## Component contracts
 
 `component-contracts.json` (also `componentContracts`) describes each component once, for every renderer. An agent can read it to learn what a component is for, which props it takes on each platform, and what it needs to be accessible. Its JSON Schema is `component-contracts.schema.json`; `validateComponentContracts(value)` checks the same rules with no dependency and returns a list of problems (empty when valid).

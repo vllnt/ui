@@ -10,7 +10,7 @@ import { assertFile, checkPackedPackage } from "../../../scripts/packed-package.
 const themeRuntimeExports = ["createNativeTheme", "darkTheme", "lightTheme"];
 const rootOnlyExports = ["componentContracts", "designTokens", "tamaguiThemes", "tamaguiTokens"];
 
-// Resolve both subpaths from a consumer using only the extracted tarball.
+// Resolve every subpath from a consumer using only the extracted tarball.
 async function assertSubpathsResolve(packedDirectory) {
   const consumer = join(dirname(packedDirectory), "consumer");
   const linked = join(consumer, "node_modules/@vllnt/ui-core");
@@ -21,9 +21,11 @@ async function assertSubpathsResolve(packedDirectory) {
   await writeFile(runtimeEntry, [
     'export * as theme from "@vllnt/ui-core/theme";',
     'export * as agent from "@vllnt/ui-core/agent";',
+    'export * as spatial from "@vllnt/ui-core/spatial";',
+    'export * as scene from "@vllnt/ui-core/scene";',
     "",
   ].join("\n"));
-  const { theme, agent } = await import(pathToFileURL(runtimeEntry).href);
+  const { theme, agent, spatial, scene } = await import(pathToFileURL(runtimeEntry).href);
   const missing = themeRuntimeExports.filter((name) => !(name in theme));
   if (missing.length > 0) {
     throw new Error(`Packed ./theme runtime is missing: ${missing.join(", ")}.`);
@@ -39,6 +41,24 @@ async function assertSubpathsResolve(packedDirectory) {
   if (!isDeepStrictEqual(result, { ok: true, snapshot: { ...snapshot, lastSeq: 1, state } })) {
     throw new Error("Packed ./agent did not fold the smoke event.");
   }
+  if (!isDeepStrictEqual(spatial.matchVoiceIntent("Select Copy."), { intent: "activate", source: "voice", target: "copy" })) {
+    throw new Error("Packed ./spatial did not match the smoke phrase.");
+  }
+  if (!isDeepStrictEqual(spatial.polarAngles({ count: 4 }), [0, 90, 180, 270])) {
+    throw new Error("Packed ./spatial polarAngles returned the wrong angles.");
+  }
+  if (spatial.normalizeIntentTarget("Don’t save") !== "don't save") {
+    throw new Error("Packed ./spatial normalizeIntentTarget returned the wrong form.");
+  }
+  if (scene.validateSceneSpec({ nodes: [], version: 1 }).length !== 0) {
+    throw new Error("Packed ./scene rejected an empty scene.");
+  }
+  if (scene.validateSceneSpec({ nodes: [], version: 1, extra: true }).length !== 1) {
+    throw new Error("Packed ./scene did not reject an unknown key.");
+  }
+  if (scene.depthOffset("z-4") !== 0.032) {
+    throw new Error("Packed ./scene depthOffset returned the wrong offset.");
+  }
 
   const typesEntry = join(consumer, "types.ts");
   await writeFile(
@@ -46,6 +66,12 @@ async function assertSubpathsResolve(packedDirectory) {
     [
       'import { createNativeTheme, type NativeTheme, type ThemeColorScheme } from "@vllnt/ui-core/theme";',
       'import { createAgentUiSnapshot, reduceAgentUiEvent, type AgentUiEventV1, type AgentUiPart, type FoldResult } from "@vllnt/ui-core/agent";',
+      'import { matchVoiceIntent, polarRadius, type InputIntent } from "@vllnt/ui-core/spatial";',
+      'import { validateSceneSpec, type SceneSpec } from "@vllnt/ui-core/scene";',
+      'export const heard: InputIntent | undefined = matchVoiceIntent("next");',
+      "export const radius: number = polarRadius({ count: 6, gap: 8, targetMin: 44 });",
+      'const scene: SceneSpec = { nodes: [{ id: "menu", kind: "panel", label: "Menu", placement: { depth: "z-2", position: [0, 1.5, -2] } }], version: 1 };',
+      "export const problems: readonly string[] = validateSceneSpec(scene);",
       'const scheme: ThemeColorScheme = "dark";',
       "const theme: NativeTheme = createNativeTheme(scheme);",
       "export const background: string = theme.colors.background;",
@@ -139,7 +165,9 @@ await checkPackedPackage({
 
     const themeExport = manifest.exports?.["./theme"];
     const agentExport = manifest.exports?.["./agent"];
-    for (const [subpath, entry] of [["./theme", themeExport], ["./agent", agentExport]]) {
+    const spatialExport = manifest.exports?.["./spatial"];
+    const sceneExport = manifest.exports?.["./scene"];
+    for (const [subpath, entry] of [["./theme", themeExport], ["./agent", agentExport], ["./spatial", spatialExport], ["./scene", sceneExport]]) {
       for (const condition of ["types", "react-native", "import", "default"]) {
         const target = entry?.[condition];
         if (typeof target !== "string" || !target.startsWith("./dist/")) {
@@ -170,16 +198,23 @@ await checkPackedPackage({
     await assertGraphExcludes(join(packedDirectory, themeExport.import), rootOnlyExports);
     const agentExports = ["AgentUiEventV1", "createAgentUiSnapshot", "reduceAgentUiEvent"];
     const tokenExports = [...rootOnlyExports, ...themeRuntimeExports, "nativeTokens"];
+    const spatialExports = ["createManualIntentProvider", "matchVoiceIntent", "normalizeIntentTarget", "polarRadius"];
+    const sceneExports = ["depthOffset", "sortByDepth", "validateSceneSpec"];
+    const spatialFamily = [...spatialExports, ...sceneExports];
     for (const condition of ["types", "react-native", "import", "default"]) {
-      await assertGraphExcludes(join(packedDirectory, agentExport[condition]), tokenExports);
-      await assertGraphExcludes(join(packedDirectory, themeExport[condition]), agentExports);
+      await assertGraphExcludes(join(packedDirectory, agentExport[condition]), [...tokenExports, ...spatialFamily]);
+      await assertGraphExcludes(join(packedDirectory, themeExport[condition]), [...agentExports, ...spatialFamily]);
+      await assertGraphExcludes(join(packedDirectory, spatialExport[condition]), [...tokenExports, ...agentExports, ...sceneExports]);
+      // ./scene's declarations name `InputIntentName` from ./spatial; only its runtime must stay apart.
+      const sceneForbidden = condition === "types" ? [...tokenExports, ...agentExports] : [...tokenExports, ...agentExports, ...spatialExports];
+      await assertGraphExcludes(join(packedDirectory, sceneExport[condition]), sceneForbidden);
     }
     for (const condition of ["types", "import"]) {
-      await assertGraphExcludes(join(packedDirectory, manifest.exports["."][condition]), agentExports);
+      await assertGraphExcludes(join(packedDirectory, manifest.exports["."][condition]), [...agentExports, ...spatialFamily]);
     }
 
     console.log(
-      `Packed core resolves ./agent and ./theme in Node ESM and TypeScript, with isolated agent graphs, relative-only dist imports and zero runtime dependencies (${manifest.version}).`,
+      `Packed core resolves ./agent, ./spatial, ./scene and ./theme in Node ESM and TypeScript, with isolated graphs, relative-only dist imports and zero runtime dependencies (${manifest.version}).`,
     );
   },
 });
