@@ -1,4 +1,8 @@
-import { type ReactElement, useState } from "react";
+import { type ReactElement, useMemo, useState } from "react";
+
+import { createManualIntentProvider } from "@vllnt/ui-core/spatial";
+
+import { IntentScope } from "../../../lib/intent-scope";
 
 import { RadialMenu, RadialMenuItem } from "./radial-menu";
 
@@ -34,6 +38,45 @@ export function RingPreview({
       </RadialMenu>
       <p className="absolute bottom-0 left-0 text-sm">Last action: {last}</p>
     </div>
+  );
+}
+
+/**
+ * An open menu with a danger item, and a button that sends the voice `activate`
+ * intent that arms it. A press outside the ring closes it, so a spec dispatches
+ * the click and sends no pointer events.
+ */
+export function DangerPreview(): ReactElement {
+  const provider = useMemo(() => createManualIntentProvider(), []);
+  const providers = useMemo(() => [provider], [provider]);
+  const [last, setLast] = useState("none");
+  return (
+    <IntentScope providers={providers}>
+      <div className="relative h-[400px] w-[400px]">
+        <button
+          onClick={() => {
+            provider.send({
+              intent: "activate",
+              source: "voice",
+              target: "Delete",
+            });
+          }}
+          type="button"
+        >
+          Say delete
+        </button>
+        <RadialMenu defaultOpen label="Quick actions">
+          <RadialMenuItem label="Copy" onSelect={setLast} value="copy" />
+          <RadialMenuItem
+            label="Delete"
+            onSelect={setLast}
+            tone="danger"
+            value="delete"
+          />
+        </RadialMenu>
+        <p className="absolute bottom-0 left-0 text-sm">Last action: {last}</p>
+      </div>
+    </IntentScope>
   );
 }
 
