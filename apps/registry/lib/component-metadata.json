@@ -7952,6 +7952,10 @@
         "name": "Over Threshold"
       },
       {
+        "id": "canvas-thresholdring--neutral-threshold",
+        "name": "Neutral Threshold"
+      },
+      {
         "id": "canvas-thresholdring--no-threshold",
         "name": "No Threshold"
       }

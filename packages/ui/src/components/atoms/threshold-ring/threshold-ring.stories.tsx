@@ -39,6 +39,15 @@ export const OverThreshold: Story = {
   },
 };
 
+export const NeutralThreshold: Story = {
+  args: {
+    centerLabel: "82%",
+    threshold: 0.7,
+    tone: "neutral",
+    value: 0.82,
+  },
+};
+
 export const NoThreshold: Story = {
   args: {
     centerLabel: "50%",
