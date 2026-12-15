@@ -22,7 +22,7 @@ import {
 import { resolveBadgeStyles } from "./resolve-badge.ts";
 import { checkRendererCssSize } from "./size.ts";
 import { compileStyles } from "./styles.ts";
-import { cssAtGrowth } from "./targets/wc/build.ts";
+import { cssAtGrowth } from "./targets/measure.ts";
 
 type StyleProps = NonNullable<Parameters<typeof resolveBadgeStyles>[0]>;
 
