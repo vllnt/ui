@@ -10,8 +10,8 @@
       "@vllnt/ui-vue ./dist/badge.js": { "bytes": 19410, "gzipBytes": 7152 },
       "@vllnt/ui-vue ./dist/button.js": { "bytes": 20899, "gzipBytes": 7673 },
       "@vllnt/ui-vue ./dist/heading.js": { "bytes": 19642, "gzipBytes": 7151 },
-      "@vllnt/ui-svelte ./dist/index.js": { "bytes": 19221, "gzipBytes": 7069 },
-      "@vllnt/ui-svelte ./dist/Badge.svelte": { "bytes": 19223, "gzipBytes": 7075 },
+      "@vllnt/ui-svelte ./dist/index.js": { "bytes": 23705, "gzipBytes": 8549 },
+      "@vllnt/ui-svelte ./dist/Badge.svelte": { "bytes": 19824, "gzipBytes": 7358 },
       "@vllnt/ui-solid ./dist/index.js": { "bytes": 18962, "gzipBytes": 6942 },
       "@vllnt/ui-solid ./dist/badge.js": { "bytes": 18962, "gzipBytes": 6941 }
     }

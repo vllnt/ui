@@ -3,17 +3,20 @@ import { join } from "node:path";
 
 const [command, target, ...extra] = process.argv.slice(2);
 const test = command === "test";
+const generated = ["wc", "vue", "svelte"];
 let args: string[] | undefined;
 if (extra.length === 0) {
   if (test && (target === "model" || target === "styles" || target === "manifests" || target === "isolation")) {
     args = ["--test", join(import.meta.dirname, `${target}.test.ts`)];
   } else if (test && target === "vue") {
     args = ["--test", ...["emit.test.ts", "vue/generate.test.ts", "vue/dom.test.ts", "vue/size.test.ts", "vue/behavior.test.ts"].map((file) => join(import.meta.dirname, "targets", file))];
+  } else if (test && target === "svelte") {
+    args = ["--test", ...["emit.test.ts", "svelte/generate.test.ts", "svelte/dom.test.ts", "svelte/size.test.ts", "svelte/behavior.test.ts"].map((file) => join(import.meta.dirname, "targets", file))];
   } else if (test && target === "parity") {
     args = [join(import.meta.dirname, "parity/main.ts"), command];
-  } else if (command === "verify" && (target === "react" || target === "wc" || target === "vue")) {
+  } else if (command === "verify" && (target === "react" || (target && generated.includes(target)))) {
     args = [join(import.meta.dirname, "parity/verify.ts"), target];
-  } else if ((target === "wc" || target === "vue") && (command === "generate" || command === "check" || command === "measure" || command === "pack")) {
+  } else if (target && generated.includes(target) && (command === "generate" || command === "check" || command === "measure" || command === "pack")) {
     args = [join(import.meta.dirname, `targets/${target}/command.ts`), command];
   }
 }
@@ -21,12 +24,12 @@ if (extra.length === 0) {
 if (!args) {
   const received = process.argv.slice(2).join(" ") || "no command";
   console.error(
-    `Unsupported renderer command (${received}). Usage: pnpm renderers test <model|styles|manifests|isolation|vue|parity>, verify <react|wc|vue>, or <generate|check|measure|pack> <wc|vue>`,
+    `Unsupported renderer command (${received}). Usage: pnpm renderers test <model|styles|manifests|isolation|vue|svelte|parity>, verify <react|wc|vue|svelte>, or <generate|check|measure|pack> <wc|vue|svelte>`,
   );
   process.exitCode = 1;
 } else {
   const env = { ...process.env };
-  if (target === "react" || target === "parity" || target === "wc" || target === "vue") delete env.NODE_PATH;
+  if (target === "react" || target === "parity" || (target && generated.includes(target))) delete env.NODE_PATH;
   const result = spawnSync(process.execPath, ["--import", "tsx", ...args], { env, stdio: "inherit" });
   if (result.error) console.error(result.error.message);
   process.exitCode = result.status ?? 1;
