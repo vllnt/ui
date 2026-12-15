@@ -1,8 +1,13 @@
 import { lightTheme } from "@vllnt/ui-core";
+import type { ReactElement } from "react";
 import type { TextStyle } from "react-native";
 
 import { Drawer } from "../components/atoms/drawer/drawer";
 import { Sheet } from "../components/atoms/sheet/sheet";
+import { SidebarProvider } from "../components/atoms/sidebar-provider/sidebar-provider";
+import { ContentIntro } from "../components/molecules/content-intro/content-intro";
+import { Sidebar } from "../components/molecules/sidebar/sidebar";
+import type { MaterialProps } from "../primitives/material";
 
 import { renderOnGlass, viewStyles } from "./glass-scene";
 
@@ -40,6 +45,46 @@ const DRAWER_CORNERS = {
   top: ["borderBottomLeftRadius", "borderBottomRightRadius"],
 } as const;
 
+const noop = (): void => undefined;
+
+type EdgeCase = {
+  readonly build: (props: MaterialProps) => ReactElement;
+  /** The one border the web component draws. */
+  readonly edge: (typeof WIDTHS)[number];
+  readonly name: string;
+};
+
+const EDGE_CASES = [
+  {
+    build: (props) => (
+      <ContentIntro
+        {...props}
+        completedSections={new Set<string>()}
+        estimatedTime="5 min"
+        onGoToSection={noop}
+        onStart={noop}
+        renderIntroContent={() => null}
+        sections={[{ id: "one", title: "One" }]}
+        title="Intro"
+      />
+    ),
+    edge: "borderTopWidth",
+    name: "ContentIntro footer",
+  },
+  {
+    build: (props) => (
+      <SidebarProvider defaultOpen>
+        <Sidebar
+          {...props}
+          sections={[{ id: "main", items: [{ id: "home", label: "Home" }] }]}
+        />
+      </SidebarProvider>
+    ),
+    edge: "borderRightWidth",
+    name: "Sidebar",
+  },
+] as const satisfies readonly EdgeCase[];
+
 function stylesWith(key: "borderColor", value: string): readonly TextStyle[] {
   return viewStyles().filter((style) => style[key] === value);
 }
@@ -71,6 +116,24 @@ describe.each(SIDES)("Sheet on the %s edge", (side) => {
       const style = only(stylesWith("borderColor", hairline));
       for (const width of WIDTHS) {
         expect(style[width]).toBe(width === SHEET_OPEN_EDGE[side] ? 1 : 0);
+      }
+      expect(style).not.toHaveProperty("borderWidth");
+    },
+  );
+});
+
+describe.each(EDGE_CASES)("$name hairline", ({ build, edge }) => {
+  it.each([
+    ["glass", {}, glass.hairline],
+    ["solid", { material: "solid" }, glass.solid.hairline],
+  ] as const)(
+    "is drawn on the web edge only, on %s",
+    async (_name, props, hairline) => {
+      await renderOnGlass(build(props));
+
+      const style = only(stylesWith("borderColor", hairline));
+      for (const width of WIDTHS) {
+        expect(style[width]).toBe(width === edge ? 1 : 0);
       }
       expect(style).not.toHaveProperty("borderWidth");
     },
