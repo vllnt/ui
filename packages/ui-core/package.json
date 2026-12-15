@@ -61,7 +61,10 @@
       "default": "./src/list.ts"
     },
     "./tokens.json": "./tokens.json",
-    "./contracts.json": "./component-contracts.json"
+    "./tokens.schema.json": "./tokens.schema.json",
+    "./contracts.json": "./component-contracts.json",
+    "./contracts.schema.json": "./component-contracts.schema.json",
+    "./package.json": "./package.json"
   },
   "publishConfig": {
     "registry": "https://registry.npmjs.org",
@@ -108,7 +111,10 @@
         "default": "./dist/list.js"
       },
       "./tokens.json": "./tokens.json",
-      "./contracts.json": "./component-contracts.json"
+      "./tokens.schema.json": "./tokens.schema.json",
+      "./contracts.json": "./component-contracts.json",
+      "./contracts.schema.json": "./component-contracts.schema.json",
+      "./package.json": "./package.json"
     }
   },
   "files": [

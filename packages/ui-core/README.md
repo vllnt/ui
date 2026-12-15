@@ -31,7 +31,7 @@ const theme = createNativeTheme("dark", {
 });
 ```
 
-Exports include the authored token object, generated React Native-compatible themes, the component contracts with their types and validator, and renderer-neutral option unions (`ButtonVariant`, `ButtonSize`, and so on) derived from the contracts. The JSON contracts are also available from `@vllnt/ui-core/tokens.json` and `@vllnt/ui-core/contracts.json`.
+Exports include the authored token object, generated React Native-compatible themes, the component contracts with their types and validator, and renderer-neutral option unions (`ButtonVariant`, `ButtonSize`, and so on) derived from the contracts. The JSON files are also available from `@vllnt/ui-core/tokens.json`, `@vllnt/ui-core/tokens.schema.json`, `@vllnt/ui-core/contracts.json` and `@vllnt/ui-core/contracts.schema.json`, and `@vllnt/ui-core/package.json` gives the installed version.
 
 A renderer that only needs the native themes can import `createNativeTheme`, `lightTheme`, `darkTheme` and their types from `@vllnt/ui-core/theme`. That entry loads the native tokens only, not the web tokens, contracts or Tamagui tables, which keeps bundles small in bundlers that do not tree-shake, such as Metro.
 
@@ -144,7 +144,7 @@ rovingTarget({ current: 2, enabled: [true, true, true], key: "ArrowRight", loop:
 
 ## Component contracts
 
-`component-contracts.json` (also `componentContracts`) describes each component once, for every renderer. An agent can read it to learn what a component is for, which props it takes on each platform, and what it needs to be accessible. Its JSON Schema is `component-contracts.schema.json`; `validateComponentContracts(value)` checks the same rules with no dependency and returns a list of problems (empty when valid).
+`component-contracts.json` (also `componentContracts`) describes each component once, for every renderer. An agent can read it to learn what a component is for, which props it takes on each platform, and what it needs to be accessible. Its JSON Schema is `component-contracts.schema.json` (also `@vllnt/ui-core/contracts.schema.json`); `validateComponentContracts(value)` checks the same rules with no dependency and returns a list of problems (empty when valid).
 
 Contracts are keyed by kebab-case id. Each one has:
 

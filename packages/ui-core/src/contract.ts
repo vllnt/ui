@@ -155,7 +155,7 @@ function checkDescribed(
       }),
       ...(isText(entry.description)
         ? []
-        : [`${path}.${name}.description must be non-empty text.`]),
+        : [`${path}.${name}.description must be text that is not blank.`]),
     ];
   });
 }
@@ -173,7 +173,7 @@ function checkValues(property: Shape, path: string): string[] {
   return [
     ...(values.every((value) => typeof value === "number" || isText(value))
       ? []
-      : [`${path}.values must hold strings or numbers.`]),
+      : [`${path}.values must hold numbers or text that is not blank.`]),
     ...(new Set(values).size === values.length
       ? []
       : [`${path}.values must be unique.`]),
@@ -204,7 +204,7 @@ function checkProperty(property: unknown, path: string): string[] {
     }),
     ...(isText(property.description)
       ? []
-      : [`${path}.description must be non-empty text.`]),
+      : [`${path}.description must be text that is not blank.`]),
     ...(knownPropertyTypes.has(property.type)
       ? []
       : [`${path}.type must be one of ${contractPropertyTypes.join(", ")}.`]),
@@ -269,7 +269,7 @@ function checkPlatforms(contract: Shape, path: string): string[] {
         required: [],
       }),
       ...("inherits" in entry && !isText(entry.inherits)
-        ? [`${at}.inherits must be non-empty text.`]
+        ? [`${at}.inherits must be text that is not blank.`]
         : []),
       ...("props" in entry ? checkProps(entry.props, `${at}.props`) : []),
       ...(isShape(entry.props) ? restatedProps(shared, entry.props, at) : []),
@@ -282,7 +282,7 @@ function checkAccessibility(value: unknown, path: string): string[] {
   const { labels, role } = value;
   return [
     ...checkKeys(value, path, { optional: ["labels"], required: ["role"] }),
-    ...(isText(role) ? [] : [`${path}.role must be non-empty text.`]),
+    ...(isText(role) ? [] : [`${path}.role must be text that is not blank.`]),
     ...("labels" in value
       ? checkDescribed(labels, `${path}.labels`, ["required"])
       : []),
@@ -322,10 +322,12 @@ function checkContract(contract: unknown, path: string): string[] {
       optional: ["accessibility", "intents", "parts", "states"],
       required: ["description", "name", "platforms", "props"],
     }),
-    ...(isText(contract.name) ? [] : [`${path}.name must be non-empty text.`]),
+    ...(isText(contract.name)
+      ? []
+      : [`${path}.name must be text that is not blank.`]),
     ...(isText(contract.description)
       ? []
-      : [`${path}.description must be non-empty text.`]),
+      : [`${path}.description must be text that is not blank.`]),
     ...checkProps(contract.props, `${path}.props`),
     ...checkPlatforms(contract, `${path}.platforms`),
     ...("accessibility" in contract

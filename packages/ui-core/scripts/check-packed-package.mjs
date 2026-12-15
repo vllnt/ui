@@ -1,4 +1,5 @@
 import { mkdir, readdir, readFile, symlink, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { basename, dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { isDeepStrictEqual } from "node:util";
@@ -9,6 +10,14 @@ import { assertFile, checkPackedPackage } from "../../../scripts/packed-package.
 
 const themeRuntimeExports = ["createNativeTheme", "darkTheme", "lightTheme"];
 const rootOnlyExports = ["componentContracts", "designTokens", "tamaguiThemes", "tamaguiTokens"];
+// Subpaths that map to a file of the package: the subpath, then the file it must serve.
+const fileSubpaths = [
+  ["./tokens.json", "tokens.json"],
+  ["./tokens.schema.json", "tokens.schema.json"],
+  ["./contracts.json", "component-contracts.json"],
+  ["./contracts.schema.json", "component-contracts.schema.json"],
+  ["./package.json", "package.json"],
+];
 
 // Resolve every subpath from a consumer using only the extracted tarball.
 async function assertSubpathsResolve(packedDirectory) {
@@ -27,6 +36,15 @@ async function assertSubpathsResolve(packedDirectory) {
     "",
   ].join("\n"));
   const { theme, agent, spatial, scene } = await import(pathToFileURL(runtimeEntry).href);
+  // Node resolves these through the exports map, so a missing entry throws ERR_PACKAGE_PATH_NOT_EXPORTED.
+  const consumerRequire = createRequire(runtimeEntry);
+  const packedManifest = JSON.parse(await readFile(consumerRequire.resolve("@vllnt/ui-core/package.json"), "utf8"));
+  if (packedManifest.name !== "@vllnt/ui-core") {
+    throw new Error(`Packed ./package.json is not the ui-core manifest: ${packedManifest.name}.`);
+  }
+  for (const subpath of fileSubpaths.map(([name]) => name).filter((name) => name.endsWith(".schema.json"))) {
+    consumerRequire.resolve(`@vllnt/ui-core/${subpath.slice(2)}`);
+  }
   const missing = themeRuntimeExports.filter((name) => !(name in theme));
   if (missing.length > 0) {
     throw new Error(`Packed ./theme runtime is missing: ${missing.join(", ")}.`);
@@ -173,6 +191,12 @@ await checkPackedPackage({
     }
     await assertFile(join(packedDirectory, tokensExport), "tokens export");
     await assertFile(join(packedDirectory, contractsExport), "contracts export");
+    for (const [subpath, file] of fileSubpaths) {
+      if (manifest.exports?.[subpath] !== `./${file}`) {
+        throw new Error(`Packed exports["${subpath}"] must be ./${file}; received ${manifest.exports?.[subpath]}.`);
+      }
+      await assertFile(join(packedDirectory, file), `exports["${subpath}"]`);
+    }
 
     const themeExport = manifest.exports?.["./theme"];
     const agentExport = manifest.exports?.["./agent"];
