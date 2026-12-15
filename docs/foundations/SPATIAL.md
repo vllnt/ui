@@ -12,6 +12,7 @@
 
 - **Spatial:** an interface placed in 3D space around the user, such as visionOS or AR glasses.
 - **Gaze:** looking at a control to target it. In spatial, gaze plays the part hover plays for a mouse.
+- **Intent:** a request to activate, dismiss, go to the next item or go to the previous item. A gesture, a spoken phrase or an agent can raise one. It runs the same action as a key.
 - **Hit area (target):** the region that accepts a tap or click. It can be bigger than what you see.
 - **Depth step:** how far a surface sits above the page. Step 0 is the page itself.
 - **Hairline:** a 1 px border. On a black page it is often the only edge a surface has.
@@ -103,17 +104,31 @@ Every interactive component uses **one state set**, driven by tokens.
 
 Where it is written down: #727 adds a contract per component in `@vllnt/ui-core`, with a `states` list (disabled, loading, selected and so on). Each component records there which of these states it supports. `loading` comes from that list; this RFC adds no visual rule for it.
 
-Three rules:
+Six rules:
 
 1. **Recognisable without colour.** An interactive element differs from static content by its hairline, shape and focus ring. This is WCAG 1.4.1.
 2. **Static surfaces never respond.** A `z-0` surface (Card, Section, Panel) does not change on hover, unless the whole surface is the action. Then it follows the contract (Q4).
 3. **Nothing is hover-only.** Every tooltip, hover card or hover detail also opens on `focus-visible` and on long-press. This is WCAG 1.4.13. Today no test checks the focus path of `Tooltip` or `HoverCard`.
+4. **Every action has a key.** An intent is an input, not a feature. It calls the function a key calls. A component never ships an action that only a gesture or a voice can do. This is WCAG 2.1.1.
+5. **Gaze never activates.** Gaze highlights, with the hover tokens. Activation needs a key, a pinch, a spoken command, a press or an agent. A long look is not consent.
+6. **Danger needs two.** An `activate` intent from voice, a gesture or an agent, on a `tone="danger"` item, first moves focus to the item and announces it. A second `activate` within 5 seconds runs it. An intent never skips a confirmation the host asks for.
+
+The four intents and the keys that run the same action. `intentKeys` in `@vllnt/ui-core/spatial` holds the same table.
+
+| Intent | Keys |
+| --- | --- |
+| `activate` | Enter, Space |
+| `dismiss` | Escape |
+| `next` | ArrowDown, ArrowRight |
+| `previous` | ArrowUp, ArrowLeft |
 
 Each rule gets a test whose failure message names the fix, like `muted-state-feedback.test.ts:15` does:
 
 - **A1:** a `hover:` class on a component with no interactive role or element fails.
 - **A2:** a Tooltip or HoverCard trigger with no focus path fails.
 - **A3:** an interactive component with no `focus-visible` style fails.
+- **A4:** a component whose contract lists `intents` fails unless each intent has the same visible effect as its key. The message names the missing action. The `intents` field lands with the first component that uses it.
+- **A5:** a `tone="danger"` item runs only on the second intent.
 
 ### 4.3 Input-agnostic targets
 

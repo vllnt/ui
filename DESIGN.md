@@ -505,6 +505,7 @@ The dark default foreground is the tightest figure (white backdrop, top of the p
 ## 11. Accessibility (WCAG AA minimum)
 
 - Every interactive element is keyboard-reachable.
+- Every action has a key. An intent from a gesture, a voice or an agent runs the same function as the key, so no action needs one input only. Gaze highlights and never activates. A danger action started by voice, gesture or an agent needs a second intent within 5 seconds. See `docs/foundations/SPATIAL.md` §4.2, rules 4 to 6.
 - Focus rings visible (`--ring` token), never `outline-none` without a replacement.
 - Form inputs always labelled (`<label>` or `aria-label`).
 - Live regions for async state changes (`aria-live="polite"` for toasts, `assertive` for errors).
