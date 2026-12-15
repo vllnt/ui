@@ -4320,7 +4320,8 @@
       "stability": "stable",
       "version": "0.5.0",
       "platforms": [
-        "web"
+        "web",
+        "native"
       ],
       "meta": {
         "vllntUi": {
@@ -4328,7 +4329,15 @@
           "minVersion": "0.5.0"
         }
       },
-      "docs": "Requires @vllnt/ui 0.5.0 or newer. If your app is older, run npm install @vllnt/ui@^0.5.0 or pnpm add @vllnt/ui@^0.5.0."
+      "docs": "Requires @vllnt/ui 0.5.0 or newer. If your app is older, run npm install @vllnt/ui@^0.5.0 or pnpm add @vllnt/ui@^0.5.0.",
+      "native": {
+        "availability": "package",
+        "channel": "canary",
+        "compatibility": "native-adapted",
+        "package": "@vllnt/ui-native",
+        "source": "src/components/atoms/glass-card/glass-card.tsx",
+        "status": "experimental"
+      }
     },
     {
       "name": "glass-panel",
@@ -5090,7 +5099,8 @@
       "version": "0.5.0",
       "stability": "stable",
       "platforms": [
-        "web"
+        "web",
+        "native"
       ],
       "meta": {
         "vllntUi": {
@@ -5098,7 +5108,15 @@
           "minVersion": "0.5.0"
         }
       },
-      "docs": "Requires @vllnt/ui 0.5.0 or newer. If your app is older, run npm install @vllnt/ui@^0.5.0 or pnpm add @vllnt/ui@^0.5.0."
+      "docs": "Requires @vllnt/ui 0.5.0 or newer. If your app is older, run npm install @vllnt/ui@^0.5.0 or pnpm add @vllnt/ui@^0.5.0.",
+      "native": {
+        "availability": "package",
+        "channel": "canary",
+        "compatibility": "native-adapted",
+        "package": "@vllnt/ui-native",
+        "source": "src/components/atoms/kbd/kbd.tsx",
+        "status": "experimental"
+      }
     },
     {
       "name": "key-concept",
@@ -10574,7 +10592,8 @@
       "version": "0.5.0",
       "stability": "stable",
       "platforms": [
-        "web"
+        "web",
+        "native"
       ],
       "meta": {
         "vllntUi": {
@@ -10582,7 +10601,15 @@
           "minVersion": "0.5.0"
         }
       },
-      "docs": "Requires @vllnt/ui 0.5.0 or newer. If your app is older, run npm install @vllnt/ui@^0.5.0 or pnpm add @vllnt/ui@^0.5.0."
+      "docs": "Requires @vllnt/ui 0.5.0 or newer. If your app is older, run npm install @vllnt/ui@^0.5.0 or pnpm add @vllnt/ui@^0.5.0.",
+      "native": {
+        "availability": "package",
+        "channel": "canary",
+        "compatibility": "native-adapted",
+        "package": "@vllnt/ui-native",
+        "source": "src/components/molecules/theme-toggle/theme-toggle.tsx",
+        "status": "experimental"
+      }
     },
     {
       "name": "thinking-block",

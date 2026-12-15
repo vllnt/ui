@@ -980,11 +980,10 @@
     {
       "name": "glass-card",
       "level": "atoms",
-      "status": "later",
+      "status": "native-0.1.0",
       "category": "utility",
-      "reason": "Frosted card surface; follows glass-panel.",
-      "target": "0.5.0",
-      "dependency": "depth tokens from ui-core (planned for @vllnt/ui 0.5.0)"
+      "source": "src/components/atoms/glass-card/glass-card.tsx",
+      "note": "A dense GlassSurface with the web card's 24 pt padding. It takes `material` and View props only: the dense tint and the resting shadow are fixed, as on web, so there is no `variant` or `elevated`."
     },
     {
       "name": "glass-panel",
@@ -1166,10 +1165,10 @@
     {
       "name": "kbd",
       "level": "atoms",
-      "status": "later",
+      "status": "native-0.1.0",
       "category": "typography",
-      "reason": "Key-cap chip with platform-aware modifier expansion.",
-      "target": "0.2.0"
+      "source": "src/components/atoms/kbd/kbd.tsx",
+      "note": "The same `shortcut`, `platform`, `size` and `variant` props, on a View with Text keys. With `platform=\"auto\"`, `mod` is ⌘ on iOS and macOS and Ctrl elsewhere. The command key is the ⌘ character, not a vector icon. A shortcut reads as one image named from its keys, and the View props and the ref go on that outer view, where web puts them on the first key. A key has a minimum size and grows with the font scale."
     },
     {
       "name": "key-concept",
@@ -2558,11 +2557,10 @@
     {
       "name": "theme-toggle",
       "level": "molecules",
-      "status": "later",
+      "status": "native-0.1.0",
       "category": "utility",
-      "reason": "Light/dark toggle; native would drive ThemeProvider colorScheme.",
-      "target": "0.2.0",
-      "dependency": "ThemeProvider (exists)"
+      "source": "src/components/molecules/theme-toggle/theme-toggle.tsx",
+      "note": "The same `dict` prop. Native has no theme store like web `next-themes`, so the app owns the choice: `value`, `defaultValue` and `onValueChange` feed `ThemeProvider`'s `colorScheme`. The icon button opens a menu of Light, Dark and System on press, not on hover, and `cancelLabel` names the menu's cancel button. The button is at least 44 pt square, speaks the chosen theme as its value, and a change of the choice is announced."
     },
     {
       "name": "thinking-block",

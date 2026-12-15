@@ -3155,7 +3155,8 @@
     "description": "Frosted-glass card surface with backdrop blur and a translucent background.",
     "name": "glass-card",
     "platforms": [
-      "web"
+      "web",
+      "native"
     ],
     "stories": [
       {
@@ -3735,7 +3736,8 @@
     "description": "Keyboard key indicator with platform-aware modifier expansion via the shortcut prop.",
     "name": "kbd",
     "platforms": [
-      "web"
+      "web",
+      "native"
     ],
     "stories": [
       {
@@ -7934,7 +7936,8 @@
     "description": "Button to toggle between light and dark themes.",
     "name": "theme-toggle",
     "platforms": [
-      "web"
+      "web",
+      "native"
     ],
     "stories": [
       {
