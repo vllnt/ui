@@ -12,6 +12,7 @@ import {
   useState,
 } from "react";
 
+import type { NativeTheme } from "@vllnt/ui-core";
 import { normalizeIntentTarget } from "@vllnt/ui-core/intent-target";
 import {
   MAX_ITEMS_PER_RING,
@@ -40,6 +41,7 @@ import {
   keyByOccurrence,
   type OccurrenceKeyed,
 } from "../../../primitives/occurrence-keys";
+import { TextColorContext } from "../../../primitives/text-color";
 import { typeStyle } from "../../../primitives/type-style";
 import { useControllableState } from "../../../primitives/use-controllable-state";
 import {
@@ -53,7 +55,7 @@ import { useTheme } from "../../../theme/theme-provider";
 export type RadialMenuItemProps = {
   /** Stops the item from taking a press, a key or an intent. */
   readonly disabled?: boolean;
-  /** Decorative glyph inside the item. Assistive technology skips it, so `label` says what the item does. */
+  /** Decorative glyph inside the item. Assistive technology skips it, so `label` says what the item does. A package `Icon` or `Text` takes the item's colour: red on a danger item, the destructive foreground while it waits for a second `activate`. A glyph you draw yourself keeps its own colour, so pick one that reads on both. */
   readonly icon?: ReactNode;
   /** The visible text and the accessible name. A voice command or an agent names the item by it. */
   readonly label: string;
@@ -385,6 +387,20 @@ function ItemLabel({
   );
 }
 
+/**
+ * The colour a package `Icon` or `Text` takes inside an item, as on the web
+ * ring: red for a danger item at rest, the paired foreground while it waits
+ * on the destructive fill, and its own tone for every other item.
+ */
+function glyphColor(
+  theme: NativeTheme,
+  tone: RadialMenuItemProps["tone"],
+  waiting: boolean,
+): string | undefined {
+  if (waiting) return theme.colors.destructiveForeground;
+  return tone === "danger" ? theme.colors.destructive : undefined;
+}
+
 function RingItem({
   hint,
   menu,
@@ -439,7 +455,11 @@ function RingItem({
         },
       ]}
     >
-      {icon === undefined ? null : <View {...decorativeProps}>{icon}</View>}
+      {icon === undefined ? null : (
+        <TextColorContext value={glyphColor(theme, tone, waiting)}>
+          <View {...decorativeProps}>{icon}</View>
+        </TextColorContext>
+      )}
       <ItemLabel size={size}>{label}</ItemLabel>
     </InteractivePressable>
   );
