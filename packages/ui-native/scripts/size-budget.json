@@ -40,7 +40,11 @@
       { "entry": "./scene", "maxBytes": 4830 }
     ],
     "entries": [
-      { "entry": ".", "maxBytes": 851000 },
+      {
+        "entry": ".",
+        "maxBytes": 857100,
+        "reason": "Measured 852,818 B in 223 files on #1302, plus 0.5%. The 1,818 B over the old 851,000 B budget is the per-corner radii, the per-edge hairlines (hairlineEdges) and the four drawer edge layouts in glass-surface, Drawer and Sheet; the change adds no new module import to the root."
+      },
       { "entry": "./theme", "maxBytes": 14150 },
       { "entry": "./button", "maxBytes": 28300 },
       {

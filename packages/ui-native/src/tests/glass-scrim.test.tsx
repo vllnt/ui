@@ -8,7 +8,7 @@ import { KeyboardShortcutsHelp } from "../components/atoms/keyboard-shortcuts-he
 import type { MaterialProps } from "../primitives/material";
 
 import { hostsOfType } from "./glass-fixtures";
-import { renderOnGlass } from "./glass-scene";
+import { blurLayers, renderOnGlass } from "./glass-scene";
 import { styleOf } from "./test-utils";
 
 jest.mock("../primitives/glass-peers", () => ({ glassRenderer: jest.fn() }));
@@ -105,6 +105,19 @@ describe.each(LAYERS)("%s veil", (_name, build) => {
 
     expect(scrimsOn("light")).toHaveLength(1);
   });
+
+  it.each([
+    ["ThemeProvider glass off", { glass: false }],
+    ["Reduce Transparency", { state: { reduceTransparency: true } }],
+  ] as const)(
+    "keeps the veil when the platform draws no glass: %s",
+    async (_scene, scene) => {
+      await renderOnGlass(build({}), scene);
+
+      expect(blurLayers()).toBe(0);
+      expect(scrimsOn("light")).toHaveLength(1);
+    },
+  );
 
   it("hides the veil from screen readers and touches", async () => {
     await renderOnGlass(build({}));

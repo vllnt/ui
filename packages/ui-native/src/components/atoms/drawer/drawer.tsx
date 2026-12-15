@@ -29,7 +29,10 @@ import {
   decorativeProps,
   useFocusWhenShown,
 } from "../../../primitives/accessibility";
-import { GlassSurface } from "../../../primitives/glass-surface";
+import {
+  GlassSurface,
+  type GlassSurfaceProps,
+} from "../../../primitives/glass-surface";
 import { InteractivePressable } from "../../../primitives/interactive-pressable";
 import type { MaterialProps } from "../../../primitives/material";
 import {
@@ -124,6 +127,10 @@ const styles = StyleSheet.create({
 
 type Layout = {
   readonly content: ViewStyle;
+  /** Rounds the two corners away from the edge the drawer comes from. */
+  readonly corners: ViewStyle;
+  /** Draws the hairline on every edge but the one the drawer comes from, as on web. */
+  readonly hairlineEdges: NonNullable<GlassSurfaceProps["hairlineEdges"]>;
   readonly panel: ViewStyle;
   readonly surface: ViewStyle;
 };
@@ -131,11 +138,18 @@ type Layout = {
 function layoutFor(
   direction: DrawerDirection,
   snapSize: number | undefined,
+  radius: number,
 ): Layout {
   switch (direction) {
     case "top":
       return {
         content: { flex: 1, justifyContent: "flex-start" },
+        corners: {
+          borderBottomLeftRadius: radius,
+          borderBottomRightRadius: radius,
+          borderRadius: 0,
+        },
+        hairlineEdges: ["bottom", "left", "right"],
         panel: { flexDirection: "column-reverse" },
         surface: { height: snapSize, width: "100%" },
       };
@@ -143,6 +157,12 @@ function layoutFor(
     case "left":
       return {
         content: { alignItems: "flex-start", flex: 1 },
+        corners: {
+          borderBottomRightRadius: radius,
+          borderRadius: 0,
+          borderTopRightRadius: radius,
+        },
+        hairlineEdges: ["bottom", "right", "top"],
         panel: { flexDirection: "row-reverse" },
         surface: { height: "100%", width: snapSize ?? "82%" },
       };
@@ -150,6 +170,12 @@ function layoutFor(
     case "right":
       return {
         content: { alignItems: "flex-end", flex: 1 },
+        corners: {
+          borderBottomLeftRadius: radius,
+          borderRadius: 0,
+          borderTopLeftRadius: radius,
+        },
+        hairlineEdges: ["bottom", "left", "top"],
         panel: { flexDirection: "row" },
         surface: { height: "100%", width: snapSize ?? "82%" },
       };
@@ -157,6 +183,12 @@ function layoutFor(
     case "bottom":
       return {
         content: { flex: 1, justifyContent: "flex-end" },
+        corners: {
+          borderRadius: 0,
+          borderTopLeftRadius: radius,
+          borderTopRightRadius: radius,
+        },
+        hairlineEdges: ["left", "right", "top"],
         panel: { flexDirection: "column" },
         surface: { height: snapSize, width: "100%" },
       };
@@ -524,7 +556,11 @@ function Drawer({
     if (next) setActiveSnap(next.point);
   };
 
-  const layout = layoutFor(direction, hasSnaps ? largest : undefined);
+  const layout = layoutFor(
+    direction,
+    hasSnaps ? largest : undefined,
+    theme.radius.lg,
+  );
   const barStyle = [
     vertical ? styles.verticalBar : styles.horizontalBar,
     { backgroundColor: theme.colors.muted, borderRadius: theme.radius.full },
@@ -562,12 +598,13 @@ function Drawer({
       >
         <GlassSurface
           elevated
+          hairlineEdges={layout.hairlineEdges}
           material={material}
           style={[
             styles.panel,
             layout.panel,
+            layout.corners,
             {
-              borderRadius: theme.radius.lg,
               gap: theme.spacing[4],
               padding: theme.spacing[4],
             },

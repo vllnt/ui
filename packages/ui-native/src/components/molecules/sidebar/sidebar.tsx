@@ -72,6 +72,7 @@ function Sidebar({
     <GlassSurface
       {...props}
       accessibilityRole="none"
+      hairlineEdges={["right"]}
       material={material}
       ref={ref}
       style={[
