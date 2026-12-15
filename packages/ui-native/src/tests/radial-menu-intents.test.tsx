@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { act, fireEvent, screen } from "@testing-library/react-native";
+import { lightTheme } from "@vllnt/ui-core";
 import {
   createManualIntentProvider,
   type InputIntent,
@@ -19,6 +20,7 @@ import {
   RadialMenu,
   RadialMenuItem,
 } from "../components/atoms/radial-menu/radial-menu";
+import { Text as PackageText } from "../components/atoms/text/text";
 import { IntentScope, useIntentTarget } from "../primitives/intent-scope";
 
 import {
@@ -273,6 +275,36 @@ function dangerMenu(log: Seen) {
   return { send, view };
 }
 
+function iconMenu() {
+  const provider = createManualIntentProvider();
+  renderThemed(
+    <IntentScope providers={[provider]}>
+      <RadialMenu defaultOpen label="Icon menu">
+        <RadialMenuItem
+          icon={<PackageText>copy-glyph</PackageText>}
+          label="Copy"
+          value="copy"
+        />
+        <RadialMenuItem
+          icon={<PackageText>delete-glyph</PackageText>}
+          label="Delete"
+          tone="danger"
+          value="delete"
+        />
+      </RadialMenu>
+    </IntentScope>,
+  );
+  const activate = () => {
+    act(() => {
+      provider.send({ intent: "activate", source: "voice", target: "Delete" });
+    });
+  };
+  return { activate };
+}
+
+const glyphColorOf = (name: string) =>
+  styleOf(screen.getByText(name, { includeHiddenElements: true })).color;
+
 describe("RadialMenu danger items (A5)", () => {
   beforeEach(() => {
     jest.useFakeTimers();
@@ -356,6 +388,19 @@ describe("RadialMenu danger items (A5)", () => {
     ).not.toBe(
       styleOf(screen.getByRole("menuitem", { name: "Copy" })).backgroundColor,
     );
+  });
+
+  it("tints a danger icon red, then to the destructive foreground while it waits", () => {
+    const { activate } = iconMenu();
+    expect(glyphColorOf("delete-glyph")).toBe(lightTheme.colors.destructive);
+    expect(glyphColorOf("copy-glyph")).toBe(lightTheme.colors.foreground);
+    activate();
+    expect(glyphColorOf("delete-glyph")).toBe(
+      lightTheme.colors.destructiveForeground,
+    );
+    expect(glyphColorOf("copy-glyph")).toBe(lightTheme.colors.foreground);
+    advanceTimers(5001);
+    expect(glyphColorOf("delete-glyph")).toBe(lightTheme.colors.destructive);
   });
 
   it("runs a danger item at once on a press or a key", () => {

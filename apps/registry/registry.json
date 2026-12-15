@@ -7566,7 +7566,7 @@
           "aria-label",
           "role=status"
         ],
-        "notes": "A WAI-ARIA menu. Arrow keys, Home and End move between items and wrap, Enter and Space run the focused item, Escape or Tab closes, and focus returns to where it was. Each item's visible text is its accessible name. A voice, gesture or agent intent runs the same actions; a danger item asks for a second activate within 5 seconds and says so in a status message."
+        "notes": "A WAI-ARIA menu. Arrow keys, Home and End move between items and wrap, Enter and Space run the focused item, Escape or Tab closes, and focus returns to where it was. Each item's visible text is its accessible name. A voice, gesture or agent intent runs the same actions; a danger item asks for a second activate within 5 seconds and says so in a status message. While it waits, the item's description says to activate again, and in forced colors it also gets a dashed outline."
       },
       "meta": {
         "vllntUi": {

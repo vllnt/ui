@@ -230,7 +230,7 @@ native-0.1.0 8 · web-only 2 · later 2
 | `hover-card` | atoms | web-only | — | `popover`, `tooltip` | Opens on pointer hover only; touch has no hover. |
 | `keyboard-shortcuts-help` | atoms | native-0.1.0 | — | atoms/keyboard-shortcuts-help |  |
 | `orbital-menu` | atoms | native-0.1.0 | — | atoms/orbital-menu | Same rings, toggles, intents and two-step danger gate as the web toolbar. Native leaves Tab to the platform: only the arrows, Home, End, Enter, Space and Escape act on a hardware key. |
-| `radial-menu` | atoms | native-0.1.0 | — | atoms/radial-menu | Same ring, intents and two-step danger gate as the web menu. Native has no focus-on-open and no focus return: a touch screen has no focus to move or restore, so the menu opens in place and closes without moving focus. |
+| `radial-menu` | atoms | native-0.1.0 | — | atoms/radial-menu | Same ring, intents and two-step danger gate as the web menu. Native has no focus-on-open and no focus return: a touch screen has no focus to move or restore, so the menu opens in place and closes without moving focus. An item that waits for its second activate is filled and spoken ("Delete. Activate again to confirm."). Native draws no forced-colours outline, which is a web CSS feature. |
 | `scrim` | atoms | later | 0.2.0 | — | Dims the surface behind a panel, sheet or pane. Native ModalLayer renders a transparent Modal with no backdrop dim. |
 | `search-dialog` | organisms | native-0.1.0 | — | atoms/search-dialog |  |
 | `share-dialog` | organisms | native-0.1.0 | — | atoms/share-dialog |  |
