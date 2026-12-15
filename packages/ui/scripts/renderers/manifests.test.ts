@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { findRendererDependencyViolations } from "../../../../scripts/renderer-dependencies";
-import { publishedPeers, rendererTargets, targetNames } from "./isolation.ts";
+import { rendererTargets, targetNames } from "./isolation.ts";
 
 interface Manifest {
   readonly name?: string;
@@ -39,8 +39,7 @@ function satisfiesCaret(version: string, range: string): boolean {
 }
 
 for (const target of targetNames) {
-  const { peer, tools } = rendererTargets[target];
-  const range = publishedPeers[target];
+  const { peer, range, tools } = rendererTargets[target];
   const subpaths = target === "vue" ? ["badge", "button", "heading"] : ["badge"];
   test(`ui-${target} is private and has the planned ESM, type and CSS entries`, () => {
     const manifest = readManifest(`ui-${target}`);

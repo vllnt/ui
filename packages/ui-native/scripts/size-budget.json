@@ -20,10 +20,10 @@
     }
   ],
   "importWalk": {
-    "uiCoreMaxBytes": 13133,
+    "uiCoreMaxBytes": 14665,
     "coreEntries": [
-      { "entry": "./spatial", "maxBytes": 4085 },
-      { "entry": "./scene", "maxBytes": 3910 }
+      { "entry": "./spatial", "maxBytes": 5617 },
+      { "entry": "./scene", "maxBytes": 4830 }
     ],
     "entries": [
       { "entry": ".", "maxBytes": 851000 },
@@ -36,13 +36,13 @@
       },
       {
         "entry": "./intent-scope",
-        "maxBytes": 6631,
-        "reason": "A registry, a context and two hooks, with no component behind them. Measured 6,437 B in 4 files: 3,966 B is the @vllnt/ui-core spatial entry the walk counts, and 2,471 B is ui-native's own code, inside the 2.5 KB the brief set for the scope alone."
+        "maxBytes": 8162,
+        "reason": "A registry, a context and two hooks, with no component behind them. Measured 7,924 B in 5 files: 5,453 B is the @vllnt/ui-core spatial entry the walk counts, and 2,471 B is ui-native's own code, inside the 2.5 KB the brief set for the scope alone. Two causes sit in the ui-core share: the intent scope's own text-normalising helper, and the clearer agent errors and shared received() helper that merged from main, which grew that entry from 3,966 B by 1,487 B."
       },
       {
         "entry": "./radial-menu",
-        "maxBytes": 44891,
-        "reason": "Measured 43,583 B in 19 files, 3 times the brief's 14 KB walk, which counted only the ring. The walk also counts 12,750 B of @vllnt/ui-core (theme 8,784 B that every entry pays, plus the spatial entry 3,966 B) and 30,833 B of ui-native: the ring with its danger gate, the intent scope, and the accessibility, interaction-state, interactive-pressable, occurrence-keys, type-style, controllable-state and roving-group primitives with the theme provider. The ./* cap would let it grow to 55,700 B."
+        "maxBytes": 46423,
+        "reason": "Measured 45,070 B in 20 files, 3 times the brief's 14 KB walk, which counted only the ring. The walk also counts 14,237 B of @vllnt/ui-core (theme 8,784 B that every entry pays, plus the spatial entry 5,453 B) and 30,833 B of ui-native: the ring with its danger gate, the intent scope, and the accessibility, interaction-state, interactive-pressable, occurrence-keys, type-style, controllable-state and roving-group primitives with the theme provider. The spatial entry grew from 3,966 B for two causes: the ring's own helper, and the clearer agent errors with the shared received() helper that merged from main. The ./* cap would let it grow to 55,700 B."
       },
       { "entry": "./*", "maxBytes": 55700 }
     ]
