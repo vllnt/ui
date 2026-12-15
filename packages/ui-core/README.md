@@ -129,7 +129,7 @@ const angles = polarAngles({ count: 6 }); // [0, 60, 120, 180, 240, 300]
 const radius = polarRadius({ count: 6, targetMin: 44, gap: 8 }); // about 52
 ```
 
-- **Intents.** `activate`, `dismiss`, `next` and `previous`, from an `agent`, a `gesture` or a `voice`. Each runs the same action as a key. `intentKeys` lists those keys.
+- **Intents.** `activate`, `dismiss`, `next` and `previous`, from an `agent`, a `gesture` or a `voice`. Each runs the same action as a key. `intentKeys` lists those keys, and `inputIntents` lists the four names; the root entry exports `inputIntents` too, so a tool that checks a contract's `intents` does not load `./spatial`.
 - **Fails closed.** A gesture counts when it ends, never while it starts, moves or cancels. A voice phrase must match the whole utterance. Anything else gives `undefined`. `createManualIntentProvider` sends intents from tests, demos and agents.
 - **One form for targets.** `normalizeIntentTarget` turns a label, a spoken target, a gesture target or an agent target into one form: lowercase, words only, `’` read as `'`. Compare targets only after it. A voice target such as "select next" keeps `"next"` as a target, so it is an `activate` on the item named "next".
 - **Ring layout.** `polarAngles` places items clockwise from the top. `polarRadius` gives the smallest radius that keeps round items `targetMin + gap` apart, centre to centre, so a circle of that size around each item never touches the next one. `targetMin` is a finite number of 0 or more. A ring holds at most `MAX_ITEMS_PER_RING` (8). Bad input, a `startAngle` that is not finite included, throws a `RangeError` that names the field, the value it received and what to use, for example `polarAngles input.sweep is 0; use a number from -360 to 360 other than 0.`
@@ -158,7 +158,7 @@ rovingTarget({ current: 2, enabled: [true, true, true], key: "ArrowRight", loop:
 
 ## Component contracts
 
-`component-contracts.json` (also `componentContracts`) describes each component once, for every renderer. An agent can read it to learn what a component is for, which props it takes on each platform, and what it needs to be accessible. Its JSON Schema is `component-contracts.schema.json` (also `@vllnt/ui-core/contracts.schema.json`); `validateComponentContracts(value)` checks the same rules with no dependency and returns a list of problems (empty when valid).
+`component-contracts.json` (also `componentContracts`) describes each component once, for every renderer. An agent can read it to learn what a component is for, which props it takes on each platform, and what it needs to be accessible. Its JSON Schema is `component-contracts.schema.json` (also `@vllnt/ui-core/contracts.schema.json`); `validateComponentContracts(value)` checks the same rules with no dependency and returns a list of problems (empty when valid). Each problem is one sentence with the path, the value received and what to use next, for example `components.button.props.size.default is "huge"; use one of "sm", "md", "lg".`
 
 Contracts are keyed by kebab-case id. Each one has:
 

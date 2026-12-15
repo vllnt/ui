@@ -216,6 +216,7 @@ function ContentIntroFooter({
   const hasProgress = completedCount > 0;
   return (
     <GlassSurface
+      hairlineEdges={["top"]}
       material={material}
       style={{
         borderRadius: 0,

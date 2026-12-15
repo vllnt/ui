@@ -11,13 +11,14 @@ import {
 } from "react-native";
 
 import { decorativeProps } from "../../../primitives/accessibility";
+import { CloseGlyphButton } from "../../../primitives/close-glyph-button";
 import { GlassSurface } from "../../../primitives/glass-surface";
-import { InteractivePressable } from "../../../primitives/interactive-pressable";
 import type { MaterialProps } from "../../../primitives/material";
 import {
   ModalLayer,
   type ModalLayerCloseReason,
   type ModalLayerPresentationProps,
+  pageVeil,
 } from "../../../primitives/modal-layer";
 import { screenReaderListProps } from "../../../primitives/screen-reader-list";
 import { SurfaceText } from "../../../primitives/surface-text";
@@ -60,11 +61,6 @@ export type KeyboardShortcutsHelpProps = MaterialProps &
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: "center" },
-  close: {
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  closeGlyph: { fontSize: 20 },
   description: { flex: 1 },
   header: {
     alignItems: "center",
@@ -166,13 +162,12 @@ function KeyboardShortcutsHelp({
       animationType={
         reduceMotion ? "none" : (presentationProps.animationType ?? "fade")
       }
-      contentProps={{
-        style: [styles.backdrop, { backgroundColor: theme.colors.muted }],
-      }}
+      contentProps={{ style: styles.backdrop }}
       keyboardAvoidingViewProps={{ style: styles.backdrop }}
       onClose={close}
       ref={ref}
       safeArea={safeArea}
+      scrimStyle={pageVeil(theme)}
       visible={visible}
     >
       <GlassSurface
@@ -198,18 +193,12 @@ function KeyboardShortcutsHelp({
           >
             {labels.title}
           </SurfaceText>
-          <InteractivePressable
-            accessibilityLabel={labels.close}
-            accessibilityRole="button"
+          <CloseGlyphButton
+            label={labels.close}
             onPress={() => {
               close("requestClose");
             }}
-            style={styles.close}
-          >
-            <SurfaceText style={styles.closeGlyph} tone="muted">
-              ×
-            </SurfaceText>
-          </InteractivePressable>
+          />
         </View>
         <SurfaceText scale="bodySmall" tone="muted">
           {labels.hardwareKeyboardGuidance}
