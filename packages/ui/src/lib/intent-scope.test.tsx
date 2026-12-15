@@ -1,5 +1,3 @@
-import { renderToString } from "react-dom/server";
-
 import { act, render } from "@testing-library/react";
 import {
   createManualIntentProvider,
@@ -7,14 +5,15 @@ import {
   type IntentProvider as CoreIntentProvider,
   normalizeIntentTarget as coreNormalize,
 } from "@vllnt/ui-core/spatial";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import {
   type InputIntent,
   type IntentHandlers,
-  IntentScope,
   type IntentProvider,
   type IntentResult,
+  IntentScope,
   normalizeIntentTarget,
   useIntentTarget,
 } from "./intent-scope";
@@ -26,7 +25,10 @@ type TargetProps = {
 };
 
 function Target({ active = true, handlers, labels }: TargetProps): null {
-  useIntentTarget(handlers, labels === undefined ? { active } : { active, labels });
+  useIntentTarget(
+    handlers,
+    labels === undefined ? { active } : { active, labels },
+  );
   return null;
 }
 
@@ -36,12 +38,16 @@ const agent = (intent: InputIntent["intent"], target?: string): InputIntent =>
     : { intent, source: "agent", target };
 
 type Scene = {
-  readonly onIntent: ReturnType<typeof vi.fn<(intent: InputIntent, result: IntentResult) => void>>;
+  readonly onIntent: ReturnType<
+    typeof vi.fn<(intent: InputIntent, result: IntentResult) => void>
+  >;
   readonly provider: ReturnType<typeof createManualIntentProvider>;
   readonly send: (intent: InputIntent) => void;
 };
 
-function mount(...targets: readonly TargetProps[]): Scene & { rerender: (...next: readonly TargetProps[]) => void } {
+function mount(
+  ...targets: readonly TargetProps[]
+): Scene & { rerender: (...next: readonly TargetProps[]) => void } {
   const provider = createManualIntentProvider();
   const providers = [provider];
   const onIntent = vi.fn<(intent: InputIntent, result: IntentResult) => void>();
@@ -67,11 +73,30 @@ function mount(...targets: readonly TargetProps[]): Scene & { rerender: (...next
   };
 }
 
+const counted = (): IntentProvider & {
+  readonly started: ReturnType<typeof vi.fn>;
+  readonly stopped: ReturnType<typeof vi.fn>;
+} => {
+  const started = vi.fn();
+  const stopped = vi.fn();
+  return {
+    start: () => {
+      started();
+      return stopped;
+    },
+    started,
+    stopped,
+  };
+};
+
 describe("IntentScope", () => {
   it("runs the newest active target and reports the intent handled", () => {
     const older = vi.fn();
     const newer = vi.fn();
-    const scene = mount({ handlers: { next: older } }, { handlers: { next: newer } });
+    const scene = mount(
+      { handlers: { next: older } },
+      { handlers: { next: newer } },
+    );
     scene.send(agent("next"));
     expect(newer).toHaveBeenCalledWith({ intent: "next", source: "agent" });
     expect(older).not.toHaveBeenCalled();
@@ -153,7 +178,10 @@ describe("IntentScope", () => {
       scene.send(agent("activate", "copy"));
       expect(copy).toHaveBeenCalledWith(agent("activate", "copy"));
       expect(paste).not.toHaveBeenCalled();
-      expect(scene.onIntent).toHaveBeenLastCalledWith(agent("activate", "copy"), "handled");
+      expect(scene.onIntent).toHaveBeenLastCalledWith(
+        agent("activate", "copy"),
+        "handled",
+      );
     });
 
     it.each([
@@ -181,10 +209,16 @@ describe("IntentScope", () => {
       ["an empty label", ""],
     ])("ignores %s", (_name, target) => {
       const copy = vi.fn();
-      const scene = mount({ handlers: { activate: copy }, labels: ["Copy", ""] });
+      const scene = mount({
+        handlers: { activate: copy },
+        labels: ["Copy", ""],
+      });
       scene.send(agent("activate", target));
       expect(copy).not.toHaveBeenCalled();
-      expect(scene.onIntent).toHaveBeenLastCalledWith(agent("activate", target), "ignored");
+      expect(scene.onIntent).toHaveBeenLastCalledWith(
+        agent("activate", target),
+        "ignored",
+      );
     });
 
     it("never reaches a target that lists no labels", () => {
@@ -192,7 +226,10 @@ describe("IntentScope", () => {
       const scene = mount({ handlers: { activate: quiet } });
       scene.send(agent("activate", "copy"));
       expect(quiet).not.toHaveBeenCalled();
-      expect(scene.onIntent).toHaveBeenLastCalledWith(agent("activate", "copy"), "ignored");
+      expect(scene.onIntent).toHaveBeenLastCalledWith(
+        agent("activate", "copy"),
+        "ignored",
+      );
     });
 
     it("still reaches a target that lists labels when the intent has none", () => {
@@ -204,26 +241,12 @@ describe("IntentScope", () => {
   });
 
   describe("providers", () => {
-    const counted = (): IntentProvider & {
-      readonly started: ReturnType<typeof vi.fn>;
-      readonly stopped: ReturnType<typeof vi.fn>;
-    } => {
-      const started = vi.fn();
-      const stopped = vi.fn();
-      return {
-        start: () => {
-          started();
-          return stopped;
-        },
-        started,
-        stopped,
-      };
-    };
-
     it("starts on mount and stops on unmount", () => {
       const provider = counted();
       const providers = [provider];
-      const view = render(<IntentScope providers={providers}>{null}</IntentScope>);
+      const view = render(
+        <IntentScope providers={providers}>{null}</IntentScope>,
+      );
       expect(provider.started).toHaveBeenCalledTimes(1);
       expect(provider.stopped).not.toHaveBeenCalled();
       view.unmount();
@@ -246,7 +269,9 @@ describe("IntentScope", () => {
     it("starts every provider it is given", () => {
       const providers = [counted(), counted()];
       render(<IntentScope providers={providers}>{null}</IntentScope>);
-      expect(providers.map(({ started }) => started.mock.calls.length)).toEqual([1, 1]);
+      expect(providers.map(({ started }) => started.mock.calls.length)).toEqual(
+        [1, 1],
+      );
     });
   });
 
@@ -277,13 +302,20 @@ describe("IntentScope", () => {
 
 describe("the web types and the core types", () => {
   it("accept each other's values", () => {
-    const fromCore: CoreInputIntent = { intent: "next", source: "voice", target: "x" };
+    const fromCore: CoreInputIntent = {
+      intent: "next",
+      source: "voice",
+      target: "x",
+    };
     const fromWeb: InputIntent = fromCore;
     const backToCore: CoreInputIntent = fromWeb;
     const coreProvider: CoreIntentProvider = createManualIntentProvider();
     const webProvider: IntentProvider = coreProvider;
     const backProvider: CoreIntentProvider = webProvider;
-    expect([backToCore.intent, typeof backProvider.start]).toEqual(["next", "function"]);
+    expect([backToCore.intent, typeof backProvider.start]).toEqual([
+      "next",
+      "function",
+    ]);
   });
 });
 
@@ -310,19 +342,14 @@ describe("normalizeIntentTarget", () => {
     expect(normalizeIntentTarget(text)).toBe(coreNormalize(text));
   });
 
-  it(
-    "gives the form the core gives for every code point",
-    () => {
-      const differing: string[] = [];
-      for (let point = 0; point <= 0x10ffff; point += 1) {
-        if (point >= 0xd800 && point <= 0xdfff) continue;
+  it("gives the form the core gives for every code point", () => {
+    const differing = Array.from({ length: 1_114_112 }, (_, point) => point)
+      .filter((point) => point < 55_296 || point > 57_343)
+      .filter((point) => {
         const text = `a${String.fromCodePoint(point)}b`;
-        if (normalizeIntentTarget(text) !== coreNormalize(text)) {
-          differing.push(point.toString(16));
-        }
-      }
-      expect(differing).toEqual([]);
-    },
-    60_000,
-  );
+        return normalizeIntentTarget(text) !== coreNormalize(text);
+      })
+      .map((point) => point.toString(16));
+    expect(differing).toEqual([]);
+  }, 60_000);
 });

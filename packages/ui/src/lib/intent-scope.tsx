@@ -6,12 +6,12 @@ import {
   type ReactNode,
   use,
   useEffect,
-  useState,
+  useRef,
 } from "react";
 
 import { useEventCallback } from "./use-event-callback";
 
-/** The four things an input can ask a component to do. Each one runs the action a key runs. */
+/** The four requests an input can make of a component. Each one runs the action a key runs. */
 export type InputIntentName = "activate" | "dismiss" | "next" | "previous";
 
 /** Where an intent came from. A key press is not an intent, so it has no source. */
@@ -52,15 +52,15 @@ export type IntentScopeProps = {
 export type IntentTargetOptions = {
   /** Whether the target takes intents. A closed menu passes `false`. Defaults to `true`. */
   readonly active?: boolean;
-  /** The visible labels of the items the target can run. An intent with a `target` reaches only a target that lists it. */
+  /** The visible labels of the items the target can run. An intent with a `target` skips a target that does not list it. */
   readonly labels?: readonly string[];
 };
 
 /**
- * The one form a label or a target takes before they are compared. It is the
- * same function as `normalizeIntentTarget` in `@vllnt/ui-core/spatial`, copied
- * because the web package ships without the core. A test runs both on every
- * code point and fails if they differ.
+ * The one form that every label and target takes before a comparison. This
+ * copies `normalizeIntentTarget` from `@vllnt/ui-core/spatial`, because the web
+ * package ships without the core. A test runs both on every code point and
+ * fails if they differ.
  *
  * @param text - A label or a target.
  * @returns The normal form, or `""` when the text holds no word.
@@ -70,7 +70,7 @@ export type IntentTargetOptions = {
 export function normalizeIntentTarget(text: string): string {
   const words =
     text
-      .replace(/\p{Default_Ignorable_Code_Point}/gu, "")
+      .replaceAll(/\p{Default_Ignorable_Code_Point}/gu, "")
       .normalize("NFKC")
       .toLowerCase()
       .match(/[\p{L}\p{M}\p{N}]+(?:['’-][\p{L}\p{M}\p{N}]+)*/gu) ?? [];
@@ -142,7 +142,9 @@ export function IntentScope({
   onIntent,
   providers,
 }: IntentScopeProps): ReactElement {
-  const [registry] = useState(createRegistry);
+  const created = useRef<Registry>(undefined);
+  created.current ??= createRegistry();
+  const registry = created.current;
   const report = useEventCallback(
     (intent: InputIntent, result: IntentResult): void => {
       onIntent?.(intent, result);
@@ -166,9 +168,9 @@ export function IntentScope({
 /**
  * Registers what a component does for each intent. The newest active target
  * that has a handler for the intent runs it; a target that turns active again
- * is the newest. An intent that names a `target` reaches only a target whose
- * `labels` include that label, compared in the form {@link normalizeIntentTarget}
- * gives. Outside an {@link IntentScope} it does nothing.
+ * is the newest. An intent that names a `target` skips a target whose `labels`
+ * lack that label, compared in the form {@link normalizeIntentTarget} gives.
+ * Outside an {@link IntentScope} it does nothing.
  *
  * @param handlers - The action for each intent the component takes.
  * @param options - Whether the target is active, and the labels it can run.
