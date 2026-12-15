@@ -5631,6 +5631,39 @@
     ],
     "title": "Radar Chart"
   },
+  "radial-menu": {
+    "category": "overlay",
+    "defaultStoryId": "overlay-radialmenu--default",
+    "description": "Up to eight quick actions on a ring around a point, reachable by pointer, key, voice, gesture or agent.",
+    "name": "radial-menu",
+    "platforms": [
+      "web",
+      "native"
+    ],
+    "stories": [
+      {
+        "id": "overlay-radialmenu--default",
+        "name": "Default"
+      },
+      {
+        "id": "overlay-radialmenu--arc",
+        "name": "Arc"
+      },
+      {
+        "id": "overlay-radialmenu--with-disabled-item",
+        "name": "With Disabled Item"
+      },
+      {
+        "id": "overlay-radialmenu--danger-item",
+        "name": "Danger Item"
+      },
+      {
+        "id": "overlay-radialmenu--controlled",
+        "name": "Controlled"
+      }
+    ],
+    "title": "Radial Menu"
+  },
   "radio-group": {
     "category": "core",
     "defaultStoryId": "core-radiogroup--default",
