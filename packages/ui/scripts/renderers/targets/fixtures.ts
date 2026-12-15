@@ -155,9 +155,14 @@ const parser = new JSDOM().window.document;
 /**
  * Markup in a form that ignores attribute order and the spelling of style declarations, and nothing else.
  * A framework that marks its anchors with comments passes `comments: false`.
+ * One that adds marks to its elements passes `normalize`, which edits each parsed element first.
  */
-export function canonical(markup: string, { comments = true }: { comments?: boolean } = {}) {
+export function canonical(
+  markup: string,
+  { comments = true, normalize }: { comments?: boolean; normalize?: (element: Element) => void } = {},
+) {
   const template = parser.createElement("template");
   template.innerHTML = markup;
+  if (normalize) template.content.querySelectorAll("*").forEach(normalize);
   return describeAll(template.content.childNodes, comments);
 }
