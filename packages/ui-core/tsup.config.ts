@@ -4,7 +4,7 @@ export default defineConfig({
   bundle: true,
   clean: true,
   dts: true,
-  entry: ["src/index.ts", "src/theme.ts", "src/agent.ts"],
+  entry: ["src/index.ts", "src/theme.ts", "src/agent.ts", "src/spatial.ts"],
   format: ["esm"],
   outDir: "dist",
   target: "es2020",

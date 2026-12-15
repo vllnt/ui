@@ -9,7 +9,7 @@ const sourceDirectory = new URL("../src/", import.meta.url);
 const sourceExtension = /\.[cm]?[jt]sx?$/;
 const testFile = /\.test(?:-d)?\.[cm]?[jt]sx?$/;
 
-/** Renderers and renderer toolkits ui-core must never load. */
+/** Renderers, renderer toolkits and 3D engines ui-core must never load. */
 const renderers = [
   "react",
   "react-dom",
@@ -19,12 +19,19 @@ const renderers = [
   "svelte",
   "solid-js",
   "babel-preset-solid",
+  "three",
   "@vllnt/ui-wc",
   "@vllnt/ui-vue",
   "@vllnt/ui-svelte",
   "@vllnt/ui-solid",
 ];
-const rendererScopes = ["@tamagui/", "@vue/", "@sveltejs/", "@solidjs/"];
+const rendererScopes = [
+  "@tamagui/",
+  "@vue/",
+  "@sveltejs/",
+  "@solidjs/",
+  "@react-three/",
+];
 const rendererWorkspacePath = /(?:^|\/)ui-(?:wc|vue|svelte|solid)(?:\/|$)/;
 
 const isRenderer = (specifier: string): boolean =>
@@ -177,6 +184,22 @@ describe("the renderer guard catches", () => {
   it.each([
     ["a static import", 'import { View } from "react-native";', "react-native"],
     ["a Vue import", 'import { h } from "vue";', "vue"],
+    ["a three import", 'import * as THREE from "three";', "three"],
+    [
+      "a three subpath import",
+      'import { OrbitControls } from "three/examples/jsm/controls/OrbitControls";',
+      "three/examples/jsm/controls/OrbitControls",
+    ],
+    [
+      "a React Three Fiber import",
+      'import { Canvas } from "@react-three/fiber";',
+      "@react-three/fiber",
+    ],
+    [
+      "a React Three Drei import",
+      'import { Html } from "@react-three/drei";',
+      "@react-three/drei",
+    ],
     [
       "a Svelte compiler import",
       'import { compile } from "svelte/compiler";',
@@ -254,9 +277,28 @@ describe("the renderer guard catches", () => {
         "@sveltejs/vite-plugin-svelte",
         "@vllnt/ui-svelte",
         "@vllnt/ui-solid/badge",
+        "three",
+        "three/examples/jsm/controls/OrbitControls",
+        "@react-three/drei",
         "react-native-svg",
         "reactive",
+        "three-stdlib",
+        "threejs-helpers",
       ].map(isRenderer),
-    ).toEqual([true, true, true, true, true, true, false, false]);
+    ).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+    ]);
   });
 });
