@@ -148,7 +148,7 @@ Without an `IntentScope` nothing listens. The menu works by key and pointer alon
 - One item holds the tab stop (a roving `tabindex`). A disabled item is a disabled button.
 - Every item is at least `--target-min` square (WCAG 2.5.8) and its press area is the whole circle.
 - Focus returns to the element that had it before the menu opened.
-- A danger item that waits for its second `activate` says so in a `role="status"` message beside the menu.
+- A danger item that waits for its second `activate` says so in a `role="status"` message beside the menu. The item itself is described by a hidden hint, through `aria-describedby`, that says to activate again (a description you set stays, and the hint joins it), and in forced colours it shows a dashed outline in `Highlight`, beyond the `Highlight` fill.
 - Colours come from design tokens. A danger item uses the `destructive` tokens, and its text says what it does.
 
 ## Native
