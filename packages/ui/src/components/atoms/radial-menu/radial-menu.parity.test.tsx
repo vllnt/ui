@@ -1,15 +1,17 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { act, fireEvent, render } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import {
   createManualIntentProvider,
   type InputIntentName,
   inputIntents,
 } from "@vllnt/ui-core/spatial";
+import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
 
 import { IntentScope } from "../../../lib/intent-scope";
+import { OrbitalMenu, OrbitalMenuItem } from "../orbital-menu/orbital-menu";
 
 import { RadialMenu, RadialMenuItem } from "./radial-menu";
 
@@ -98,8 +100,19 @@ function readFixture(): Fixture {
 
 const fixture = readFixture();
 
-/** Presses a key on the focused element, then does what a browser does for Enter and Space on a button. */
+/**
+ * Presses a key on the focused element, then does what a browser does for
+ * Enter and Space on a button. `Tab` takes focus to the toolbar's one tab stop,
+ * for a menu that does not take focus on its own.
+ */
 function press(key: string): void {
+  if (key === "Tab") {
+    screen
+      .getByRole("toolbar")
+      .querySelector<HTMLElement>('[tabindex="0"]')
+      ?.focus();
+    return;
+  }
   const target = document.activeElement ?? document.body;
   const proceed = fireEvent.keyDown(target, { key });
   if (proceed && (key === "Enter" || key === " ")) {
@@ -107,11 +120,66 @@ function press(key: string): void {
   }
 }
 
+function radialMenu(items: readonly MenuItem[], log: string[]): ReactElement {
+  return (
+    <RadialMenu
+      defaultOpen
+      label="Quick actions"
+      onOpenChange={(open) => log.push(`open:${String(open)}`)}
+    >
+      {items.map((item) => (
+        <RadialMenuItem
+          key={item.value}
+          {...item}
+          onSelect={(value) => log.push(`select:${value}`)}
+        />
+      ))}
+    </RadialMenu>
+  );
+}
+
+function orbitalMenu(items: readonly MenuItem[], log: string[]): ReactElement {
+  return (
+    <OrbitalMenu
+      hubLabel="Tools"
+      label="Canvas tools"
+      onDismiss={() => log.push("dismiss")}
+    >
+      {items.map((item) => (
+        <OrbitalMenuItem
+          key={item.value}
+          {...item}
+          onSelect={(value) => log.push(`select:${value}`)}
+        />
+      ))}
+    </OrbitalMenu>
+  );
+}
+
+function menuFor(
+  component: string,
+  items: readonly MenuItem[],
+  log: string[],
+): ReactElement {
+  switch (component) {
+    case "orbital-menu":
+      return orbitalMenu(items, log);
+
+    case "radial-menu":
+      return radialMenu(items, log);
+
+    default:
+      throw new Error(
+        `spatial-scenarios.json has a row for "${component}", which the web suite does not render. Add it to radial-menu.parity.test.tsx.`,
+      );
+  }
+}
+
 function run(scenario: Scenario, by: "intent" | "key"): readonly string[] {
   const setup = fixture.setups[scenario.component];
-  if (scenario.component !== "radial-menu" || setup === undefined) {
+  if (setup === undefined) {
     throw new Error(
-      `spatial-scenarios.json has a row for "${scenario.component}", which the web suite does not render. Add it to radial-menu.parity.test.tsx.`,
+      `spatial-scenarios.json has a row for "${scenario.component}" and no setup for it.`,
     );
   }
   const log: string[] = [];
@@ -119,19 +187,7 @@ function run(scenario: Scenario, by: "intent" | "key"): readonly string[] {
   const providers = [provider];
   const view = render(
     <IntentScope providers={providers}>
-      <RadialMenu
-        defaultOpen
-        label="Quick actions"
-        onOpenChange={(open) => log.push(`open:${String(open)}`)}
-      >
-        {setup.items.map((item) => (
-          <RadialMenuItem
-            key={item.value}
-            {...item}
-            onSelect={(value) => log.push(`select:${value}`)}
-          />
-        ))}
-      </RadialMenu>
+      {menuFor(scenario.component, setup.items, log)}
     </IntentScope>,
   );
   if (by === "key") {
@@ -147,24 +203,27 @@ function run(scenario: Scenario, by: "intent" | "key"): readonly string[] {
   return log;
 }
 
-describe("RadialMenu: a key and an intent run the same action (A4)", () => {
+describe("A4: a key and an intent run the same action", () => {
   it("has rows to run", () => {
     expect(fixture.scenarios.length).toBeGreaterThan(0);
   });
 
-  it.each(fixture.scenarios)("$name", (scenario) => {
+  it.each(fixture.scenarios)("$component: $name", (scenario) => {
     const byKey = run(scenario, "key");
     const byIntent = run(scenario, "intent");
     expect(byIntent).toEqual(byKey);
     expect(byKey).toEqual(scenario.log);
   });
 
-  it("runs every intent the contract lists", () => {
-    const ran = new Set(
-      fixture.scenarios
-        .filter(({ component }) => component === "radial-menu")
-        .flatMap(({ intent }) => intent.map((step) => step.intent)),
-    );
-    expect([...ran].sort()).toEqual([...inputIntents].sort());
-  });
+  it.each(Object.keys(fixture.setups))(
+    "%s runs every intent the contract lists",
+    (component) => {
+      const ran = new Set(
+        fixture.scenarios
+          .filter((scenario) => scenario.component === component)
+          .flatMap(({ intent }) => intent.map((step) => step.intent)),
+      );
+      expect([...ran].sort()).toEqual([...inputIntents].sort());
+    },
+  );
 });

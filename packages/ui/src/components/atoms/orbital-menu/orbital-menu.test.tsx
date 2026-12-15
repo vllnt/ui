@@ -1,0 +1,663 @@
+import { createRef, type ReactElement, type Ref } from "react";
+
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  createManualIntentProvider,
+  type InputIntent,
+  MAX_ITEMS_PER_RING,
+  polarAngles,
+  polarRadius,
+} from "@vllnt/ui-core/spatial";
+import { afterEach, describe, expect, it, type Mock, vi } from "vitest";
+
+import { IntentScope } from "../../../lib/intent-scope";
+
+import {
+  OrbitalMenu,
+  OrbitalMenuItem,
+  type OrbitalMenuItemProps,
+  type OrbitalMenuProps,
+} from "./orbital-menu";
+
+const ITEMS: readonly OrbitalMenuItemProps[] = [
+  { label: "Copy", value: "copy" },
+  { label: "Paste", value: "paste" },
+  { disabled: true, label: "Archive", value: "archive" },
+  { label: "Cut", value: "cut" },
+];
+
+const many = (count: number): readonly OrbitalMenuItemProps[] =>
+  Array.from({ length: count }, (_, index) => ({
+    label: `Tool ${index + 1}`,
+    value: `tool-${index + 1}`,
+  }));
+
+type Spec = OrbitalMenuItemProps & { readonly "data-testid"?: string };
+
+type MenuOptions = Omit<Partial<OrbitalMenuProps>, "onSelect"> & {
+  readonly "data-testid"?: string;
+  readonly items?: readonly Spec[];
+  readonly onSelect?: (value: string) => void;
+  readonly ref?: Ref<HTMLDivElement>;
+};
+
+function menu({
+  items = ITEMS,
+  onSelect,
+  ...props
+}: MenuOptions = {}): ReactElement {
+  return (
+    <OrbitalMenu label="Canvas tools" {...props}>
+      {items.map((item) => (
+        <OrbitalMenuItem key={item.value} onSelect={onSelect} {...item} />
+      ))}
+    </OrbitalMenu>
+  );
+}
+
+const item = (name: string): HTMLElement =>
+  screen.getByRole("button", { name });
+
+const focused = (): null | string =>
+  document.activeElement instanceof HTMLElement
+    ? document.activeElement.textContent
+    : null;
+
+/** The `--r` multiplier of an item: its radius in units of `--x`. */
+function multiplier(name: string): number {
+  const radius = item(name).style.getPropertyValue("--r");
+  const match = /^calc\(var\(--x\) \* ([\d.]+)\)$/.exec(radius);
+  if (match?.[1] === undefined) {
+    throw new Error(`"${name}" has a radius this test cannot read: ${radius}`);
+  }
+  return Number(match[1]);
+}
+
+const angle = (name: string): number =>
+  Number.parseFloat(item(name).style.getPropertyValue("--a"));
+
+/** Presses a key on the focused element, then does what a browser does for Enter and Space on a button. */
+function press(key: string): void {
+  const target = document.activeElement ?? document.body;
+  const proceed = fireEvent.keyDown(target, { key });
+  if (proceed && (key === "Enter" || key === " ")) {
+    fireEvent.click(target);
+  }
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe("OrbitalMenu structure", () => {
+  it("is a toolbar named by its label, with one button per item", () => {
+    render(menu());
+    expect(
+      screen.getByRole("toolbar", { name: "Canvas tools" }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("button")).toHaveLength(ITEMS.length);
+  });
+
+  it("is on screen without being opened", () => {
+    render(menu());
+    expect(item("Copy")).toBeVisible();
+  });
+
+  it("names each item by the label a person sees", () => {
+    render(menu());
+    ITEMS.forEach(({ label }) => {
+      expect(item(label)).toHaveTextContent(label);
+    });
+  });
+
+  it("shows the hub label as text", () => {
+    render(menu({ hubLabel: "Tools" }));
+    expect(screen.getByText("Tools")).toBeVisible();
+  });
+
+  it("draws an empty hub without a hub label", () => {
+    render(menu());
+    expect(
+      screen.getByRole("toolbar").querySelector("[data-hub]"),
+    ).toBeEmptyDOMElement();
+  });
+
+  it("hides an icon from assistive technology and keeps the name", () => {
+    render(
+      menu({
+        items: [
+          { icon: <svg data-testid="glyph" />, label: "Copy", value: "copy" },
+        ],
+      }),
+    );
+    expect(screen.getByTestId("glyph").parentElement).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    expect(item("Copy")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["true", true],
+    ["false", false],
+  ])("exposes pressed=%s as aria-pressed", (expected, pressed) => {
+    render(menu({ items: [{ label: "Grid", pressed, value: "grid" }] }));
+    expect(item("Grid")).toHaveAttribute("aria-pressed", expected);
+  });
+
+  it("leaves aria-pressed off an item that is not a toggle", () => {
+    render(menu());
+    expect(item("Copy")).not.toHaveAttribute("aria-pressed");
+  });
+
+  it("forwards the ref, className, style and attributes to the toolbar", () => {
+    const ref = createRef<HTMLDivElement>();
+    render(
+      menu({
+        className: "extra",
+        "data-testid": "bar",
+        ref,
+        style: { opacity: 0.5 },
+      }),
+    );
+    const bar = screen.getByTestId("bar");
+    expect(ref.current).toBe(bar);
+    expect(bar).toHaveClass("extra");
+    expect(bar).toHaveStyle({ opacity: "0.5" });
+    expect(bar).toHaveAttribute("role", "toolbar");
+  });
+
+  it("forwards attributes and a class to an item, and marks a danger item", () => {
+    render(
+      menu({
+        items: [
+          {
+            className: "mine",
+            "data-testid": "delete",
+            label: "Delete",
+            tone: "danger",
+            value: "delete",
+          },
+        ],
+      }),
+    );
+    expect(screen.getByTestId("delete")).toHaveClass("mine");
+    expect(screen.getByTestId("delete")).toHaveAttribute("data-tone", "danger");
+  });
+
+  it("disables an item so assistive technology reads it as unavailable", () => {
+    render(menu());
+    expect(item("Archive")).toBeDisabled();
+  });
+
+  it("draws every item, with a new ring for each eight, and warns about nothing", () => {
+    const warn = vi.spyOn(console, "warn").mockReturnValue();
+    render(menu({ items: many(20) }));
+    expect(screen.getAllByRole("button")).toHaveLength(20);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("draws only items placed directly inside, and warns once", () => {
+    const warn = vi.spyOn(console, "warn").mockReturnValue();
+    render(
+      <OrbitalMenu label="Wrapped tools">
+        <OrbitalMenuItem label="Copy" value="copy" />
+        <>
+          <OrbitalMenuItem label="Hidden" value="hidden" />
+          <OrbitalMenuItem label="Also hidden" value="also-hidden" />
+        </>
+      </OrbitalMenu>,
+    );
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]?.[0]).toContain("[OrbitalMenu]");
+  });
+
+  it("keeps two items with the same value apart", () => {
+    render(
+      menu({
+        items: [
+          { label: "One", value: "same" },
+          { label: "Two", value: "same" },
+        ],
+      }),
+    );
+    expect(screen.getAllByRole("button")).toHaveLength(2);
+  });
+});
+
+describe("OrbitalMenu layout", () => {
+  it("places each item of a ring at the angle the core gives", () => {
+    render(menu({ items: many(5) }));
+    const expected = polarAngles({ count: 5 });
+    expected.forEach((degrees, index) => {
+      expect(angle(`Tool ${index + 1}`)).toBeCloseTo(degrees, 6);
+    });
+  });
+
+  it("starts each ring at startAngle", () => {
+    render(menu({ items: many(MAX_ITEMS_PER_RING + 2), startAngle: 45 }));
+    expect(angle("Tool 1")).toBeCloseTo(45, 6);
+    expect(angle(`Tool ${MAX_ITEMS_PER_RING + 1}`)).toBeCloseTo(45, 6);
+  });
+
+  it("shares the angles of the second ring among its own items", () => {
+    render(menu({ items: many(MAX_ITEMS_PER_RING + 2) }));
+    const second = polarAngles({ count: 2 });
+    expect(angle(`Tool ${MAX_ITEMS_PER_RING + 1}`)).toBeCloseTo(
+      second[0] ?? Number.NaN,
+      6,
+    );
+    expect(angle(`Tool ${MAX_ITEMS_PER_RING + 2}`)).toBeCloseTo(
+      second[1] ?? Number.NaN,
+      6,
+    );
+  });
+
+  it("keeps a single item one step from the hub", () => {
+    render(menu({ items: many(1) }));
+    expect(multiplier("Tool 1")).toBe(1);
+  });
+
+  it.each([2, 3, 5])(
+    "keeps %i items one step from the hub, not closer",
+    (count) => {
+      render(menu({ items: many(count) }));
+      expect(multiplier("Tool 1")).toBe(1);
+    },
+  );
+
+  it.each([6, 7, 8])(
+    "puts %i items at the radius polarRadius gives for the ring",
+    (count) => {
+      render(menu({ items: many(count) }));
+      expect(multiplier("Tool 1")).toBeCloseTo(
+        polarRadius({ count, targetMin: 1 }),
+        3,
+      );
+    },
+  );
+
+  it("keeps every item of a ring at one radius", () => {
+    render(menu({ items: many(MAX_ITEMS_PER_RING) }));
+    const radii = many(MAX_ITEMS_PER_RING).map(({ label }) =>
+      multiplier(label),
+    );
+    expect(new Set(radii).size).toBe(1);
+  });
+
+  it("puts each ring one step beyond the one inside it", () => {
+    render(menu({ items: many(MAX_ITEMS_PER_RING * 2 + 1) }));
+    const first = multiplier("Tool 1");
+    const second = multiplier(`Tool ${MAX_ITEMS_PER_RING + 1}`);
+    const third = multiplier(`Tool ${MAX_ITEMS_PER_RING * 2 + 1}`);
+    expect(second).toBeGreaterThanOrEqual(first + 1 - 1e-6);
+    expect(third).toBeGreaterThanOrEqual(second + 1 - 1e-6);
+  });
+
+  it("sets the step from the input mode, never under 24 px", () => {
+    render(menu());
+    expect(screen.getByRole("toolbar").style.getPropertyValue("--x")).toBe(
+      "calc(var(--target-min, 1.5rem) + 8px)",
+    );
+  });
+});
+
+describe("OrbitalMenu keyboard", () => {
+  it("keeps one tab stop, on the first enabled item", () => {
+    render(menu());
+    const stops = screen
+      .getAllByRole("button")
+      .filter((button) => button.getAttribute("tabindex") === "0");
+    expect(stops).toEqual([item("Copy")]);
+  });
+
+  it("does not take focus on its own", () => {
+    render(menu());
+    expect(document.body).toHaveFocus();
+  });
+
+  it("moves the tab stop with focus", () => {
+    render(menu());
+    act(() => {
+      item("Paste").focus();
+    });
+    expect(item("Paste")).toHaveAttribute("tabindex", "0");
+    expect(item("Copy")).toHaveAttribute("tabindex", "-1");
+  });
+
+  it.each([
+    ["ArrowRight", "Paste"],
+    ["ArrowDown", "Paste"],
+    ["ArrowLeft", "Tool 3"],
+    ["ArrowUp", "Tool 3"],
+    ["End", "Tool 3"],
+  ])("moves on %s", (key, expected) => {
+    render(
+      menu({
+        items: [
+          { label: "Copy", value: "copy" },
+          { label: "Paste", value: "paste" },
+          { label: "Tool 3", value: "tool-3" },
+        ],
+      }),
+    );
+    act(() => {
+      item("Copy").focus();
+    });
+    press(key);
+    expect(focused()).toBe(expected);
+  });
+
+  it("moves to Home from the last item", () => {
+    render(menu());
+    act(() => {
+      item("Cut").focus();
+    });
+    press("Home");
+    expect(focused()).toBe("Copy");
+  });
+
+  it("skips a disabled item and wraps around", () => {
+    render(menu());
+    act(() => {
+      item("Paste").focus();
+    });
+    press("ArrowRight");
+    expect(focused()).toBe("Cut");
+    press("ArrowRight");
+    expect(focused()).toBe("Copy");
+  });
+
+  it("goes on into the second ring", () => {
+    render(menu({ items: many(MAX_ITEMS_PER_RING + 1) }));
+    act(() => {
+      item(`Tool ${MAX_ITEMS_PER_RING}`).focus();
+    });
+    press("ArrowRight");
+    expect(focused()).toBe(`Tool ${MAX_ITEMS_PER_RING + 1}`);
+  });
+
+  it("runs the focused item on Enter and on Space, and stays on screen", () => {
+    const onSelect = vi.fn();
+    render(menu({ onSelect }));
+    act(() => {
+      item("Copy").focus();
+    });
+    press("Enter");
+    press(" ");
+    expect(onSelect).toHaveBeenCalledTimes(2);
+    expect(onSelect).toHaveBeenCalledWith("copy");
+    expect(screen.getByRole("toolbar")).toBeInTheDocument();
+  });
+
+  it("does not trap Tab", () => {
+    render(menu());
+    act(() => {
+      item("Copy").focus();
+    });
+    expect(fireEvent.keyDown(item("Copy"), { key: "Tab" })).toBe(true);
+  });
+
+  it("leaves a key another handler took", () => {
+    const onKeyDown = vi.fn((event: { preventDefault: () => void }) => {
+      event.preventDefault();
+    });
+    render(menu({ onKeyDown }));
+    act(() => {
+      item("Copy").focus();
+    });
+    press("ArrowRight");
+    expect(onKeyDown).toHaveBeenCalled();
+    expect(focused()).toBe("Copy");
+  });
+
+  it("calls onDismiss once on Escape", () => {
+    const onDismiss = vi.fn();
+    render(menu({ onDismiss }));
+    act(() => {
+      item("Copy").focus();
+    });
+    press("Escape");
+    expect(onDismiss).toHaveBeenCalledOnce();
+    expect(screen.getByRole("toolbar")).toBeInTheDocument();
+  });
+
+  it("does nothing on Escape without onDismiss", () => {
+    render(menu());
+    act(() => {
+      item("Copy").focus();
+    });
+    expect(() => {
+      press("Escape");
+    }).not.toThrow();
+  });
+
+  it("calls an item's own click handler first and lets it stop the run", () => {
+    const onSelect = vi.fn();
+    render(
+      menu({
+        items: [
+          {
+            label: "Copy",
+            onClick: (event) => {
+              event.preventDefault();
+            },
+            value: "copy",
+          },
+        ],
+        onSelect,
+      }),
+    );
+    fireEvent.click(item("Copy"));
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+});
+
+type Scene = {
+  readonly onDismiss: Mock<() => void>;
+  readonly onIntent: Mock<(intent: InputIntent, result: string) => void>;
+  readonly onSelect: Mock<(value: string) => void>;
+  readonly send: (
+    intent: Omit<InputIntent, "source"> & { source?: InputIntent["source"] },
+  ) => void;
+};
+
+function scene(options: MenuOptions = {}): Scene {
+  const provider = createManualIntentProvider();
+  const providers = [provider];
+  const onIntent = vi.fn<(intent: InputIntent, result: string) => void>();
+  const onSelect = vi.fn<(value: string) => void>();
+  const onDismiss = vi.fn<() => void>();
+  render(
+    <IntentScope onIntent={onIntent} providers={providers}>
+      {menu({ onDismiss, onSelect, ...options })}
+    </IntentScope>,
+  );
+  return {
+    onDismiss,
+    onIntent,
+    onSelect,
+    send: ({ source = "voice", ...rest }) => {
+      act(() => {
+        provider.send({ source, ...rest });
+      });
+    },
+  };
+}
+
+describe("OrbitalMenu intents", () => {
+  it("moves focus on next and previous, as the arrows do", () => {
+    const { send } = scene();
+    send({ intent: "next" });
+    expect(focused()).toBe("Paste");
+    send({ intent: "next" });
+    expect(focused()).toBe("Cut");
+    send({ intent: "previous" });
+    expect(focused()).toBe("Paste");
+  });
+
+  it("moves from the item that holds the tab stop when focus is elsewhere", () => {
+    const { send } = scene();
+    send({ intent: "next" });
+    expect(focused()).toBe("Paste");
+  });
+
+  it("runs the focused item on activate and stays on screen", () => {
+    const { onSelect, send } = scene();
+    send({ intent: "next" });
+    send({ intent: "activate" });
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith("paste");
+    expect(screen.getByRole("toolbar")).toBeInTheDocument();
+  });
+
+  it("runs the item a label names, in any ring, from any source", () => {
+    const { onIntent, onSelect, send } = scene({ items: many(10) });
+    send({ intent: "activate", source: "agent", target: "Tool 10" });
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith("tool-10");
+    expect(onIntent).toHaveBeenLastCalledWith(
+      { intent: "activate", source: "agent", target: "Tool 10" },
+      "handled",
+    );
+  });
+
+  it("matches a label the way a reader sees it", () => {
+    const { onSelect, send } = scene();
+    send({ intent: "activate", target: " C​u‍t. " });
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith("cut");
+  });
+
+  it("focuses the item it runs, so a screen reader says it", () => {
+    const { send } = scene();
+    send({ intent: "activate", target: "Cut" });
+    expect(focused()).toBe("Cut");
+  });
+
+  it("asks the app to dismiss on dismiss, as Escape does", () => {
+    const { onDismiss, send } = scene();
+    send({ intent: "dismiss" });
+    expect(onDismiss).toHaveBeenCalledExactlyOnceWith();
+    expect(screen.getByRole("toolbar")).toBeInTheDocument();
+  });
+
+  it("ignores dismiss when the app gave no onDismiss", () => {
+    const { onIntent, send } = scene({ onDismiss: undefined });
+    send({ intent: "dismiss" });
+    expect(onIntent).toHaveBeenLastCalledWith(
+      { intent: "dismiss", source: "voice" },
+      "ignored",
+    );
+  });
+
+  it.each([
+    ["a disabled item", "Archive"],
+    ["a label no item has", "Share"],
+  ])("ignores %s", (_name, target) => {
+    const { onIntent, onSelect, send } = scene();
+    send({ intent: "activate", target });
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(onIntent).toHaveBeenLastCalledWith(
+      { intent: "activate", source: "voice", target },
+      "ignored",
+    );
+  });
+
+  it("stops hearing intents once it unmounts", () => {
+    const provider = createManualIntentProvider();
+    const providers = [provider];
+    const onIntent = vi.fn();
+    const onSelect = vi.fn();
+    const view = render(
+      <IntentScope onIntent={onIntent} providers={providers}>
+        {menu({ onSelect })}
+      </IntentScope>,
+    );
+    view.unmount();
+    act(() => {
+      provider.send({ intent: "activate", source: "voice" });
+    });
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it("has no listener of its own without a scope", () => {
+    const onSelect = vi.fn();
+    render(menu({ onSelect }));
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+});
+
+describe("OrbitalMenu danger items (A5)", () => {
+  const DANGER: readonly OrbitalMenuItemProps[] = [
+    { label: "Copy", value: "copy" },
+    { label: "Delete", tone: "danger", value: "delete" },
+    { label: "Archive", tone: "danger", value: "archive" },
+  ];
+
+  it("runs a danger item at once on a tap or a key", () => {
+    const onSelect = vi.fn();
+    render(menu({ items: DANGER, onSelect }));
+    fireEvent.click(item("Delete"));
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith("delete");
+  });
+
+  it("focuses and announces on the first activate, and runs nothing", () => {
+    vi.useFakeTimers();
+    const { onSelect, send } = scene({ items: DANGER });
+    send({ intent: "activate", target: "Delete" });
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(item("Delete")).toHaveFocus();
+    expect(item("Delete")).toHaveAttribute("data-pending");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Delete. Activate again to confirm.",
+    );
+  });
+
+  it("runs on a second activate within five seconds", () => {
+    vi.useFakeTimers();
+    const { onSelect, send } = scene({ items: DANGER });
+    send({ intent: "activate", target: "Delete" });
+    act(() => {
+      vi.advanceTimersByTime(4900);
+    });
+    send({ intent: "activate", target: "Delete" });
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith("delete");
+  });
+
+  it("asks again after five seconds", () => {
+    vi.useFakeTimers();
+    const { onSelect, send } = scene({ items: DANGER });
+    send({ intent: "activate", target: "Delete" });
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(item("Delete")).not.toHaveAttribute("data-pending");
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    send({ intent: "activate", target: "Delete" });
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it("does not count an activate on another item", () => {
+    vi.useFakeTimers();
+    const { onSelect, send } = scene({ items: DANGER });
+    send({ intent: "activate", target: "Delete" });
+    send({ intent: "activate", target: "Archive" });
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(item("Archive")).toHaveAttribute("data-pending");
+  });
+
+  it.each(["next", "previous"] as const)("starts over after a %s", (intent) => {
+    vi.useFakeTimers();
+    const { onSelect, send } = scene({ items: DANGER });
+    send({ intent: "activate", target: "Delete" });
+    send({ intent });
+    send({ intent: "activate", target: "Delete" });
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it("never asks twice for a plain item", () => {
+    const { onSelect, send } = scene({ items: DANGER });
+    send({ intent: "activate", target: "Copy" });
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith("copy");
+  });
+});

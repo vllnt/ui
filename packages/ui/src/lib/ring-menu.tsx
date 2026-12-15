@@ -1,0 +1,256 @@
+"use client";
+
+import {
+  type CSSProperties,
+  type ReactElement,
+  type ReactNode,
+  type RefObject,
+  useRef,
+  useState,
+} from "react";
+
+import { cx } from "./cx";
+import { FOCUS_RING } from "./focus-ring";
+import {
+  type InputIntent,
+  type IntentHandlers,
+  normalizeIntentTarget,
+  useIntentTarget,
+} from "./intent-scope";
+import { useEventCallback } from "./use-event-callback";
+
+const DANGER_WINDOW = 5000;
+
+const ITEM_TRANSFORM =
+  "translate(calc(var(--r) * sin(var(--a)) - 50%), calc(var(--r) * cos(var(--a)) * -1 - 50%))";
+
+const ITEM_CLASS =
+  "absolute left-0 top-0 grid size-[var(--target-min,1.5rem)] place-items-center rounded-full border bg-background text-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50 data-[pending]:bg-destructive data-[pending]:text-destructive-foreground forced-colors:data-[pending]:bg-[color:Highlight] forced-colors:data-[pending]:text-[color:HighlightText]";
+
+/** Style of a ring item: `--a` is its angle and `--r` the radius of its ring. */
+export type RingStyle = CSSProperties & { "--a"?: string; "--r"?: string };
+
+/** What a ring menu has to know about an item to move to it, run it and ask twice. */
+export type RingItemBase = {
+  readonly disabled?: boolean;
+  readonly label: string;
+  readonly tone?: "danger" | "default";
+};
+
+/** An item with the key that tells it apart from the others. */
+export type RingRow = { readonly item: RingItemBase; readonly key: string };
+
+/** The button of each row, by key. */
+export type RingNodes = RefObject<Map<string, HTMLButtonElement>>;
+
+/**
+ * Asks for a second `activate` on a danger item. The first arms the item for
+ * 5 seconds; the same item again inside that window confirms. Building block
+ * of `RadialMenu` and `OrbitalMenu`.
+ *
+ * @returns `confirmed(key)`, which is `true` on the second `activate`;
+ *   `disarm()`, which forgets the first; and `pending`, the key that waits.
+ */
+export function useDangerGate(): {
+  readonly confirmed: (key: string) => boolean;
+  readonly disarm: () => void;
+  readonly pending?: string;
+} {
+  const [pending, setPending] = useState<string>();
+  const waiting = useRef<
+    undefined | { key: string; timer: ReturnType<typeof setTimeout> }
+  >(undefined);
+  const disarm = useEventCallback((): void => {
+    if (waiting.current !== undefined) {
+      clearTimeout(waiting.current.timer);
+      waiting.current = undefined;
+      setPending(undefined);
+    }
+  });
+  const confirmed = useEventCallback((key: string): boolean => {
+    const again = waiting.current?.key === key;
+    disarm();
+    if (!again) {
+      waiting.current = { key, timer: setTimeout(disarm, DANGER_WINDOW) };
+      setPending(key);
+    }
+    return again;
+  });
+  return { confirmed, disarm, pending };
+}
+
+/** What {@link useRingIntents} needs to answer the four intents. */
+export type RingIntents = {
+  /** Whether the menu answers intents now. */
+  readonly active: boolean;
+  readonly confirmed: (key: string) => boolean;
+  readonly disarm: () => void;
+  /** What `dismiss` does. Without it the menu leaves `dismiss` unhandled. */
+  readonly dismiss?: () => void;
+  /** The rows an item can run from. A disabled row is not one of them. */
+  readonly enabled: readonly RingRow[];
+  readonly nodes: RingNodes;
+  /** The row that holds the tab stop. */
+  readonly stop?: RingRow;
+};
+
+/**
+ * Answers the four intents with the code a key runs. `next` and `previous`
+ * send an arrow key to the item that holds the tab stop, so the roving focus
+ * handler moves focus. `activate` focuses the item and clicks it, after the
+ * danger gate lets it through. When no item can run, the menu takes `dismiss`
+ * and nothing else, so the scope reports the rest as ignored.
+ */
+export function useRingIntents({
+  active,
+  confirmed,
+  disarm,
+  dismiss,
+  enabled,
+  nodes,
+  stop,
+}: RingIntents): void {
+  const step = (key: string): void => {
+    disarm();
+    nodes.current
+      .get(stop?.key ?? "")
+      ?.dispatchEvent(
+        new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key }),
+      );
+  };
+  const activate = ({ target }: InputIntent): void => {
+    const wanted =
+      target === undefined ? undefined : normalizeIntentTarget(target);
+    const row =
+      wanted === undefined
+        ? stop
+        : enabled.find(
+            ({ item }) => normalizeIntentTarget(item.label) === wanted,
+          );
+    const node = nodes.current.get(row?.key ?? "");
+    if (row === undefined || node === undefined) return;
+    node.focus();
+    if (row.item.tone === "danger" && !confirmed(row.key)) return;
+    disarm();
+    node.click();
+  };
+  const handlers: IntentHandlers = {
+    ...(dismiss === undefined
+      ? {}
+      : {
+          dismiss: () => {
+            dismiss();
+          },
+        }),
+    ...(enabled.length === 0
+      ? {}
+      : {
+          activate,
+          next: () => {
+            step("ArrowRight");
+          },
+          previous: () => {
+            step("ArrowLeft");
+          },
+        }),
+  };
+  useIntentTarget(handlers, {
+    active,
+    labels: enabled.map(({ item }) => item.label),
+  });
+}
+
+/**
+ * The words a status message says while a danger item waits for its second
+ * `activate`. Empty when none waits.
+ *
+ * @param rows - The items of the menu.
+ * @param pending - The key of the item that waits.
+ */
+export function ringConfirmation(
+  rows: readonly RingRow[],
+  pending?: string,
+): string {
+  const row = rows.find(({ key }) => key === pending);
+  return row === undefined
+    ? ""
+    : `${row.item.label}. Activate again to confirm.`;
+}
+
+/** What {@link ringItem} needs to dress a button as a ring item. */
+export type RingItemLook = {
+  /** Degrees clockwise from the top. */
+  readonly angle: number;
+  readonly className?: string;
+  /** Whether the item waits for a second `activate`. */
+  readonly pending: boolean;
+  /** Merged over the placement, so a caller can set `--r` or override it. */
+  readonly style?: RingStyle;
+  readonly tone?: "danger" | "default";
+};
+
+/**
+ * The props that place a button on a ring and dress it: the class, the
+ * placement from `--a` and `--r`, and the `data-pending` and `data-tone`
+ * marks. Spread them on the item's `<button>`.
+ */
+export function ringItem({
+  angle,
+  className,
+  pending,
+  style,
+  tone,
+}: RingItemLook): {
+  readonly className: string;
+  readonly "data-pending"?: string;
+  readonly "data-tone"?: "danger" | "default";
+  readonly style: RingStyle;
+} {
+  return {
+    className: cx(
+      ITEM_CLASS,
+      FOCUS_RING,
+      tone === "danger" ? "border-destructive" : "border-border",
+      className,
+    ),
+    ...(pending ? { "data-pending": "" } : {}),
+    ...(tone === undefined ? {} : { "data-tone": tone }),
+    style: { "--a": `${angle}deg`, transform: ITEM_TRANSFORM, ...style },
+  };
+}
+
+/**
+ * What a ring item shows: its decorative glyph and its visible label. The
+ * label is the item's accessible name (WCAG 2.5.3), so assistive technology
+ * skips the glyph.
+ */
+export function RingFace({
+  icon,
+  label,
+  pending,
+  tone,
+}: {
+  readonly icon?: ReactNode;
+  readonly label: string;
+  readonly pending: boolean;
+  readonly tone?: "danger" | "default";
+}): ReactElement {
+  return (
+    <>
+      {icon === undefined ? null : (
+        <span
+          aria-hidden
+          className={cx(
+            "flex items-center justify-center [&_svg]:size-4",
+            tone === "danger" && !pending && "text-destructive",
+          )}
+        >
+          {icon}
+        </span>
+      )}
+      <span className="pointer-events-none absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap text-xs text-foreground">
+        {label}
+      </span>
+    </>
+  );
+}
