@@ -21,7 +21,8 @@ function declaration(label: string, prop: Model["props"][string]) {
   assert.ok(prop.values.every((value) => typeof value === typeof first), `${label} must not mix value types`);
   if (typeof first === "number") {
     const accepted = prop.values.flatMap((value) => [value, String(value)]).map(codeLiteral).join(" | ");
-    return `{ type: [Number, String] as PropType<${accepted}> }`;
+    const allowed = codeLiteral(prop.values.map(String));
+    return `{ type: [Number, String] as PropType<${accepted}>, validator: (value: unknown) => ${allowed}.includes(String(value)) }`;
   }
   return `{ type: String as PropType<${prop.values.map(codeLiteral).join(" | ")}> }`;
 }

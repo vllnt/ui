@@ -7,8 +7,8 @@ export const Heading = defineComponent({
   name: "VllntHeading",
   inheritAttrs: false,
   props: {
-    level: { type: [Number, String] as PropType<1 | "1" | 2 | "2" | 3 | "3" | 4 | "4" | 5 | "5" | 6 | "6"> },
-    size: { type: [Number, String] as PropType<1 | "1" | 2 | "2" | 3 | "3" | 4 | "4" | 5 | "5" | 6 | "6"> },
+    level: { type: [Number, String] as PropType<1 | "1" | 2 | "2" | 3 | "3" | 4 | "4" | 5 | "5" | 6 | "6">, validator: (value: unknown) => ["1","2","3","4","5","6"].includes(String(value)) },
+    size: { type: [Number, String] as PropType<1 | "1" | 2 | "2" | 3 | "3" | 4 | "4" | 5 | "5" | 6 | "6">, validator: (value: unknown) => ["1","2","3","4","5","6"].includes(String(value)) },
   },
   setup(props, { attrs, expose, slots }) {
     const root = ref<HTMLHeadingElement | null>(null);

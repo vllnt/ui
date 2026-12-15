@@ -114,6 +114,24 @@ test("takes Heading levels and sizes as numbers or as the strings a template wri
   assert.equal(strings.innerHTML, numbers.innerHTML);
 });
 
+test("warns when a Heading level or size is not 1 to 6, so an unchecked template cannot render h7 silently", () => {
+  const before = warnings.length;
+  for (const prop of ["level", "size"]) {
+    for (const value of [1, 2, 3, 4, 5, 6, "1", "2", "3", "4", "5", "6"]) {
+      mount(() => vue.h(vue.Heading, { [prop]: value }, () => "Title"));
+    }
+  }
+  assert.deepEqual(warnings.splice(before), []);
+  for (const prop of ["level", "size"]) {
+    for (const value of [7, "7", 0, "3.0"]) {
+      mount(() => vue.h(vue.Heading, { [prop]: value }, () => "Title"));
+      const raised = warnings.splice(before);
+      assert.equal(raised.length, 1, `${prop}=${JSON.stringify(value)} must raise one warning`);
+      assert.match(raised[0] ?? "", new RegExp(`custom validator check failed for prop "${prop}"`));
+    }
+  }
+});
+
 test("raises no Vue warning", () => {
   assert.deepEqual(warnings, []);
 });
