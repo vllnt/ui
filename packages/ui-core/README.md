@@ -41,7 +41,7 @@ const theme = createNativeTheme("light", {
 });
 ```
 
-`Material` (`"glass" | "solid"`) is the type of the `material` prop on every glass-capable component. It comes from the `glass-card` and `glass-panel` contracts, so web and native read one definition. `@vllnt/ui-native` imports it from here. `@vllnt/ui` lists this package as a development dependency only, so its published types keep a copy of the union that a type test locks to this one.
+`Material` (`"glass" | "solid"`) is the type of the `material` prop on every glass-capable component. A type test locks it to the `material` values of the `glass-card` and `glass-panel` contracts, so web and native read one definition. `@vllnt/ui-native` imports it from here. `@vllnt/ui` lists this package as a development dependency only, so its published types keep a copy of the union that a type test locks to this one.
 
 A renderer that only needs the native themes can import `createNativeTheme`, `lightTheme`, `darkTheme` and their types from `@vllnt/ui-core/theme`. That entry loads the native tokens only, not the web tokens, contracts or Tamagui tables, which keeps bundles small in bundlers that do not tree-shake, such as Metro.
 

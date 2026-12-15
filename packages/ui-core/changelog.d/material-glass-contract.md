@@ -2,9 +2,9 @@
 type: Added
 ---
 
-- `Material` (`"glass" | "solid"`) is exported once, from the `material` prop of
-  the new `glass-card` and `glass-panel` contracts. `@vllnt/ui-native` imports
-  it from here instead of declaring its own.
+- `Material` (`"glass" | "solid"`) is exported once. A type test locks it to the
+  `material` values of the new `glass-card` and `glass-panel` contracts.
+  `@vllnt/ui-native` imports it from here instead of declaring its own.
 - `createNativeTheme` takes a `glass` override, typed `NativeGlassOverride`, to
   tune the glass tokens, for example
   `createNativeTheme("light", { glass: { tint: { top: "#ffffffcc" } } })`.

@@ -153,14 +153,12 @@ function mergeSurface(
   base: GlassSurfaceTokens,
   override: GlassSurfaceOverride,
 ): GlassSurfaceTokens {
+  const { blur, shadow, tint, ...colors } = override;
   return {
-    blur: merge(base.blur, override.blur),
-    foreground: override.foreground ?? base.foreground,
-    hairline: override.hairline ?? base.hairline,
-    input: override.input ?? base.input,
-    mutedForeground: override.mutedForeground ?? base.mutedForeground,
-    shadow: merge(base.shadow, override.shadow),
-    tint: merge(base.tint, override.tint),
+    ...merge(base, colors),
+    blur: merge(base.blur, blur),
+    shadow: merge(base.shadow, shadow),
+    tint: merge(base.tint, tint),
   };
 }
 
@@ -169,12 +167,12 @@ function mergeGlass(
   base: NativeGlassTokens,
   override?: NativeGlassOverride,
 ): NativeGlassTokens {
-  return override === undefined
-    ? base
-    : {
-        ...mergeSurface(base, override),
-        solid: mergeSurface(base.solid, override.solid ?? {}),
-      };
+  if (override === undefined) return base;
+  const { solid, ...surface } = override;
+  return {
+    ...mergeSurface(base, surface),
+    solid: mergeSurface(base.solid, solid ?? {}),
+  };
 }
 
 /**

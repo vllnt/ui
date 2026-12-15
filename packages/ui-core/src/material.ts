@@ -1,8 +1,7 @@
-import type { componentContracts } from "./generated/design-tokens";
-
 /**
- * Surface material of a glass-capable component: the values of the `material`
- * prop in the `glass-card` and `glass-panel` contracts.
+ * Surface material of a glass-capable component. The `material` prop in the
+ * `glass-card` and `glass-panel` contracts lists the same two values, and
+ * `material.test-d.ts` fails when they drift apart.
  *
  * - `"glass"` (default): a translucent surface with a backdrop blur, a hairline
  *   border and a top highlight.
@@ -13,5 +12,4 @@ import type { componentContracts } from "./generated/design-tokens";
  * transparency or more contrast, when the page or the app turns glass off, and
  * where the platform cannot blur. Each renderer documents how it does so.
  */
-export type Material =
-  (typeof componentContracts.components)["glass-card"]["props"]["material"]["values"][number];
+export type Material = "glass" | "solid";
