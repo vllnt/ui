@@ -1,0 +1,159 @@
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { test } from "node:test";
+
+const workflow = readFileSync(join(import.meta.dirname, "../../../../.github/workflows/ci.yml"), "utf8");
+
+/** The shell script of the step with this name, taken from ci.yml so the workflow itself is under test. */
+function stepScript(name) {
+  const lines = workflow.split("\n");
+  const start = lines.findIndex((line) => line.trim().replace(/^- /, "") === `name: ${name}`);
+  assert.notEqual(start, -1, `ci.yml has no step named "${name}"`);
+  const run = lines.findIndex((line, index) => index > start && /^\s+run: \|$/.test(line));
+  assert.notEqual(run, -1, `step "${name}" has no multi-line run`);
+  const indent = lines[run + 1].search(/\S/);
+  const body = [];
+  for (const line of lines.slice(run + 1)) {
+    if (line.trim() !== "" && line.search(/\S/) < indent) break;
+    body.push(line.slice(indent));
+  }
+  return body.join("\n");
+}
+
+/** The text of one top-level job in ci.yml, from its key to the next job. */
+function jobBlock(id) {
+  const lines = workflow.split("\n");
+  const start = lines.findIndex((line) => line.trimEnd() === `  ${id}:`);
+  assert.notEqual(start, -1, `ci.yml has no job "${id}"`);
+  const end = lines.findIndex((line, index) => index > start && /^ {2}\S/.test(line) && !line.trimStart().startsWith("#"));
+  return lines.slice(start, end === -1 ? undefined : end).join("\n");
+}
+
+/** Run the "Detect affected areas" script on a throwaway repo whose head commit adds these files. */
+function detect(files, event = "pull_request") {
+  const repo = mkdtempSync(join(tmpdir(), "ci-filter-"));
+  try {
+    const git = (...args) =>
+      execFileSync("git", ["-c", "user.name=ci", "-c", "user.email=ci", "-c", "commit.gpgsign=false",
+        "-c", "core.hooksPath=/dev/null", ...args], { cwd: repo, encoding: "utf8" }).trim();
+    git("init", "--quiet");
+    writeFileSync(join(repo, "base.txt"), "base\n");
+    git("add", "-A");
+    git("commit", "--quiet", "-m", "base");
+    const base = git("rev-parse", "HEAD");
+    for (const file of files) {
+      mkdirSync(dirname(join(repo, file)), { recursive: true });
+      writeFileSync(join(repo, file), "changed\n");
+    }
+    writeFileSync(join(repo, "head.txt"), "head\n");
+    git("add", "-A");
+    git("commit", "--quiet", "-m", "head");
+    const output = `${repo}.output`;
+    const result = spawnSync("bash", ["-c", stepScript("Map changed files to affected job groups")], {
+      cwd: repo,
+      encoding: "utf8",
+      env: { ...process.env, EVENT: event, BASE: event === "pull_request" ? base : "", GITHUB_OUTPUT: output },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const lines = readFileSync(output, "utf8").trim().split("\n");
+    rmSync(output, { force: true });
+    return Object.fromEntries(lines.filter((line) => line.includes("=")).map((line) => line.split("=")));
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
+}
+
+/** Run the aggregation script of the `required` job. Returns its exit status. */
+function required({ results, affected, renderers }) {
+  return spawnSync("bash", ["-c", stepScript("Every affected lane passed")], {
+    encoding: "utf8",
+    env: {
+      PATH: process.env.PATH,
+      RESULTS: JSON.stringify(results),
+      RENDERERS_AFFECTED: affected,
+      RENDERERS_RESULT: renderers,
+    },
+  }).status;
+}
+
+const only = (renderers, web = "true") => ({ core: "false", native: "false", web, renderers });
+const every = { core: "true", native: "true", web: "true", renderers: "true" };
+
+test("a renderer-only change runs the renderer gates and the web lane, not core or native", () => {
+  assert.deepEqual(detect(["packages/ui/scripts/renderers/targets/wc/element.ts"]), only("true"));
+});
+
+test("the generated packages and the renderer fixtures run the renderer gates", () => {
+  assert.deepEqual(detect(["packages/ui-wc/src/generated/badge.ts"]), only("true", "false"));
+  assert.deepEqual(detect(["packages/ui/test/fixtures/renderers/wc/adapter.ts"]), only("true"));
+});
+
+test("any change under packages/ui runs them, because parity builds the whole package", () => {
+  const files = [
+    "packages/ui/src/components/atoms/badge/badge.recipe.ts",
+    "packages/ui/src/components/atoms/card/card.tsx",
+    "packages/ui/src/lib/component-definition.ts",
+    "packages/ui/src/lib/format-date.ts",
+    "packages/ui/src/lib/named.ts",
+    "packages/ui/src/lib/ui-sdk.tsx",
+    "packages/ui/src/lib/web-platform.ts",
+    "packages/ui/tsup.config.ts",
+    "packages/ui/postcss.config.mjs",
+    "packages/ui/tsconfig.build.json",
+    "packages/ui/scripts/write-subpaths.ts",
+    "packages/ui/scripts/minify-dist.mjs",
+    "packages/ui/scripts/generate-definitions.ts",
+  ];
+  assert.deepEqual(files.filter((file) => detect([file]).renderers !== "true"), []);
+});
+
+test("the dependency check and the fonts the gate reads run them", () => {
+  const files = ["scripts/renderer-dependencies.ts", "apps/registry/assets/fonts/jetbrains-mono/JetBrainsMono-Medium.woff2"];
+  assert.deepEqual(files.filter((file) => detect([file]).renderers !== "true"), []);
+});
+
+test("a shared input runs every lane, the renderers included", () => {
+  for (const file of ["pnpm-lock.yaml", ".github/workflows/ci.yml", "packages/ui-core/src/index.ts", "packages/design/tokens.json"]) {
+    assert.deepEqual(detect([file]), every, file);
+  }
+});
+
+test("an unrelated change runs no renderer gate", () => {
+  assert.deepEqual(detect(["docs/agents/PR_PLAYBOOK.md"]), { core: "false", native: "false", web: "false", renderers: "false" });
+  assert.deepEqual(detect(["packages/ui-native/src/index.ts"]), { core: "false", native: "true", web: "false", renderers: "false" });
+});
+
+test("one renderer file among unrelated ones is enough", () => {
+  assert.equal(detect(["README.md", "docs/a.md", "packages/ui/scripts/renderers/model.ts"]).renderers, "true");
+});
+
+test("every push to main runs every lane", () => {
+  assert.deepEqual(detect([], "push"), every);
+});
+
+test("the renderer job runs on the filter output and the required gate waits for it", () => {
+  const job = jobBlock("renderers");
+  assert.match(job, /^\s+needs:\s*changes\s*$/m);
+  assert.match(job, /^\s+if:\s*needs\.changes\.outputs\.renderers\s*==\s*['"]true['"]\s*$/m);
+  assert.match(jobBlock("required"), /^\s+needs:\s*\[[^\]]*\brenderers\b[^\]]*\]/m);
+});
+
+test("required passes when every lane passed or was skipped as unaffected", () => {
+  const passed = ["success", "success", "skipped", "success"];
+  assert.equal(required({ results: passed, affected: "true", renderers: "success" }), 0);
+  assert.equal(required({ results: ["success", "skipped", "skipped"], affected: "false", renderers: "skipped" }), 0);
+});
+
+test("required fails when the renderer gates were affected but skipped", () => {
+  assert.equal(required({ results: ["success", "skipped"], affected: "true", renderers: "skipped" }), 1);
+  assert.equal(required({ results: ["success"], affected: "true", renderers: "" }), 1);
+});
+
+test("required fails on a failed or cancelled lane", () => {
+  assert.equal(required({ results: ["success", "failure"], affected: "true", renderers: "failure" }), 1);
+  assert.equal(required({ results: ["success", "cancelled"], affected: "true", renderers: "cancelled" }), 1);
+  assert.equal(required({ results: ["cancelled", "skipped"], affected: "false", renderers: "skipped" }), 1);
+});
