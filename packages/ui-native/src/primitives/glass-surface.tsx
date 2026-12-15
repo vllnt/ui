@@ -8,7 +8,7 @@ import {
   useMemo,
 } from "react";
 
-import type { TextTone, ThemeColorScheme } from "@vllnt/ui-core";
+import type { Material, TextTone, ThemeColorScheme } from "@vllnt/ui-core";
 import {
   type StyleProp,
   StyleSheet,
@@ -25,7 +25,7 @@ import type {
   GlassRenderer,
   GlassViewProps,
 } from "./glass-renderer";
-import type { Material, MaterialProps } from "./material";
+import type { MaterialProps } from "./material";
 import { useGlassAvailability } from "./use-glass-availability";
 
 /** Props for {@link GlassSurface}. */
