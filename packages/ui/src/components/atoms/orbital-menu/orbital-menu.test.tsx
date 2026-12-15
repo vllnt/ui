@@ -671,4 +671,74 @@ describe("OrbitalMenu danger items (A5)", () => {
     send({ intent: "activate", target: "Copy" });
     expect(onSelect).toHaveBeenCalledExactlyOnceWith("copy");
   });
+
+  it("describes only the waiting item, keeps its name, and stops when the window ends", () => {
+    vi.useFakeTimers();
+    const { send } = scene({ items: DANGER });
+    expect(item("Delete")).not.toHaveAccessibleDescription();
+    send({ intent: "activate", target: "Delete" });
+    expect(item("Delete")).toHaveAccessibleName("Delete");
+    expect(item("Delete")).toHaveAccessibleDescription(
+      "Activate again to confirm.",
+    );
+    expect(item("Archive")).not.toHaveAccessibleDescription();
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(item("Delete")).not.toHaveAccessibleDescription();
+  });
+
+  it("adds the hint to a description the caller set, only while the item waits", () => {
+    vi.useFakeTimers();
+    render(
+      <p hidden id="delete-note">
+        Removes the file
+      </p>,
+    );
+    const { send } = scene({
+      items: [
+        {
+          "aria-describedby": "delete-note",
+          label: "Delete",
+          tone: "danger",
+          value: "delete",
+        },
+      ],
+    });
+    expect(item("Delete")).toHaveAccessibleDescription("Removes the file");
+    send({ intent: "activate", target: "Delete" });
+    expect(item("Delete")).toHaveAccessibleDescription(
+      "Removes the file Activate again to confirm.",
+    );
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(item("Delete")).toHaveAccessibleDescription("Removes the file");
+  });
+});
+
+describe("OrbitalMenu colours", () => {
+  it("shows a waiting item in the system highlight colours, with a dashed outline, when forced colours are on", () => {
+    render(menu({ items: [{ label: "Delete", tone: "danger", value: "d" }] }));
+    expect(item("Delete")).toHaveClass(
+      "forced-colors:data-[pending]:bg-[color:Highlight]",
+      "forced-colors:data-[pending]:text-[color:HighlightText]",
+      "forced-colors:data-[pending]:outline-dashed",
+      "forced-colors:data-[pending]:outline-2",
+      "forced-colors:data-[pending]:outline-offset-2",
+      "forced-colors:data-[pending]:outline-[color:Highlight]",
+    );
+  });
+
+  it("fills a pressed item with the primary colours, also while the pointer is on it, and with the system highlight when forced colours are on", () => {
+    render(menu({ items: [{ label: "Pen", pressed: true, value: "pen" }] }));
+    expect(item("Pen")).toHaveClass(
+      "aria-pressed:bg-primary",
+      "aria-pressed:text-primary-foreground",
+      "aria-pressed:hover:bg-primary",
+      "aria-pressed:hover:text-primary-foreground",
+      "forced-colors:aria-pressed:bg-[color:Highlight]",
+      "forced-colors:aria-pressed:text-[color:HighlightText]",
+    );
+  });
 });

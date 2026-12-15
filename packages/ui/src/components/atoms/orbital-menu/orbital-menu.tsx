@@ -9,6 +9,7 @@ import {
   type ReactElement,
   type ReactNode,
   type Ref,
+  useId,
   useRef,
   useState,
 } from "react";
@@ -195,12 +196,15 @@ function OrbitalItem({
   },
   stop,
 }: OrbitalItemProps): ReactElement {
+  const hintId = useId();
   return (
     <button
       {...button}
       {...ringItem({
         angle,
         className,
+        describedBy: button["aria-describedby"],
+        hintId,
         pending,
         style: { "--r": `calc(var(--x) * ${radius})`, ...style },
         tone,
@@ -225,7 +229,13 @@ function OrbitalItem({
       tabIndex={stop ? 0 : -1}
       type="button"
     >
-      <RingFace icon={icon} label={label} pending={pending} tone={tone} />
+      <RingFace
+        hintId={hintId}
+        icon={icon}
+        label={label}
+        pending={pending}
+        tone={tone}
+      />
     </button>
   );
 }

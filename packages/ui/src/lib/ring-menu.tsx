@@ -21,6 +21,9 @@ import { useEventCallback } from "./use-event-callback";
 
 const DANGER_WINDOW = 5000;
 
+/** What a waiting danger item says, to the status message and to the item's own description. */
+export const RING_CONFIRM_HINT = "Activate again to confirm.";
+
 const ITEM_TRANSFORM =
   "translate(calc(var(--r) * sin(var(--a)) - 50%), calc(var(--r) * cos(var(--a)) * -1 - 50%))";
 
@@ -35,7 +38,7 @@ const LABEL_TRANSFORM =
   "translate(calc((var(--target-min, 1.5rem) / 2 + 0.5rem) * sin(var(--a)) + 50% * clamp(-1, 2 * sin(var(--a)), 1) - 50%), calc((var(--target-min, 1.5rem) / 2 + 0.5rem) * cos(var(--a)) * -1 - 50% * clamp(-1, 2 * cos(var(--a)), 1) - 50%))";
 
 const ITEM_CLASS =
-  "absolute left-0 top-0 grid size-[var(--target-min,1.5rem)] place-items-center rounded-full border bg-background text-foreground transition-colors hover:z-10 focus-visible:z-10 data-[pending]:z-10 hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50 data-[pending]:bg-destructive data-[pending]:text-destructive-foreground forced-colors:data-[pending]:bg-[color:Highlight] forced-colors:data-[pending]:text-[color:HighlightText]";
+  "absolute left-0 top-0 grid size-[var(--target-min,1.5rem)] place-items-center rounded-full border bg-background text-foreground transition-colors hover:z-10 focus-visible:z-10 data-[pending]:z-10 hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50 aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary aria-pressed:hover:text-primary-foreground data-[pending]:bg-destructive data-[pending]:text-destructive-foreground forced-colors:aria-pressed:bg-[color:Highlight] forced-colors:aria-pressed:text-[color:HighlightText] forced-colors:data-[pending]:bg-[color:Highlight] forced-colors:data-[pending]:text-[color:HighlightText] forced-colors:data-[pending]:outline-dashed forced-colors:data-[pending]:outline-2 forced-colors:data-[pending]:outline-offset-2 forced-colors:data-[pending]:outline-[color:Highlight]";
 
 /** Style of a ring item: `--a` is its angle and `--r` the radius of its ring. */
 export type RingStyle = CSSProperties & { "--a"?: string; "--r"?: string };
@@ -182,9 +185,7 @@ export function ringConfirmation(
   pending?: string,
 ): string {
   const row = rows.find(({ key }) => key === pending);
-  return row === undefined
-    ? ""
-    : `${row.item.label}. Activate again to confirm.`;
+  return row === undefined ? "" : `${row.item.label}. ${RING_CONFIRM_HINT}`;
 }
 
 /** What {@link ringItem} needs to dress a button as a ring item. */
@@ -192,6 +193,10 @@ export type RingItemLook = {
   /** Degrees clockwise from the top. */
   readonly angle: number;
   readonly className?: string;
+  /** The `aria-describedby` the caller set on the button, which the hint joins while the item waits. */
+  readonly describedBy?: string;
+  /** The id of the hint that {@link RingFace} draws while the item waits. */
+  readonly hintId: string;
   /** Whether the item waits for a second `activate`. */
   readonly pending: boolean;
   /** Merged over the placement, so a caller can set `--r` or override it. */
@@ -201,22 +206,31 @@ export type RingItemLook = {
 
 /**
  * The props that place a button on a ring and dress it: the class, the
- * placement from `--a` and `--r`, and the `data-pending` and `data-tone`
- * marks. Spread them on the item's `<button>`.
+ * placement from `--a` and `--r`, the `data-pending` and `data-tone` marks,
+ * and, while the item waits, an `aria-describedby` that adds the hint to the
+ * caller's own. Spread them on the item's `<button>`.
  */
 export function ringItem({
   angle,
   className,
+  describedBy,
+  hintId,
   pending,
   style,
   tone,
 }: RingItemLook): {
+  readonly "aria-describedby"?: string;
   readonly className: string;
   readonly "data-pending"?: string;
   readonly "data-tone"?: "danger" | "default";
   readonly style: RingStyle;
 } {
   return {
+    ...(pending
+      ? {
+          "aria-describedby": [describedBy, hintId].filter(Boolean).join(" "),
+        }
+      : {}),
     className: cx(
       ITEM_CLASS,
       FOCUS_RING,
@@ -230,16 +244,19 @@ export function ringItem({
 }
 
 /**
- * What a ring item shows: its decorative glyph and its visible label. The
- * label is the item's accessible name (WCAG 2.5.3), so assistive technology
- * skips the glyph.
+ * What a ring item shows: its decorative glyph, its visible label and, while
+ * the item waits, a hidden hint. The label is the item's accessible name
+ * (WCAG 2.5.3) and the hint is its description, so assistive technology skips
+ * the glyph and reads the hint after the name.
  */
 export function RingFace({
+  hintId,
   icon,
   label,
   pending,
   tone,
 }: {
+  readonly hintId: string;
   readonly icon?: ReactNode;
   readonly label: string;
   readonly pending: boolean;
@@ -264,6 +281,11 @@ export function RingFace({
       >
         {label}
       </span>
+      {pending ? (
+        <span hidden id={hintId}>
+          {RING_CONFIRM_HINT}
+        </span>
+      ) : null}
     </>
   );
 }

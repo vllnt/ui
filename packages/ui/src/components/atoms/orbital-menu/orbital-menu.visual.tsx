@@ -365,17 +365,28 @@ test.describe("OrbitalMenu Visual", () => {
     ).toBeFocused();
   });
 
-  test("a click runs an item, a toggle flips, and a danger item runs at once", async ({
+  test("a click runs an item, a toggle flips and shows it, and a danger item runs at once", async ({
     mount,
+    page,
   }) => {
     const component = await mount(<ToolbarPreview />);
     await expectRendered(component);
+    await page.addStyleTag({
+      content: "*, *::before, *::after { transition: none !important; }",
+    });
     const item = (name: string) =>
       component.getByRole("button", { exact: true, name });
+    const fill = (name: string) =>
+      item(name).evaluate((node) => getComputedStyle(node).backgroundColor);
     await expect(item("Archive")).toBeDisabled();
     await expect(item("Pin")).toHaveAttribute("aria-pressed", "false");
+    const rest = await fill("Pin");
     await item("Pin").click();
     await expect(item("Pin")).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => fill("Pin")).not.toBe(rest);
+    const pressed = await fill("Pin");
+    await page.mouse.move(0, 0);
+    await expect.poll(() => fill("Pin")).toBe(pressed);
     await expect(component.getByText("Last action: pin")).toBeVisible();
     await item("Delete").click();
     await expect(component.getByText("Last action: delete")).toBeVisible();
