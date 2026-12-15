@@ -84,7 +84,9 @@ const ITEM_TRANSFORM =
   "translate(calc(var(--r) * sin(var(--a)) - 50%), calc(var(--r) * cos(var(--a)) * -1 - 50%))";
 
 const ITEM_CLASS =
-  "absolute left-0 top-0 grid size-[var(--target-min,1.5rem)] place-items-center rounded-full border bg-background text-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50 data-[pending]:bg-destructive data-[pending]:text-destructive-foreground forced-colors:data-[pending]:bg-[color:Highlight] forced-colors:data-[pending]:text-[color:HighlightText]";
+  "absolute left-0 top-0 grid size-[var(--target-min,1.5rem)] place-items-center rounded-full border bg-background text-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50 data-[pending]:bg-destructive data-[pending]:text-destructive-foreground forced-colors:data-[pending]:bg-[color:Highlight] forced-colors:data-[pending]:text-[color:HighlightText] forced-colors:data-[pending]:outline-dashed forced-colors:data-[pending]:outline-2 forced-colors:data-[pending]:outline-offset-2 forced-colors:data-[pending]:outline-[color:Highlight]";
+
+const CONFIRM_HINT = "Activate again to confirm.";
 
 type RingStyle = CSSProperties & { "--a"?: string; "--r"?: string };
 
@@ -351,6 +353,7 @@ function RingItem({
   return (
     <button
       {...button}
+      aria-description={pending ? CONFIRM_HINT : button["aria-description"]}
       className={cx(
         ITEM_CLASS,
         FOCUS_RING,
@@ -392,7 +395,7 @@ const confirmation = (rows: readonly Row[], pending?: string): string => {
   const row = rows.find(({ key }) => key === pending);
   return row === undefined
     ? ""
-    : `${row.item.label}. Activate again to confirm.`;
+    : `${row.item.label}. ${CONFIRM_HINT}`;
 };
 
 /** Tab closes the menu. Every other key goes to the roving focus handler. */

@@ -655,6 +655,38 @@ describe("RadialMenu danger items", () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
+  it("describes only the waiting item, and stops when the window ends", () => {
+    vi.useFakeTimers();
+    const { send } = scene({ items: DANGER });
+    expect(item("Delete")).not.toHaveAttribute("aria-description");
+    send({ intent: "activate", target: "Delete" });
+    expect(item("Delete")).toHaveAttribute(
+      "aria-description",
+      "Activate again to confirm.",
+    );
+    expect(item("Archive")).not.toHaveAttribute("aria-description");
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(item("Delete")).not.toHaveAttribute("aria-description");
+  });
+
+  it("keeps a description the caller set, until the item is waiting", () => {
+    vi.useFakeTimers();
+    const { send } = scene({
+      items: [{ ...DANGER[1]!, "aria-description": "Removes the file" }],
+    });
+    expect(item("Delete")).toHaveAttribute(
+      "aria-description",
+      "Removes the file",
+    );
+    send({ intent: "activate", target: "Delete" });
+    expect(item("Delete")).toHaveAttribute(
+      "aria-description",
+      "Activate again to confirm.",
+    );
+  });
+
   it("does not count an activate on another item", () => {
     vi.useFakeTimers();
     const { onSelect, send } = scene({ items: DANGER });
@@ -720,11 +752,15 @@ describe("RadialMenu look", () => {
     expect(iconBox()).toHaveClass("text-destructive");
   });
 
-  it("shows a waiting item in the system highlight colours when forced colours are on", () => {
+  it("shows a waiting item in the system highlight colours, with a dashed outline, when forced colours are on", () => {
     render(menu({ items: WITH_ICONS }));
     expect(item("Delete")).toHaveClass(
       "forced-colors:data-[pending]:bg-[color:Highlight]",
       "forced-colors:data-[pending]:text-[color:HighlightText]",
+      "forced-colors:data-[pending]:outline-dashed",
+      "forced-colors:data-[pending]:outline-2",
+      "forced-colors:data-[pending]:outline-offset-2",
+      "forced-colors:data-[pending]:outline-[color:Highlight]",
     );
   });
 
