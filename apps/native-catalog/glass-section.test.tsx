@@ -5,29 +5,57 @@ import { glassRenderer } from "../../packages/ui-native/src/primitives/glass-pee
 import {
   BLUR_RENDERER,
   fakeService,
+  type FakeServiceState,
   GlassHarness,
   hostsOfType,
   settlePreferences,
 } from "../../packages/ui-native/src/tests/glass-fixtures";
 
-import { nativeComponentNames } from "./catalog-metadata";
-import { GlassSection, pendingChromeComponents } from "./glass-section";
+import { GlassSection } from "./glass-section";
 
 jest.mock("../../packages/ui-native/src/primitives/glass-peers", () => ({
   glassRenderer: jest.fn(),
 }));
 
+/** Overlays with a Show and a Hide button; each draws its panel on glass. */
 const OVERLAYS = [
   { hidden: "Hide dialog", shown: "Show dialog", title: "Glass dialog" },
   { hidden: "Hide sheet", shown: "Show sheet", title: "Glass sheet" },
   { hidden: "Hide drawer", shown: "Show drawer", title: "Glass drawer" },
   { hidden: "Hide popover", shown: "Show popover", title: "Glass popover" },
+  {
+    hidden: "Hide shortcuts",
+    shown: "Show shortcuts",
+    title: "Glass shortcuts",
+  },
+  {
+    hidden: "Hide completion",
+    shown: "Show completion",
+    title: "Glass completion",
+  },
 ] as const;
 
-async function renderSection() {
+/** Chrome components drawn in the section all the time, with text they show. */
+const CHROME = [
+  { name: "FloatingToolbar", text: "Format" },
+  { name: "ContentIntro", text: "Glass intro" },
+  { name: "Sidebar", text: "Glass home" },
+  { name: "MetricCluster", text: "Cluster load" },
+  { name: "OverviewBoard", text: "Glass board" },
+  { name: "StickyMetric", text: "Sticky load" },
+] as const;
+
+/** What the platform can turn on to stop glass, one at a time. */
+const PLATFORM_STATES = [
+  ["Reduce Transparency", { reduceTransparency: true }],
+  ["Increase Contrast", { darkerSystemColors: true }],
+  ["High Text Contrast", { highTextContrast: true }],
+] as const satisfies readonly (readonly [string, FakeServiceState])[];
+
+async function renderSection(state?: FakeServiceState) {
   jest.mocked(glassRenderer).mockReturnValue(BLUR_RENDERER);
   render(
-    <GlassHarness fake={fakeService()}>
+    <GlassHarness fake={fakeService(state)}>
       <GlassSection />
     </GlassHarness>,
   );
@@ -36,6 +64,13 @@ async function renderSection() {
 
 function blurViews(): number {
   return hostsOfType(screen.toJSON(), "BlurView").length;
+}
+
+/** Blur views drawn inside the component that carries `testID`. */
+function blurViewsIn(testID: string): number {
+  return screen
+    .getByTestId(testID)
+    .findAll((node) => node.type === "BlurView").length;
 }
 
 function press(name: string) {
@@ -95,8 +130,33 @@ describe("catalog Glass section", () => {
     });
   });
 
+  it.each(PLATFORM_STATES)(
+    "draws every surface solid and says so under %s",
+    async (_name, state) => {
+      await renderSection(state);
+
+      expect(blurViews()).toBe(0);
+      expect(screen.getByText("Drawn as: solid")).toBeOnTheScreen();
+    },
+  );
+
+  it.each(CHROME)(
+    "draws the $name on glass, then solid",
+    async ({ name, text }) => {
+      await renderSection();
+      const testID = `glass-${name}`;
+
+      expect(screen.getByText(text)).toBeOnTheScreen();
+      expect(blurViewsIn(testID)).toBeGreaterThan(0);
+
+      press("Material solid");
+      expect(screen.getByText(text)).toBeOnTheScreen();
+      expect(blurViewsIn(testID)).toBe(0);
+    },
+  );
+
   it.each(OVERLAYS)(
-    "opens the $title in place, on glass and then solid",
+    "opens the $title on glass and then solid",
     async ({ hidden, shown, title }) => {
       await renderSection();
       const surfacesBefore = blurViews();
@@ -129,15 +189,5 @@ describe("catalog Glass section", () => {
 
     press("Material solid");
     expect(blurViews()).toBe(0);
-  });
-
-  it("keeps a spot for the chrome components that are not on glass yet", () => {
-    render(<GlassSection />);
-
-    expect(screen.getByText("Not on glass yet")).toBeOnTheScreen();
-    pendingChromeComponents.forEach((name) => {
-      expect(nativeComponentNames).toContain(name);
-      expect(screen.getByText(name)).toBeOnTheScreen();
-    });
   });
 });
