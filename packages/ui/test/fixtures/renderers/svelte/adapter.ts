@@ -6,6 +6,8 @@ import type { HostHandle, SvelteRegistrations } from "../../../../scripts/render
 import Behavior from "./Behavior.svelte";
 import Host from "./Host.svelte";
 
+document.head.append(Object.assign(document.createElement("style"), { textContent: "[data-mount] > span { position: relative; left: 1px }" }));
+
 /** Mount a host that renders a spec of the input and keep it live, so `update` renders the way an app's reactive state does. */
 function adapter<Input extends object>(spec: (input: Input) => Spec): RendererAdapter<Input> {
   const mounts = new WeakMap<HTMLElement, HostHandle>();
