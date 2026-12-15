@@ -595,6 +595,7 @@ const FAMILY_GROUPS: readonly FamilyGroupSet[] = [
         slugs: [
           "glass-card",
           "glass-panel",
+          "holo-panel",
           "liquid-glass",
           "border-beam",
           "shine-border",
