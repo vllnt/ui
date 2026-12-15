@@ -5,6 +5,7 @@ import Ajv2020, { type SchemaObject } from "ajv/dist/2020.js";
 import {
   componentContracts,
   contractPropertyTypes,
+  type InputIntentName,
   validateComponentContracts,
 } from "./index";
 import { inputIntents } from "./intents";
@@ -181,7 +182,13 @@ const rejections: readonly [string, unknown, string, Verdict][] = [
   [
     "an intent that is not an input intent",
     withIntents(["activate", "swipe"]),
-    "components.button.intents.swipe is not an input intent.",
+    `components.button.intents."swipe" is not an input intent; use one of ${inputIntents.join(", ")}.`,
+    "both reject",
+  ],
+  [
+    "an intent that is not text",
+    withIntents([1]),
+    `components.button.intents.1 is not an input intent; use one of ${inputIntents.join(", ")}.`,
     "both reject",
   ],
   [
@@ -289,9 +296,33 @@ describe("validateComponentContracts", () => {
   );
 
   it("accepts every intent at once, as does the JSON Schema", () => {
-    const contracts = withIntents(inputIntents);
+    const everyIntent: readonly InputIntentName[] = inputIntents;
+    const contracts = withIntents(everyIntent);
     expect(validateComponentContracts(contracts)).toEqual([]);
     expect(schemaAccepts(contracts)).toBe(true);
+  });
+
+  it("lists no intents in the published contracts until S2 adds the A4 matrix", () => {
+    const published = readJson("component-contracts.json");
+    const components =
+      typeof published === "object" &&
+      published !== null &&
+      "components" in published &&
+      typeof published.components === "object" &&
+      published.components !== null
+        ? Object.entries(published.components)
+        : [];
+    const listing = components
+      .filter(
+        ([, contract]) =>
+          typeof contract === "object" &&
+          contract !== null &&
+          "intents" in contract,
+      )
+      .map(([id]) => id);
+    expect(listing, "add an A4 parity row (S2) before listing intents").toEqual(
+      [],
+    );
   });
 
   it.each(contractPropertyTypes)(

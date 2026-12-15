@@ -305,7 +305,10 @@ function checkIntents(intents: unknown, path: string): string[] {
   return [
     ...intents
       .filter((name) => !knownIntents.has(name))
-      .map((name) => `${path}.${String(name)} is not an input intent.`),
+      .map(
+        (name) =>
+          `${path}.${JSON.stringify(name)} is not an input intent; use one of ${inputIntents.join(", ")}.`,
+      ),
     ...(new Set(intents).size === intents.length
       ? []
       : [`${path} must be unique.`]),
