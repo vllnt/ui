@@ -3,8 +3,6 @@ import type { BadgeElement, ButtonElement, HeadingElement } from "@vllnt/ui-wc";
 
 import type { AdditionalInput, BadgeInput, RendererAdapter } from "../../../../scripts/renderers/parity/contract.ts";
 
-document.head.append(Object.assign(document.createElement("style"), { textContent: "vllnt-badge span { position: relative; left: 1px }" }));
-
 function attrs(node: HTMLElement, values: Record<string, string> = {}) {
   for (const [name, value] of Object.entries(values)) node.setAttribute(name, value);
 }
