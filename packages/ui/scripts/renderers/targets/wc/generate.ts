@@ -71,8 +71,8 @@ const styles = cva(${codeLiteral(recipe.base)}, ${codeLiteral({ defaultVariants:
     slotProp: root.slot.prop,
     mirror: root.targets.wc.attributes.mirror,
     defaultType: root.form.defaultType,
-    nested: prefix,
-    warning: `<${tag} as-child> cannot use another ${prefix}* element as its root. It renders its own <${root.tag}> around it.`,
+    nestedPrefix: prefix,
+    nestedWarning: `<${tag} as-child> cannot use another ${prefix}* element as its root. It renders its own <${root.tag}> around it.`,
   })},`;
   }
   return `import { element } from ${codeLiteral("./element.js")};

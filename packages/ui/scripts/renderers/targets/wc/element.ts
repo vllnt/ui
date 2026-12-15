@@ -17,8 +17,8 @@ type ButtonView<P> = {
   mirror: readonly string[];
   defaultType: string;
   /** The tag prefix of a Web Component that `as-child` cannot adopt as its root. */
-  nested: string;
-  warning: string;
+  nestedPrefix: string;
+  nestedWarning: string;
 };
 
 /** One light-DOM implementation shared by the generated registrations. */
@@ -72,10 +72,10 @@ export function element<P extends object>(tag: string, properties: Properties, v
         const attached = previous?.parentNode === this;
         const candidates = [...this.children];
         if (slot && attached && !this.#authored) candidates.push(...previous.children);
-        const nested = (child: Element) => !!slot && child.localName.startsWith(slot.nested);
+        const nested = (child: Element) => !!slot && child.localName.startsWith(slot.nestedPrefix);
         const authored = candidates.find((child): child is HTMLElement =>
           child instanceof HTMLElement && child !== previous && !nested(child) && (!!slot || child.localName === tagName));
-        if (slot && !authored && [...this.children].some(nested)) console.warn(slot.warning);
+        if (slot && !authored && [...this.children].some(nested)) console.warn(slot.nestedWarning);
         if (!authored && attached && (slot || previous.localName === tagName)) return previous;
 
         const root = authored ?? this.ownerDocument.createElement(tagName);
