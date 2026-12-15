@@ -17,7 +17,7 @@
       "exports": "*",
       "maxBytes": 383689,
       "maxGzipBytes": 106824,
-      "reason": "Every export, tree shaken. The gzip cap went from 102,600 B to 105,764 B in #1286, when IntentScope, RadialMenu and the ring code they need joined the barrel. The minified cap went from 375,600 B to 379,500 B when GlassPanel and HoloPanel joined. Before GlassCard, Kbd and ThemeToggle the barrel measured 377,146 B minified and 104,782 B gzip; they add 3,853 B minified and 1,331 B gzip, so it measures 380,999 B and 106,113 B. Both caps are 0.7% over that measurement."
+      "reason": "Every export, tree shaken. The gzip cap went from 102,600 B to 105,764 B in #1286, when IntentScope, RadialMenu and the ring code they need joined the barrel. The minified cap went from 375,600 B to 379,500 B when GlassPanel and HoloPanel joined. Before GlassCard, Kbd and ThemeToggle the barrel measured 377,146 B minified and 104,782 B gzip; they add 3,953 B minified and 1,386 B gzip, so it measures 381,099 B and 106,168 B. Both caps are 0.7% over that measurement."
     }
   ],
   "importWalk": {
@@ -48,7 +48,7 @@
       {
         "entry": ".",
         "maxBytes": 870263,
-        "reason": "Measured 865,953 B in 228 files, plus 0.5%. That is 8,611 B over the 857,342 B measured in 225 files before: 8,102 B from the GlassCard (513 B), Kbd (5,342 B) and ThemeToggle (2,247 B) modules this change adds to the root, 332 B from the RadialMenu follow-up (#1310) and 177 B from other changes merged since."
+        "reason": "Measured 866,137 B in 228 files, plus 0.5%. That is 8,795 B over the 857,342 B measured in 225 files before: 8,286 B from the GlassCard (513 B), Kbd (5,526 B) and ThemeToggle (2,247 B) modules this change adds to the root, 332 B from the RadialMenu follow-up (#1310) and 177 B from other changes merged since."
       },
       { "entry": "./theme", "maxBytes": 14150 },
       { "entry": "./button", "maxBytes": 28300 },

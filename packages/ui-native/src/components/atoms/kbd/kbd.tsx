@@ -120,12 +120,21 @@ function formatToken(token: string, mac: boolean): string {
   return token.length === 1 ? token.toUpperCase() : token;
 }
 
-function shortcutLabels(shortcut: string, mac: boolean): string[] {
+type ShortcutKey = { readonly id: string; readonly label: string };
+
+/** The keys of a shortcut, each with an id that stays unique when a key repeats. */
+function shortcutKeys(shortcut: string, mac: boolean): ShortcutKey[] {
+  const seen = new Map<string, number>();
   return shortcut
     .split(SHORTCUT_SEPARATOR)
     .map((token) => token.trim())
     .filter(Boolean)
-    .map((token) => formatToken(token, mac));
+    .map((token) => {
+      const label = formatToken(token, mac);
+      const count = (seen.get(label) ?? 0) + 1;
+      seen.set(label, count);
+      return { id: `${label}-${String(count)}`, label };
+    });
 }
 
 function describeLabel(label: string): string {
@@ -258,20 +267,21 @@ function Kbd({
     );
   }
   const mac = platform === "auto" ? isMacPlatform() : platform === "mac";
-  const labels = shortcutLabels(shortcut, mac);
+  const keys = shortcutKeys(shortcut, mac);
   return (
     <View
       {...props}
       accessibilityLabel={
-        accessibilityLabel ?? labels.map(describeLabel).join(" + ")
+        accessibilityLabel ??
+        keys.map(({ label }) => describeLabel(label)).join(" + ")
       }
       accessibilityRole="image"
       accessible
       ref={ref}
       style={[styles.shortcut, style]}
     >
-      {labels.map((label, index) => (
-        <Key key={`${String(index)}-${label}`} look={look} variant={variant}>
+      {keys.map(({ id, label }) => (
+        <Key key={id} look={look} variant={variant}>
           {label}
         </Key>
       ))}
