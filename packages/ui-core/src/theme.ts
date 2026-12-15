@@ -88,9 +88,29 @@ export type NativeTheme = {
   };
 };
 
+type GlassSurfaceOverride = {
+  readonly blur?: Partial<GlassSurfaceTokens["blur"]>;
+  readonly foreground?: string;
+  readonly hairline?: string;
+  readonly input?: string;
+  readonly mutedForeground?: string;
+  readonly shadow?: Partial<GlassSurfaceTokens["shadow"]>;
+  readonly tint?: Partial<GlassSurfaceTokens["tint"]>;
+};
+
+/**
+ * Glass tokens a brand may tune, for example `{ tint: { top: "#ffffffcc" } }`.
+ * Name the tokens to change; the rest keep their generated value. `solid` tunes
+ * the opaque fallback on its own.
+ */
+export type NativeGlassOverride = GlassSurfaceOverride & {
+  readonly solid?: GlassSurfaceOverride;
+};
+
 /** Supported semantic overrides for a generated native theme. */
 export type NativeThemeOverride = {
   readonly colors?: Partial<NativeTheme["colors"]>;
+  readonly glass?: NativeGlassOverride;
   readonly motion?: {
     readonly duration?: Partial<NativeTheme["motion"]["duration"]>;
   };
@@ -129,6 +149,32 @@ function merge<T extends object>(base: T, override?: Partial<T>): T {
   return { ...base, ...Object.fromEntries(defined) };
 }
 
+function mergeSurface(
+  base: GlassSurfaceTokens,
+  override: GlassSurfaceOverride,
+): GlassSurfaceTokens {
+  const { blur, shadow, tint, ...colors } = override;
+  return {
+    ...merge(base, colors),
+    blur: merge(base.blur, blur),
+    shadow: merge(base.shadow, shadow),
+    tint: merge(base.tint, tint),
+  };
+}
+
+/** The generated glass tokens themselves when there is nothing to override. */
+function mergeGlass(
+  base: NativeGlassTokens,
+  override?: NativeGlassOverride,
+): NativeGlassTokens {
+  if (override === undefined) return base;
+  const { solid, ...surface } = override;
+  return {
+    ...mergeSurface(base, surface),
+    solid: mergeSurface(base.solid, solid ?? {}),
+  };
+}
+
 /**
  * Creates a native theme while preserving every required semantic token.
  * `undefined` override values keep the default; any scheme other than
@@ -142,7 +188,7 @@ export function createNativeTheme(
   return {
     colors: merge(base.colors, override.colors),
     colorScheme: base.colorScheme,
-    glass: base.glass,
+    glass: mergeGlass(base.glass, override.glass),
     motion: {
       duration: merge(base.motion.duration, override.motion?.duration),
     },
