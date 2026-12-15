@@ -1,0 +1,31 @@
+---
+title: "Holo Panel"
+description: "Panneau en verre pour un contenu qu'un agent remplit au fil du temps, avec un titre, un etat de phase, une alerte d'erreur, un relief de profondeur et un plafond de verre imbrique."
+keywords:
+  - "holo panel"
+  - "panneau de contenu d'agent"
+  - "holo panel react"
+  - "holo panel shadcn"
+---
+
+Holo Panel est un panneau en verre pour un contenu qu'un agent remplit au fil du temps : un titre, une phase, un corps et une erreur. Il indique la phase aux technologies d'assistance, et rien d'autre, si bien qu'un corps en streaming n'est pas lu mot a mot. Utilisez-le pour une carte de contenu genere sur un canevas, une carte ou une surface spatiale. Pour un habillage statique, utilisez Glass Panel.
+
+<Preview />
+
+## Installation
+
+Le registre installe la version canary de `@vllnt/ui`, car Holo Panel a ete ajoute apres la 0.5.0.
+
+<Install />
+
+## Accessibilite
+
+Sur le web, le panneau est une `section` nommee par son titre, au niveau fixe par `headingLevel`. Tant que la phase est `loading` ou `streaming`, il est `aria-busy`. Une zone d'etat dit seulement la phase, par exemple Loading ou Streaming, et jamais le corps. Une erreur affiche son message dans une alerte. Le verre devient opaque quand la transparence est reduite, avec plus de contraste, en couleurs forcees, et quand `material` vaut `solid`. Un quatrieme panneau de verre imbrique s'affiche opaque, car `HOLO_MAX_GLASS_LAYERS` vaut 3. Sur mobile natif, le panneau est un simple groupe et non un repere, si bien que son titre et ses commandes restent accessibles. Le mot de phase est un texte visible, annonce quand il change.
+
+## Source
+
+<Code />
+
+## Stories
+
+<Stories />

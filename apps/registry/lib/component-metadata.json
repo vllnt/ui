@@ -3449,6 +3449,51 @@
     ],
     "title": "Historical Figure Card"
   },
+  "holo-panel": {
+    "category": "utility",
+    "defaultStoryId": "layout-holopanel--default",
+    "description": "Glass panel for content an agent fills in over time, with a title, a phase status, an error alert, a depth lift and a cap on nested glass.",
+    "name": "holo-panel",
+    "platforms": [
+      "web",
+      "native"
+    ],
+    "stories": [
+      {
+        "id": "layout-holopanel--default",
+        "name": "Default"
+      },
+      {
+        "id": "layout-holopanel--loading",
+        "name": "Loading"
+      },
+      {
+        "id": "layout-holopanel--streaming",
+        "name": "Streaming"
+      },
+      {
+        "id": "layout-holopanel--ready",
+        "name": "Ready"
+      },
+      {
+        "id": "layout-holopanel--with-error",
+        "name": "With Error"
+      },
+      {
+        "id": "layout-holopanel--raised",
+        "name": "Raised"
+      },
+      {
+        "id": "layout-holopanel--solid",
+        "name": "Solid"
+      },
+      {
+        "id": "layout-holopanel--four-deep",
+        "name": "Four Deep"
+      }
+    ],
+    "title": "Holo Panel"
+  },
   "horizontal-scroll-row": {
     "category": "navigation",
     "defaultStoryId": "navigation-horizontalscrollrow--default",
