@@ -17,7 +17,7 @@
       "exports": "*",
       "maxBytes": 379500,
       "maxGzipBytes": 105764,
-      "reason": "Every export, tree shaken. Measured 376,937 B minified and 104,680 B gzip with GlassPanel and HoloPanel in the barrel; the earlier minified cap was 375,600 B. The new cap is 0.7% over the measurement. The gzip cap stays, because it still has room."
+      "reason": "Every export, tree shaken. Measured 377,012 B minified and 104,736 B gzip with GlassPanel and HoloPanel in the barrel; the earlier minified cap was 375,600 B. The new cap is 0.7% over the measurement. The gzip cap stays, because it still has room."
     }
   ],
   "importWalk": {
@@ -47,8 +47,8 @@
     "entries": [
       {
         "entry": ".",
-        "maxBytes": 861500,
-        "reason": "Measured 857,187 B in 225 files, plus 0.5%. The 6,187 B over the old 851,000 B budget is 1,818 B from #1302 (the per-corner radii, the per-edge hairlines (hairlineEdges) and the four drawer edge layouts in glass-surface, Drawer and Sheet) and 4,369 B from the GlassPanel and HoloPanel modules this change adds to the root."
+        "maxBytes": 861700,
+        "reason": "Measured 857,342 B in 225 files, plus 0.5%. The 6,342 B over the old 851,000 B budget is 1,818 B from #1302 (the per-corner radii, the per-edge hairlines (hairlineEdges) and the four drawer edge layouts in glass-surface, Drawer and Sheet), 155 B from #1297 (the contract check messages in @vllnt/ui-core) and 4,369 B from the GlassPanel and HoloPanel modules this change adds to the root."
       },
       { "entry": "./theme", "maxBytes": 14150 },
       { "entry": "./button", "maxBytes": 28300 },
