@@ -58,8 +58,30 @@ const withButton = (button: unknown): unknown => ({
 const withIntents = (intents: unknown): unknown =>
   withButton({ ...validButton, intents });
 
+const withProp = (prop: unknown): unknown =>
+  withButton({ ...validButton, props: { size: prop } });
+
 const webSize = (size: unknown): unknown =>
   withButton({ ...validButton, platforms: { web: { props: { size } } } });
+
+const sharedSize = {
+  default: "md",
+  description: "Size.",
+  type: "enum",
+  values: ["md", "lg"],
+};
+
+const webSizeOver = (shared: unknown, size: unknown): unknown =>
+  withButton({
+    ...validButton,
+    platforms: { web: { props: { size } } },
+    props: { size: shared },
+  });
+
+const contractFields =
+  "accessibility, description, intents, name, parts, platforms, props, states";
+
+const propertyFields = "default, description, required, type, values";
 
 /**
  * Rules the JSON Schema cannot express, because they compare two values:
@@ -72,82 +94,138 @@ const rejections: readonly [string, unknown, string, Verdict][] = [
   [
     "a missing field",
     withButton({ ...validButton, name: undefined }),
-    "components.button.name must be text that is not blank.",
+    "components.button.name is missing; use text that is not blank.",
     "both reject",
   ],
   [
     "a blank name",
     withButton({ ...validButton, name: "  " }),
-    "components.button.name must be text that is not blank.",
+    'components.button.name is "  "; use text that is not blank.',
     "both reject",
   ],
   [
     "a blank description",
     withButton({ ...validButton, description: "  " }),
-    "components.button.description must be text that is not blank.",
+    'components.button.description is "  "; use text that is not blank.',
     "both reject",
   ],
   [
     "a blank prop description",
-    withButton({
-      ...validButton,
-      props: {
-        size: {
-          default: "md",
-          description: "  ",
-          type: "enum",
-          values: ["md"],
-        },
-      },
+    withProp({
+      default: "md",
+      description: "  ",
+      type: "enum",
+      values: ["md"],
     }),
-    "components.button.props.size.description must be text that is not blank.",
+    'components.button.props.size.description is "  "; use text that is not blank.',
     "both reject",
   ],
   [
     "a blank part description",
     withButton({ ...validButton, parts: { icon: { description: "  " } } }),
-    "components.button.parts.icon.description must be text that is not blank.",
+    'components.button.parts.icon.description is "  "; use text that is not blank.',
+    "both reject",
+  ],
+  [
+    "a part without a description",
+    withButton({ ...validButton, parts: { icon: {} } }),
+    "components.button.parts.icon.description is missing; use text that is not blank.",
+    "both reject",
+  ],
+  [
+    "a part that is not an object",
+    withButton({ ...validButton, parts: { icon: "round" } }),
+    'components.button.parts.icon is "round"; use an object with description.',
+    "both reject",
+  ],
+  [
+    "parts that are not an object",
+    withButton({ ...validButton, parts: [] }),
+    "components.button.parts is a list of 0 items; use an object that maps each name to an object with description.",
     "both reject",
   ],
   [
     "a blank inherits",
     withButton({ ...validButton, platforms: { web: { inherits: "  " } } }),
-    "components.button.platforms.web.inherits must be text that is not blank.",
+    'components.button.platforms.web.inherits is "  "; use text that is not blank.',
     "both reject",
   ],
   [
     "a blank accessibility role",
     withButton({ ...validButton, accessibility: { role: "  " } }),
-    "components.button.accessibility.role must be text that is not blank.",
+    'components.button.accessibility.role is "  "; use text that is not blank.',
+    "both reject",
+  ],
+  [
+    "accessibility that is not an object",
+    withButton({ ...validButton, accessibility: "button" }),
+    'components.button.accessibility is "button"; use an object with role.',
     "both reject",
   ],
   [
     "a blank enum value",
-    withButton({
-      ...validButton,
-      props: {
-        size: { description: "Size.", type: "enum", values: ["md", " "] },
-      },
-    }),
-    "components.button.props.size.values must hold numbers or text that is not blank.",
+    withProp({ description: "Size.", type: "enum", values: ["md", " "] }),
+    'components.button.props.size.values[1] is " "; use a number or text that is not blank.',
     "both reject",
   ],
   [
     "an unknown field",
     withButton({ ...validButton, sizes: ["md"] }),
-    "components.button.sizes is not a contract field.",
+    `components.button.sizes is not a contract field; remove it, or use one of ${contractFields}.`,
+    "both reject",
+  ],
+  [
+    "an unknown prop field",
+    withProp({ description: "Size.", type: "string", unit: "px" }),
+    `components.button.props.size.unit is not a contract field; remove it, or use one of ${propertyFields}.`,
+    "both reject",
+  ],
+  [
+    "an unknown platform field",
+    withButton({ ...validButton, platforms: { web: { styles: {} } } }),
+    "components.button.platforms.web.styles is not a contract field; remove it, or use one of inherits, props.",
+    "both reject",
+  ],
+  [
+    "a contract that is not an object",
+    withButton("button"),
+    'components.button is "button"; use an object with description, name, platforms and props.',
+    "both reject",
+  ],
+  [
+    "props that are not an object",
+    withButton({ ...validButton, props: 3 }),
+    "components.button.props is 3; use an object that maps each prop name to its definition.",
+    "both reject",
+  ],
+  [
+    "a prop that is not an object",
+    withProp(true),
+    "components.button.props.size is true; use an object with description and type.",
     "both reject",
   ],
   [
     "no platform",
     withButton({ ...validButton, platforms: {} }),
-    "components.button.platforms must list at least one platform.",
+    "components.button.platforms is an object with no platforms; add one of web, native.",
+    "both reject",
+  ],
+  [
+    "platforms that are not an object",
+    withButton({ ...validButton, platforms: ["web"] }),
+    "components.button.platforms is a list of 1 item; use an object keyed by platform, one of web, native.",
     "both reject",
   ],
   [
     "an unknown platform",
     withButton({ ...validButton, platforms: { ios: {} } }),
-    "components.button.platforms.ios is not a platform.",
+    "components.button.platforms.ios is not a platform; use one of web, native.",
+    "both reject",
+  ],
+  [
+    "a platform that is not an object",
+    withButton({ ...validButton, platforms: { web: "yes" } }),
+    'components.button.platforms.web is "yes"; use an object with inherits or props.',
     "both reject",
   ],
   [
@@ -156,16 +234,31 @@ const rejections: readonly [string, unknown, string, Verdict][] = [
       ...validButton,
       props: { onPress: { description: "Press.", type: "function" } },
     }),
-    `components.button.props.onPress.type must be one of ${contractPropertyTypes.join(", ")}.`,
+    `components.button.props.onPress.type is "function"; use one of ${contractPropertyTypes.join(", ")}.`,
+    "both reject",
+  ],
+  [
+    "a prop without a type",
+    withProp({ description: "Size." }),
+    `components.button.props.size.type is missing; use one of ${contractPropertyTypes.join(", ")}.`,
     "both reject",
   ],
   [
     "an enum without values",
-    withButton({
-      ...validButton,
-      props: { size: { description: "Size.", type: "enum" } },
-    }),
-    "components.button.props.size.values must list at least one value.",
+    withProp({ description: "Size.", type: "enum" }),
+    "components.button.props.size.values is missing; use a list of one or more numbers or text that is not blank.",
+    "both reject",
+  ],
+  [
+    "an enum with an empty list of values",
+    withProp({ description: "Size.", type: "enum", values: [] }),
+    "components.button.props.size.values is a list of 0 items; use a list of one or more numbers or text that is not blank.",
+    "both reject",
+  ],
+  [
+    "an enum whose values are not a list",
+    withProp({ description: "Size.", type: "enum", values: "md" }),
+    'components.button.props.size.values is "md"; use a list of one or more numbers or text that is not blank.',
     "both reject",
   ],
   [
@@ -176,18 +269,25 @@ const rejections: readonly [string, unknown, string, Verdict][] = [
         disabled: { description: "Off.", type: "boolean", values: [true] },
       },
     }),
-    "components.button.props.disabled.values is only for enum props.",
+    "components.button.props.disabled.values is a list of 1 item; remove it, because only an enum prop has values.",
     "both reject",
   ],
   [
     "duplicate values",
-    withButton({
-      ...validButton,
-      props: {
-        size: { description: "Size.", type: "enum", values: ["md", "md"] },
-      },
-    }),
-    "components.button.props.size.values must be unique.",
+    withProp({ description: "Size.", type: "enum", values: ["md", "md"] }),
+    'components.button.props.size.values[1] is "md", which an earlier value already lists; remove it.',
+    "both reject",
+  ],
+  [
+    "a required flag that is not a boolean",
+    withProp({ description: "Size.", required: "yes", type: "string" }),
+    'components.button.props.size.required is "yes"; use true or false.',
+    "both reject",
+  ],
+  [
+    "a default that is not a boolean, number or string",
+    withProp({ default: [], description: "Size.", type: "string" }),
+    "components.button.props.size.default is a list of 0 items; use a boolean, number or string.",
     "both reject",
   ],
   [
@@ -203,7 +303,7 @@ const rejections: readonly [string, unknown, string, Verdict][] = [
         },
       },
     }),
-    "components.button.props.label cannot be required and have a default.",
+    'components.button.props.label.default is "Go" on a required prop; remove the default, or remove required.',
     "both reject",
   ],
   [
@@ -215,7 +315,7 @@ const rejections: readonly [string, unknown, string, Verdict][] = [
         role: "button",
       },
     }),
-    "components.button.accessibility.labels.name.required is required.",
+    "components.button.accessibility.labels.name.required is missing; use true or false.",
     "both reject",
   ],
   [
@@ -227,83 +327,84 @@ const rejections: readonly [string, unknown, string, Verdict][] = [
         role: "button",
       },
     }),
-    "components.button.accessibility.labels.name.required must be a boolean.",
-    "both reject",
-  ],
-  [
-    "a part without a description",
-    withButton({ ...validButton, parts: { icon: {} } }),
-    "components.button.parts.icon.description is required.",
+    'components.button.accessibility.labels.name.required is "yes"; use true or false.',
     "both reject",
   ],
   [
     "an intent that is not an input intent",
     withIntents(["activate", "swipe"]),
-    `components.button.intents."swipe" is not an input intent; use one of ${inputIntents.join(", ")}.`,
+    `components.button.intents[1] is "swipe"; use one of ${inputIntents.join(", ")}.`,
     "both reject",
   ],
   [
     "an intent that is not text",
     withIntents([1]),
-    `components.button.intents.1 is not an input intent; use one of ${inputIntents.join(", ")}.`,
+    `components.button.intents[0] is 1; use one of ${inputIntents.join(", ")}.`,
     "both reject",
   ],
   [
     "a repeated intent",
     withIntents(["activate", "activate"]),
-    "components.button.intents must be unique.",
+    'components.button.intents[1] is "activate", which an earlier intent already lists; remove it.',
     "both reject",
   ],
   [
     "an empty intent list",
     withIntents([]),
-    "components.button.intents must list at least one intent.",
+    `components.button.intents is a list of 0 items; use a list of unique names from ${inputIntents.join(", ")}.`,
     "both reject",
   ],
   [
     "intents that are not a list",
     withIntents("activate"),
-    "components.button.intents must be an array.",
+    `components.button.intents is "activate"; use a list of unique names from ${inputIntents.join(", ")}.`,
     "both reject",
   ],
   [
     "a non-kebab-case id",
     { components: { buttonGroup: validButton }, version: "1.0.0" },
-    "components.buttonGroup must be a kebab-case id.",
+    "components.buttonGroup is not a kebab-case id; use lowercase words joined by hyphens, such as button-group.",
+    "both reject",
+  ],
+  [
+    "components that are not an object",
+    { components: [], version: "1.0.0" },
+    "contracts.components is a list of 0 items; use an object with one contract per kebab-case component id.",
     "both reject",
   ],
   [
     "a version that is not semver",
     { components: {}, version: "1" },
-    "contracts.version must be a semver version such as 1.0.0.",
+    'contracts.version is "1"; use a semver version such as 1.0.0.',
+    "both reject",
+  ],
+  [
+    "a missing version",
+    { components: {} },
+    "contracts.version is missing; use a semver version such as 1.0.0.",
     "both reject",
   ],
   [
     "a value that is not an object",
     [],
-    "contracts must be an object.",
+    "contracts is a list of 0 items; use an object with components and version.",
     "both reject",
   ],
   [
     "a default outside the values",
-    withButton({
-      ...validButton,
-      props: {
-        size: {
-          default: "xl",
-          description: "Size.",
-          type: "enum",
-          values: ["md"],
-        },
-      },
+    withProp({
+      default: "xl",
+      description: "Size.",
+      type: "enum",
+      values: ["md", "lg"],
     }),
-    "components.button.props.size.default must be one of its values.",
+    'components.button.props.size.default is "xl"; use one of md, lg.',
     "validator only",
   ],
   [
     "a platform that changes a shared prop's type",
     webSize({ description: "Size.", type: "string" }),
-    "components.button.platforms.web.props.size must keep the shared type.",
+    'components.button.platforms.web.props.size.type is "string"; use "enum", the type of the shared prop.',
     "validator only",
   ],
   [
@@ -314,7 +415,18 @@ const rejections: readonly [string, unknown, string, Verdict][] = [
       type: "enum",
       values: ["lg"],
     }),
-    "components.button.platforms.web.props.size must keep every shared value (missing md).",
+    'components.button.platforms.web.props.size.values is a list of 1 item; use a list that includes the shared value "md".',
+    "validator only",
+  ],
+  [
+    "a platform that drops several shared values",
+    webSizeOver(sharedSize, {
+      default: "md",
+      description: "Size.",
+      type: "enum",
+      values: ["xl"],
+    }),
+    'components.button.platforms.web.props.size.values is a list of 1 item; use a list that includes the shared values "md", "lg".',
     "validator only",
   ],
   [
@@ -325,10 +437,28 @@ const rejections: readonly [string, unknown, string, Verdict][] = [
       type: "enum",
       values: ["md", "lg"],
     }),
-    "components.button.platforms.web.props.size must keep the shared default.",
+    'components.button.platforms.web.props.size.default is "lg"; use "md", the default of the shared prop.',
+    "validator only",
+  ],
+  [
+    "a platform that drops the shared default",
+    webSize({ description: "Size.", type: "enum", values: ["md", "lg"] }),
+    'components.button.platforms.web.props.size.default is missing; use "md", the default of the shared prop.',
+    "validator only",
+  ],
+  [
+    "a platform that adds a default the shared prop lacks",
+    webSizeOver(
+      { description: "Size.", type: "enum", values: ["md", "lg"] },
+      { default: "lg", description: "Size.", type: "enum", values: ["md", "lg"] },
+    ),
+    'components.button.platforms.web.props.size.default is "lg"; remove it, because the shared prop has no default.',
     "validator only",
   ],
 ];
+
+/** The shape every problem takes: what is wrong, then `;` and the next step. */
+const hasNextStep = / (is|are) .+; (add|remove|use) /;
 
 describe("validateComponentContracts", () => {
   it("accepts the published contracts, as does the JSON Schema", () => {
@@ -404,5 +534,27 @@ describe("validateComponentContracts", () => {
   it.each(rejections)("rejects %s", (...[, contracts, problem, verdict]) => {
     expect(validateComponentContracts(contracts)).toContain(problem);
     expect(schemaAccepts(contracts)).toBe(verdict === "validator only");
+  });
+
+  it.each(rejections)(
+    "gives every problem for %s a next step",
+    (...[, contracts]) => {
+      expect(
+        validateComponentContracts(contracts).filter(
+          (problem) => !hasNextStep.test(problem),
+        ),
+      ).toEqual([]);
+    },
+  );
+
+  it("reports a missing key once, with what to use", () => {
+    const problems = validateComponentContracts(
+      withButton({ ...validButton, parts: { icon: {} } }),
+    );
+    expect(
+      problems.filter((problem) => problem.includes("parts.icon.description")),
+    ).toEqual([
+      "components.button.parts.icon.description is missing; use text that is not blank.",
+    ]);
   });
 });
