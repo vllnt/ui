@@ -92,7 +92,12 @@ const rejections: readonly [string, unknown, string, Verdict][] = [
     withButton({
       ...validButton,
       props: {
-        size: { default: "md", description: "  ", type: "enum", values: ["md"] },
+        size: {
+          default: "md",
+          description: "  ",
+          type: "enum",
+          values: ["md"],
+        },
       },
     }),
     "components.button.props.size.description must be text that is not blank.",
