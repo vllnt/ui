@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import { type ReactNode, StrictMode, useState } from "react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -457,6 +457,39 @@ describe("IntentScope with RadialMenu", () => {
           <Layer name="inner" />
         </Layer>
       </IntentScope>,
+    );
+    act(() => {
+      provider.send({ intent: "dismiss", source: "agent" });
+    });
+    expect(calls).toEqual(["inner"]);
+  });
+
+  it("keeps that order when React renders every component twice", () => {
+    const calls: string[] = [];
+    const provider = createManualIntentProvider();
+    const providers = [provider];
+    function Layer({
+      children,
+      name,
+    }: {
+      readonly children?: ReactNode;
+      readonly name: string;
+    }) {
+      useIntentTarget({
+        dismiss: () => {
+          calls.push(name);
+        },
+      });
+      return children;
+    }
+    renderThemed(
+      <StrictMode>
+        <IntentScope providers={providers}>
+          <Layer name="outer">
+            <Layer name="inner" />
+          </Layer>
+        </IntentScope>
+      </StrictMode>,
     );
     act(() => {
       provider.send({ intent: "dismiss", source: "agent" });

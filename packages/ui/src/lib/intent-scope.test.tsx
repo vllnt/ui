@@ -1,3 +1,5 @@
+import { type ReactNode, StrictMode } from "react";
+
 import { act, render } from "@testing-library/react";
 import {
   createManualIntentProvider,
@@ -5,7 +7,6 @@ import {
   type IntentProvider as CoreIntentProvider,
   normalizeIntentTarget as coreNormalize,
 } from "@vllnt/ui-core/spatial";
-import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
@@ -58,6 +59,12 @@ type Scene = {
   readonly send: (intent: InputIntent) => void;
 };
 
+/** Gives each target the name of its place in the list, so a rerender keeps the same targets. */
+const named = (
+  list: readonly TargetProps[],
+): readonly { readonly id: string; readonly props: TargetProps }[] =>
+  list.map((props, place) => ({ id: `target-${place}`, props }));
+
 function mount(
   ...targets: readonly TargetProps[]
 ): Scene & { rerender: (...next: readonly TargetProps[]) => void } {
@@ -66,8 +73,8 @@ function mount(
   const onIntent = vi.fn<(intent: InputIntent, result: IntentResult) => void>();
   const tree = (list: readonly TargetProps[]) => (
     <IntentScope onIntent={onIntent} providers={providers}>
-      {list.map((props, index) => (
-        <Target key={index} {...props} />
+      {named(list).map(({ id, props }) => (
+        <Target key={id} {...props} />
       ))}
     </IntentScope>
   );
@@ -177,6 +184,26 @@ describe("IntentScope", () => {
       const inner = vi.fn();
       const scene = nested({ dismiss: outer }, { dismiss: inner });
       scene.send(agent("dismiss"));
+      expect(inner).toHaveBeenCalledTimes(1);
+      expect(outer).not.toHaveBeenCalled();
+    });
+
+    it("keeps the order when React renders every component twice", () => {
+      const outer = vi.fn();
+      const inner = vi.fn();
+      const provider = createManualIntentProvider();
+      render(
+        <StrictMode>
+          <IntentScope providers={[provider]}>
+            <Layer handlers={{ dismiss: outer }}>
+              <Layer handlers={{ dismiss: inner }} />
+            </Layer>
+          </IntentScope>
+        </StrictMode>,
+      );
+      act(() => {
+        provider.send(agent("dismiss"));
+      });
       expect(inner).toHaveBeenCalledTimes(1);
       expect(outer).not.toHaveBeenCalled();
     });

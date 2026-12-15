@@ -9,6 +9,7 @@ import {
   useEffect,
   useLayoutEffect,
   useRef,
+  useState,
 } from "react";
 
 import { normalizeIntentTarget } from "@vllnt/ui-core/intent-target";
@@ -166,9 +167,13 @@ export function useIntentTarget(
 ): void {
   const registry = use(ScopeContext);
   const latest = useLatest({ handlers, labels });
-  const age = useRef<number>(undefined);
-  age.current ??= registry?.age() ?? 0;
-  const idle = useRef(false);
+  const [rank, setRank] = useState(() => ({
+    active,
+    age: registry?.age() ?? 0,
+  }));
+  if (rank.active !== active) {
+    setRank({ active, age: active ? (registry?.age() ?? 0) : rank.age });
+  }
   const take = useCallback(
     (intent: InputIntent): boolean => {
       const { handlers: current, labels: names } = latest.current;
@@ -181,14 +186,12 @@ export function useIntentTarget(
     },
     [latest],
   );
-  useEffect(() => {
-    if (!active) idle.current = true;
-    else if (idle.current) {
-      idle.current = false;
-      age.current = registry?.age() ?? 0;
-    }
-    return active && registry !== undefined
-      ? registry.register(take, age.current ?? 0)
-      : undefined;
-  }, [active, registry, take]);
+  const { age } = rank;
+  useEffect(
+    () =>
+      active && registry !== undefined
+        ? registry.register(take, age)
+        : undefined,
+    [active, age, registry, take],
+  );
 }
