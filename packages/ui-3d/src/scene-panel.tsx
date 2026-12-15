@@ -3,6 +3,7 @@ import type { SceneNode } from "@vllnt/ui-core/scene";
 import type { ReactElement, ReactNode } from "react";
 
 import { NoBridge, type SceneBridge } from "./bridge";
+import { useHtmlPortal } from "./html-portal";
 import { Placed } from "./placed";
 
 /** One CSS pixel is one millimetre, the scale `depthOffset` assumes. */
@@ -40,9 +41,10 @@ export function ScenePanel({
   size,
 }: ScenePanelProps): ReactElement {
   const [width, height] = size;
+  const portal = useHtmlPortal();
   return (
     <Placed placement={node.placement}>
-      <Html center distanceFactor={DISTANCE_FACTOR} transform>
+      <Html center distanceFactor={DISTANCE_FACTOR} portal={portal} transform>
         <section
           aria-label={node.label}
           data-scene-node={node.id}

@@ -1,10 +1,12 @@
+import { act } from "@react-three/test-renderer";
 import type { SceneNode, SceneSpec } from "@vllnt/ui-core/scene";
 import type { InputIntentName } from "@vllnt/ui-core/spatial";
 import { intentKeys } from "@vllnt/ui-core/spatial";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { SceneBridge } from "./bridge";
 import { SceneA11yMirror } from "./scene-a11y-mirror";
+import { ConnectEvents } from "./test-support/connect-events";
 import { at, node } from "./test-support/fixtures";
 import { mount, unmountAll } from "./test-support/mount";
 
@@ -110,5 +112,24 @@ describe("SceneA11yMirror", () => {
     expect(
       at(buttons, 0).closest("[data-bridge]")?.getAttribute("data-bridge"),
     ).toBe("on");
+  });
+});
+
+describe("SceneA11yMirror mount point", () => {
+  it("stays where it was mounted when events connect to another element", async () => {
+    const elsewhere = document.createElement("div");
+    document.body.append(elsewhere);
+    const { container } = await mount(
+      <>
+        <SceneA11yMirror onAction={vi.fn()} spec={spec} />
+        <ConnectEvents to={elsewhere} />
+      </>,
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(container.querySelectorAll("ul button")).toHaveLength(3);
+    expect(elsewhere.querySelector("ul")).toBeNull();
+    elsewhere.remove();
   });
 });

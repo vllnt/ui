@@ -8,6 +8,7 @@ import {
 import type { CSSProperties, KeyboardEvent, ReactElement } from "react";
 
 import { NoBridge, type SceneBridge } from "./bridge";
+import { useHtmlPortal } from "./html-portal";
 
 /** The usual visually hidden box: out of sight, still in the accessibility tree. */
 const visuallyHidden: CSSProperties = {
@@ -96,8 +97,9 @@ export function SceneA11yMirror({
   onAction,
   spec,
 }: SceneA11yMirrorProps): ReactElement {
+  const portal = useHtmlPortal();
   return (
-    <Html>
+    <Html portal={portal}>
       <Bridge>
         <ul aria-label="Scene" style={visuallyHidden}>
           {spec.nodes.map((node) => (

@@ -107,5 +107,5 @@ Minified, peers external. Budgets are in `scripts/size-budget.json`; `node scrip
 
 | Entry | Minified | Gzip |
 | --- | --- | --- |
-| `@vllnt/ui-3d` | 3,108 B | 1,399 B |
+| `@vllnt/ui-3d` | 3,314 B | 1,481 B |
 | `@vllnt/ui-3d/xr` | 397 B | 273 B |

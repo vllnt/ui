@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { SceneBridge } from "./bridge";
 import { ScenePanel } from "./scene-panel";
+import { ConnectEvents } from "./test-support/connect-events";
 import { node } from "./test-support/fixtures";
 import { mount, unmountAll } from "./test-support/mount";
 
@@ -99,5 +100,26 @@ describe("ScenePanel", () => {
     it("does not reach a target when the scope sits outside the panel", async () => {
       expect(await dismissRuns("outside")).toBe(0);
     });
+  });
+});
+
+describe("ScenePanel mount point", () => {
+  it("stays where it was mounted when events connect to another element", async () => {
+    const elsewhere = document.createElement("div");
+    document.body.append(elsewhere);
+    const { container } = await mount(
+      <>
+        <ScenePanel node={node("steady")} size={[0.2, 0.2]}>
+          <button type="button">Save</button>
+        </ScenePanel>
+        <ConnectEvents to={elsewhere} />
+      </>,
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(container.querySelector("section button")?.textContent).toBe("Save");
+    expect(elsewhere.querySelector("section")).toBeNull();
+    elsewhere.remove();
   });
 });
