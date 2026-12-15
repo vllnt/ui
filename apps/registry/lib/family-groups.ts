@@ -173,7 +173,7 @@ const FAMILY_GROUPS: readonly FamilyGroupSet[] = [
         blurb:
           "Command palettes and context, dropdown, and right-click menus for quick keyboard-driven actions.",
         heading: "Menus & Commands",
-        slugs: ["command", "context-menu", "dropdown-menu"],
+        slugs: ["command", "context-menu", "dropdown-menu", "radial-menu"],
       },
       {
         blurb:

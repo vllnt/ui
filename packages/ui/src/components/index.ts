@@ -234,6 +234,12 @@ export {
   SelectValue,
 } from "./atoms/select/select";
 export { RadioGroup, RadioGroupItem } from "./atoms/radio-group/radio-group";
+export {
+  RadialMenu,
+  RadialMenuItem,
+  type RadialMenuItemProps,
+  type RadialMenuProps,
+} from "./atoms/radial-menu/radial-menu";
 export { Slider } from "./atoms/slider/slider";
 export { Toggle, toggleVariants } from "./atoms/toggle/toggle";
 export {

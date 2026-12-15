@@ -12,6 +12,7 @@ const target = process.argv[2] ?? "react";
 const peerModules: Readonly<Record<string, string[]>> = {
   vue: ["packages/ui-vue/node_modules"],
   svelte: ["packages/ui-svelte/node_modules"],
+  solid: ["packages/ui-solid/node_modules"],
 };
 const cache = join(homedir(), ".cache", "ui");
 await mkdir(cache, { recursive: true });

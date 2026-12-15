@@ -1218,6 +1218,46 @@ export const componentContracts = {
         }
       }
     },
+    "glass-card": {
+      "name": "GlassCard",
+      "description": "A frosted-glass surface that groups related content, for a card that sits over imagery or a gradient. Choose Card on a plain background, where blur adds nothing.",
+      "platforms": {
+        "web": {
+          "inherits": "all native `HTMLDivElement` attributes"
+        }
+      },
+      "props": {
+        "material": {
+          "type": "enum",
+          "values": [
+            "glass",
+            "solid"
+          ],
+          "default": "glass",
+          "description": "The surface material. \"glass\" is translucent with a backdrop blur, a hairline border and a top highlight. \"solid\" is opaque, with no blur, and makes everything inside it solid. A glass surface also turns solid when the user asks for reduced transparency or more contrast, when glass is switched off for the page, and where the platform cannot blur."
+        }
+      }
+    },
+    "glass-panel": {
+      "name": "GlassPanel",
+      "description": "A frosted-glass surface for floating chrome such as a toolbar, a dock or a sheet over page content. Choose GlassCard to group content inside the page.",
+      "platforms": {
+        "web": {
+          "inherits": "all native `HTMLDivElement` attributes"
+        }
+      },
+      "props": {
+        "material": {
+          "type": "enum",
+          "values": [
+            "glass",
+            "solid"
+          ],
+          "default": "glass",
+          "description": "The surface material. \"glass\" is translucent with a backdrop blur, a hairline border and a top highlight. \"solid\" is opaque, with no blur, and makes everything inside it solid. A glass surface also turns solid when the user asks for reduced transparency or more contrast, when glass is switched off for the page, and where the platform cannot blur."
+        }
+      }
+    },
     "heading": {
       "name": "Heading",
       "description": "A section title, ranked h1 to h6, with theme-overridable typography.",
@@ -1258,6 +1298,96 @@ export const componentContracts = {
       },
       "accessibility": {
         "role": "heading"
+      }
+    },
+    "radial-menu": {
+      "name": "RadialMenu",
+      "description": "A menu whose items sit on a ring around a point, for up to eight quick actions that a pointer, a key, a voice command, a gesture or an agent can each reach. Use a dropdown menu for a longer list.",
+      "platforms": {
+        "web": {
+          "inherits": "all native `HTMLDivElement` attributes, forwarded to the menu element",
+          "props": {
+            "anchorX": {
+              "type": "number",
+              "description": "Distance from the left of the viewport in px where the ring is centred. Set it with anchorY. Without both, the ring is centred in its positioned parent."
+            },
+            "anchorY": {
+              "type": "number",
+              "description": "Distance from the top of the viewport in px where the ring is centred. Set it with anchorX."
+            }
+          }
+        },
+        "native": {
+          "inherits": "all `ViewProps`",
+          "props": {
+            "anchorX": {
+              "type": "number",
+              "description": "Distance from the left of the parent in points where the ring is centred. Set it with anchorY. Without both, the ring is centred in its parent."
+            },
+            "anchorY": {
+              "type": "number",
+              "description": "Distance from the top of the parent in points where the ring is centred. Set it with anchorX."
+            }
+          }
+        }
+      },
+      "props": {
+        "label": {
+          "type": "string",
+          "required": true,
+          "description": "Names the menu for assistive technology, such as \"Quick actions\"."
+        },
+        "open": {
+          "type": "boolean",
+          "description": "Whether the menu shows. Set it to control the menu; leave it out and use defaultOpen to let the menu keep its own state. The menu asks to close through onOpenChange."
+        },
+        "defaultOpen": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether the menu starts open, when open is not set."
+        },
+        "startAngle": {
+          "type": "number",
+          "default": 0,
+          "description": "Where the first item sits, in degrees clockwise from the top."
+        },
+        "sweep": {
+          "type": "number",
+          "default": 360,
+          "description": "Degrees the items share, from 90 to 360. Less than 360 packs the items into an arc."
+        }
+      },
+      "states": {
+        "danger-pending": {
+          "description": "An item with tone \"danger\" that a voice, gesture or agent activate intent reached once. It takes focus and the menu says so. A second activate within 5 seconds runs it. A key press or a tap runs it at once."
+        }
+      },
+      "accessibility": {
+        "role": "menu",
+        "labels": {
+          "label": {
+            "required": true,
+            "description": "The menu's name, such as \"Quick actions\"."
+          },
+          "item": {
+            "required": true,
+            "description": "An item's visible label is its accessible name, so a spoken label and a screen reader name match."
+          }
+        }
+      },
+      "intents": [
+        "activate",
+        "dismiss",
+        "next",
+        "previous"
+      ],
+      "parts": {
+        "RadialMenu": {
+          "description": "The menu. It reads at most eight RadialMenuItem children, placed clockwise from startAngle. onOpenChange(open) reports every request to open or close."
+        },
+        "RadialMenuItem": {
+          "description": "One action: value, label, icon, tone, disabled and onSelect(value). It renders nothing itself; RadialMenu draws it."
+        }
       }
     },
     "text": {

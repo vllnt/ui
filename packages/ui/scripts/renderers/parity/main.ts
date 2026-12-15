@@ -56,6 +56,17 @@ const renderers: Readonly<Record<string, RendererRun>> = {
       await (await import("../targets/svelte/behavior.ts")).checkSvelteBehavior(browser, url);
     },
   },
+  solid: {
+    async generate() {
+      await (await import("../targets/solid/generate.ts")).generation(true);
+    },
+    async prepare(directory, referenceAssets) {
+      return (await import("../targets/solid/consumer.ts")).prepareSolid(directory, referenceAssets);
+    },
+    async behave(browser, url) {
+      await (await import("../targets/solid/behavior.ts")).checkSolidBehavior(browser, url);
+    },
+  },
 };
 
 async function run(directory: string, evidence: string, sha: string, snapshotSha256?: string, target = "react") {

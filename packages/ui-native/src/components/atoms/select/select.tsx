@@ -17,9 +17,12 @@ import {
   useAnnounceOnChange,
 } from "../../../primitives/accessibility";
 import { useGroupDisabled } from "../../../primitives/control-group";
+import { GlassSurface } from "../../../primitives/glass-surface";
 import { InteractivePressable } from "../../../primitives/interactive-pressable";
+import type { MaterialProps } from "../../../primitives/material";
 import { ModalLayer } from "../../../primitives/modal-layer";
 import { screenReaderListProps } from "../../../primitives/screen-reader-list";
+import { SurfaceText } from "../../../primitives/surface-text";
 import { typeStyle } from "../../../primitives/type-style";
 import type { ControllableStateOptions } from "../../../primitives/use-controllable-state";
 import {
@@ -44,29 +47,33 @@ export type SelectLabels = {
   readonly placeholder: string;
 };
 
-/** Props for a native single-select modal list. */
-export type SelectProps = Omit<ViewProps, "children"> & {
-  /** Starts with the option list open. Ignored when `open` is passed. */
-  readonly defaultOpen?: boolean;
-  readonly disabled?: boolean;
-  readonly errorText?: string;
-  readonly invalid?: boolean;
-  readonly labels: SelectLabels;
-  readonly onOpenChange?: (open: boolean) => void;
-  /** Controls whether the option list is open. */
-  readonly open?: boolean;
-  readonly options: readonly SelectOption[];
-  readonly ref?: Ref<View>;
-  /**
-   * Speaks "required" with the trigger's hint. React Native has no `required`
-   * accessibility state, and nothing is validated for you: pass `invalid`
-   * and `errorText` once the user leaves it empty.
-   */
-  readonly required?: boolean;
-  /** The spoken word for `required`; defaults to English "Required". */
-  readonly requiredLabel?: string;
-  readonly selection: ControllableStateOptions<string | undefined>;
-};
+/**
+ * Props for a native single-select modal list. The list panel draws on glass
+ * by default; `material="solid"` opts out.
+ */
+export type SelectProps = MaterialProps &
+  Omit<ViewProps, "children"> & {
+    /** Starts with the option list open. Ignored when `open` is passed. */
+    readonly defaultOpen?: boolean;
+    readonly disabled?: boolean;
+    readonly errorText?: string;
+    readonly invalid?: boolean;
+    readonly labels: SelectLabels;
+    readonly onOpenChange?: (open: boolean) => void;
+    /** Controls whether the option list is open. */
+    readonly open?: boolean;
+    readonly options: readonly SelectOption[];
+    readonly ref?: Ref<View>;
+    /**
+     * Speaks "required" with the trigger's hint. React Native has no `required`
+     * accessibility state, and nothing is validated for you: pass `invalid`
+     * and `errorText` once the user leaves it empty.
+     */
+    readonly required?: boolean;
+    /** The spoken word for `required`; defaults to English "Required". */
+    readonly requiredLabel?: string;
+    readonly selection: ControllableStateOptions<string | undefined>;
+  };
 
 const styles = StyleSheet.create({
   close: { alignItems: "center", justifyContent: "center" },
@@ -78,7 +85,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
   },
-  panel: { borderTopWidth: 1, maxHeight: "75%" },
+  panel: { maxHeight: "75%" },
   trigger: {
     alignItems: "center",
     borderWidth: 1,
@@ -115,20 +122,14 @@ function SelectOptionRow({
       style={[
         styles.option,
         {
-          backgroundColor: selected
-            ? theme.colors.accent
-            : theme.colors.background,
+          backgroundColor: selected ? theme.colors.accent : "transparent",
           borderRadius: theme.radius.sm,
           paddingHorizontal: theme.spacing[3],
         },
       ]}
     >
-      <NativeText style={typeStyle(theme, "bodySmall", "foreground")}>
-        {option.label}
-      </NativeText>
-      {selected ? (
-        <NativeText style={{ color: theme.colors.foreground }}>✓</NativeText>
-      ) : null}
+      <SurfaceText scale="bodySmall">{option.label}</SurfaceText>
+      {selected ? <SurfaceText>✓</SurfaceText> : null}
     </InteractivePressable>
   );
 }
@@ -145,6 +146,7 @@ function Select({
   errorText,
   invalid = false,
   labels,
+  material,
   onOpenChange,
   open: openProperty,
   options,
@@ -250,28 +252,20 @@ function Select({
         }}
         visible={open}
       >
-        <View
-          style={[
-            styles.panel,
-            {
-              backgroundColor: theme.colors.background,
-              borderColor: theme.colors.border,
-              padding: theme.spacing[4],
-            },
-          ]}
+        <GlassSurface
+          elevated
+          material={material}
+          style={[styles.panel, { borderRadius: 0, padding: theme.spacing[4] }]}
+          variant="dense"
         >
-          <NativeText
+          <SurfaceText
             accessibilityRole="header"
-            style={[
-              styles.heading,
-              ...typeStyle(theme, "bodySmall", {
-                color: "foreground",
-                fontWeight: theme.typography.fontWeight.heading,
-              }),
-            ]}
+            scale="bodySmall"
+            style={styles.heading}
+            weight="heading"
           >
             {labels.options}
-          </NativeText>
+          </SurfaceText>
           <FlatList
             {...screenReaderListProps(options.length)}
             data={options}
@@ -286,11 +280,9 @@ function Select({
             }}
             style={styles.close}
           >
-            <NativeText style={typeStyle(theme, "bodySmall", "foreground")}>
-              {labels.close}
-            </NativeText>
+            <SurfaceText scale="bodySmall">{labels.close}</SurfaceText>
           </InteractivePressable>
-        </View>
+        </GlassSurface>
       </ModalLayer>
     </View>
   );

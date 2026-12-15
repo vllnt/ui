@@ -36,7 +36,8 @@ export {
   type TextTone,
   type TextWeight,
 } from "./generated/design-tokens";
-export type { InputIntentName } from "./intents";
+export { type InputIntentName, inputIntents } from "./intents";
+export type { Material } from "./material";
 export {
   type ComponentPlatform,
   componentPlatforms,
@@ -46,6 +47,7 @@ export {
   createNativeTheme,
   darkTheme,
   lightTheme,
+  type NativeGlassOverride,
   type NativeGlassTokens,
   type NativeShadow,
   type NativeTheme,

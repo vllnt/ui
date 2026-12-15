@@ -21,13 +21,10 @@ import {
 import { styleOf } from "../tests/test-utils";
 import { ThemeProvider, useGlassEnabled } from "../theme/theme-provider";
 
+import { useGlassTextColor } from "./glass-context";
 import { glassRenderer } from "./glass-peers";
 import type { GlassRenderer } from "./glass-renderer";
-import {
-  GlassSurface,
-  type GlassSurfaceProps,
-  useGlassTextColor,
-} from "./glass-surface";
+import { GlassSurface, type GlassSurfaceProps } from "./glass-surface";
 
 jest.mock("./glass-peers", () => ({ glassRenderer: jest.fn() }));
 

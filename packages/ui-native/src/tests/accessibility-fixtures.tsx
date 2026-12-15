@@ -165,6 +165,8 @@ import {
   ProgressTrackerOverview,
   PromptInput,
   Quiz,
+  RadialMenu,
+  RadialMenuItem,
   RadioGroup,
   RadioGroupItem,
   RangeCalendar,
@@ -1145,6 +1147,14 @@ const choiceControls: Readonly<Record<string, AccessibilityFixture>> = {
       ]}
       selection={{ defaultValue: new Set(["ada"]), mode: "uncontrolled" }}
     />
+  ),
+  "radial-menu": () => (
+    <RadialMenu defaultOpen label="Quick actions">
+      <RadialMenuItem label="Copy" value="copy" />
+      <RadialMenuItem label="Share" value="share" />
+      <RadialMenuItem disabled label="Rename" value="rename" />
+      <RadialMenuItem label="Delete" tone="danger" value="delete" />
+    </RadialMenu>
   ),
   "radio-group": () => (
     <>

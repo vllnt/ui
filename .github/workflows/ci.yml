@@ -432,7 +432,7 @@ jobs:
     timeout-minutes: 20
     strategy:
       fail-fast: false
-      max-parallel: 3
+      max-parallel: 4
       matrix:
         include:
           - target: wc
@@ -441,6 +441,8 @@ jobs:
             name: Renderer Gates (Vue)
           - target: svelte
             name: Renderer Gates (Svelte)
+          - target: solid
+            name: Renderer Gates (Solid)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -467,6 +469,10 @@ jobs:
       - name: Run the Svelte unit tests
         if: matrix.target == 'svelte'
         run: pnpm renderers test svelte
+
+      - name: Run the Solid unit tests
+        if: matrix.target == 'solid'
+        run: pnpm renderers test solid
 
       # Prints the result manifest (SHA, package hashes, case ids, environment) to the log. On a
       # failure the paired screenshots, diffs and DOM land in the evidence directory.

@@ -132,6 +132,8 @@ describe("@vllnt/ui-core stays renderer-free", () => {
         "generated/design-tokens.ts",
         "renderer-free.test.ts",
         "intents.ts",
+        "intent-target.ts",
+        "ring.ts",
         "scene.ts",
         "spatial.ts",
       ]),
@@ -146,6 +148,12 @@ describe("@vllnt/ui-core stays renderer-free", () => {
   it.each([
     ["scene.ts", "./spatial"],
     ["spatial.ts", "./scene"],
+    ["ring.ts", "./spatial"],
+    ["ring.ts", "./scene"],
+    ["ring.ts", "./intent-target"],
+    ["intent-target.ts", "./spatial"],
+    ["intent-target.ts", "./scene"],
+    ["intent-target.ts", "./ring"],
   ])(
     "%s does not import %s, so one subpath never loads the other",
     (file, other) => {

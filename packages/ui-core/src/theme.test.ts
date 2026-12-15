@@ -569,3 +569,75 @@ describe("native glass tokens", () => {
     });
   });
 });
+
+describe("native glass override", () => {
+  it("replaces one tint step and keeps the rest of the glass tokens", () => {
+    const { glass } = createNativeTheme("light", {
+      glass: { tint: { top: "#11223344" } },
+    });
+
+    expect(glass.tint).toEqual({ ...lightTheme.glass.tint, top: "#11223344" });
+    expect(glass.blur).toEqual(lightTheme.glass.blur);
+    expect(glass.shadow).toEqual(lightTheme.glass.shadow);
+    expect(glass.solid).toEqual(lightTheme.glass.solid);
+  });
+
+  it("replaces the plain color roles, the blur steps and the shadows", () => {
+    const shadow = { ...lightTheme.glass.shadow.glass, elevation: 3 };
+    const { glass } = createNativeTheme("light", {
+      glass: {
+        blur: { lg: 16 },
+        foreground: "#101010",
+        hairline: "#ffffff80",
+        input: "#202020",
+        mutedForeground: "#303030",
+        shadow: { glass: shadow },
+      },
+    });
+
+    expect(glass.blur).toEqual({ ...lightTheme.glass.blur, lg: 16 });
+    expect(glass.foreground).toBe("#101010");
+    expect(glass.hairline).toBe("#ffffff80");
+    expect(glass.input).toBe("#202020");
+    expect(glass.mutedForeground).toBe("#303030");
+    expect(glass.shadow).toEqual({ ...lightTheme.glass.shadow, glass: shadow });
+  });
+
+  it("tunes the solid fallback apart from the glass surface", () => {
+    const { glass } = createNativeTheme("dark", {
+      glass: { solid: { hairline: "#abcdef", tint: { top: "#010203" } } },
+    });
+
+    expect(glass.solid.hairline).toBe("#abcdef");
+    expect(glass.solid.tint).toEqual({
+      ...darkTheme.glass.solid.tint,
+      top: "#010203",
+    });
+    expect(glass.hairline).toBe(darkTheme.glass.hairline);
+    expect(glass.tint).toEqual(darkTheme.glass.tint);
+  });
+
+  it("keeps the default token when a glass override value is undefined", () => {
+    const { glass } = createNativeTheme("light", {
+      glass: {
+        hairline: undefined,
+        solid: { hairline: undefined },
+        tint: { top: undefined },
+      },
+    });
+
+    expect(glass).toEqual(lightTheme.glass);
+  });
+
+  it("leaves the generated tokens and the other scheme untouched", () => {
+    const before = structuredClone(lightTheme.glass);
+    const dark = createNativeTheme("dark", {
+      glass: { tint: { top: "#00000001" } },
+    });
+
+    expect(dark.glass.tint.top).toBe("#00000001");
+    expect(lightTheme.glass).toEqual(before);
+    expect(darkTheme.glass.tint.top).not.toBe("#00000001");
+    expect(createNativeTheme("light").glass).toBe(lightTheme.glass);
+  });
+});

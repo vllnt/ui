@@ -31,7 +31,17 @@ const theme = createNativeTheme("dark", {
 });
 ```
 
-Exports include the authored token object, generated React Native-compatible themes, the component contracts with their types and validator, and renderer-neutral option unions (`ButtonVariant`, `ButtonSize`, and so on) derived from the contracts. The JSON contracts are also available from `@vllnt/ui-core/tokens.json` and `@vllnt/ui-core/contracts.json`.
+Exports include the authored token object, generated React Native-compatible themes, the component contracts with their types and validator, and renderer-neutral option unions (`ButtonVariant`, `ButtonSize`, and so on) derived from the contracts. The JSON files are also available from `@vllnt/ui-core/tokens.json`, `@vllnt/ui-core/tokens.schema.json`, `@vllnt/ui-core/contracts.json` and `@vllnt/ui-core/contracts.schema.json`, and `@vllnt/ui-core/package.json` gives the installed version.
+
+The `glass` override tunes the glass material. Name the tokens to change; the rest keep their generated value. `glass.solid` tunes the opaque fallback on its own:
+
+```ts
+const theme = createNativeTheme("light", {
+  glass: { tint: { top: "#ffffffcc" }, solid: { hairline: "#d4d4d4" } },
+});
+```
+
+`Material` (`"glass" | "solid"`) is the type of the `material` prop on every glass-capable component. A type test locks it to the `material` values of the `glass-card` and `glass-panel` contracts, so web and native read one definition. `@vllnt/ui-native` imports it from here. `@vllnt/ui` lists this package as a development dependency only, so its published types keep a copy of the union that a type test locks to this one.
 
 A renderer that only needs the native themes can import `createNativeTheme`, `lightTheme`, `darkTheme` and their types from `@vllnt/ui-core/theme`. That entry loads the native tokens only, not the web tokens, contracts or Tamagui tables, which keeps bundles small in bundlers that do not tree-shake, such as Metro.
 
@@ -92,10 +102,14 @@ Cited upstream shapes were checked against AI SDK 7.1.4, React bindings 4.0.200,
 
 ## Spatial input and layout
 
-Two subpaths hold the plain-data parts of spatial work. Both have zero dependencies and load no renderer or 3D engine. A bundle that does not import them never loads them.
+Four subpaths hold the plain-data parts of spatial work. All have zero dependencies and load no renderer or 3D engine. A bundle that does not import them never loads them.
 
-- `@vllnt/ui-core/spatial` — intents, a gesture map, a voice matcher and ring layout.
+- `@vllnt/ui-core/spatial` — intents, a gesture map, a voice matcher and ring layout. It re-exports the two small subpaths below, so existing imports keep working.
+- `@vllnt/ui-core/ring` — the ring layout alone: `polarAngles`, `polarRadius` and `MAX_ITEMS_PER_RING`.
+- `@vllnt/ui-core/intent-target` — `normalizeIntentTarget` alone.
 - `@vllnt/ui-core/scene` — the scene description an agent sends, with its validator.
+
+Import `ring` or `intent-target` when you place items or compare labels but never match speech. Metro does not tree-shake, so it loads every file an entry imports, and `spatial` pulls in the voice matcher and the intent provider too.
 
 ```ts
 import {
@@ -115,7 +129,7 @@ const angles = polarAngles({ count: 6 }); // [0, 60, 120, 180, 240, 300]
 const radius = polarRadius({ count: 6, targetMin: 44, gap: 8 }); // about 52
 ```
 
-- **Intents.** `activate`, `dismiss`, `next` and `previous`, from an `agent`, a `gesture` or a `voice`. Each runs the same action as a key. `intentKeys` lists those keys.
+- **Intents.** `activate`, `dismiss`, `next` and `previous`, from an `agent`, a `gesture` or a `voice`. Each runs the same action as a key. `intentKeys` lists those keys, and `inputIntents` lists the four names; the root entry exports `inputIntents` too, so a tool that checks a contract's `intents` does not load `./spatial`.
 - **Fails closed.** A gesture counts when it ends, never while it starts, moves or cancels. A voice phrase must match the whole utterance. Anything else gives `undefined`. `createManualIntentProvider` sends intents from tests, demos and agents.
 - **One form for targets.** `normalizeIntentTarget` turns a label, a spoken target, a gesture target or an agent target into one form: lowercase, words only, `’` read as `'`. Compare targets only after it. A voice target such as "select next" keeps `"next"` as a target, so it is an `activate` on the item named "next".
 - **Ring layout.** `polarAngles` places items clockwise from the top. `polarRadius` gives the smallest radius that keeps round items `targetMin + gap` apart, centre to centre, so a circle of that size around each item never touches the next one. `targetMin` is a finite number of 0 or more. A ring holds at most `MAX_ITEMS_PER_RING` (8). Bad input, a `startAngle` that is not finite included, throws a `RangeError` that names the field, the value it received and what to use, for example `polarAngles input.sweep is 0; use a number from -360 to 360 other than 0.`
@@ -128,9 +142,23 @@ validateSceneSpec(snapshot.state); // [] when valid
 
 - **Scenes.** `SceneSpec` is plain JSON, so an agent stream carries it in `state.snapshot` and `state.patch`. `validateSceneSpec(snapshot.state)` returns one sentence per problem that names the path, the value it received and what to use, for example `nodes[0].kind is "window"; use one of hud, label, panel.` It rejects unknown keys, repeated ids, repeated intents and arrays with holes. `depthOffset` turns a depth step into metres and `sortByDepth` orders items back to front.
 
+## List helpers
+
+`@vllnt/ui-core/list` holds two pure helpers for a rendered list, with zero dependencies and no renderer. A bundle that does not import it never loads it.
+
+```ts
+import { keyByOccurrence, rovingTarget } from "@vllnt/ui-core/list";
+
+keyByOccurrence(["Tax", "Tip", "Tax"], (label) => label).map(({ key }) => key); // ["Tax-0", "Tip-0", "Tax-1"]
+rovingTarget({ current: 2, enabled: [true, true, true], key: "ArrowRight", loop: true }); // 0
+```
+
+- **Keys without ids.** `keyByOccurrence` keys items that have no id and may repeat. An equal item keeps its key when other items are inserted or removed around it.
+- **Roving focus.** `rovingTarget` returns the index a key press moves focus to. When the key applies but focus stays, such as ArrowDown on the last item without `loop`, it returns `current`, so the caller still calls `preventDefault`. It returns `undefined` only when the key does not apply. Arrows count the enabled items and the focused one. The arrow keys are those of the `next` and `previous` intents; `orientation` limits them to one axis. Home and End jump to the first and last enabled item, also from a disabled focused item. With `pageStep`, PageUp and PageDown skip that many items and stop at the ends; a `pageStep` that is not a positive integer throws a `RangeError`. The caller reads modifier keys and `defaultPrevented` first, and moves the focus.
+
 ## Component contracts
 
-`component-contracts.json` (also `componentContracts`) describes each component once, for every renderer. An agent can read it to learn what a component is for, which props it takes on each platform, and what it needs to be accessible. Its JSON Schema is `component-contracts.schema.json`; `validateComponentContracts(value)` checks the same rules with no dependency and returns a list of problems (empty when valid).
+`component-contracts.json` (also `componentContracts`) describes each component once, for every renderer. An agent can read it to learn what a component is for, which props it takes on each platform, and what it needs to be accessible. Its JSON Schema is `component-contracts.schema.json` (also `@vllnt/ui-core/contracts.schema.json`); `validateComponentContracts(value)` checks the same rules with no dependency and returns a list of problems (empty when valid).
 
 Contracts are keyed by kebab-case id. Each one has:
 
@@ -178,5 +206,7 @@ What the drift check does not cover:
 
 - **Defaults.** Types cannot see a prop's default value, so `default` in a contract is documentation that review keeps true, not a checked fact.
 - **Redeclared host attributes.** Props the renderer forwards (`TInherited`, such as `<button>` attributes on web) need no contract entry, so web may redeclare one, for example to narrow `type`, without the check noticing.
+
+GlassCard and GlassPanel are web-only contracts for now: one `material` prop each, with a web drift check. A native entry joins them when the native glass components ship.
 
 Button and Badge are full contracts. Both have a web drift check, and Button also has a native one. Card, Heading and Text list their portable options only, and have no drift check yet.

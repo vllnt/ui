@@ -1,7 +1,9 @@
 import type { ReactNode, Ref } from "react";
-import { StyleSheet, Text, View, type ViewProps } from "react-native";
+import { StyleSheet, Text, type View, type ViewProps } from "react-native";
 
+import { GlassSurface } from "../../../primitives/glass-surface";
 import { InteractivePressable } from "../../../primitives/interactive-pressable";
+import type { MaterialProps } from "../../../primitives/material";
 import { useTheme } from "../../../theme/theme-provider";
 
 /** One caller-identified native toolbar action. */
@@ -20,13 +22,14 @@ export type FloatingToolbarLabels = {
 };
 
 /** Props for a toolbar positioned in its nearest native layout container. */
-export type FloatingToolbarProps = Omit<ViewProps, "children" | "ref"> & {
-  readonly actions: readonly FloatingToolbarAction[];
-  readonly labels: FloatingToolbarLabels;
-  readonly ref?: Ref<View>;
-  readonly x: number;
-  readonly y: number;
-};
+export type FloatingToolbarProps = MaterialProps &
+  Omit<ViewProps, "children" | "ref"> & {
+    readonly actions: readonly FloatingToolbarAction[];
+    readonly labels: FloatingToolbarLabels;
+    readonly ref?: Ref<View>;
+    readonly x: number;
+    readonly y: number;
+  };
 
 const styles = StyleSheet.create({
   action: {
@@ -36,7 +39,6 @@ const styles = StyleSheet.create({
   },
   root: {
     alignItems: "center",
-    borderWidth: 1,
     flexDirection: "row",
     position: "absolute",
   },
@@ -72,6 +74,7 @@ function actionColors(
 function FloatingToolbar({
   actions,
   labels,
+  material,
   ref,
   style,
   x,
@@ -80,15 +83,15 @@ function FloatingToolbar({
 }: FloatingToolbarProps) {
   const theme = useTheme();
   return (
-    <View
+    <GlassSurface
       {...props}
       accessibilityRole="toolbar"
+      elevated
+      material={material}
       ref={ref}
       style={[
         styles.root,
         {
-          backgroundColor: theme.colors.popover,
-          borderColor: theme.colors.border,
           borderRadius: theme.radius.md,
           gap: theme.spacing[1],
           left: x,
@@ -97,6 +100,7 @@ function FloatingToolbar({
         },
         style,
       ]}
+      variant="dense"
     >
       {actions.map((action) => {
         const colors = actionColors(theme, action.variant ?? "secondary");
@@ -138,7 +142,7 @@ function FloatingToolbar({
           </InteractivePressable>
         );
       })}
-    </View>
+    </GlassSurface>
   );
 }
 FloatingToolbar.displayName = "FloatingToolbar";

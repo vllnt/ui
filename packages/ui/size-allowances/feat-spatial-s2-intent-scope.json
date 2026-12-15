@@ -1,0 +1,6 @@
+{
+  "reason": "Adds the IntentScope, useIntentTarget, RadialMenu and RadialMenuItem exports, the first spatial components. CI measured * over main on c6a3fe9ef at +6,185 B minified and +2,361 B gzip; the first run, before the review fixes, was +5,798 B minified. The review fixes are in that figure: the render-order age that lets dismiss close the innermost layer first, the forced-colours and reduced-motion classes, and the ignored intents. The ref-free rewrite of that age and of the focus return then added 48 B minified, measured with the gate's esbuild settings on the source before and after. The allowance is (6,185 + 48) B plus 3%. In CI the IntentScope check was 1,455 B and the RadialMenu check 8,608 B; both ceilings are warnings only. No existing check grows: the PR changes no existing module.",
+  "bytes": {
+    "* (every export, up front)": 6420
+  }
+}

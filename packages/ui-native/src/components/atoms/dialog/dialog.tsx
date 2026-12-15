@@ -1,15 +1,24 @@
 "use client";
 
 import type { ReactNode, Ref } from "react";
-import { StyleSheet, Text, View, type ViewProps } from "react-native";
+import {
+  StyleSheet,
+  Text as NativeText,
+  View,
+  type ViewProps,
+} from "react-native";
 
 import { useFocusWhenShown } from "../../../primitives/accessibility";
+import { GlassSurface } from "../../../primitives/glass-surface";
 import { InteractivePressable } from "../../../primitives/interactive-pressable";
+import type { MaterialProps } from "../../../primitives/material";
 import {
   ModalLayer,
   type ModalLayerCloseReason,
   type ModalLayerPresentationProps,
+  pageVeil,
 } from "../../../primitives/modal-layer";
+import { SurfaceText } from "../../../primitives/surface-text";
 import { typeStyle } from "../../../primitives/type-style";
 import {
   controllableOptions,
@@ -21,29 +30,31 @@ import { useTheme } from "../../../theme/theme-provider";
 /** Veil drawn behind a modal {@link Dialog}. */
 export type DialogOverlay = "none" | "scrim";
 
-const SCRIM_OPACITY = 0.8;
-
-/** Props for a native modal dialog presentation. */
-export type DialogProps = ModalLayerPresentationProps & {
-  readonly children?: ReactNode;
-  readonly closeLabel: string;
-  readonly defaultOpen?: boolean;
-  readonly description?: string;
-  /** `false` draws the dialog in place, with no veil, over a live page. */
-  readonly modal?: boolean;
-  readonly onOpenChange?: (open: boolean) => void;
-  readonly onRequestClose?: (reason: ModalLayerCloseReason) => void;
-  readonly open?: boolean;
-  /**
-   * Veil behind a modal dialog. `"scrim"` (default) dims the page with the
-   * background colour; `"none"` draws nothing. A non-modal dialog has no veil.
-   */
-  readonly overlay?: DialogOverlay;
-  readonly ref?: Ref<View>;
-  readonly safeArea?: (content: ReactNode) => ReactNode;
-  readonly surfaceProps?: Omit<ViewProps, "children" | "ref">;
-  readonly title: string;
-};
+/**
+ * Props for a native modal dialog presentation. The panel draws on glass by
+ * default; `material="solid"` opts out.
+ */
+export type DialogProps = MaterialProps &
+  ModalLayerPresentationProps & {
+    readonly children?: ReactNode;
+    readonly closeLabel: string;
+    readonly defaultOpen?: boolean;
+    readonly description?: string;
+    /** `false` draws the dialog in place, with no veil, over a live page. */
+    readonly modal?: boolean;
+    readonly onOpenChange?: (open: boolean) => void;
+    readonly onRequestClose?: (reason: ModalLayerCloseReason) => void;
+    readonly open?: boolean;
+    /**
+     * Veil behind a modal dialog. `"scrim"` (default) dims the page with the
+     * background colour; `"none"` draws nothing. A non-modal dialog has no veil.
+     */
+    readonly overlay?: DialogOverlay;
+    readonly ref?: Ref<View>;
+    readonly safeArea?: (content: ReactNode) => ReactNode;
+    readonly surfaceProps?: Omit<ViewProps, "children" | "ref">;
+    readonly title: string;
+  };
 
 const styles = StyleSheet.create({
   close: {
@@ -59,7 +70,6 @@ const styles = StyleSheet.create({
   },
   surface: {
     alignSelf: "center",
-    borderWidth: 1,
     maxWidth: 560,
     width: "92%",
   },
@@ -74,6 +84,7 @@ function Dialog({
   closeLabel,
   defaultOpen = false,
   description,
+  material,
   modal = true,
   onOpenChange,
   onRequestClose,
@@ -90,7 +101,7 @@ function Dialog({
   const [visible, setVisible] = useControllableState(
     controllableOptions(open, defaultOpen, onOpenChange),
   );
-  const titleRef = useFocusWhenShown<Text>(visible && !modal);
+  const titleRef = useFocusWhenShown<NativeText>(visible && !modal);
   const close = (reason: ModalLayerCloseReason) => {
     onRequestClose?.(reason);
     setVisible(false);
@@ -108,41 +119,36 @@ function Dialog({
       onClose={close}
       ref={ref}
       safeArea={safeArea}
-      scrimStyle={
-        overlay === "scrim"
-          ? { backgroundColor: theme.colors.background, opacity: SCRIM_OPACITY }
-          : undefined
-      }
+      scrimStyle={overlay === "scrim" ? pageVeil(theme) : undefined}
       visible={visible}
     >
-      <View
+      <GlassSurface
         {...surfaceProps}
+        elevated
+        material={material}
         style={[
           styles.surface,
           {
-            backgroundColor: theme.colors.background,
-            borderColor: theme.colors.border,
             borderRadius: theme.radius.md,
             gap: theme.spacing[4],
             padding: theme.spacing[6],
           },
           surfaceProps?.style,
         ]}
+        variant="dense"
       >
-        <Text
+        <SurfaceText
           accessibilityRole="header"
           ref={titleRef}
-          style={typeStyle(theme, "bodyLarge", {
-            color: "foreground",
-            fontWeight: theme.typography.fontWeight.heading,
-          })}
+          scale="bodyLarge"
+          weight="heading"
         >
           {title}
-        </Text>
+        </SurfaceText>
         {description ? (
-          <Text style={typeStyle(theme, "bodySmall", "mutedForeground")}>
+          <SurfaceText scale="bodySmall" tone="muted">
             {description}
-          </Text>
+          </SurfaceText>
         ) : null}
         {children}
         <View style={styles.footer}>
@@ -162,12 +168,14 @@ function Dialog({
               },
             ]}
           >
-            <Text style={typeStyle(theme, "bodySmall", "secondaryForeground")}>
+            <NativeText
+              style={typeStyle(theme, "bodySmall", "secondaryForeground")}
+            >
               {closeLabel}
-            </Text>
+            </NativeText>
           </InteractivePressable>
         </View>
-      </View>
+      </GlassSurface>
     </ModalLayer>
   );
 }

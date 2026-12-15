@@ -71,6 +71,8 @@ const STARTS_BY_ITSELF: Readonly<Record<string, string>> = {
 const USER_DRIVEN: Readonly<Record<string, string>> = {
   "atoms/cursor/cursor.tsx": "follows the pointer",
   "atoms/dock/dock.tsx": "magnifies the items under the pointer",
+  "atoms/radial-menu/radial-menu.tsx":
+    "ends the five-second window for a second danger activate; it moves nothing",
   "atoms/reasoning/reasoning.tsx":
     "a frame opens the panel when streaming starts; the open animation is CSS",
   "atoms/scroll-progress/scroll-progress.tsx": "follows the scroll position",

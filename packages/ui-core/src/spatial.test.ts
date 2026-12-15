@@ -383,14 +383,45 @@ describe("normalizeIntentTarget", () => {
     expect(normalizeIntentTarget(text)).toBe(expected);
   });
 
+  it.each([
+    ["a soft hyphen", "Co­py", "copy"],
+    ["a zero width space", "Co​py", "copy"],
+    ["a zero width joiner", "Co‍py", "copy"],
+    ["a zero width non-joiner", "Co‌py", "copy"],
+    ["a word joiner and a byte order mark", "⁠Copy﻿", "copy"],
+    ["a variation selector", "Copy️", "copy"],
+    ["a Hangul filler", "Coㅤpy", "copy"],
+    ["an ignorable between a letter and its mark", "e‍́", "é"],
+    ["fullwidth letters", "Ｃｏｐｙ", "copy"],
+    ["a ligature", "ﬁle", "file"],
+    ["a circled number", "Step ①", "step 1"],
+    ["a roman numeral", "Ⅳ", "iv"],
+    ["an ignorable inside a word with a hyphen", "built­-in", "built-in"],
+  ])("ignores what a reader does not see: %s", (_name, text, expected) => {
+    expect(normalizeIntentTarget(text)).toBe(expected);
+  });
+
+  it("matches a label that hides characters with a spoken target", () => {
+    const label = "Co\u200Bpy";
+    expect(matchVoiceIntent("select copy")?.target).toBe(
+      normalizeIntentTarget(label),
+    );
+    expect(matchVoiceIntent("select Ｃｏｐｙ")?.target).toBe("copy");
+  });
+
   it("gives a label and a spoken target the same form", () => {
     const label = "Don’t save";
     const heard = matchVoiceIntent("Select, don't save!");
     expect(heard?.target).toBe(normalizeIntentTarget(label));
   });
 
-  it("is a fixed point", () => {
-    const once = normalizeIntentTarget("Select Don’t Save.");
+  it.each([
+    "Select Don’t Save.",
+    "Ｃｏ\u00ADpy ﬁle",
+    "İstanbul ǅ ẞ K",
+    "e\u200D\u0301 Ⅳ ①",
+  ])("is a fixed point for %j", (text) => {
+    const once = normalizeIntentTarget(text);
     expect(normalizeIntentTarget(once)).toBe(once);
   });
 });
