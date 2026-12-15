@@ -43,6 +43,7 @@ export type GlassSurfaceProps = MaterialProps &
 
 type GlassSurfaceColors = {
   readonly foreground: string;
+  readonly input: string;
   readonly material: Material;
   readonly mutedForeground: string;
 };
@@ -222,10 +223,11 @@ function GlassSurface({
   const colors = useMemo<GlassSurfaceColors>(
     () => ({
       foreground: tokens.foreground,
+      input: tokens.input,
       material: renderer.kind === "none" ? "solid" : "glass",
       mutedForeground: tokens.mutedForeground,
     }),
-    [renderer.kind, tokens.foreground, tokens.mutedForeground],
+    [renderer.kind, tokens.foreground, tokens.input, tokens.mutedForeground],
   );
 
   return (
@@ -259,4 +261,15 @@ function useGlassTextColor(tone: TextTone): string | undefined {
   return tone === "muted" ? colors?.mutedForeground : colors?.foreground;
 }
 
-export { GlassSurface, useGlassTextColor };
+/**
+ * Border color for a control inside the nearest {@link GlassSurface}: the glass
+ * `input` color while glass draws, the solid one in the fallback. It returns
+ * `undefined` outside a surface, so the caller keeps its own color.
+ *
+ * @returns The surface's control border color, or `undefined` outside a surface.
+ */
+function useGlassInputColor(): string | undefined {
+  return use(GlassSurfaceContext)?.input;
+}
+
+export { GlassSurface, useGlassInputColor, useGlassTextColor };

@@ -12,6 +12,7 @@ import {
   fontFamilyStyle,
   type TextFamily,
 } from "../../../primitives/font-family";
+import { useGlassTextColor } from "../../../primitives/glass-surface";
 import {
   resolveTextColor,
   TextColorContext,
@@ -43,6 +44,7 @@ function Text({
 }: TextProps) {
   const theme = useTheme();
   const surfaceColor = use(TextColorContext);
+  const glassColor = useGlassTextColor(tone);
   const scale = {
     base: theme.typography.scale.body,
     caption: theme.typography.scale.caption,
@@ -63,7 +65,7 @@ function Text({
         scale[size],
         fontFamilyStyle(family),
         {
-          color: resolveTextColor(theme, tone, surfaceColor),
+          color: resolveTextColor(theme, tone, surfaceColor ?? glassColor),
           fontWeight: fontWeight[weight],
         },
         style,

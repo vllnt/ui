@@ -12,7 +12,8 @@ const TextColorContext = createContext<string | undefined>(undefined);
 
 /**
  * Color for text, or for a glyph that sits beside text, at `tone`. The
- * paired foreground of a filled surface (`surfaceColor`) wins over the tone.
+ * paired foreground of a filled surface, or else the text color of the glass
+ * surface around it (`surfaceColor`), wins over the tone.
  */
 function resolveTextColor(
   theme: NativeTheme,
