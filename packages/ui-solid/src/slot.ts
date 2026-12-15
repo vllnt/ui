@@ -63,6 +63,10 @@ function listen(child: Target, key: string, root: Props) {
   };
   Object.defineProperty(child, property, { configurable: true, get: () => chained, set: (next: unknown) => { own = next; } });
   delegateEvents([name]);
+  onCleanup(() => {
+    Reflect.deleteProperty(child, property);
+    if (own !== undefined) Reflect.set(child, property, own);
+  });
 }
 
 /** The declarations of a style prop, which is an object of CSS properties or a string. */
@@ -91,6 +95,10 @@ function classesOf(root: Props) {
 /**
  * Put the button's props on its child and keep them there while either side changes. The child wins an attribute
  * and a style declaration it sets itself. Classes read button, then child. A handler on both runs the child's first.
+ * When the child stops being the button's root, it gets back what it had.
+ *
+ * The `on*` props are bound once, when the child mounts, for the keys the button has then. A handler's value is read
+ * when the event fires, so a handler that changes still runs, but an `on*` key the button gains later is not bound.
  */
 function attach(child: Target, root: Props) {
   const { ref } = root;
@@ -112,32 +120,43 @@ function attach(child: Target, root: Props) {
   }
   const observer = new MutationObserver(writeClass);
   observer.observe(child, { attributes: true, attributeFilter: ["class"] });
-  onCleanup(() => observer.disconnect());
 
   let attributes = new Map<string, string>();
   let styles = new Map<string, string>();
-  createRenderEffect(() => {
-    requested = classesOf(root);
-    writeClass();
+  /** Take back the attributes and declarations the button wrote, except those the child has changed since. */
+  function release() {
     for (const [name, value] of attributes) {
       if (child.getAttribute(name) === value) child.removeAttribute(name);
     }
     attributes = new Map();
+    for (const [name, value] of styles) {
+      if (child.style.getPropertyValue(name) === value) child.style.removeProperty(name);
+    }
+    styles = new Map();
+  }
+  createRenderEffect(() => {
+    requested = classesOf(root);
+    writeClass();
+    release();
     for (const key of Object.keys(root)) {
       const value = root[key];
       if (!isAttribute(key, value) || child.hasAttribute(key)) continue;
       attributes.set(key, String(value));
       child.setAttribute(key, String(value));
     }
-    for (const [name, value] of styles) {
-      if (child.style.getPropertyValue(name) === value) child.style.removeProperty(name);
-    }
-    styles = new Map();
     for (const [name, [value, priority]] of declarations(root.style, child.ownerDocument)) {
       if (child.style.getPropertyValue(name)) continue;
       styles.set(name, value);
       child.style.setProperty(name, value, priority);
     }
+  });
+  onCleanup(() => {
+    observer.disconnect();
+    release();
+    const current = child.getAttribute("class") ?? "";
+    if (current !== written) own = current;
+    if (own) child.setAttribute("class", own);
+    else child.removeAttribute("class");
   });
 }
 

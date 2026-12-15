@@ -12,7 +12,7 @@
       "@vllnt/ui-vue ./dist/heading.js": { "bytes": 19642, "gzipBytes": 7151 },
       "@vllnt/ui-svelte ./dist/index.js": { "bytes": 23705, "gzipBytes": 8549 },
       "@vllnt/ui-svelte ./dist/Badge.svelte": { "bytes": 19824, "gzipBytes": 7358 },
-      "@vllnt/ui-solid ./dist/index.js": { "bytes": 24608, "gzipBytes": 8866 },
+      "@vllnt/ui-solid ./dist/index.js": { "bytes": 24802, "gzipBytes": 8908 },
       "@vllnt/ui-solid ./dist/badge.js": { "bytes": 19503, "gzipBytes": 7154 }
     }
   },

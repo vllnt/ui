@@ -102,6 +102,53 @@ test("an as-child button keeps the order when the child changes its handler late
   assert.deepEqual(calls, ["second", "button"]);
 });
 
+/** An element a compiled `<a ...>` made, read the once that it needs to be an element. */
+function made(node: unknown) {
+  const element = typeof node === "function" ? node() : node;
+  assert.ok(element instanceof HTMLElement, "Expected a compiled element");
+  return element;
+}
+
+/** A button as-child over two elements it takes turns with, and the calls their clicks make. */
+function turns() {
+  const calls: string[] = [];
+  const [which, setWhich] = createSignal(0);
+  const elements: HTMLElement[] = [];
+  const container = mount(() => {
+    elements.push(made(link({ class: "a-own", onClick: () => calls.push("child") })), made(link({ class: "b-own" })));
+    return createComponent(Button, {
+      asChild: true,
+      variant: "unstyled",
+      class: "host",
+      title: "Host title",
+      onClick: () => calls.push("button"),
+      get children() { return elements[which()]; },
+    });
+  });
+  const [first, second] = elements;
+  assert.ok(first && second);
+  return { calls, container, first, second, show: setWhich };
+}
+
+test("an as-child button runs its handler once when the first child comes back after another", () => {
+  const { calls, first, show } = turns();
+  show(1);
+  show(0);
+  click(first);
+  assert.deepEqual(calls, ["child", "button"]);
+});
+
+test("an element the button stops using gets back what it had, and has it again when it returns", () => {
+  const { first, second, show } = turns();
+  assert.deepEqual([first.className, first.getAttribute("title")], ["host a-own", "Host title"]);
+  show(1);
+  assert.deepEqual([first.className, first.getAttribute("title")], ["a-own", null]);
+  assert.deepEqual([second.className, second.getAttribute("title")], ["host b-own", "Host title"]);
+  show(0);
+  assert.deepEqual([second.className, second.getAttribute("title")], ["b-own", null]);
+  assert.deepEqual([first.className, first.getAttribute("title")], ["host a-own", "Host title"]);
+});
+
 test("an as-child button runs the child's handler that takes data, then its own", () => {
   const calls: unknown[] = [];
   const container = mount(() => createComponent(Button, {
