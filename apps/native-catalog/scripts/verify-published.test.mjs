@@ -10,6 +10,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import {
+  CATALOG_SKIP_TESTS,
   classifySpec,
   cleanEnvironment,
   jestRows,
@@ -21,7 +22,7 @@ import {
   rewriteSource,
   rows,
   scratchWorkspaceYaml,
-  sortTests,
+  sortSources,
   spawnLogged,
   step,
   summarize,
@@ -258,24 +259,57 @@ test("jestRows reports per file, counts passes, names the first failure, and fla
   ]);
 });
 
-test("sortTests runs a clean test, skips one that needs package internals, and fails one with a broken reference", () => {
-  const clean = { dependencies: new Set(), problems: [] };
-  const internal = { dependencies: new Set(), problems: [{ message: "mocks or requires package internal ../glass-peers", severity: "internal" }] };
-  const broken = { dependencies: new Set(), problems: [{ message: "./gone: does not resolve", severity: "broken" }] };
-  const inherits = { dependencies: new Set(["internal.test.tsx"]), problems: [] };
-  const nodes = new Map([
-    ["clean.test.tsx", clean],
-    ["internal.test.tsx", internal],
-    ["broken.test.tsx", broken],
-    ["inherits.test.tsx", inherits],
+const sourceGraph = () => {
+  const internalProblem = { message: "mocks or requires package internal ../glass-peers", severity: "internal" };
+  return new Map([
+    ["clean.test.tsx", { dependencies: new Set(), problems: [] }],
+    ["clean.tsx", { dependencies: new Set(), problems: [] }],
+    ["internal.test.tsx", { dependencies: new Set(), problems: [internalProblem] }],
+    ["internal.tsx", { dependencies: new Set(), problems: [internalProblem] }],
+    ["broken.test.tsx", { dependencies: new Set(), problems: [{ message: "./gone: does not resolve", severity: "broken" }] }],
+    ["inherits.test.tsx", { dependencies: new Set(["internal.tsx"]), problems: [] }],
   ]);
+};
+const everySource = ["clean.test.tsx", "clean.tsx", "internal.test.tsx", "internal.tsx", "broken.test.tsx", "inherits.test.tsx"];
 
-  const sorted = sortTests(nodes, ["clean.test.tsx", "internal.test.tsx", "broken.test.tsx", "inherits.test.tsx"]);
+test("sortSources runs a clean test, keeps a clean module, and skips only the listed tests that need package internals", () => {
+  const sorted = sortSources(sourceGraph(), everySource, ["internal.test.tsx", "inherits.test.tsx"]);
 
   assert.deepEqual(sorted.runnable, ["clean.test.tsx"]);
+  assert.deepEqual(sorted.modules, ["clean.tsx"]);
   assert.deepEqual(sorted.skipped.map(({ entry }) => entry), ["internal.test.tsx", "inherits.test.tsx"]);
-  assert.deepEqual(sorted.failed.map(({ entry }) => entry), ["broken.test.tsx"]);
   assert.equal(sorted.skipped[0].blockers[0].file, "internal.test.tsx");
+});
+
+test("sortSources fails a test that needs package internals when it is not listed as an expected skip", () => {
+  const sorted = sortSources(sourceGraph(), ["clean.test.tsx", "internal.test.tsx", "inherits.test.tsx"], ["inherits.test.tsx"]);
+
+  assert.deepEqual(sorted.skipped.map(({ entry }) => entry), ["inherits.test.tsx"]);
+  assert.deepEqual(sorted.failed.map(({ entry, unlisted }) => [entry, unlisted]), [["internal.test.tsx", true]]);
+  assert.equal(sorted.failed[0].blockers[0].severity, "internal");
+});
+
+test("sortSources fails a test with a broken reference even when it is listed as an expected skip", () => {
+  const sorted = sortSources(sourceGraph(), ["broken.test.tsx"], ["broken.test.tsx"]);
+
+  assert.deepEqual(sorted.skipped, []);
+  assert.deepEqual(sorted.failed.map(({ entry, unlisted }) => [entry, unlisted]), [["broken.test.tsx", false]]);
+});
+
+test("sortSources fails a non-test file that needs package internals, listed or not", () => {
+  const sorted = sortSources(sourceGraph(), ["internal.tsx", "clean.tsx"], ["internal.tsx"]);
+
+  assert.deepEqual(sorted.modules, ["clean.tsx"]);
+  assert.deepEqual(sorted.skipped, []);
+  assert.deepEqual(sorted.failed.map(({ entry, unlisted }) => [entry, unlisted]), [["internal.tsx", false]]);
+});
+
+test("CATALOG_SKIP_TESTS names only catalog test files that exist", () => {
+  assert.ok(CATALOG_SKIP_TESTS.length > 0);
+  for (const name of CATALOG_SKIP_TESTS) {
+    assert.match(name, /\.test\.tsx?$/);
+    assert.ok(readFileSync(join(root, "apps/native-catalog", name), "utf8").length > 0, `${name} is not in apps/native-catalog`);
+  }
 });
 
 test("tscDetail counts type errors and names the first, and is silent for other failures", () => {

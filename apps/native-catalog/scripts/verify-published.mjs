@@ -43,6 +43,12 @@ const A11Y_TESTS = [
   "accessibility-and-interaction",
   "accessibility-regressions",
 ];
+/**
+ * The catalog tests (file names in apps/native-catalog) that are expected to SKIP, because they
+ * need package internals: a deep import or a `jest.mock` of one. Any other catalog test that
+ * would skip is a FAIL, so a test cannot drop out of the published-pair run without a decision here.
+ */
+export const CATALOG_SKIP_TESTS = ["glass-section.test.tsx"];
 /** Pinned to what the workspace lockfile resolves today (see readImporterVersions). */
 const PINNED = [
   "expo",
@@ -832,19 +838,33 @@ function describeBlockers(blockers) {
 }
 
 /**
- * Sorts test entry files by what the published package lets them do: `runnable` has no blocker,
- * `skipped` needs only package internals (the test is listed as SKIP), `failed` has a broken
- * reference (the sources are inconsistent).
+ * Sorts source files by what the published package lets them do. A file with no blocker is a
+ * `runnable` test or a `modules` entry. A test whose only blockers are package internals is
+ * `skipped` (listed as SKIP) when `expectedSkips` has it, and `failed` with `unlisted: true`
+ * when it does not, so a test cannot drop out of the run silently. Any other blocker, and any
+ * blocker in a non-test file, is `failed`: the sources do not match what is published.
  */
-export function sortTests(nodes, entries) {
-  const sorted = { failed: [], runnable: [], skipped: [] };
-  for (const entry of entries) {
+export function sortSources(nodes, files, expectedSkips) {
+  const sorted = { failed: [], modules: [], runnable: [], skipped: [] };
+  for (const entry of files) {
     const blockers = blockersOf(nodes, entry);
-    if (blockers.length === 0) sorted.runnable.push(entry);
-    else if (blockers.every((blocker) => blocker.severity === "internal")) sorted.skipped.push({ blockers, entry });
-    else sorted.failed.push({ blockers, entry });
+    const isTest = TEST_FILE.test(entry);
+    if (blockers.length === 0) {
+      (isTest ? sorted.runnable : sorted.modules).push(entry);
+      continue;
+    }
+    const internalOnly = isTest && blockers.every((blocker) => blocker.severity === "internal");
+    if (internalOnly && expectedSkips.includes(entry)) sorted.skipped.push({ blockers, entry });
+    else sorted.failed.push({ blockers, entry, unlisted: internalOnly });
   }
   return sorted;
+}
+
+/** The FAIL detail for failed sources: their blockers, and which tests would skip without being listed. */
+function describeFailures(failed) {
+  const unlisted = failed.filter((failure) => failure.unlisted).map(({ entry }) => basename(entry));
+  const note = unlisted.length > 0 ? `; ${unlisted.join(", ")} would SKIP but is not in CATALOG_SKIP_TESTS` : "";
+  return describeBlockers(failed.flatMap(({ blockers }) => blockers)) + note;
 }
 
 /** The table step for a test file path in the scratch catalog: `a11y <name>` or `jest <path>`. */
@@ -879,24 +899,17 @@ function prepareCatalog(context, directory, ts, barrel) {
   const started = Date.now();
   const catalogFiles = listFiles(catalogDirectory);
   const catalogSources = catalogFiles.filter((file) => SOURCE_FILE.test(file));
-  const catalogModules = catalogSources.filter((file) => !TEST_FILE.test(file));
-  const catalogTests = catalogSources.filter((file) => TEST_FILE.test(file));
   const a11yEntries = A11Y_TESTS.map((name) => join(nativeTestsDirectory, `${name}.test.tsx`));
+  const expectedSkips = [...CATALOG_SKIP_TESTS.map((name) => join(catalogDirectory, name)), ...a11yEntries];
   const nodes = buildGraph(ts, barrel, [...catalogSources, ...a11yEntries]);
 
-  const catalogBlockers = catalogModules.flatMap((file) => blockersOf(nodes, file));
-  if (catalogBlockers.length > 0) {
-    record(consumer, "prepare", "FAIL", describeBlockers(catalogBlockers), Date.now() - started);
-    return undefined;
-  }
-
-  const { failed, runnable, skipped } = sortTests(nodes, [...catalogTests, ...a11yEntries]);
+  const { failed, modules, runnable, skipped } = sortSources(nodes, [...catalogSources, ...a11yEntries], expectedSkips);
   if (failed.length > 0) {
-    record(consumer, "prepare", "FAIL", describeBlockers(failed.flatMap(({ blockers }) => blockers)), Date.now() - started);
+    record(consumer, "prepare", "FAIL", describeFailures(failed), Date.now() - started);
     return undefined;
   }
 
-  const copied = reachable(nodes, [...catalogModules, ...runnable]);
+  const copied = reachable(nodes, [...modules, ...runnable]);
   for (const file of copied) writeText(join(directory, destinationOf(file)), nodes.get(file).text);
   for (const file of catalogFiles.filter((candidate) => !SOURCE_FILE.test(candidate))) {
     mkdirSync(dirname(join(directory, relative(catalogDirectory, file))), { recursive: true });
