@@ -8,7 +8,7 @@ if (extra.length === 0) {
   if (test && (target === "model" || target === "styles" || target === "manifests" || target === "isolation")) {
     args = ["--test", join(import.meta.dirname, `${target}.test.ts`)];
   } else if (test && target === "vue") {
-    args = ["--test", ...["emit.test.ts", "vue/generate.test.ts", "vue/dom.test.ts"].map((file) => join(import.meta.dirname, "targets", file))];
+    args = ["--test", ...["emit.test.ts", "vue/generate.test.ts", "vue/dom.test.ts", "vue/size.test.ts"].map((file) => join(import.meta.dirname, "targets", file))];
   } else if (test && target === "parity") {
     args = [join(import.meta.dirname, "parity/main.ts"), command];
   } else if (command === "verify" && (target === "react" || target === "wc" || target === "vue")) {
