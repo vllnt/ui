@@ -14,11 +14,11 @@ The Affordance column below shows what each existing component styles today; the
 
 | Status | Count | Meaning |
 | --- | --- | --- |
-| native-0.1.0, built | 173 | A native module exists in `registry.json`. |
+| native-0.1.0, built | 174 | A native module exists in `registry.json`. |
 | native-0.1.0, planned (missing) | 0 | Foundation component that 0.1.0 must add; not built yet. |
 | web-only | 90 | Stays web-only, with a concrete reason and the native equivalent when there is one. |
 | later | 71 | Native releases after 0.1.0: 0.2.0 (20), 0.3.0 (37), 0.4.0 (12), 0.5.0 (2). |
-| **Web components** | **334** | One entry each. |
+| **Web components** | **335** | One entry each. |
 | Native-only primitives | 3 | `icon`, `stack`, `spacer`: no web component behind them (0 planned, 3 built). |
 
 Foundation set: 41 rows, 40 exist on native, 0 missing, 1 mapped to a native equivalent. Open decisions: 0.
@@ -216,9 +216,9 @@ native-0.1.0 7 · web-only 0 · later 0
 | `severity-badge` | atoms | native-0.1.0 | — | atoms/severity-badge |  |
 | `status-indicator` | atoms | native-0.1.0 | — | atoms/status-indicator |  |
 
-### Overlays (10)
+### Overlays (11)
 
-native-0.1.0 6 · web-only 2 · later 2
+native-0.1.0 7 · web-only 2 · later 2
 
 | Component | Web | Status | Target | Native / equivalent | Reason and needs |
 | --- | --- | --- | --- | --- | --- |
@@ -228,6 +228,7 @@ native-0.1.0 6 · web-only 2 · later 2
 | `context-menu` | atoms | native-0.1.0 | — | atoms/context-menu |  |
 | `hover-card` | atoms | web-only | — | `popover`, `tooltip` | Opens on pointer hover only; touch has no hover. |
 | `keyboard-shortcuts-help` | atoms | native-0.1.0 | — | atoms/keyboard-shortcuts-help |  |
+| `radial-menu` | atoms | native-0.1.0 | — | atoms/radial-menu | Same ring, intents and two-step danger gate as the web menu. Native has no focus-on-open and no focus return: a touch screen has no focus to move or restore, so the menu opens in place and closes without moving focus. |
 | `scrim` | atoms | later | 0.2.0 | — | Dims the surface behind a panel, sheet or pane. Native ModalLayer renders a transparent Modal with no backdrop dim. |
 | `search-dialog` | organisms | native-0.1.0 | — | atoms/search-dialog |  |
 | `share-dialog` | organisms | native-0.1.0 | — | atoms/share-dialog |  |
