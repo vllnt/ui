@@ -125,7 +125,7 @@ const angles = polarAngles({ count: 6 }); // [0, 60, 120, 180, 240, 300]
 const radius = polarRadius({ count: 6, targetMin: 44, gap: 8 }); // about 52
 ```
 
-- **Intents.** `activate`, `dismiss`, `next` and `previous`, from an `agent`, a `gesture` or a `voice`. Each runs the same action as a key. `intentKeys` lists those keys.
+- **Intents.** `activate`, `dismiss`, `next` and `previous`, from an `agent`, a `gesture` or a `voice`. Each runs the same action as a key. `intentKeys` lists those keys, and `inputIntents` lists the four names; the root entry exports `inputIntents` too, so a tool that checks a contract's `intents` does not load `./spatial`.
 - **Fails closed.** A gesture counts when it ends, never while it starts, moves or cancels. A voice phrase must match the whole utterance. Anything else gives `undefined`. `createManualIntentProvider` sends intents from tests, demos and agents.
 - **One form for targets.** `normalizeIntentTarget` turns a label, a spoken target, a gesture target or an agent target into one form: lowercase, words only, `’` read as `'`. Compare targets only after it. A voice target such as "select next" keeps `"next"` as a target, so it is an `activate` on the item named "next".
 - **Ring layout.** `polarAngles` places items clockwise from the top. `polarRadius` gives the smallest radius that keeps round items `targetMin + gap` apart, centre to centre, so a circle of that size around each item never touches the next one. `targetMin` is a finite number of 0 or more. A ring holds at most `MAX_ITEMS_PER_RING` (8). Bad input, a `startAngle` that is not finite included, throws a `RangeError` that names the field, the value it received and what to use, for example `polarAngles input.sweep is 0; use a number from -360 to 360 other than 0.`
@@ -137,6 +137,20 @@ validateSceneSpec(snapshot.state); // [] when valid
 ```
 
 - **Scenes.** `SceneSpec` is plain JSON, so an agent stream carries it in `state.snapshot` and `state.patch`. `validateSceneSpec(snapshot.state)` returns one sentence per problem that names the path, the value it received and what to use, for example `nodes[0].kind is "window"; use one of hud, label, panel.` It rejects unknown keys, repeated ids, repeated intents and arrays with holes. `depthOffset` turns a depth step into metres and `sortByDepth` orders items back to front.
+
+## List helpers
+
+`@vllnt/ui-core/list` holds two pure helpers for a rendered list, with zero dependencies and no renderer. A bundle that does not import it never loads it.
+
+```ts
+import { keyByOccurrence, rovingTarget } from "@vllnt/ui-core/list";
+
+keyByOccurrence(["Tax", "Tip", "Tax"], (label) => label).map(({ key }) => key); // ["Tax-0", "Tip-0", "Tax-1"]
+rovingTarget({ current: 2, enabled: [true, true, true], key: "ArrowRight", loop: true }); // 0
+```
+
+- **Keys without ids.** `keyByOccurrence` keys items that have no id and may repeat. An equal item keeps its key when other items are inserted or removed around it.
+- **Roving focus.** `rovingTarget` returns the index a key press moves focus to. When the key applies but focus stays, such as ArrowDown on the last item without `loop`, it returns `current`, so the caller still calls `preventDefault`. It returns `undefined` only when the key does not apply. Arrows count the enabled items and the focused one. The arrow keys are those of the `next` and `previous` intents; `orientation` limits them to one axis. Home and End jump to the first and last enabled item, also from a disabled focused item. With `pageStep`, PageUp and PageDown skip that many items and stop at the ends; a `pageStep` that is not a positive integer throws a `RangeError`. The caller reads modifier keys and `defaultPrevented` first, and moves the focus.
 
 ## Component contracts
 

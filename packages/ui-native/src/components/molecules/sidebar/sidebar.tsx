@@ -1,7 +1,9 @@
 import type { Ref } from "react";
 import { ScrollView, StyleSheet, View, type ViewProps } from "react-native";
 
+import { GlassSurface } from "../../../primitives/glass-surface";
 import { InteractivePressable } from "../../../primitives/interactive-pressable";
+import type { MaterialProps } from "../../../primitives/material";
 import {
   defaultLinkingService,
   type LinkingService,
@@ -27,19 +29,20 @@ export type SidebarSection = {
 };
 
 /** Props for native sidebar presentation. */
-export type SidebarProps = Omit<ViewProps, "children" | "ref"> & {
-  readonly currentId?: string;
-  readonly label?: string;
-  readonly linking?: LinkingService;
-  readonly onNavigate?: (item: SidebarItem) => void;
-  readonly onOpenError?: (error: unknown, item: SidebarItem) => void;
-  readonly ref?: Ref<View>;
-  readonly sections: readonly SidebarSection[];
-};
+export type SidebarProps = MaterialProps &
+  Omit<ViewProps, "children" | "ref"> & {
+    readonly currentId?: string;
+    readonly label?: string;
+    readonly linking?: LinkingService;
+    readonly onNavigate?: (item: SidebarItem) => void;
+    readonly onOpenError?: (error: unknown, item: SidebarItem) => void;
+    readonly ref?: Ref<View>;
+    readonly sections: readonly SidebarSection[];
+  };
 
 const styles = StyleSheet.create({
   item: { justifyContent: "center" },
-  root: { borderRightWidth: 1, flex: 1 },
+  root: { flex: 1 },
 });
 
 /**
@@ -52,6 +55,7 @@ function Sidebar({
   currentId,
   label = "Sidebar navigation",
   linking = defaultLinkingService,
+  material,
   onNavigate,
   onOpenError,
   ref,
@@ -65,20 +69,21 @@ function Sidebar({
   const compact = presentation === "compact";
 
   return (
-    <View
+    <GlassSurface
       {...props}
       accessibilityRole="none"
+      material={material}
       ref={ref}
       style={[
         styles.root,
         {
-          backgroundColor: theme.colors.background,
-          borderRightColor: theme.colors.border,
+          borderRadius: 0,
           padding: compact ? theme.spacing[2] : theme.spacing[4],
           width: compact ? 72 : 256,
         },
         style,
       ]}
+      variant="dense"
     >
       <ScrollView contentContainerStyle={{ gap: theme.spacing[4] }}>
         {/* react-doctor-disable-next-line react-doctor/rn-no-scrollview-mapped-list -- navigation links (tens, not data feeds) render inside the drawer or side panel's own layout; every link stays mounted so screen readers can reach it; switch to SectionList if a consumer needs hundreds */}
@@ -150,7 +155,7 @@ function Sidebar({
           </View>
         ))}
       </ScrollView>
-    </View>
+    </GlassSurface>
   );
 }
 Sidebar.displayName = "Sidebar";

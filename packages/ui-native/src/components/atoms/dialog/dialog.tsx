@@ -16,6 +16,7 @@ import {
   ModalLayer,
   type ModalLayerCloseReason,
   type ModalLayerPresentationProps,
+  pageVeil,
 } from "../../../primitives/modal-layer";
 import { SurfaceText } from "../../../primitives/surface-text";
 import { typeStyle } from "../../../primitives/type-style";
@@ -28,8 +29,6 @@ import { useTheme } from "../../../theme/theme-provider";
 
 /** Veil drawn behind a modal {@link Dialog}. */
 export type DialogOverlay = "none" | "scrim";
-
-const SCRIM_OPACITY = 0.8;
 
 /**
  * Props for a native modal dialog presentation. The panel draws on glass by
@@ -120,11 +119,7 @@ function Dialog({
       onClose={close}
       ref={ref}
       safeArea={safeArea}
-      scrimStyle={
-        overlay === "scrim"
-          ? { backgroundColor: theme.colors.background, opacity: SCRIM_OPACITY }
-          : undefined
-      }
+      scrimStyle={overlay === "scrim" ? pageVeil(theme) : undefined}
       visible={visible}
     >
       <GlassSurface
