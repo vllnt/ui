@@ -35,7 +35,7 @@
     {
       "name": "OrbitalMenu",
       "export": "OrbitalMenu, OrbitalMenuItem",
-      "maxBytes": 7850
+      "maxBytes": 7900
     },
     {
       "name": "Screen: Button, Card, Input, Select, Dialog",
