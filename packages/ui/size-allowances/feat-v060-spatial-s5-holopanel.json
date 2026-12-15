@@ -1,0 +1,6 @@
+{
+  "reason": "Adds the HoloPanel and HOLO_MAX_GLASS_LAYERS exports: a titled panel for streamed or agent-made content, with a phase status, an error alert, a depth lift and the glass layer cap. Estimated with the gate's esbuild settings on the source: the module is 2,171 B minified and 1,121 B gzip alone, and 1,791 B and 874 B once cx and named, which the barrel already holds, are counted once. The allowance is the 1,791 B plus 3%. No existing check grows: the PR changes no existing component.",
+  "bytes": {
+    "* (every export, up front)": 1845
+  }
+}

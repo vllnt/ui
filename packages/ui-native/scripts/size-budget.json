@@ -15,8 +15,9 @@
     {
       "name": "export *",
       "exports": "*",
-      "maxBytes": 375600,
-      "maxGzipBytes": 105764
+      "maxBytes": 379500,
+      "maxGzipBytes": 105764,
+      "reason": "Every export, tree shaken. Measured 375,685 B minified and 104,356 B gzip with GlassPanel and HoloPanel in the barrel; the earlier minified cap was 375,600 B. The new cap is the measurement plus 1%. The gzip cap stays, because it still has room."
     }
   ],
   "importWalk": {
@@ -40,13 +41,22 @@
       { "entry": "./scene", "maxBytes": 4830 }
     ],
     "entries": [
-      { "entry": ".", "maxBytes": 851000 },
+      {
+        "entry": ".",
+        "maxBytes": 863600,
+        "reason": "The root barrel reaches every component, and Metro bundles all of it for one import. Measured 855,026 B in 225 files with GlassPanel and HoloPanel in the barrel; the earlier cap was 851,000 B. The new cap is the measurement plus 1%."
+      },
       { "entry": "./theme", "maxBytes": 14150 },
       { "entry": "./button", "maxBytes": 28300 },
       {
         "entry": "./data-ring",
         "maxBytes": 25580,
         "reason": "Stacks Meter rows with Text, shares status-tone with Badge, and mirrors web's development warnings (the hidden-children warning counts in the right number), so each bar is a progressbar without react-native-svg. Two causes set the budget: ./theme grew to 13,716 B with the glass token merge (#1288), and Text reads the glass text colors from glass-context.js (+589 B, #622), the one module a component gains when it uses Text. Measured 24,832 B, 11,116 B over ./theme, plus 3%; the ./* cap would let it grow to 55,700 B."
+      },
+      {
+        "entry": "./holo-panel",
+        "maxBytes": 32566,
+        "reason": "Measured 31,617 B in 17 files, plus 3%. That is twice the plan's 16 KB target, which was set too low: the glass pipeline (GlassSurface, availability, renderer, peers, context) and the theme already make GlassPanel alone 21,658 B. HoloPanel adds 9,959 B on top: its own module 3,928 B, the announce helper in accessibility 3,034 B, Text with its colour and font helpers 2,088 B and Heading 885 B. 9,282 B of the total is the @vllnt/ui-core theme every entry pays. The ./* cap would let it grow to 55,700 B."
       },
       {
         "entry": "./intent-scope",
