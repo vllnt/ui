@@ -10,7 +10,37 @@ import { browserDefine, packVue, vuePeer } from "./build.ts";
 
 const ui = resolve(import.meta.dirname, "../../../..");
 const tsc = join(ui, "node_modules/typescript/bin/tsc");
-const compilerOptions = ["--noEmit", "--strict", "--target", "es2022", "--module", "esnext", "--moduleResolution", "bundler"];
+const strict = ["--noEmit", "--strict", "--target", "es2022"];
+const bundlerResolution = ["--module", "esnext", "--moduleResolution", "bundler"];
+const nodeResolution = ["--module", "node16", "--moduleResolution", "node16"];
+
+/** Check the installed package as an ESM TypeScript consumer under a bundler's resolution and under Node's, then check that its declarations reject what the contract forbids. */
+export async function checkTypeScriptConsumer(consumer: string) {
+  await writeFile(join(consumer, "package.json"), JSON.stringify({ private: true, type: "module" }));
+  await writeFile(join(consumer, "types.ts"), `
+    import { createApp, h } from "vue";
+    import { Badge } from "@vllnt/ui-vue/badge";
+    import { Button } from "@vllnt/ui-vue/button";
+    import { Heading } from "@vllnt/ui-vue/heading";
+    const badge = h(Badge, { dot: true, size: "inline", tone: "success" }, () => "Active");
+    const link = h(Button, { asChild: true, disabled: true, size: "sm", variant: "link" }, () => h("a", { href: "#" }, "Docs"));
+    const title = h(Heading, { level: 3, size: "2" }, () => "Title");
+    createApp({ render: () => [badge, link, title] }).mount(document.createElement("div"));
+  `);
+  for (const resolution of [bundlerResolution, nodeResolution]) {
+    execFileSync(process.execPath, [tsc, ...strict, ...resolution, "types.ts"], { cwd: consumer, stdio: "inherit" });
+  }
+  await writeFile(join(consumer, "types-invalid.ts"), `
+    import { h } from "vue";
+    import { Button, Heading } from "@vllnt/ui-vue";
+    h(Button, { variant: "nope" });
+    h(Heading, { level: 7 });
+  `);
+  const invalid = spawnSync(process.execPath, [tsc, ...strict, ...bundlerResolution, "types-invalid.ts"], { cwd: consumer, encoding: "utf8" });
+  assert.notEqual(invalid.status, 0, "The packed declarations accepted a variant and a level the contract forbids.");
+  assert.match(invalid.stdout, /types-invalid\.ts\(4,/);
+  assert.match(invalid.stdout, /types-invalid\.ts\(5,/);
+}
 
 /** Install the packed Vue renderer into a consumer next to Vue, check it as a Node and a TypeScript consumer, and bundle the parity adapter. */
 export async function prepareVue(directory: string, referenceAssets: string) {
@@ -36,27 +66,7 @@ export async function prepareVue(directory: string, referenceAssets: string) {
     assert.deepEqual(Object.keys(vue).sort(), ["Badge", "Button", "Heading"]);
     await assert.rejects(import("react"), { code: "ERR_MODULE_NOT_FOUND" });
   `], { cwd: consumer, stdio: "inherit" });
-  await writeFile(join(consumer, "types.ts"), `
-    import { createApp, h } from "vue";
-    import { Badge } from "@vllnt/ui-vue/badge";
-    import { Button } from "@vllnt/ui-vue/button";
-    import { Heading } from "@vllnt/ui-vue/heading";
-    const badge = h(Badge, { dot: true, size: "inline", tone: "success" }, () => "Active");
-    const link = h(Button, { asChild: true, disabled: true, size: "sm", variant: "link" }, () => h("a", { href: "#" }, "Docs"));
-    const title = h(Heading, { level: 3, size: "2" }, () => "Title");
-    createApp({ render: () => [badge, link, title] }).mount(document.createElement("div"));
-  `);
-  execFileSync(process.execPath, [tsc, ...compilerOptions, "types.ts"], { cwd: consumer, stdio: "inherit" });
-  await writeFile(join(consumer, "types-invalid.ts"), `
-    import { h } from "vue";
-    import { Button, Heading } from "@vllnt/ui-vue";
-    h(Button, { variant: "nope" });
-    h(Heading, { level: 7 });
-  `);
-  const invalid = spawnSync(process.execPath, [tsc, ...compilerOptions, "types-invalid.ts"], { cwd: consumer, encoding: "utf8" });
-  assert.notEqual(invalid.status, 0, "The packed declarations accepted a variant and a level the contract forbids.");
-  assert.match(invalid.stdout, /types-invalid\.ts\(4,/);
-  assert.match(invalid.stdout, /types-invalid\.ts\(5,/);
+  await checkTypeScriptConsumer(consumer);
   const dist = join(consumer, "public");
   await mkdir(dist);
   const assets = ["index.html", "fixture.css", "fixture.js",
