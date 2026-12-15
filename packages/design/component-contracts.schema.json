@@ -43,6 +43,13 @@
           "$ref": "#/$defs/described"
         },
         "accessibility": { "$ref": "#/$defs/accessibility" },
+        "intents": {
+          "description": "The input intents that run the component's actions as a key does.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["activate", "dismiss", "next", "previous"] }
+        },
         "parts": {
           "description": "Named pieces of a compound component.",
           "$ref": "#/$defs/described"

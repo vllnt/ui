@@ -36,6 +36,7 @@ export {
   type TextTone,
   type TextWeight,
 } from "./generated/design-tokens";
+export type { InputIntentName } from "./intents";
 export {
   type ComponentPlatform,
   componentPlatforms,
