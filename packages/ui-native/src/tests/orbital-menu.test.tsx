@@ -1,6 +1,7 @@
 import { createRef, type ReactElement } from "react";
 
 import { act, fireEvent, screen } from "@testing-library/react-native";
+import { lightTheme } from "@vllnt/ui-core";
 import {
   createManualIntentProvider,
   type InputIntent,
@@ -14,6 +15,7 @@ import {
   type OrbitalMenuItemProps,
   type OrbitalMenuProps,
 } from "../components/atoms/orbital-menu/orbital-menu";
+import { Text as PackageText } from "../components/atoms/text/text";
 import { IntentScope } from "../primitives/intent-scope";
 
 import {
@@ -650,5 +652,62 @@ describe("OrbitalMenu danger items (A5)", () => {
     send({ intent: "activate", target: "Copy" });
     expect(onSelect).toHaveBeenCalledTimes(1);
     expect(onSelect).toHaveBeenCalledWith("copy");
+  });
+});
+
+const glyphColorOf = (name: string): unknown =>
+  styleOf(screen.getByText(name, { includeHiddenElements: true })).color;
+
+describe("OrbitalMenu colours", () => {
+  const GLYPHS: readonly OrbitalMenuItemProps[] = [
+    {
+      icon: <PackageText>copy-glyph</PackageText>,
+      label: "Copy",
+      value: "copy",
+    },
+    {
+      icon: <PackageText>delete-glyph</PackageText>,
+      label: "Delete",
+      tone: "danger",
+      value: "delete",
+    },
+    {
+      icon: <PackageText>pen-glyph</PackageText>,
+      label: "Pen",
+      pressed: true,
+      value: "pen",
+    },
+  ];
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("tints a danger glyph red, then to the destructive foreground while it waits", () => {
+    const { send } = scene({ items: GLYPHS });
+    expect(glyphColorOf("delete-glyph")).toBe(lightTheme.colors.destructive);
+    expect(glyphColorOf("copy-glyph")).toBe(lightTheme.colors.foreground);
+    send({ intent: "activate", target: "Delete" });
+    expect(glyphColorOf("delete-glyph")).toBe(
+      lightTheme.colors.destructiveForeground,
+    );
+    expect(glyphColorOf("copy-glyph")).toBe(lightTheme.colors.foreground);
+    advanceTimers(5001);
+    expect(glyphColorOf("delete-glyph")).toBe(lightTheme.colors.destructive);
+  });
+
+  it("fills a pressed toggle with the primary colours, not the destructive ones", () => {
+    scene({ items: GLYPHS });
+    expect(styleOf(item("Pen")).backgroundColor).toBe(
+      lightTheme.colors.primary,
+    );
+    expect(glyphColorOf("pen-glyph")).toBe(lightTheme.colors.primaryForeground);
+    expect(styleOf(item("Copy")).backgroundColor).toBe(
+      lightTheme.colors.background,
+    );
   });
 });

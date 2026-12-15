@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 
+import type { NativeTheme } from "@vllnt/ui-core";
 import { normalizeIntentTarget } from "@vllnt/ui-core/intent-target";
 import {
   MAX_ITEMS_PER_RING,
@@ -39,9 +40,11 @@ import {
 } from "../../../primitives/occurrence-keys";
 import {
   RING_GAP,
+  ringGlyphColor,
   RingItemLabel,
   useDangerGate,
 } from "../../../primitives/ring-menu";
+import { TextColorContext } from "../../../primitives/text-color";
 import { typeStyle } from "../../../primitives/type-style";
 import {
   type RovingGroup,
@@ -54,7 +57,7 @@ import { useTheme } from "../../../theme/theme-provider";
 export type OrbitalMenuItemProps = {
   /** Stops the item from taking a press, a key or an intent. */
   readonly disabled?: boolean;
-  /** Decorative glyph inside the item. Assistive technology skips it, so `label` says what the item does. */
+  /** Decorative glyph inside the item. Assistive technology skips it, so `label` says what the item does. A package `Icon` or `Text` takes the item's colour: red on a danger item, the destructive foreground while it waits for a second `activate`, the primary foreground on a pressed toggle. A glyph you draw yourself keeps its own colour, so pick one that reads on all three. */
   readonly icon?: ReactNode;
   /** The visible text and the accessible name. A voice command or an agent names the item by it. */
   readonly label: string;
@@ -344,6 +347,35 @@ type OrbitalItemProps = {
   readonly size: number;
 };
 
+/** The fill of an item: destructive while it waits, primary on a pressed toggle, the page background otherwise. */
+function fillOf(
+  theme: NativeTheme,
+  pending: boolean,
+  pressed: boolean,
+): string {
+  if (pending) return theme.colors.destructive;
+  return pressed ? theme.colors.primary : theme.colors.background;
+}
+
+/** The decorative glyph of an item, coloured for the fill behind it. */
+function ItemGlyph({
+  children,
+  ...item
+}: {
+  readonly children: ReactNode;
+  readonly pending: boolean;
+  readonly pressed: boolean;
+  readonly tone?: "danger" | "default";
+}): null | ReactElement {
+  const theme = useTheme();
+  if (children === undefined) return null;
+  return (
+    <TextColorContext value={ringGlyphColor(theme, item)}>
+      <View {...decorativeProps}>{children}</View>
+    </TextColorContext>
+  );
+}
+
 function OrbitalItem({
   angle,
   extent,
@@ -368,6 +400,7 @@ function OrbitalItem({
   });
   const actions = actionHandlers(menu, row);
   const available = onDismiss === undefined ? ACTIONS : DISMISSIBLE_ACTIONS;
+  const waiting = pending === row.key;
   return (
     <InteractivePressable
       accessibilityActions={disabled === true ? undefined : available}
@@ -394,10 +427,7 @@ function OrbitalItem({
         styles.item,
         place,
         {
-          backgroundColor:
-            pending === row.key || pressed === true
-              ? theme.colors.destructive
-              : theme.colors.background,
+          backgroundColor: fillOf(theme, waiting, pressed === true),
           borderColor:
             tone === "danger" ? theme.colors.destructive : theme.colors.border,
           borderRadius: theme.radius.full,
@@ -406,7 +436,9 @@ function OrbitalItem({
         },
       ]}
     >
-      {icon === undefined ? null : <View {...decorativeProps}>{icon}</View>}
+      <ItemGlyph pending={waiting} pressed={pressed === true} tone={tone}>
+        {icon}
+      </ItemGlyph>
       <RingItemLabel angle={angle} size={size}>
         {label}
       </RingItemLabel>

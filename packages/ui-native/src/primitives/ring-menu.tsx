@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 
+import type { NativeTheme } from "@vllnt/ui-core";
 import { StyleSheet, Text as NativeText, View } from "react-native";
 
 import { useTheme } from "../theme/theme-provider";
@@ -16,6 +17,28 @@ import { typeStyle } from "./type-style";
 
 /** Points kept between the edges of neighbours on a ring. */
 export const RING_GAP = 8;
+
+/**
+ * The colour a package `Icon` or `Text` takes inside a ring item: the paired
+ * foreground when the item waits on the destructive fill or sits on the
+ * primary fill as a pressed toggle, red for a danger item at rest, and its own
+ * tone for any other.
+ *
+ * @param theme - The theme to read the colours from.
+ * @param item - The item's tone, and whether it waits or is a pressed toggle.
+ */
+export function ringGlyphColor(
+  theme: NativeTheme,
+  item: {
+    readonly pending: boolean;
+    readonly pressed: boolean;
+    readonly tone?: "danger" | "default";
+  },
+): string | undefined {
+  if (item.pending) return theme.colors.destructiveForeground;
+  if (item.pressed) return theme.colors.primaryForeground;
+  return item.tone === "danger" ? theme.colors.destructive : undefined;
+}
 
 const DANGER_WINDOW = 5000;
 const LABEL_WIDTH = 96;
