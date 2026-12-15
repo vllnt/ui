@@ -989,11 +989,10 @@
     {
       "name": "glass-panel",
       "level": "atoms",
-      "status": "later",
+      "status": "native-0.1.0",
       "category": "utility",
-      "reason": "Frosted surface for floating chrome; waits for the depth tokens.",
-      "target": "0.5.0",
-      "dependency": "depth tokens from ui-core (planned for @vllnt/ui 0.5.0)"
+      "source": "src/components/atoms/glass-panel/glass-panel.tsx",
+      "note": "A dense GlassSurface. It takes `material` and View props only: the dense tint and the resting shadow are fixed, as on web, so there is no `variant` or `elevated`."
     },
     {
       "name": "glass-progress",

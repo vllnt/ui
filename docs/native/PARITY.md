@@ -14,10 +14,10 @@ The Affordance column below shows what each existing component styles today; the
 
 | Status | Count | Meaning |
 | --- | --- | --- |
-| native-0.1.0, built | 173 | A native module exists in `registry.json`. |
+| native-0.1.0, built | 174 | A native module exists in `registry.json`. |
 | native-0.1.0, planned (missing) | 0 | Foundation component that 0.1.0 must add; not built yet. |
 | web-only | 90 | Stays web-only, with a concrete reason and the native equivalent when there is one. |
-| later | 71 | Native releases after 0.1.0: 0.2.0 (20), 0.3.0 (37), 0.4.0 (12), 0.5.0 (2). |
+| later | 70 | Native releases after 0.1.0: 0.2.0 (20), 0.3.0 (37), 0.4.0 (12), 0.5.0 (1). |
 | **Web components** | **334** | One entry each. |
 | Native-only primitives | 3 | `icon`, `stack`, `spacer`: no web component behind them (0 planned, 3 built). |
 
@@ -545,12 +545,12 @@ native-0.1.0 0 · web-only 5 · later 0
 
 ### Utility (6)
 
-native-0.1.0 0 · web-only 2 · later 4
+native-0.1.0 1 · web-only 2 · later 3
 
 | Component | Web | Status | Target | Native / equivalent | Reason and needs |
 | --- | --- | --- | --- | --- | --- |
 | `glass-card` | atoms | later | 0.5.0 | — | Frosted card surface; follows glass-panel. Needs: depth tokens from ui-core (planned for @vllnt/ui 0.5.0). |
-| `glass-panel` | atoms | later | 0.5.0 | — | Frosted surface for floating chrome; waits for the depth tokens. Needs: depth tokens from ui-core (planned for @vllnt/ui 0.5.0). |
+| `glass-panel` | atoms | native-0.1.0 | — | atoms/glass-panel | A dense GlassSurface. It takes `material` and View props only: the dense tint and the resting shadow are fixed, as on web, so there is no `variant` or `elevated`. |
 | `qr-code` | atoms | later | 0.3.0 | — | QR code from a string. Needs: react-native-svg, qrcode (pure JS). |
 | `table-of-contents` | atoms | web-only | — | — | Builds its list from the page's DOM headings. |
 | `table-of-contents-panel` | atoms | web-only | — | — | Side panel over the DOM-heading table of contents. |

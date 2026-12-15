@@ -66,6 +66,7 @@ export * from "./components/atoms/flashcard/flashcard";
 export * from "./components/molecules/floating-action-button/floating-action-button";
 export * from "./components/atoms/floating-toolbar/floating-toolbar";
 export * from "./components/atoms/form/form";
+export * from "./components/atoms/glass-panel/glass-panel";
 export * from "./components/atoms/glass-progress/glass-progress";
 export * from "./components/atoms/grid/grid";
 export * from "./components/atoms/heading/heading";

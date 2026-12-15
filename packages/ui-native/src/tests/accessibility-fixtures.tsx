@@ -108,6 +108,7 @@ import {
   FloatingToolbar,
   Form,
   FormSubmit,
+  GlassPanel,
   GlassProgress,
   Grid,
   Heading,
@@ -480,6 +481,11 @@ const feedbackAndStatus: Readonly<Record<string, AccessibilityFixture>> = {
     >
       <Button onPress={noop}>Reset filters</Button>
     </EmptyState>
+  ),
+  "glass-panel": () => (
+    <GlassPanel>
+      <Text>Body</Text>
+    </GlassPanel>
   ),
   "glass-progress": () => <GlassProgress value={40} />,
   meter: () => (
