@@ -17,7 +17,7 @@ export default [
     rules: {
       "react/no-unknown-property": [
         "error",
-        { ignore: ["position", "renderOrder", "rotation"] },
+        { ignore: ["material", "position", "renderOrder", "rotation"] },
       ],
     },
   },

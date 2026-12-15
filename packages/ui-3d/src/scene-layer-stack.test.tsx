@@ -1,6 +1,6 @@
 import { create } from "@react-three/test-renderer";
 import type { ReactNode } from "react";
-import { Mesh, type Object3D } from "three";
+import { type Material, Mesh, MeshBasicMaterial, type Object3D } from "three";
 import { describe, expect, it } from "vitest";
 
 import { SceneLabel } from "./scene-label";
@@ -114,5 +114,41 @@ describe("SceneLayerStack layers", () => {
       [material].flat().map(({ depthWrite }) => depthWrite),
     );
     expect(writes).toEqual([false, false]);
+  });
+});
+
+function stackOf(material: Material): ReactNode {
+  return (
+    <SceneLayerStack>
+      <SceneLabel node={node("a", "z-1")}>
+        <mesh material={material} />
+      </SceneLabel>
+    </SceneLayerStack>
+  );
+}
+
+describe("SceneLayerStack depth writes", () => {
+  it("gives a material back the depthWrite it had once the stack is gone", async () => {
+    const shared = new MeshBasicMaterial();
+    const renderer = await create(stackOf(shared));
+    expect(shared.depthWrite).toBe(false);
+    await renderer.update(<group />);
+    expect(shared.depthWrite).toBe(true);
+  });
+
+  it("leaves a material that never wrote depth not writing it", async () => {
+    const quiet = new MeshBasicMaterial({ depthWrite: false });
+    const renderer = await create(stackOf(quiet));
+    await renderer.update(<group />);
+    expect(quiet.depthWrite).toBe(false);
+  });
+
+  it("keeps a material off depth across renders of the stack", async () => {
+    const shared = new MeshBasicMaterial();
+    const renderer = await create(stackOf(shared));
+    await renderer.update(stackOf(shared));
+    expect(shared.depthWrite).toBe(false);
+    await renderer.update(<group />);
+    expect(shared.depthWrite).toBe(true);
   });
 });

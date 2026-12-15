@@ -24,12 +24,33 @@ function placementOf(child: ReactNode): ScenePlacement {
     : backLayer;
 }
 
-function writeNoDepth(object: Object3D): void {
-  if (!(object instanceof Mesh)) return;
+function materialsOf(object: Object3D): Material[] {
+  if (!(object instanceof Mesh)) return [];
   const material: unknown = object.material;
-  [material].flat().forEach((each) => {
-    if (each instanceof Material) each.depthWrite = false;
+  return [material]
+    .flat()
+    .filter((each): each is Material => each instanceof Material);
+}
+
+/**
+ * Stops every mesh material under `root` from writing depth. Meshes that share
+ * a material count it once, with the value it had before the first change.
+ * @param root - The object to walk.
+ * @returns A function that gives each material the `depthWrite` it had.
+ */
+function stopDepthWrites(root: Object3D): () => void {
+  const before = new Map<Material, boolean>();
+  root.traverse((object) => {
+    materialsOf(object).forEach((material) => {
+      if (!before.has(material)) before.set(material, material.depthWrite);
+      material.depthWrite = false;
+    });
   });
+  return () => {
+    before.forEach((depthWrite, material) => {
+      material.depthWrite = depthWrite;
+    });
+  };
 }
 
 /**
@@ -37,7 +58,9 @@ function writeNoDepth(object: Object3D): void {
  * placement (`sortByDepth`; equal depths keep their order). Each layer gets a
  * higher `renderOrder` than the one behind it, and the meshes inside stop
  * writing depth, so a nearer translucent layer blends over a farther one at
- * any camera angle. Pass it elements such as `SceneLabel` and `ScenePanel`.
+ * any camera angle. A material gets its own `depthWrite` back when the stack
+ * renders again or unmounts. Pass it elements such as `SceneLabel` and
+ * `ScenePanel`.
  * An element without a `node` counts as the back layer. Check scenes that
  * come from an agent with `validateSceneSpec` first.
  * @param props - The layers.
@@ -62,7 +85,9 @@ export function SceneLayerStack({
     })),
   );
   useLayoutEffect(() => {
-    group.current?.traverse(writeNoDepth);
+    const root = group.current;
+    if (root === null) return;
+    return stopDepthWrites(root);
   });
   return (
     <group ref={group}>
