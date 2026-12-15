@@ -20,6 +20,7 @@ import { cx } from "../../../lib/cx";
 import { FOCUS_RING } from "../../../lib/focus-ring";
 import {
   type InputIntent,
+  type IntentHandlers,
   normalizeIntentTarget,
   useIntentTarget,
 } from "../../../lib/intent-scope";
@@ -191,7 +192,9 @@ type IntentWiring = {
  * Answers the four intents with the code a key runs. `next` and `previous`
  * send an arrow key to the item that holds the tab stop, so the roving focus
  * handler moves focus. `dismiss` is the Escape action. `activate` focuses the
- * item and clicks it, after the danger gate lets it through.
+ * item and clicks it, after the danger gate lets it through. When no item can
+ * run, the menu takes `dismiss` and nothing else, so the scope reports the
+ * rest as ignored.
  */
 function useRadialIntents({
   close,
@@ -226,19 +229,23 @@ function useRadialIntents({
     disarm();
     node.click();
   };
-  useIntentTarget(
-    {
-      activate,
-      dismiss: close,
-      next: () => {
-        step("ArrowRight");
-      },
-      previous: () => {
-        step("ArrowLeft");
-      },
-    },
-    { active: open, labels: enabled.map(({ item }) => item.label) },
-  );
+  const handlers: IntentHandlers =
+    enabled.length === 0
+      ? { dismiss: close }
+      : {
+          activate,
+          dismiss: close,
+          next: () => {
+            step("ArrowRight");
+          },
+          previous: () => {
+            step("ArrowLeft");
+          },
+        };
+  useIntentTarget(handlers, {
+    active: open,
+    labels: enabled.map(({ item }) => item.label),
+  });
 }
 
 /** Moves focus into the menu when it opens and gives it back to the previous element when it closes. */

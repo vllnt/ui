@@ -83,30 +83,42 @@ export function normalizeIntentTarget(text: string): string {
 
 type Take = (intent: InputIntent) => boolean;
 
+type Taker = { readonly age: number; readonly take: Take };
+
 type Registry = {
+  /** An age newer than every age given before. */
+  readonly age: () => number;
   readonly dispatch: (intent: InputIntent) => IntentResult;
-  readonly register: (take: Take) => () => void;
+  readonly register: (take: Take, age: number) => () => void;
 };
 
 function createRegistry(): Registry {
-  let takers: readonly Take[] = [];
+  let clock = 0;
+  let takers: readonly Taker[] = [];
   return {
+    age: () => {
+      clock += 1;
+      return clock;
+    },
     dispatch: (intent) =>
-      [...takers].reverse().some((take) => take(intent))
+      [...takers]
+        .sort((first, second) => second.age - first.age)
+        .some(({ take }) => take(intent))
         ? "handled"
         : "ignored",
-    register: (take) => {
-      takers = [...takers, take];
+    register: (take, age) => {
+      const taker = { age, take };
+      takers = [...takers, taker];
       return () => {
-        takers = takers.filter((item) => item !== take);
+        takers = takers.filter((item) => item !== taker);
       };
     },
   };
 }
 
-const ScopeContext = /* @__PURE__ */ createContext<
-  Registry["register"] | undefined
->(undefined);
+const ScopeContext = /* @__PURE__ */ createContext<Registry | undefined>(
+  undefined,
+);
 
 const answersTo = (
   labels: readonly string[] | undefined,
@@ -162,15 +174,18 @@ export function IntentScope({
       });
     };
   }, [providers, registry, report]);
-  return <ScopeContext value={registry.register}>{children}</ScopeContext>;
+  return <ScopeContext value={registry}>{children}</ScopeContext>;
 }
 
 /**
  * Registers what a component does for each intent. The newest active target
- * that has a handler for the intent runs it; a target that turns active again
- * is the newest. An intent that names a `target` skips a target whose `labels`
- * lack that label, compared in the form {@link normalizeIntentTarget} gives.
- * Outside an {@link IntentScope} it does nothing.
+ * that has a handler for the intent runs it. Targets that mount together are
+ * ordered as they render: a target inside another is newer than the one around
+ * it, so `dismiss` closes the innermost layer first, and a later sibling is
+ * newer than an earlier one. A target that turns active again is the newest of
+ * all. An intent that names a `target` skips a target whose `labels` lack that
+ * label, compared in the form {@link normalizeIntentTarget} gives. Outside an
+ * {@link IntentScope} it does nothing.
  *
  * @param handlers - The action for each intent the component takes.
  * @param options - Whether the target is active, and the labels it can run.
@@ -185,7 +200,10 @@ export function useIntentTarget(
   handlers: IntentHandlers,
   { active = true, labels }: IntentTargetOptions = {},
 ): void {
-  const register = use(ScopeContext);
+  const registry = use(ScopeContext);
+  const age = useRef<number>(undefined);
+  age.current ??= registry?.age() ?? 0;
+  const idle = useRef(false);
   const take = useEventCallback((intent: InputIntent): boolean => {
     const handler = handlers[intent.intent];
     if (handler === undefined || !answersTo(labels, intent.target)) {
@@ -194,8 +212,14 @@ export function useIntentTarget(
     handler(intent);
     return true;
   });
-  useEffect(
-    () => (active && register !== undefined ? register(take) : undefined),
-    [active, register, take],
-  );
+  useEffect(() => {
+    if (!active) idle.current = true;
+    else if (idle.current) {
+      idle.current = false;
+      age.current = registry?.age() ?? 0;
+    }
+    return active && registry !== undefined
+      ? registry.register(take, age.current ?? 0)
+      : undefined;
+  }, [active, registry, take]);
 }

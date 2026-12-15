@@ -556,6 +556,36 @@ describe("RadialMenu intents", () => {
     );
   });
 
+  describe("when no item can run", () => {
+    const blocked: readonly RadialMenuItemProps[] = [
+      { disabled: true, label: "Archive", value: "archive" },
+    ];
+
+    it.each(["activate", "next", "previous"] as const)(
+      "reports %s as ignored, so the scope can say nothing is there",
+      (intent) => {
+        const { onIntent, onSelect, send } = scene({ items: blocked });
+        send({ intent });
+        expect(onSelect).not.toHaveBeenCalled();
+        expect(onIntent).toHaveBeenLastCalledWith(
+          { intent, source: "voice" },
+          "ignored",
+        );
+      },
+    );
+
+    it("still closes on dismiss", () => {
+      const onOpenChange = vi.fn();
+      const { onIntent, send } = scene({ items: blocked, onOpenChange });
+      send({ intent: "dismiss" });
+      expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+      expect(onIntent).toHaveBeenLastCalledWith(
+        { intent: "dismiss", source: "voice" },
+        "handled",
+      );
+    });
+  });
+
   it("stops hearing intents once it closes", () => {
     const { onIntent, send } = scene();
     send({ intent: "dismiss" });
