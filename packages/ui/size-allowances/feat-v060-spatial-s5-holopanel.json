@@ -1,0 +1,6 @@
+{
+  "reason": "Adds the HoloPanel and HOLO_MAX_GLASS_LAYERS exports: a titled panel for streamed or agent-made content, with a phase status, an error alert, a depth lift and the glass layer cap. CI measured +1,861 B for the first push. The review changes then removed 172 B: the depth lift is one custom property set from the token instead of five arbitrary classes, and the development warning is one flag instead of a set. The local estimate with the gate's esbuild settings is 2,171 B minified for the module before and 1,999 B after, so the figure is 1,861 B minus 172 B, 1,689 B. The allowance is that plus 3%. No existing check grows: the PR changes no existing component.",
+  "bytes": {
+    "* (every export, up front)": 1740
+  }
+}

@@ -1,0 +1,31 @@
+---
+title: "Holo Panel"
+description: "Glass panel for content an agent fills in over time, with a title, a phase status, an error alert, a depth lift and a cap on nested glass."
+keywords:
+  - "holo panel"
+  - "agent content panel"
+  - "react holo panel"
+  - "shadcn holo panel"
+---
+
+Holo Panel is a glass panel for content an agent fills in over time: a title, a phase, a body and an error. It tells assistive technology the phase and nothing more, so a streaming body is not read out word by word. Use it for a card of generated content on a canvas, a map or a spatial surface. For static chrome, use Glass Panel.
+
+<Preview />
+
+## Installation
+
+The registry installs the canary version of `@vllnt/ui`, because Holo Panel was added after 0.5.0.
+
+<Install />
+
+## Accessibility
+
+On the web the panel is a `section` named by its heading, at the level you set with `headingLevel`. While the phase is `loading` or `streaming`, its body is `aria-busy`, and the status stays outside the body so a reader still says the phase. A status region says only the phase, such as Loading or Streaming, and never the body. An error shows its message in an alert. Glass turns solid under reduced transparency, more contrast and forced colors, and when `material` is `solid`. A fourth nested glass panel draws solid, because `HOLO_MAX_GLASS_LAYERS` is 3. On native the panel is a plain group, not a landmark, so its heading and controls stay reachable. The phase word is visible text, and it is announced when it changes.
+
+## Source
+
+<Code />
+
+## Stories
+
+<Stories />

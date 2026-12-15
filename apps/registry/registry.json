@@ -4349,7 +4349,8 @@
       "version": "0.5.0",
       "stability": "stable",
       "platforms": [
-        "web"
+        "web",
+        "native"
       ],
       "meta": {
         "vllntUi": {
@@ -4357,7 +4358,15 @@
           "minVersion": "0.5.0"
         }
       },
-      "docs": "Requires @vllnt/ui 0.5.0 or newer. If your app is older, run npm install @vllnt/ui@^0.5.0 or pnpm add @vllnt/ui@^0.5.0."
+      "docs": "Requires @vllnt/ui 0.5.0 or newer. If your app is older, run npm install @vllnt/ui@^0.5.0 or pnpm add @vllnt/ui@^0.5.0.",
+      "native": {
+        "availability": "package",
+        "channel": "canary",
+        "compatibility": "native-adapted",
+        "package": "@vllnt/ui-native",
+        "source": "src/components/atoms/glass-panel/glass-panel.tsx",
+        "status": "experimental"
+      }
     },
     {
       "name": "glass-progress",
@@ -4679,6 +4688,54 @@
           "channel": "stable",
           "minVersion": "0.5.0"
         }
+      },
+      "docs": "Requires @vllnt/ui 0.5.0 or newer. If your app is older, run npm install @vllnt/ui@^0.5.0 or pnpm add @vllnt/ui@^0.5.0."
+    },
+    {
+      "name": "holo-panel",
+      "type": "registry:component",
+      "title": "Holo Panel",
+      "description": "Glass panel for content an agent fills in over time, with a title, a phase status, an error alert, a depth lift and a cap on nested glass.",
+      "files": [
+        {
+          "path": "registry/default/holo-panel/holo-panel.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "registryDependencies": [],
+      "dependencies": [
+        "@vllnt/ui"
+      ],
+      "category": "utility",
+      "platforms": [
+        "web",
+        "native"
+      ],
+      "version": "0.5.0",
+      "stability": "stable",
+      "a11y": {
+        "aria": [
+          "role=region",
+          "aria-labelledby",
+          "aria-busy",
+          "role=status",
+          "role=alert"
+        ],
+        "notes": "Not interactive. The panel is a section named by its visible heading, at the level you set. While the phase is loading or streaming its body is aria-busy, and the status stays outside the body so a reader still says the phase. A status region says only the phase, such as Loading or Streaming, and never the body, so streamed text is not read out word by word. An error shows its message in an alert. Glass turns solid under reduced transparency, more contrast, forced colors and when material is solid, and a fourth nested glass panel draws solid."
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "stable",
+          "minVersion": "0.5.0"
+        }
+      },
+      "native": {
+        "availability": "package",
+        "channel": "canary",
+        "compatibility": "native-adapted",
+        "package": "@vllnt/ui-native",
+        "source": "src/components/molecules/holo-panel/holo-panel.tsx",
+        "status": "experimental"
       },
       "docs": "Requires @vllnt/ui 0.5.0 or newer. If your app is older, run npm install @vllnt/ui@^0.5.0 or pnpm add @vllnt/ui@^0.5.0."
     },

@@ -1,0 +1,87 @@
+import { Meta, Primary, Controls, Canvas } from '@storybook/addon-docs/blocks'
+import * as Stories from './holo-panel.stories'
+
+<Meta of={Stories} />
+
+# HoloPanel
+
+A glass panel for content that an agent fills in over time: a title, a phase, a body and an error. It tells assistive technology the phase and nothing more, so a streaming body is not read out word by word.
+
+Use it for a card of generated content on a canvas, a map or a spatial surface. For static chrome, use `GlassPanel`.
+
+<Primary />
+
+## Installation
+
+```bash
+pnpm dlx shadcn@latest add https://ui.vllnt.com/r/holo-panel.json
+```
+
+## Import
+
+```tsx
+import { HoloPanel } from '@vllnt/ui'
+```
+
+## Usage
+
+```tsx
+<HoloPanel title="Forecast" phase="streaming">
+  {text}
+</HoloPanel>
+```
+
+<Canvas of={Stories.Default} sourceState="shown" />
+
+## API Reference
+
+<Controls />
+
+{/* api-table:start */}
+
+Props: `HoloPanelProps`
+
+| Prop | Type | Required | Description |
+| ---- | ---- | -------- | ----------- |
+| `depth` | `"z-0" \| "z-1" \| "z-2" \| "z-3" \| "z-4"` | No | `z-0`, `z-1`, `z-2`, `z-3`, `z-4` |
+| `headingLevel` | `2 \| 3 \| 4 \| 5 \| 6` | No | `2` or `3` or `4` or `5` or `6` |
+| `labels` | [`HoloLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/holo-panel/holo-panel.tsx) | No | - |
+| `title` | `ReactNode` | Yes | React content (JSX, string, number, etc.) |
+
+Also accepts the other native `<section>` element props and the other props of `MaterialProps`.
+
+{/* api-table:end */}
+
+## Phase
+
+`phase` takes `loading`, `streaming`, `ready` or `error`, the phases of a streamed display.
+
+| Phase | The panel |
+| ----- | --------- |
+| `loading`, `streaming` | Sets `aria-busy` on the body, not on the panel, and says "Loading" or "Streaming" in its status region. |
+| `ready` | Clears `aria-busy` on the body and says "Ready" to assistive technology only. |
+| `error` | Shows `error.message` in an alert. `error.code` becomes `data-error-code`. |
+
+The status region holds the phase and never the body. Set `labels` for other words, such as `{ loading: 'Chargement' }`.
+
+<Canvas of={Stories.Streaming} sourceState="shown" />
+
+<Canvas of={Stories.WithError} sourceState="shown" />
+
+## Depth
+
+`depth` takes a role from the depth tokens, `z-0` to `z-4`, and lifts the panel by that token's offset. Leave it out for a flat panel. The role also lands in `data-depth`.
+
+<Canvas of={Stories.Raised} sourceState="shown" />
+
+## Glass layers
+
+A stack of HoloPanels draws glass on the first three layers. A fourth and deeper panel draws solid, and development builds warn once. Panels inside a solid panel draw solid. `HOLO_MAX_GLASS_LAYERS` holds the number. Other glass parts, such as `GlassCard`, count against the blur budget in `DESIGN.md` but not against this cap.
+
+<Canvas of={Stories.FourDeep} sourceState="shown" />
+
+## Material
+
+`material="solid"` opts a panel and everything inside it out of glass. Glass also turns solid on its own under `prefers-reduced-transparency`, `prefers-contrast: more` and `forced-colors`, and when the browser has no `backdrop-filter`.
+
+<Canvas of={Stories.Solid} sourceState="shown" />

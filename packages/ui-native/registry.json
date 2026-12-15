@@ -358,6 +358,11 @@
       "source": "src/components/atoms/form/form.tsx"
     },
     {
+      "name": "glass-panel",
+      "compatibility": "native-adapted",
+      "source": "src/components/atoms/glass-panel/glass-panel.tsx"
+    },
+    {
       "name": "glass-progress",
       "compatibility": "native-adapted",
       "source": "src/components/atoms/glass-progress/glass-progress.tsx"
@@ -371,6 +376,11 @@
       "name": "heading",
       "compatibility": "portable-options",
       "source": "src/components/atoms/heading/heading.tsx"
+    },
+    {
+      "name": "holo-panel",
+      "compatibility": "native-adapted",
+      "source": "src/components/molecules/holo-panel/holo-panel.tsx"
     },
     {
       "name": "horizontal-scroll-row",
