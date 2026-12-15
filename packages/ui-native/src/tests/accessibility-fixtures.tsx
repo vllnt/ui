@@ -179,6 +179,7 @@ import {
   ResizablePanelGroup,
   RevealText,
   RoleBadge,
+  SceneList,
   ScrambleText,
   ScrollProgress,
   SearchBar,
@@ -1603,6 +1604,30 @@ const navigation: Readonly<Record<string, AccessibilityFixture>> = {
       getHref={(page) => `app://pages/${page}`}
       linking={linking}
       totalPages={5}
+    />
+  ),
+  "scene-list": () => (
+    <SceneList
+      onAction={noop}
+      spec={{
+        nodes: [
+          {
+            id: "tooltip",
+            intents: ["dismiss"],
+            kind: "label",
+            label: "Tooltip",
+            placement: { depth: "z-3", position: [0, 0, -1] },
+          },
+          {
+            id: "forecast",
+            intents: ["activate", "next", "previous"],
+            kind: "panel",
+            label: "Forecast",
+            placement: { depth: "z-1", position: [0, 0, 0] },
+          },
+        ],
+        version: 1,
+      }}
     />
   ),
   sidebar: () => (
