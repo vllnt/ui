@@ -11,7 +11,9 @@ type: Added
   `--target-min`, so it grows with `data-input`, and the first ring matches
   `polarRadius` from `@vllnt/ui-core/spatial`. An item with `tone="danger"`
   needs two voice, gesture or agent `activate` intents within 5 seconds and
-  says so in a status message; a tap or a key runs it at once. The shared ring
+  says so in a status message, in its own description and, in forced colours,
+  with a dashed `Highlight` outline; a tap or a key runs it at once. A pressed
+  item fills with the primary colours. The shared ring
   helpers (`useDangerGate`, `useRingIntents`, `ringItem`, `RingFace`,
   `ringConfirmation`) are exported for the next ring component.
   `@vllnt/ui-native` ships the same props.

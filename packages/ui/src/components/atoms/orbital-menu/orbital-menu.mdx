@@ -99,7 +99,7 @@ A child that is not an `OrbitalMenuItem` draws nothing, and development builds w
 
 ## Toggle items
 
-`pressed` makes an item a toggle and sets `aria-pressed`. The app owns the state: pass `pressed={tool === 'pen'}` and update `tool` in `onSelect`. Leave `pressed` out for an item that is not a toggle, and it carries no `aria-pressed`.
+`pressed` makes an item a toggle and sets `aria-pressed`. A pressed item fills with the primary colours, also under the pointer, so a person sees the active tool at a glance. In forced colours it uses `Highlight`. The app owns the state: pass `pressed={tool === 'pen'}` and update `tool` in `onSelect`. Leave `pressed` out for an item that is not a toggle, and it carries no `aria-pressed`.
 
 <Canvas of={Stories.Toggles} sourceState="shown" />
 
@@ -117,7 +117,7 @@ A disabled item stays on its ring, drawn dimmed. Keys skip it, and no voice comm
 
 ## Danger item
 
-`tone="danger"` marks an action that cannot be undone. A tap or a key runs it at once, because the person chose it with their hand. A voice command, a gesture or an agent has to ask twice: the first `activate` on the item focuses it and says "Delete. Activate again to confirm." in a status message, and a second `activate` on the same item within 5 seconds runs it. Anything else in between, such as `next` or an `activate` on another item, starts over.
+`tone="danger"` marks an action that cannot be undone. A tap or a key runs it at once, because the person chose it with their hand. A voice command, a gesture or an agent has to ask twice: the first `activate` on the item focuses it and says "Delete. Activate again to confirm." in a status message, and a second `activate` on the same item within 5 seconds runs it. Anything else in between, such as `next` or an `activate` on another item, starts over. A waiting item says more than colour: its description reads "Activate again to confirm." after its name, joined to any `aria-describedby` you set, and in forced colours it also shows a dashed `Highlight` outline.
 
 <Canvas of={Stories.DangerItem} sourceState="shown" />
 
@@ -156,8 +156,8 @@ Without an `IntentScope` nothing listens. The toolbar works by key and pointer a
 - One item holds the tab stop (a roving `tabindex`). A disabled item is a disabled button.
 - `pressed` sets `aria-pressed`, so a screen reader reads a toggle as pressed or not pressed.
 - Every item is at least `--target-min` square (WCAG 2.5.8) and its press area is the whole circle.
-- A danger item that waits for its second `activate` says so in a `role="status"` message beside the toolbar.
-- Colours come from design tokens. A danger item uses the `destructive` tokens, and its text says what it does. In forced-colors mode a waiting item uses `Highlight`.
+- A danger item that waits for its second `activate` says so in a `role="status"` message beside the toolbar and in its own description.
+- Colours come from design tokens. A danger item uses the `destructive` tokens, and its text says what it does. In forced-colors mode a waiting item and a pressed item use `Highlight`, and a waiting item adds a dashed outline.
 
 ## Native
 
