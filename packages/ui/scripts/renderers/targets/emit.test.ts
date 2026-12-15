@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -11,7 +11,9 @@ const header = "// Generated.\n";
 const files = new Map([["a.ts", "export const a = 1;\n"], ["b.ts", "export const b = 2;\n"]]);
 
 async function scratch(run: (directory: string) => Promise<void>) {
-  const directory = await mkdtemp(join(homedir(), ".cache/ui/emit-test-"));
+  const cache = join(homedir(), ".cache/ui");
+  await mkdir(cache, { recursive: true });
+  const directory = await mkdtemp(join(cache, "emit-test-"));
   try {
     await run(directory);
   } finally {
