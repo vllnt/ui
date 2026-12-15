@@ -36,7 +36,10 @@ export type OverviewBoardLabels = {
   readonly tone?: Partial<Record<OverviewCardTone, string>>;
 };
 
-/** Props for one native overview card. */
+/**
+ * Props for one native overview card. The default tone draws on glass and takes
+ * `material`; the danger and warning tones are solid cards and ignore it.
+ */
 export type OverviewCardProps = MaterialProps &
   Omit<ViewProps, "children"> &
   Omit<OverviewBoardItem, "id"> & {

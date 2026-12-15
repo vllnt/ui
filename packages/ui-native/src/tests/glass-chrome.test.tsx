@@ -19,6 +19,21 @@ jest.mock("../primitives/glass-peers", () => ({ glassRenderer: jest.fn() }));
 
 const noop = (): void => undefined;
 
+function contentIntro(props: MaterialProps): ReactElement {
+  return (
+    <ContentIntro
+      {...props}
+      completedSections={new Set<string>()}
+      estimatedTime="5 min"
+      onGoToSection={noop}
+      onStart={noop}
+      renderIntroContent={() => null}
+      sections={[{ id: "one", title: "One" }]}
+      title="Intro"
+    />
+  );
+}
+
 type Chrome = {
   readonly build: (props: MaterialProps) => ReactElement;
   readonly floating: boolean;
@@ -30,6 +45,7 @@ type Chrome = {
 };
 
 const CHROME: readonly Chrome[] = [
+  /** The toolbar sets no `text`: its labels sit on solid button fills, not on the glass. */
   {
     build: (props) => (
       <FloatingToolbar
@@ -106,18 +122,7 @@ const CHROME: readonly Chrome[] = [
     text: "All done",
   },
   {
-    build: (props) => (
-      <ContentIntro
-        {...props}
-        completedSections={new Set<string>()}
-        estimatedTime="5 min"
-        onGoToSection={noop}
-        onStart={noop}
-        renderIntroContent={() => null}
-        sections={[{ id: "one", title: "One" }]}
-        title="Intro"
-      />
-    ),
+    build: contentIntro,
     floating: false,
     muted: "1 sections · 5 min",
     name: "ContentIntro",
@@ -257,6 +262,25 @@ describe.each(CHROME)("$name", ({ build, floating, muted, named, text }) => {
   it("keeps its accessibility names", async () => {
     await renderOnGlass(build({}));
     named();
+  });
+});
+
+describe("ContentIntro footer", () => {
+  it("is a full-width bar, as on web, not a rounded panel", async () => {
+    const { elevation, shadowRadius } = lightTheme.glass.shadow.glass;
+    await renderOnGlass(contentIntro({}));
+
+    const hairline = viewStyles().filter(
+      (s) => s.borderColor === lightTheme.glass.hairline,
+    );
+    const surface = viewStyles().filter(
+      (s) => s.elevation === elevation && s.shadowRadius === shadowRadius,
+    );
+    expect(hairline).toHaveLength(1);
+    expect(surface.length).toBeGreaterThan(0);
+    for (const style of [...hairline, ...surface]) {
+      expect(style.borderRadius).toBe(0);
+    }
   });
 });
 
