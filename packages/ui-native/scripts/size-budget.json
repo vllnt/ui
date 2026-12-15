@@ -15,9 +15,9 @@
     {
       "name": "export *",
       "exports": "*",
-      "maxBytes": 379500,
-      "maxGzipBytes": 105764,
-      "reason": "Every export, tree shaken. The gzip cap went from 102,600 B to 105,764 B in #1286, when IntentScope, RadialMenu and the ring code they need joined the barrel: its gzip size at that merge tree was 103,572 B, over the old cap, and the new cap left 2,192 B (2.1%) over it. The minified cap went from 375,600 B to 379,500 B when GlassPanel and HoloPanel joined. Today it measures 377,146 B minified and 104,782 B gzip, so the minified cap leaves 2,354 B (0.6%) and the gzip cap leaves 982 B (0.9%)."
+      "maxBytes": 383689,
+      "maxGzipBytes": 106824,
+      "reason": "Every export, tree shaken. The gzip cap went from 102,600 B to 105,764 B in #1286, when IntentScope, RadialMenu and the ring code they need joined the barrel. The minified cap went from 375,600 B to 379,500 B when GlassPanel and HoloPanel joined. Before GlassCard, Kbd and ThemeToggle the barrel measured 377,146 B minified and 104,782 B gzip; they add 3,953 B minified and 1,386 B gzip, so it measures 381,099 B and 106,168 B. Both caps are 0.7% over that measurement."
     }
   ],
   "importWalk": {
@@ -47,8 +47,8 @@
     "entries": [
       {
         "entry": ".",
-        "maxBytes": 864800,
-        "reason": "Measured 860,405 B in 227 files, plus 0.5%. SceneList adds 2,666 B in 2 files to the root: its own module, 2,498 B, and the depth table in primitives/scene-depth, 221 B, which HoloPanel now imports too (its own module shrank by 53 B when the table moved out). The root before it was 857,739 B in 225 files, under the old 861,700 B budget, which came from #1302, #1297 and #1305. The ui-core share of the root stays at 12,632 B, because both modules import types from @vllnt/ui-core/scene and no values."
+        "maxBytes": 873300,
+        "reason": "Measured 868,868 B in 230 files, plus 0.5%. That is 2,731 B over the 866,137 B in 228 files that main measured with GlassCard, Kbd and ThemeToggle (#1312), which was 8,795 B over the 857,342 B in 225 files before: 8,286 B from those three modules, 332 B from the RadialMenu follow-up (#1310) and 177 B from other changes merged since. SceneList adds 2,731 B in 2 files to the root: its own module, 2,498 B, the depth table in primitives/scene-depth, 221 B, and its 65 B export line in the barrel, less 53 B because HoloPanel's own module is smaller now that the table moved out. HoloPanel and SceneList share that table. The ui-core share of the root stays at 12,632 B, because both modules import types from @vllnt/ui-core/scene and no values."
       },
       { "entry": "./theme", "maxBytes": 14150 },
       { "entry": "./button", "maxBytes": 28300 },
