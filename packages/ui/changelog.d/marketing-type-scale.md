@@ -8,6 +8,7 @@ type: Added
   to 30px and step 4 from 20px to 24px. Line height is 1.2 and the heading
   weight is 600. The scale is generated from `typography.scales.marketing` in
   `tokens.json` and redeclares the core variables, so no component changes.
-  Steps 5 and 6, body text and portals keep the app scale, and an app without
-  the attribute is unchanged. `styles.css` grows by 501 B, and the
+  Steps 5 and 6 and body text keep the app scale. Portals keep it only when the
+  attribute is on a wrapper; on the root they scale too. An app without the
+  attribute is unchanged. `styles.css` grows by 501 B, and the
   `@vllnt/ui-core` `tokens.json` and `designTokens` gain a `scales` entry.

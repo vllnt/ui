@@ -76,7 +76,7 @@ function generateWith(mutate) {
     }
     const tokensPath = join(root, "packages/design/tokens.json");
     const edited = JSON.parse(readFileSync(tokensPath, "utf8"));
-    mutate(edited.typography.scales.marketing);
+    mutate(edited.typography.scales.marketing, edited);
     writeFileSync(tokensPath, `${JSON.stringify(edited, null, 2)}\n`);
     const run = spawnSync(process.execPath, ["packages/design/scripts/generate-tokens.mjs"], {
       cwd: root,
@@ -108,6 +108,20 @@ describe("the marketing type scale in tokens.json", () => {
     }
     for (const weight of Object.keys(marketing?.fontWeight ?? {})) {
       assert.ok(weight in tokens.typography.fontWeight, weight);
+    }
+  });
+
+  it("keeps each step within 2.5 times its min, so text can reach 200% zoom", () => {
+    for (const [step, { max, min }] of Object.entries(marketing?.scale ?? {})) {
+      assert.ok(remToPx(max) / remToPx(min) <= 2.5, `${step} runs from ${min} to ${max}.`);
+    }
+  });
+
+  it("leaves the steps it sets to the scale: no product theme sets them", () => {
+    for (const [name, theme] of Object.entries(tokens.themes)) {
+      for (const step of Object.keys(marketing?.scale ?? {})) {
+        assert.equal(theme.typography?.scale?.[step], undefined, `Theme ${name} sets ${step}.`);
+      }
     }
   });
 
@@ -228,7 +242,26 @@ describe("the generator and the marketing type scale", () => {
       },
       /Type scale marketing\.scale\.h3\.min is "22px"; use a rem length such as "1\.375rem"\./,
     ],
+    "a step that grows 3 times": [
+      (marketing) => {
+        marketing.scale.h3 = { max: "3rem", min: "1rem" };
+      },
+      /Type scale marketing\.scale\.h3 grows 3 times, from 1rem to 3rem; keep the max within 2\.5 times the min so text can still reach 200% zoom \(WCAG 1\.4\.4\)\./,
+    ],
+    "a product theme that sets a step the scale sets": [
+      (_marketing, source) => {
+        source.themes.paas.typography.scale = { h1: { fontSize: "1.5rem" } };
+      },
+      /Theme paas\.typography\.scale\.h1 sets a heading size that type scale marketing also sets; a product theme is not in a layer, so it would override the scale\. Remove h1 from the theme\./,
+    ],
   };
+
+  it("accepts a product theme that sets a step the scale leaves alone", () => {
+    const run = generateWith((_marketing, source) => {
+      source.themes.paas.typography.scale = { h5: { fontSize: "0.875rem" } };
+    });
+    assert.equal(run.status, 0, run.stderr);
+  });
 
   for (const [name, [mutate, message]] of Object.entries(refusals)) {
     it(`refuses ${name}, and says what to use`, () => {

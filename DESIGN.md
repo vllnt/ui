@@ -267,7 +267,7 @@ Product themes override these steps. The core scale is the dense workbench scale
 | H3 | `--font-size-h3` | 1.375rem (22px) | 1.875rem (30px) | 1.2 | 600 |
 | H4 | `--font-size-h4` | 1.25rem (20px) | 1.5rem (24px) | 1.2 | 600 |
 
-The scale covers `Display` and heading steps 1 to 4 only. H5, H6, body, caption and label keep the app scale. A dialog or popover renders in a portal outside the wrapper, so it keeps the app scale too. `data-type-scale` is independent of `data-theme`: a product theme on the root element still sets the colours and fonts, and the wrapper sets the heading sizes. At 390px a 14-character word fits `Display` in a 350px column in the default mono face.
+The scale covers `Display` and heading steps 1 to 4 only. H5, H6, body, caption and label keep the app scale. Portals (dialogs, popovers) keep the app scale only when the attribute is on a wrapper; on the root they scale too, because a portal mounts under `<body>`. Every heading inside the wrapper scales, including those of `FAQ`, `Quiz`, `PullQuote` and the `h1` to `h4` of `Prose`, and there is no reset block: put widgets that must stay dense outside the wrapper (prefer a wrapper over the root when the page mixes app widgets), or set the type variables inline. `data-type-scale` is independent of `data-theme`: a product theme on the root element still sets the colours and fonts, and the wrapper sets the heading sizes. At 390px a 14-character word fits `Display` in a 350px column in the default mono face.
 
 **Rules**
 - The `Text` / `Heading` / `Display` / `Prose` foundation primitives consume the tokens above — style them by overriding tokens, not by forking the components.

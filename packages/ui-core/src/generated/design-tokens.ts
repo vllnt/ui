@@ -449,7 +449,7 @@ export const designTokens = {
     },
     "scales": {
       "marketing": {
-        "role": "Larger headings for marketing pages. Set data-type-scale=\"marketing\" on the root or on a wrapper; each step grows with the viewport between the min and max widths. Headings and Display only: body, caption and label keep the app scale, and portals outside the wrapper do too",
+        "role": "Larger headings for marketing pages. Set data-type-scale=\"marketing\" on the root or on a wrapper; each step grows with the viewport between the min and max widths. Headings and Display only: body, caption and label keep the app scale. Portals keep the app scale only when the attribute is on a wrapper; on the root they scale too. Put widgets that must stay dense outside the wrapper, or set the type variables inline",
         "viewport": {
           "min": 390,
           "max": 1280

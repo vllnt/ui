@@ -2,8 +2,15 @@ import { expect } from "@playwright/experimental-ct-react";
 import { test } from "../../playwright/ct";
 import type { Locator, Page } from "playwright/test";
 
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "./atoms/dialog/dialog";
 import { Display } from "./atoms/display/display";
 import { Heading } from "./atoms/heading/heading";
+import { Prose } from "./atoms/prose/prose";
 import { Text } from "./atoms/text/text";
 
 test.describe("Typography token wiring (#465)", () => {
@@ -143,6 +150,24 @@ const typeSteps = (
   </>
 );
 
+const portalDialog = (
+  <Dialog defaultOpen>
+    <DialogContent>
+      <DialogTitle>Portal title</DialogTitle>
+      <DialogDescription>Portal description</DialogDescription>
+      <Heading level={1}>Portal heading</Heading>
+    </DialogContent>
+  </Dialog>
+);
+
+/** A portal mounts under `<body>`, not inside the root the test mounted into. */
+function isOutsideMountRoot(target: Locator): Promise<boolean> {
+  return target.evaluate((node) => {
+    const root = document.getElementById("root");
+    return root !== null && !root.contains(node);
+  });
+}
+
 const viewports = [
   { marketing: [60, 48, 36, 30, 24], width: 1280 },
   { marketing: [36, 32, 26, 22, 20], width: 390 },
@@ -246,6 +271,50 @@ test.describe("Marketing type scale (data-type-scale)", () => {
 
     const display = await computedOf(page.getByText("Display step"));
     expect(display.fontSize).toBeCloseTo(28, 1);
+  });
+
+  test("scales a Heading in a portal when the attribute is on the root", async ({
+    mount,
+    page,
+  }) => {
+    await page.setViewportSize({ height: 800, width: 1280 });
+    await page.evaluate(() => {
+      document.documentElement.dataset.typeScale = "marketing";
+    });
+    await mount(portalDialog);
+
+    const heading = page.getByText("Portal heading");
+    await expect(heading).toBeVisible();
+    expect(await isOutsideMountRoot(heading)).toBe(true);
+    expect((await computedOf(heading)).fontSize).toBeCloseTo(48, 0);
+  });
+
+  test("keeps the app scale in a portal when the attribute is on a wrapper", async ({
+    mount,
+    page,
+  }) => {
+    await page.setViewportSize({ height: 800, width: 1280 });
+    await mount(<div data-type-scale="marketing">{portalDialog}</div>);
+
+    const heading = page.getByText("Portal heading");
+    await expect(heading).toBeVisible();
+    expect(await isOutsideMountRoot(heading)).toBe(true);
+    expect((await computedOf(heading)).fontSize).toBeCloseTo(20, 1);
+  });
+
+  test("scales an h2 inside Prose under a wrapper", async ({ mount, page }) => {
+    await page.setViewportSize({ height: 800, width: 1280 });
+    await mount(
+      <div data-type-scale="marketing">
+        <Prose>
+          <h2>Prose heading</h2>
+        </Prose>
+      </div>,
+    );
+
+    expect(
+      (await computedOf(page.getByText("Prose heading"))).fontSize,
+    ).toBeCloseTo(36, 0);
   });
 
   test("fits a 14-character Display in a 390px column", async ({

@@ -339,6 +339,8 @@ const isOpacity = (value) => /^(?:0(?:\.[0-9]+)?|1(?:\.0+)?)$/.test(value);
 
 const isRemLength = (value) => /^[0-9]+(?:\.[0-9]+)?rem$/.test(value);
 const remPixels = (value) => Number.parseFloat(value) * 16;
+/** A step that grows more than 2.5 times between its min and max cannot reach 200% zoom (WCAG 1.4.4). */
+const maxTypeGrowth = 2.5;
 
 /**
  * Named type scales (`typography.scales`): a scale reuses core type steps and
@@ -375,6 +377,17 @@ function validateTypeScales() {
         remPixels(range.min) <= remPixels(range.max),
         `${label}.scale.${step} runs from ${range.min} down to ${range.max}; set min at or below max.`,
       );
+      const growth = remPixels(range.max) / remPixels(range.min);
+      assert(
+        growth <= maxTypeGrowth,
+        `${label}.scale.${step} grows ${trimmed(growth)} times, from ${range.min} to ${range.max}; keep the max within ${maxTypeGrowth} times the min so text can still reach 200% zoom (WCAG 1.4.4).`,
+      );
+      for (const [themeName, theme] of Object.entries(designTokens.themes ?? {})) {
+        assert(
+          theme.typography?.scale?.[step] === undefined,
+          `Theme ${themeName}.typography.scale.${step} sets a heading size that type scale ${name} also sets; a product theme is not in a layer, so it would override the scale. Remove ${step} from the theme.`,
+        );
+      }
     }
   }
 }
@@ -864,7 +877,10 @@ function fluidSize({ max, min }, viewport) {
 /**
  * The named type scales: `data-type-scale="<name>"` on the root or on one
  * wrapper redeclares the heading variables of the steps the scale names, for
- * that subtree. The `:root[...]` form outranks a product theme on `<html>`.
+ * that subtree. In `styles.css` the block sits in `@layer base`, so an unlayered
+ * product theme beats it; the `:root[...]` form only outranks the unlayered
+ * `themes/default.css`. No product theme sets these sizes today, and
+ * `validateTypeScales` refuses one that does.
  */
 function typeScaleLines(indentation) {
   const { fontWeight, scale } = designTokens.typography;
