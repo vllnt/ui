@@ -1300,6 +1300,87 @@ export const componentContracts = {
         "role": "heading"
       }
     },
+    "holo-panel": {
+      "name": "HoloPanel",
+      "description": "A titled panel for streamed or agent-made content. It can lift by a depth role, say its loading, streaming or error phase in words, and stay readable when glass is off. Glass panels nested more than three deep draw solid.",
+      "platforms": {
+        "web": {
+          "inherits": "all native `HTMLElement` attributes of a section, except `aria-label`, `aria-labelledby` and `title`"
+        },
+        "native": {
+          "inherits": "all `ViewProps`"
+        }
+      },
+      "props": {
+        "title": {
+          "type": "node",
+          "required": true,
+          "description": "The visible heading. It also names the panel for every user, so there is no separate label."
+        },
+        "phase": {
+          "type": "enum",
+          "values": [
+            "error",
+            "loading",
+            "ready",
+            "streaming"
+          ],
+          "description": "What the content is doing. A status region says the phase in words and the streamed text is not announced. \"error\" needs an error."
+        },
+        "depth": {
+          "type": "enum",
+          "values": [
+            "z-0",
+            "z-1",
+            "z-2",
+            "z-3",
+            "z-4"
+          ],
+          "description": "Lifts the panel by the offset of that depth role. Leave it out for a flat panel."
+        },
+        "headingLevel": {
+          "type": "enum",
+          "values": [
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "default": 2,
+          "description": "The rank of the title heading."
+        },
+        "material": {
+          "type": "enum",
+          "values": [
+            "glass",
+            "solid"
+          ],
+          "default": "glass",
+          "description": "Glass inside a glass scope, solid elsewhere. \"solid\" opts out and makes every panel inside it solid too."
+        }
+      },
+      "states": {
+        "streaming": {
+          "description": "The panel is busy, so a screen reader holds back. The status region says Streaming and the streamed body is not announced."
+        },
+        "error": {
+          "description": "An error with an optional code and a message replaces the status. The message shows in an alert region, and the colour sits on the border, not on the words."
+        },
+        "capped": {
+          "description": "A panel more than three glass layers deep draws solid and warns in development."
+        }
+      },
+      "accessibility": {
+        "role": "region",
+        "labels": {
+          "title": {
+            "required": true,
+            "description": "The heading names the region through aria-labelledby, so the visible and the spoken name match."
+          }
+        }
+      }
+    },
     "radial-menu": {
       "name": "RadialMenu",
       "description": "A menu whose items sit on a ring around a point, for up to eight quick actions that a pointer, a key, a voice command, a gesture or an agent can each reach. Use a dropdown menu for a longer list.",
