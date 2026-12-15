@@ -3,6 +3,7 @@
 import type { ReactNode, Ref } from "react";
 import { StyleSheet, Text, View, type ViewProps } from "react-native";
 
+import { CloseGlyphButton } from "../../../primitives/close-glyph-button";
 import { GlassSurface } from "../../../primitives/glass-surface";
 import { InteractivePressable } from "../../../primitives/interactive-pressable";
 import type { MaterialProps } from "../../../primitives/material";
@@ -10,6 +11,7 @@ import {
   ModalLayer,
   type ModalLayerCloseReason,
   type ModalLayerPresentationProps,
+  pageVeil,
 } from "../../../primitives/modal-layer";
 import { SurfaceText } from "../../../primitives/surface-text";
 import { typeStyle } from "../../../primitives/type-style";
@@ -47,14 +49,7 @@ const styles = StyleSheet.create({
   },
   actions: { flexDirection: "row" },
   backdrop: { flex: 1, justifyContent: "center" },
-  close: {
-    alignItems: "center",
-    justifyContent: "center",
-    position: "absolute",
-    right: 8,
-    top: 8,
-  },
-  closeGlyph: { fontSize: 20 },
+  closePin: { position: "absolute", right: 8, top: 8 },
   surface: { alignSelf: "center", maxWidth: 480, width: "92%" },
 });
 
@@ -97,13 +92,12 @@ function CompletionDialog({
       animationType={
         reduceMotion ? "none" : (presentationProps.animationType ?? "fade")
       }
-      contentProps={{
-        style: [styles.backdrop, { backgroundColor: theme.colors.muted }],
-      }}
+      contentProps={{ style: styles.backdrop }}
       keyboardAvoidingViewProps={{ style: styles.backdrop }}
       onClose={close}
       ref={ref}
       safeArea={safeArea}
+      scrimStyle={pageVeil(theme)}
       visible={visible}
     >
       <GlassSurface
@@ -129,18 +123,13 @@ function CompletionDialog({
         >
           {title}
         </SurfaceText>
-        <InteractivePressable
-          accessibilityLabel={closeLabel}
-          accessibilityRole="button"
+        <CloseGlyphButton
+          label={closeLabel}
           onPress={() => {
             close("requestClose");
           }}
-          style={styles.close}
-        >
-          <SurfaceText style={styles.closeGlyph} tone="muted">
-            ×
-          </SurfaceText>
-        </InteractivePressable>
+          style={styles.closePin}
+        />
         {typeof description === "string" || typeof description === "number" ? (
           <SurfaceText scale="bodySmall">{description}</SurfaceText>
         ) : description ? (
