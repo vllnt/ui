@@ -282,9 +282,10 @@ jobs:
           core="$shared"
           native="$shared|^(packages/ui-native/|apps/native-catalog/|scripts/check-atomic-levels)"
           web="$shared|^(packages/ui/|apps/registry/|apps/storybook/|scripts/check-atomic-levels|packages/ui-native/(registry|parity)\.json|CHANGELOG\.md|changelog\.d/)"
-          # What the generated renderers read: their sources, fixtures and packages, the three
-          # components they cover with their definitions, and the helpers and styles they bundle.
-          renderers="$shared|^(packages/ui-(wc|vue|svelte|solid)/|packages/ui/(package\.json|styles\.css|tailwind\.config\.ts|src/tailwind-preset\.ts|scripts/renderers/|scripts/lib/definition-generator\.ts|test/fixtures/renderers/|src/components/atoms/(badge|button|heading)/|src/lib/(component-definition|status-dot|cx|variants|utils|tailwind-merge-config|hit-area|focus-ring)\.ts))"
+          # The renderer gate builds all of packages/ui and packs it next to the generated renderer
+          # packages, and its isolation check imports scripts/renderer-dependencies.ts. A narrower
+          # path list drifts as the build gains inputs, so it runs on every web change.
+          renderers="$web|^(packages/ui-(wc|vue|svelte|solid)/|scripts/renderer-dependencies\.ts)"
           {
             if grep -qE "$core" <<< "$changed"; then echo "core=true"; else echo "core=false"; fi
             if grep -qE "$native" <<< "$changed"; then echo "native=true"; else echo "native=false"; fi

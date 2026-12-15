@@ -23,6 +23,15 @@ function stepScript(name) {
   return body.join("\n");
 }
 
+/** The text of one top-level job in ci.yml, from its key to the next job. */
+function jobBlock(id) {
+  const lines = workflow.split("\n");
+  const start = lines.findIndex((line) => line.trimEnd() === `  ${id}:`);
+  assert.notEqual(start, -1, `ci.yml has no job "${id}"`);
+  const end = lines.findIndex((line, index) => index > start && /^ {2}\S/.test(line) && !line.trimStart().startsWith("#"));
+  return lines.slice(start, end === -1 ? undefined : end).join("\n");
+}
+
 /** Run the "Detect affected areas" script on a throwaway repo whose head commit adds these files. */
 function detect(files, event = "pull_request") {
   const repo = mkdtempSync(join(tmpdir(), "ci-filter-"));
@@ -82,17 +91,28 @@ test("the generated packages and the renderer fixtures run the renderer gates", 
   assert.deepEqual(detect(["packages/ui/test/fixtures/renderers/wc/adapter.ts"]), only("true"));
 });
 
-test("each of the three components runs them and another component does not", () => {
-  for (const name of ["badge", "button", "heading"]) {
-    assert.equal(detect([`packages/ui/src/components/atoms/${name}/${name}.recipe.ts`]).renderers, "true", name);
-  }
-  assert.deepEqual(detect(["packages/ui/src/components/atoms/card/card.tsx"]), only("false"));
+test("any change under packages/ui runs them, because parity builds the whole package", () => {
+  const files = [
+    "packages/ui/src/components/atoms/badge/badge.recipe.ts",
+    "packages/ui/src/components/atoms/card/card.tsx",
+    "packages/ui/src/lib/component-definition.ts",
+    "packages/ui/src/lib/format-date.ts",
+    "packages/ui/src/lib/named.ts",
+    "packages/ui/src/lib/ui-sdk.tsx",
+    "packages/ui/src/lib/web-platform.ts",
+    "packages/ui/tsup.config.ts",
+    "packages/ui/postcss.config.mjs",
+    "packages/ui/tsconfig.build.json",
+    "packages/ui/scripts/write-subpaths.ts",
+    "packages/ui/scripts/minify-dist.mjs",
+    "packages/ui/scripts/generate-definitions.ts",
+  ];
+  assert.deepEqual(files.filter((file) => detect([file]).renderers !== "true"), []);
 });
 
-test("a definition or a bundled helper runs them and an unrelated helper does not", () => {
-  assert.equal(detect(["packages/ui/src/lib/component-definition.ts"]).renderers, "true");
-  assert.equal(detect(["packages/ui/src/lib/variants.ts"]).renderers, "true");
-  assert.equal(detect(["packages/ui/src/lib/format-date.ts"]).renderers, "false");
+test("the dependency check and the fonts the gate reads run them", () => {
+  const files = ["scripts/renderer-dependencies.ts", "apps/registry/assets/fonts/jetbrains-mono/JetBrainsMono-Medium.woff2"];
+  assert.deepEqual(files.filter((file) => detect([file]).renderers !== "true"), []);
 });
 
 test("a shared input runs every lane, the renderers included", () => {
@@ -103,7 +123,7 @@ test("a shared input runs every lane, the renderers included", () => {
 
 test("an unrelated change runs no renderer gate", () => {
   assert.deepEqual(detect(["docs/agents/PR_PLAYBOOK.md"]), { core: "false", native: "false", web: "false", renderers: "false" });
-  assert.deepEqual(detect(["apps/registry/app/page.tsx"]), only("false"));
+  assert.deepEqual(detect(["packages/ui-native/src/index.ts"]), { core: "false", native: "true", web: "false", renderers: "false" });
 });
 
 test("one renderer file among unrelated ones is enough", () => {
@@ -115,8 +135,10 @@ test("every push to main runs every lane", () => {
 });
 
 test("the renderer job runs on the filter output and the required gate waits for it", () => {
-  assert.match(workflow, /\n  renderers:\n    name: Renderer Gates \(Web Components\)\n    needs: changes\n    if: needs\.changes\.outputs\.renderers == 'true'\n/);
-  assert.match(workflow, /\n  required:\n[^]*?\n    needs: \[[^\]]*\brenderers\b[^\]]*\]\n/);
+  const job = jobBlock("renderers");
+  assert.match(job, /^\s+needs:\s*changes\s*$/m);
+  assert.match(job, /^\s+if:\s*needs\.changes\.outputs\.renderers\s*==\s*['"]true['"]\s*$/m);
+  assert.match(jobBlock("required"), /^\s+needs:\s*\[[^\]]*\brenderers\b[^\]]*\]/m);
 });
 
 test("required passes when every lane passed or was skipped as unaffected", () => {
