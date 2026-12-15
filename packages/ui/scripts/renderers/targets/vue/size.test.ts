@@ -13,7 +13,7 @@ test("each Vue entry stays within its recorded JS baseline", async () => {
   const directory = await mkdtemp(join(cache, "vue-size-test-"));
   try {
     const { source } = await bundleVue(directory);
-    for (const entry of ["./dist/index.js", "./dist/badge.js"]) {
+    for (const entry of ["./dist/index.js", "./dist/badge.js", "./dist/button.js", "./dist/heading.js"]) {
       const report = await measureRendererEntry(source, entry, `@vllnt/ui-vue ${entry}`, "vue", []);
       assert.match(report, /B raw \//);
     }
