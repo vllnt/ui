@@ -76,14 +76,14 @@ const HOLO_DEPTH_LIFT = {
   "z-4": 32,
 } as const satisfies Record<SceneDepth, number>;
 
-const warned = /* @__PURE__ */ new Set<string>();
+let warned = false;
 
 function warnCapped(): void {
-  const message = `[HoloPanel] A panel sits more than ${HOLO_MAX_GLASS_LAYERS} glass layers deep, so it draws solid. HOLO_MAX_GLASS_LAYERS is ${HOLO_MAX_GLASS_LAYERS}. Flatten the stack or set material="solid" on the outer panel.`;
-  if (!warned.has(message)) {
-    warned.add(message);
-    console.warn(message);
-  }
+  if (warned) return;
+  warned = true;
+  console.warn(
+    `[HoloPanel] A panel sits more than ${HOLO_MAX_GLASS_LAYERS} glass layers deep, so it draws solid. HOLO_MAX_GLASS_LAYERS is ${HOLO_MAX_GLASS_LAYERS}. Flatten the stack or set material="solid" on the outer panel.`,
+  );
 }
 
 type GlassLayer = {
@@ -155,7 +155,8 @@ PhaseStatus.displayName = "PhaseStatus";
  *
  * The web panel is a landmark. This one is a plain group, because React Native
  * has no region role, and the busy state sits on the status text, because
- * React Native has no `aria-busy`.
+ * React Native has no `aria-busy`. iOS does not speak an alert when it
+ * appears, so the error message also goes through the announce helper.
  */
 function HoloPanel({
   children,
@@ -174,6 +175,7 @@ function HoloPanel({
   const { glass, layers } = useGlassLayer(material);
   const status = phase === "error" ? undefined : phase;
   const lift = depth === undefined ? 0 : HOLO_DEPTH_LIFT[depth];
+  useAnnounceOnChange(error?.message);
 
   return (
     <GlassPanel

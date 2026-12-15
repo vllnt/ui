@@ -20,7 +20,7 @@ The registry installs the canary version of `@vllnt/ui`, because Holo Panel was 
 
 ## Accessibility
 
-On the web the panel is a `section` named by its heading, at the level you set with `headingLevel`. While the phase is `loading` or `streaming` it is `aria-busy`. A status region says only the phase, such as Loading or Streaming, and never the body. An error shows its message in an alert. Glass turns solid under reduced transparency, more contrast and forced colors, and when `material` is `solid`. A fourth nested glass panel draws solid, because `HOLO_MAX_GLASS_LAYERS` is 3. On native the panel is a plain group, not a landmark, so its heading and controls stay reachable. The phase word is visible text, and it is announced when it changes.
+On the web the panel is a `section` named by its heading, at the level you set with `headingLevel`. While the phase is `loading` or `streaming`, its body is `aria-busy`, and the status stays outside the body so a reader still says the phase. A status region says only the phase, such as Loading or Streaming, and never the body. An error shows its message in an alert. Glass turns solid under reduced transparency, more contrast and forced colors, and when `material` is `solid`. A fourth nested glass panel draws solid, because `HOLO_MAX_GLASS_LAYERS` is 3. On native the panel is a plain group, not a landmark, so its heading and controls stay reachable. The phase word is visible text, and it is announced when it changes.
 
 ## Source
 

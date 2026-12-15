@@ -3,6 +3,7 @@
 import {
   type ComponentPropsWithoutRef,
   createContext,
+  type CSSProperties,
   type ReactNode,
   type Ref,
   use,
@@ -69,22 +70,16 @@ const DEFAULT_LABELS = {
   streaming: "Streaming",
 } as const satisfies Record<HoloPhase, string>;
 
-const DEPTH_CLASSES = {
-  "z-0": "[--holo-lift:var(--depth-z-0-offset)]",
-  "z-1": "[--holo-lift:var(--depth-z-1-offset)]",
-  "z-2": "[--holo-lift:var(--depth-z-2-offset)]",
-  "z-3": "[--holo-lift:var(--depth-z-3-offset)]",
-  "z-4": "[--holo-lift:var(--depth-z-4-offset)]",
-} as const satisfies Record<HoloDepth, string>;
+type LiftStyle = CSSProperties & { "--holo-lift"?: string };
 
-const warned = /* @__PURE__ */ new Set<string>();
+let warned = false;
 
 const warnCapped = (): void => {
-  const message = `[HoloPanel] A panel sits more than ${HOLO_MAX_GLASS_LAYERS} glass layers deep, so it draws solid. HOLO_MAX_GLASS_LAYERS is ${HOLO_MAX_GLASS_LAYERS}. Flatten the stack or set material="solid" on the outer panel.`;
-  if (!warned.has(message)) {
-    warned.add(message);
-    console.warn(message);
-  }
+  if (warned) return;
+  warned = true;
+  console.warn(
+    `[HoloPanel] A panel sits more than ${HOLO_MAX_GLASS_LAYERS} glass layers deep, so it draws solid. HOLO_MAX_GLASS_LAYERS is ${HOLO_MAX_GLASS_LAYERS}. Flatten the stack or set material="solid" on the outer panel.`,
+  );
 };
 
 type GlassLayer = {
@@ -145,6 +140,7 @@ const HoloPanel = /* @__PURE__ */ named(
     material = "glass",
     phase,
     ref,
+    style,
     title,
     ...props
   }: HoloPanelProps) => {
@@ -153,14 +149,15 @@ const HoloPanel = /* @__PURE__ */ named(
     const Heading = `h${headingLevel}` as const;
     const busy = phase === "loading" || phase === "streaming";
     const status = phase === "error" ? undefined : phase;
+    const lifted: LiftStyle | undefined = depth
+      ? { "--holo-lift": `var(--depth-${depth}-offset)`, ...style }
+      : style;
 
     return (
       <section
-        aria-busy={busy || undefined}
         aria-labelledby={headingId}
         className={cx(
           "vllnt-glass vllnt-glass-dense rounded-2xl border p-4 translate-y-[calc(var(--holo-lift,0px)*-1)]",
-          depth && DEPTH_CLASSES[depth],
           className,
         )}
         data-capped={capped ? "" : undefined}
@@ -170,6 +167,7 @@ const HoloPanel = /* @__PURE__ */ named(
         data-material={glass ? "glass" : "solid"}
         data-phase={phase}
         ref={ref}
+        style={lifted}
         {...props}
       >
         <div className="flex items-baseline justify-between gap-2">
@@ -187,7 +185,9 @@ const HoloPanel = /* @__PURE__ */ named(
           </p>
         ) : null}
         <LayersContext value={layers}>
-          <div className="mt-2">{children}</div>
+          <div aria-busy={busy || undefined} className="mt-2">
+            {children}
+          </div>
         </LayersContext>
       </section>
     );

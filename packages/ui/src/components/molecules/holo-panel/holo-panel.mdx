@@ -58,8 +58,8 @@ Also accepts the other native `<section>` element props and the other props of `
 
 | Phase | The panel |
 | ----- | --------- |
-| `loading`, `streaming` | Sets `aria-busy` and says "Loading" or "Streaming" in its status region. |
-| `ready` | Clears `aria-busy` and says "Ready" to assistive technology only. |
+| `loading`, `streaming` | Sets `aria-busy` on the body, not on the panel, and says "Loading" or "Streaming" in its status region. |
+| `ready` | Clears `aria-busy` on the body and says "Ready" to assistive technology only. |
 | `error` | Shows `error.message` in an alert. `error.code` becomes `data-error-code`. |
 
 The status region holds the phase and never the body. Set `labels` for other words, such as `{ loading: 'Chargement' }`.

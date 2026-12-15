@@ -102,6 +102,7 @@ async function flushAnnouncements(): Promise<void> {
 
 afterEach(() => {
   jest.restoreAllMocks();
+  jest.clearAllMocks();
 });
 
 describe("HoloPanel structure", () => {
@@ -221,6 +222,36 @@ describe("HoloPanel announcements", () => {
     await flushAnnouncements();
     expect(speak).toHaveBeenCalledTimes(2);
     expect(speak).toHaveBeenLastCalledWith("Ready");
+  });
+
+  it("speaks the problem message when the phase becomes error, because iOS does not speak an alert", async () => {
+    const speak = jest.spyOn(AccessibilityInfo, "announceForAccessibility");
+    const fake = fakeService();
+    const at = (props: PanelProps) => (
+      <GlassHarness fake={fake}>{panelOf(props)}</GlassHarness>
+    );
+    mockedRenderer.mockReturnValue(GLASS_RENDERER);
+    render(at({ phase: "streaming" }));
+    await settlePreferences();
+    await flushAnnouncements();
+    expect(speak).not.toHaveBeenCalled();
+
+    const error = { code: "stream-mismatch", message: "The stream stopped." };
+    screen.rerender(at({ error, phase: "error" }));
+    await flushAnnouncements();
+    expect(speak).toHaveBeenCalledTimes(1);
+    expect(speak).toHaveBeenLastCalledWith("The stream stopped.");
+
+    screen.rerender(at({ error, phase: "error" }));
+    await flushAnnouncements();
+    expect(speak).toHaveBeenCalledTimes(1);
+
+    screen.rerender(
+      at({ error: { message: "The source timed out." }, phase: "error" }),
+    );
+    await flushAnnouncements();
+    expect(speak).toHaveBeenCalledTimes(2);
+    expect(speak).toHaveBeenLastCalledWith("The source timed out.");
   });
 });
 

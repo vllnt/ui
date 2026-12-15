@@ -144,7 +144,7 @@ test.describe("HoloPanel glass layers", () => {
 });
 
 test.describe("HoloPanel phase", () => {
-  test("a screen reader hears the phase, and the panel is busy only while it loads or streams", async ({
+  test("a screen reader hears the phase, and the body is busy only while it loads or streams", async ({
     mount,
     page,
   }) => {
@@ -155,12 +155,13 @@ test.describe("HoloPanel phase", () => {
       ["Streaming panel", "Streaming"],
     ] as const) {
       const panel = page.getByRole("region", { name });
-      await expect(panel).toHaveAttribute("aria-busy", "true");
+      await expect(panel.locator('[aria-busy="true"]')).toHaveCount(1);
+      await expect(panel).not.toHaveAttribute("aria-busy");
       await expect(panel.getByRole("status")).toHaveText(text);
     }
 
     const ready = page.getByRole("region", { name: "Ready panel" });
-    await expect(ready).not.toHaveAttribute("aria-busy", "true");
+    await expect(ready.locator('[aria-busy="true"]')).toHaveCount(0);
     await expect(ready.getByRole("status")).toHaveText("Ready");
   });
 
@@ -175,7 +176,7 @@ test.describe("HoloPanel phase", () => {
       "The source did not answer.",
     );
     await expect(failed).toHaveAttribute("data-error-code", "timeout");
-    await expect(failed).not.toHaveAttribute("aria-busy", "true");
+    await expect(failed.locator('[aria-busy="true"]')).toHaveCount(0);
     await expect(failed.getByText("Partial text")).toBeVisible();
     expect(await axeViolations(page)).toEqual([]);
   });

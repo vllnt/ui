@@ -17,7 +17,7 @@
       "exports": "*",
       "maxBytes": 379500,
       "maxGzipBytes": 105764,
-      "reason": "Every export, tree shaken. Measured 376,923 B minified and 104,675 B gzip with GlassPanel and HoloPanel in the barrel; the earlier minified cap was 375,600 B. The new cap is 0.7% over the measurement. The gzip cap stays, because it still has room."
+      "reason": "Every export, tree shaken. Measured 376,937 B minified and 104,680 B gzip with GlassPanel and HoloPanel in the barrel; the earlier minified cap was 375,600 B. The new cap is 0.7% over the measurement. The gzip cap stays, because it still has room."
     }
   ],
   "importWalk": {
@@ -44,7 +44,7 @@
       {
         "entry": ".",
         "maxBytes": 861500,
-        "reason": "Measured 857,209 B in 225 files, plus 0.5%. The 6,209 B over the old 851,000 B budget is 1,818 B from #1302 (the per-corner radii, the per-edge hairlines (hairlineEdges) and the four drawer edge layouts in glass-surface, Drawer and Sheet) and 4,391 B from the GlassPanel and HoloPanel modules this change adds to the root."
+        "reason": "Measured 857,187 B in 225 files, plus 0.5%. The 6,187 B over the old 851,000 B budget is 1,818 B from #1302 (the per-corner radii, the per-edge hairlines (hairlineEdges) and the four drawer edge layouts in glass-surface, Drawer and Sheet) and 4,369 B from the GlassPanel and HoloPanel modules this change adds to the root."
       },
       { "entry": "./theme", "maxBytes": 14150 },
       { "entry": "./button", "maxBytes": 28300 },
@@ -55,8 +55,8 @@
       },
       {
         "entry": "./holo-panel",
-        "maxBytes": 33761,
-        "reason": "Measured 32,777 B in 17 files, plus 3%. That is twice the plan's 16 KB target, which was set too low: the glass pipeline (GlassSurface, availability, renderer, peers, context) and the theme already make GlassPanel alone 22,818 B. HoloPanel adds 9,959 B on top: its own module 3,928 B, the announce helper in accessibility 3,034 B, Text with its colour and font helpers 2,088 B and Heading 885 B. 9,282 B of the total is the @vllnt/ui-core theme every entry pays. The ./* cap would let it grow to 55,700 B."
+        "maxBytes": 33738,
+        "reason": "Measured 32,755 B in 17 files, plus 3%. That is twice the plan's 16 KB target, which was set too low: the glass pipeline (GlassSurface, availability, renderer, peers, context) and the theme already make GlassPanel alone 22,818 B. HoloPanel adds 9,937 B on top: its own module 3,906 B, the announce helper in accessibility 3,034 B, Text with its colour and font helpers 2,088 B and Heading 885 B. 9,282 B of the total is the @vllnt/ui-core theme every entry pays. The ./* cap would let it grow to 55,700 B."
       },
       {
         "entry": "./intent-scope",

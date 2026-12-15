@@ -108,6 +108,24 @@ describe("HoloPanel structure", () => {
     );
     expect(screen.getByRole("region")).toHaveAttribute("data-depth", "z-3");
   });
+
+  it("lifts by the depth token and keeps the caller's style", () => {
+    const { rerender } = render(<HoloPanel title="Forecast">body</HoloPanel>);
+    expect(
+      screen.getByRole("region").style.getPropertyValue("--holo-lift"),
+    ).toBe("");
+
+    rerender(
+      <HoloPanel depth="z-3" style={{ opacity: 0.5 }} title="Forecast">
+        body
+      </HoloPanel>,
+    );
+    const region = screen.getByRole("region");
+    expect(region.style.getPropertyValue("--holo-lift")).toBe(
+      "var(--depth-z-3-offset)",
+    );
+    expect(region.style.opacity).toBe("0.5");
+  });
 });
 
 describe("HoloPanel phase", () => {
@@ -118,8 +136,19 @@ describe("HoloPanel phase", () => {
       </HoloPanel>,
     );
 
-    expect(screen.getByRole("region")).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByText("body")).toHaveAttribute("aria-busy", "true");
     expect(screen.getByRole("region")).toHaveAttribute("data-phase", phase);
+  });
+
+  it("keeps the status outside the busy body, so a reader still says the phase", () => {
+    render(
+      <HoloPanel phase="streaming" title="Forecast">
+        body
+      </HoloPanel>,
+    );
+
+    expect(screen.getByRole("region")).not.toHaveAttribute("aria-busy");
+    expect(screen.getByRole("status").closest("[aria-busy]")).toBeNull();
   });
 
   it.each([undefined, "ready"] as const)("is not busy when %s", (phase) => {
@@ -129,7 +158,7 @@ describe("HoloPanel phase", () => {
       </HoloPanel>,
     );
 
-    expect(screen.getByRole("region")).not.toHaveAttribute("aria-busy");
+    expect(screen.getByText("body")).not.toHaveAttribute("aria-busy");
   });
 
   it("names the phase in a status region that holds nothing else", () => {
@@ -221,7 +250,7 @@ describe("HoloPanel error", () => {
       "data-error-code",
       "stream-mismatch",
     );
-    expect(screen.getByRole("region")).not.toHaveAttribute("aria-busy");
+    expect(screen.getByText("body")).not.toHaveAttribute("aria-busy");
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
 

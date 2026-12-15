@@ -4721,7 +4721,7 @@
           "role=status",
           "role=alert"
         ],
-        "notes": "Not interactive. The panel is a section named by its visible heading, at the level you set. While the phase is loading or streaming it is aria-busy. A status region says only the phase, such as Loading or Streaming, and never the body, so streamed text is not read out word by word. An error shows its message in an alert. Glass turns solid under reduced transparency, more contrast, forced colors and when material is solid, and a fourth nested glass panel draws solid."
+        "notes": "Not interactive. The panel is a section named by its visible heading, at the level you set. While the phase is loading or streaming its body is aria-busy, and the status stays outside the body so a reader still says the phase. A status region says only the phase, such as Loading or Streaming, and never the body, so streamed text is not read out word by word. An error shows its message in an alert. Glass turns solid under reduced transparency, more contrast, forced colors and when material is solid, and a fourth nested glass panel draws solid."
       },
       "meta": {
         "vllntUi": {

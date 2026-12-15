@@ -1082,7 +1082,7 @@
       "status": "native-0.1.0",
       "category": "layout",
       "source": "src/components/molecules/holo-panel/holo-panel.tsx",
-      "note": "The same title, phase, error, depth, labels and material props, on a native GlassPanel. It is a plain group, not a region (React Native has none), and the busy state sits on the status text, which stays visible because React Native has no visually hidden text. A change of phase is announced through the announce helper, on both platforms. `headingLevel` is accepted for the same props as web, and no screen reader speaks the level. `depth` moves the panel up by the token's points. It takes View props and `style` where web takes section props and `className`."
+      "note": "The same title, phase, error, depth, labels and material props, on a native GlassPanel. It is a plain group, not a region (React Native has none), and the busy state sits on the status text, which stays visible because React Native has no visually hidden text. A change of phase, and an error message, is announced through the announce helper, on both platforms, because iOS does not speak an alert. `headingLevel` is accepted for the same props as web, and no screen reader speaks the level. `depth` moves the panel up by the token's points. It takes View props and `style` where web takes section props and `className`."
     },
     {
       "name": "horizontal-scroll-row",
