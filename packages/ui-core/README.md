@@ -33,6 +33,16 @@ const theme = createNativeTheme("dark", {
 
 Exports include the authored token object, generated React Native-compatible themes, the component contracts with their types and validator, and renderer-neutral option unions (`ButtonVariant`, `ButtonSize`, and so on) derived from the contracts. The JSON files are also available from `@vllnt/ui-core/tokens.json`, `@vllnt/ui-core/tokens.schema.json`, `@vllnt/ui-core/contracts.json` and `@vllnt/ui-core/contracts.schema.json`, and `@vllnt/ui-core/package.json` gives the installed version.
 
+The `glass` override tunes the glass material. Name the tokens to change; the rest keep their generated value. `glass.solid` tunes the opaque fallback on its own:
+
+```ts
+const theme = createNativeTheme("light", {
+  glass: { tint: { top: "#ffffffcc" }, solid: { hairline: "#d4d4d4" } },
+});
+```
+
+`Material` (`"glass" | "solid"`) is the type of the `material` prop on every glass-capable component. A type test locks it to the `material` values of the `glass-card` and `glass-panel` contracts, so web and native read one definition. `@vllnt/ui-native` imports it from here. `@vllnt/ui` lists this package as a development dependency only, so its published types keep a copy of the union that a type test locks to this one.
+
 A renderer that only needs the native themes can import `createNativeTheme`, `lightTheme`, `darkTheme` and their types from `@vllnt/ui-core/theme`. That entry loads the native tokens only, not the web tokens, contracts or Tamagui tables, which keeps bundles small in bundlers that do not tree-shake, such as Metro.
 
 `packages/design/tokens.json` and `packages/design/component-contracts.json` are the authored sources. Run `pnpm -F @vllnt/design-source tokens:generate` after changing either file. Generated artifacts are committed and checked for drift in CI.
@@ -178,5 +188,7 @@ What the drift check does not cover:
 
 - **Defaults.** Types cannot see a prop's default value, so `default` in a contract is documentation that review keeps true, not a checked fact.
 - **Redeclared host attributes.** Props the renderer forwards (`TInherited`, such as `<button>` attributes on web) need no contract entry, so web may redeclare one, for example to narrow `type`, without the check noticing.
+
+GlassCard and GlassPanel are web-only contracts for now: one `material` prop each, with a web drift check. A native entry joins them when the native glass components ship.
 
 Button and Badge are full contracts. Both have a web drift check, and Button also has a native one. Card, Heading and Text list their portable options only, and have no drift check yet.
