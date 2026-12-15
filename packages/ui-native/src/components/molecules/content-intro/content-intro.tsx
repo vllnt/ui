@@ -218,7 +218,7 @@ function ContentIntroFooter({
     <GlassSurface
       material={material}
       style={{
-        borderRadius: theme.radius.md,
+        borderRadius: 0,
         gap: theme.spacing[3],
         padding: theme.spacing[4],
       }}
