@@ -3,12 +3,29 @@ import { cp, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
-import { build, type Metafile } from "esbuild";
+import { build, type Metafile, type Plugin } from "esbuild";
 
 import budgets from "../budgets.json" with { type: "json" };
 import { checkRendererCssSize, measureRendererEntry } from "../size.ts";
 
 const baselines: Readonly<Record<string, { bytes: number }>> = budgets.js.baselines;
+
+/** Where and how the growth gate pads a packed Badge entry. */
+export interface SizeProbe {
+  /** The packed file the Badge entry bundles. */
+  entry: string;
+  /** What bundling the entry needs besides esbuild itself. */
+  plugins: Plugin[];
+  /** The file's source with a constant of `length` bytes that the bundle keeps. */
+  pad(original: string, length: number): string;
+}
+
+/** The probe for a renderer whose Badge entry is a script: an exported constant. */
+export const scriptProbe: SizeProbe = {
+  entry: "./dist/badge.js",
+  plugins: [],
+  pad: (original, length) => `${original}\nexport const growthProbe = ${JSON.stringify("x".repeat(length))};\n`,
+};
 
 /** A renderer build must read exactly its own sources, and no chunk may repeat one of them. */
 export function assertBuildSources(metafile: Metafile, expected: readonly string[], label: string) {
@@ -21,11 +38,11 @@ export function assertBuildSources(metafile: Metafile, expected: readonly string
   }
 }
 
-/** Bundle one packed entry with only its framework external, and size it the way the size gate does. */
-export async function entrySize(directory: string, name: string, peer?: string) {
+/** Bundle one packed entry, such as `dist/badge.js`, with only its framework external, and size it the way the size gate does. */
+export async function entrySize(directory: string, entry: string, peer?: string, plugins: Plugin[] = []) {
   const { outputFiles: [output] } = await build({
     absWorkingDir: directory,
-    entryPoints: [`dist/${name}.js`],
+    entryPoints: [entry],
     bundle: true,
     format: "esm",
     platform: "browser",
@@ -33,8 +50,9 @@ export async function entrySize(directory: string, name: string, peer?: string) 
     external: peer ? [peer] : [],
     minify: true,
     write: false,
+    plugins,
   });
-  assert.ok(output, `${name} produced no output`);
+  assert.ok(output, `${entry} produced no output`);
   return { bytes: output.contents.byteLength, gzipBytes: gzipSync(output.contents, { level: 9 }).length };
 }
 
@@ -52,10 +70,11 @@ export function cssAtGrowth(css: string, growth: number) {
  * @param scratch - A new directory for the padded copy.
  * @param name - The package name, as the baselines label it.
  * @param peer - The framework the entry leaves external.
+ * @param probe - Which file to pad and how.
  */
-export async function checkGrowthBoundaries(packed: string, scratch: string, name: string, peer?: string) {
+export async function checkGrowthBoundaries(packed: string, scratch: string, name: string, peer?: string, probe = scriptProbe) {
   await cp(packed, scratch, { recursive: true });
-  const entry = "./dist/badge.js";
+  const { entry, pad, plugins } = probe;
   const label = `${name} ${entry}`;
   const baseline = baselines[label];
   assert.ok(baseline, `${label} has no JS size baseline.`);
@@ -63,15 +82,14 @@ export async function checkGrowthBoundaries(packed: string, scratch: string, nam
   const original = await readFile(path, "utf8");
   const css = await readFile(join(scratch, "dist/styles.css"), "utf8");
   const growth = budgets.js.maxGrowthBytes;
-  const padding = (length: number) => `${original}\nexport const growthProbe = ${JSON.stringify("x".repeat(length))};\n`;
-  await writeFile(path, padding(growth));
-  const { bytes } = await entrySize(scratch, "badge", peer);
-  const length = baseline.bytes + 2 * growth - bytes;
-  await writeFile(path, padding(length));
-  assert.equal((await entrySize(scratch, "badge", peer)).bytes, baseline.bytes + growth);
-  await measureRendererEntry(scratch, entry, label, peer, []);
-  await writeFile(path, padding(length + 1));
-  await assert.rejects(measureRendererEntry(scratch, entry, label, peer, []), /JS growth 513 B raw .* exceeds 512 B/);
+  const size = async () => (await entrySize(scratch, entry, peer, plugins)).bytes;
+  await writeFile(path, pad(original, growth));
+  const length = baseline.bytes + 2 * growth - await size();
+  await writeFile(path, pad(original, length));
+  assert.equal(await size(), baseline.bytes + growth);
+  await measureRendererEntry(scratch, entry, label, peer, plugins);
+  await writeFile(path, pad(original, length + 1));
+  await assert.rejects(measureRendererEntry(scratch, entry, label, peer, plugins), /JS growth 513 B raw .* exceeds 512 B/);
   const cssGrowth = budgets.css.maxGrowthBytes;
   checkRendererCssSize(cssAtGrowth(css, cssGrowth));
   assert.throws(() => checkRendererCssSize(cssAtGrowth(css, cssGrowth + 1)), /CSS grew by more than 512 B/);
@@ -94,6 +112,6 @@ export async function measureEntries(source: string, metafile: Metafile, entries
       }
     }
     collect(`dist/${name}.js`);
-    console.log(JSON.stringify({ entry: name, ...await entrySize(source, name, peer), splitBytes: bytes }));
+    console.log(JSON.stringify({ entry: name, ...await entrySize(source, `dist/${name}.js`, peer), splitBytes: bytes }));
   }
 }

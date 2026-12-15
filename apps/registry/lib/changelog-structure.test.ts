@@ -34,6 +34,7 @@ const SECTION_ORDER = [
 const repoRoot = path.join(process.cwd(), "..", "..");
 
 const DIRECTORIES = {
+  core: "packages/ui-core",
   package: "packages/ui",
   root: ".",
 } as const;
@@ -41,6 +42,8 @@ const DIRECTORIES = {
 type FileKey = keyof typeof DIRECTORIES;
 
 const FILE_KEYS: readonly FileKey[] = ["root", "package"];
+
+const FRAGMENT_KEYS: readonly FileKey[] = ["root", "package", "core"];
 
 /** The changelog as readers see it: fragments rendered into `[Unreleased]`. */
 function rendered(file: FileKey): string {
@@ -180,10 +183,24 @@ describe("changelog structure", () => {
     expect(line).toMatch(/\*\*\d+\*\*\s*\(up from\s*\d+\)/i);
   });
 
-  it.each(FILE_KEYS)(
+  it.each(FRAGMENT_KEYS)(
     "%s: [Unreleased] is written only by changelog.d/ fragments, and each fragment is valid",
     (file) => {
       expect(checkChangelog(repoRoot, DIRECTORIES[file])).toEqual([]);
     },
   );
+
+  it("core: the 0.1.0 notes sit in one section, Breaking first, in Keep a Changelog order", () => {
+    const sections = entryBlocks("core").filter((block) =>
+      block.startsWith("## [0.1.0]"),
+    );
+    const titles = sectionTitles(sections[0] ?? "");
+    const positions = titles.map((title) => SECTION_ORDER.indexOf(title));
+
+    expect(sections).toHaveLength(1);
+    expect(titles[0]).toBe("Breaking");
+    expect(positions).not.toContain(-1);
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
+    expect(new Set(positions).size).toBe(positions.length);
+  });
 });

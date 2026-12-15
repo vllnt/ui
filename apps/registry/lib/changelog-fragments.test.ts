@@ -17,6 +17,7 @@ import {
   parseFragment,
   previewUnreleased,
   readRenderedChangelog,
+  releaseDirectories,
 } from "@/lib/changelog-fragments";
 
 const HEADER =
@@ -42,6 +43,7 @@ beforeEach(() => {
   repoRoot = mkdtempSync(path.join(tmpdir(), "changelog-fragments-"));
   write("CHANGELOG.md", HEADER);
   write("packages/ui/CHANGELOG.md", HEADER);
+  write("packages/ui-core/CHANGELOG.md", HEADER);
 });
 
 afterEach(() => {
@@ -244,5 +246,79 @@ describe("assembleChangelog", () => {
     [{ date: "10 Dec", version: "0.5.0" }, "Date must be YYYY-MM-DD"],
   ])("rejects %j", (release, message) => {
     expect(() => assembleChangelog(repoRoot, ".", release)).toThrow(message);
+  });
+});
+
+describe("the ui-core changelog", () => {
+  it("renders its fragments into [Unreleased], one blank line between entries", () => {
+    write("packages/ui-core/changelog.d/a.md", fragment("Added", "- A add."));
+    write("packages/ui-core/changelog.d/b.md", fragment("Added", "- B add."));
+    write("packages/ui-core/changelog.d/c.md", fragment("Fixed", "- C fix."));
+
+    expect(readRenderedChangelog(repoRoot, "packages/ui-core")).toBe(
+      "# Changelog\n\n## [Unreleased]\n\n### Added\n\n- A add.\n\n- B add.\n\n### Fixed\n\n- C fix.\n\n## [0.4.0] - 2026-12-03\n\n### Added\n\n- Old entry.\n",
+    );
+  });
+
+  it("fails a hand-edited [Unreleased] and a bad fragment", () => {
+    write(
+      "packages/ui-core/CHANGELOG.md",
+      HEADER.replace(
+        "## [Unreleased]\n",
+        "## [Unreleased]\n\n### Fixed\n\n- Hand.\n",
+      ),
+    );
+    write("packages/ui-core/changelog.d/a.md", fragment("Feature", "- A."));
+
+    expect(checkChangelog(repoRoot, "packages/ui-core")).toEqual([
+      expect.stringContaining(
+        'keep "## [Unreleased]" empty. Move each entry into its own packages/ui-core/changelog.d/<slug>.md',
+      ),
+      expect.stringContaining("packages/ui-core/changelog.d/a.md"),
+    ]);
+  });
+
+  it("tells a release that finds fragments to name the folder", () => {
+    write("packages/ui-core/changelog.d/a.md", fragment("Added", "- A add."));
+
+    expect(
+      checkChangelog(repoRoot, "packages/ui-core", { release: true }),
+    ).toEqual([
+      expect.stringContaining(
+        "pnpm changelog:assemble <x.y.z> packages/ui-core",
+      ),
+    ]);
+  });
+
+  it("folds its fragments into a release section left undated", () => {
+    write("packages/ui-core/changelog.d/a.md", fragment("Added", "- A add."));
+
+    expect(
+      assembleChangelog(repoRoot, "packages/ui-core", {
+        date: "Unreleased",
+        version: "0.5.0",
+      }),
+    ).toBe(1);
+    expect(read("packages/ui-core/CHANGELOG.md")).toBe(
+      "# Changelog\n\n## [Unreleased]\n\n## [0.5.0] - Unreleased\n\n### Added\n\n- A add.\n\n## [0.4.0] - 2026-12-03\n\n### Added\n\n- Old entry.\n",
+    );
+  });
+});
+
+describe("releaseDirectories", () => {
+  it("names the changelogs that release with the web version when no folder is given", () => {
+    expect(releaseDirectories()).toEqual([".", "packages/ui"]);
+  });
+
+  it("names only the folder asked for, even one that has its own version", () => {
+    expect(releaseDirectories("packages/ui-core")).toEqual([
+      "packages/ui-core",
+    ]);
+  });
+
+  it("rejects a folder that takes no fragments", () => {
+    expect(() => releaseDirectories("packages/ui-native")).toThrow(
+      "packages/ui-native takes no changelog fragments",
+    );
   });
 });
