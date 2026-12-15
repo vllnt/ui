@@ -5633,7 +5633,7 @@
   },
   "radial-menu": {
     "category": "overlay",
-    "defaultStoryId": "core-radialmenu--default",
+    "defaultStoryId": "overlay-radialmenu--default",
     "description": "Up to eight quick actions on a ring around a point, reachable by pointer, key, voice, gesture or agent.",
     "name": "radial-menu",
     "platforms": [
@@ -5641,23 +5641,23 @@
     ],
     "stories": [
       {
-        "id": "core-radialmenu--default",
+        "id": "overlay-radialmenu--default",
         "name": "Default"
       },
       {
-        "id": "core-radialmenu--arc",
+        "id": "overlay-radialmenu--arc",
         "name": "Arc"
       },
       {
-        "id": "core-radialmenu--with-disabled-item",
+        "id": "overlay-radialmenu--with-disabled-item",
         "name": "With Disabled Item"
       },
       {
-        "id": "core-radialmenu--danger-item",
+        "id": "overlay-radialmenu--danger-item",
         "name": "Danger Item"
       },
       {
-        "id": "core-radialmenu--controlled",
+        "id": "overlay-radialmenu--controlled",
         "name": "Controlled"
       }
     ],

@@ -16,7 +16,7 @@ const meta = {
   },
   component: RadialMenu,
   decorators: [withWrapper("relative h-80 w-full bg-muted/30")],
-  title: "Core/RadialMenu",
+  title: "Overlay/RadialMenu",
 } satisfies Meta<typeof RadialMenu>;
 
 export default meta;
