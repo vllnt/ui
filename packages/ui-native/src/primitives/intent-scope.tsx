@@ -45,30 +45,42 @@ export type IntentTargetOptions = {
 
 type Take = (intent: InputIntent) => boolean;
 
+type Taker = { readonly age: number; readonly take: Take };
+
 type Registry = {
+  /** An age newer than every age given before. */
+  readonly age: () => number;
   readonly dispatch: (intent: InputIntent) => IntentResult;
-  readonly register: (take: Take) => () => void;
+  readonly register: (take: Take, age: number) => () => void;
 };
 
 function createRegistry(): Registry {
-  let takers: readonly Take[] = [];
+  let clock = 0;
+  let takers: readonly Taker[] = [];
   return {
+    age: () => {
+      clock += 1;
+      return clock;
+    },
     dispatch: (intent) =>
-      [...takers].reverse().some((take) => take(intent))
+      [...takers]
+        .sort((first, second) => second.age - first.age)
+        .some(({ take }) => take(intent))
         ? "handled"
         : "ignored",
-    register: (take) => {
-      takers = [...takers, take];
+    register: (take, age) => {
+      const taker = { age, take };
+      takers = [...takers, taker];
       return () => {
-        takers = takers.filter((item) => item !== take);
+        takers = takers.filter((item) => item !== taker);
       };
     },
   };
 }
 
-const ScopeContext = /* @__PURE__ */ createContext<
-  Registry["register"] | undefined
->(undefined);
+const ScopeContext = /* @__PURE__ */ createContext<Registry | undefined>(
+  undefined,
+);
 
 /** Keeps the latest value in a ref that handlers read at call time. */
 function useLatest<TValue>(value: TValue): { readonly current: TValue } {
@@ -128,13 +140,16 @@ export function IntentScope({
       });
     };
   }, [latest, providers, registry]);
-  return <ScopeContext value={registry.register}>{children}</ScopeContext>;
+  return <ScopeContext value={registry}>{children}</ScopeContext>;
 }
 
 /**
  * Registers what a component does for each intent. The newest active target
- * that has a handler for the intent runs it; a target that turns active again
- * is the newest. An intent that names a `target` skips a target whose `labels`
+ * that has a handler for the intent runs it. Targets that mount together are
+ * ordered as they render: a target inside another is newer than the one around
+ * it, so `dismiss` closes the innermost layer first, and a later sibling is
+ * newer than an earlier one. A target that turns active again is the newest of
+ * all. An intent that names a `target` skips a target whose `labels`
  * lack that label, compared in the form `normalizeIntentTarget` gives, from
  * `@vllnt/ui-core/spatial`. Outside an {@link IntentScope} it does nothing.
  *
@@ -149,8 +164,11 @@ export function useIntentTarget(
   handlers: IntentHandlers,
   { active = true, labels }: IntentTargetOptions = {},
 ): void {
-  const register = use(ScopeContext);
+  const registry = use(ScopeContext);
   const latest = useLatest({ handlers, labels });
+  const age = useRef<number>(undefined);
+  age.current ??= registry?.age() ?? 0;
+  const idle = useRef(false);
   const take = useCallback(
     (intent: InputIntent): boolean => {
       const { handlers: current, labels: names } = latest.current;
@@ -163,8 +181,14 @@ export function useIntentTarget(
     },
     [latest],
   );
-  useEffect(
-    () => (active && register !== undefined ? register(take) : undefined),
-    [active, register, take],
-  );
+  useEffect(() => {
+    if (!active) idle.current = true;
+    else if (idle.current) {
+      idle.current = false;
+      age.current = registry?.age() ?? 0;
+    }
+    return active && registry !== undefined
+      ? registry.register(take, age.current ?? 0)
+      : undefined;
+  }, [active, registry, take]);
 }

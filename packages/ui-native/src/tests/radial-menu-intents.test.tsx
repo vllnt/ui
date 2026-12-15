@@ -1,3 +1,4 @@
+import { type ReactNode, useState } from "react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -8,7 +9,7 @@ import {
   type InputIntentName,
   inputIntents,
 } from "@vllnt/ui-core/spatial";
-import { AccessibilityInfo } from "react-native";
+import { AccessibilityInfo, Pressable } from "react-native";
 
 import {
   RadialMenu,
@@ -397,6 +398,117 @@ describe("IntentScope with RadialMenu", () => {
     }
     expect(() => renderThemed(<Probe />)).not.toThrow();
     expect(handled).not.toHaveBeenCalled();
+  });
+
+  it("says ignored for next, previous and activate when no item can run", () => {
+    const log: Seen = [];
+    const provider = createManualIntentProvider();
+    const providers = [provider];
+    renderThemed(
+      <IntentScope
+        onIntent={(intent, result) => {
+          log.push(`${intent.intent}:${result}`);
+        }}
+        providers={providers}
+      >
+        <RadialMenu defaultOpen label="Nothing to run" testID="blocked">
+          <RadialMenuItem disabled label="Archive" value="archive" />
+        </RadialMenu>
+      </IntentScope>,
+    );
+    act(() => {
+      (["next", "previous", "activate"] as const).forEach((intent) => {
+        provider.send({ intent, source: "voice" });
+      });
+    });
+    expect(log).toEqual([
+      "next:ignored",
+      "previous:ignored",
+      "activate:ignored",
+    ]);
+    act(() => {
+      provider.send({ intent: "dismiss", source: "voice" });
+    });
+    expect(log.at(-1)).toBe("dismiss:handled");
+    expect(screen.queryByTestId("blocked")).toBeNull();
+  });
+
+  it("lets the innermost target answer dismiss, even when both mount together", () => {
+    const calls: string[] = [];
+    const provider = createManualIntentProvider();
+    const providers = [provider];
+    function Layer({
+      children,
+      name,
+    }: {
+      readonly children?: ReactNode;
+      readonly name: string;
+    }) {
+      useIntentTarget({
+        dismiss: () => {
+          calls.push(name);
+        },
+      });
+      return children;
+    }
+    renderThemed(
+      <IntentScope providers={providers}>
+        <Layer name="outer">
+          <Layer name="inner" />
+        </Layer>
+      </IntentScope>,
+    );
+    act(() => {
+      provider.send({ intent: "dismiss", source: "agent" });
+    });
+    expect(calls).toEqual(["inner"]);
+  });
+
+  it("makes a target that turns active again the newest, even above a target inside it", () => {
+    const calls: string[] = [];
+    const provider = createManualIntentProvider();
+    const providers = [provider];
+    function Layer({
+      children,
+      name,
+    }: {
+      readonly children?: ReactNode;
+      readonly name: string;
+    }) {
+      const [active, setActive] = useState(true);
+      useIntentTarget(
+        {
+          dismiss: () => {
+            calls.push(name);
+          },
+        },
+        { active },
+      );
+      return (
+        <>
+          <Pressable
+            accessibilityLabel={`toggle ${name}`}
+            onPress={() => {
+              setActive((current) => !current);
+            }}
+          />
+          {children}
+        </>
+      );
+    }
+    renderThemed(
+      <IntentScope providers={providers}>
+        <Layer name="outer">
+          <Layer name="inner" />
+        </Layer>
+      </IntentScope>,
+    );
+    fireEvent.press(screen.getByLabelText("toggle outer"));
+    fireEvent.press(screen.getByLabelText("toggle outer"));
+    act(() => {
+      provider.send({ intent: "dismiss", source: "agent" });
+    });
+    expect(calls).toEqual(["outer"]);
   });
 
   it("lets the newest active target answer first", () => {
