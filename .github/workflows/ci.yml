@@ -429,7 +429,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.renderers == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -455,6 +455,12 @@ jobs:
 
       - name: Install Playwright browsers
         run: pnpm -F @vllnt/ui exec playwright install --with-deps chromium
+
+      # `verify` does not run these: slot attribute merging, the empty class fix, prop validators
+      # and "no Vue warnings" are guarded only here.
+      - name: Run the Vue unit tests
+        if: matrix.target == 'vue'
+        run: pnpm renderers test vue
 
       # Prints the result manifest (SHA, package hashes, case ids, environment) to the log. On a
       # failure the paired screenshots, diffs and DOM land in the evidence directory.

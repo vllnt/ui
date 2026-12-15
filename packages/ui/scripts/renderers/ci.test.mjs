@@ -164,6 +164,18 @@ test("each leg keeps its check name, verifies its own target and uploads its own
   assert.doesNotMatch(job, /pnpm renderers verify wc/);
 });
 
+test("the Vue leg runs the Vue unit tests after the browsers install and before it verifies", () => {
+  const steps = jobBlock("renderers").split(/^ {6}- /m).slice(1);
+  const at = (pattern) => steps.findIndex((step) => pattern.test(step));
+  const install = at(/playwright install/);
+  const unit = at(/^\s*run:\s*pnpm renderers test vue\s*$/m);
+  const verify = at(/pnpm renderers verify/);
+  assert.notEqual(unit, -1, "the renderer job has no step that runs `pnpm renderers test vue`");
+  assert.ok(install !== -1 && install < unit && unit < verify, "the unit tests must run after the browsers install and before verify");
+  assert.match(steps[unit], /^\s+if:\s*matrix\.target\s*==\s*['"]vue['"]\s*$/m);
+  assert.doesNotMatch(jobBlock("renderers"), /pnpm renderers test wc/);
+});
+
 test("required reads the whole renderer matrix as one result", () => {
   const block = jobBlock("required");
   assert.match(block, /^\s+RENDERERS_RESULT:\s*\$\{\{\s*needs\.renderers\.result\s*\}\}\s*$/m);

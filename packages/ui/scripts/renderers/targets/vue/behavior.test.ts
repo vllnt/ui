@@ -14,7 +14,9 @@ const ui = resolve(import.meta.dirname, "../../../..");
 const page = '<!doctype html><link rel="icon" href="data:,"><main></main><script type="module" src="adapter.js"></script>';
 
 test("the Vue behavior check passes in Chromium against the bundled renderer and the parity adapter", async () => {
-  const directory = await mkdtemp(join(homedir(), ".cache/ui/vue-behavior-test-"));
+  const cache = join(homedir(), ".cache/ui");
+  await mkdir(cache, { recursive: true });
+  const directory = await mkdtemp(join(cache, "vue-behavior-test-"));
   try {
     const { source } = await bundleVue(directory);
     const consumer = join(directory, "consumer");
