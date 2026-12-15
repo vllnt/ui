@@ -76,6 +76,11 @@
         "scale": {
           "type": "object",
           "additionalProperties": { "$ref": "#/$defs/typeScale" }
+        },
+        "scales": {
+          "type": "object",
+          "propertyNames": { "pattern": "^[a-z][a-z0-9]*$" },
+          "additionalProperties": { "$ref": "#/$defs/fluidTypeScale" }
         }
       },
       "additionalProperties": false
@@ -427,6 +432,44 @@
         "fontSize": { "$ref": "#/$defs/cssLength" },
         "lineHeight": { "type": "string", "pattern": "^[0-9]+(?:\\.[0-9]+)?$" },
         "lineHeightCssVariable": { "$ref": "#/$defs/cssVariable" }
+      },
+      "additionalProperties": false
+    },
+    "remLength": {
+      "type": "string",
+      "pattern": "^[0-9]+(?:\\.[0-9]+)?rem$"
+    },
+    "fluidTypeScale": {
+      "type": "object",
+      "required": ["role", "viewport", "lineHeight", "fontWeight", "scale"],
+      "properties": {
+        "role": { "type": "string", "minLength": 1 },
+        "viewport": {
+          "type": "object",
+          "required": ["min", "max"],
+          "properties": {
+            "min": { "type": "integer", "minimum": 1 },
+            "max": { "type": "integer", "minimum": 1 }
+          },
+          "additionalProperties": false
+        },
+        "lineHeight": { "type": "string", "pattern": "^[0-9]+(?:\\.[0-9]+)?$" },
+        "fontWeight": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 1, "maximum": 1000 }
+        },
+        "scale": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["min", "max"],
+            "properties": {
+              "min": { "$ref": "#/$defs/remLength" },
+              "max": { "$ref": "#/$defs/remLength" }
+            },
+            "additionalProperties": false
+          }
+        }
       },
       "additionalProperties": false
     }
