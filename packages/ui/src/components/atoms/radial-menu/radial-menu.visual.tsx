@@ -140,9 +140,10 @@ test.describe("RadialMenu Visual", () => {
         expect(items).toHaveLength(count);
         const expected = polarRadius({ count, gap: GAP, targetMin });
         for (const item of items) {
-          expect(
-            Math.hypot(item.x - origin.x, item.y - origin.y),
-          ).toBeCloseTo(expected, 0);
+          expect(Math.hypot(item.x - origin.x, item.y - origin.y)).toBeCloseTo(
+            expected,
+            0,
+          );
         }
       }
     });
@@ -158,7 +159,12 @@ test.describe("RadialMenu Visual", () => {
     await expectRendered(component);
     await settle(page);
     const { items, origin } = await measure(page);
-    const expected = polarRadius({ count: 4, gap: GAP, sweep: 180, targetMin: 24 });
+    const expected = polarRadius({
+      count: 4,
+      gap: GAP,
+      sweep: 180,
+      targetMin: 24,
+    });
     for (const item of items) {
       expect(Math.hypot(item.x - origin.x, item.y - origin.y)).toBeCloseTo(
         expected,
@@ -235,10 +241,14 @@ test.describe("RadialMenu Visual", () => {
     const component = await mount(<TriggerPreview />);
     const trigger = component.getByRole("button", { name: "Open menu" });
     await trigger.click();
-    await expect(component.getByRole("menuitem", { name: "Copy" })).toBeFocused();
+    await expect(
+      component.getByRole("menuitem", { name: "Copy" }),
+    ).toBeFocused();
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("ArrowRight");
-    await expect(component.getByRole("menuitem", { name: "Cut" })).toBeFocused();
+    await expect(
+      component.getByRole("menuitem", { name: "Cut" }),
+    ).toBeFocused();
     await expect(
       component.getByRole("menuitem", { name: "Archive" }),
     ).toBeDisabled();
@@ -258,7 +268,10 @@ test.describe("RadialMenu Visual", () => {
     await expect(component.getByRole("menu")).toHaveCount(0);
     await expect(trigger).toBeFocused();
     await trigger.click();
-    await expect(component.getByRole("menu")).toBeVisible();
+    await expect(component.getByRole("menu")).toBeAttached();
+    await expect(
+      component.getByRole("menuitem", { name: "Copy" }),
+    ).toBeVisible();
     await component.getByText("Last action: none").click();
     await expect(component.getByRole("menu")).toHaveCount(0);
   });
@@ -266,7 +279,12 @@ test.describe("RadialMenu Visual", () => {
   test("an open menu has no axe violations", async ({ mount, page }) => {
     const component = await mount(<TriggerPreview />);
     await component.getByRole("button", { name: "Open menu" }).click();
-    await expect(component.getByRole("menu", { name: "Quick actions" })).toBeVisible();
+    await expect(
+      component.getByRole("menu", { name: "Quick actions" }),
+    ).toBeAttached();
+    await expect(
+      component.getByRole("menuitem", { name: "Copy" }),
+    ).toBeVisible();
     await settle(page);
     expect(await axeViolations(page)).toEqual([]);
   });
