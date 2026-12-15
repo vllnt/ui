@@ -39,6 +39,14 @@ export const definition = {
         ],
       },
     ],
+    sections: [
+      {
+        heading: "Marketing scale",
+        text: [
+          'Set `data-type-scale="marketing"` on the root element or on a wrapper to grow steps 1 to 4 with the viewport, from 390px to 1280px wide: step 1 goes from 32px to 48px, step 2 from 26px to 36px, step 3 from 22px to 30px and step 4 from 20px to 24px. Line height is 1.2 and the weight is 600. Steps 5 and 6 keep the app scale. Portals keep the app scale only when the attribute is on a wrapper; on the root they scale too. Every heading inside the wrapper scales, and there is no reset: put widgets that must stay dense outside the wrapper (prefer a wrapper over the root when the page mixes app widgets), or set the type variables inline. See the Display page for the example.',
+        ],
+      },
+    ],
     usage: [
       {
         code: "<Heading level={1}>The quick brown fox</Heading>",

@@ -358,6 +358,11 @@
       "source": "src/components/atoms/form/form.tsx"
     },
     {
+      "name": "glass-card",
+      "compatibility": "native-adapted",
+      "source": "src/components/atoms/glass-card/glass-card.tsx"
+    },
+    {
       "name": "glass-panel",
       "compatibility": "native-adapted",
       "source": "src/components/atoms/glass-panel/glass-panel.tsx"
@@ -421,6 +426,11 @@
       "name": "item",
       "compatibility": "native-adapted",
       "source": "src/components/atoms/item/item.tsx"
+    },
+    {
+      "name": "kbd",
+      "compatibility": "native-adapted",
+      "source": "src/components/atoms/kbd/kbd.tsx"
     },
     {
       "name": "keyboard-shortcuts-help",
@@ -816,6 +826,11 @@
       "name": "textarea",
       "compatibility": "native-adapted",
       "source": "src/components/molecules/textarea/textarea.tsx"
+    },
+    {
+      "name": "theme-toggle",
+      "compatibility": "native-adapted",
+      "source": "src/components/molecules/theme-toggle/theme-toggle.tsx"
     },
     {
       "name": "thinking-block",

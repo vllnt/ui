@@ -35,7 +35,7 @@
     {
       "name": "OrbitalMenu",
       "export": "OrbitalMenu, OrbitalMenuItem",
-      "maxBytes": 8600
+      "maxBytes": 8900
     },
     {
       "name": "Screen: Button, Card, Input, Select, Dialog",
@@ -126,5 +126,11 @@
       "maxBytes": 2067710
     }
   ],
-  "stylesheets": [{ "file": "styles.css", "maxBytes": 28200 }]
+  "stylesheets": [
+    {
+      "file": "styles.css",
+      "maxBytes": 29048,
+      "reason": "The CSS grew 501 B for the marketing type scale (data-type-scale=\"marketing\": five clamp sizes, their line heights and one heading weight, generated from tokens.json) and ended 1 B over the old 28,200 B budget, at 28,201 B. The cap is the measured size plus 3%."
+    }
+  ]
 }

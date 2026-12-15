@@ -15,9 +15,9 @@
     {
       "name": "export *",
       "exports": "*",
-      "maxBytes": 385151,
-      "maxGzipBytes": 107098,
-      "reason": "Every export, tree shaken. S3 OrbitalMenu (native); RadialMenu shared-helper follow-up expected to win part back. OrbitalMenu, OrbitalMenuItem and the ring helpers they use join the barrel. CI measures 382,473 B minified and 106,353 B gzip on this PR, over the old caps of 379,500 B and 105,764 B, so each cap is that figure plus 0.7%. #1312 raises this cap too: whichever of the two merges second merges main and re-measures. History: the gzip cap went from 102,600 B to 105,764 B in #1286, when IntentScope, RadialMenu and the ring code they need joined the barrel, and the minified cap went from 375,600 B to 379,500 B when GlassPanel and HoloPanel joined."
+      "maxBytes": 389364,
+      "maxGzipBytes": 108550,
+      "reason": "Every export, tree shaken. The gzip cap went from 102,600 B to 105,764 B in #1286, when IntentScope, RadialMenu and the ring code they need joined the barrel. The minified cap went from 375,600 B to 379,500 B when GlassPanel and HoloPanel joined. Before GlassCard, Kbd and ThemeToggle the barrel measured 377,146 B minified and 104,782 B gzip; they add 3,953 B minified and 1,386 B gzip, so it measured 381,099 B and 106,168 B. S3 OrbitalMenu (native), with the ring helpers it uses, adds 5,558 B minified and 1,627 B gzip, so the merged tree measures 386,657 B and 107,795 B. Both caps are 0.7% over that measurement. The RadialMenu shared-helper follow-up is expected to win part back."
     }
   ],
   "importWalk": {
@@ -47,8 +47,8 @@
     "entries": [
       {
         "entry": ".",
-        "maxBytes": 874800,
-        "reason": "S3 OrbitalMenu (native); RadialMenu shared-helper follow-up expected to win part back. The CI walk measures 870,411 B in 227 files on this PR, 8,711 B over the old 861,700 B budget, now that OrbitalMenu and its ring helpers join the root. The cap is that figure plus 0.5%, rounded up to the next 100 B. #1312 raises this cap too: whichever of the two merges second merges main and re-measures. History: the 861,700 B budget was 857,342 B in 225 files plus 0.5%; its 6,342 B over the earlier 851,000 B budget was 1,818 B from #1302 (the per-corner radii, the per-edge hairlines (hairlineEdges) and the four drawer edge layouts in glass-surface, Drawer and Sheet), 155 B from #1297 (the contract check messages in @vllnt/ui-core) and 4,369 B from the GlassPanel and HoloPanel modules."
+        "maxBytes": 883800,
+        "reason": "Measured 879,392 B in 230 files, plus 0.5%, rounded up to the next 100 B. Main measured 866,137 B in 228 files after GlassCard, Kbd and ThemeToggle joined the root (8,286 B), 332 B from the RadialMenu follow-up (#1310) and 177 B from other changes; S3 OrbitalMenu (native) and the ring helpers it uses add 13,255 B in 2 files. The RadialMenu shared-helper follow-up is expected to win part back."
       },
       { "entry": "./theme", "maxBytes": 14150 },
       { "entry": "./button", "maxBytes": 28300 },
@@ -71,6 +71,11 @@
         "entry": "./radial-menu",
         "maxBytes": 45179,
         "reason": "Measured 44,678 B in 23 files, 501 B under the cap. The cap is the 43,863 B of #1286 plus 3%. Since then the walk grew by 155 B of @vllnt/ui-core code (see ./ring and ./scene) and by 660 B for the item icon tint: the text-color primitive 328 B and the tint in the ring module 332 B. That is 3 times the brief's 14,336 B target, which was set too low: the theme alone is 13,716 B and every entry pays it. The walk counts 12,632 B of @vllnt/ui-core (theme 9,282 B, plus 3,350 B for the ring: its maths, its error messages and normalizeIntentTarget) and 32,046 B of ui-native: the ring with its danger gate and icon tint, the intent scope, and the accessibility, interaction-state, interactive-pressable, occurrence-keys, text-color, type-style, controllable-state and roving-group primitives with the theme provider. It imports the ring and intent-target subpaths, so the voice, gesture and provider code stays out. The ./* cap would let it grow to 55,700 B."
+      },
+      {
+        "entry": "./orbital-menu",
+        "maxBytes": 46958,
+        "reason": "Measured 45,590 B in 23 files, plus 3%. The plan's 14 KB target was set too low, as it was for ./radial-menu (44,787 B): an item is an InteractivePressable with Text, the theme, the intent scope, the roving group and the ring helpers, and those make up most of the walk. 12,632 B of it is @vllnt/ui-core code."
       },
       { "entry": "./*", "maxBytes": 55700 }
     ]

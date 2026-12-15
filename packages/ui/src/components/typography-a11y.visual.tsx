@@ -153,3 +153,43 @@ test.describe("Typography accessibility (#465)", () => {
     }
   });
 });
+
+const heroSizes = { 1280: 60, 390: 36 } as const;
+
+test.describe("Typography accessibility on the marketing scale", () => {
+  for (const mode of ["light", "dark"] as const) {
+    for (const width of [390, 1280] as const) {
+      test(`no axe violations + AA contrast at ${width}px in ${mode} mode`, async ({
+        mount,
+        page,
+      }) => {
+        await page.setViewportSize({ height: 800, width });
+        if (mode === "dark") {
+          await page.evaluate(() => {
+            document.documentElement.classList.add("dark");
+          });
+        }
+        await mount(<div data-type-scale="marketing">{sample}</div>);
+
+        const hero = await page
+          .getByText("Hero display")
+          .evaluate((node) =>
+            Number.parseFloat(getComputedStyle(node).fontSize),
+          );
+        expect(hero, "the marketing scale is not active").toBeCloseTo(
+          heroSizes[width],
+          0,
+        );
+
+        const { contrasts, violations } = await audit(page);
+
+        expect(violations, `axe violations: ${violations.join(", ")}`).toEqual(
+          [],
+        );
+        for (const { ratio, text } of contrasts) {
+          expect(ratio, `contrast of "${text}"`).toBeGreaterThanOrEqual(4.5);
+        }
+      });
+    }
+  }
+});

@@ -14,10 +14,10 @@ The Affordance column below shows what each existing component styles today; the
 
 | Status | Count | Meaning |
 | --- | --- | --- |
-| native-0.1.0, built | 177 | A native module exists in `registry.json`. |
+| native-0.1.0, built | 180 | A native module exists in `registry.json`. |
 | native-0.1.0, planned (missing) | 0 | Foundation component that 0.1.0 must add; not built yet. |
 | web-only | 90 | Stays web-only, with a concrete reason and the native equivalent when there is one. |
-| later | 70 | Native releases after 0.1.0: 0.2.0 (20), 0.3.0 (37), 0.4.0 (12), 0.5.0 (1). |
+| later | 67 | Native releases after 0.1.0: 0.2.0 (18), 0.3.0 (37), 0.4.0 (12). |
 | **Web components** | **337** | One entry each. |
 | Native-only primitives | 3 | `icon`, `stack`, `spacer`: no web component behind them (0 planned, 3 built). |
 
@@ -137,11 +137,11 @@ native-0.1.0 3 · web-only 5 · later 0
 
 ### Typography (3)
 
-native-0.1.0 1 · web-only 0 · later 2
+native-0.1.0 2 · web-only 0 · later 1
 
 | Component | Web | Status | Target | Native / equivalent | Reason and needs |
 | --- | --- | --- | --- | --- | --- |
-| `kbd` | atoms | later | 0.2.0 | — | Key-cap chip with platform-aware modifier expansion. |
+| `kbd` | atoms | native-0.1.0 | — | atoms/kbd | The same `shortcut`, `platform`, `size` and `variant` props, on a View with Text keys. With `platform="auto"`, `mod` is ⌘ on iOS and macOS and Ctrl elsewhere. Web reads the browser's user agent, native reads `Platform.OS`, so on react-native-web `auto` shows Ctrl even in a Mac browser: pass `platform="mac"` there. The command key is the ⌘ character, not a vector icon. A shortcut reads as one image named from its keys, and the View props and the ref go on that outer view, where web puts them on the first key. A key has a minimum size and grows with the font scale. |
 | `truncated-text` | atoms | native-0.1.0 | — | atoms/truncated-text |  |
 | `typography` | atoms | later | 0.2.0 | — | Semantic HTML text elements (h1-h4, p, lead, muted, blockquote, inline code, list). Text, Heading and Label cover 0.1.0; Blockquote, InlineCode and List have no native equivalent yet and come in 0.2.0. |
 
@@ -548,16 +548,16 @@ native-0.1.0 0 · web-only 5 · later 0
 
 ### Utility (6)
 
-native-0.1.0 1 · web-only 2 · later 3
+native-0.1.0 3 · web-only 2 · later 1
 
 | Component | Web | Status | Target | Native / equivalent | Reason and needs |
 | --- | --- | --- | --- | --- | --- |
-| `glass-card` | atoms | later | 0.5.0 | — | Frosted card surface; follows glass-panel. Needs: depth tokens from ui-core (planned for @vllnt/ui 0.5.0). |
+| `glass-card` | atoms | native-0.1.0 | — | atoms/glass-card | A dense GlassSurface with the web card's 24 pt padding. It takes `material` and View props only: the dense tint and the resting shadow are fixed, as on web, so there is no `variant` or `elevated`. |
 | `glass-panel` | atoms | native-0.1.0 | — | atoms/glass-panel | A dense GlassSurface. It takes `material` and View props only: the dense tint and the resting shadow are fixed, as on web, so there is no `variant` or `elevated`. |
 | `qr-code` | atoms | later | 0.3.0 | — | QR code from a string. Needs: react-native-svg, qrcode (pure JS). |
 | `table-of-contents` | atoms | web-only | — | — | Builds its list from the page's DOM headings. |
 | `table-of-contents-panel` | atoms | web-only | — | — | Side panel over the DOM-heading table of contents. |
-| `theme-toggle` | molecules | later | 0.2.0 | — | Light/dark toggle; native would drive ThemeProvider colorScheme. Needs: ThemeProvider (exists). |
+| `theme-toggle` | molecules | native-0.1.0 | — | molecules/theme-toggle | The same `dict` prop. Native has no theme store like web `next-themes`, so the app owns the choice: `value`, `defaultValue` and `onValueChange` feed `ThemeProvider`'s `colorScheme`. The icon button opens a menu of Light, Dark and System on press, not on hover, and `cancelLabel` names the menu's cancel button. The button is at least 44 pt square, speaks the chosen theme as its value, and announces the theme the user picks. A value the app sets, such as a saved theme loaded after mount, stays silent. |
 
 ## Open decisions
 
