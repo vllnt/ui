@@ -74,12 +74,12 @@ Props: `ApprovalRequestProps`
 
 | Prop | Type | Required | Description |
 | ---- | ---- | -------- | ----------- |
-| `acknowledgement` | `{ interruptId: string; decision: Decision; seq?: number }` | No | Host-confirmed decision for this interrupt |
+| `acknowledgement` | `{ decision: `[`Decision`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/approval-request/approval-request.tsx)`; interruptId: string; seq?: number; }` | No | - |
 | `action` | `string` | Yes | - |
-| `actions` | `ReactNode` | No | Host-owned controls while pending |
-| `announce` | `boolean` | No | Announces status changes by default. Set false to use a shared live region. |
+| `actions` | `React.ReactNode` | No | React content (JSX, string, number, etc.) |
+| `announce` | `boolean` | No | `true` or `false` |
 | `detail` | `string` | No | - |
-| `interruptId` | `string` | No | Enables host-confirmed status |
+| `interruptId` | `string` | No | - |
 | `labels` | [`ApprovalRequestLabels`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/approval-request/approval-request.tsx) | No | `ApprovalRequestLabels` object |
 | `onApprove` | `() => void` | Yes | Callback function |
 | `onDeny` | `() => void` | Yes | Callback function |
@@ -87,7 +87,7 @@ Props: `ApprovalRequestProps`
 | `remember` | [`ApprovalRequestRemember`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/approval-request/approval-request.tsx) | No | `ApprovalRequestRemember` object |
 | `risk` | `"high" \| "low" \| "medium"` | No | `high`, `low`, `medium` |
 | `status` | `"approved" \| "denied" \| "expired" \| "pending"` | No | `approved`, `denied`, `expired`, `pending` |
-| `submittedDecision` | `Decision` from `@vllnt/ui-core/agent` | No | Decision submitted by host-owned slot controls |
+| `submittedDecision` | [`Decision`](https://github.com/vllnt/ui/blob/main/packages/ui/src/components/molecules/approval-request/approval-request.tsx) | No | `Decision` object |
 | `title` | `string` | Yes | - |
 
 Also accepts the other native `<fieldset>` element props.
