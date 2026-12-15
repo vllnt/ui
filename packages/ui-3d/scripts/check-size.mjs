@@ -1,7 +1,8 @@
 /**
  * Bundle-size budgets for `@vllnt/ui-3d`: one row per entry (`src/<name>.ts`),
- * built the way a consumer's bundler ships it (minified, peers external) and
- * measured in bytes and in gzip level 9 bytes. To change a budget, edit
+ * built with the package's own `tsup.config.ts` (so the banner and plugins
+ * count), minified, peers external, and measured in bytes and in gzip level 9
+ * bytes. To change a budget, edit
  * `scripts/size-budget.json` and give the reason in the pull request.
  *
  * Run from the package: `node scripts/check-size.mjs`.
@@ -22,16 +23,14 @@ const { entries } = JSON.parse(
 const output = await mkdtemp(join(tmpdir(), "vllnt-ui-3d-size-"));
 try {
   await build({
-    config: false,
+    clean: false,
+    config: "tsup.config.ts",
     dts: false,
     entry: Object.fromEntries(entries.map(({ name }) => [name, `src/${name}.ts`])),
-    format: ["esm"],
     minify: true,
     outDir: output,
     silent: true,
     splitting: false,
-    target: "es2020",
-    tsconfig: "tsconfig.build.json",
   });
 
   const rows = await Promise.all(

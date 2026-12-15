@@ -18,6 +18,10 @@ describe("@vllnt/ui-3d manifest", () => {
     expect(manifest.devDependencies.three).toBe("0.187.0");
   });
 
+  it("asks for the ui-core 0.1 line, so a 0.2 that moves ./scene or ./spatial does not install beside it", () => {
+    expect(manifest.peerDependencies["@vllnt/ui-core"]).toBe(">=0.1.0 <0.2.0");
+  });
+
   it("publishes the xr entry from dist and keeps src for development", () => {
     expect(manifest.exports["./xr"].import).toBe("./src/xr.ts");
     expect(manifest.publishConfig.exports["./xr"].import).toBe("./dist/xr.js");

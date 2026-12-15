@@ -18,7 +18,7 @@ The package has **no runtime dependencies**. Everything it needs is a peer you a
 | `@react-three/fiber` | `^9.8.2` | The range the tests ran on. |
 | `@react-three/drei` | `^10.7.9` | The range the tests ran on. |
 | `three` | `>=0.187.0 <0.188.0` | three.js breaks between minors and ships no stability promise. We test one minor and ask for that one. A consumer cannot share one patch of every library, so the range is one minor wide, not one patch. |
-| `@vllnt/ui-core` | `>=0.1.0` | `./scene` and `./spatial`. |
+| `@vllnt/ui-core` | `>=0.1.0 <0.2.0` | `./scene` and `./spatial`. Pre-1.0 minors may move them, so the range is the 0.1 line. |
 
 ## Use
 
@@ -77,7 +77,9 @@ The bridge is generic: any provider works (a theme, a store). The package does n
 
 ## Keyboard and screen readers: `SceneA11yMirror`
 
-A button runs its node's `activate` on a click, Enter or Space. Escape runs `dismiss`, the next keys `next` and the previous keys `previous`, as `intentKeys` in `@vllnt/ui-core/spatial` says. A node runs the intents in its `intents` list and no others. Without `activate` the button is `aria-disabled` and does nothing.
+A button runs its node's `activate` on a click, Enter or Space. Escape runs `dismiss`, the next keys `next` and the previous keys `previous`, as `intentKeys` in `@vllnt/ui-core/spatial` says. A key that runs an intent does not also scroll the page. A node runs the intents in its `intents` list and no others. Without `activate` the button is `aria-disabled` and does nothing.
+
+The list is named `Scene`. Pass `label` to name it for your page: `<SceneA11yMirror label="Checkout" … />`. It stays in the page, focusable and in the accessibility tree, when the camera turns away from the scene.
 
 `onAction(intent, node)` has no `source`: a key press or a click is not an `InputIntent`. Map it to your own handler, or send `{ intent, source, target: node.label }` through your provider.
 
@@ -98,7 +100,9 @@ const stop = provider.start((intent) => handle(intent));
 
 - **DOM is not drawn in an immersive headset session.** No browser puts DOM in the XR framebuffer. Use `SceneLabel` with mesh text, the intent providers, and a paired keyboard there.
 - The mirror is visually hidden, and its whole list is clipped, so a sighted keyboard user who tabs into it sees no focus indicator. Show focus on the matching 3D node yourself, from `onAction`. Version 0.1.0 does not solve this.
-- `SceneLayerStack` sets `depthWrite` and `renderOrder` when it renders. A mesh that mounts later inside a layer, without the stack rendering, keeps its own material settings.
+- `SceneLayerStack` sets `depthWrite` and `renderOrder` when it renders, and gives each material its own `depthWrite` back when it renders again or unmounts. A mesh that mounts later inside a layer, without the stack rendering, keeps its own material settings.
+- A material shared by meshes in two places is one object. While a `SceneLayerStack` holds it, it stops writing depth for every mesh that uses it, also those outside the stack. Give each layer its own material.
+- The mirror's names, buttons, focus and keys are tested in a DOM. It is **not verified with a screen reader**.
 - Not verified on a real headset.
 
 ## Size
@@ -107,5 +111,5 @@ Minified, peers external. Budgets are in `scripts/size-budget.json`; `node scrip
 
 | Entry | Minified | Gzip |
 | --- | --- | --- |
-| `@vllnt/ui-3d` | 3,314 B | 1,481 B |
+| `@vllnt/ui-3d` | 3,538 B | 1,594 B |
 | `@vllnt/ui-3d/xr` | 397 B | 273 B |

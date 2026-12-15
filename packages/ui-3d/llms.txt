@@ -4,7 +4,7 @@
 
 ## Install
 
-`pnpm add @vllnt/ui-3d` with its peers: `react` ^19, `three` >=0.187.0 <0.188.0, `@react-three/fiber` ^9.8.2, `@react-three/drei` ^10.7.9, `@vllnt/ui-core`. The package has no runtime dependencies. `three` is pinned to one minor because three.js breaks between minors.
+`pnpm add @vllnt/ui-3d` with its peers: `react` ^19, `three` >=0.187.0 <0.188.0, `@react-three/fiber` ^9.8.2, `@react-three/drei` ^10.7.9, `@vllnt/ui-core` >=0.1.0 <0.2.0. The package has no runtime dependencies. `three` is pinned to one minor because three.js breaks between minors.
 
 ## Import
 

@@ -60,6 +60,17 @@ export async function verifyPacked(manifest, packedDirectory) {
     }
   }
 
+  // The components need the client boundary; the headset entry has no React and stays a plain module.
+  const [indexCode, xrCode] = await Promise.all(
+    ["index", "xr"].map((name) => readFile(join(packedDirectory, "dist", `${name}.js`), "utf8")),
+  );
+  if (!indexCode.startsWith('"use client";')) {
+    throw new Error(`Packed dist/index.js must start with "use client".`);
+  }
+  if (/^\s*["']use client["']/.test(xrCode)) {
+    throw new Error(`Packed dist/xr.js must not start with "use client"; it has no React in it.`);
+  }
+
   // The headset provider reads ui-core's spatial entry and nothing from React or three.js.
   const xrImports = [...new Set(externals.get("xr.js"))];
   if (xrImports.join() !== "@vllnt/ui-core/spatial") {
