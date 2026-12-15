@@ -7,7 +7,18 @@ type View<P> = {
   tag(props: P): string;
   classes(props: P, className: string): { rootClass: string; dotClass?: string };
   leading?: { tag: string; attrs: Record<string, string> };
-  button?: { slotProp: keyof P; mirror: readonly string[]; defaultType: string };
+  button?: ButtonView<P>;
+};
+
+/** Button's host contract. The generated Button supplies the strings, so Badge and Heading never ship them. */
+type ButtonView<P> = {
+  slotProp: keyof P;
+  /** The named attributes copied to the root. Each one is observed, so every write and removal syncs at once. */
+  mirror: readonly string[];
+  defaultType: string;
+  /** The tag prefix of a Web Component that `as-child` cannot adopt as its root. */
+  nested: string;
+  warning: string;
 };
 
 /** One light-DOM implementation shared by the generated registrations. */
@@ -15,11 +26,7 @@ export function element<P extends object>(tag: string, properties: Properties, v
   const registrations = new WeakMap<CustomElementRegistry, CustomElementConstructor>();
   const fields = Object.keys(properties);
   const attributes = fields.map((name) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`));
-  const mirror = view.button?.mirror ?? [];
-  const observed = mirror.filter((name) => !name.endsWith("*"));
-  const mirrored = (name: string) => mirror.some((entry) =>
-    entry.endsWith("*") ? name.startsWith(entry.slice(0, -1)) : name === entry);
-  const nested = (child: Element) => child.localName.startsWith("vllnt-");
+  const mirror = new Set(view.button?.mirror);
 
   return (registry = customElements) => {
     const existing = registry.get(tag);
@@ -29,7 +36,7 @@ export function element<P extends object>(tag: string, properties: Properties, v
     }
 
     class LightElement extends HTMLElement {
-      static observedAttributes = [...new Set([...attributes, ...observed, "class"])];
+      static observedAttributes = [...new Set([...attributes, ...mirror, "class"])];
       #authored = false;
       #ownership: RootOwnership | undefined;
       #dot: HTMLElement | undefined;
@@ -60,16 +67,15 @@ export function element<P extends object>(tag: string, properties: Properties, v
         if (this.isConnected && this.#ownership) this.#update();
       }
 
-      #useRoot(tagName: string, slot: boolean) {
+      #useRoot(tagName: string, slot?: ButtonView<P>) {
         const previous = this.root;
         const attached = previous?.parentNode === this;
         const candidates = [...this.children];
         if (slot && attached && !this.#authored) candidates.push(...previous.children);
+        const nested = (child: Element) => !!slot && child.localName.startsWith(slot.nested);
         const authored = candidates.find((child): child is HTMLElement =>
-          child instanceof HTMLElement && child !== previous && !nested(child) && (slot || child.localName === tagName));
-        if (slot && !authored && [...this.children].some(nested)) {
-          console.warn(`<${tag} as-child> cannot use another vllnt-* element as its root. It renders its own <${tagName}> around it.`);
-        }
+          child instanceof HTMLElement && child !== previous && !nested(child) && (!!slot || child.localName === tagName));
+        if (slot && !authored && [...this.children].some(nested)) console.warn(slot.warning);
         if (!authored && attached && (slot || previous.localName === tagName)) return previous;
 
         const root = authored ?? this.ownerDocument.createElement(tagName);
@@ -101,7 +107,7 @@ export function element<P extends object>(tag: string, properties: Properties, v
         const instance = this as unknown as Record<string, Value>;
         const props = Object.fromEntries(fields.map((name) => [name, instance[name]])) as P;
         const { button, leading } = view;
-        const root = this.#useRoot(view.tag(props), !!(button && props[button.slotProp]));
+        const root = this.#useRoot(view.tag(props), button && props[button.slotProp] ? button : undefined);
         if (!this.#ownership?.ownsRoot) this.#ownership = new RootOwnership(root);
         const ownership = this.#ownership;
         for (const node of [...this.childNodes]) {
@@ -109,7 +115,7 @@ export function element<P extends object>(tag: string, properties: Properties, v
         }
         const values = new Map<string, string>();
         for (const name of this.getAttributeNames()) {
-          if (mirrored(name)) values.set(name, this.getAttribute(name)!);
+          if (mirror.has(name)) values.set(name, this.getAttribute(name)!);
         }
         if (button && !this.#authored && !values.has("type")) values.set("type", button.defaultType);
         const { dotClass } = ownership.applyRecipe((caller) => view.classes(props, caller), this.className, values);
@@ -128,7 +134,7 @@ export function element<P extends object>(tag: string, properties: Properties, v
 
       #watch(root?: HTMLElement) {
         this.#observer.disconnect();
-        this.#observer.observe(this, { childList: true, attributes: !!root });
+        this.#observer.observe(this, { childList: true });
         if (root) this.#observer.observe(root, { attributes: true });
       }
     }

@@ -144,10 +144,20 @@ test("carries Button's native roots and Web Component attribute ownership", () =
   assert.equal(wc.root, "light-dom-button");
   assert.deepEqual(wc.attributes, {
     disabled: "presence",
-    mirror: ["disabled", "type", "form", "name", "value", "aria-*"],
+    mirror: [
+      "disabled", "type", "form", "name", "value", "title",
+      "popovertarget", "popovertargetaction", "commandfor", "command",
+      "formaction", "formmethod", "formenctype", "formnovalidate", "formtarget", "autofocus",
+      "aria-label", "aria-labelledby", "aria-describedby", "aria-description", "aria-pressed", "aria-expanded",
+      "aria-haspopup", "aria-controls", "aria-current", "aria-disabled", "aria-hidden", "aria-keyshortcuts",
+      "aria-roledescription", "aria-details",
+    ],
     mirroredRemoval: "clear-mirror",
-    observe: "host-attribute-mutations",
+    observe: "observed-attributes",
   });
+  const hostOnly = ["id", "slot", "part", "exportparts", "hidden", "role", "tabindex", "aria-live", "aria-atomic",
+    "aria-relevant", "aria-busy", "aria-owns", "aria-activedescendant", "aria-flowto"];
+  assert.deepEqual(wc.attributes.mirror.filter((name) => hostOnly.includes(name) || /[*]/.test(name)), []);
   assert.equal(root.slot.attributePrecedence, "child");
   assert.equal(root.form.defaultType, "button");
 });
@@ -205,11 +215,17 @@ test("rejects Web Component hosts that cannot forward attributes throughout thei
   for (const override of [
     { host: "button-role" },
     { root: "shadow-dom-button" },
-    { attributes: { ...wc.attributes, mirror: ["type", "form", "name", "value", "aria-*"] } },
-    { attributes: { ...wc.attributes, mirror: ["disabled", "type", "form", "name", "value"] } },
+    { attributes: { ...wc.attributes, mirror: wc.attributes.mirror.slice(1) } },
+    { attributes: { ...wc.attributes, mirror: wc.attributes.mirror.filter((name) => name !== "title") } },
+    { attributes: { ...wc.attributes, mirror: wc.attributes.mirror.filter((name) => name !== "popovertarget") } },
+    { attributes: { ...wc.attributes, mirror: wc.attributes.mirror.filter((name) => name !== "aria-label") } },
+    { attributes: { ...wc.attributes, mirror: [...wc.attributes.mirror.slice(0, -1), "aria-*"] } },
+    { attributes: { ...wc.attributes, mirror: [...wc.attributes.mirror, "aria-live"] } },
     { attributes: { ...wc.attributes, mirror: [...wc.attributes.mirror, "data-*"] } },
+    { attributes: { ...wc.attributes, mirror: [...wc.attributes.mirror, "id"] } },
     { attributes: { ...wc.attributes, disabled: "string-value" } },
     { attributes: { ...wc.attributes, mirroredRemoval: "keep-value" } },
+    { attributes: { ...wc.attributes, observe: "host-attribute-mutations" } },
     { attributes: { ...wc.attributes, observe: "connect-only" } },
   ]) {
     assert.throws(() => buildRendererModel("button", buttonContract, {

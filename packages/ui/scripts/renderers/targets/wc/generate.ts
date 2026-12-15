@@ -27,7 +27,8 @@ function identifier(value: string) {
 function component({ id, props, recipe, webRender }: (typeof models)[number]) {
   identifier(id);
   const name = id[0]!.toUpperCase() + id.slice(1);
-  const tag = `vllnt-${id}`;
+  const prefix = "vllnt-";
+  const tag = `${prefix}${id}`;
   const declarations: string[] = [];
   const fields: Record<string, unknown> = {};
   for (const [key, prop] of Object.entries(props)) {
@@ -66,7 +67,13 @@ const styles = cva(${codeLiteral(recipe.base)}, ${codeLiteral({ defaultVariants:
   classes: ({ size, variant }, className) => ({
     rootClass: variant === ${codeLiteral(root.unstyled)} ? cn(className) : cn(styles({ size, variant }), className),
   }),
-  button: ${codeLiteral({ slotProp: root.slot.prop, mirror: root.targets.wc.attributes.mirror, defaultType: root.form.defaultType })},`;
+  button: ${codeLiteral({
+    slotProp: root.slot.prop,
+    mirror: root.targets.wc.attributes.mirror,
+    defaultType: root.form.defaultType,
+    nested: prefix,
+    warning: `<${tag} as-child> cannot use another ${prefix}* element as its root. It renders its own <${root.tag}> around it.`,
+  })},`;
   }
   return `import { element } from ${codeLiteral("./element.js")};
 ${setup}

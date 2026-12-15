@@ -37,7 +37,7 @@ export async function buildWC(directory: string) {
     metafile: true,
     minify: true,
     // These keys belong to the bundled view/ownership protocol, never the element or package API.
-    mangleProps: /^(applyRecipe|attrs|button|classes|defaultType|dotClass|leading|mirror|ownedRoot|ownsRoot|release|restore|rootClass|slotProp|tag)$/,
+    mangleProps: /^(applyRecipe|attrs|button|classes|defaultType|dotClass|leading|mirror|nested|ownedRoot|ownsRoot|release|restore|rootClass|slotProp|tag|warning)$/,
     mangleQuoted: true,
   });
   const sources = new Set(Object.keys(metafile.inputs));

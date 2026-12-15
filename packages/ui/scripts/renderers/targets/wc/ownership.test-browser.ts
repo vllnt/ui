@@ -39,6 +39,14 @@ const fixed: Sequence[] = [
   { component: "button", seed: "mirror-name-removal-apis", moves: [["attribute", 4], ["toggle-host-attribute", 4],
     ["attribute", 4], ["remove-host-item", 4], ["attribute", 4], ["reflect-host-attribute", 4], ["attribute", 4],
     ["remove-host-attribute", 4]] },
+  { component: "button", seed: "mirror-title-removal-apis", moves: [["attribute", 2], ["toggle-host-attribute", 2],
+    ["attribute", 2], ["remove-host-item", 2], ["attribute", 2], ["reflect-host-attribute", 2], ["attribute", 2],
+    ["remove-host-attribute", 2]] },
+  { component: "button", seed: "mirror-popovertarget-removal-apis", moves: [["attribute", 8], ["toggle-host-attribute", 8],
+    ["attribute", 8], ["remove-host-item", 8], ["attribute", 8], ["reflect-host-attribute", 8], ["attribute", 8],
+    ["remove-host-attribute", 8]] },
+  { component: "button", seed: "structural-aria-stays-on-host", moves: [["attribute", 7], ["toggle-host-attribute", 7],
+    ["attribute", 7], ["remove-host-item", 7], ["attribute", 7], ["disconnect"], ["remove-host-attribute", 7]] },
   { component: "button", seed: "mirror-removal-while-detached", moves: [["attribute", 0], ["disconnect"],
     ["toggle-host-attribute", 0], ["attribute", 0], ["disconnect"], ["reflect-host-attribute", 0], ["disconnect"],
     ["disconnect"]] },
@@ -54,10 +62,10 @@ const dimensions: Record<string, Move[]> = {
   "size-to-pair": [["host-dimensions", 1], ["root-dimensions", 0], ["disconnect"], ["disconnect"]],
 };
 
-/** Attributes no component moves: the host keeps each one, whichever API sets or removes it. */
-const hostOnly: Move[] = [["attribute", 1], ["attribute", 2], ["attribute", 3], ["attribute", 5], ["attribute", 6],
+/** Attributes no component mirrors: the host keeps each one, whichever API sets or removes it. */
+const hostOnly: Move[] = [["attribute", 1], ["attribute", 3], ["attribute", 5], ["attribute", 6], ["attribute", 7],
   ["reflect-host-attribute", 5], ["reflect-host-attribute", 3], ["toggle-host-attribute", 1],
-  ["remove-host-item", 2], ["attribute", 3], ["attribute", 5], ["disconnect"], ["attribute", 6], ["disconnect"]];
+  ["remove-host-item", 7], ["attribute", 3], ["attribute", 5], ["disconnect"], ["attribute", 6], ["disconnect"]];
 
 function sequences(): Sequence[] {
   const result = [...fixed];
@@ -74,7 +82,7 @@ function sequences(): Sequence[] {
         state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
         return (state >>> 16) % max;
       };
-      const moves: Move[] = Array.from({ length: 8 }, () => [choices[roll(choices.length)]!, roll(4)]);
+      const moves: Move[] = Array.from({ length: 8 }, () => [choices[roll(choices.length)]!, roll(9)]);
       result.push({ component, seed, moves });
     }
   }
@@ -89,9 +97,9 @@ export async function checkWCOwnership(page: Page) {
     const native = { button: "button", badge: "span", heading: "h2" };
     const property = { button: "variant", badge: "variant", heading: "size" };
     const alternate = { button: "destructive", badge: "outline", heading: "1" };
-    const attribute = ["aria-label", "id", "title", "data-record", "name", "hidden", "slot"];
+    const attribute = ["aria-label", "id", "title", "data-record", "name", "hidden", "slot", "aria-live", "popovertarget"];
     const mirrored = (component: Component, name: string) =>
-      component === "button" && (name.startsWith("aria-") || name === "name");
+      component === "button" && ["aria-label", "title", "name", "popovertarget"].includes(name);
     const token = ["hidden", "model-forwarded", "model-direct", "model-other"];
     const utilities = [["w-10", "h-10"], ["size-11"]];
     const rootOf = (host: HTMLElement): HTMLElement | null => Reflect.get(host, "root");
@@ -240,7 +248,7 @@ export async function checkWCOwnership(page: Page) {
       reconcile();
       check("initial");
       for (const [index, [kind, choice = 0]] of moves.entries()) {
-        const value = token[choice]!;
+        const value = token[choice % token.length]!;
         const key = attribute[choice]!;
         let synchronous = false;
         if (kind === "toggle" && connected) {
@@ -261,7 +269,7 @@ export async function checkWCOwnership(page: Page) {
           const content = typeof seed === "string" && key === "aria-label" && !hostAttrs.has(key) ? "Open" : `host-${index}`;
           hostAttrs.set(key, content);
           host.setAttribute(key, content);
-          synchronous = component === "button" && key === "name";
+          synchronous = mirrored(component, key);
         } else if ((kind === "remove-attribute" || kind === "root-attribute") &&
           current.node && key in painted.attrs && !(key in current.attrs)) {
           if (kind === "remove-attribute") {
@@ -283,8 +291,8 @@ export async function checkWCOwnership(page: Page) {
           else if (key === "data-record") delete host.dataset.record;
           else host.removeAttribute(key);
           hostAttrs.delete(key);
-          // Only a named attribute reaches the callback. Every other removal arrives with the observer's microtask.
-          synchronous = present && component === "button" && key === "name";
+          // Every mirrored attribute is observed, so its removal reaches the root before the call returns.
+          synchronous = present && mirrored(component, key);
         } else if (kind === "host-add" || kind === "host-remove") {
           if (kind === "host-add") hostClasses.add(value);
           else hostClasses.delete(value);

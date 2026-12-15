@@ -57,9 +57,11 @@ type DefinitionButtonRoot = {
       readonly attributes: {
         readonly disabled: "presence";
         /**
-         * Attributes copied to the root. The host keeps its own copy, so an edit or removal through any API updates
-         * the root. All other attributes, including `id`, `slot`, `part`, `exportparts`, `hidden`, `role`, `tabindex`
-         * and `data-*`, stay on the host.
+         * The named attributes copied to the root. The host keeps its own copy, so an edit or removal through any API
+         * updates the root. The native button inputs, `title` and the ARIA names that describe or name the control are
+         * listed. Every other attribute, including `id`, `slot`, `part`, `exportparts`, `hidden`, `role`, `tabindex`,
+         * `data-*` and the structural `aria-live`, `aria-atomic`, `aria-relevant`, `aria-busy`, `aria-owns`,
+         * `aria-activedescendant` and `aria-flowto`, stays on the host.
          */
         readonly mirror: readonly [
           "disabled",
@@ -67,12 +69,36 @@ type DefinitionButtonRoot = {
           "form",
           "name",
           "value",
-          "aria-*",
+          "title",
+          "popovertarget",
+          "popovertargetaction",
+          "commandfor",
+          "command",
+          "formaction",
+          "formmethod",
+          "formenctype",
+          "formnovalidate",
+          "formtarget",
+          "autofocus",
+          "aria-label",
+          "aria-labelledby",
+          "aria-describedby",
+          "aria-description",
+          "aria-pressed",
+          "aria-expanded",
+          "aria-haspopup",
+          "aria-controls",
+          "aria-current",
+          "aria-disabled",
+          "aria-hidden",
+          "aria-keyshortcuts",
+          "aria-roledescription",
+          "aria-details",
         ];
         /** Remove the forwarded value without clearing authored child attributes or the owned type default. */
         readonly mirroredRemoval: "clear-mirror";
-        /** Read initial attributes and observe additions, changes and removals after connect. */
-        readonly observe: "host-attribute-mutations";
+        /** Observe every mirrored name, so each addition, change and removal reaches the root in the same task. */
+        readonly observe: "observed-attributes";
       };
       readonly click: {
         /** Let the root's native click bubble through the host without redispatch. */

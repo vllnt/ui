@@ -124,7 +124,6 @@ async function contract(page: Page, fault?: Fault) {
     inside.removeAttribute("data-test");
     inside.removeAttribute("aria-label");
     inside.removeAttribute("name");
-    await Promise.resolve();
     const removed = !inside.root.hasAttribute("name") && !inside.root.hasAttribute("aria-label") &&
       !inside.hasAttribute("data-test") && !inside.hasAttribute("aria-label");
     inside.setAttribute("name", "intent");
