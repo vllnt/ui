@@ -3,7 +3,8 @@ import { createRequire } from "node:module";
 import { test } from "node:test";
 
 import { cases } from "../../parity/cases.ts";
-import { badgeUnit, canonical, referenceMarkup, units } from "./fixtures.ts";
+import { badgeUnit, canonical, referenceMarkup, units } from "../fixtures.ts";
+import { vueNode } from "./fixtures.ts";
 import { loadVue } from "./harness.ts";
 
 const { JSDOM }: { JSDOM: new (html: string) => { window: object } } = createRequire(import.meta.url)("jsdom");
@@ -38,7 +39,7 @@ function exposedRoot(handle: { value: unknown }) {
 test("mounts every case like the React reference", () => {
   const different: { id: string; vue: string[]; react: string[] }[] = [];
   for (const unit of units()) {
-    const rendered = canonical(mount(() => unit.vue(vue)).innerHTML);
+    const rendered = canonical(mount(() => vueNode(unit, vue)).innerHTML);
     const reference = canonical(referenceMarkup(unit));
     if (JSON.stringify(rendered) !== JSON.stringify(reference)) different.push({ id: unit.id, vue: rendered, react: reference });
   }
@@ -51,7 +52,7 @@ test("updates the same element in place and leaves nothing of the old attributes
   const first = badgeUnit(source.id, source.input);
   const next = badgeUnit(source.id, source.update.input);
   const state = vue.reactive({ updated: false });
-  const container = mount(() => (state.updated ? next : first).vue(vue));
+  const container = mount(() => vueNode(state.updated ? next : first, vue));
   const root = container.firstElementChild;
   assert.deepEqual(canonical(container.innerHTML), canonical(referenceMarkup(first)));
   state.updated = true;
