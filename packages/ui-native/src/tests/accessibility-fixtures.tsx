@@ -141,6 +141,8 @@ import {
   NavigationMenu,
   NumberInput,
   NumberTicker,
+  OrbitalMenu,
+  OrbitalMenuItem,
   OverviewBoard,
   Pagination,
   Panel,
@@ -649,6 +651,14 @@ const dataDisplay: Readonly<Record<string, AccessibilityFixture>> = {
     />
   ),
   "number-ticker": () => <NumberTicker value={1234} />,
+  "orbital-menu": () => (
+    <OrbitalMenu hubLabel="Tools" label="Canvas tools" onDismiss={() => void 0}>
+      <OrbitalMenuItem label="Copy" value="copy" />
+      <OrbitalMenuItem label="Pin" pressed value="pin" />
+      <OrbitalMenuItem disabled label="Rename" value="rename" />
+      <OrbitalMenuItem label="Delete" tone="danger" value="delete" />
+    </OrbitalMenu>
+  ),
   "overview-board": () => (
     <OverviewBoard
       heading="Operations"

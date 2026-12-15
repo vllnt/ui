@@ -488,6 +488,11 @@
       "source": "src/components/atoms/number-ticker/number-ticker.tsx"
     },
     {
+      "name": "orbital-menu",
+      "compatibility": "native-adapted",
+      "source": "src/components/atoms/orbital-menu/orbital-menu.tsx"
+    },
+    {
       "name": "overview-board",
       "compatibility": "native-adapted",
       "source": "src/components/molecules/overview-board/overview-board.tsx"

@@ -92,6 +92,7 @@ export * from "./components/molecules/native-select/native-select";
 export * from "./components/molecules/navigation-menu/navigation-menu";
 export * from "./components/molecules/number-input/number-input";
 export * from "./components/atoms/number-ticker/number-ticker";
+export * from "./components/atoms/orbital-menu/orbital-menu";
 export * from "./components/molecules/overview-board/overview-board";
 export * from "./components/molecules/pagination/pagination";
 export * from "./components/atoms/panel/panel";
