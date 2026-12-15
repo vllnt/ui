@@ -76,14 +76,14 @@ test("0.5.0 stable takes latest; a 0.4.x maintenance release after it goes to re
   assert.equal(stableDistTag("0.4.4", "0.5.0"), "release-0.4");
   assert.equal(stableDistTag("0.5.1", "0.5.0"), "latest");
 });
-test("stable CLI accepts the checked-in 0.5 base from its own tag only", () => {
+test("stable CLI refuses the checked-in 0.6 base, even from its own tag, until 0.6 stable has its own reviewed change", () => {
   const web = JSON.parse(read("packages/ui/package.json")).version;
-  assert.match(web, /^0\.5\.\d+$/);
+  assert.match(web, /^0\.6\.\d+$/);
   const cli = (ref) => spawnSync(process.execPath, [guard, "stable"], { encoding: "utf8", env: { ...process.env, GITHUB_REF: ref } });
-  const ok = cli(tag(web));
-  assert.equal(ok.status, 0, ok.stderr);
-  assert.equal(ok.stdout.trim(), web);
-  for (const ref of ["refs/heads/main", tag("0.6.0"), tag("0.4.0")]) assert.equal(cli(ref).status, 1, ref);
+  const own = cli(tag(web));
+  assert.equal(own.status, 1);
+  assert.match(own.stderr, /Unsupported Web release base/);
+  for (const ref of ["refs/heads/main", tag("0.5.0"), tag("0.4.0")]) assert.equal(cli(ref).status, 1, ref);
 });
 test("canaries publish from main only, never from a tag", () => {
   for (const mode of ["web-canary", "native-canary", "core-canary"]) {
@@ -100,15 +100,23 @@ test("canaries derive prerelease versions from validated inputs", () => {
     assert.throws(() => releaseVersion({ ...input, ...changes, mode: "native-canary" }));
   }
 });
-test("canaries build on the 0.5 base that main opens, and no newer or malformed one", () => {
-  const web = "0.5.0";
-  assert.equal(releaseVersion({ ...input, web, mode: "web-canary" }), "0.5.0-canary.shaaaaaaaa");
-  assert.equal(releaseVersion({ ...input, web, mode: "native-canary" }), `0.1.0-canary.42.sha${"a".repeat(12)}`);
-  for (const base of ["0.6.0", "1.0.0", "0.5.0-canary.1", "0.5.01", "0.2.9"]) {
+test("canaries build on the 0.5 and 0.6 bases, and no newer or malformed one", () => {
+  for (const web of ["0.5.0", "0.6.0", "0.6.1"]) {
+    assert.equal(releaseVersion({ ...input, web, mode: "web-canary" }), `${web}-canary.shaaaaaaaa`);
+    assert.equal(releaseVersion({ ...input, web, mode: "native-canary" }), `0.1.0-canary.42.sha${"a".repeat(12)}`);
+  }
+  for (const base of ["0.7.0", "1.0.0", "0.6.0-canary.1", "0.6.01", "0.5.0-canary.1", "0.5.01", "0.2.9"]) {
     for (const mode of ["web-canary", "native-canary"]) {
       assert.throws(() => releaseVersion({ ...input, web: base, mode }), /Unsupported Web release base/, `${mode} ${base}`);
     }
   }
+});
+test("web-canary CLI derives the canary from the checked-in 0.6 base", () => {
+  const env = { ...process.env, GITHUB_REF: "refs/heads/main", GITHUB_SHA: SHA, GITHUB_RUN_NUMBER: "7" };
+  const ok = spawnSync(process.execPath, [guard, "web-canary"], { encoding: "utf8", env });
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.equal(ok.stdout.trim(), `0.6.0-canary.sha${SHA.slice(0, 7)}`);
+  assert.equal(spawnSync(process.execPath, [guard, "web-canary"], { encoding: "utf8", env: { ...env, GITHUB_REF: "refs/heads/x" } }).status, 1);
 });
 test("core canary uses the pair's version scheme and depends on ui-core alone", () => {
   assert.equal(releaseVersion({ ...input, mode: "core-canary" }), VERSION);
@@ -133,7 +141,8 @@ test("core-canary CLI reads ui-core and accepts no overrides", () => {
   assert.notEqual(spawnSync(process.execPath, [guard, "core-canary"], { encoding: "utf8", env: { ...env, GITHUB_REF: "refs/heads/x" } }).status, 0);
 });
 test("checked-in bases, availability and stable install pin remain coherent", () => {
-  assert.equal(JSON.parse(read("packages/ui/package.json")).version, "0.5.0");
+  assert.equal(JSON.parse(read("packages/ui/package.json")).version, "0.6.0");
+  assert.equal(JSON.parse(read("apps/registry/package.json")).version, "0.6.0");
   for (const name of ["ui-core", "ui-native"]) assert.equal(JSON.parse(read(`packages/${name}/package.json`)).version, "0.1.0");
   const native = JSON.parse(read("packages/ui-native/registry.json"));
   assert.equal(native.availability, "package");
