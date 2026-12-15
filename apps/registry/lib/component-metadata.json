@@ -3171,7 +3171,8 @@
     "description": "Frosted-glass surface for floating chrome above a canvas — dock panels, hovering toolbars, and transient overlays — with a translucent background and soft border.",
     "name": "glass-panel",
     "platforms": [
-      "web"
+      "web",
+      "native"
     ],
     "stories": [
       {
