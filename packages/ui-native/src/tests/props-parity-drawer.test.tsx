@@ -6,6 +6,7 @@ import {
   type DrawerDirection,
   type DrawerProps,
 } from "../components/atoms/drawer/drawer";
+import { GlassSurface } from "../primitives/glass-surface";
 
 import { flushMicrotasks, styleOf } from "./test-utils";
 
@@ -257,18 +258,18 @@ describe("Drawer snapPoints and the handle", () => {
 
 describe("Drawer direction", () => {
   const edges: readonly [DrawerDirection, string, Record<string, unknown>][] = [
-    ["bottom", "borderTopWidth", { justifyContent: "flex-end" }],
-    ["top", "borderBottomWidth", { justifyContent: "flex-start" }],
-    ["left", "borderRightWidth", { alignItems: "flex-start" }],
-    ["right", "borderLeftWidth", { alignItems: "flex-end" }],
+    ["bottom", "column", { justifyContent: "flex-end" }],
+    ["top", "column-reverse", { justifyContent: "flex-start" }],
+    ["left", "row-reverse", { alignItems: "flex-start" }],
+    ["right", "row", { alignItems: "flex-end" }],
   ];
 
   it.each(edges)(
-    "%s draws its border on the open edge and docks there",
-    (direction, border, content) => {
+    "%s docks on its edge and puts the handle on the open side",
+    (direction, flexDirection, content) => {
       render(drawer({ direction }));
-      expect(styleOf(screen.UNSAFE_getByType(Animated.View))).toMatchObject({
-        [border]: 1,
+      expect(styleOf(screen.UNSAFE_getByType(GlassSurface))).toMatchObject({
+        flexDirection,
       });
       expect(styleOf(escapeHost())).toMatchObject(content);
     },
@@ -276,9 +277,7 @@ describe("Drawer direction", () => {
 
   it("defaults to the bottom edge", () => {
     render(drawer());
-    expect(styleOf(screen.UNSAFE_getByType(Animated.View)).borderTopWidth).toBe(
-      1,
-    );
+    expect(styleOf(escapeHost())).toMatchObject({ justifyContent: "flex-end" });
   });
 
   it("takes 82% of the width for a side drawer without snap points", () => {

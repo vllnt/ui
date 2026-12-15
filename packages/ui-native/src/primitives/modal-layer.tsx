@@ -1,5 +1,6 @@
 import { type ReactNode, type Ref, useEffect } from "react";
 
+import type { NativeTheme } from "@vllnt/ui-core";
 import {
   BackHandler,
   KeyboardAvoidingView,
@@ -85,6 +86,16 @@ const styles = StyleSheet.create({
   },
   scrim: { bottom: 0, left: 0, position: "absolute", right: 0, top: 0 },
 });
+
+const VEIL_OPACITY = 0.8;
+
+/**
+ * The veil a modal layer draws behind its panel: the page background at 80%
+ * opacity, so the page shows through. Pass it as `scrimStyle`.
+ */
+function pageVeil(theme: NativeTheme): ViewStyle {
+  return { backgroundColor: theme.colors.background, opacity: VEIL_OPACITY };
+}
 
 function LayerBody({
   children,
@@ -199,4 +210,4 @@ function ModalLayer({
 }
 ModalLayer.displayName = "ModalLayer";
 
-export { ModalLayer };
+export { ModalLayer, pageVeil };

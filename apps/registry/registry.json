@@ -7435,6 +7435,52 @@
       "docs": "Requires @vllnt/ui 0.5.0 or newer. If your app is older, run npm install @vllnt/ui@^0.5.0 or pnpm add @vllnt/ui@^0.5.0."
     },
     {
+      "name": "radial-menu",
+      "type": "registry:component",
+      "title": "Radial Menu",
+      "description": "Up to eight quick actions on a ring around a point, reachable by pointer, key, voice, gesture or agent.",
+      "files": [
+        {
+          "path": "registry/default/radial-menu/radial-menu.tsx",
+          "type": "registry:component"
+        }
+      ],
+      "registryDependencies": [],
+      "dependencies": [
+        "@vllnt/ui@canary"
+      ],
+      "category": "overlay",
+      "platforms": [
+        "web",
+        "native"
+      ],
+      "version": "0.5.0",
+      "stability": "stable",
+      "a11y": {
+        "aria": [
+          "role=menu",
+          "role=menuitem",
+          "aria-label",
+          "role=status"
+        ],
+        "notes": "A WAI-ARIA menu. Arrow keys, Home and End move between items and wrap, Enter and Space run the focused item, Escape or Tab closes, and focus returns to where it was. Each item's visible text is its accessible name. A voice, gesture or agent intent runs the same actions; a danger item asks for a second activate within 5 seconds and says so in a status message."
+      },
+      "meta": {
+        "vllntUi": {
+          "channel": "canary",
+          "minVersion": "0.5.0"
+        }
+      },
+      "native": {
+        "availability": "package",
+        "channel": "canary",
+        "compatibility": "native-adapted",
+        "package": "@vllnt/ui-native",
+        "source": "src/components/atoms/radial-menu/radial-menu.tsx",
+        "status": "experimental"
+      }
+    },
+    {
       "name": "radio-group",
       "type": "registry:component",
       "title": "Radio Group",

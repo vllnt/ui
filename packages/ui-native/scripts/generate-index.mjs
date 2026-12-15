@@ -64,8 +64,16 @@ if (staleSources.length > 0) {
 
 const generated = [
   ...exports,
-  'export { GlassSurface, useGlassTextColor } from "./primitives/glass-surface";',
+  'export { useGlassTextColor } from "./primitives/glass-context";',
+  'export { GlassSurface } from "./primitives/glass-surface";',
   'export type { GlassSurfaceProps } from "./primitives/glass-surface";',
+  'export { IntentScope, useIntentTarget } from "./primitives/intent-scope";',
+  "export type {",
+  "  IntentHandlers,",
+  "  IntentResult,",
+  "  IntentScopeProps,",
+  "  IntentTargetOptions,",
+  '} from "./primitives/intent-scope";',
   'export type { Material, MaterialProps } from "./primitives/material";',
   "export type {",
   "  ModalLayerCloseReason,",

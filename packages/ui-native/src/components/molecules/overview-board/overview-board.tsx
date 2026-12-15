@@ -7,6 +7,8 @@ import {
   plainText,
   useAnnounceOnChange,
 } from "../../../primitives/accessibility";
+import { GlassSurface } from "../../../primitives/glass-surface";
+import type { MaterialProps } from "../../../primitives/material";
 import { useTheme } from "../../../theme/theme-provider";
 import { Button } from "../../atoms/button/button";
 import { Card } from "../../atoms/card/card";
@@ -34,8 +36,12 @@ export type OverviewBoardLabels = {
   readonly tone?: Partial<Record<OverviewCardTone, string>>;
 };
 
-/** Props for one native overview card. */
-export type OverviewCardProps = Omit<ViewProps, "children"> &
+/**
+ * Props for one native overview card. The default tone draws on glass and takes
+ * `material`; the danger and warning tones are solid cards and ignore it.
+ */
+export type OverviewCardProps = MaterialProps &
+  Omit<ViewProps, "children"> &
   Omit<OverviewBoardItem, "id"> & {
     /** Announces "heading: metric" when the metric changes. Off by default. */
     readonly announceChanges?: boolean;
@@ -44,17 +50,18 @@ export type OverviewCardProps = Omit<ViewProps, "children"> &
   };
 
 /** Props for a native overview board. */
-export type OverviewBoardProps = Omit<ViewProps, "children"> & {
-  /** Announces each card's metric when it changes. Off by default. */
-  readonly announceChanges?: boolean;
-  readonly emptyLabel?: string;
-  readonly eyebrow?: ReactNode;
-  readonly heading: ReactNode;
-  readonly items: readonly OverviewBoardItem[];
-  readonly labels?: OverviewBoardLabels;
-  readonly ref?: Ref<View>;
-  readonly subtitle?: ReactNode;
-};
+export type OverviewBoardProps = MaterialProps &
+  Omit<ViewProps, "children"> & {
+    /** Announces each card's metric when it changes. Off by default. */
+    readonly announceChanges?: boolean;
+    readonly emptyLabel?: string;
+    readonly eyebrow?: ReactNode;
+    readonly heading: ReactNode;
+    readonly items: readonly OverviewBoardItem[];
+    readonly labels?: OverviewBoardLabels;
+    readonly ref?: Ref<View>;
+    readonly subtitle?: ReactNode;
+  };
 
 const styles = StyleSheet.create({
   cardHeader: {
@@ -81,13 +88,19 @@ function metricSemantics(metric: ReactNode, toneLabel?: string) {
       };
 }
 
-/**
- * Native summary card with an optional explicit action. The metric speaks the
- * card tone ("2, Critical") as well as the border colour; the icon slot
- * is decorative, and metrics are not live regions by default.
- */
-function OverviewCard({
-  announceChanges = false,
+type OverviewCardBodyProps = Pick<
+  OverviewCardProps,
+  | "ctaLabel"
+  | "description"
+  | "heading"
+  | "icon"
+  | "labels"
+  | "metric"
+  | "onCtaPress"
+> & { readonly tone: OverviewCardTone };
+
+/** The header, description and action every overview card tone shares. */
+function OverviewCardBody({
   ctaLabel,
   description,
   heading,
@@ -95,37 +108,11 @@ function OverviewCard({
   labels,
   metric,
   onCtaPress,
-  ref,
-  style,
-  tone = "default",
-  ...props
-}: OverviewCardProps) {
+  tone,
+}: OverviewCardBodyProps) {
   const theme = useTheme();
-  const borderColor =
-    tone === "danger"
-      ? theme.colors.destructive
-      : tone === "warning"
-        ? theme.colors.secondaryForeground
-        : theme.colors.border;
-  useAnnounceOnChange(
-    announceChanges
-      ? joinAccessibilityText([plainText(heading), plainText(metric)], ": ")
-      : undefined,
-  );
-
   return (
-    <Card
-      {...props}
-      ref={ref}
-      style={[
-        {
-          borderColor,
-          gap: theme.spacing[4],
-          padding: theme.spacing[4],
-        },
-        style,
-      ]}
-    >
+    <>
       <View style={[styles.cardHeader, { gap: theme.spacing[3] }]}>
         <View style={{ flex: 1, gap: theme.spacing[2] }}>
           <Text size="caption" tone="muted" weight="medium">
@@ -154,6 +141,78 @@ function OverviewCard({
           </Button>
         </View>
       ) : null}
+    </>
+  );
+}
+OverviewCardBody.displayName = "OverviewCardBody";
+
+/**
+ * Native summary card with an optional explicit action. The metric speaks the
+ * card tone ("2, Critical") as well as the border colour; the icon slot
+ * is decorative, and metrics are not live regions by default.
+ */
+function OverviewCard({
+  announceChanges = false,
+  ctaLabel,
+  description,
+  heading,
+  icon,
+  labels,
+  material,
+  metric,
+  onCtaPress,
+  ref,
+  style,
+  tone = "default",
+  ...props
+}: OverviewCardProps) {
+  const theme = useTheme();
+  const spacing = { gap: theme.spacing[4], padding: theme.spacing[4] };
+  useAnnounceOnChange(
+    announceChanges
+      ? joinAccessibilityText([plainText(heading), plainText(metric)], ": ")
+      : undefined,
+  );
+
+  const content = (
+    <OverviewCardBody
+      ctaLabel={ctaLabel}
+      description={description}
+      heading={heading}
+      icon={icon}
+      labels={labels}
+      metric={metric}
+      onCtaPress={onCtaPress}
+      tone={tone}
+    />
+  );
+
+  return tone === "default" ? (
+    <GlassSurface
+      {...props}
+      material={material}
+      ref={ref}
+      style={[{ borderRadius: theme.radius.md, ...spacing }, style]}
+      variant="dense"
+    >
+      {content}
+    </GlassSurface>
+  ) : (
+    <Card
+      {...props}
+      ref={ref}
+      style={[
+        {
+          borderColor:
+            tone === "danger"
+              ? theme.colors.destructive
+              : theme.colors.secondaryForeground,
+          ...spacing,
+        },
+        style,
+      ]}
+    >
+      {content}
     </Card>
   );
 }
@@ -167,6 +226,7 @@ function OverviewBoard({
   heading,
   items,
   labels,
+  material,
   ref,
   style,
   subtitle,
@@ -205,6 +265,7 @@ function OverviewBoard({
             icon={item.icon}
             key={item.id}
             labels={labels}
+            material={material}
             metric={item.metric}
             onCtaPress={
               item.onCtaPress

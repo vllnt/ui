@@ -16,23 +16,51 @@
       "name": "export *",
       "exports": "*",
       "maxBytes": 375600,
-      "maxGzipBytes": 102600
+      "maxGzipBytes": 105764
     }
   ],
   "importWalk": {
-    "uiCoreMaxBytes": 9550,
+    "uiCoreMaxBytes": 12852,
     "coreEntries": [
-      { "entry": "./spatial", "maxBytes": 5450 },
+      {
+        "entry": "./spatial",
+        "maxBytes": 5951,
+        "reason": "Voice, gesture and provider code, plus the ring maths and the text helper it re-exports from ./ring and ./intent-target. Measured 5,777 B in 5 files, plus 3%."
+      },
+      {
+        "entry": "./intent-target",
+        "maxBytes": 599,
+        "reason": "normalizeIntentTarget alone, the one helper IntentScope needs. Measured 581 B in 2 files, plus 3%."
+      },
+      {
+        "entry": "./ring",
+        "maxBytes": 2693,
+        "reason": "MAX_ITEMS_PER_RING, polarAngles and polarRadius, with the error messages that name the field, the value and the next step (1,980 B). Measured 2,614 B in 3 files, plus 3%."
+      },
       { "entry": "./scene", "maxBytes": 4830 }
     ],
     "entries": [
-      { "entry": ".", "maxBytes": 851000 },
+      {
+        "entry": ".",
+        "maxBytes": 857100,
+        "reason": "Measured 852,818 B in 223 files on #1302, plus 0.5%. The 1,818 B over the old 851,000 B budget is the per-corner radii, the per-edge hairlines (hairlineEdges) and the four drawer edge layouts in glass-surface, Drawer and Sheet; the change adds no new module import to the root."
+      },
       { "entry": "./theme", "maxBytes": 14150 },
       { "entry": "./button", "maxBytes": 28300 },
       {
         "entry": "./data-ring",
-        "maxBytes": 24270,
-        "reason": "Stacks Meter rows with Text, shares status-tone with Badge, and mirrors web's development warnings (the hidden-children warning counts in the right number), so each bar is a progressbar without react-native-svg. Measured 24,243 B, 10,527 B over ./theme (13,716 B); the ./* cap would let it grow to 55,700 B."
+        "maxBytes": 25580,
+        "reason": "Stacks Meter rows with Text, shares status-tone with Badge, and mirrors web's development warnings (the hidden-children warning counts in the right number), so each bar is a progressbar without react-native-svg. Two causes set the budget: ./theme grew to 13,716 B with the glass token merge (#1288), and Text reads the glass text colors from glass-context.js (+589 B, #622), the one module a component gains when it uses Text. Measured 24,832 B, 11,116 B over ./theme, plus 3%; the ./* cap would let it grow to 55,700 B."
+      },
+      {
+        "entry": "./intent-scope",
+        "maxBytes": 3575,
+        "reason": "A registry, a context and two hooks, with no component behind them. Measured 3,470 B in 4 files, plus 3%: 581 B is the @vllnt/ui-core intent-target subpath (the text-normalising helper alone) and 2,889 B is ui-native's own code, of which 414 B is the render-order age that lets dismiss close the innermost layer first (an Opus review fix, so it is past the 2.5 KB the brief set). It imports that subpath, not the whole spatial entry (5,777 B), so the voice, gesture and provider code stays out of the walk."
+      },
+      {
+        "entry": "./radial-menu",
+        "maxBytes": 45179,
+        "reason": "Measured 43,863 B in 22 files, plus 3%. That is 3 times the brief's 14,336 B target, which was set too low: the theme alone is 13,716 B and every entry pays it. The walk counts 12,477 B of @vllnt/ui-core (theme 9,282 B, plus 3,195 B for the ring: ring maths with its error messages 1,980 B, normalizeIntentTarget 482 B, received() 451 B, entry files 282 B) and 31,386 B of ui-native: the ring with its danger gate, the intent scope, and the accessibility, interaction-state, interactive-pressable, occurrence-keys, type-style, controllable-state and roving-group primitives with the theme provider. It imports the ring and intent-target subpaths, so the voice, gesture and provider code stays out. The ./* cap would let it grow to 55,700 B."
       },
       { "entry": "./*", "maxBytes": 55700 }
     ]
