@@ -6,6 +6,12 @@ import { render, screen, within } from "@testing-library/react";
 import axe from "axe-core";
 import { describe, expect, it } from "vitest";
 
+import { paletteClasses } from "../../../lib/__tests__/palette-classes";
+import {
+  GRAPHIC_CONTRAST,
+  lowestContrast,
+} from "../../../lib/__tests__/token-contrast";
+
 import { DataRing, DataRingSeries } from "./data-ring";
 
 const widths = (): number[] =>
@@ -179,6 +185,58 @@ describe("DataRing legend and tone", () => {
     );
     expect(screen.getByText("62%")).toBeInTheDocument();
   });
+});
+
+describe("DataRing tone colour", () => {
+  it.each([
+    ["danger", "bg-destructive"],
+    ["neutral", "bg-foreground"],
+    ["success", "bg-success"],
+    ["warn", "bg-warning"],
+    ["warning", "bg-warning"],
+  ] as const)(
+    "draws the %s dot in the theme token %s, which reads at 3:1 on the page",
+    (tone, expected) => {
+      const { container } = render(
+        <DataRing label="Usage">
+          <DataRingSeries label="Credits" tone={tone} value={50} />
+        </DataRing>,
+      );
+      expect(container.querySelector("li [aria-hidden]")).toHaveClass(expected);
+      expect(
+        lowestContrast(expected.replace("bg-", "")),
+      ).toBeGreaterThanOrEqual(GRAPHIC_CONTRAST);
+    },
+  );
+
+  it("uses theme tokens, never a literal palette class", () => {
+    const source = readFileSync(
+      join(import.meta.dirname, "data-ring.tsx"),
+      "utf8",
+    );
+    expect(paletteClasses(source)).toEqual([]);
+  });
+});
+
+describe("DataRing with a value that is not a number", () => {
+  it.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
+    "treats %s as no data, in the meter and in the legend",
+    (value) => {
+      const { container } = render(
+        <DataRing label="Usage">
+          <DataRingSeries label="Requests" value={value} />
+        </DataRing>,
+      );
+      const meter = screen.getByRole("meter", { name: "Requests" });
+      expect(meter).toHaveAttribute("aria-valuenow", "0");
+      expect(meter).toHaveAttribute("aria-valuetext", "no data yet");
+      expect(meter).toHaveClass("[&_[data-threshold-ring-arc]]:hidden");
+      expect(container.querySelector("li")).toHaveTextContent(
+        "Requestsno data yet",
+      );
+      expect(container.innerHTML).not.toMatch(/NaN|Infinity/);
+    },
+  );
 });
 
 describe("DataRing without a value", () => {

@@ -65,11 +65,11 @@ const RING_GAP = 4;
 const NO_DATA = "no data yet";
 
 const TONE_DOT: Record<ThresholdRingTone, string> = {
-  danger: "bg-red-500",
+  danger: "bg-destructive",
   neutral: "bg-foreground",
-  success: "bg-emerald-500",
-  warn: "bg-amber-500",
-  warning: "bg-amber-500",
+  success: "bg-success",
+  warn: "bg-warning",
+  warning: "bg-warning",
 };
 
 /**
@@ -93,6 +93,9 @@ const isSeries = (
 ): child is ReactElement<DataRingSeriesProps> =>
   isValidElement(child) && child.type === DataRingSeries;
 
+const hasValue = (value: number | undefined): value is number =>
+  value !== undefined && Number.isFinite(value);
+
 const seriesText = ({
   max = 100,
   unit,
@@ -100,9 +103,7 @@ const seriesText = ({
   valueText,
 }: DataRingSeriesProps): string =>
   valueText ??
-  (value === undefined
-    ? NO_DATA
-    : `${value} of ${max}${unit ? ` ${unit}` : ""}`);
+  (hasValue(value) ? `${value} of ${max}${unit ? ` ${unit}` : ""}` : NO_DATA);
 
 type Geometry = { readonly size: number; readonly stroke: number };
 
@@ -116,7 +117,7 @@ const ring = (
     aria-valuetext={seriesText(item)}
     className={cx(
       "col-start-1 row-start-1",
-      item.value === undefined && "[&_[data-threshold-ring-arc]]:hidden",
+      !hasValue(item.value) && "[&_[data-threshold-ring-arc]]:hidden",
     )}
     key={key}
     max={item.max ?? 100}
