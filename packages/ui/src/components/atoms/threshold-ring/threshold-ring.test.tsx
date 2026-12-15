@@ -1,4 +1,5 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
+import axe from "axe-core";
 import { describe, expect, it } from "vitest";
 
 import { expectUndefinedLabelsKeepDefaults } from "../../../lib/__tests__/undefined-labels";
@@ -48,6 +49,71 @@ describe("ThresholdRing", () => {
     const dash = arc?.getAttribute("stroke-dasharray") ?? "";
     const [filled, total] = dash.split(" ").map(Number);
     expect(filled).toBeCloseTo((total ?? 0) * 0.5);
+  });
+});
+
+describe("ThresholdRing assistive technology value", () => {
+  it("is a meter that exposes its value, range, text and name", () => {
+    render(<ThresholdRing tone="warn" value={0.68} />);
+    const meter = screen.getByRole("meter", { name: "Threshold ring" });
+    expect(meter).toHaveAttribute("aria-valuenow", "0.68");
+    expect(meter).toHaveAttribute("aria-valuemin", "0");
+    expect(meter).toHaveAttribute("aria-valuemax", "1");
+    expect(meter).toHaveAttribute("aria-valuetext", "68%");
+  });
+
+  it("reports the value against a custom max", () => {
+    render(<ThresholdRing max={200} value={50} />);
+    const meter = screen.getByRole("meter");
+    expect(meter).toHaveAttribute("aria-valuenow", "50");
+    expect(meter).toHaveAttribute("aria-valuemax", "200");
+    expect(meter).toHaveAttribute("aria-valuetext", "25%");
+  });
+
+  it("clamps the exposed value into 0..max like the arc", () => {
+    const { rerender } = render(<ThresholdRing max={10} value={25} />);
+    expect(screen.getByRole("meter")).toHaveAttribute("aria-valuenow", "10");
+    expect(screen.getByRole("meter")).toHaveAttribute("aria-valuetext", "100%");
+    rerender(<ThresholdRing max={10} value={-3} />);
+    expect(screen.getByRole("meter")).toHaveAttribute("aria-valuenow", "0");
+    expect(screen.getByRole("meter")).toHaveAttribute("aria-valuetext", "0%");
+  });
+
+  it("exposes max 1 when given a non-positive max, like the arc", () => {
+    render(<ThresholdRing max={0} value={0.5} />);
+    const meter = screen.getByRole("meter");
+    expect(meter).toHaveAttribute("aria-valuemax", "1");
+    expect(meter).toHaveAttribute("aria-valuenow", "0.5");
+  });
+
+  it("lets the host name the meter and word its value", () => {
+    render(
+      <ThresholdRing
+        aria-valuetext="68 of 100 credits"
+        labels={{ region: "Credits" }}
+        value={0.68}
+      />,
+    );
+    const meter = screen.getByRole("meter", { name: "Credits" });
+    expect(meter).toHaveAttribute("aria-valuetext", "68 of 100 credits");
+  });
+
+  it("passes axe, and has its name checked by hand because axe skips an svg meter", async () => {
+    const { container } = render(
+      <ThresholdRing
+        centerLabel="68%"
+        threshold={0.7}
+        tone="warn"
+        value={0.68}
+      />,
+    );
+    const results = await axe.run(container);
+    expect(results.violations.map((violation) => violation.id)).toEqual([]);
+    const applied = new Set(results.passes.map((pass) => pass.id));
+    expect(applied.has("aria-allowed-attr")).toBe(true);
+    expect(applied.has("aria-required-attr")).toBe(true);
+    expect(applied.has("aria-valid-attr-value")).toBe(true);
+    expect(screen.getByRole("meter")).toHaveAccessibleName("Threshold ring");
   });
 });
 

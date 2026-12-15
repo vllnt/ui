@@ -72,6 +72,14 @@ Drop \`threshold\` to render a plain ratio ring.
 
 <Canvas of={Stories.NoThreshold} sourceState="shown" />
 
+## Accessibility
+
+The ring is a `role="meter"`, the pattern for a value inside a known range (a budget, a quota), not a task that finishes. It exposes `aria-valuenow` (clamped to `0..max`), `aria-valuemin` (`0`), `aria-valuemax` and `aria-valuetext` (a percentage such as `68%`).
+
+- Name it with `labels.region`; the default is `Threshold ring`, so give each ring a name that says what it measures.
+- Pass `aria-valuetext` to word the value your way, for example `68 of 100 credits`.
+- Tone and the threshold notch are visual. Put what they mean in the name or in `aria-valuetext`.
+
 ## Notes
 
 - Tones map: \`neutral\` (foreground) · \`success\` (emerald) · \`warn\` (amber) · \`danger\` (red).
