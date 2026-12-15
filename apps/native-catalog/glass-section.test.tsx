@@ -198,6 +198,20 @@ describe("catalog Glass section", () => {
     },
   );
 
+  it.each(["top", "right", "bottom", "left"] as const)(
+    "opens the drawer from the %s when its direction button is pressed",
+    async (direction) => {
+      await renderSection();
+
+      press(`Drawer from ${direction}`);
+      press("Show drawer");
+
+      expect(
+        screen.getByText(`Opens from the ${direction}.`),
+      ).toBeOnTheScreen();
+    },
+  );
+
   it("opens the tooltip and the select list on glass and then solid", async () => {
     await renderSection();
     const surfacesBefore = blurViews();

@@ -18,14 +18,15 @@ import {
 import { View } from "react-native";
 
 import { Row } from "./catalog-sections";
+import { Choice, type ChoiceOption } from "./glass-choice";
 import { Stage } from "./glass-stages";
 
-const DRAWER_DIRECTIONS = [
-  "top",
-  "right",
-  "bottom",
-  "left",
-] as const satisfies readonly DrawerDirection[];
+const DRAWER_OPTIONS = [
+  { label: "Drawer from top", value: "top" },
+  { label: "Drawer from right", value: "right" },
+  { label: "Drawer from bottom", value: "bottom" },
+  { label: "Drawer from left", value: "left" },
+] as const satisfies readonly ChoiceOption<DrawerDirection>[];
 const SHORTCUTS = [{ description: "Save", id: "save", keys: ["Ctrl", "S"] }];
 const GLASS_OPTIONS = [
   { id: "frosted", label: "Frosted" },
@@ -239,21 +240,11 @@ export function GlassOverlays({ material }: OverlayProps) {
           <ShortcutsToggle material={material} />
           <CompletionToggle material={material} />
         </Row>
-        <Row>
-          {DRAWER_DIRECTIONS.map((value) => (
-            <Button
-              accessibilityState={{ selected: value === direction }}
-              key={value}
-              onPress={() => {
-                setDirection(value);
-              }}
-              size="sm"
-              variant={value === direction ? "default" : "outline"}
-            >
-              {`Drawer from ${value}`}
-            </Button>
-          ))}
-        </Row>
+        <Choice
+          onChange={setDirection}
+          options={DRAWER_OPTIONS}
+          value={direction}
+        />
         <Row>
           <HelpTooltip material={material} />
           <OptionSelect material={material} />

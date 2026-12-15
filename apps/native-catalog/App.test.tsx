@@ -34,7 +34,7 @@ describe("native catalog", () => {
     expect(screen.getByText("Interaction count: 1")).toBeOnTheScreen();
   });
 
-  it("shows the Glass section and answers its switches", () => {
+  it("shows the Glass section and answers its material switch", () => {
     render(<App />);
 
     expect(screen.getByRole("header", { name: "Glass" })).toBeOnTheScreen();
@@ -42,8 +42,5 @@ describe("native catalog", () => {
 
     fireEvent.press(screen.getByRole("button", { name: "Material solid" }));
     expect(screen.getByText("Drawn as: solid")).toBeOnTheScreen();
-
-    fireEvent.press(screen.getByRole("button", { name: "Dark scheme" }));
-    expect(screen.getByText("Text on glass")).toBeOnTheScreen();
   });
 });

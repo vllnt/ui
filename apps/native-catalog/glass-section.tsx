@@ -1,7 +1,6 @@
 import { useState } from "react";
 
 import {
-  Button,
   type Material,
   Text,
   ThemeProvider,
@@ -11,17 +10,12 @@ import {
 } from "@vllnt/ui-native";
 import { View } from "react-native";
 
-import { Row, Section } from "./catalog-sections";
+import { Section } from "./catalog-sections";
+import { Choice, type ChoiceOption } from "./glass-choice";
 import { GlassOverlays } from "./glass-overlays";
 import { GlassStages } from "./glass-stages";
 
 type Scheme = Exclude<ThemeSelection, "system">;
-
-/** One button in a row of exclusive choices. */
-type ChoiceOption<Value> = {
-  readonly label: string;
-  readonly value: Value;
-};
 
 const SCHEME_OPTIONS = [
   { label: "Light scheme", value: "light" },
@@ -35,42 +29,6 @@ const MATERIAL_OPTIONS = [
   { label: "Material glass", value: "glass" },
   { label: "Material solid", value: "solid" },
 ] as const satisfies readonly ChoiceOption<Material>[];
-
-/** Props for {@link Choice}. */
-type ChoiceProps<Value extends boolean | string> = {
-  readonly onChange: (value: Value) => void;
-  readonly options: readonly ChoiceOption<Value>[];
-  readonly value: Value;
-};
-
-/** A row of buttons where the one matching `value` shows as selected. */
-function Choice<Value extends boolean | string>({
-  onChange,
-  options,
-  value,
-}: ChoiceProps<Value>) {
-  return (
-    <Row>
-      {options.map((option) => {
-        const selected = option.value === value;
-        return (
-          <Button
-            accessibilityState={{ selected }}
-            key={option.label}
-            onPress={() => {
-              onChange(option.value);
-            }}
-            size="sm"
-            variant={selected ? "default" : "outline"}
-          >
-            {option.label}
-          </Button>
-        );
-      })}
-    </Row>
-  );
-}
-Choice.displayName = "Choice";
 
 /** Says what the surfaces below draw as now, glass or the solid fallback. */
 function DrawnAs({ material }: { readonly material: Material }) {
