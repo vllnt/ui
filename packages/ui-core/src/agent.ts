@@ -1,4 +1,5 @@
 import type {
+  AgentUiFoldErrorCode,
   AgentUiProblem,
   CallRef,
   Decision,
@@ -7,7 +8,11 @@ import type {
 } from "./agent-types";
 import { applyJsonPatch, type Json, type PatchOp } from "./json-patch";
 
-export type { AgentUiProblem, Decision } from "./agent-types";
+export type {
+  AgentUiFoldErrorCode,
+  AgentUiProblem,
+  Decision,
+} from "./agent-types";
 export type { Json, PatchOp } from "./json-patch";
 
 type TextPartEvent<TKind extends "reasoning" | "text"> = PartRef &
@@ -16,9 +21,11 @@ type TextPartEvent<TKind extends "reasoning" | "text"> = PartRef &
     | { type: `${TKind}.finish` }
     | { type: `${TKind}.start` }
   );
-type Terminal = "aborted" | "complete" | "error";
+/** How a message ends. */
+export type Terminal = "aborted" | "complete" | "error";
 
-type SourceDetails = {
+/** What a source part carries: a title, a url, or both. */
+export type SourceDetails = {
   readonly filename?: string;
   readonly mediaType?: string;
 } & (
@@ -26,7 +33,8 @@ type SourceDetails = {
   | { readonly title?: string; readonly url: string }
 );
 
-type ToolFailure = { readonly error: AgentUiProblem } & (
+/** Why a tool call failed, and at which stage (`input` or `output`). */
+export type ToolFailure = { readonly error: AgentUiProblem } & (
   | { readonly failedInput?: Json; readonly stage: "input" }
   | { readonly stage: "output" }
 );
@@ -68,14 +76,16 @@ export type AgentUiEventV1 = {
   | { type: "state.snapshot"; value: Json }
 );
 
-type StreamedPart = {
+/** A text or reasoning part, with the text received so far. */
+export type StreamedPart = {
   readonly kind: "reasoning" | "text";
   readonly partId: string;
   readonly streaming: boolean;
   readonly text: string;
 };
 
-type ToolPart = {
+/** A tool call, with the arguments received so far and its result state. */
+export type ToolPart = {
   readonly argsText: string;
   readonly callId: string;
   readonly encoding?: "json" | "text";
@@ -118,7 +128,11 @@ export type AgentUiSnapshot = {
 };
 
 export type FoldResult =
-  | { error: AgentUiProblem; ok: false; snapshot: AgentUiSnapshot }
+  | {
+      error: AgentUiProblem & { code: AgentUiFoldErrorCode };
+      ok: false;
+      snapshot: AgentUiSnapshot;
+    }
   | { ok: true; snapshot: AgentUiSnapshot };
 
 export function createAgentUiSnapshot(streamId: string): AgentUiSnapshot {
@@ -193,10 +207,62 @@ function hasActiveWork(message: AgentUiMessage): boolean {
 
 function reject(
   snapshot: AgentUiSnapshot,
-  code: string,
+  code: AgentUiFoldErrorCode,
   message: string,
 ): FoldResult {
   return { error: { code, message }, ok: false, snapshot };
+}
+
+/** Quote a received value so an error message shows what arrived. */
+function show(value: unknown): string {
+  if (typeof value === "string") return JSON.stringify(value);
+  if (
+    value !== null &&
+    (typeof value === "object" || typeof value === "function")
+  )
+    return `a ${typeof value}`;
+  return String(value);
+}
+
+const eventTypes = {
+  error: 0,
+  interrupt: 0,
+  "message.finish": 0,
+  "message.start": 0,
+  "reasoning.delta": 0,
+  "reasoning.finish": 0,
+  "reasoning.start": 0,
+  resume: 0,
+  "source.add": 0,
+  "state.patch": 0,
+  "state.snapshot": 0,
+  "text.delta": 0,
+  "text.finish": 0,
+  "text.start": 0,
+  "tool.args.delta": 0,
+  "tool.args.ready": 0,
+  "tool.denied": 0,
+  "tool.error": 0,
+  "tool.result": 0,
+  "tool.start": 0,
+} satisfies Record<AgentUiEventV1["type"], 0>;
+
+function streamingProblem(message: AgentUiMessage): string | undefined {
+  return message.status === "streaming"
+    ? undefined
+    : `message ${show(message.id)} has status ${show(message.status)}; parts can only be added while it is "streaming". Send "message.start" with a new messageId first.`;
+}
+
+function newPartProblem(
+  message: AgentUiMessage,
+  partId: string,
+): string | undefined {
+  return (
+    streamingProblem(message) ??
+    (findPart(message.parts, partId) === -1
+      ? undefined
+      : `event.partId ${show(partId)} already exists in message ${show(message.id)}. Use a new partId for each part.`)
+  );
 }
 
 /** Fold one validated wire event. Failure and replay leave the prior snapshot intact. */
@@ -205,37 +271,38 @@ export function reduceAgentUiEvent(
   snapshot: AgentUiSnapshot,
   event: AgentUiEventV1,
 ): FoldResult {
-  if (event.version !== 1) {
+  const { seq, streamId, version } = event;
+  if (version !== 1) {
     return reject(
       snapshot,
       "unsupported-version",
-      "Expected agent event version 1.",
+      `event.version is ${show(version)}; this reducer accepts only version 1. Send events with "version": 1.`,
     );
   }
-  if (event.streamId !== snapshot.streamId) {
+  if (streamId !== snapshot.streamId) {
     return reject(
       snapshot,
       "stream-mismatch",
-      "Event belongs to a different stream.",
+      `event.streamId is ${show(streamId)} but this snapshot belongs to stream ${show(snapshot.streamId)}. Fold only events of that stream into it, or start another stream with createAgentUiSnapshot(${show(streamId)}).`,
     );
   }
-  if (!Number.isSafeInteger(event.seq) || event.seq < 1) {
+  if (!Number.isSafeInteger(seq) || seq < 1) {
     return reject(
       snapshot,
       "invalid-sequence",
-      "Event sequence must be a positive safe integer.",
+      `event.seq is ${show(seq)}; it must be a positive safe integer (1 to ${String(Number.MAX_SAFE_INTEGER)}). Number the events of a stream 1, 2, 3, ... in order.`,
     );
   }
-  if (event.seq > snapshot.lastSeq + 1) {
+  if (seq > snapshot.lastSeq + 1) {
     return reject(
       snapshot,
       "sequence-gap",
-      `Expected sequence ${String(snapshot.lastSeq + 1)}, received ${String(event.seq)}.`,
+      `event.seq is ${String(seq)} but snapshot.lastSeq is ${String(snapshot.lastSeq)}, so the next event must have seq ${String(snapshot.lastSeq + 1)}. Fold the skipped events in order first.`,
     );
   }
 
   // Replay keeps the original cursor and skips lifecycle checks.
-  if (event.seq <= snapshot.lastSeq) return { ok: true, snapshot };
+  if (seq <= snapshot.lastSeq) return { ok: true, snapshot };
 
   const accept = (
     changes: Partial<
@@ -243,43 +310,60 @@ export function reduceAgentUiEvent(
     >,
   ): FoldResult => ({
     ok: true,
-    snapshot: { ...snapshot, ...changes, lastSeq: event.seq },
+    snapshot: { ...snapshot, ...changes, lastSeq: seq },
   });
-  const invalid = () =>
+  const invalid = (reason: string) =>
     reject(
       snapshot,
       "invalid-transition",
-      `Cannot apply "${event.type}" to the current snapshot.`,
+      `Cannot apply ${show(event.type)}: ${reason}`,
     );
+  const needsInput = (part: ToolPart): string | undefined =>
+    part.input === undefined
+      ? `tool call ${show(part.callId)} has no input yet. Send "tool.args.ready" before ${show(event.type)}.`
+      : undefined;
 
   function changeMessage(
     messageId: string,
-    change: (message: AgentUiMessage) => AgentUiMessage | undefined,
+    change: (message: AgentUiMessage) => AgentUiMessage | string,
   ): FoldResult {
     const index = snapshot.messages.findIndex(
       (message) => message.id === messageId,
     );
     const current = snapshot.messages[index];
-    const next = current && change(current);
-    return next
-      ? accept({ messages: replaceAt(snapshot.messages, index, next) })
-      : invalid();
+    if (!current) {
+      return invalid(
+        `event.messageId ${show(messageId)} matches no message in the snapshot. Send "message.start" for it first.`,
+      );
+    }
+    const next = change(current);
+    return typeof next === "string"
+      ? invalid(next)
+      : accept({ messages: replaceAt(snapshot.messages, index, next) });
   }
 
   function changeTool(
     callId: string,
-    change: (part: ToolPart) => ToolPart | undefined,
+    change: (part: ToolPart) => string | ToolPart,
   ): FoldResult {
     const index = snapshot.messages.findIndex(
       (message) => findCall(message.parts, callId) !== -1,
     );
     const message = snapshot.messages[index];
-    if (!message) return invalid();
-    const partIndex = findCall(message.parts, callId);
-    const part = message.parts[partIndex];
-    if (part?.kind !== "tool" || !isPending(part)) return invalid();
+    const partIndex = message ? findCall(message.parts, callId) : -1;
+    const part = message?.parts[partIndex];
+    if (!message || part?.kind !== "tool") {
+      return invalid(
+        `event.callId ${show(callId)} matches no tool call. Send "tool.start" for it first.`,
+      );
+    }
+    if (!isPending(part)) {
+      return invalid(
+        `tool call ${show(callId)} has status ${show(part.result.status)} and accepts no more events. Start another call with "tool.start" and a new callId.`,
+      );
+    }
     const next = change(part);
-    if (!next) return invalid();
+    if (typeof next === "string") return invalid(next);
     const updated = {
       ...message,
       parts: replaceAt(message.parts, partIndex, next),
@@ -291,11 +375,14 @@ export function reduceAgentUiEvent(
     case "message.start": {
       const { messageId, role } = event;
       if (snapshot.messages.some((message) => message.id === messageId)) {
-        return changeMessage(messageId, (message) =>
-          message.status === "complete" && message.role === role
+        return changeMessage(messageId, (message) => {
+          if (message.status !== "complete") {
+            return `message ${show(messageId)} has status ${show(message.status)}; a repeated "message.start" may only reopen a "complete" message. Wait for its "message.finish" or use a new messageId.`;
+          }
+          return message.role === role
             ? { ...message, status: "streaming" }
-            : undefined,
-        );
+            : `event.role is ${show(role)} but message ${show(messageId)} has role ${show(message.role)}. Reopen it with the same role or use a new messageId.`;
+        });
       }
       return accept({
         messages: [
@@ -316,34 +403,31 @@ export function reduceAgentUiEvent(
                   ? "Message was aborted."
                   : "Message failed.",
             };
-      return changeMessage(messageId, (message) =>
-        (
-          status === "aborted"
-            ? hasActiveWork(message)
-            : message.status === "streaming"
-        )
-          ? settleMessage(message, status, problem)
-          : undefined,
-      );
+      return changeMessage(messageId, (message) => {
+        if (status === "aborted" && !hasActiveWork(message)) {
+          return `message ${show(messageId)} has status ${show(message.status)} and no pending tool call, so there is nothing to abort. Abort a streaming message or one with a pending tool call.`;
+        }
+        if (status !== "aborted" && message.status !== "streaming") {
+          return `message ${show(messageId)} has status ${show(message.status)}; event.status ${show(status)} can only finish a "streaming" message. Send "message.finish" once per message, while it streams.`;
+        }
+        return settleMessage(message, status, problem);
+      });
     }
     case "text.start":
     case "reasoning.start": {
       const { messageId, partId } = event;
       const kind = event.type === "text.start" ? "text" : "reasoning";
-      return changeMessage(messageId, (message) => {
-        if (
-          message.status !== "streaming" ||
-          findPart(message.parts, partId) !== -1
-        )
-          return;
-        return {
-          ...message,
-          parts: [
-            ...message.parts,
-            { kind, partId, streaming: true, text: "" },
-          ],
-        };
-      });
+      return changeMessage(
+        messageId,
+        (message) =>
+          newPartProblem(message, partId) ?? {
+            ...message,
+            parts: [
+              ...message.parts,
+              { kind, partId, streaming: true, text: "" },
+            ],
+          },
+      );
     }
     case "text.delta":
     case "reasoning.delta":
@@ -361,7 +445,15 @@ export function reduceAgentUiEvent(
       return changeMessage(messageId, (message) => {
         const index = findPart(message.parts, partId);
         const part = message.parts[index];
-        if (part?.kind !== kind || !part.streaming) return;
+        if (!part) {
+          return `event.partId ${show(partId)} matches no part in message ${show(messageId)}. Send "${kind}.start" for it first.`;
+        }
+        if (part.kind !== kind) {
+          return `part ${show(partId)} in message ${show(messageId)} is a ${show(part.kind)} part, not a ${show(kind)} part. Use the event type that matches its kind, or pick another partId.`;
+        }
+        if (!part.streaming) {
+          return `part ${show(partId)} in message ${show(messageId)} has already finished. Open another part with "${kind}.start" and a new partId.`;
+        }
         const next =
           delta === undefined
             ? { ...part, streaming: false }
@@ -372,11 +464,8 @@ export function reduceAgentUiEvent(
     case "source.add": {
       const { filename, mediaType, messageId, partId, title, url } = event;
       return changeMessage(messageId, (message) => {
-        if (
-          message.status !== "streaming" ||
-          findPart(message.parts, partId) !== -1
-        )
-          return;
+        const problem = newPartProblem(message, partId);
+        if (problem) return problem;
         const part: AgentUiPart = {
           kind: "source",
           partId,
@@ -395,10 +484,14 @@ export function reduceAgentUiEvent(
         snapshot.messages.some(
           (message) => findCall(message.parts, callId) !== -1,
         )
-      )
-        return invalid();
+      ) {
+        return invalid(
+          `event.callId ${show(callId)} is already used by a tool call. Use a new callId for each call.`,
+        );
+      }
       return changeMessage(messageId, (message) => {
-        if (message.status !== "streaming") return;
+        const problem = streamingProblem(message);
+        if (problem) return problem;
         const part: ToolPart = {
           argsText: "",
           callId,
@@ -414,49 +507,52 @@ export function reduceAgentUiEvent(
       return changeTool(event.callId, (part) =>
         part.input === undefined
           ? { ...part, argsText: part.argsText + event.delta }
-          : undefined,
+          : `tool call ${show(part.callId)} already has its input. Send argument deltas before "tool.args.ready".`,
       );
     case "tool.args.ready":
       return changeTool(event.callId, (part) =>
-        part.input === undefined ? { ...part, input: event.input } : undefined,
+        part.input === undefined
+          ? { ...part, input: event.input }
+          : `tool call ${show(part.callId)} already has its input. Send "tool.args.ready" once per call.`,
       );
     case "tool.result":
-      return changeTool(event.callId, (part) =>
-        part.input === undefined
-          ? undefined
-          : {
-              ...part,
-              result: {
-                output: event.output,
-                status: event.preliminary ? "preliminary" : "complete",
-              },
+      return changeTool(
+        event.callId,
+        (part) =>
+          needsInput(part) ?? {
+            ...part,
+            result: {
+              output: event.output,
+              status: event.preliminary ? "preliminary" : "complete",
             },
+          },
       );
     case "tool.denied":
-      return changeTool(event.callId, (part) =>
-        part.input === undefined
-          ? undefined
-          : {
-              ...part,
-              result: { status: "denied" },
-            },
+      return changeTool(
+        event.callId,
+        (part) => needsInput(part) ?? { ...part, result: { status: "denied" } },
       );
     case "tool.error": {
       const failedInput =
         event.stage === "input" ? event.failedInput : undefined;
-      return changeTool(event.callId, (part) =>
-        (event.stage === "input") === (part.input === undefined)
-          ? {
-              ...part,
-              result: {
-                error: event.error,
-                stage: event.stage,
-                status: "error",
-                ...(failedInput === undefined ? {} : { failedInput }),
-              },
-            }
-          : undefined,
-      );
+      return changeTool(event.callId, (part) => {
+        const hasInput = part.input !== undefined;
+        if (event.stage === "input" && hasInput) {
+          return `event.stage is "input" but tool call ${show(part.callId)} already has its input. Use stage "output".`;
+        }
+        if (event.stage === "output" && !hasInput) {
+          return `event.stage is "output" but tool call ${show(part.callId)} has no input yet. Use stage "input", or send "tool.args.ready" first.`;
+        }
+        return {
+          ...part,
+          result: {
+            error: event.error,
+            stage: event.stage,
+            status: "error",
+            ...(failedInput === undefined ? {} : { failedInput }),
+          },
+        };
+      });
     }
     case "state.snapshot":
       return accept({ state: event.value });
@@ -468,15 +564,22 @@ export function reduceAgentUiEvent(
     }
     case "interrupt": {
       const { actions, callId, interruptId, prompt } = event;
-      if (snapshot.interrupts.some((interrupt) => interrupt.id === interruptId))
-        return invalid();
+      if (
+        snapshot.interrupts.some((interrupt) => interrupt.id === interruptId)
+      ) {
+        return invalid(
+          `event.interruptId ${show(interruptId)} already exists. Use a new interruptId for each interrupt.`,
+        );
+      }
       if (
         callId !== undefined &&
         !snapshot.messages.some(
           (message) => findCall(message.parts, callId) !== -1,
         )
       ) {
-        return invalid();
+        return invalid(
+          `event.callId ${show(callId)} matches no tool call. Send "tool.start" for it first, or omit callId.`,
+        );
       }
       const interrupt = {
         actions,
@@ -491,12 +594,21 @@ export function reduceAgentUiEvent(
         (interrupt) => interrupt.id === event.interruptId,
       );
       const interrupt = snapshot.interrupts[index];
-      if (
-        !interrupt ||
-        interrupt.decision ||
-        !interrupt.actions.includes(event.decision.action)
-      )
-        return invalid();
+      if (!interrupt) {
+        return invalid(
+          `event.interruptId ${show(event.interruptId)} matches no interrupt. Send "interrupt" for it first.`,
+        );
+      }
+      if (interrupt.decision) {
+        return invalid(
+          `interrupt ${show(interrupt.id)} already has a decision (${show(interrupt.decision.action)}). Send "resume" once per interrupt.`,
+        );
+      }
+      if (!interrupt.actions.includes(event.decision.action)) {
+        return invalid(
+          `event.decision.action ${show(event.decision.action)} is not allowed for interrupt ${show(interrupt.id)}; use one of ${interrupt.actions.join(", ")}.`,
+        );
+      }
       return accept({
         interrupts: replaceAt(snapshot.interrupts, index, {
           ...interrupt,
@@ -511,7 +623,16 @@ export function reduceAgentUiEvent(
           (message) => message.id === messageId,
         );
         const message = snapshot.messages[index];
-        if (!message || !hasActiveWork(message)) return invalid();
+        if (!message) {
+          return invalid(
+            `event.messageId ${show(messageId)} matches no message in the snapshot. Omit messageId to fail every active message, or use the id of one.`,
+          );
+        }
+        if (!hasActiveWork(message)) {
+          return invalid(
+            `message ${show(messageId)} has status ${show(message.status)} and no pending tool call, so there is no work to fail. Omit messageId or name a streaming message.`,
+          );
+        }
         return accept({
           error,
           messages: replaceAt(
@@ -540,7 +661,7 @@ export function reduceAgentUiEvent(
       return reject(
         snapshot,
         "unsupported-event",
-        `Unsupported agent event "${unhandled.type}".`,
+        `event.type is ${show(unhandled.type)}, which is not an AgentUiEventV1 type. Use one of ${Object.keys(eventTypes).join(", ")}.`,
       );
     }
   }

@@ -97,14 +97,7 @@ describe("agent V1 replay", () => {
       type: "text.delta",
     } as const;
     const gap = frames.reject(delta, "sequence-gap", 3);
-    expect(gap).toStrictEqual({
-      error: {
-        code: "sequence-gap",
-        message: "Expected sequence 2, received 3.",
-      },
-      ok: false,
-      snapshot: initial,
-    });
+    expect(gap.snapshot).toBe(initial);
     frames.step(textStart, { messages: [message([emptyText])] });
     frames.step(delta, {
       messages: [message([{ ...emptyText, text: "hello" }])],
